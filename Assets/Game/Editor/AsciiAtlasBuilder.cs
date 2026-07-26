@@ -1,75 +1,245 @@
-using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 
 namespace DarkFantasy.EditorTools
 {
     /// <summary>
-    /// Builds the glyph atlas the ASCII pass samples.
-    /// Two design files drive this: 05 A8 (the ramp must be sorted by *measured* pixel coverage,
-    /// not by taste) and 05 A14 (directional glyphs for edges found in normals/depth).
-    /// Layout: <see cref="RampCount"/> ramp tiles sorted by coverage, then 4 directional tiles
-    /// in the order vertical, slash, horizontal, backslash.
+    /// Builds the glyph atlas from real font glyphs, per design/05 A8: rasterise the font, measure
+    /// each glyph's actual pixel coverage, sort by it and drop duplicates instead of trusting a
+    /// ramp copied off the internet. Four directional strokes are appended for A14 edge glyphs.
+    /// Source is the TextMesh Pro SDF atlas that ships with the project, thresholded back to
+    /// coverage.
     /// </summary>
     public static class AsciiAtlasBuilder
     {
+        public enum CharacterSet
+        {
+            /// <summary>Punctuation only — cleanest silhouette at small cell sizes.</summary>
+            Punctuation,
+
+            /// <summary>Punctuation plus digits and capitals — denser mid tones.</summary>
+            Alphanumeric,
+
+            /// <summary>Every printable ASCII character, lowercase included.</summary>
+            FullAscii,
+        }
+
         public const int TileSize = 16;
         public const int RampCount = 12;
         public const int DirectionalCount = 4;
         public const int GlyphCount = RampCount + DirectionalCount;
 
-        private const string AtlasPath = "Assets/Game/Art/ascii-atlas.png";
+        public const string AtlasPath = "Assets/Game/Art/ascii-atlas.png";
 
-        [MenuItem("Dark Fantasy/Rebuild ASCII Atlas", priority = 26)]
-        public static void Rebuild()
+        private const string FontAssetPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset";
+        private const string DirectionalCharacters = "|/_\\";
+
+        [MenuItem("Dark Fantasy/Atlas: Punctuation", priority = 40)]
+        public static void RebuildPunctuation() => Rebuild(CharacterSet.Punctuation);
+
+        [MenuItem("Dark Fantasy/Atlas: Alphanumeric", priority = 41)]
+        public static void RebuildAlphanumeric() => Rebuild(CharacterSet.Alphanumeric);
+
+        [MenuItem("Dark Fantasy/Atlas: Full ASCII", priority = 42)]
+        public static void RebuildFullAscii() => Rebuild(CharacterSet.FullAscii);
+
+        public static bool Rebuild(CharacterSet characterSet)
         {
-            var ramp = new[]
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
+            if (font == null || font.atlasTexture == null)
             {
-                DrawEmpty(),
-                DrawDot(),
-                DrawColon(),
-                DrawDash(),
-                DrawEquals(),
-                DrawPlus(),
-                DrawAsterisk(),
-                DrawPercent(),
-                DrawHash(),
-                DrawAt(),
-                DrawDenseBlock(),
-                DrawFullBlock(),
+                Debug.LogError($"[AsciiAtlas] Font asset not found at {FontAssetPath}");
+                return false;
+            }
+
+            Texture2D atlasSource = ReadableCopy(font.atlasTexture);
+            var lookup = font.characterTable.ToDictionary(character => (int)character.unicode, character => character);
+
+            var measured = new List<(char character, float coverage, float[,] tile)>
+            {
+                // Space carries no glyph in the atlas; it is the empty end of the ramp.
+                (' ', 0f, new float[TileSize, TileSize]),
             };
 
-            // A8: sort by what the glyphs actually cover, and report duplicates instead of
-            // silently keeping two steps that look identical on screen.
-            var measured = ramp
-                .Select(tile => new { tile, coverage = Coverage(tile) })
-                .OrderBy(entry => entry.coverage)
-                .ToArray();
-
-            string report = string.Join(", ", measured.Select(entry => entry.coverage.ToString("0.000")));
-            for (int i = 1; i < measured.Length; i++)
+            foreach (char candidate in Candidates(characterSet))
             {
-                if (Mathf.Abs(measured[i].coverage - measured[i - 1].coverage) < 0.02f)
+                if (candidate == ' '
+                    || !lookup.TryGetValue(candidate, out TMP_Character tmpCharacter)
+                    || tmpCharacter.glyph == null
+                    || tmpCharacter.glyph.glyphRect.width <= 0
+                    || tmpCharacter.glyph.glyphRect.height <= 0)
                 {
-                    Debug.LogWarning(
-                        $"[AsciiAtlas] Ramp steps {i - 1} and {i} differ by less than 2% coverage — "
-                        + "they will read as the same tone.");
+                    continue;
+                }
+
+                float[,] tile = Rasterise(atlasSource, tmpCharacter, font.atlasPadding);
+                measured.Add((candidate, Coverage(tile), tile));
+            }
+
+            Object.DestroyImmediate(atlasSource);
+
+            // Sort by measured coverage and keep only steps that actually differ on screen.
+            var ramp = new List<(char character, float coverage, float[,] tile)>();
+            foreach (var entry in measured.OrderBy(entry => entry.coverage))
+            {
+                if (ramp.Count == 0 || entry.coverage - ramp[ramp.Count - 1].coverage >= 0.02f)
+                {
+                    ramp.Add(entry);
                 }
             }
 
-            var directional = new[] { DrawVertical(), DrawSlash(), DrawHorizontal(), DrawBackslash() };
-
-            var atlas = new Texture2D(TileSize * GlyphCount, TileSize, TextureFormat.RGBA32, false);
-            for (int i = 0; i < GlyphCount; i++)
+            if (ramp.Count < RampCount)
             {
-                float[,] tile = i < RampCount ? measured[i].tile : directional[i - RampCount];
+                Debug.LogWarning($"[AsciiAtlas] Only {ramp.Count} distinct steps in {characterSet}; "
+                                 + "the ramp will repeat tones.");
+            }
+
+            // Spread the ramp across the whole tonal range instead of taking the darkest twelve.
+            var selected = new List<(char character, float coverage, float[,] tile)>();
+            for (int i = 0; i < RampCount; i++)
+            {
+                int index = ramp.Count <= 1
+                    ? 0
+                    : Mathf.RoundToInt(i * (ramp.Count - 1) / (float)(RampCount - 1));
+                selected.Add(ramp[Mathf.Clamp(index, 0, ramp.Count - 1)]);
+            }
+
+            var directional = new List<float[,]>();
+            foreach (char stroke in DirectionalCharacters)
+            {
+                bool usable = lookup.TryGetValue(stroke, out TMP_Character character)
+                    && character.glyph != null
+                    && character.glyph.glyphRect.width > 0;
+                directional.Add(usable
+                    ? RasteriseStretched(font, character)
+                    : new float[TileSize, TileSize]);
+            }
+
+            WriteAtlas(selected.Select(entry => entry.tile).Concat(directional).ToList());
+
+            string ladder = string.Join(", ",
+                selected.Select(entry => $"'{entry.character}' {entry.coverage:0.000}"));
+            Debug.Log($"[AsciiAtlas] {characterSet}: {measured.Count} glyphs measured, "
+                      + $"{ramp.Count} distinct, ramp = {ladder}");
+            return true;
+        }
+
+        private static IEnumerable<char> Candidates(CharacterSet characterSet)
+        {
+            yield return ' ';
+            const string punctuation = ".,:;'`\"^~-_=+*!?/\\|()[]{}<>#%&$@";
+            foreach (char c in punctuation)
+            {
+                yield return c;
+            }
+
+            if (characterSet == CharacterSet.Punctuation)
+            {
+                yield break;
+            }
+
+            for (char c = '0'; c <= '9'; c++)
+            {
+                yield return c;
+            }
+
+            for (char c = 'A'; c <= 'Z'; c++)
+            {
+                yield return c;
+            }
+
+            if (characterSet != CharacterSet.FullAscii)
+            {
+                yield break;
+            }
+
+            for (char c = 'a'; c <= 'z'; c++)
+            {
+                yield return c;
+            }
+        }
+
+        private static Texture2D ReadableCopy(Texture source)
+        {
+            var temporary = RenderTexture.GetTemporary(
+                source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            Graphics.Blit(source, temporary);
+
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture.active = temporary;
+            var copy = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false, true);
+            copy.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+            copy.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(temporary);
+            return copy;
+        }
+
+        /// <summary>Samples one SDF glyph into a square tile, preserving its proportions.</summary>
+        private static float[,] Rasterise(Texture2D atlas, TMP_Character character, int padding)
+        {
+            var rect = character.glyph.glyphRect;
+            float width = rect.width + (padding * 2f);
+            float height = rect.height + (padding * 2f);
+            float span = Mathf.Max(width, height);
+            float originX = rect.x - padding - ((span - width) * 0.5f);
+            float originY = rect.y - padding - ((span - height) * 0.5f);
+
+            float[,] tile = new float[TileSize, TileSize];
+            for (int y = 0; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    float u = (originX + ((x + 0.5f) / TileSize * span)) / atlas.width;
+                    float v = (originY + ((y + 0.5f) / TileSize * span)) / atlas.height;
+                    // SDF: 0.5 is the glyph outline, so threshold back into coverage.
+                    float distance = atlas.GetPixelBilinear(u, v).a;
+                    tile[x, y] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.46f, 0.54f, distance));
+                }
+            }
+
+            return tile;
+        }
+
+        /// <summary>Edge strokes must span the cell, so they are stretched instead of letterboxed.</summary>
+        private static float[,] RasteriseStretched(TMP_FontAsset font, TMP_Character character)
+        {
+            Texture2D atlas = ReadableCopy(font.atlasTexture);
+            var rect = character.glyph.glyphRect;
+            int padding = font.atlasPadding;
+
+            float[,] tile = new float[TileSize, TileSize];
+            for (int y = 0; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    float u = (rect.x - padding + ((x + 0.5f) / TileSize * (rect.width + (padding * 2f))))
+                        / atlas.width;
+                    float v = (rect.y - padding + ((y + 0.5f) / TileSize * (rect.height + (padding * 2f))))
+                        / atlas.height;
+                    float distance = atlas.GetPixelBilinear(u, v).a;
+                    tile[x, y] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.46f, 0.54f, distance));
+                }
+            }
+
+            Object.DestroyImmediate(atlas);
+            return tile;
+        }
+
+        private static void WriteAtlas(List<float[,]> tiles)
+        {
+            var atlas = new Texture2D(TileSize * tiles.Count, TileSize, TextureFormat.RGBA32, false);
+            for (int i = 0; i < tiles.Count; i++)
+            {
                 for (int y = 0; y < TileSize; y++)
                 {
                     for (int x = 0; x < TileSize; x++)
                     {
-                        float value = tile[x, y];
+                        float value = tiles[i][x, y];
                         atlas.SetPixel((i * TileSize) + x, y, new Color(value, value, value, value));
                     }
                 }
@@ -80,7 +250,7 @@ namespace DarkFantasy.EditorTools
             File.WriteAllBytes(
                 Path.Combine(Directory.GetParent(Application.dataPath).FullName, AtlasPath),
                 atlas.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(atlas);
+            Object.DestroyImmediate(atlas);
 
             AssetDatabase.ImportAsset(AtlasPath, ImportAssetOptions.ForceUpdate);
             var importer = (TextureImporter)AssetImporter.GetAtPath(AtlasPath);
@@ -91,9 +261,6 @@ namespace DarkFantasy.EditorTools
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.filterMode = FilterMode.Bilinear;
             importer.SaveAndReimport();
-
-            Debug.Log($"[AsciiAtlas] Rebuilt {GlyphCount} glyphs ({RampCount} ramp + {DirectionalCount} directional). "
-                      + $"Measured coverage: {report}");
         }
 
         private static float Coverage(float[,] tile)
@@ -105,182 +272,6 @@ namespace DarkFantasy.EditorTools
             }
 
             return sum / (TileSize * TileSize);
-        }
-
-        private static float[,] New() => new float[TileSize, TileSize];
-
-        private static void Disc(float[,] tile, float centerX, float centerY, float radius)
-        {
-            for (int y = 0; y < TileSize; y++)
-            {
-                for (int x = 0; x < TileSize; x++)
-                {
-                    float distance = Mathf.Sqrt(
-                        ((x + 0.5f - centerX) * (x + 0.5f - centerX))
-                        + ((y + 0.5f - centerY) * (y + 0.5f - centerY)));
-                    tile[x, y] = Mathf.Max(tile[x, y], Mathf.Clamp01(radius - distance));
-                }
-            }
-        }
-
-        private static void Line(float[,] tile, Vector2 from, Vector2 to, float halfWidth)
-        {
-            Vector2 direction = to - from;
-            float lengthSquared = Mathf.Max(direction.sqrMagnitude, 1e-4f);
-            for (int y = 0; y < TileSize; y++)
-            {
-                for (int x = 0; x < TileSize; x++)
-                {
-                    var point = new Vector2(x + 0.5f, y + 0.5f);
-                    float t = Mathf.Clamp01(Vector2.Dot(point - from, direction) / lengthSquared);
-                    float distance = Vector2.Distance(point, from + (direction * t));
-                    tile[x, y] = Mathf.Max(tile[x, y], Mathf.Clamp01(halfWidth - distance + 0.5f));
-                }
-            }
-        }
-
-        private static float[,] DrawEmpty() => New();
-
-        private static float[,] DrawDot()
-        {
-            float[,] tile = New();
-            Disc(tile, 8f, 7f, 2f);
-            return tile;
-        }
-
-        private static float[,] DrawColon()
-        {
-            float[,] tile = New();
-            Disc(tile, 8f, 5f, 2f);
-            Disc(tile, 8f, 11f, 2f);
-            return tile;
-        }
-
-        private static float[,] DrawDash()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(3f, 8f), new Vector2(13f, 8f), 1.2f);
-            return tile;
-        }
-
-        private static float[,] DrawEquals()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(2.5f, 5f), new Vector2(13.5f, 5f), 1.25f);
-            Line(tile, new Vector2(2.5f, 11f), new Vector2(13.5f, 11f), 1.25f);
-            return tile;
-        }
-
-        private static float[,] DrawPlus()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(3f, 8f), new Vector2(13f, 8f), 1.1f);
-            Line(tile, new Vector2(8f, 3f), new Vector2(8f, 13f), 1.1f);
-            return tile;
-        }
-
-        private static float[,] DrawAsterisk()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(3f, 8f), new Vector2(13f, 8f), 1.35f);
-            Line(tile, new Vector2(8f, 3f), new Vector2(8f, 13f), 1.35f);
-            Line(tile, new Vector2(4f, 4f), new Vector2(12f, 12f), 1.2f);
-            Line(tile, new Vector2(12f, 4f), new Vector2(4f, 12f), 1.2f);
-            return tile;
-        }
-
-        private static float[,] DrawPercent()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(4f, 3f), new Vector2(12f, 13f), 1.35f);
-            Disc(tile, 4.5f, 11.5f, 2.9f);
-            Disc(tile, 11.5f, 4.5f, 2.9f);
-            return tile;
-        }
-
-        private static float[,] DrawHash()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(2f, 5.5f), new Vector2(14f, 5.5f), 1.5f);
-            Line(tile, new Vector2(2f, 10.5f), new Vector2(14f, 10.5f), 1.5f);
-            Line(tile, new Vector2(5.5f, 2f), new Vector2(5.5f, 14f), 1.5f);
-            Line(tile, new Vector2(10.5f, 2f), new Vector2(10.5f, 14f), 1.5f);
-            return tile;
-        }
-
-        private static float[,] DrawAt()
-        {
-            float[,] tile = New();
-            Disc(tile, 8f, 8f, 7.2f);
-            for (int y = 0; y < TileSize; y++)
-            {
-                for (int x = 0; x < TileSize; x++)
-                {
-                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(8f, 8f));
-                    if (distance < 2.8f && distance > 1.4f)
-                    {
-                        tile[x, y] = 0f;
-                    }
-                }
-            }
-
-            return tile;
-        }
-
-        private static float[,] DrawDenseBlock()
-        {
-            float[,] tile = New();
-            for (int y = 1; y < TileSize - 1; y++)
-            {
-                for (int x = 1; x < TileSize - 1; x++)
-                {
-                    tile[x, y] = ((x + y) % 2 == 0) ? 1f : 0.75f;
-                }
-            }
-
-            return tile;
-        }
-
-        private static float[,] DrawFullBlock()
-        {
-            float[,] tile = New();
-            for (int y = 0; y < TileSize; y++)
-            {
-                for (int x = 0; x < TileSize; x++)
-                {
-                    tile[x, y] = 1f;
-                }
-            }
-
-            return tile;
-        }
-
-        private static float[,] DrawVertical()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(8f, 1f), new Vector2(8f, 15f), 1.2f);
-            return tile;
-        }
-
-        private static float[,] DrawHorizontal()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(1f, 8f), new Vector2(15f, 8f), 1.2f);
-            return tile;
-        }
-
-        private static float[,] DrawSlash()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(2f, 2f), new Vector2(14f, 14f), 1.2f);
-            return tile;
-        }
-
-        private static float[,] DrawBackslash()
-        {
-            float[,] tile = New();
-            Line(tile, new Vector2(14f, 2f), new Vector2(2f, 14f), 1.2f);
-            return tile;
         }
     }
 }

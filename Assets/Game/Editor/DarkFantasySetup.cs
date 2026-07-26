@@ -289,8 +289,8 @@ namespace DarkFantasy.EditorTools
                 return;
             }
 
-            AsciiAtlasBuilder.Rebuild();
-            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/ascii-atlas.png");
+            AsciiAtlasBuilder.Rebuild(AsciiAtlasBuilder.CharacterSet.Alphanumeric);
+            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(AsciiAtlasBuilder.AtlasPath);
 
             var serialized = new SerializedObject(controller);
             serialized.FindProperty("glyphAtlas").objectReferenceValue = atlas;
