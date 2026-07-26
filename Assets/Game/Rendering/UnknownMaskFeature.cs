@@ -57,11 +57,20 @@ namespace DarkFantasy.Rendering
 
         protected override void Dispose(bool disposing)
         {
+            pass?.Dispose();
             CoreUtils.Destroy(maskMaterial);
         }
 
-        private sealed class UnknownMaskPass : ScriptableRenderPass
+        private sealed class UnknownMaskPass : ScriptableRenderPass, System.IDisposable
         {
+            private RTHandle maskHandle;
+
+            public void Dispose()
+            {
+                maskHandle?.Release();
+                maskHandle = null;
+            }
+
             private static readonly List<ShaderTagId> ShaderTags = new()
             {
                 new ShaderTagId("UniversalForward"),
@@ -96,8 +105,15 @@ namespace DarkFantasy.Rendering
                 // can quantise '?' cells on the surface. Four times the bandwidth of the old R8,
                 // acceptable for a single fullscreen target.
                 descriptor.colorFormat = RenderTextureFormat.ARGBHalf;
-                TextureHandle mask = UniversalRenderer.CreateRenderGraphTexture(
-                    renderGraph, descriptor, "_UnknownMask", true);
+
+                // A RenderGraph-owned texture published with SetGlobalTextureAfterPass never
+                // reached the fullscreen ASCII pass — it sampled Unity's default white texture and
+                // treated the whole screen as unknown. An imported, persistent handle survives
+                // outside the graph, so the global binding is stable.
+                RenderingUtils.ReAllocateHandleIfNeeded(
+                    ref maskHandle, descriptor, FilterMode.Point, TextureWrapMode.Clamp, name: "_UnknownMask");
+                Shader.SetGlobalTexture(MaskTextureId, maskHandle);
+                TextureHandle mask = renderGraph.ImportTexture(maskHandle);
 
                 DrawingSettings drawingSettings = RenderingUtils.CreateDrawingSettings(
                     ShaderTags, renderingData, cameraData, lightData, SortingCriteria.CommonOpaque);
@@ -122,7 +138,9 @@ namespace DarkFantasy.Rendering
                 builder.SetRenderFunc((PassData data, RasterGraphContext context) =>
                 {
                     ExecutedCount++;
-                    context.cmd.ClearRenderTarget(RTClearFlags.Color, Color.black, 1f, 0);
+                    // Color.black is (0,0,0,1) — clearing with it marked every pixel as unknown
+                    // once the flag moved into alpha. Color.clear is the transparent one.
+                    context.cmd.ClearRenderTarget(RTClearFlags.Color, Color.clear, 1f, 0);
                     context.cmd.DrawRendererList(data.RendererList);
                 });
             }

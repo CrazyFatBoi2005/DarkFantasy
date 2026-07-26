@@ -8123,7 +8123,7 @@ MonoBehaviour:
     questionCount: 3
     unknownCellSizeOS: 0.35
     unknownColor: {r: 1, g: 1, b: 1, a: 1}
-    unknownDensity: 0.35
+    unknownDensity: 1
     glyphGutter: 0.1
 --- !u!4 &954534548
 Transform:
