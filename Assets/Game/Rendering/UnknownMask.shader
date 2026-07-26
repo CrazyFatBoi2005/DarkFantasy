@@ -71,7 +71,9 @@ Shader "Hidden/DarkFantasy/UnknownMask"
                 }
                 else if (absNormal.y >= absNormal.z)
                 {
-                    surfaceUV = float2(position.x, position.z * -sign(normal.y));
+                    // Horizontal faces: the sign belongs on the axis that runs across the viewer,
+                    // not along it. Putting it on Z mirrored every mark on floors and slabs.
+                    surfaceUV = float2(position.x * sign(normal.y), position.z);
                 }
                 else
                 {
