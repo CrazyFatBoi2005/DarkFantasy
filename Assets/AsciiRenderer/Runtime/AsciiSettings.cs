@@ -40,8 +40,9 @@ namespace AsciiRenderer
         [Range(0, 63)] public int questionBase;
         [Tooltip("How many '?' weights follow questionBase. 0 disables unknown rendering.")]
         [Range(0, 8)] public int questionCount;
-        [Tooltip("Unknown areas use a cell this many times larger — a '?' is unreadable at 3 px.")]
-        [Range(1f, 8f)] public float unknownCellScale = 3f;
+        [Tooltip("Size of one '?' cell in object-space units. The lattice rides the surface, so the "
+                 + "marks keep their place on the prop instead of sliding with the camera.")]
+        [Min(0.01f)] public float unknownCellSizeOS = 0.25f;
         [Tooltip("Colour of '?' glyphs. Deliberately independent of albedo, lighting and shadow.")]
         public Color unknownColor = Color.white;
         [Tooltip("Share of unknown cells that carry a '?'. Below 1 the marks read one by one.")]
@@ -82,7 +83,7 @@ namespace AsciiRenderer
             ditherStrength = Mathf.Clamp(ditherStrength, 0f, 0.5f);
             questionBase = Mathf.Clamp(questionBase, 0, 63);
             questionCount = Mathf.Clamp(questionCount, 0, 8);
-            unknownCellScale = Mathf.Clamp(unknownCellScale, 1f, 8f);
+            unknownCellSizeOS = Mathf.Max(0.01f, unknownCellSizeOS);
             unknownDensity = Mathf.Clamp(unknownDensity, 0.05f, 1f);
             glyphGutter = Mathf.Clamp(glyphGutter, 0f, 0.3f);
         }

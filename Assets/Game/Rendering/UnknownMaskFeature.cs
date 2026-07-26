@@ -92,7 +92,10 @@ namespace DarkFantasy.Rendering
                 RenderTextureDescriptor descriptor = cameraData.cameraTargetDescriptor;
                 descriptor.depthBufferBits = 0;
                 descriptor.msaaSamples = 1;
-                descriptor.colorFormat = RenderTextureFormat.R8;
+                // Carries object-space position in rgb and the unknown flag in a, so the ASCII pass
+                // can quantise '?' cells on the surface. Four times the bandwidth of the old R8,
+                // acceptable for a single fullscreen target.
+                descriptor.colorFormat = RenderTextureFormat.ARGBHalf;
                 TextureHandle mask = UniversalRenderer.CreateRenderGraphTexture(
                     renderGraph, descriptor, "_UnknownMask", true);
 

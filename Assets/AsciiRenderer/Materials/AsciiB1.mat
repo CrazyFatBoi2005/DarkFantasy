@@ -49,13 +49,19 @@ Material:
     - _GlyphAlpha: 1
     - _GlyphAspectRatio: 0.58
     - _GlyphCount: 10
+    - _GlyphGutter: 0
     - _LocalContrastStrength: 0.2
     - _LumaExposure: 1.2
     - _MinimumGlyphIndex: 1
     - _PreserveSourceColor: 1
+    - _QuestionBase: 0
+    - _QuestionCount: 0
     - _RampCount: 10
+    - _UnknownCellSizeOS: 0.25
+    - _UnknownDensity: 1
     m_Colors:
     - _BackgroundColor: {r: 0.0235, g: 0.0627, b: 0.0941, a: 1}
     - _GlyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
+    - _UnknownColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

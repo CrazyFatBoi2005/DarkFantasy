@@ -28,7 +28,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _DitherStrength("Dither Strength", Float) = 0
         _QuestionBase("First Question Glyph", Float) = 0
         _QuestionCount("Question Glyphs", Float) = 0
-        _UnknownCellScale("Unknown Cell Scale", Float) = 3
+        _UnknownCellSizeOS("Unknown Cell Size (object space)", Float) = 0.25
         _UnknownColor("Unknown Glyph Color", Color) = (1,1,1,1)
         _UnknownDensity("Unknown Fill Density", Float) = 1
         _GlyphGutter("Atlas Gutter Fraction", Float) = 0
@@ -119,7 +119,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float _DitherStrength;
                 float _QuestionBase;
                 float _QuestionCount;
-                float _UnknownCellScale;
+                float _UnknownCellSizeOS;
                 float4 _UnknownColor;
                 float _UnknownDensity;
                 float _GlyphGutter;
@@ -304,32 +304,49 @@ Shader "Hidden/AsciiRenderer/Glyph"
 
                 // Unknown objects: five taps decide the cell by majority, ties go to "known" so the
                 // silhouette does not grow a ragged halo of '?'.
-                float unknownScale = max(_UnknownCellScale, 1.0);
-                float2 unknownGrid = max(round(grid / unknownScale), 1.0);
                 bool useCoarseCell = false;
+                float2 surfaceCell = 0.0;
+                float2 surfaceLocalUV = 0.0;
                 if (_QuestionCount > 0.5)
                 {
+                    // Five taps decide only the flag; alpha carries it, rgb carries the position.
                     float maskSum =
-                        SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV).r
-                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV + cellStepX * 0.35).r
-                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV - cellStepX * 0.35).r
-                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV + cellStepY * 0.35).r
-                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV - cellStepY * 0.35).r;
+                        SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV).a
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV + cellStepX * 0.35).a
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV - cellStepX * 0.35).a
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV + cellStepY * 0.35).a
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV - cellStepY * 0.35).a;
 
                     if (maskSum > 2.5)
                     {
-                        // A '?' is unreadable in a 3 px cell, so unknown areas run on a coarser
-                        // grid. Less resolution is also what "no information" should look like.
                         useCoarseCell = true;
                         isEdge = false;
+
+                        // Object space, not screen space: a screen lattice lets the marks slide
+                        // across the object as the camera moves. Object space rides along with the
+                        // prop, so it survives both movement and rotation.
+                        // Position comes from the fragment's own tap — averaging positions across
+                        // the silhouette would produce garbage.
+                        float3 positionOS = SAMPLE_TEXTURE2D(
+                            _UnknownMask, sampler_PointClamp, sourceUV).xyz;
+
+                        // Triplanar without a normal buffer: derivatives of the object-space
+                        // position give the face normal, its dominant axis picks the two axes the
+                        // lattice runs along. On a box the switch lands exactly on the edges.
+                        float3 faceNormal = abs(cross(ddx(positionOS), ddy(positionOS)));
+                        float2 surfaceUV = faceNormal.x > max(faceNormal.y, faceNormal.z)
+                            ? positionOS.zy
+                            : (faceNormal.y > faceNormal.z ? positionOS.xz : positionOS.xy);
+
+                        float cellSize = max(_UnknownCellSizeOS, 1e-4);
+                        surfaceCell = floor(surfaceUV / cellSize);
+                        surfaceLocalUV = frac(surfaceUV / cellSize);
 
                         // Strict checkerboard, not noise: filled cells alternate, so the marks form
                         //   ? ? ?
                         //    ? ?
                         //   ? ? ?
-                        // A random subset reads as blotches; a lattice reads as a deliberate mark.
-                        float2 coarseCell = floor(destinationUV * unknownGrid);
-                        bool filled = fmod(coarseCell.x + coarseCell.y, 2.0) < 0.5;
+                        bool filled = fmod(surfaceCell.x + surfaceCell.y, 2.0) < 0.5;
 
                         // One glyph per cell. The weight used to be chosen from the fine cell's
                         // luminance, which mixed three different '?' inside a single coarse cell
@@ -338,7 +355,9 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     }
                 }
 
-                float2 localUV = frac(destinationUV * (useCoarseCell ? unknownGrid : grid));
+                float2 localUV = useCoarseCell
+                    ? surfaceLocalUV
+                    : frac(destinationUV * grid);
                 // Inset by the atlas gutter so bilinear taps at a cell edge land on empty padding
                 // instead of the neighbouring glyph.
                 float gutter = saturate(_GlyphGutter);
