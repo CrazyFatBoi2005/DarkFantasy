@@ -31,7 +31,12 @@ namespace DarkFantasy.EditorTools
         public const int TileSize = 16;
         public const int RampCount = 12;
         public const int DirectionalCount = 4;
-        public const int GlyphCount = RampCount + DirectionalCount;
+
+        /// <summary>Three weights of '?' so an unknown object keeps volume instead of going flat.</summary>
+        public const int QuestionCount = 3;
+
+        public const int QuestionBase = RampCount + DirectionalCount;
+        public const int GlyphCount = QuestionBase + QuestionCount;
 
         public const string AtlasPath = "Assets/Game/Art/ascii-atlas.png";
 
@@ -123,7 +128,25 @@ namespace DarkFantasy.EditorTools
                     : new float[TileSize, TileSize]);
             }
 
-            WriteAtlas(selected.Select(entry => entry.tile).Concat(directional).ToList());
+            var question = new List<float[,]>();
+            if (lookup.TryGetValue('?', out TMP_Character questionCharacter)
+                && questionCharacter.glyph != null
+                && questionCharacter.glyph.glyphRect.width > 0)
+            {
+                foreach (float scale in new[] { 0.62f, 0.78f, 0.94f })
+                {
+                    question.Add(RasteriseQuestion(font, questionCharacter, scale));
+                }
+            }
+            else
+            {
+                for (int i = 0; i < QuestionCount; i++)
+                {
+                    question.Add(new float[TileSize, TileSize]);
+                }
+            }
+
+            WriteAtlas(selected.Select(entry => entry.tile).Concat(directional).Concat(question).ToList());
 
             string ladder = string.Join(", ",
                 selected.Select(entry => $"'{entry.character}' {entry.coverage:0.000}"));
@@ -210,22 +233,27 @@ namespace DarkFantasy.EditorTools
             return tile;
         }
 
-        /// <summary>Edge strokes must span the cell, so they are stretched instead of letterboxed.</summary>
-        private static float[,] RasteriseStretched(TMP_FontAsset font, TMP_Character character)
+        /// <summary>
+        /// Edge strokes must span the cell, so they are stretched instead of letterboxed.
+        /// <paramref name="scale"/> below 1 shrinks the glyph inside the tile, which is how the
+        /// three '?' weights are produced.
+        /// </summary>
+        private static float[,] RasteriseStretched(TMP_FontAsset font, TMP_Character character, float scale = 1f)
         {
             Texture2D atlas = ReadableCopy(font.atlasTexture);
             var rect = character.glyph.glyphRect;
             int padding = font.atlasPadding;
+            float margin = (1f - Mathf.Clamp(scale, 0.1f, 1f)) * 0.5f;
 
             float[,] tile = new float[TileSize, TileSize];
             for (int y = 0; y < TileSize; y++)
             {
                 for (int x = 0; x < TileSize; x++)
                 {
-                    float u = (rect.x - padding + ((x + 0.5f) / TileSize * (rect.width + (padding * 2f))))
-                        / atlas.width;
-                    float v = (rect.y - padding + ((y + 0.5f) / TileSize * (rect.height + (padding * 2f))))
-                        / atlas.height;
+                    float tx = Mathf.InverseLerp(margin, 1f - margin, (x + 0.5f) / TileSize);
+                    float ty = Mathf.InverseLerp(margin, 1f - margin, (y + 0.5f) / TileSize);
+                    float u = (rect.x - padding + (tx * (rect.width + (padding * 2f)))) / atlas.width;
+                    float v = (rect.y - padding + (ty * (rect.height + (padding * 2f)))) / atlas.height;
                     float distance = atlas.GetPixelBilinear(u, v).a;
                     tile[x, y] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.46f, 0.54f, distance));
                 }

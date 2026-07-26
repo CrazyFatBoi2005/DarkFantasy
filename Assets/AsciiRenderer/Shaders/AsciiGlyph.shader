@@ -26,6 +26,10 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _EdgeSensitivity("Edge Sensitivity", Float) = 0
         _DepthFadeDistance("Depth Fade Distance", Float) = 0
         _DitherStrength("Dither Strength", Float) = 0
+        _QuestionBase("First Question Glyph", Float) = 0
+        _QuestionCount("Question Glyphs", Float) = 0
+        _UnknownCellScale("Unknown Cell Scale", Float) = 3
+        _UnknownColor("Unknown Glyph Color", Color) = (1,1,1,1)
     }
 
     SubShader
@@ -111,7 +115,15 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float _EdgeSensitivity;
                 float _DepthFadeDistance;
                 float _DitherStrength;
+                float _QuestionBase;
+                float _QuestionCount;
+                float _UnknownCellScale;
+                float4 _UnknownColor;
             CBUFFER_END
+
+            // Written by UnknownMaskFeature: 1 where an object nobody has identified is visible.
+            TEXTURE2D(_UnknownMask);
+            SAMPLER(sampler_UnknownMask);
 
             // Stable per-cell hash. Deliberately time invariant: the same cell must get the same
             // offset every frame, otherwise the dither becomes the flicker of artefact A3.
@@ -286,7 +298,32 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     glyphIndex = rampCount + directionalIndex;
                 }
 
-                float2 localUV = frac(destinationUV * grid);
+                // Unknown objects: five taps decide the cell by majority, ties go to "known" so the
+                // silhouette does not grow a ragged halo of '?'.
+                float unknownScale = max(_UnknownCellScale, 1.0);
+                float2 unknownGrid = max(round(grid / unknownScale), 1.0);
+                bool useCoarseCell = false;
+                if (_QuestionCount > 0.5)
+                {
+                    float maskSum =
+                        SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV).r
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV + cellStepX * 0.35).r
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV - cellStepX * 0.35).r
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV + cellStepY * 0.35).r
+                        + SAMPLE_TEXTURE2D(_UnknownMask, sampler_UnknownMask, centerSourceUV - cellStepY * 0.35).r;
+
+                    if (maskSum > 2.5)
+                    {
+                        // A '?' is unreadable in a 3 px cell, so unknown areas run on a coarser
+                        // grid. Less resolution is also what "no information" should look like.
+                        useCoarseCell = true;
+                        float weight = floor(saturate(mapped) * _QuestionCount);
+                        glyphIndex = _QuestionBase + min(weight, _QuestionCount - 1.0);
+                        isEdge = false;
+                    }
+                }
+
+                float2 localUV = frac(destinationUV * (useCoarseCell ? unknownGrid : grid));
                 float2 tileMin = float2(glyphIndex / glyphCount, 0.0)
                     + 0.5 * _GlyphAtlas_TexelSize.xy;
                 float2 tileMax = float2((glyphIndex + 1.0) / glyphCount, 1.0)
@@ -332,9 +369,19 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     _GlyphColor.rgb,
                     preserved,
                     saturate(_PreserveSourceColor));
+
+                // '?' is information, not shading. It ignores albedo and lighting entirely, so an
+                // unknown object reads the same in shadow, in torchlight and against any material.
+                if (useCoarseCell)
+                {
+                    glyphRgb = _UnknownColor.rgb;
+                }
                 // Per-glyph alpha: coverage drives both the composite and the output alpha, so
                 // the cell gaps can keep the scene underneath instead of a flat background slab.
-                float coverage = saturate(glyphMask * saturate(_GlyphAlpha) * shadowGate);
+                // Unknown cells also bypass the black point: a hint that disappears in shadow is
+                // not a hint.
+                float unknownGate = useCoarseCell ? 1.0 : shadowGate;
+                float coverage = saturate(glyphMask * saturate(_GlyphAlpha) * unknownGate);
                 float backgroundOpacity = saturate(_BackgroundOpacity);
                 float3 backdrop = lerp(source.rgb, _BackgroundColor.rgb, backgroundOpacity);
                 float3 composite = lerp(backdrop, glyphRgb, coverage);

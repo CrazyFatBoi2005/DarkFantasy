@@ -36,6 +36,14 @@ namespace AsciiRenderer
         [Min(0f)] public float depthFadeDistance;
         [Tooltip("Stable per-cell threshold offset that breaks banding on grazing surfaces.")]
         [Range(0f, 0.5f)] public float ditherStrength;
+        [Tooltip("Index of the first '?' tile. 0 with questionCount 0 disables the unknown pass.")]
+        [Range(0, 63)] public int questionBase;
+        [Tooltip("How many '?' weights follow questionBase. 0 disables unknown rendering.")]
+        [Range(0, 8)] public int questionCount;
+        [Tooltip("Unknown areas use a cell this many times larger — a '?' is unreadable at 3 px.")]
+        [Range(1f, 8f)] public float unknownCellScale = 3f;
+        [Tooltip("Colour of '?' glyphs. Deliberately independent of albedo, lighting and shadow.")]
+        public Color unknownColor = Color.white;
 
         public void Validate()
         {
@@ -68,6 +76,9 @@ namespace AsciiRenderer
             edgeSensitivity = Mathf.Clamp01(edgeSensitivity);
             depthFadeDistance = Mathf.Max(0f, depthFadeDistance);
             ditherStrength = Mathf.Clamp(ditherStrength, 0f, 0.5f);
+            questionBase = Mathf.Clamp(questionBase, 0, 63);
+            questionCount = Mathf.Clamp(questionCount, 0, 8);
+            unknownCellScale = Mathf.Clamp(unknownCellScale, 1f, 8f);
         }
 
         public static int CalculateRows(int columns, int width, int height, float glyphAspectRatio)

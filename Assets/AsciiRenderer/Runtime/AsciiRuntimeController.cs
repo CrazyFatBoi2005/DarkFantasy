@@ -36,6 +36,10 @@ namespace AsciiRenderer
         private static readonly int EdgeSensitivityId = Shader.PropertyToID("_EdgeSensitivity");
         private static readonly int DepthFadeDistanceId = Shader.PropertyToID("_DepthFadeDistance");
         private static readonly int DitherStrengthId = Shader.PropertyToID("_DitherStrength");
+        private static readonly int QuestionBaseId = Shader.PropertyToID("_QuestionBase");
+        private static readonly int QuestionCountId = Shader.PropertyToID("_QuestionCount");
+        private static readonly int UnknownCellScaleId = Shader.PropertyToID("_UnknownCellScale");
+        private static readonly int UnknownColorId = Shader.PropertyToID("_UnknownColor");
 
         [SerializeField] private FullScreenPassRendererFeature rendererFeature;
         [SerializeField] private Material materialTemplate;
@@ -149,6 +153,10 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat(EdgeSensitivityId, settings.edgeSensitivity);
             ownedMaterial.SetFloat(DepthFadeDistanceId, settings.depthFadeDistance);
             ownedMaterial.SetFloat(DitherStrengthId, settings.ditherStrength);
+            ownedMaterial.SetFloat(QuestionBaseId, settings.questionBase);
+            ownedMaterial.SetFloat(QuestionCountId, settings.questionCount);
+            ownedMaterial.SetFloat(UnknownCellScaleId, settings.unknownCellScale);
+            ownedMaterial.SetColor(UnknownColorId, settings.unknownColor);
             if (assignedRendererFeature != null
                 && assignedRendererFeature != rendererFeature
                 && assignedRendererFeature.passMaterial == ownedMaterial)

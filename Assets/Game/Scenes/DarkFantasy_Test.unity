@@ -1080,6 +1080,7 @@ GameObject:
   - component: {fileID: 320874129}
   - component: {fileID: 320874128}
   - component: {fileID: 320874127}
+  - component: {fileID: 320874130}
   m_Layer: 0
   m_Name: Rubble_03
   m_TagString: Untagged
@@ -1124,7 +1125,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -1180,6 +1181,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 320874125}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &320874130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 320874125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &372998811
 GameObject:
   m_ObjectHideFlags: 0
@@ -1306,6 +1321,7 @@ GameObject:
   - component: {fileID: 435931036}
   - component: {fileID: 435931035}
   - component: {fileID: 435931034}
+  - component: {fileID: 435931037}
   m_Layer: 0
   m_Name: Rubble_07
   m_TagString: Untagged
@@ -1350,7 +1366,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -1406,6 +1422,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 435931032}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &435931037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 435931032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &456544540
 GameObject:
   m_ObjectHideFlags: 0
@@ -1677,6 +1707,7 @@ GameObject:
   - component: {fileID: 490499595}
   - component: {fileID: 490499594}
   - component: {fileID: 490499593}
+  - component: {fileID: 490499596}
   m_Layer: 0
   m_Name: Rubble_06
   m_TagString: Untagged
@@ -1721,7 +1752,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -1777,6 +1808,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 490499591}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &490499596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 490499591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &546564118
 GameObject:
   m_ObjectHideFlags: 0
@@ -7904,6 +7949,7 @@ GameObject:
   - component: {fileID: 925656686}
   - component: {fileID: 925656685}
   - component: {fileID: 925656684}
+  - component: {fileID: 925656687}
   m_Layer: 0
   m_Name: Rubble_00
   m_TagString: Untagged
@@ -7948,7 +7994,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -8004,6 +8050,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 925656682}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &925656687
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 925656682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &954534546
 GameObject:
   m_ObjectHideFlags: 0
@@ -8059,6 +8119,9 @@ MonoBehaviour:
     edgeSensitivity: 0.3
     depthFadeDistance: 42
     ditherStrength: 0
+    questionBase: 0
+    questionCount: 0
+    unknownCellScale: 3
 --- !u!4 &954534548
 Transform:
   m_ObjectHideFlags: 0
@@ -8086,6 +8149,7 @@ GameObject:
   - component: {fileID: 972753278}
   - component: {fileID: 972753277}
   - component: {fileID: 972753276}
+  - component: {fileID: 972753279}
   m_Layer: 0
   m_Name: Rubble_11
   m_TagString: Untagged
@@ -8130,7 +8194,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -8186,6 +8250,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 972753274}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &972753279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972753274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1029846259
 GameObject:
   m_ObjectHideFlags: 0
@@ -9270,6 +9348,7 @@ GameObject:
   - component: {fileID: 1419832458}
   - component: {fileID: 1419832457}
   - component: {fileID: 1419832456}
+  - component: {fileID: 1419832459}
   m_Layer: 0
   m_Name: Rubble_04
   m_TagString: Untagged
@@ -9314,7 +9393,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -9370,6 +9449,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1419832454}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1419832459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1419832454}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1494990456
 GameObject:
   m_ObjectHideFlags: 0
@@ -9382,6 +9475,7 @@ GameObject:
   - component: {fileID: 1494990460}
   - component: {fileID: 1494990459}
   - component: {fileID: 1494990458}
+  - component: {fileID: 1494990461}
   m_Layer: 0
   m_Name: Rubble_13
   m_TagString: Untagged
@@ -9426,7 +9520,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -9482,6 +9576,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1494990456}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1494990461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1494990456}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1496393647
 GameObject:
   m_ObjectHideFlags: 0
@@ -9608,6 +9716,7 @@ GameObject:
   - component: {fileID: 1549347064}
   - component: {fileID: 1549347063}
   - component: {fileID: 1549347062}
+  - component: {fileID: 1549347065}
   m_Layer: 0
   m_Name: Rubble_12
   m_TagString: Untagged
@@ -9652,7 +9761,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -9708,6 +9817,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1549347060}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1549347065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549347060}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1661158602
 GameObject:
   m_ObjectHideFlags: 0
@@ -9834,6 +9957,7 @@ GameObject:
   - component: {fileID: 1690002091}
   - component: {fileID: 1690002090}
   - component: {fileID: 1690002089}
+  - component: {fileID: 1690002092}
   m_Layer: 0
   m_Name: Rubble_01
   m_TagString: Untagged
@@ -9878,7 +10002,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -9934,6 +10058,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1690002087}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1690002092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1690002087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1721817204
 GameObject:
   m_ObjectHideFlags: 0
@@ -10172,6 +10310,7 @@ GameObject:
   - component: {fileID: 1766699485}
   - component: {fileID: 1766699484}
   - component: {fileID: 1766699483}
+  - component: {fileID: 1766699486}
   m_Layer: 0
   m_Name: Rubble_10
   m_TagString: Untagged
@@ -10216,7 +10355,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -10272,6 +10411,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1766699481}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1766699486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1766699481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1767770699
 GameObject:
   m_ObjectHideFlags: 0
@@ -10523,6 +10676,7 @@ GameObject:
   - component: {fileID: 1829912252}
   - component: {fileID: 1829912251}
   - component: {fileID: 1829912250}
+  - component: {fileID: 1829912253}
   m_Layer: 0
   m_Name: Rubble_02
   m_TagString: Untagged
@@ -10567,7 +10721,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -10623,6 +10777,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1829912248}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1829912253
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1829912248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1839278838
 GameObject:
   m_ObjectHideFlags: 0
@@ -10635,6 +10803,7 @@ GameObject:
   - component: {fileID: 1839278842}
   - component: {fileID: 1839278841}
   - component: {fileID: 1839278840}
+  - component: {fileID: 1839278843}
   m_Layer: 0
   m_Name: Rubble_09
   m_TagString: Untagged
@@ -10679,7 +10848,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -10735,6 +10904,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1839278838}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1839278843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1839278838}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &1909193852
 GameObject:
   m_ObjectHideFlags: 0
@@ -11134,6 +11317,7 @@ GameObject:
   - component: {fileID: 2016063810}
   - component: {fileID: 2016063809}
   - component: {fileID: 2016063808}
+  - component: {fileID: 2016063811}
   m_Layer: 0
   m_Name: Rubble_08
   m_TagString: Untagged
@@ -11178,7 +11362,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -11234,6 +11418,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2016063806}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2016063811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2016063806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &2041450956
 GameObject:
   m_ObjectHideFlags: 0
@@ -11246,6 +11444,7 @@ GameObject:
   - component: {fileID: 2041450960}
   - component: {fileID: 2041450959}
   - component: {fileID: 2041450958}
+  - component: {fileID: 2041450961}
   m_Layer: 0
   m_Name: Rubble_05
   m_TagString: Untagged
@@ -11290,7 +11489,7 @@ MeshRenderer:
   m_SmallMeshCulling: 1
   m_ForceMeshLod: -1
   m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
+  m_RenderingLayerMask: 9
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 214a1690fc1e23c489dc1802ab8f8365, type: 2}
@@ -11346,6 +11545,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2041450956}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &2041450961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2041450956}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c774d646308181488240013fab1c5e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
+  definition: {fileID: 11400000, guid: 0d435f2abd1feea43b5b8e823ef3f01f, type: 2}
+  renderers: []
 --- !u!1 &2066877759
 GameObject:
   m_ObjectHideFlags: 0
