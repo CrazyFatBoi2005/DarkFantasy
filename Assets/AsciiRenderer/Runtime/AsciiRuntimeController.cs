@@ -39,6 +39,7 @@ namespace AsciiRenderer
         private static readonly int QuestionBaseId = Shader.PropertyToID("_QuestionBase");
         private static readonly int QuestionCountId = Shader.PropertyToID("_QuestionCount");
         private static readonly int UnknownCellSizeId = Shader.PropertyToID("_UnknownCellSizeOS");
+        private static readonly int UnknownPatternId = Shader.PropertyToID("_UnknownPattern");
         private static readonly int UnknownColorId = Shader.PropertyToID("_UnknownColor");
         private static readonly int UnknownDensityId = Shader.PropertyToID("_UnknownDensity");
         private static readonly int GlyphGutterId = Shader.PropertyToID("_GlyphGutter");
@@ -158,6 +159,10 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat(QuestionBaseId, settings.questionBase);
             ownedMaterial.SetFloat(QuestionCountId, settings.questionCount);
             ownedMaterial.SetFloat(UnknownCellSizeId, settings.unknownCellSizeOS);
+            if (settings.unknownPattern != null)
+            {
+                ownedMaterial.SetTexture(UnknownPatternId, settings.unknownPattern);
+            }
             ownedMaterial.SetColor(UnknownColorId, settings.unknownColor);
             ownedMaterial.SetFloat(UnknownDensityId, settings.unknownDensity);
             ownedMaterial.SetFloat(GlyphGutterId, settings.glyphGutter);

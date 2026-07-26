@@ -43,6 +43,9 @@ namespace AsciiRenderer
         [Tooltip("Size of one '?' cell in object-space units. The lattice rides the surface, so the "
                  + "marks keep their place on the prop instead of sliding with the camera.")]
         [Min(0.01f)] public float unknownCellSizeOS = 0.25f;
+        [Tooltip("Tiling '?' checkerboard. Mipmaps handle the change of scale, so the marks do not "
+                 + "re-tile when the camera approaches.")]
+        public Texture2D unknownPattern;
         [Tooltip("Colour of '?' glyphs. Deliberately independent of albedo, lighting and shadow.")]
         public Color unknownColor = Color.white;
         [Tooltip("Share of unknown cells that carry a '?'. Below 1 the marks read one by one.")]

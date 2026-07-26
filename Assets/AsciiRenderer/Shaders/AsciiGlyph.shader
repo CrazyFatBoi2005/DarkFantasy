@@ -28,7 +28,8 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _DitherStrength("Dither Strength", Float) = 0
         _QuestionBase("First Question Glyph", Float) = 0
         _QuestionCount("Question Glyphs", Float) = 0
-        _UnknownCellSizeOS("Unknown Cell Size (object space)", Float) = 0.25
+        _UnknownCellSizeOS("Unknown Pattern Tile Size (object space)", Float) = 0.25
+        _UnknownPattern("Unknown Pattern", 2D) = "black" {}
         _UnknownColor("Unknown Glyph Color", Color) = (1,1,1,1)
         _UnknownDensity("Unknown Fill Density", Float) = 1
         _GlyphGutter("Atlas Gutter Fraction", Float) = 0
@@ -125,9 +126,12 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float _GlyphGutter;
             CBUFFER_END
 
-            // Written by UnknownMaskFeature: 1 where an object nobody has identified is visible.
+            // Written by UnknownMaskFeature: alpha flags an object nobody has identified, rg carry
+            // the surface coordinate the '?' pattern is laid out in.
             TEXTURE2D(_UnknownMask);
             SAMPLER(sampler_UnknownMask);
+            TEXTURE2D(_UnknownPattern);
+            SAMPLER(sampler_UnknownPattern);
 
             // Stable per-cell hash. Deliberately time invariant: the same cell must get the same
             // offset every frame, otherwise the dither becomes the flicker of artefact A3.
@@ -305,10 +309,23 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 // Unknown objects: five taps decide the cell by majority, ties go to "known" so the
                 // silhouette does not grow a ragged halo of '?'.
                 bool useCoarseCell = false;
-                float2 surfaceCell = 0.0;
-                float2 surfaceLocalUV = 0.0;
+                float unknownInk = 0.0;
                 if (_QuestionCount > 0.5)
                 {
+                    // Sampled and differentiated outside the per-pixel branch below: derivatives
+                    // taken inside divergent control flow are undefined, which silently killed the
+                    // adaptive cell size.
+                    float2 maskSurfaceUV = SAMPLE_TEXTURE2D(
+                        _UnknownMask, sampler_PointClamp, sourceUV).rg;
+
+                    // Derivatives must be taken here, in uniform control flow, and handed to the
+                    // pattern sample explicitly: inside the per-pixel branch below they would be
+                    // undefined, and the hardware could not pick a mip level.
+                    float2 patternUV = maskSurfaceUV / max(_UnknownCellSizeOS, 1e-4);
+                    float2 patternDDX = ddx(patternUV);
+                    float2 patternDDY = ddy(patternUV);
+
+
                     // Five taps decide only the flag; alpha carries it, rgb carries the position.
                     float maskSum =
                         SAMPLE_TEXTURE2D(_UnknownMask, sampler_PointClamp, centerSourceUV).a
@@ -325,33 +342,18 @@ Shader "Hidden/AsciiRenderer/Glyph"
                         // Object space, not screen space: a screen lattice lets the marks slide
                         // across the object as the camera moves. Object space rides along with the
                         // prop, so it survives both movement and rotation.
-                        // The mask already carries the projected surface coordinate — the axis and
-                        // its mirroring are resolved there, where the vertex normal exists.
-                        // Sampled at the fragment's own tap: averaging across the silhouette would
-                        // produce coordinates belonging to neither surface.
-                        float2 surfaceUV = SAMPLE_TEXTURE2D(
-                            _UnknownMask, sampler_PointClamp, sourceUV).rg;
-
-                        float cellSize = max(_UnknownCellSizeOS, 1e-4);
-                        surfaceCell = floor(surfaceUV / cellSize);
-                        surfaceLocalUV = frac(surfaceUV / cellSize);
-
-                        // Strict checkerboard, not noise: filled cells alternate, so the marks form
-                        //   ? ? ?
-                        //    ? ?
-                        //   ? ? ?
-                        bool filled = fmod(surfaceCell.x + surfaceCell.y, 2.0) < 0.5;
-
-                        // One glyph per cell. The weight used to be chosen from the fine cell's
-                        // luminance, which mixed three different '?' inside a single coarse cell
-                        // and turned it into mush.
-                        glyphIndex = filled ? (_QuestionBase + _QuestionCount - 1.0) : 0.0;
+                        //
+                        // The checkerboard itself lives in a tiling texture rather than an analytic
+                        // lattice. Any analytic cell must pick a discrete size, and crossing a size
+                        // step re-tiles every mark in front of the player; mipmaps blend between
+                        // scales continuously instead, so walking up to an object stays quiet.
+                        unknownInk = SAMPLE_TEXTURE2D_GRAD(
+                            _UnknownPattern, sampler_UnknownPattern,
+                            patternUV, patternDDX, patternDDY).r;
                     }
                 }
 
-                float2 localUV = useCoarseCell
-                    ? surfaceLocalUV
-                    : frac(destinationUV * grid);
+                float2 localUV = frac(destinationUV * grid);
                 // Inset by the atlas gutter so bilinear taps at a cell edge land on empty padding
                 // instead of the neighbouring glyph.
                 float gutter = saturate(_GlyphGutter);
@@ -365,10 +367,8 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float glyphMask;
                 if (useCoarseCell)
                 {
-                    // The coarse cell is large enough to resolve the glyph, and the 4-tap average
-                    // below would smear a '?' into a blob. One tap keeps the shape crisp.
-                    glyphMask = SAMPLE_TEXTURE2D(
-                        _GlyphAtlas, sampler_GlyphAtlas, lerp(tileMin, tileMax, localUV)).r;
+                    // The pattern texture already resolved the mark, including its mip level.
+                    glyphMask = unknownInk;
                 }
                 else
                 {

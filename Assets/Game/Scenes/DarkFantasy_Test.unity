@@ -8121,7 +8121,8 @@ MonoBehaviour:
     ditherStrength: 0
     questionBase: 16
     questionCount: 3
-    unknownCellSizeOS: 0.35
+    unknownCellSizeOS: 0.7
+    unknownPattern: {fileID: 2800000, guid: 3d51da4980ebf3d4ea1c3fcb53e9045e, type: 3}
     unknownColor: {r: 1, g: 1, b: 1, a: 1}
     unknownDensity: 1
     glyphGutter: 0.1
