@@ -244,12 +244,18 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     float3 normalDown = SampleSceneNormals(centerSourceUV - cellStepY);
                     float3 normalUp = SampleSceneNormals(centerSourceUV + cellStepY);
 
-                    // Depth differences are relative so distant geometry is not all edge.
+                    // A flat floor seen at a grazing angle has a huge *first* depth difference,
+                    // so using it lit up every cell of the ground plane. Curvature (the second
+                    // difference) is ~0 on any flat surface and spikes only at a real silhouette.
                     float invDepth = 1.0 / max(eyeDepth, 0.01);
-                    float gradientX = ((depthRight - depthLeft) * invDepth)
-                        + (1.0 - saturate(dot(normalRight, normalLeft)));
-                    float gradientY = ((depthUp - depthDown) * invDepth)
-                        + (1.0 - saturate(dot(normalUp, normalDown)));
+                    float curvatureX = abs(depthRight + depthLeft - (2.0 * eyeDepth)) * invDepth;
+                    float curvatureY = abs(depthUp + depthDown - (2.0 * eyeDepth)) * invDepth;
+                    float normalBreakX = 1.0 - saturate(dot(normalRight, normalLeft));
+                    float normalBreakY = 1.0 - saturate(dot(normalUp, normalDown));
+
+                    // Sign comes from the first difference, magnitude from the break itself.
+                    float gradientX = (curvatureX + normalBreakX) * sign(depthRight - depthLeft + 1e-6);
+                    float gradientY = (curvatureY + normalBreakY) * sign(depthUp - depthDown + 1e-6);
 
                     float edge = length(float2(gradientX, gradientY));
                     float threshold = lerp(0.6, 0.05, saturate(_EdgeSensitivity));

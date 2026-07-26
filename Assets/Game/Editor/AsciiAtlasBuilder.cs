@@ -56,6 +56,10 @@ namespace DarkFantasy.EditorTools
                 return false;
             }
 
+            // After a domain reload the character->glyph links are unresolved and every glyphRect
+            // reads as 0x0; this rebuilds them.
+            font.ReadFontAssetDefinition();
+
             Texture2D atlasSource = ReadableCopy(font.atlasTexture);
             var lookup = font.characterTable.ToDictionary(character => (int)character.unicode, character => character);
 
@@ -86,7 +90,7 @@ namespace DarkFantasy.EditorTools
             var ramp = new List<(char character, float coverage, float[,] tile)>();
             foreach (var entry in measured.OrderBy(entry => entry.coverage))
             {
-                if (ramp.Count == 0 || entry.coverage - ramp[ramp.Count - 1].coverage >= 0.02f)
+                if (ramp.Count == 0 || entry.coverage - ramp[ramp.Count - 1].coverage >= 0.012f)
                 {
                     ramp.Add(entry);
                 }
@@ -179,23 +183,24 @@ namespace DarkFantasy.EditorTools
             return copy;
         }
 
-        /// <summary>Samples one SDF glyph into a square tile, preserving its proportions.</summary>
+        /// <summary>
+        /// Samples one SDF glyph into a tile. The glyph box is stretched to the cell rather than
+        /// letterboxed: at 2 px cells the proportions of a letter are invisible anyway, while the
+        /// ink it puts down is the whole point — letterboxing capped the ramp at 27% coverage.
+        /// </summary>
         private static float[,] Rasterise(Texture2D atlas, TMP_Character character, int padding)
         {
             var rect = character.glyph.glyphRect;
             float width = rect.width + (padding * 2f);
             float height = rect.height + (padding * 2f);
-            float span = Mathf.Max(width, height);
-            float originX = rect.x - padding - ((span - width) * 0.5f);
-            float originY = rect.y - padding - ((span - height) * 0.5f);
 
             float[,] tile = new float[TileSize, TileSize];
             for (int y = 0; y < TileSize; y++)
             {
                 for (int x = 0; x < TileSize; x++)
                 {
-                    float u = (originX + ((x + 0.5f) / TileSize * span)) / atlas.width;
-                    float v = (originY + ((y + 0.5f) / TileSize * span)) / atlas.height;
+                    float u = (rect.x - padding + ((x + 0.5f) / TileSize * width)) / atlas.width;
+                    float v = (rect.y - padding + ((y + 0.5f) / TileSize * height)) / atlas.height;
                     // SDF: 0.5 is the glyph outline, so threshold back into coverage.
                     float distance = atlas.GetPixelBilinear(u, v).a;
                     tile[x, y] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.46f, 0.54f, distance));

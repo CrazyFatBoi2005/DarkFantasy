@@ -296,9 +296,17 @@ namespace DarkFantasy.EditorTools
             serialized.FindProperty("glyphAtlas").objectReferenceValue = atlas;
             serialized.FindProperty("settings.glyphCount").intValue = AsciiAtlasBuilder.GlyphCount;
             serialized.FindProperty("settings.rampCount").intValue = AsciiAtlasBuilder.RampCount;
-            serialized.FindProperty("settings.edgeSensitivity").floatValue = 0.55f;
+            // Approved 2026-07-26. Grid and noise are compression decisions, not taste: at CRF 23
+            // this scene costs 2285 kbps at 640 columns against 3773 at 800, and dither adds ~30%
+            // distortion on any grid. Glyph ink from a real font tops out near 27% coverage, hence
+            // the higher colour gain.
+            serialized.FindProperty("settings.columns").intValue = 640;
+            serialized.FindProperty("settings.edgeSensitivity").floatValue = 0.30f;
             serialized.FindProperty("settings.depthFadeDistance").floatValue = 42f;
-            serialized.FindProperty("settings.ditherStrength").floatValue = 0.06f;
+            serialized.FindProperty("settings.ditherStrength").floatValue = 0f;
+            serialized.FindProperty("settings.colorGain").floatValue = 8f;
+            serialized.FindProperty("settings.blackPoint").floatValue = 0.008f;
+            serialized.FindProperty("settings.blackKnee").floatValue = 0.005f;
             // A9: pure black reads as a hole in the render, so the void keeps a warm tint.
             serialized.FindProperty("settings.backgroundColor").colorValue = voidBlack;
             serialized.ApplyModifiedPropertiesWithoutUndo();

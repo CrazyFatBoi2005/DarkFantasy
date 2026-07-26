@@ -8038,27 +8038,27 @@ MonoBehaviour:
   glyphAtlas: {fileID: 2800000, guid: ea8f90baf880e36428032ded4313e08f, type: 3}
   settings:
     enabled: 1
-    columns: 800
+    columns: 640
     glyphAspectRatio: 0.58
     gamma: 0.6
     lumaExposure: 8
     characterOffset: 0
     minimumGlyphIndex: 0
     localContrastStrength: 0.15
-    colorGain: 5
+    colorGain: 8
     colorLift: 0.02
     backgroundColor: {r: 0.039215688, g: 0.03137255, b: 0.02745098, a: 1}
     preserveSourceColor: 1
     glyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
     glyphAlpha: 1
     backgroundOpacity: 1
-    blackPoint: 0.005
+    blackPoint: 0.008
     blackKnee: 0.005
     glyphCount: 16
     rampCount: 12
-    edgeSensitivity: 0.55
+    edgeSensitivity: 0.3
     depthFadeDistance: 42
-    ditherStrength: 0.06
+    ditherStrength: 0
 --- !u!4 &954534548
 Transform:
   m_ObjectHideFlags: 0
