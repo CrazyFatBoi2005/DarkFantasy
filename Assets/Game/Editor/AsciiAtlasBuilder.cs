@@ -29,6 +29,17 @@ namespace DarkFantasy.EditorTools
         }
 
         public const int TileSize = 16;
+
+        /// <summary>
+        /// Empty pixels around every tile. Without them bilinear sampling at a cell edge blends in
+        /// the neighbouring glyph, which shows up as a bright frame around each cell.
+        /// </summary>
+        public const int Gutter = 2;
+
+        public const int SlotSize = TileSize + (Gutter * 2);
+
+        /// <summary>Share of a slot taken by one gutter — the shader insets by this.</summary>
+        public const float GutterFraction = Gutter / (float)SlotSize;
         public const int RampCount = 12;
         public const int DirectionalCount = 4;
 
@@ -263,9 +274,49 @@ namespace DarkFantasy.EditorTools
             return tile;
         }
 
+        /// <summary>
+        /// '?' is read as a symbol, not as a tone, so it keeps its proportions (stretching turns it
+        /// into a blob) and uses a hard threshold instead of the soft ramp edge.
+        /// </summary>
+        private static float[,] RasteriseQuestion(TMP_FontAsset font, TMP_Character character, float scale)
+        {
+            Texture2D atlas = ReadableCopy(font.atlasTexture);
+            var rect = character.glyph.glyphRect;
+            int padding = font.atlasPadding;
+
+            float width = rect.width + (padding * 2f);
+            float height = rect.height + (padding * 2f);
+            float span = Mathf.Max(width, height) / Mathf.Clamp(scale, 0.1f, 1f);
+            float originX = rect.x - padding - ((span - width) * 0.5f);
+            float originY = rect.y - padding - ((span - height) * 0.5f);
+
+            float[,] tile = new float[TileSize, TileSize];
+            for (int y = 0; y < TileSize; y++)
+            {
+                for (int x = 0; x < TileSize; x++)
+                {
+                    float u = (originX + ((x + 0.5f) / TileSize * span)) / atlas.width;
+                    float v = (originY + ((y + 0.5f) / TileSize * span)) / atlas.height;
+                    float distance = atlas.GetPixelBilinear(u, v).a;
+                    tile[x, y] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.49f, 0.53f, distance));
+                }
+            }
+
+            Object.DestroyImmediate(atlas);
+            return tile;
+        }
+
         private static void WriteAtlas(List<float[,]> tiles)
         {
-            var atlas = new Texture2D(TileSize * tiles.Count, TileSize, TextureFormat.RGBA32, false);
+            var atlas = new Texture2D(SlotSize * tiles.Count, SlotSize, TextureFormat.RGBA32, false);
+            for (int x = 0; x < atlas.width; x++)
+            {
+                for (int y = 0; y < atlas.height; y++)
+                {
+                    atlas.SetPixel(x, y, Color.clear);
+                }
+            }
+
             for (int i = 0; i < tiles.Count; i++)
             {
                 for (int y = 0; y < TileSize; y++)
@@ -273,7 +324,10 @@ namespace DarkFantasy.EditorTools
                     for (int x = 0; x < TileSize; x++)
                     {
                         float value = tiles[i][x, y];
-                        atlas.SetPixel((i * TileSize) + x, y, new Color(value, value, value, value));
+                        atlas.SetPixel(
+                            (i * SlotSize) + Gutter + x,
+                            Gutter + y,
+                            new Color(value, value, value, value));
                     }
                 }
             }
@@ -288,6 +342,9 @@ namespace DarkFantasy.EditorTools
             AssetDatabase.ImportAsset(AtlasPath, ImportAssetOptions.ForceUpdate);
             var importer = (TextureImporter)AssetImporter.GetAtPath(AtlasPath);
             importer.textureType = TextureImporterType.Default;
+            // Without this Unity rescales the atlas to the nearest power of two (380x20 -> 256x16)
+            // and every glyph arrives resampled and smeared.
+            importer.npotScale = TextureImporterNPOTScale.None;
             importer.sRGBTexture = false;
             importer.alphaSource = TextureImporterAlphaSource.FromInput;
             importer.mipmapEnabled = false;

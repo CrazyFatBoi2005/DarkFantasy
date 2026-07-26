@@ -30,6 +30,8 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _QuestionCount("Question Glyphs", Float) = 0
         _UnknownCellScale("Unknown Cell Scale", Float) = 3
         _UnknownColor("Unknown Glyph Color", Color) = (1,1,1,1)
+        _UnknownDensity("Unknown Fill Density", Float) = 1
+        _GlyphGutter("Atlas Gutter Fraction", Float) = 0
     }
 
     SubShader
@@ -119,6 +121,8 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float _QuestionCount;
                 float _UnknownCellScale;
                 float4 _UnknownColor;
+                float _UnknownDensity;
+                float _GlyphGutter;
             CBUFFER_END
 
             // Written by UnknownMaskFeature: 1 where an object nobody has identified is visible.
@@ -317,23 +321,45 @@ Shader "Hidden/AsciiRenderer/Glyph"
                         // A '?' is unreadable in a 3 px cell, so unknown areas run on a coarser
                         // grid. Less resolution is also what "no information" should look like.
                         useCoarseCell = true;
-                        float weight = floor(saturate(mapped) * _QuestionCount);
-                        glyphIndex = _QuestionBase + min(weight, _QuestionCount - 1.0);
                         isEdge = false;
+
+                        // Strict checkerboard, not noise: filled cells alternate, so the marks form
+                        //   ? ? ?
+                        //    ? ?
+                        //   ? ? ?
+                        // A random subset reads as blotches; a lattice reads as a deliberate mark.
+                        float2 coarseCell = floor(destinationUV * unknownGrid);
+                        bool filled = fmod(coarseCell.x + coarseCell.y, 2.0) < 0.5;
+
+                        // One glyph per cell. The weight used to be chosen from the fine cell's
+                        // luminance, which mixed three different '?' inside a single coarse cell
+                        // and turned it into mush.
+                        glyphIndex = filled ? (_QuestionBase + _QuestionCount - 1.0) : 0.0;
                     }
                 }
 
                 float2 localUV = frac(destinationUV * (useCoarseCell ? unknownGrid : grid));
-                float2 tileMin = float2(glyphIndex / glyphCount, 0.0)
-                    + 0.5 * _GlyphAtlas_TexelSize.xy;
-                float2 tileMax = float2((glyphIndex + 1.0) / glyphCount, 1.0)
-                    - 0.5 * _GlyphAtlas_TexelSize.xy;
+                // Inset by the atlas gutter so bilinear taps at a cell edge land on empty padding
+                // instead of the neighbouring glyph.
+                float gutter = saturate(_GlyphGutter);
+                float2 tileMin = float2((glyphIndex + gutter) / glyphCount, gutter);
+                float2 tileMax = float2((glyphIndex + 1.0 - gutter) / glyphCount, 1.0 - gutter);
 
                 // Cells smaller than the 20x20 glyph tile cannot be resolved by a single tap:
                 // one point lands either on a stroke or in a gap, which reads as harsh dither.
                 // A rotated 2x2 pattern integrates coverage instead, so tone stays continuous.
                 const float2 tapStep = float2(0.25, 0.25);
-                float glyphMask =
+                float glyphMask;
+                if (useCoarseCell)
+                {
+                    // The coarse cell is large enough to resolve the glyph, and the 4-tap average
+                    // below would smear a '?' into a blob. One tap keeps the shape crisp.
+                    glyphMask = SAMPLE_TEXTURE2D(
+                        _GlyphAtlas, sampler_GlyphAtlas, lerp(tileMin, tileMax, localUV)).r;
+                }
+                else
+                {
+                glyphMask =
                     SAMPLE_TEXTURE2D(_GlyphAtlas, sampler_GlyphAtlas,
                         lerp(tileMin, tileMax, saturate(localUV + float2(-tapStep.x, -tapStep.y) * 0.5))).r
                     + SAMPLE_TEXTURE2D(_GlyphAtlas, sampler_GlyphAtlas,
@@ -343,6 +369,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     + SAMPLE_TEXTURE2D(_GlyphAtlas, sampler_GlyphAtlas,
                         lerp(tileMin, tileMax, saturate(localUV + float2(tapStep.x, tapStep.y) * 0.5))).r;
                 glyphMask *= 0.25;
+                }
 
                 // A7: chroma takes the most saturated sample in the cell instead of the average.
                 // A small bright magic source must not grey out exactly when it matters.

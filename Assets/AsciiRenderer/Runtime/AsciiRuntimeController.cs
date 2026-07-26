@@ -40,6 +40,8 @@ namespace AsciiRenderer
         private static readonly int QuestionCountId = Shader.PropertyToID("_QuestionCount");
         private static readonly int UnknownCellScaleId = Shader.PropertyToID("_UnknownCellScale");
         private static readonly int UnknownColorId = Shader.PropertyToID("_UnknownColor");
+        private static readonly int UnknownDensityId = Shader.PropertyToID("_UnknownDensity");
+        private static readonly int GlyphGutterId = Shader.PropertyToID("_GlyphGutter");
 
         [SerializeField] private FullScreenPassRendererFeature rendererFeature;
         [SerializeField] private Material materialTemplate;
@@ -157,6 +159,8 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat(QuestionCountId, settings.questionCount);
             ownedMaterial.SetFloat(UnknownCellScaleId, settings.unknownCellScale);
             ownedMaterial.SetColor(UnknownColorId, settings.unknownColor);
+            ownedMaterial.SetFloat(UnknownDensityId, settings.unknownDensity);
+            ownedMaterial.SetFloat(GlyphGutterId, settings.glyphGutter);
             if (assignedRendererFeature != null
                 && assignedRendererFeature != rendererFeature
                 && assignedRendererFeature.passMaterial == ownedMaterial)

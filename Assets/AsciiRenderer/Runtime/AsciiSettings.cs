@@ -44,6 +44,10 @@ namespace AsciiRenderer
         [Range(1f, 8f)] public float unknownCellScale = 3f;
         [Tooltip("Colour of '?' glyphs. Deliberately independent of albedo, lighting and shadow.")]
         public Color unknownColor = Color.white;
+        [Tooltip("Share of unknown cells that carry a '?'. Below 1 the marks read one by one.")]
+        [Range(0.05f, 1f)] public float unknownDensity = 1f;
+        [Tooltip("Empty share of each atlas slot. Must match the atlas, or glyphs bleed into each other.")]
+        [Range(0f, 0.3f)] public float glyphGutter;
 
         public void Validate()
         {
@@ -79,6 +83,8 @@ namespace AsciiRenderer
             questionBase = Mathf.Clamp(questionBase, 0, 63);
             questionCount = Mathf.Clamp(questionCount, 0, 8);
             unknownCellScale = Mathf.Clamp(unknownCellScale, 1f, 8f);
+            unknownDensity = Mathf.Clamp(unknownDensity, 0.05f, 1f);
+            glyphGutter = Mathf.Clamp(glyphGutter, 0f, 0.3f);
         }
 
         public static int CalculateRows(int columns, int width, int height, float glyphAspectRatio)
