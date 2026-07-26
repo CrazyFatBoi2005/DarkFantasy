@@ -325,18 +325,12 @@ Shader "Hidden/AsciiRenderer/Glyph"
                         // Object space, not screen space: a screen lattice lets the marks slide
                         // across the object as the camera moves. Object space rides along with the
                         // prop, so it survives both movement and rotation.
-                        // Position comes from the fragment's own tap — averaging positions across
-                        // the silhouette would produce garbage.
-                        float3 positionOS = SAMPLE_TEXTURE2D(
-                            _UnknownMask, sampler_PointClamp, sourceUV).xyz;
-
-                        // Triplanar without a normal buffer: derivatives of the object-space
-                        // position give the face normal, its dominant axis picks the two axes the
-                        // lattice runs along. On a box the switch lands exactly on the edges.
-                        float3 faceNormal = abs(cross(ddx(positionOS), ddy(positionOS)));
-                        float2 surfaceUV = faceNormal.x > max(faceNormal.y, faceNormal.z)
-                            ? positionOS.zy
-                            : (faceNormal.y > faceNormal.z ? positionOS.xz : positionOS.xy);
+                        // The mask already carries the projected surface coordinate — the axis and
+                        // its mirroring are resolved there, where the vertex normal exists.
+                        // Sampled at the fragment's own tap: averaging across the silhouette would
+                        // produce coordinates belonging to neither surface.
+                        float2 surfaceUV = SAMPLE_TEXTURE2D(
+                            _UnknownMask, sampler_PointClamp, sourceUV).rg;
 
                         float cellSize = max(_UnknownCellSizeOS, 1e-4);
                         surfaceCell = floor(surfaceUV / cellSize);

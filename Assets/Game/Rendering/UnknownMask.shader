@@ -21,6 +21,7 @@ Shader "Hidden/DarkFantasy/UnknownMask"
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -28,6 +29,7 @@ Shader "Hidden/DarkFantasy/UnknownMask"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionOS : TEXCOORD0;
+                float3 normalOS : TEXCOORD1;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -46,12 +48,37 @@ Shader "Hidden/DarkFantasy/UnknownMask"
                     length(float3(unity_ObjectToWorld._m01, unity_ObjectToWorld._m11, unity_ObjectToWorld._m21)),
                     length(float3(unity_ObjectToWorld._m02, unity_ObjectToWorld._m12, unity_ObjectToWorld._m22)));
                 output.positionOS = input.positionOS.xyz * objectScale;
+                output.normalOS = input.normalOS;
                 return output;
             }
 
             float4 Frag(Varyings input) : SV_Target
             {
-                return float4(input.positionOS, 1.0);
+                // The triplanar decision belongs here, where the real vertex normal is available.
+                // Deriving it in the ASCII pass from ddx/ddy of a point-sampled position was noisy
+                // enough to flip the axis inside a single cell, which broke the checkerboard.
+                float3 position = input.positionOS;
+                float3 normal = normalize(input.normalOS);
+                float3 absNormal = abs(normal);
+
+                float2 surfaceUV;
+                // The horizontal axis follows the normal's sign so the glyph reads left-to-right
+                // from whichever side the face is seen. Getting the sign backwards mirrors every
+                // '?' on half the faces.
+                if (absNormal.x >= absNormal.y && absNormal.x >= absNormal.z)
+                {
+                    surfaceUV = float2(position.z * sign(normal.x), position.y);
+                }
+                else if (absNormal.y >= absNormal.z)
+                {
+                    surfaceUV = float2(position.x, position.z * -sign(normal.y));
+                }
+                else
+                {
+                    surfaceUV = float2(position.x * -sign(normal.z), position.y);
+                }
+
+                return float4(surfaceUV, 0.0, 1.0);
             }
             ENDHLSL
         }
