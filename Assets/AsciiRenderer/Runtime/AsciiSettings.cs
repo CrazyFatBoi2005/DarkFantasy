@@ -1,0 +1,108 @@
+using System;
+using UnityEngine;
+
+namespace AsciiRenderer
+{
+    [Serializable]
+    public sealed class AsciiSettings
+    {
+        public const int GlyphCount = 10;
+
+        public bool enabled = true;
+        // Upper bound follows the widest common display: one glyph cell per pixel column.
+        [Range(16, 1920)] public int columns = 64;
+        [Min(0.01f)] public float glyphAspectRatio = 0.58f;
+        [Range(0.05f, 4f)] public float gamma = 0.65f;
+        [Range(0.1f, 8f)] public float lumaExposure = 1.2f;
+        [Range(-9, 9)] public int characterOffset;
+        [Range(0, GlyphCount - 1)] public int minimumGlyphIndex = 1;
+        [Range(0f, 1f)] public float localContrastStrength = 0.2f;
+        [Min(0f)] public float colorGain = 2f;
+        [Min(0f)] public float colorLift = 0.12f;
+        public Color backgroundColor = new(0.0235f, 0.0627f, 0.0941f, 1f);
+        public bool preserveSourceColor = true;
+        public Color glyphColor = new(0.88f, 0.95f, 0.90f, 1f);
+        [Range(0f, 1f)] public float glyphAlpha = 1f;
+        [Range(0f, 1f)] public float backgroundOpacity = 1f;
+        [Range(0f, 1f)] public float blackPoint;
+        [Range(0.001f, 0.5f)] public float blackKnee = 0.05f;
+        [Tooltip("Tiles in the atlas: ramp glyphs first, then the directional strokes.")]
+        [Range(2, 64)] public int glyphCount = GlyphCount;
+        [Tooltip("How many leading tiles form the luminance ramp. The rest are directional.")]
+        [Range(2, 64)] public int rampCount = GlyphCount;
+        [Tooltip("Edges from normals and depth become directional glyphs. 0 disables the pass.")]
+        [Range(0f, 1f)] public float edgeSensitivity;
+        [Tooltip("Metres at which the alphabet shrinks and tone drops. 0 disables depth fade.")]
+        [Min(0f)] public float depthFadeDistance;
+        [Tooltip("Stable per-cell threshold offset that breaks banding on grazing surfaces.")]
+        [Range(0f, 0.5f)] public float ditherStrength;
+
+        public void Validate()
+        {
+            if (!IsFinite(glyphAspectRatio)) glyphAspectRatio = 0.58f;
+            if (!IsFinite(gamma)) gamma = 0.65f;
+            if (!IsFinite(lumaExposure)) lumaExposure = 1.2f;
+            if (!IsFinite(localContrastStrength)) localContrastStrength = 0.2f;
+            if (!IsFinite(colorGain)) colorGain = 2f;
+            if (!IsFinite(colorLift)) colorLift = 0.12f;
+            if (!IsFinite(glyphAlpha)) glyphAlpha = 1f;
+            if (!IsFinite(backgroundOpacity)) backgroundOpacity = 1f;
+            if (!IsFinite(blackPoint)) blackPoint = 0f;
+            if (!IsFinite(blackKnee)) blackKnee = 0.05f;
+
+            columns = Mathf.Clamp(columns, 16, 1920);
+            glyphAspectRatio = glyphAspectRatio <= 0f ? 0.58f : glyphAspectRatio;
+            gamma = Mathf.Clamp(gamma, 0.05f, 4f);
+            lumaExposure = Mathf.Clamp(lumaExposure, 0.1f, 8f);
+            characterOffset = Mathf.Clamp(characterOffset, -9, 9);
+            minimumGlyphIndex = Mathf.Clamp(minimumGlyphIndex, 0, GlyphCount - 1);
+            localContrastStrength = Mathf.Clamp01(localContrastStrength);
+            colorGain = Mathf.Max(0f, colorGain);
+            colorLift = Mathf.Max(0f, colorLift);
+            glyphAlpha = Mathf.Clamp01(glyphAlpha);
+            backgroundOpacity = Mathf.Clamp01(backgroundOpacity);
+            blackPoint = Mathf.Clamp01(blackPoint);
+            blackKnee = Mathf.Clamp(blackKnee, 0.001f, 0.5f);
+            glyphCount = Mathf.Clamp(glyphCount, 2, 64);
+            rampCount = Mathf.Clamp(rampCount, 2, glyphCount);
+            edgeSensitivity = Mathf.Clamp01(edgeSensitivity);
+            depthFadeDistance = Mathf.Max(0f, depthFadeDistance);
+            ditherStrength = Mathf.Clamp(ditherStrength, 0f, 0.5f);
+        }
+
+        public static int CalculateRows(int columns, int width, int height, float glyphAspectRatio)
+        {
+            if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+            if (height <= 0) throw new ArgumentOutOfRangeException(nameof(height));
+            return Mathf.Max(1, Mathf.RoundToInt(columns * (height / (float)width) * glyphAspectRatio));
+        }
+
+        public static int CalculateGlyphIndex(
+            float luminance,
+            float exposure,
+            float gamma,
+            int characterOffset,
+            int minimumGlyphIndex)
+        {
+            if (!IsFinite(luminance)) luminance = 0f;
+            if (!IsFinite(exposure)) exposure = 1.2f;
+            if (!IsFinite(gamma)) gamma = 0.65f;
+
+            exposure = Mathf.Clamp(exposure, 0.1f, 8f);
+            gamma = Mathf.Clamp(gamma, 0.05f, 4f);
+            var tone = Mathf.Pow(
+                Mathf.Max(Mathf.Clamp01(luminance) * exposure, 0.00001f),
+                gamma);
+            var raw = Mathf.FloorToInt(tone * GlyphCount + characterOffset);
+            return Mathf.Clamp(
+                Mathf.Max(raw, minimumGlyphIndex),
+                0,
+                GlyphCount - 1);
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+    }
+}
