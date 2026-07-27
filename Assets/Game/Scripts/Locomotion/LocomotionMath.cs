@@ -215,4 +215,68 @@ namespace DarkFantasy.Locomotion
             return false;
         }
     }
+
+    /// <summary>Path a swinging foot travels between two plants.</summary>
+    public static class StepArc
+    {
+        /// <summary>
+        /// Smoothstep along the ground plus a half-sine lift. Progress 0 and 1 land exactly on
+        /// the endpoints, so the foot never pops at plant or lift-off.
+        /// </summary>
+        public static Vector3 Sample(Vector3 from, Vector3 to, float arcHeight, Vector3 up, float progress)
+        {
+            float p = Mathf.Clamp01(progress);
+            float eased = p * p * (3f - 2f * p);
+            return Vector3.Lerp(from, to, eased) + up * (arcHeight * Mathf.Sin(Mathf.PI * p));
+        }
+    }
+
+    /// <summary>Vertical placement of the pelvis.</summary>
+    public static class HipsHeight
+    {
+        /// <summary>
+        /// Hangs the hips off the lower of the two feet so the other leg can still reach,
+        /// then refuses to descend further than <paramref name="maxDrop"/> — otherwise one
+        /// foot dangling into a hole drags the whole body down after it.
+        /// </summary>
+        public static float Solve(float leftFootY, float rightFootY, float restHeight, float maxDrop)
+        {
+            float lower = Mathf.Min(leftFootY, rightFootY);
+            float higher = Mathf.Max(leftFootY, rightFootY);
+            return Mathf.Max(lower + restHeight, higher + restHeight - maxDrop);
+        }
+    }
+
+    /// <summary>How the gait is skewed away from a correct human walk.</summary>
+    public struct WrongnessProfile
+    {
+        public float LeftStrideScale;
+        public float RightStrideScale;
+        public float LeftArcScale;
+        public float RightArcScale;
+        public float TimingJitter;
+        public float LateralSway;
+    }
+
+    /// <summary>
+    /// One float, four effects. This is the whole reason the locomotion is procedural: the
+    /// concept needs a character that moves correctly while watched and wrongly when not, and
+    /// on clips that is two animation sets and a blend. Here it is a slider.
+    /// </summary>
+    public static class Wrongness
+    {
+        public static WrongnessProfile Evaluate(float wrongness)
+        {
+            float w = Mathf.Clamp01(wrongness);
+            return new WrongnessProfile
+            {
+                LeftStrideScale = 1f - 0.25f * w,
+                RightStrideScale = 1f + 0.10f * w,
+                LeftArcScale = 1f - 0.9f * w,   // the dragging foot
+                RightArcScale = 1f - 0.1f * w,
+                TimingJitter = 0.2f * w,
+                LateralSway = 0.08f * w,
+            };
+        }
+    }
 }

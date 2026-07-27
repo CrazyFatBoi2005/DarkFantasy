@@ -532,5 +532,89 @@ namespace DarkFantasy.EditorTests
             Assert.That(found, Is.False, "70 degrees is past the 55 degree limit and must be refused.");
             Assert.That(attempts, Is.EqualTo(3));
         }
+
+        [Test]
+        public void StepArc_EndsLandExactlyOnStartAndTarget()
+        {
+            RigMetrics m = Zombie();
+            var from = new Vector3(0f, m.AnkleHeight, -0.2f);
+            var to = new Vector3(0f, m.AnkleHeight, 0.2f);
+            float arc = m.Scaled(0.12f);
+
+            Assert.That(Vector3.Distance(StepArc.Sample(from, to, arc, Vector3.up, 0f), from), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(StepArc.Sample(from, to, arc, Vector3.up, 1f), to), Is.LessThan(1e-4f));
+        }
+
+        [Test]
+        public void StepArc_NeverDipsBelowTheGroundLine()
+        {
+            RigMetrics m = Zombie();
+            var from = new Vector3(0f, m.AnkleHeight, -0.2f);
+            var to = new Vector3(0f, m.AnkleHeight, 0.2f);
+
+            for (int i = 0; i <= 20; i++)
+            {
+                Vector3 p = StepArc.Sample(from, to, m.Scaled(0.12f), Vector3.up, i / 20f);
+                Assert.That(p.y, Is.GreaterThanOrEqualTo(m.AnkleHeight - 1e-4f), "Progress " + i);
+            }
+        }
+
+        [Test]
+        public void HipsHeight_FollowsTheLowerFoot()
+        {
+            RigMetrics m = Zombie();
+            float restHeight = m.LegLength;
+
+            float onFlat = HipsHeight.Solve(0f, 0f, restHeight, m.Scaled(0.4f));
+            float oneFootDown = HipsHeight.Solve(-0.15f, 0f, restHeight, m.Scaled(0.4f));
+
+            Assert.That(onFlat, Is.EqualTo(restHeight).Within(1e-4f));
+            Assert.That(
+                oneFootDown, Is.LessThan(onFlat),
+                "The hips must sink toward the lower foot, otherwise the other leg cannot reach.");
+        }
+
+        [Test]
+        public void HipsHeight_DescentIsClamped()
+        {
+            RigMetrics m = Zombie();
+            float restHeight = m.LegLength;
+            float maxDrop = m.Scaled(0.4f);
+
+            float deepDrop = HipsHeight.Solve(-10f, 0f, restHeight, maxDrop);
+
+            Assert.That(
+                deepDrop, Is.EqualTo(restHeight - maxDrop).Within(1e-4f),
+                "One foot dangling into a hole must not drag the whole body down with it.");
+        }
+
+        [Test]
+        public void Wrongness_AtZeroTheTwoSidesAreIdentical()
+        {
+            WrongnessProfile p = Wrongness.Evaluate(0f);
+
+            Assert.That(p.LeftStrideScale, Is.EqualTo(p.RightStrideScale).Within(1e-6f));
+            Assert.That(p.LeftArcScale, Is.EqualTo(p.RightArcScale).Within(1e-6f));
+            Assert.That(p.TimingJitter, Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(p.LateralSway, Is.EqualTo(0f).Within(1e-6f));
+        }
+
+        [Test]
+        public void Wrongness_AtOneOneFootDragsAndTheSidesDiverge()
+        {
+            WrongnessProfile p = Wrongness.Evaluate(1f);
+
+            Assert.That(p.LeftArcScale, Is.LessThan(0.2f), "At full wrongness one foot scrapes the floor.");
+            Assert.That(
+                Mathf.Abs(p.LeftStrideScale - p.RightStrideScale), Is.GreaterThan(0.2f),
+                "Symmetry is the thing that reads as robotic; full wrongness must break it.");
+        }
+
+        [Test]
+        public void Wrongness_IsClampedOutsideZeroToOne()
+        {
+            Assert.That(Wrongness.Evaluate(-5f).LateralSway, Is.EqualTo(Wrongness.Evaluate(0f).LateralSway).Within(1e-6f));
+            Assert.That(Wrongness.Evaluate(5f).LateralSway, Is.EqualTo(Wrongness.Evaluate(1f).LateralSway).Within(1e-6f));
+        }
     }
 }
