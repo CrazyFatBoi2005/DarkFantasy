@@ -546,6 +546,66 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void StepArc_LiftsTheFootByTheFullArcHeightAtMidSwing()
+        {
+            RigMetrics m = Zombie();
+            var from = new Vector3(0f, m.AnkleHeight, -0.2f);
+            var to = new Vector3(0f, m.AnkleHeight, 0.2f);
+            float arc = m.Scaled(0.12f);
+
+            Vector3 apex = StepArc.Sample(from, to, arc, Vector3.up, 0.5f);
+
+            Assert.That(
+                apex.y, Is.EqualTo(m.AnkleHeight + arc).Within(1e-4f),
+                "The lift is the only thing the swing phase does that is visible from across the " +
+                "room. Both endpoint tests probe progress 0 and 1, where the half-sine is zero by " +
+                "construction, and the flat-ground test starts and ends at the same height — so " +
+                "dropping the arc term entirely leaves a plain lerp that passes both. This is the " +
+                "assertion that notices.");
+
+            Vector3 twiceAsHigh = StepArc.Sample(from, to, arc * 2f, Vector3.up, 0.5f);
+            Assert.That(
+                twiceAsHigh.y - m.AnkleHeight, Is.EqualTo(2f * (apex.y - m.AnkleHeight)).Within(1e-4f),
+                "arcHeight has to be read, and read linearly: Wrongness.LeftArcScale modulates " +
+                "exactly this term — 0.1 of it at full wrongness — so a Sample that ignores the " +
+                "argument turns the dragging foot into a normal one.");
+
+            Vector3 sideways = StepArc.Sample(from, to, arc, Vector3.right, 0.5f);
+            Assert.That(
+                sideways.x, Is.EqualTo(arc).Within(1e-4f),
+                "And the lift goes along the up vector that was passed in, not world up: on a ramp " +
+                "the planner hands in the surface normal so the foot clears the slope instead of " +
+                "ploughing along it.");
+            Assert.That(sideways.y, Is.EqualTo(m.AnkleHeight).Within(1e-4f));
+        }
+
+        [Test]
+        public void StepArc_RisesToMidSwingThenFallsWithNoSecondHump()
+        {
+            RigMetrics m = Zombie();
+            var from = new Vector3(0f, m.AnkleHeight, -0.2f);
+            var to = new Vector3(0f, m.AnkleHeight, 0.2f);
+            float arc = m.Scaled(0.12f);
+
+            float previous = StepArc.Sample(from, to, arc, Vector3.up, 0f).y - m.AnkleHeight;
+            for (int i = 1; i <= 20; i++)
+            {
+                float lift = StepArc.Sample(from, to, arc, Vector3.up, i / 20f).y - m.AnkleHeight;
+
+                if (i <= 10)
+                {
+                    Assert.That(lift, Is.GreaterThan(previous), "Lift must still be rising at " + i + "/20.");
+                }
+                else
+                {
+                    Assert.That(lift, Is.LessThan(previous), "Lift must already be falling at " + i + "/20.");
+                }
+
+                previous = lift;
+            }
+        }
+
+        [Test]
         public void StepArc_NeverDipsBelowTheGroundLine()
         {
             RigMetrics m = Zombie();
@@ -589,14 +649,25 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void Wrongness_AtZeroTheTwoSidesAreIdentical()
+        public void Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral()
         {
             WrongnessProfile p = Wrongness.Evaluate(0f);
 
             Assert.That(p.LeftStrideScale, Is.EqualTo(p.RightStrideScale).Within(1e-6f));
             Assert.That(p.LeftArcScale, Is.EqualTo(p.RightArcScale).Within(1e-6f));
+
+            // Identical to each other is not enough. Every multiplier has to be exactly 1: these
+            // scale the tuned strideLength and arcHeight, so a baseline that drifted to, say,
+            // 0.9 on both sides would still be symmetric — and would permanently shorten every
+            // stride and shrink every foot lift at wrongness 0, which is precisely where spec 12
+            // and concept 02 promise a correct human walk.
+            Assert.That(p.LeftStrideScale, Is.EqualTo(1f).Within(1e-6f), "Wrongness 0 must not shorten the stride.");
+            Assert.That(p.RightStrideScale, Is.EqualTo(1f).Within(1e-6f), "Wrongness 0 must not lengthen the stride.");
+            Assert.That(p.LeftArcScale, Is.EqualTo(1f).Within(1e-6f), "Wrongness 0 must not shrink the foot lift.");
+            Assert.That(p.RightArcScale, Is.EqualTo(1f).Within(1e-6f), "Wrongness 0 must not shrink the foot lift.");
+
             Assert.That(p.TimingJitter, Is.EqualTo(0f).Within(1e-6f));
-            Assert.That(p.LateralSway, Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(p.LateralSwayFactor, Is.EqualTo(0f).Within(1e-6f));
         }
 
         [Test]
@@ -613,8 +684,12 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void Wrongness_IsClampedOutsideZeroToOne()
         {
-            Assert.That(Wrongness.Evaluate(-5f).LateralSway, Is.EqualTo(Wrongness.Evaluate(0f).LateralSway).Within(1e-6f));
-            Assert.That(Wrongness.Evaluate(5f).LateralSway, Is.EqualTo(Wrongness.Evaluate(1f).LateralSway).Within(1e-6f));
+            Assert.That(
+                Wrongness.Evaluate(-5f).LateralSwayFactor,
+                Is.EqualTo(Wrongness.Evaluate(0f).LateralSwayFactor).Within(1e-6f));
+            Assert.That(
+                Wrongness.Evaluate(5f).LateralSwayFactor,
+                Is.EqualTo(Wrongness.Evaluate(1f).LateralSwayFactor).Within(1e-6f));
         }
     }
 }

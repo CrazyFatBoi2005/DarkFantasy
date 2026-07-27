@@ -238,6 +238,34 @@ namespace DarkFantasy.Locomotion
         /// Hangs the hips off the lower of the two feet so the other leg can still reach,
         /// then refuses to descend further than <paramref name="maxDrop"/> — otherwise one
         /// foot dangling into a hole drags the whole body down after it.
+        ///
+        /// <em>Which plane the heights are measured against.</em> The two foot heights,
+        /// <paramref name="restHeight"/> and the returned hips height are all read in one
+        /// vertical frame, and this function does not care which — only that it is the same one
+        /// for all three. Two frames exist on this rig and they differ by
+        /// <see cref="RigMetrics.AnkleHeight"/>, so the choice has to be stated rather than
+        /// assumed:
+        ///
+        /// <em>Sole frame</em> — the foot heights are the ground under each sole (0 on flat
+        /// ground) and <paramref name="restHeight"/> is <see cref="RigMetrics.LegLength"/>,
+        /// which is measured Hips-to-sole. This is the frame the unit tests use.
+        ///
+        /// <em>Ankle frame</em> — the foot heights are ankle positions, which is what every foot
+        /// in this system actually is: <see cref="FootTarget.Resolve"/> returns
+        /// <c>point + normal * ankleHeight</c>, and <c>FootPlanner</c> carries that straight
+        /// through. In this frame <paramref name="restHeight"/> is the hips above the
+        /// <em>ankle</em> — <c>LegLength - AnkleHeight</c>, or better
+        /// <see cref="RigMetrics.HipsHeightForReach"/> minus <see cref="RigMetrics.AnkleHeight"/>
+        /// — and never LegLength.
+        ///
+        /// Pass ankle heights together with <c>restHeight = LegLength</c> and the ankle offset is
+        /// counted twice: on flat ground the pelvis stands at <c>AnkleHeight + LegLength</c> =
+        /// 0.5796 instead of 0.5191, high by 11.6% of LegLength. The chain then has to span
+        /// 0.5221 against a <see cref="RigMetrics.ReachLimit"/> of 0.4540 — 15% past it, where
+        /// <see cref="RigMetrics.RestLegSpan"/> already documents 1.7% as too much — and
+        /// <see cref="TwoBoneIk"/> answers an out-of-range target by straightening rather than
+        /// failing. The visible result is permanently locked knees with both feet silently off
+        /// their world targets, which is the exact failure the rest of this file exists to avoid.
         /// </summary>
         public static float Solve(float leftFootY, float rightFootY, float restHeight, float maxDrop)
         {
@@ -247,15 +275,38 @@ namespace DarkFantasy.Locomotion
         }
     }
 
-    /// <summary>How the gait is skewed away from a correct human walk.</summary>
+    /// <summary>
+    /// How the gait is skewed away from a correct human walk. Every field is dimensionless:
+    /// the four <c>...Scale</c> members multiply a tuned length, <see cref="TimingJitter"/> is a
+    /// fraction of a step duration, and <see cref="LateralSwayFactor"/> is a factor of a rig
+    /// length like every other tunable in this system (spec 12: "в инспекторе редактируются
+    /// только факторы"). Nothing here is metres.
+    /// </summary>
     public struct WrongnessProfile
     {
         public float LeftStrideScale;
         public float RightStrideScale;
         public float LeftArcScale;
         public float RightArcScale;
+
+        /// <summary>Fraction of a step's duration the timing may wander by — spec 12's
+        /// "джиттер stepDuration до 20%".</summary>
         public float TimingJitter;
-        public float LateralSway;
+
+        /// <summary>
+        /// Sideways travel of the pelvis, as a factor of <see cref="RigMetrics.LegLength"/>:
+        /// the amplitude in metres is <c>metrics.Scaled(LateralSwayFactor)</c>, so consumers
+        /// must go through <see cref="RigMetrics.Scaled"/> and never treat this as a length.
+        ///
+        /// The name carries the unit on purpose. Spec 11 asks for 5–8 cm of pelvic sway, and
+        /// spec 12 walks that straight back: it is a human figure, and on this rig
+        /// (LegLength 0.5191 against a human ~0.9) the same read wants ≈3–4.6 cm — "ещё одна
+        /// причина держать множители, а не сантиметры". Read the 0.08 here as metres and it is
+        /// the human number verbatim, i.e. about twice too much and hardcoded to one character;
+        /// read it as a factor and <c>0.08 * 0.5191 = 0.0415</c> m lands inside the band the
+        /// spec computed for this rig.
+        /// </summary>
+        public float LateralSwayFactor;
     }
 
     /// <summary>
@@ -275,7 +326,8 @@ namespace DarkFantasy.Locomotion
                 LeftArcScale = 1f - 0.9f * w,   // the dragging foot
                 RightArcScale = 1f - 0.1f * w,
                 TimingJitter = 0.2f * w,
-                LateralSway = 0.08f * w,
+                // A factor of LegLength, not centimetres: 0.08 * 0.5191 = 0.0415 m on this rig.
+                LateralSwayFactor = 0.08f * w,
             };
         }
     }
