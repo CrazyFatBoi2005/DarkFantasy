@@ -68,19 +68,43 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void RigMetrics_HipsHeightForReachKeepsAStridingFootInsideTheChain()
+        public void RigMetrics_HipsHeightForReachKeepsAStridingFootInsideTheChainForTheWholeStance()
         {
             RigMetrics m = Zombie();
-            float halfStride = m.Scaled(0.7f) * 0.5f;   // spec 12: strideFactor 0.7, foot plants half a stride ahead
+            float stride = m.Scaled(0.7f);              // spec 12: strideFactor 0.7
+            float plantAhead = stride * 0.5f;           // spec 12: the foot plants half a stride ahead of the hips
 
-            float hips = m.HipsHeightForReach(halfStride);
-            float span = hips - m.HipToJointDrop - m.AnkleHeight;
-            float distance = Mathf.Sqrt(span * span + halfStride * halfStride);
+            // The reach-critical instant is the end of stance, not the plant. A planted foot
+            // holds a world position while the hips walk away from it, so its offset only comes
+            // back to a mirror image of the plant because the trigger period agrees with the
+            // plant offset: a step every half stride, two feet alternating, so a given foot
+            // holds for exactly one stride of travel. Feed StridePhase the stride itself and
+            // that becomes two strides, the foot ends up 1.5 strides behind, and no hips height
+            // exists that keeps it reachable.
+            float travelWhilePlanted = StridePhase.StepInterval(stride) * StridePhase.StepsPerStride;
+            float offsetAtLiftOff = plantAhead - travelWhilePlanted;
 
             Assert.That(
-                distance,
-                Is.LessThanOrEqualTo(m.ReachLimit + 1e-5f),
-                "The whole point of the metric: at this hips height the planted foot is still reachable.");
+                offsetAtLiftOff,
+                Is.EqualTo(-plantAhead).Within(1e-5f),
+                "Plant and lift-off must be mirror images, otherwise one end of the stance sits " +
+                "further out than the hips height was ever solved for.");
+
+            float hips = m.HipsHeightForReach(plantAhead);
+            float span = hips - m.HipToJointDrop - m.AnkleHeight;
+
+            for (int i = 0; i <= 20; i++)
+            {
+                float offset = Mathf.Lerp(plantAhead, offsetAtLiftOff, i / 20f);
+                float distance = Mathf.Sqrt(span * span + offset * offset);
+
+                Assert.That(
+                    distance,
+                    Is.LessThanOrEqualTo(m.ReachLimit + 1e-5f),
+                    "The whole point of the metric: the foot stays reachable for the whole stance. " +
+                    "Fore-aft offset " + offset + " is outside the chain at this hips height.");
+            }
+
             Assert.That(
                 hips,
                 Is.LessThan(m.LegLength),
@@ -117,7 +141,40 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void StridePhase_TriggersExactlyAtStrideLength()
+        public void StridePhase_AStepIsHalfAStrideSoEachFootHoldsForExactlyOne()
+        {
+            RigMetrics m = Zombie();
+            float stride = m.Scaled(0.7f);
+            float interval = StridePhase.StepInterval(stride);
+
+            Assert.That(
+                interval,
+                Is.EqualTo(stride * 0.5f).Within(1e-6f),
+                "A stride is the full cycle and holds one step per foot.");
+
+            bool step;
+            int steps = 0;
+            float accum = 0f;
+            for (int i = 0; i < 4; i++)          // quarters of a stride: exact in binary floats
+            {
+                accum = StridePhase.Advance(accum, stride / 4f, interval, out step);
+                if (step)
+                {
+                    steps++;
+                }
+            }
+
+            Assert.That(
+                steps,
+                Is.EqualTo(StridePhase.StepsPerStride),
+                "One stride of travel is two footfalls. Trigger once per stride instead and a " +
+                "given foot only re-plants every second stride, dragging it a stride and a half " +
+                "behind the hips — past the reach limit, where TwoBoneIk straightens and the " +
+                "foot slides off its world target.");
+        }
+
+        [Test]
+        public void StridePhase_TriggersExactlyAtTheStepInterval()
         {
             bool step;
             float accum = StridePhase.Advance(0f, 0.3f, 0.5f, out step);
@@ -125,7 +182,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(accum, Is.EqualTo(0.3f).Within(1e-5f));
 
             accum = StridePhase.Advance(accum, 0.2f, 0.5f, out step);
-            Assert.That(step, Is.True, "Reaching stride length exactly must fire the step.");
+            Assert.That(step, Is.True, "Reaching the step interval exactly must fire the step.");
             Assert.That(accum, Is.EqualTo(0f).Within(1e-5f));
         }
 
@@ -155,14 +212,15 @@ namespace DarkFantasy.EditorTests
             float accum = 0f;
             for (int i = 0; i < 60 && !step; i++)
             {
-                accum = StridePhase.Advance(accum, displacement / 60f * 2f, m.Scaled(0.7f), out step);
+                accum = StridePhase.Advance(
+                    accum, displacement / 60f * 2f, StridePhase.StepInterval(m.Scaled(0.7f)), out step);
             }
 
             Assert.That(step, Is.True, "Spinning on the spot must eventually trigger a step.");
         }
 
         [Test]
-        public void StridePhase_ZeroStrideLengthNeverSteps()
+        public void StridePhase_ZeroStepIntervalNeverSteps()
         {
             bool step;
             StridePhase.Advance(5f, 5f, 0f, out step);

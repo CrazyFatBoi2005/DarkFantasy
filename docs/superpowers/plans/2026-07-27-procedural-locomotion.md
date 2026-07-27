@@ -386,7 +386,40 @@ Add to `ProceduralLocomotionTests`:
 
 ```csharp
         [Test]
-        public void StridePhase_TriggersExactlyAtStrideLength()
+        public void StridePhase_AStepIsHalfAStrideSoEachFootHoldsForExactlyOne()
+        {
+            RigMetrics m = Zombie();
+            float stride = m.Scaled(0.7f);
+            float interval = StridePhase.StepInterval(stride);
+
+            Assert.That(
+                interval,
+                Is.EqualTo(stride * 0.5f).Within(1e-6f),
+                "A stride is the full cycle and holds one step per foot.");
+
+            bool step;
+            int steps = 0;
+            float accum = 0f;
+            for (int i = 0; i < 4; i++)          // quarters of a stride: exact in binary floats
+            {
+                accum = StridePhase.Advance(accum, stride / 4f, interval, out step);
+                if (step)
+                {
+                    steps++;
+                }
+            }
+
+            Assert.That(
+                steps,
+                Is.EqualTo(StridePhase.StepsPerStride),
+                "One stride of travel is two footfalls. Trigger once per stride instead and a " +
+                "given foot only re-plants every second stride, dragging it a stride and a half " +
+                "behind the hips — past the reach limit, where TwoBoneIk straightens and the " +
+                "foot slides off its world target.");
+        }
+
+        [Test]
+        public void StridePhase_TriggersExactlyAtTheStepInterval()
         {
             bool step;
             float accum = StridePhase.Advance(0f, 0.3f, 0.5f, out step);
@@ -394,7 +427,7 @@ Add to `ProceduralLocomotionTests`:
             Assert.That(accum, Is.EqualTo(0.3f).Within(1e-5f));
 
             accum = StridePhase.Advance(accum, 0.2f, 0.5f, out step);
-            Assert.That(step, Is.True, "Reaching stride length exactly must fire the step.");
+            Assert.That(step, Is.True, "Reaching the step interval exactly must fire the step.");
             Assert.That(accum, Is.EqualTo(0f).Within(1e-5f));
         }
 
@@ -422,14 +455,15 @@ Add to `ProceduralLocomotionTests`:
             float accum = 0f;
             for (int i = 0; i < 60 && !step; i++)
             {
-                accum = StridePhase.Advance(accum, displacement / 60f * 2f, m.Scaled(0.7f), out step);
+                accum = StridePhase.Advance(
+                    accum, displacement / 60f * 2f, StridePhase.StepInterval(m.Scaled(0.7f)), out step);
             }
 
             Assert.That(step, Is.True, "Spinning on the spot must eventually trigger a step.");
         }
 
         [Test]
-        public void StridePhase_ZeroStrideLengthNeverSteps()
+        public void StridePhase_ZeroStepIntervalNeverSteps()
         {
             bool step;
             StridePhase.Advance(5f, 5f, 0f, out step);
@@ -455,25 +489,60 @@ namespace DarkFantasy.Locomotion
     /// Step timing. The accumulator is fed distance, never time — that is what removes the
     /// blend tree: walk slowly and steps are rare, sprint and they are frequent, slide on ice
     /// and the feet do not cycle at all because no distance was covered.
+    ///
+    /// A <em>stride</em> and a <em>step</em> are not the same distance and mixing them up
+    /// breaks the leg geometry rather than just the naming. The planner plants a foot half a
+    /// stride ahead of the hips (spec 12, "Куда ставится нога"), so for the foot to come back
+    /// to half a stride <em>behind</em> the hips by the time it lifts — which is what the reach
+    /// budget in <see cref="RigMetrics.HipsHeightForReach"/> is solved for — it must stay
+    /// planted for exactly one stride of body travel. Two feet alternating means a step falls
+    /// due every half stride: see <see cref="StepInterval"/>.
     /// </summary>
     public static class StridePhase
     {
         /// <summary>
+        /// Steps in one stride. A stride is the full cycle, the same foot planting twice; a
+        /// step is one foot planting. Two feet, so two steps — this is the ordinary gait
+        /// definition and not a tunable.
+        /// </summary>
+        public const int StepsPerStride = 2;
+
+        /// <summary>
+        /// Distance the body covers between consecutive footfalls, which is what
+        /// <see cref="Advance"/> wants — never the stride itself.
+        ///
+        /// Feed <see cref="Advance"/> the stride instead and each individual foot re-plants
+        /// only every second stride, so a foot planted at +stride/2 sits at -1.5 strides by
+        /// lift-off: 0.545 m of fore-aft excursion on this rig against a reach limit of
+        /// 0.454 m. <c>TwoBoneIk</c> answers an out-of-range target by straightening rather
+        /// than failing, so the trailing foot would silently come off its world target and
+        /// slide through the last third of every stance — exactly the failure the
+        /// distance-driven trigger exists to prevent.
+        /// </summary>
+        public static float StepInterval(float strideLength)
+        {
+            return strideLength / StepsPerStride;
+        }
+
+        /// <summary>
         /// Adds <paramref name="displacement"/> to the accumulator and reports whether a step
         /// falls due. The remainder is carried, not dropped, so fast movement stays in phase.
+        ///
+        /// <paramref name="stepInterval"/> is the distance between two footfalls, not the
+        /// stride — pass <see cref="StepInterval"/> of the stride, never the stride itself.
         /// </summary>
-        public static float Advance(float accum, float displacement, float strideLength, out bool step)
+        public static float Advance(float accum, float displacement, float stepInterval, out bool step)
         {
             step = false;
-            if (strideLength <= 0f)
+            if (stepInterval <= 0f)
             {
                 return accum;
             }
 
             accum += Mathf.Abs(displacement);
-            if (accum >= strideLength)
+            if (accum >= stepInterval)
             {
-                accum -= strideLength;
+                accum -= stepInterval;
                 step = true;
             }
 
@@ -1296,8 +1365,14 @@ namespace DarkFantasy.Locomotion
         {
             float turnContribution = Mathf.Abs(yawRate) * (metrics.StanceWidth * 0.5f) * deltaTime;
             bool step;
+            // StepInterval, not strideLength: the feet alternate, so a foot planted at
+            // +strideLength/2 by BeginStep below only comes back to -strideLength/2 — the
+            // excursion HipsHeightForReach is solved for — if a step falls due every half
+            // stride. Passing the stride here doubles the stance and puts the trailing foot
+            // past ReachLimit, where TwoBoneIk straightens and the foot slides.
             strideAccum = StridePhase.Advance(
-                strideAccum, horizontalDisplacement + turnContribution, strideLength, out step);
+                strideAccum, horizontalDisplacement + turnContribution,
+                StridePhase.StepInterval(strideLength), out step);
 
             if (step && !left.Swinging && !right.Swinging)
             {
