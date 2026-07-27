@@ -339,4 +339,48 @@ namespace DarkFantasy.Locomotion
             };
         }
     }
+
+    /// <summary>
+    /// How long one swing lasts. Derived from the step interval, never from speed alone: the
+    /// trigger is distance-driven, so the gap between footfalls is <c>interval / speed</c>, and a
+    /// swing that outlasts it means triggers arrive while a foot is still in the air. Those
+    /// triggers cannot be honoured and the accumulator has already spent them, so they are lost —
+    /// the feet then skate because the body keeps moving while no foot re-plants.
+    /// </summary>
+    public static class SwingTiming
+    {
+        /// <summary>
+        /// <paramref name="duty"/> is the fraction of the gap the foot spends in the air; below 1
+        /// the swing always lands before the next trigger. <paramref name="ceiling"/> caps the
+        /// duration as speed approaches zero, where the gap goes to infinity.
+        /// </summary>
+        public static float Duration(float stepInterval, float speed, float duty, float ceiling)
+        {
+            if (stepInterval <= 0f || speed <= 1e-4f)
+            {
+                return ceiling;
+            }
+
+            float secondsPerStep = stepInterval / speed;
+            return Mathf.Min(secondsPerStep * Mathf.Clamp01(duty), ceiling);
+        }
+
+        /// <summary>
+        /// Deterministic per-step timing jitter, the <c>TimingJitter</c> half of the wrongness
+        /// profile. A hash of the step index rather than Random: the gait must replay identically
+        /// on every client and in every bug report.
+        /// </summary>
+        public static float Jitter(float duration, float jitterAmount, int stepIndex)
+        {
+            if (jitterAmount <= 0f)
+            {
+                return duration;
+            }
+
+            uint h = (uint)stepIndex * 2654435761u;
+            h ^= h >> 15;
+            float unit = (h & 0xFFFFu) / 65535f * 2f - 1f;    // -1..1
+            return duration * (1f + unit * Mathf.Clamp01(jitterAmount));
+        }
+    }
 }

@@ -262,6 +262,57 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void SwingTiming_SwingAlwaysFinishesBeforeTheNextStepFallsDue()
+        {
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+
+            foreach (float speed in new[] { 0.3f, 1f, 2.8f, 5f, 12f })
+            {
+                float secondsPerStep = interval / speed;
+                float duration = SwingTiming.Duration(interval, speed, 0.7f, 0.6f);
+
+                Assert.That(
+                    duration, Is.LessThanOrEqualTo(secondsPerStep + 1e-5f),
+                    "At " + speed + " m/s the swing outlasts the gap between triggers, so the "
+                    + "planner would throw steps away and the feet would skate.");
+            }
+        }
+
+        [Test]
+        public void SwingTiming_StandingStillClampsInsteadOfDividingByZero()
+        {
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+
+            float duration = SwingTiming.Duration(interval, 0f, 0.7f, 0.6f);
+
+            Assert.That(float.IsInfinity(duration) || float.IsNaN(duration), Is.False);
+            Assert.That(duration, Is.EqualTo(0.6f).Within(1e-5f), "Clamps to the ceiling, not to zero.");
+        }
+
+        [Test]
+        public void SwingTiming_JitterIsSymmetricAndBounded()
+        {
+            float baseline = 0.2f;
+
+            float none = SwingTiming.Jitter(baseline, 0f, 0);
+            Assert.That(none, Is.EqualTo(baseline).Within(1e-6f), "Zero wrongness must not jitter.");
+
+            for (int step = 0; step < 32; step++)
+            {
+                float jittered = SwingTiming.Jitter(baseline, 0.2f, step);
+                Assert.That(jittered, Is.InRange(baseline * 0.8f - 1e-5f, baseline * 1.2f + 1e-5f));
+            }
+
+            Assert.That(
+                SwingTiming.Jitter(baseline, 0.2f, 7),
+                Is.EqualTo(SwingTiming.Jitter(baseline, 0.2f, 7)).Within(1e-6f),
+                "Must be a pure function of the step index — a Random call here would desync "
+                + "every client's gait and make the bug unreproducible.");
+        }
+
+        [Test]
         public void TwoBoneIk_ReachableTargetIsHitExactly()
         {
             RigMetrics m = Zombie();
