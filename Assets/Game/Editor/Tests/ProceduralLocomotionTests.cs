@@ -1,6 +1,7 @@
 using DarkFantasy.Locomotion;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Utils;
 
 namespace DarkFantasy.EditorTests
 {
@@ -354,6 +355,110 @@ namespace DarkFantasy.EditorTests
 
             Assert.That(float.IsNaN(mid.x) || float.IsNaN(mid.y) || float.IsNaN(mid.z), Is.False,
                 "A pole vector parallel to the limb is a degenerate cross product and must be handled.");
+        }
+
+        /// <summary>Flat ground at y = 0 everywhere. </summary>
+        private static FootTarget.GroundProbe FlatGround()
+        {
+            return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = new Vector3(from.x, 0f, from.z);
+                normal = Vector3.up;
+                return from.y >= 0f && from.y - 0f <= maxDistance;
+            };
+        }
+
+        /// <summary>Flat ground that simply stops existing past a line — the edge of a platform.</summary>
+        private static FootTarget.GroundProbe GroundEndingAt(float maxZ)
+        {
+            return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = new Vector3(from.x, 0f, from.z);
+                normal = Vector3.up;
+                return from.z <= maxZ && from.y >= 0f && from.y <= maxDistance;
+            };
+        }
+
+        [Test]
+        public void FootTarget_OnFlatGroundTakesTheFirstProbeAndLiftsByAnkleHeight()
+        {
+            RigMetrics m = Zombie();
+            var desired = new Vector3(0.2f, 0f, 0.5f);
+            var hipsGround = new Vector3(0.2f, 0f, 0f);
+
+            Vector3 target, normal;
+            int attempts;
+            bool found = FootTarget.Resolve(
+                desired, hipsGround, Vector3.up, m.Scaled(0.5f), m.Scaled(1f), 55f,
+                m.AnkleHeight, FlatGround(), out target, out normal, out attempts);
+
+            Assert.That(found, Is.True);
+            Assert.That(attempts, Is.EqualTo(1));
+            Assert.That(target.y, Is.EqualTo(m.AnkleHeight).Within(1e-4f),
+                "The Foot bone is the ankle, not the sole: without the lift the foot sinks into the floor.");
+            Assert.That(target.z, Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void FootTarget_ShortensTowardTheBodyWhenTheGroundRunsOut()
+        {
+            RigMetrics m = Zombie();
+            var desired = new Vector3(0f, 0f, 1.0f);
+            var hipsGround = Vector3.zero;
+
+            Vector3 target, normal;
+            int attempts;
+            bool found = FootTarget.Resolve(
+                desired, hipsGround, Vector3.up, m.Scaled(0.5f), m.Scaled(1f), 55f,
+                m.AnkleHeight, GroundEndingAt(0.6f), out target, out normal, out attempts);
+
+            Assert.That(found, Is.True);
+            Assert.That(attempts, Is.GreaterThan(1), "The first probe is past the edge and must miss.");
+            Assert.That(target.z, Is.LessThan(0.6f).And.GreaterThan(0f),
+                "The foot must land short of the edge, not in the void and not under the hips.");
+        }
+
+        [Test]
+        public void FootTarget_GivesUpAfterThreeAttemptsAndFallsBackUnderTheHips()
+        {
+            RigMetrics m = Zombie();
+            FootTarget.GroundProbe never = (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = Vector3.zero;
+                normal = Vector3.up;
+                return false;
+            };
+
+            Vector3 target, normal2;
+            int attempts;
+            bool found = FootTarget.Resolve(
+                new Vector3(0f, 0f, 1f), Vector3.zero, Vector3.up, m.Scaled(0.5f), m.Scaled(1f), 55f,
+                m.AnkleHeight, never, out target, out normal2, out attempts);
+
+            Assert.That(found, Is.False);
+            Assert.That(attempts, Is.EqualTo(3), "A frame over a pit must cost three probes, not an unbounded loop.");
+            Assert.That(target, Is.EqualTo(Vector3.zero).Using(Vector3EqualityComparer.Instance));
+        }
+
+        [Test]
+        public void FootTarget_RejectsGroundSteeperThanTheSlopeLimit()
+        {
+            RigMetrics m = Zombie();
+            FootTarget.GroundProbe steep = (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = new Vector3(from.x, 0f, from.z);
+                normal = Quaternion.AngleAxis(70f, Vector3.right) * Vector3.up;
+                return true;
+            };
+
+            Vector3 target, normal3;
+            int attempts;
+            bool found = FootTarget.Resolve(
+                new Vector3(0f, 0f, 1f), Vector3.zero, Vector3.up, m.Scaled(0.5f), m.Scaled(1f), 55f,
+                m.AnkleHeight, steep, out target, out normal3, out attempts);
+
+            Assert.That(found, Is.False, "70 degrees is past the 55 degree limit and must be refused.");
+            Assert.That(attempts, Is.EqualTo(3));
         }
     }
 }

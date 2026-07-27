@@ -145,4 +145,64 @@ namespace DarkFantasy.Locomotion
             }
         }
     }
+
+    /// <summary>
+    /// Chooses where a swinging foot is allowed to land. Stateless: the ground query arrives
+    /// as a delegate so the whole decision can be tested against a fake surface with no scene.
+    /// </summary>
+    public static class FootTarget
+    {
+        /// <summary>Ground query. In game this wraps Physics.Raycast; in tests it is a fake.</summary>
+        public delegate bool GroundProbe(Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal);
+
+        private const int MaxAttempts = 3;
+        private const float PullBackPerAttempt = 0.25f;
+
+        /// <summary>
+        /// Probes downward at the desired spot; on a miss or too steep a surface it pulls the
+        /// spot a quarter of the way back toward the body and tries again, at most three times.
+        /// Three, not "until it works": one frame spent over a pit would otherwise eat the frame.
+        /// On total failure the target is placed under the hips and false is returned, which is
+        /// what makes the character mince at the edge of a platform instead of stepping into air.
+        /// </summary>
+        public static bool Resolve(
+            Vector3 desired,
+            Vector3 hipsGround,
+            Vector3 up,
+            float probeHeight,
+            float maxDrop,
+            float maxSlopeDegrees,
+            float ankleHeight,
+            GroundProbe probe,
+            out Vector3 target,
+            out Vector3 normal,
+            out int attempts)
+        {
+            Vector3 candidate = desired;
+            float cosLimit = Mathf.Cos(maxSlopeDegrees * Mathf.Deg2Rad);
+
+            for (attempts = 1; attempts <= MaxAttempts; attempts++)
+            {
+                Vector3 from = candidate + up * probeHeight;
+                Vector3 point, hitNormal;
+                if (probe(from, probeHeight + maxDrop, out point, out hitNormal)
+                    && Vector3.Dot(hitNormal.normalized, up) >= cosLimit)
+                {
+                    normal = hitNormal.normalized;
+                    // Offset along the surface normal, not world up: the foot rotates to the
+                    // normal, so the ankle rises perpendicular to the ground. On a 50 degree
+                    // slope that is the only version that does not bury the heel.
+                    target = point + normal * ankleHeight;
+                    return true;
+                }
+
+                candidate = Vector3.Lerp(candidate, hipsGround, PullBackPerAttempt);
+            }
+
+            attempts = MaxAttempts;
+            normal = up;
+            target = hipsGround;
+            return false;
+        }
+    }
 }
