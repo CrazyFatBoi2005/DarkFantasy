@@ -77,6 +77,16 @@ namespace DarkFantasy.Locomotion
         /// Places the middle and end joints so the chain reaches <paramref name="target"/>.
         /// If the target is out of range the chain straightens toward it instead of stretching.
         /// <paramref name="bendDirection"/> is the pole: the side the knee points toward.
+        ///
+        /// "Out of range" has two ends. Past <c>upper + lower</c> the chain is straight and can
+        /// go no further; closer than <c>|upper - lower|</c> it is folded flat back on itself and
+        /// can come no nearer. Both are clamped here. The near end is easy to forget because on a
+        /// human rig thigh and shin are nearly equal, so the folded length is almost zero and the
+        /// dead zone never comes up — on this zombie the thigh is 2.33x the shin (spec 12, "рабочий
+        /// диапазон TwoBoneIk несимметричен"), which puts the floor at 0.185 m, 40% of the whole
+        /// chain. Leave the near end unclamped and any target inside it returns a triangle whose
+        /// sides do not match the bones: the shin comes out over-length and the knee ends up
+        /// below the ankle, i.e. the leg folded inside out.
         /// </summary>
         public static void Solve(
             Vector3 root,
@@ -117,7 +127,22 @@ namespace DarkFantasy.Locomotion
 
             Vector3 upperDirection = Quaternion.AngleAxis(angle, axis) * direction;
             mid = root + upperDirection * upperLength;
-            end = distance >= chain ? root + direction * chain : target;
+
+            // The end joint has to agree with the triangle the angle above was solved for, so it
+            // follows the same clamp: full chain when the target is too far, folded length when it
+            // is too near, the target itself in between.
+            if (distance >= chain)
+            {
+                end = root + direction * chain;
+            }
+            else if (distance <= minimum)
+            {
+                end = root + direction * minimum;
+            }
+            else
+            {
+                end = target;
+            }
         }
     }
 }

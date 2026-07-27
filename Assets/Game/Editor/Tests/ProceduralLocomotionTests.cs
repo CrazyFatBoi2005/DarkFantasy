@@ -260,6 +260,78 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void TwoBoneIk_TargetInsideTheFoldedLengthStopsInsteadOfTurningTheLegInsideOut()
+        {
+            RigMetrics m = Zombie();
+            var root = Vector3.zero;
+
+            // 0.1851 m on this rig. A human thigh and shin are near enough equal that this floor
+            // is almost zero and never bites; here the thigh is 2.33x the shin, so it is 40% of
+            // the whole chain and every crouch, step-up and Wrongness deformation runs into it.
+            float folded = Mathf.Abs(m.Thigh - m.Shin);
+            var target = new Vector3(0f, -folded * 0.5f, 0f);
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.forward, out mid, out end);
+
+            Assert.That(Vector3.Distance(root, mid), Is.EqualTo(m.Thigh).Within(1e-3f), "Thigh must not stretch.");
+            Assert.That(
+                Vector3.Distance(mid, end), Is.EqualTo(m.Shin).Within(1e-3f),
+                "Shin must not stretch. Take the target as given inside the folded length and the " +
+                "returned triangle stops matching the bones: the shin comes out 61% over length and " +
+                "the knee lands below the ankle — the leg inverted and punched through the floor.");
+            Assert.That(
+                Vector3.Distance(root, end), Is.EqualTo(folded).Within(1e-3f),
+                "Nearer than the folded length the ankle stops there, mirroring the way it stops at " +
+                "the full chain when the target is too far.");
+            Assert.That(
+                mid.y, Is.LessThan(end.y),
+                "The knee stays above the ankle: a leg that folds the other way is the visible symptom.");
+        }
+
+        [Test]
+        public void TwoBoneIk_KneeComesOutOnTheSideOfThePole()
+        {
+            RigMetrics m = Zombie();
+            var root = Vector3.zero;
+            var target = new Vector3(0f, -m.LegChain * 0.8f, 0f);
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.forward, out mid, out end);
+
+            Assert.That(
+                Vector3.Dot(mid - root, Vector3.forward), Is.GreaterThan(0.01f),
+                "bendDirection is the pole and the knee must break toward it. Cross the pole with " +
+                "the limb the other way round and the knee mirrors through the root-to-target line " +
+                "— bone lengths, ankle position and NaN-freeness all stay correct, so nothing but " +
+                "this assertion catches a backwards knee before it reaches the scene.");
+            Assert.That(
+                mid.x, Is.EqualTo(0f).Within(1e-4f),
+                "Neither the limb nor the pole has any x, so the knee must stay in the y-z plane.");
+        }
+
+        [Test]
+        public void TwoBoneIk_FlippingThePoleMirrorsTheKneeAndLeavesTheAnkleAlone()
+        {
+            RigMetrics m = Zombie();
+            var root = Vector3.zero;
+            var target = new Vector3(0f, -m.LegChain * 0.8f, 0f);
+
+            Vector3 forwardMid, forwardEnd;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.forward, out forwardMid, out forwardEnd);
+
+            Vector3 backMid, backEnd;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.back, out backMid, out backEnd);
+
+            Assert.That(
+                backMid.z, Is.EqualTo(-forwardMid.z).Within(1e-4f),
+                "Reversing the pole must reverse the knee, and by the same amount.");
+            Assert.That(
+                Vector3.Distance(backEnd, forwardEnd), Is.LessThan(1e-4f),
+                "The pole chooses the knee only: the ankle is fixed by the target and must not move.");
+        }
+
+        [Test]
         public void TwoBoneIk_DegenerateTargetProducesNoNaN()
         {
             RigMetrics m = Zombie();
