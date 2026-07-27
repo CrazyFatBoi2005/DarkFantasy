@@ -1032,6 +1032,48 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void HipsSolver_PelvisPaysForTheHipJointsItsOwnRotationSwings()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            var solver = new HipsSolver();
+
+            // Seed the yaw from the facing, then flick most of the way round so the lag clamps.
+            SolveHips(solver, m, none, 0.125f, Facing(0f), m.AnkleHeight, m.AnkleHeight);
+            HipsSolver.Result turned = SolveHips(
+                solver, m, none, 0.125f, Facing(170f), m.AnkleHeight, m.AnkleHeight);
+
+            Assert.That(
+                Mathf.Abs(turned.YawLag), Is.GreaterThan(1f),
+                "The flick has to produce a real lag or this test proves nothing.");
+
+            // Step phase 0.125 is the top of the bob, so the height below is the rest pose and the
+            // only thing left to pay for is the rotation.
+            float foreAft = StridePhase.StepInterval(m.Scaled(0.7f));
+
+            // The caller applies Result.YawLag by rotating the Hips bone, and the two UpperLeg
+            // joints — the roots the IK solves each leg from — are children of it, sitting
+            // StanceWidth/2 either side. They swing round on that arm, and in the worst case the
+            // swing runs straight along the line from the joint to its own foot target, so it adds
+            // to the span one for one.
+            float lateral = m.StanceWidth * 0.5f;
+            float excursion = 2f * lateral * Mathf.Sin(0.5f * Mathf.Abs(turned.YawLag) * Mathf.Deg2Rad);
+
+            float span = turned.Height - m.HipToJointDrop - m.AnkleHeight;
+            float distance = Mathf.Sqrt(span * span + foreAft * foreAft) + excursion;
+
+            Assert.That(
+                distance,
+                Is.LessThanOrEqualTo(m.ReachLimit + 1e-4f),
+                "A " + turned.YawLag + " degree yaw lag swings each hip joint " + excursion
+                + " m, which asks the chain for " + distance + " against a ReachLimit of "
+                + m.ReachLimit + " and a LegChain of " + m.LegChain + ". The reach envelope is "
+                + "solved with zero margin, so anything that moves the joint has to be reserved "
+                + "out of it — TwoBoneIk answers the overshoot by straightening, i.e. a locked "
+                + "knee and the stance foot off its world target for the whole turn.");
+        }
+
+        [Test]
         public void HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses()
         {
             RigMetrics m = Zombie();
