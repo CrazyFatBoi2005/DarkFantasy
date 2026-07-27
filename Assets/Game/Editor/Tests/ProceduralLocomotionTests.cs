@@ -1008,5 +1008,41 @@ namespace DarkFantasy.EditorTests
             Assert.That(clock.Tick(5f), Is.True, "A hitch must resync, not queue up ticks.");
             Assert.That(clock.Tick(5.001f), Is.False);
         }
+
+        [Test]
+        public void PoseClock_ForcedTickSamplesOffTheGrid()
+        {
+            var clock = new PoseClock(12);
+            clock.Tick(0f);
+
+            Assert.That(clock.Tick(0.040f), Is.False, "Sanity: mid-cell without the trigger holds.");
+            Assert.That(
+                clock.Tick(0.040f, true), Is.True,
+                "design/12: the step trigger updates the target immediately, off the grid.");
+        }
+
+        [Test]
+        public void PoseClock_ForcedTickKeepsTheGridPhase()
+        {
+            var clock = new PoseClock(12);
+            clock.Tick(0f);
+            clock.Tick(0.040f, true);
+
+            Assert.That(
+                clock.Tick(0.083f), Is.False,
+                "Forcing spends the current cell, it does not restart the grid from the trigger.");
+            Assert.That(
+                clock.Tick(0.084f), Is.True,
+                "The next natural tick is on the boundary it always would have been.");
+        }
+
+        [Test]
+        public void PoseClock_ForcedTickIsHarmlessWithQuantisationOff()
+        {
+            var clock = new PoseClock(0);
+
+            Assert.That(clock.Tick(0f, true), Is.True);
+            Assert.That(clock.Tick(0.0001f, false), Is.True, "Still live, forced or not.");
+        }
     }
 }

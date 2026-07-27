@@ -504,7 +504,7 @@ namespace DarkFantasy.Locomotion
 
     /// <summary>
     /// The 1/12-second grid the pose steps on. Sample-and-hold, not rounding: callers ask
-    /// <see cref="Tick"/> once per frame and only recompute the quantised quantities when it
+    /// <see cref="Tick(float)"/> once per frame and only recompute the quantised quantities when it
     /// returns true, holding the previous values in between. That is what produces a held pose
     /// rather than a smoothly-rounded one.
     ///
@@ -512,6 +512,29 @@ namespace DarkFantasy.Locomotion
     /// and the spring angles. NOT the hips following the capsule (freeze that and the mesh detaches
     /// from the collider) and NOT the IK solve, which runs every frame against the held targets so
     /// the planted foot stays nailed to the world while the body slides past it.
+    ///
+    /// <b>The step trigger runs off the grid.</b> The foot-target row of that decision is not
+    /// unconditional — design/12 writes it as "цели стоп и нормали | мировое | да, но см. оговорку
+    /// про триггер", and the caveat it points at is itself decided: "Тактовая сетка: решено
+    /// (2026-07-27) — триггер шага обновляет цель немедленно, вне сетки. На сетку кладётся только
+    /// сэмплирование дуги маха." The trigger fires on distance (<c>strideAccum &gt;= strideLength</c>)
+    /// in an arbitrary frame, not on a tick, so a new target must be taken the frame it is decided;
+    /// only the sampling of the swing arc between triggers belongs on the grid.
+    ///
+    /// Skip that and the failure is silent. On the measured rig at <c>strideFactor 0.7</c>:
+    /// strideLength 0.3634, StepInterval 0.1817, hips at <c>HipsHeightForReach(0.1817) = 0.4736</c>,
+    /// which puts the UpperLeg joint 0.4161 above the target and leaves a horizontal budget of
+    /// <c>sqrt(ReachLimit² - 0.4161²) = 0.1817</c>. One 12 fps cell is 0.0833 s, in which the body
+    /// travels 0.233 m at <c>walkSpeed 2.8</c> and 0.417 m at <c>sprintSpeed 5</c> — both past the
+    /// whole budget, so a target held to the next tick is already outside ReachLimit at walking
+    /// pace. At sprint the footfall gap is 0.0363 s, so whole steps would never be seen at all.
+    /// <c>TwoBoneIk</c> straightens instead of failing: no exception, no red test, just a locked
+    /// knee and the foot sliding off its world target and popping back.
+    ///
+    /// So a caller that holds a world foot target across ticks MUST use
+    /// <see cref="Tick(float, bool)"/> and pass <c>force: true</c> on the frame a step fired. The
+    /// forced sample spends the current cell rather than shifting the grid, so the 12 fps phase of
+    /// the arc sampling is unchanged.
     /// </summary>
     public class PoseClock
     {
@@ -523,7 +546,23 @@ namespace DarkFantasy.Locomotion
             this.fps = fps;
         }
 
+        /// <summary>
+        /// The ordinary per-frame ask: true only when <paramref name="time"/> has crossed into a
+        /// new cell of the grid. Use the <see cref="Tick(float, bool)"/> overload on any frame a
+        /// step trigger fired — see the class remarks for why holding that target is not an option.
+        /// </summary>
         public bool Tick(float time)
+        {
+            return Tick(time, false);
+        }
+
+        /// <summary>
+        /// As <see cref="Tick(float)"/>, but <paramref name="force"/> makes this frame a sample
+        /// regardless of the grid — the off-grid step trigger. The cell containing
+        /// <paramref name="time"/> is marked spent, so the grid keeps its absolute phase and the
+        /// next natural tick lands on the boundary it always would have.
+        /// </summary>
+        public bool Tick(float time, bool force)
         {
             if (fps <= 0)
             {
@@ -531,7 +570,7 @@ namespace DarkFantasy.Locomotion
             }
 
             long step = (long)Mathf.Floor(time * fps);
-            if (step == lastStep)
+            if (step == lastStep && !force)
             {
                 return false;
             }
