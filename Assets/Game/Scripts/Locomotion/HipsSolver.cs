@@ -57,19 +57,24 @@ namespace DarkFantasy.Locomotion
         /// 144, so the gait's feel would change with the player's monitor. A caller that ticks must
         /// accumulate <c>Time.deltaTime</c> between ticks and pass the accumulated total.</para>
         ///
-        /// <para><b>Vertical frame.</b> <paramref name="leftAnkleHeight"/> and
-        /// <paramref name="rightAnkleHeight"/> are <em>ankle</em> heights above the ground plane
-        /// under the body — the frame every foot in this system is already in, since
+        /// <para><b>Foot frame.</b> <paramref name="leftFootOffset"/> and
+        /// <paramref name="rightFootOffset"/> are each <em>ankle</em> position minus the ground
+        /// point under the body — the frame every foot in this system is already in, since
         /// <see cref="FootTarget.Resolve"/> returns <c>point + normal * ankleHeight</c> and
-        /// <c>FootPlanner</c> carries it through untouched. They are one
-        /// <see cref="RigMetrics.AnkleHeight"/> above zero on flat ground, not zero. The rest height
-        /// below is converted into that same frame; see <see cref="HipsHeight.Solve"/> for what
-        /// mixing the two costs.</para>
+        /// <c>FootPlanner</c> carries it through untouched. On flat ground their vertical part is
+        /// one <see cref="RigMetrics.AnkleHeight"/>, not zero. The rest height below is converted
+        /// into that same frame; see <see cref="HipsHeight.Solve"/> for what mixing the two costs.
+        ///
+        /// Whole offsets and not just heights, because the reach envelope is two-dimensional and
+        /// this solver is the only place both halves are known. The horizontal part of each offset
+        /// is what the vertical part is allowed to be — see <see cref="RestHeightFor"/>, and
+        /// <see cref="HipsHeight.Solve(float,float,float,float,float)"/> for the slope case that
+        /// one shared rest height cannot express.</para>
         /// </summary>
         public Result Solve(
             float secondsSinceLastSolve,
-            float leftAnkleHeight,
-            float rightAnkleHeight,
+            Vector3 leftFootOffset,
+            Vector3 rightFootOffset,
             Vector3 acceleration,
             Vector3 facing,
             float landingImpact,
@@ -160,21 +165,26 @@ namespace DarkFantasy.Locomotion
             // stride is added — and TwoBoneIk answers an out-of-range target by straightening, so
             // the feet would slide off their world targets with nothing logged.
             //
-            // HipsHeightForReach returns a hips-above-SOLE height: it has already added AnkleHeight.
-            // The foot heights arriving here are ankles, so it is converted into the ankle frame by
-            // taking that offset back out. Leave it in and the ankle is counted twice — +0.0605 m,
-            // which alone puts the UpperLeg-to-ankle span at 0.5053 at mid-stance with zero stride,
-            // 9.1% past the entire LegChain, i.e. both legs bar-straight permanently.
-            float restHeight =
-                metrics.HipsHeightForReach(horizontalReach, JointExcursion(metrics, pitch, roll, lag))
-                - metrics.AnkleHeight;
+            // Solved per foot, because the envelope is two-dimensional and the two feet are not at
+            // the same horizontal offset once the ground stops being flat.
+            float reachMargin = JointExcursion(metrics, pitch, roll, lag);
+
+            // Each foot is measured from its own hip, half a stance either side of the ground point.
+            // Both the foot target and the UpperLeg joint carry that same offset — FootPlanner and
+            // RestStance build it from Cross(up, facing) * StanceWidth/2 exactly as this does — so
+            // it cancels, and charging it as reach instead costs 0.182 m of horizontal budget
+            // against a stride budget of 0.1817, i.e. it more than doubles the number the envelope
+            // is solved for and crouches the pelvis 0.042 m on flat ground for nothing.
+            Vector3 side = right * (metrics.StanceWidth * 0.5f);
+            float leftRest = RestHeightFor(metrics, leftFootOffset + side, horizontalReach, reachMargin);
+            float rightRest = RestHeightFor(metrics, rightFootOffset - side, horizontalReach, reachMargin);
 
             // The descent limit is the caller's, not a constant, because FootPlanner.StepDownBudget
             // takes the same factor and commits to step-downs sized by it: "pass the two different
             // numbers and the planner commits to holes the hips refuse to descend into". Buried
             // here as Scaled(0.4f) it was a value nobody could see and nothing could enforce.
             float solved = HipsHeight.Solve(
-                leftAnkleHeight, rightAnkleHeight, restHeight,
+                leftFootOffset.y, leftRest, rightFootOffset.y, rightRest,
                 metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f)));
 
             // Two footfalls per stride, so two compressions: the bob runs at step frequency.
@@ -204,6 +214,40 @@ namespace DarkFantasy.Locomotion
                 Roll = -roll,
                 YawLag = lag,
             };
+        }
+
+        /// <summary>
+        /// The highest the hips may stand above <em>this</em> foot: the vertical half of the reach
+        /// envelope at the horizontal offset the foot is actually at.
+        ///
+        /// <paramref name="designedHorizontal"/> is a floor on that offset and not merely a
+        /// fallback. The foot is planted half a stepping stride ahead and holds its world position
+        /// for a full stride of travel, so its offset sweeps the whole interval and the solve has to
+        /// stand up until the next one — which is at most one pose cell away, and one footfall away
+        /// at worst, because <c>FootPlanner.Stepped</c> forces a sample the frame a step fires.
+        /// Read the instantaneous offset alone and the pelvis rises at mid-stance, where the foot is
+        /// under it, then has nowhere to go when the same foot reaches the back of its stroke.
+        ///
+        /// The measured offset only ever wins by exceeding the designed one, which is the case the
+        /// flat-ground budget cannot see: the ankle offset goes along the surface normal, so a ramp
+        /// pushes the foot horizontally by <c>AnkleHeight * sin(theta)</c> — 0.0389 m at 40 degrees
+        /// and 0.0463 m at 50 on this rig, against a stride budget of 0.1817 m that
+        /// <see cref="RigMetrics.RestLegSpan"/> already documents as having zero margin.
+        ///
+        /// HipsHeightForReach returns a hips-above-SOLE height: it has already added AnkleHeight.
+        /// The offsets arriving here are ankles, so it is converted into the ankle frame by taking
+        /// that offset back out. Leave it in and the ankle is counted twice — +0.0605 m, which alone
+        /// puts the UpperLeg-to-ankle span at 0.5053 at mid-stance with zero stride, 9.1% past the
+        /// entire LegChain, i.e. both legs bar-straight permanently.
+        /// </summary>
+        /// <param name="footFromHip">The foot's offset from <em>its own</em> hip, not from the
+        /// body's centre line — see the call site.</param>
+        private static float RestHeightFor(
+            RigMetrics metrics, Vector3 footFromHip, float designedHorizontal, float reachMargin)
+        {
+            float actual = Vector3.ProjectOnPlane(footFromHip, Vector3.up).magnitude;
+            return metrics.HipsHeightForReach(Mathf.Max(actual, designedHorizontal), reachMargin)
+                   - metrics.AnkleHeight;
         }
 
         /// <summary>

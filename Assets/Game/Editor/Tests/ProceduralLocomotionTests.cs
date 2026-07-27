@@ -948,12 +948,41 @@ namespace DarkFantasy.EditorTests
             float rightAnkleHeight,
             float hipsDescentFactor = 0.4f,
             float maxYawLagDegrees = 25f,
-            float secondsSinceLastSolve = 1f / 12f)
+            float secondsSinceLastSolve = 1f / 12f,
+            float bobFactor = 0.1f)
+        {
+            // Two heights alone describe the rest stance at those heights, so the feet go half a
+            // StanceWidth either side of the ground point — where FootPlanner and RestStance both
+            // put them, and directly under their own hips. Dropped on the centre line instead they
+            // would read as 0.182 m of horizontal reach each, which is more than the whole stride
+            // budget the envelope is solved for.
+            Vector3 side = Vector3.Cross(Vector3.up, facing).normalized * (m.StanceWidth * 0.5f);
+            return SolveHips(
+                solver, m, wrongness, stepPhase, facing,
+                Vector3.up * leftAnkleHeight - side, Vector3.up * rightAnkleHeight + side,
+                hipsDescentFactor, maxYawLagDegrees, secondsSinceLastSolve, bobFactor);
+        }
+
+        /// <summary>As the height-only overload, with the feet's whole offsets from the ground
+        /// point — which is what the solver takes, because the reach envelope is two-dimensional
+        /// and a slope moves a foot horizontally as well as vertically.</summary>
+        private static HipsSolver.Result SolveHips(
+            HipsSolver solver,
+            RigMetrics m,
+            WrongnessProfile wrongness,
+            float stepPhase,
+            Vector3 facing,
+            Vector3 leftFootOffset,
+            Vector3 rightFootOffset,
+            float hipsDescentFactor = 0.4f,
+            float maxYawLagDegrees = 25f,
+            float secondsSinceLastSolve = 1f / 12f,
+            float bobFactor = 0.1f)
         {
             return solver.Solve(
                 secondsSinceLastSolve,
-                leftAnkleHeight,
-                rightAnkleHeight,
+                leftFootOffset,
+                rightFootOffset,
                 Vector3.zero,
                 facing,
                 0f,
@@ -961,7 +990,7 @@ namespace DarkFantasy.EditorTests
                 m.Scaled(0.7f),
                 m,
                 wrongness,
-                0.1f,                 // bobFactor
+                bobFactor,
                 hipsDescentFactor,
                 2f,                   // leanPerAccel
                 8f,                   // maxLeanDegrees
@@ -1313,7 +1342,7 @@ namespace DarkFantasy.EditorTests
 
             var planner = new FootPlanner();
             var ground = new Vector3(0.4f, 0f, -0.9f);
-            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
             ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
             int gaitBefore = planner.StepIndex;
 
@@ -1355,11 +1384,13 @@ namespace DarkFantasy.EditorTests
                 planner.Right.Position.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f));
 
             Assert.That(
-                Vector3.Distance(planner.Left.Position, planner.Right.Position),
+                Mathf.Abs(Vector3.Dot(planner.Left.Position - planner.Right.Position, Vector3.right)),
                 Is.EqualTo(m.StanceWidth).Within(1e-4f),
                 "And on the rig's own stance, not stacked on the centre line: FootTarget.Resolve's "
                 + "miss exit puts a target under the hips, which is right for a swing at a ledge "
-                + "and wrong for a landing stance.");
+                + "and wrong for a landing stance. Measured across the facing, because the two are "
+                + "also staggered along it — see RestStance, which lands them where the gait would "
+                + "have them rather than side by side.");
 
             float seatedPelvis = HipsWorldY(
                 m, none, ground.y, planner.Left.Position.y, planner.Right.Position.y);
@@ -1394,7 +1425,7 @@ namespace DarkFantasy.EditorTests
 
             var planner = new FootPlanner();
             var ground = Vector3.zero;
-            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
             ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
 
             // Let the swing in flight land, so what is being protected is a plain planted stance
@@ -1449,7 +1480,7 @@ namespace DarkFantasy.EditorTests
 
             var planner = new FootPlanner();
             var ground = Vector3.zero;
-            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
             ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
 
             // The other half of the grace's job. One 60 fps frame of DebugMover's 5.517 m/s take-off
@@ -1485,7 +1516,7 @@ namespace DarkFantasy.EditorTests
             var atApex = new Vector3(3f, apex, -2f);
 
             var planner = new FootPlanner();
-            planner.Reset(takeOff, Vector3.forward, Vector3.up, m);
+            planner.Reset(takeOff, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
 
             // Walk a few steps first, so the gait carries real state into the jump.
             for (int i = 0; i < 40; i++)
@@ -1788,6 +1819,310 @@ namespace DarkFantasy.EditorTests
 
             Assert.That(clock.Tick(0f, true), Is.True);
             Assert.That(clock.Tick(0.0001f, false), Is.True, "Still live, forced or not.");
+        }
+
+        /// <summary>Flat ground at an arbitrary height — a stair tread, or the floor the capsule
+        /// has just been lifted onto.</summary>
+        private static FootTarget.GroundProbe PlaneAt(float y)
+        {
+            return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = new Vector3(from.x, y, from.z);
+                normal = Vector3.up;
+                return from.y >= y && from.y - y <= maxDistance;
+            };
+        }
+
+        /// <summary>Flat ground that drops to a lower plateau past a line — a ledge with a floor
+        /// under it, which is what distinguishes a step down from the void <see cref="GroundEndingAt"/>
+        /// models. The drop is what <c>FootPlanner.StepDownBudget</c> decides whether to commit to.</summary>
+        private static FootTarget.GroundProbe StepDownAt(float edgeZ, float depth)
+        {
+            return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                float y = from.z <= edgeZ ? 0f : -depth;
+                point = new Vector3(from.x, y, from.z);
+                normal = Vector3.up;
+                return from.y >= y && from.y - y <= maxDistance;
+            };
+        }
+
+        /// <summary>
+        /// Where <c>ProceduralRig</c> puts one <c>UpperLeg</c> joint: the pelvis height the solver
+        /// returned, added back onto the ground plane, converted to the joint by
+        /// <see cref="RigMetrics.HipToJointDrop"/>, and offset half a stance across the facing.
+        ///
+        /// That last offset is what makes the check meaningful rather than circular: the foot
+        /// targets carry the same lateral offset (<c>FootPlanner.BeginStep</c> and
+        /// <see cref="RestStance"/> both build it from <c>Cross(up, facing) * StanceWidth/2</c>), so
+        /// the two cancel and what is left is the fore-aft and vertical geometry the envelope is
+        /// actually solved for.
+        /// </summary>
+        private static Vector3 UpperLegJoint(
+            RigMetrics m, Vector3 ground, Vector3 facing, float hipsHeight, bool left)
+        {
+            Vector3 side = Vector3.Cross(Vector3.up, facing).normalized * (m.StanceWidth * 0.5f);
+            return ground + Vector3.up * (hipsHeight - m.HipToJointDrop) + (left ? -side : side);
+        }
+
+        /// <summary>
+        /// Worst over-reach of either leg this frame: joint-to-target distance past
+        /// <see cref="RigMetrics.ReachLimit"/>, negative while both are inside.
+        /// </summary>
+        private static float WorstOverReach(
+            FootPlanner planner, RigMetrics m, Vector3 ground, Vector3 facing, float hipsHeight)
+        {
+            float left = Vector3.Distance(
+                UpperLegJoint(m, ground, facing, hipsHeight, true), planner.Left.Position);
+            float right = Vector3.Distance(
+                UpperLegJoint(m, ground, facing, hipsHeight, false), planner.Right.Position);
+            return Mathf.Max(left, right) - m.ReachLimit;
+        }
+
+        [Test]
+        public void HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+
+            // Positive tilts the ramp down along the walk, negative up it — the same surface either
+            // way round, and both matter: FootTarget.Resolve offsets the ankle along the surface
+            // normal, so the ramp pushes the foot forward going down and backward coming up, and
+            // only one of those lands on the same side as the stride.
+            foreach (float degrees in new[] { 0f, 20f, -20f, 40f, -40f, 50f, -50f })
+            {
+                FootTarget.GroundProbe ramp = Slope(degrees, 0f);
+                float gradient = -Mathf.Tan(degrees * Mathf.Deg2Rad);
+
+                var planner = new FootPlanner();
+                var solver = new HipsSolver();
+                float z = -2f;
+                var ground = new Vector3(0f, z * gradient, z);
+                planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
+
+                float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+                float worstStance = float.NegativeInfinity;
+                float worstAny = float.NegativeInfinity;
+                string worstStanceWhere = "never";
+
+                for (int i = 0; i < 300; i++)
+                {
+                    z += perFrame;
+                    ground = new Vector3(0f, z * gradient, z);
+                    PlannerFrame(planner, m, none, true, ground, facing, perFrame, ramp);
+
+                    // bobFactor 0 on purpose. The bob is travel BELOW the reach ceiling and its
+                    // factor is a tunable design/12 still lists as open, so a reach envelope that
+                    // only holds because the pelvis happens to be crouching at that phase is not an
+                    // envelope. On this rig the default 0.1 hides up to 0.0519 m of over-reach —
+                    // more than the whole error a 40 degree ramp produces.
+                    HipsSolver.Result r = SolveHips(
+                        solver, m, none, planner.GaitPhase, facing,
+                        planner.Left.Position - ground, planner.Right.Position - ground,
+                        bobFactor: 0f);
+
+                    Vector3 leftJoint = UpperLegJoint(m, ground, facing, r.Height, true);
+                    Vector3 rightJoint = UpperLegJoint(m, ground, facing, r.Height, false);
+
+                    // The guarantee, which is ProceduralRig.ApplyLeg's last act before the IK runs.
+                    Assert.That(
+                        Vector3.Distance(
+                            leftJoint,
+                            ReachEnvelope.Clamp(leftJoint, planner.Left.Position, m.ReachLimit)),
+                        Is.LessThanOrEqualTo(m.ReachLimit + 1e-4f),
+                        "The clamp is the only thing between an over-reaching target and TwoBoneIk, "
+                        + "which answers one by straightening the leg silently.");
+                    Assert.That(
+                        Vector3.Distance(
+                            rightJoint,
+                            ReachEnvelope.Clamp(rightJoint, planner.Right.Position, m.ReachLimit)),
+                        Is.LessThanOrEqualTo(m.ReachLimit + 1e-4f));
+
+                    float over = WorstOverReach(planner, m, ground, facing, r.Height);
+                    worstAny = Mathf.Max(worstAny, over);
+                    if (!planner.Left.Swinging && !planner.Right.Swinging && over > worstStance)
+                    {
+                        worstStance = over;
+                        worstStanceWhere =
+                            "frame " + i + ", ground " + ground.ToString("F4")
+                            + ", left " + planner.Left.Position.ToString("F4")
+                            + ", right " + planner.Right.Position.ToString("F4")
+                            + ", hips " + r.Height.ToString("F4");
+                    }
+                }
+
+                if (Mathf.Abs(degrees) <= 40f)
+                {
+                    Assert.That(
+                        worstStance, Is.LessThanOrEqualTo(1e-4f),
+                        "At " + degrees + " degrees a planted foot was " + worstStance
+                        + " m outside ReachLimit " + m.ReachLimit + " before anything clamped it. "
+                        + "The envelope is solved from HipsHeightForReach(horizontal), and the "
+                        + "horizontal it was given is the flat-ground stride alone — but the ankle "
+                        + "offset goes along the surface normal, so a ramp adds AnkleHeight*sin(theta) "
+                        + "of horizontal on top: 0.0207 m at 20 degrees and 0.0389 m at 40. "
+                        + "TwoBoneIk answers the overshoot by straightening, so it reads as a locked "
+                        + "knee and a stance foot skating, with nothing logged. At " + worstStanceWhere);
+                }
+
+                // 50 degrees is the one case the envelope cannot fix on its own: the two feet's
+                // ceilings then lie further apart than hipsDescentFactor allows the pelvis to
+                // descend, so HipsHeight.Solve's descent limit legitimately wins and the residue is
+                // the clamp's to absorb. Bounded by the swing arc so it cannot grow unnoticed.
+                Assert.That(
+                    worstAny, Is.LessThanOrEqualTo(m.Scaled(0.12f)),
+                    "At " + degrees + " degrees the worst over-reach was " + worstAny
+                    + " m, past the swing arc height the clamp is allowed to absorb.");
+            }
+        }
+
+        [Test]
+        public void FootPlanner_AStepUpUnderTheBodyRePlantsTheFeetInsteadOfLeavingThemBelowIt()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, FlatGround());
+
+            // Let the swing in flight land, so both feet are genuinely planted on the lower floor.
+            for (int i = 0; i < 60; i++)
+            {
+                PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, FlatGround());
+            }
+
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f),
+                "Precondition: both feet are standing on the floor the character came from.");
+
+            // C_Steps' shortest tread. CharacterController.Move lifts the capsule the whole 0.35 m
+            // in one frame and stays grounded throughout, so nothing in the contact handling ever
+            // sees it: Step's grace only runs while IsGrounded is false, and Tick re-probes a foot
+            // only through BeginStep, which is driven by distance travelled — and stepping up on
+            // the spot travels none.
+            const float rise = 0.35f;
+            Vector3 tread = ground + Vector3.up * rise;
+
+            float trailing = Mathf.Max(
+                Mathf.Abs(Vector3.Dot(planner.Left.Position - ground, Vector3.forward)),
+                Mathf.Abs(Vector3.Dot(planner.Right.Position - ground, Vector3.forward)));
+            float asMeasuredFromThePlane = Mathf.Sqrt(
+                (rise - m.AnkleHeight) * (rise - m.AnkleHeight) + trailing * trailing);
+            Assert.That(
+                asMeasuredFromThePlane, Is.LessThan(m.ReachLimit),
+                "And this is why nothing fired: measured from the ground plane under the hip the "
+                + "stale foot is only " + asMeasuredFromThePlane + " m away, inside ReachLimit "
+                + m.ReachLimit + ". The UpperLeg joint can never be on that plane — HipsHeight.Solve "
+                + "floors it a whole rest height higher — so the test has to be made from where the "
+                + "joint can actually be, or it is blind to everything below the body.");
+
+            PlannerFrame(planner, m, none, true, tread, Vector3.forward, 0f, PlaneAt(rise));
+
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(tread.y + m.AnkleHeight).Within(1e-4f),
+                "The body is a step above the feet and no amount of standing still will fix it: the "
+                + "gait re-plants on distance travelled, and a step up travels none. The reach test "
+                + "is the only thing that can notice, and it has to notice downwards.");
+            Assert.That(
+                planner.Right.Position.y, Is.EqualTo(tread.y + m.AnkleHeight).Within(1e-4f));
+            Assert.That(
+                Mathf.Abs(Vector3.Dot(planner.Left.Position - planner.Right.Position, Vector3.right)),
+                Is.EqualTo(m.StanceWidth).Within(1e-4f),
+                "Both feet were stranded at once, which is a discontinuity and not a gait failure: "
+                + "they are planted under the body on the rig's own stance rather than swung across.");
+            Assert.That(
+                planner.Stepped, Is.True,
+                "Both world targets moved, so the pose clock has to sample this frame rather than "
+                + "hold the old pose to the next 1/12 s boundary.");
+        }
+
+        [Test]
+        public void FootPlanner_NeverCommitsToAStepDownThePelvisCannotFollow()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+
+            // Just inside the budget, just outside it, and far outside. The middle one is the whole
+            // finding: (ReachLimit - span) + Scaled(0.4) = 0.2456 on this rig, so a 0.24 m drop used
+            // to be committed to.
+            foreach (float depth in new[] { 0.15f, 0.24f, 0.35f })
+            {
+                FootTarget.GroundProbe ledge = StepDownAt(0f, depth);
+
+                var planner = new FootPlanner();
+                var solver = new HipsSolver();
+                var ground = new Vector3(0f, 0f, -1.4f);
+                planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
+
+                float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+                float worst = float.NegativeInfinity;
+
+                // Walk up to the lip and no further: the body stays on the upper floor, which is
+                // where a CharacterController still is on the frame its swing foot is being
+                // committed to the drop.
+                while (ground.z + perFrame < -0.02f)
+                {
+                    ground += facing * perFrame;
+                    PlannerFrame(planner, m, none, true, ground, facing, perFrame, ledge);
+
+                    HipsSolver.Result r = SolveHips(
+                        solver, m, none, planner.GaitPhase, facing,
+                        planner.Left.Position - ground, planner.Right.Position - ground,
+                        bobFactor: 0f);
+
+                    worst = Mathf.Max(worst, WorstOverReach(planner, m, ground, facing, r.Height));
+                }
+
+                Assert.That(
+                    worst, Is.LessThanOrEqualTo(1e-4f),
+                    "A " + depth + " m drop left a foot " + worst + " m outside ReachLimit "
+                    + m.ReachLimit + ". The leg's headroom at the plant offset, ReachLimit - span, "
+                    + "is not spare capacity on top of the pelvis descent: span IS the most the "
+                    + "chain can span at that offset and the flat pose already stands on all of it, "
+                    + "so the only thing that pays for a step down is the pelvis following the foot. "
+                    + "FootTarget.Resolve never retries on 'too far to reach' — it shortens the "
+                    + "horizontal, never the vertical — so whatever budget it is handed is stepped "
+                    + "onto, and TwoBoneIk straightens the difference away in silence.");
+            }
+        }
+
+        [Test]
+        public void ReachEnvelope_PullsAnOutOfRangeTargetOntoTheLimitAndLeavesTheRestAlone()
+        {
+            RigMetrics m = Zombie();
+            var joint = new Vector3(0.4f, 0.4736f, -0.9f);
+
+            Vector3 inside = joint + new Vector3(0.1f, -0.3f, 0.05f);
+            Assert.That(
+                ReachEnvelope.Clamp(joint, inside, m.ReachLimit),
+                Is.EqualTo(inside).Using(Vector3EqualityComparer.Instance),
+                "A reachable target must come back untouched, bit for bit: this runs on every leg "
+                + "every frame and the ordinary gait is entirely inside the envelope.");
+
+            Vector3 direction = new Vector3(0.3f, -0.9f, 0.2f).normalized;
+            Vector3 outside = joint + direction * (m.ReachLimit + 0.2f);
+            Vector3 clamped = ReachEnvelope.Clamp(joint, outside, m.ReachLimit);
+
+            Assert.That(
+                Vector3.Distance(joint, clamped), Is.EqualTo(m.ReachLimit).Within(1e-5f),
+                "An out-of-range target lands exactly on the limit — not on LegChain, which is the "
+                + "singularity ReachLimit keeps its 2% standoff from.");
+            Assert.That(
+                Vector3.Angle(clamped - joint, outside - joint), Is.LessThan(1e-2f),
+                "And along the same line, so the foot misses in the one direction the leg cannot "
+                + "follow rather than swinging sideways.");
+
+            Assert.That(
+                ReachEnvelope.Clamp(joint, joint, m.ReachLimit),
+                Is.EqualTo(joint).Using(Vector3EqualityComparer.Instance),
+                "A target on the joint itself is a zero-length direction and must not divide by it. "
+                + "TwoBoneIk owns the near end — it folds at |Thigh - Shin| = 0.1851 on this rig — "
+                + "and pushing a too-close target outward here would move the foot away from where "
+                + "the planner asked for it.");
         }
     }
 }

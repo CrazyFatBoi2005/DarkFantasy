@@ -113,22 +113,51 @@ namespace DarkFantasy.Locomotion
         public bool Stepped => stepped;
 
         /// <summary>
-        /// Plants both feet flat under the hips. Called at startup and whenever the rig comes back
-        /// from a full-body clip, where the stored planted positions describe a pose that no longer
-        /// exists — resuming from them makes the first step after standing up kick backwards.
+        /// Plants both feet flat under the hips, in the stance a walk would have them in. Called at
+        /// startup and whenever the rig comes back from a full-body clip, where the stored planted
+        /// positions describe a pose that no longer exists — resuming from them makes the first step
+        /// after standing up kick backwards.
+        ///
+        /// <paramref name="stepInterval"/> is the distance between footfalls, and it is what makes
+        /// the stance a gait stance rather than a square one: the foot due next stands under the
+        /// hips and the other an interval ahead, so the first trigger finds the due foot exactly one
+        /// interval behind. See <see cref="RestStance"/> for what a square start costs.
         /// </summary>
-        public void Reset(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
+        public void Reset(
+            Vector3 hipsGround, Vector3 facing, Vector3 up, float stepInterval, RigMetrics metrics)
         {
-            Vector3 leftFoot, rightFoot;
-            RestStance.Feet(hipsGround, facing, up, metrics, out leftFoot, out rightFoot);
-
-            left = new Foot { Position = leftFoot, Normal = up };
-            right = new Foot { Position = rightFoot, Normal = up };
             strideAccum = 0f;
             nextIsLeft = true;
             stepIndex = 0;
             stepped = false;
             hanging = false;
+
+            Vector3 leftFoot, rightFoot;
+            PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
+
+            left = new Foot { Position = leftFoot, Normal = up };
+            right = new Foot { Position = rightFoot, Normal = up };
+        }
+
+        /// <summary>
+        /// The two rest ankles for the gait phase the planner is currently in: the foot due to step
+        /// next sits <see cref="strideAccum"/> behind the hips, the other one a step interval ahead
+        /// of it. That is where an ordinary walk has them at every moment, so a stance placed here
+        /// costs no phase and no reach — see <see cref="RestStance"/>.
+        /// </summary>
+        private void PlaceStance(
+            Vector3 hipsGround, Vector3 facing, Vector3 up, float stepInterval, RigMetrics metrics,
+            out Vector3 leftFoot, out Vector3 rightFoot)
+        {
+            float interval = Mathf.Max(stepInterval, 0f);
+            float due = -Mathf.Clamp(strideAccum, 0f, interval);
+            float other = due + interval;
+
+            RestStance.Feet(
+                hipsGround, facing, up, metrics,
+                nextIsLeft ? due : other,
+                nextIsLeft ? other : due,
+                out leftFoot, out rightFoot);
         }
 
         /// <summary>
@@ -196,6 +225,11 @@ namespace DarkFantasy.Locomotion
         {
             stepped = false;
 
+            // The interval the stance is laid out against: the stride of whichever foot steps next,
+            // halved, exactly as the trigger reads it.
+            float restInterval = StridePhase.StepInterval(
+                SteppingStride(strideLength, wrongness, nextIsLeft));
+
             if (!grounded)
             {
                 if (!hanging && PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f))
@@ -205,7 +239,7 @@ namespace DarkFantasy.Locomotion
 
                 if (hanging)
                 {
-                    Hang(hipsGround, facing, up, metrics);
+                    Hang(hipsGround, facing, up, restInterval, metrics);
                 }
 
                 // Inside the grace: hold. Not a Tick — there is nothing under the character to
@@ -217,8 +251,8 @@ namespace DarkFantasy.Locomotion
             bool landed = hanging;
             if (landed)
             {
-                Land(hipsGround, facing, up, maxSlopeDegrees, probeHeightFactor, maxDropFactor,
-                     hipsDescentFactor, metrics, probe);
+                Land(hipsGround, facing, up, restInterval, maxSlopeDegrees, probeHeightFactor,
+                     maxDropFactor, hipsDescentFactor, metrics, probe);
                 hanging = false;
             }
 
@@ -270,21 +304,19 @@ namespace DarkFantasy.Locomotion
         /// so the first step after landing carries on from the last one before take-off.
         /// </summary>
         private void Land(
-            Vector3 hipsGround, Vector3 facing, Vector3 up, float maxSlopeDegrees,
+            Vector3 hipsGround, Vector3 facing, Vector3 up, float stepInterval, float maxSlopeDegrees,
             float probeHeightFactor, float maxDropFactor, float hipsDescentFactor,
             RigMetrics metrics, FootTarget.GroundProbe probe)
         {
             Vector3 leftRest, rightRest;
-            RestStance.Feet(hipsGround, facing, up, metrics, out leftRest, out rightRest);
+            PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftRest, out rightRest);
 
             // RestStance hands back ankles and FootTarget.Resolve wants the spot on the floor, so
             // the ankle lift comes off here and Resolve puts it back along the surface normal.
             Vector3 lift = up * metrics.AnkleHeight;
             float probeHeight = metrics.Scaled(Mathf.Max(probeHeightFactor, 0f));
 
-            // plantAhead is zero: a landing stance is directly under the hips, so the whole reach
-            // budget StepDownBudget computes is available vertically.
-            float budget = StepDownBudget(metrics, 0f, maxDropFactor, hipsDescentFactor);
+            float budget = StepDownBudget(metrics, maxDropFactor, hipsDescentFactor);
 
             Plant(ref left, leftRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
             Plant(ref right, rightRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
@@ -336,10 +368,11 @@ namespace DarkFantasy.Locomotion
         /// destroys a plant on every one-frame contact dropout — see <see cref="Step"/>'s
         /// <c>contactGrace</c> — and leaves the touchdown error behind with nothing to correct it.
         /// </summary>
-        private void Hang(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
+        private void Hang(
+            Vector3 hipsGround, Vector3 facing, Vector3 up, float stepInterval, RigMetrics metrics)
         {
             Vector3 leftFoot, rightFoot;
-            RestStance.Feet(hipsGround, facing, up, metrics, out leftFoot, out rightFoot);
+            PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
 
             left.Position = leftFoot;
             left.Normal = up;
@@ -411,14 +444,33 @@ namespace DarkFantasy.Locomotion
 
             // A foot is only ever re-planted by the strictly-alternating trigger, so nothing in the
             // gait notices a foot that has stopped being reachable without the body having walked
-            // there: a respawn, a teleport, or the replicated position snapping on a netcode
-            // correction. Advance fires at most one step per frame, so the far foot would stay
-            // stranded at the old location until another interval of travel accumulated — forever
-            // if the character then stands still — with TwoBoneIk straightening that leg across the
-            // whole displacement and nothing logged.
+            // there: a respawn, a teleport, the replicated position snapping on a netcode
+            // correction, the CharacterController taking a whole step tread in one Move, or simply
+            // the first stride out of a square stance, where the second foot waits two intervals for
+            // its turn and spends the last of them a full stride behind the hips. Advance fires at
+            // most one step per frame, so the far foot would stay stranded at the old location until
+            // another interval of travel accumulated — forever if the character then stands still —
+            // with TwoBoneIk straightening that leg across the whole displacement and nothing logged.
             Vector3 stance = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * 0.5f);
-            bool leftStranded = OutOfReach(left, hipsGround - stance, up, metrics);
-            bool rightStranded = OutOfReach(right, hipsGround + stance, up, metrics);
+            Vector3 leftHip = hipsGround - stance;
+            Vector3 rightHip = hipsGround + stance;
+
+            // The same horizontal budget HipsSolver reserves the envelope for: the longer side's
+            // step interval with the pelvis sway folded in. It has to be the same number, because
+            // the joint height predicted below is the one that solver will produce — guess low here
+            // and the test re-plants during ordinary gait, guess high and it never fires.
+            float designedForeAft = StridePhase.StepInterval(
+                strideLength * Mathf.Max(
+                    Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f));
+            float designedSway = metrics.Scaled(Mathf.Abs(wrongness.LateralSwayFactor));
+            float designedHorizontal = Mathf.Sqrt(
+                designedForeAft * designedForeAft + designedSway * designedSway);
+            float lowestJoint = LowestJointHeight(
+                left, leftHip, right, rightHip, up, designedHorizontal,
+                metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f)), metrics);
+
+            bool leftStranded = OutOfReach(left, leftHip, up, metrics, lowestJoint);
+            bool rightStranded = OutOfReach(right, rightHip, up, metrics, lowestJoint);
 
             if (leftStranded && rightStranded)
             {
@@ -426,7 +478,10 @@ namespace DarkFantasy.Locomotion
                 // the feet never walked to. Plant both under it rather than swinging them across
                 // the gap, and drop this frame's displacement on the floor — it is the jump itself,
                 // and spending it would fire a step out of the freshly planted stance.
-                Reset(hipsGround, facing, up, metrics);
+                Reset(
+                    hipsGround, facing, up,
+                    StridePhase.StepInterval(SteppingStride(strideLength, wrongness, true)),
+                    metrics);
                 stepped = true;
                 return;
             }
@@ -507,7 +562,7 @@ namespace DarkFantasy.Locomotion
             FootTarget.Resolve(
                 desired, hipsGround, up,
                 metrics.Scaled(Mathf.Max(probeHeightFactor, 0f)),
-                StepDownBudget(metrics, plantAhead, maxDropFactor, hipsDescentFactor),
+                StepDownBudget(metrics, maxDropFactor, hipsDescentFactor),
                 maxSlopeDegrees, metrics.AnkleHeight,
                 probe, out target, out normal, out attempts);
 
@@ -566,20 +621,32 @@ namespace DarkFantasy.Locomotion
         /// <see cref="RigMetrics.ReachLimit"/> of 0.4540, of which the flat-ground pose is already
         /// spending 0.4161 vertically.
         ///
-        /// Two things pay for a drop. The leg's own headroom, <c>ReachLimit - span</c>, is what is
-        /// left of the chain once the stride has taken its horizontal bite — 0.038 m on this rig,
-        /// nearly nothing. The rest is bought by the pelvis descending after the foot, which
-        /// <c>HipsHeight.Solve</c> does one-for-one with the lower foot up to its own limit. Their
-        /// sum is 0.2455 m here, about <c>Scaled(0.47)</c>; the serialized factor may ask for less
-        /// but never for more.
+        /// Exactly one thing pays for a drop: the pelvis descending after the foot, which
+        /// <c>HipsHeight.Solve</c> does one-for-one with the lower foot up to its own limit. The
+        /// serialized factor may ask for less but never for more.
+        ///
+        /// The leg's own headroom at the plant offset, <c>ReachLimit - span</c>, looks like spare
+        /// capacity to add on top and is not: <c>span</c> is <see cref="RigMetrics.ReachSpan"/>, the
+        /// most vertical the chain has AT that horizontal offset, and the flat pose already stands
+        /// on all of it — <see cref="RigMetrics.HipsHeightForReach"/> is defined as exactly that
+        /// height. Counting it twice gave <c>(ReachLimit - span) + Scaled(0.4) = 0.2456</c> here,
+        /// and a foot committed to the full 0.2456 sits 0.4890 from its joint against a ReachLimit
+        /// of 0.4540 — 7.7% over, the foot 2.6 cm off target with the knee clamped straight.
+        ///
+        /// The arithmetic that makes the answer exact: with the foot <c>d</c> below the plane the
+        /// pelvis descends <c>min(d, maxDrop)</c>, so the chain is asked for
+        /// <c>span - min(d, maxDrop) + d</c> vertically — equal to <c>span</c> while
+        /// <c>d &lt;= maxDrop</c> and over it by the difference beyond. Independent of
+        /// <c>plantAhead</c>, which is why it is no longer a parameter: the horizontal offset moves
+        /// both the flat pose and the dropped one by the same amount and cancels.
         /// </summary>
         private static float StepDownBudget(
-            RigMetrics metrics, float plantAhead, float maxDropFactor, float hipsDescentFactor)
+            RigMetrics metrics, float maxDropFactor, float hipsDescentFactor)
         {
-            float reach = metrics.ReachLimit;
-            float span = Mathf.Sqrt(Mathf.Max(reach * reach - plantAhead * plantAhead, 0f));
-            float ceiling = (reach - span) + metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f));
-            return Mathf.Clamp(metrics.Scaled(maxDropFactor), 0f, ceiling);
+            return Mathf.Clamp(
+                metrics.Scaled(maxDropFactor),
+                0f,
+                metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f)));
         }
 
         /// <summary>
@@ -587,24 +654,110 @@ namespace DarkFantasy.Locomotion
         /// position — the test the gait never makes on its own, because the alternating trigger
         /// re-plants on distance travelled and a discontinuity travels no distance.
         ///
-        /// The hips solver owns the pelvis height, so the exact <c>UpperLeg</c> joint position is
-        /// not known here. The test is therefore against the whole segment the joint can occupy:
-        /// from the ground plane under that hip up to <see cref="RigMetrics.IkRootHeight"/>, the
-        /// rest pose and the highest the pelvis ever stands. A target further than
-        /// <see cref="RigMetrics.ReachLimit"/> from every point of that segment is unreachable at
-        /// every hips height, which is the only claim the planner can make by itself — and being
-        /// the conservative claim, it never fires during ordinary gait, where the excursion is half
-        /// a stride (0.18 m) against a limit of 0.454 m.
+        /// The test is against the segment the joint can occupy, from
+        /// <paramref name="lowestJointHeight"/> up to <see cref="RigMetrics.IkRootHeight"/> — the
+        /// rest pose, and the highest the pelvis ever stands. A target further than the whole
+        /// <see cref="RigMetrics.LegChain"/> from every point of that segment cannot be reached at
+        /// any hips height in between.
+        ///
+        /// The floor is the half that was wrong, and it was wrong in one direction only. Clamping
+        /// it to zero measures from the ground plane under the hip, where the joint can never be —
+        /// <c>HipsHeight.Solve</c> floors it a whole <see cref="RigMetrics.ReachSpan"/> higher — so
+        /// anything <em>below</em> the body was judged by its horizontal distance alone and never
+        /// re-planted. Two cases on the bench, both silent: the CharacterController stepping up,
+        /// where the capsule takes the whole 0.35 m of <c>Step_0.35m</c> in one Move while both feet
+        /// stay on the floor below (measured from the plane that reads as 0.3418, inside a limit of
+        /// 0.4540), and the first stride out of <see cref="Reset"/> or <see cref="Land"/>, where the
+        /// stance is square and the second foot waits two whole intervals for its first trigger —
+        /// 0.3634 m behind the hips, which is 0.5524 from the joint against the same limit.
+        ///
+        /// <c>LegChain</c> and not <c>ReachLimit</c> as the threshold. This is the emergency exit
+        /// from the gait, not part of it, and the two are 0.0093 m apart on this rig: the ordinary
+        /// stride is solved to sit exactly on ReachLimit at both ends of its excursion, and a step
+        /// down committed to the full <see cref="StepDownBudget"/> lands exactly there too, so a
+        /// test at ReachLimit is a coin toss on float noise at the two poses the gait visits most.
+        /// Past the raw chain there is no pose at all, which is the claim worth acting on.
         ///
         /// A swinging foot is judged by <see cref="Foot.SwingTo"/>: its position is mid-arc and
         /// says nothing, while its destination is the commitment that may have gone stale.
         /// </summary>
-        private static bool OutOfReach(in Foot foot, Vector3 hip, Vector3 up, RigMetrics metrics)
+        /// <param name="lowestJointHeight">Height above the body's ground plane below which the
+        /// <c>UpperLeg</c> joint cannot go — see <see cref="LowestJointHeight"/>.</param>
+        private static bool OutOfReach(
+            in Foot foot, Vector3 hip, Vector3 up, RigMetrics metrics, float lowestJointHeight)
         {
             Vector3 anchor = foot.Swinging ? foot.SwingTo : foot.Position;
-            float along = Mathf.Clamp(Vector3.Dot(anchor - hip, up), 0f, metrics.IkRootHeight);
+            float low = Mathf.Min(lowestJointHeight, metrics.IkRootHeight);
+            float along = Mathf.Clamp(Vector3.Dot(anchor - hip, up), low, metrics.IkRootHeight);
             Vector3 nearest = hip + up * along;
-            return (anchor - nearest).sqrMagnitude > metrics.ReachLimit * metrics.ReachLimit;
+            return (anchor - nearest).sqrMagnitude > metrics.LegChain * metrics.LegChain;
+        }
+
+        /// <summary>
+        /// The lowest the <c>UpperLeg</c> joint can sit above the body's ground plane, which is what
+        /// <see cref="OutOfReach"/> has to measure a stale foot from.
+        ///
+        /// Two bounds, and the binding one is whichever is higher, because they answer different
+        /// questions:
+        ///
+        /// <list type="bullet">
+        /// <item>The <em>feet</em> bound, which is <c>HipsHeight.Solve</c> run on the two ceilings
+        /// and not merely the lower of them: the pelvis hangs off the lower ceiling but refuses to
+        /// descend more than <paramref name="maxDrop"/> below the higher, and both halves show up
+        /// here. On flat ground it is 0.4766, not 0 — miss it entirely and a foot square under the
+        /// body but a full stride behind it reads as 0.4189 away instead of 0.5524. Miss only the
+        /// descent limit and the same foot, one stride into a 20 degree climb, reads as 0.4622
+        /// against a 0.4633 threshold while the pelvis the solver actually produces leaves it at
+        /// 0.4704: 0.0164 outside ReachLimit, and never re-planted.</item>
+        /// <item>The <em>body</em> bound. The pelvis hangs off the capsule and refuses to descend
+        /// more than <paramref name="maxDrop"/> below its own rest height whatever the feet claim —
+        /// that refusal is the whole point of <c>HipsHeight.Solve</c>'s limit. Miss this and feet
+        /// left behind by a body that has moved up drag the predicted joint down with them, and the
+        /// test concludes they are reachable because it has already assumed the pelvis went to
+        /// them.</item>
+        /// </list>
+        ///
+        /// Each foot's own horizontal offset is what its span is measured at, and never less than
+        /// the designed one: the offset sweeps the whole step interval while the foot is planted, so
+        /// a ceiling read at mid-stance would be an over-estimate by the time the foot reaches the
+        /// back of its stroke. Same rule, same reason, as <c>HipsSolver.RestHeightFor</c> — and it
+        /// has to be the same rule, or this predicts a pelvis the solver does not produce.
+        /// </summary>
+        private static float LowestJointHeight(
+            in Foot left, Vector3 leftHip, in Foot right, Vector3 rightHip, Vector3 up,
+            float designedHorizontal, float maxDrop, RigMetrics metrics)
+        {
+            float bodyBound =
+                metrics.AnkleHeight + metrics.ReachSpan(designedHorizontal) - Mathf.Max(maxDrop, 0f);
+
+            // Through HipsHeight.Solve itself rather than an inlined min/max, so this prediction
+            // cannot drift away from the pelvis it is predicting. The ceilings are already joint
+            // heights, hence the zero rest heights.
+            float feetBound = HipsHeight.Solve(
+                CeilingFor(left, leftHip, up, designedHorizontal, metrics), 0f,
+                CeilingFor(right, rightHip, up, designedHorizontal, metrics), 0f,
+                Mathf.Max(maxDrop, 0f));
+
+            return Mathf.Max(bodyBound, feetBound);
+        }
+
+        /// <summary>
+        /// The joint height this one foot allows: its own height plus the vertical span the chain
+        /// has left at its own horizontal offset.
+        ///
+        /// Measured from that leg's own hip and not from the body's centre line, so the half stance
+        /// width both the joint and the foot target carry cancels instead of being charged as
+        /// horizontal reach — 0.182 m of it on this rig, which would swallow the whole stride budget
+        /// and predict a pelvis far below the one the solver produces.
+        /// </summary>
+        private static float CeilingFor(
+            in Foot foot, Vector3 hip, Vector3 up, float designedHorizontal, RigMetrics metrics)
+        {
+            Vector3 anchor = foot.Swinging ? foot.SwingTo : foot.Position;
+            Vector3 offset = anchor - hip;
+            float vertical = Vector3.Dot(offset, up);
+            float horizontal = (offset - up * vertical).magnitude;
+            return vertical + metrics.ReachSpan(Mathf.Max(horizontal, designedHorizontal));
         }
 
         private static void StartSwing(ref Foot foot, Vector3 target, Vector3 normal, float duration)

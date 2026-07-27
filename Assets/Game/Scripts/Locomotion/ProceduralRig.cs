@@ -215,7 +215,9 @@ namespace DarkFantasy.Locomotion
             hipsWritten = false;
 
             previousGround = GroundPoint();
-            planner.Reset(previousGround, transform.forward, Vector3.up, metrics);
+            planner.Reset(
+                previousGround, transform.forward, Vector3.up,
+                StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
             heldLeftFoot = planner.Left.Position;
             heldRightFoot = planner.Right.Position;
             heldLeftNormal = Vector3.up;
@@ -341,7 +343,9 @@ namespace DarkFantasy.Locomotion
                 // Coming back from a full-body clip. The planted positions and the spring
                 // velocities describe a pose that no longer exists; resuming from them makes the
                 // first step after standing up kick backwards.
-                planner.Reset(ground, facing, Vector3.up, metrics);
+                planner.Reset(
+                    ground, facing, Vector3.up,
+                    StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
                 hips.Reset();
                 chain.ResetMotion();
                 heldLeftFoot = planner.Left.Position;
@@ -399,8 +403,8 @@ namespace DarkFantasy.Locomotion
 
                 heldHips = hips.Solve(
                     sinceHipsSolve,
-                    heldLeftFoot.y - ground.y,
-                    heldRightFoot.y - ground.y,
+                    heldLeftFoot - ground,
+                    heldRightFoot - ground,
                     source.Acceleration, facing, source.LandingImpact,
                     stepPhase, strideLength, metrics, wrongness,
                     bobFactor, hipsDescentFactor,
@@ -535,6 +539,12 @@ namespace DarkFantasy.Locomotion
             Quaternion incomingUpper = leg.Upper.localRotation;
             Quaternion incomingLower = leg.Lower.localRotation;
             Quaternion incomingFoot = leg.Foot.localRotation;
+
+            // Pulled onto the reach envelope first, measured from the joint the chain actually
+            // starts at — every reservation upstream of this is a prediction made from last pose
+            // tick's feet, and TwoBoneIk answers whatever is left over by straightening the leg
+            // rather than by failing. See ReachEnvelope for what the residues are.
+            footTarget = ReachEnvelope.Clamp(leg.Upper.position, footTarget, metrics.ReachLimit);
 
             Vector3 mid, end;
             TwoBoneIk.Solve(leg.Upper.position, metrics.Thigh, metrics.Shin, footTarget, facing, out mid, out end);

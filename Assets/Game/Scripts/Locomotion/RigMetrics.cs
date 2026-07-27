@@ -112,9 +112,36 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public float HipsHeightForReach(float horizontalOffset, float reachMargin)
         {
+            return AnkleHeight + HipToJointDrop + ReachSpan(horizontalOffset, reachMargin);
+        }
+
+        /// <summary>
+        /// How far the <c>UpperLeg</c> joint may sit above a foot target that is
+        /// <paramref name="horizontalOffset"/> away from it horizontally:
+        /// <c>sqrt(ReachLimit² - horizontal²)</c>, the vertical half of the reach envelope.
+        ///
+        /// The whole envelope in one expression, because more than one thing has to agree on it and
+        /// they are in different files. <c>HipsSolver</c> spends it deciding where the pelvis
+        /// stands, and <c>FootPlanner.OutOfReach</c> has to predict the same number to tell a foot
+        /// the body has walked away from apart from one it is merely striding over — a test built on
+        /// a different guess either re-plants during ordinary gait or, as it did, never fires at all.
+        ///
+        /// It shrinks as the horizontal grows, which is why one shared value cannot serve two feet
+        /// that are not the same distance away: at strideFactor 0.7 it is 0.4161 at the stride's own
+        /// 0.1817, and 0.3926 once a 50 degree ramp has added the ankle offset's horizontal share.
+        /// </summary>
+        public float ReachSpan(float horizontalOffset)
+        {
+            return ReachSpan(horizontalOffset, 0f);
+        }
+
+        /// <summary>As <see cref="ReachSpan(float)"/>, with <paramref name="reachMargin"/> metres
+        /// held back out of <see cref="ReachLimit"/> — see
+        /// <see cref="HipsHeightForReach(float,float)"/> for what spends it.</summary>
+        public float ReachSpan(float horizontalOffset, float reachMargin)
+        {
             float reach = Mathf.Max(ReachLimit - Mathf.Max(reachMargin, 0f), 0f);
-            float span = reach * reach - horizontalOffset * horizontalOffset;
-            return AnkleHeight + HipToJointDrop + Mathf.Sqrt(Mathf.Max(span, 0f));
+            return Mathf.Sqrt(Mathf.Max(reach * reach - horizontalOffset * horizontalOffset, 0f));
         }
 
         /// <summary>Turns a tunable factor into a length on this particular rig.</summary>

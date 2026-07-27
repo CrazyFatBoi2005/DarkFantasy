@@ -300,9 +300,75 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public static float Solve(float leftFootY, float rightFootY, float restHeight, float maxDrop)
         {
-            float lower = Mathf.Min(leftFootY, rightFootY);
-            float higher = Mathf.Max(leftFootY, rightFootY);
-            return Mathf.Max(lower + restHeight, higher + restHeight - maxDrop);
+            return Solve(leftFootY, restHeight, rightFootY, restHeight, maxDrop);
+        }
+
+        /// <summary>
+        /// As <see cref="Solve(float,float,float,float)"/>, but with a rest height <em>per foot</em>.
+        ///
+        /// One shared rest height is only correct while the two feet are the same distance from the
+        /// hips horizontally, because the rest height is <c>sqrt(reach² - horizontal²)</c> — it is
+        /// the vertical half of the reach envelope and it shrinks as the horizontal half grows. On
+        /// flat ground the two feet swap places symmetrically and the worst case covers both. On a
+        /// slope they do not: <see cref="FootTarget.Resolve"/> offsets the ankle along the
+        /// <em>surface normal</em>, which on a ramp is tilted by the slope angle and therefore adds
+        /// <c>AnkleHeight * sin(theta)</c> of horizontal offset to the downhill foot — 0.0463 m at
+        /// 50 degrees on this rig, on top of a stride budget of 0.1817 m that was solved with zero
+        /// margin. The chain is then asked for 0.4744 against a <see cref="RigMetrics.ReachLimit"/>
+        /// of 0.4540 and <see cref="TwoBoneIk"/> answers by straightening: a locked knee and the
+        /// stance foot sliding off its world target, with nothing logged.
+        ///
+        /// <c>footY + rest</c> is that foot's own ceiling — the highest the hips may stand while it
+        /// is still inside the envelope — so the pair is combined exactly as before: take the lower
+        /// ceiling, then refuse to descend more than <paramref name="maxDrop"/> below the higher
+        /// one. With equal rest heights this is bit-for-bit the two-argument form.
+        /// </summary>
+        public static float Solve(
+            float leftFootY, float leftRest, float rightFootY, float rightRest, float maxDrop)
+        {
+            float left = leftFootY + leftRest;
+            float right = rightFootY + rightRest;
+            return Mathf.Max(Mathf.Min(left, right), Mathf.Max(left, right) - maxDrop);
+        }
+    }
+
+    /// <summary>
+    /// The last word on whether a foot target is reachable: the sphere of radius
+    /// <see cref="RigMetrics.ReachLimit"/> about the <em>actual</em> <c>UpperLeg</c> joint, after
+    /// the pelvis has been placed and rotated.
+    ///
+    /// Everything upstream of this is a prediction. <see cref="HipsHeight.Solve"/> reserves the
+    /// envelope from the feet it is handed, but it is handed last pose tick's feet while the body
+    /// keeps moving (design/12 makes that frame of lag explicit), the pelvis it returns is then
+    /// rotated by the lean and the yaw lag, and its descent limit can legitimately refuse to follow
+    /// a foot all the way down — <see cref="HipsHeight.Solve"/>'s <c>maxDrop</c> exists precisely so
+    /// one foot in a hole does not drag the body after it. Each of those leaves a residue, and
+    /// <see cref="TwoBoneIk"/> answers a residue by straightening the leg rather than by failing: no
+    /// exception, no log, just a locked knee and a foot off its world target.
+    ///
+    /// So the target is pulled onto the envelope before the IK ever sees it. What that buys is not
+    /// accuracy — the foot still misses its target by whatever the residue was — but that the miss
+    /// is bounded, in the leg's own plane, and that <see cref="TwoBoneIk"/> is never handed a target
+    /// it has to invent an answer for. Measure it from the joint transform, never from the hips
+    /// bone: <see cref="RigMetrics.HipToJointDrop"/> is the only thing that converts between the two
+    /// and on this rig it is -0.0030, i.e. the pelvis buys the leg no reach at all.
+    ///
+    /// The near end is deliberately not clamped here. <see cref="TwoBoneIk"/> already folds at
+    /// <c>|upper - lower|</c> and is tested for it, and pushing a too-close target back out would
+    /// move the foot away from where the planner asked for it rather than toward it.
+    /// </summary>
+    public static class ReachEnvelope
+    {
+        public static Vector3 Clamp(Vector3 joint, Vector3 target, float reachLimit)
+        {
+            Vector3 toTarget = target - joint;
+            float distance = toTarget.magnitude;
+            if (distance <= Mathf.Max(reachLimit, 0f) || distance < 1e-6f)
+            {
+                return target;
+            }
+
+            return joint + toTarget * (Mathf.Max(reachLimit, 0f) / distance);
         }
     }
 
@@ -620,13 +686,47 @@ namespace DarkFantasy.Locomotion
             out Vector3 left,
             out Vector3 right)
         {
-            Vector3 side = Vector3.Cross(up, facing);
+            Feet(groundPoint, facing, up, metrics, 0f, 0f, out left, out right);
+        }
+
+        /// <summary>
+        /// As <see cref="Feet(Vector3,Vector3,Vector3,RigMetrics,out Vector3,out Vector3)"/>, with
+        /// each foot moved <paramref name="leftAhead"/> / <paramref name="rightAhead"/> along the
+        /// facing.
+        ///
+        /// A square stance is not a stance the gait ever produces, and starting from one costs a
+        /// whole stride of over-reach. The trigger alternates and fires once per step interval, so
+        /// out of a square stance the first foot re-plants after one interval of travel and the
+        /// second waits for two — by which time it is a full stride behind the hips, 0.3634 m on
+        /// this rig against a horizontal budget of 0.1817, i.e. 0.5524 from its joint against a
+        /// <see cref="RigMetrics.ReachLimit"/> of 0.4540. Twenty-one per cent over, for a full
+        /// stride, every time the rig resets or lands, with <see cref="TwoBoneIk"/> straightening
+        /// the leg and nothing logged.
+        ///
+        /// The offsets the caller wants are the ones the running gait has: the foot due to step next
+        /// sits <c>strideAccum</c> behind the hips and the other one a step interval ahead of it,
+        /// which is exactly where the two are at every moment of an ordinary walk. Placed there, the
+        /// first trigger after a reset finds the due foot at one interval behind — the same extreme
+        /// the envelope is solved for — instead of at two.
+        /// </summary>
+        public static void Feet(
+            Vector3 groundPoint,
+            Vector3 facing,
+            Vector3 up,
+            RigMetrics metrics,
+            float leftAhead,
+            float rightAhead,
+            out Vector3 left,
+            out Vector3 right)
+        {
+            Vector3 forward = facing.sqrMagnitude > 1e-8f ? facing.normalized : Vector3.forward;
+            Vector3 side = Vector3.Cross(up, forward);
             side = side.sqrMagnitude > 1e-8f ? side.normalized : Vector3.right;
             side *= metrics.StanceWidth * 0.5f;
 
             Vector3 ankle = groundPoint + up * metrics.AnkleHeight;
-            left = ankle - side;
-            right = ankle + side;
+            left = ankle - side + forward * leftAhead;
+            right = ankle + side + forward * rightAhead;
         }
     }
 
