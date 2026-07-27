@@ -59,7 +59,15 @@ namespace DarkFantasy.Locomotion
             accum += Mathf.Abs(displacement);
             if (accum >= stepInterval)
             {
-                accum -= stepInterval;
+                // Modulo, not a single subtraction. Only one foot can be planted per frame, so
+                // whole intervals beyond the first are dropped rather than banked. Subtracting
+                // one interval leaves a carry that is itself >= one interval whenever a single
+                // frame covers more than two of them, and the planner then fires a footfall
+                // every frame until the backlog drains — a visible stutter with the body barely
+                // moving. That is not hypothetical: a hitch at sprint speed feeds a metre in one
+                // frame, and a replicated position snapping on a netcode correction feeds several.
+                // The sub-interval remainder is kept, so the gait still stays in phase.
+                accum %= stepInterval;
                 step = true;
             }
 

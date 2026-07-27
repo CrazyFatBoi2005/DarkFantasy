@@ -201,6 +201,32 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void StridePhase_OneHugeFrameFiresOneStepAndBanksNoBacklog()
+        {
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+
+            // A hitch at sprint speed, or a replicated position snapping after a netcode
+            // correction: one frame covering twenty step intervals at once.
+            bool step;
+            float accum = StridePhase.Advance(0f, interval * 20f, interval, out step);
+
+            Assert.That(step, Is.True);
+            Assert.That(
+                accum,
+                Is.LessThan(interval),
+                "Subtracting a single interval would leave a carry of nineteen more, and the "
+                + "planner would then fire a footfall every frame until the backlog drained.");
+
+            // The frames after the hitch: the body is standing still, so no foot may move.
+            for (int i = 0; i < 5; i++)
+            {
+                accum = StridePhase.Advance(accum, 0f, interval, out step);
+                Assert.That(step, Is.False, "Standing still must never produce a step, frame " + i);
+            }
+        }
+
+        [Test]
         public void StridePhase_TurningInPlaceStillSteps()
         {
             RigMetrics m = Zombie();
@@ -224,8 +250,15 @@ namespace DarkFantasy.EditorTests
         public void StridePhase_ZeroStepIntervalNeverSteps()
         {
             bool step;
-            StridePhase.Advance(5f, 5f, 0f, out step);
+            float accum = StridePhase.Advance(5f, 5f, 0f, out step);
+
             Assert.That(step, Is.False, "A zero stride must not divide by zero or spin the planner.");
+            Assert.That(
+                accum,
+                Is.EqualTo(5f).Within(1e-5f),
+                "The banked distance must survive untouched. Stride is strideFactor * LegLength, so "
+                + "a zero typed into the inspector while tuning is the ordinary way to reach this "
+                + "path — losing the accumulator there would reset the gait on every keystroke.");
         }
 
         [Test]
