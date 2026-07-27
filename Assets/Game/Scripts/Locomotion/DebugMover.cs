@@ -10,6 +10,12 @@ namespace DarkFantasy.Locomotion
     /// Speeds are strides per second times the rig's own stride length, not absolute m/s: this
     /// character's legs are 0.5191 m long and its usable fore-aft reach is about 0.18 m per half
     /// stride, so a human's 2.8 m/s would need roughly fifteen footfalls a second.
+    ///
+    /// That applies to <em>every</em> speed here, the grounded seating bias included. It is the
+    /// one that looks harmless enough to type in and is not: it is reported verbatim through
+    /// <see cref="VerticalSpeed"/> and <see cref="WorldVelocity"/> while the character stands
+    /// still, so on this rig a human's -2 m/s reads as five times walk speed and 42% of terminal
+    /// on a character that has not moved. See <see cref="groundStickFactor"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public class DebugMover : MonoBehaviour, ILocomotionSource
@@ -26,11 +32,37 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float accelerationFactor = 6f;
         [SerializeField] private float turnSpeed = 220f;
 
+        // The jump numbers below are design/12's (jumpHeight 1.1, gravity -14) re-expressed as
+        // factors of this rig, and they are deliberately not clamped against the leg's reach.
+        // On this rig they give an apex of 0.6 * 1.8115 = 1.0869 m, a take-off of 5.517 m/s and
+        // 0.788 s of hang time — 0.315 m of travel at walk, 0.544 m at sprint.
+        //
+        // None of that fits the legs, and shrinking it here would not make it fit: ProceduralRig
+        // ticks the foot planner only while IsGrounded, so the world foot targets stay at the
+        // take-off floor for the whole flight while the hips ride the body up. The vertical gap
+        // alone reaches 1.09 m against a ReachLimit of 0.4540 — 2.4x past the chain before any
+        // horizontal travel contributes — so a standing jump is already as far out of range as a
+        // sprinting one, and TwoBoneIk answers by straightening rather than failing: no
+        // exception, no failing test, just bar-straight legs with the feet trailing in mid-air
+        // and a both-feet OutOfReach -> Reset snap at touchdown. The cure is the airborne
+        // tuck/reach curves the plan lists under "Known gap", which drive the legs directly
+        // instead of leaving them on frozen planted targets. Until those land, expect the bench
+        // jump to look wrong in the air on every lane, not only F_SprintLane.
         [Header("Jump")]
         [Tooltip("Jump apex as a multiple of the character's own height.")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
         [SerializeField] private float gravity = -14f;
         [SerializeField] private float terminalVelocityFactor = -13f;
+
+        [Tooltip("Downward bias that keeps the controller seated on the ground, as a fraction of " +
+                 "this rig's own terminal velocity — never a literal m/s. It leaves through the " +
+                 "interface unchanged, and the spec's fall curve is reach = clamp01(verticalSpeed " +
+                 "/ terminalVelocity), so this factor IS the leg extension the pose reads while " +
+                 "the character stands motionless. 0.05 is one 60 Hz frame of gravity on this rig " +
+                 "(0.236 m/s); gravity below adds a second frame on top of it, which is what " +
+                 "actually presses the capsule down.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float groundStickFactor = 0.05f;
 
         [Header("Feel")]
         [Range(0f, 1f)]
@@ -104,10 +136,18 @@ namespace DarkFantasy.Locomotion
             Vector3 wanted = transform.forward * (forward * (sprinting ? SprintSpeed : WalkSpeed));
             horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * accelerationFactor * dt);
 
+            // Negative, and rig-sized: -4.724 m/s here against a human controller's -24.
+            float terminal = StrideLength * terminalVelocityFactor;
+
             bool groundedBefore = controller.isGrounded;
             if (groundedBefore && vertical < 0f)
             {
-                vertical = -2f;
+                // Seating bias, not a fall. Sized off the rig for the reason in the class doc:
+                // a stock -2 is 5.00x this character's walk speed and 42% of its terminal, and
+                // every one-frame isGrounded flicker — a step edge, a slope crest — then latches
+                // LandingImpact at 2.23 instead of 0.47, which HipsSolver turns into 2.3 cm of
+                // pelvis drop on a 0.52 m leg from walking over a bump.
+                vertical = terminal * Mathf.Clamp01(groundStickFactor);
             }
 
             if (jumpPressed && groundedBefore)
@@ -116,7 +156,6 @@ namespace DarkFantasy.Locomotion
                 vertical = Mathf.Sqrt(apex * -2f * gravity);
             }
 
-            float terminal = StrideLength * terminalVelocityFactor;
             vertical = Mathf.Max(vertical + gravity * dt, terminal);
 
             Vector3 velocity = horizontal + Vector3.up * vertical;
