@@ -933,6 +933,261 @@ namespace DarkFantasy.EditorTests
                 "One foot dangling into a hole must not drag the whole body down with it.");
         }
 
+        /// <summary>
+        /// One <see cref="HipsSolver.Solve"/> call at spec 12's tunables — strideFactor 0.7,
+        /// bobFactor 0.1 — so the tests below read against the numbers the game will ship rather
+        /// than against eighteen positional arguments repeated five times.
+        /// </summary>
+        private static HipsSolver.Result SolveHips(
+            HipsSolver solver,
+            RigMetrics m,
+            WrongnessProfile wrongness,
+            float stepPhase,
+            Vector3 facing,
+            float leftAnkleHeight,
+            float rightAnkleHeight,
+            float hipsDescentFactor = 0.4f,
+            float maxYawLagDegrees = 25f,
+            float secondsSinceLastSolve = 1f / 12f)
+        {
+            return solver.Solve(
+                secondsSinceLastSolve,
+                leftAnkleHeight,
+                rightAnkleHeight,
+                Vector3.zero,
+                facing,
+                0f,
+                stepPhase,
+                m.Scaled(0.7f),
+                m,
+                wrongness,
+                0.1f,                 // bobFactor
+                hipsDescentFactor,
+                2f,                   // leanPerAccel
+                8f,                   // maxLeanDegrees
+                0.12f,                // yawLagTime
+                maxYawLagDegrees,
+                0.02f,                // squatFactorPerImpact
+                0.25f);               // squatRecoveryTime
+        }
+
+        /// <summary>
+        /// A facing that far round from world +Z. Written out rather than built with
+        /// <c>Quaternion.AngleAxis</c> because the solver only reads <c>Atan2(x, z)</c> off it and
+        /// the rest of this file is deliberately maths a test can run without an engine.
+        /// </summary>
+        private static Vector3 Facing(float degrees)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians));
+        }
+
+        [Test]
+        public void HipsSolver_PelvisNeverRisesPastWhatTheLegCanSpan()
+        {
+            RigMetrics m = Zombie();
+
+            foreach (float w in new[] { 0f, 0.5f, 1f })
+            {
+                WrongnessProfile profile = Wrongness.Evaluate(w);
+                var solver = new HipsSolver();
+
+                // Peak horizontal offset of a planted foot from the pelvis. The foot plants half a
+                // stepping stride ahead and holds its world position for one full stride of travel,
+                // so it lifts the same distance behind — the whole StepInterval at each end, not
+                // half of it — and the lateral sway walks the pelvis sideways on top of that.
+                float foreAft = StridePhase.StepInterval(
+                    m.Scaled(0.7f) * Mathf.Max(profile.LeftStrideScale, profile.RightStrideScale));
+                float sway = m.Scaled(profile.LateralSwayFactor);
+                float horizontal = Mathf.Sqrt(foreAft * foreAft + sway * sway);
+
+                // Flat ground, so both feet sit at exactly one AnkleHeight: these are ankle
+                // positions, which is what FootTarget.Resolve returns and what FootPlanner carries.
+                // Zero here would be the sole frame and would double-count the ankle offset.
+                float highest = float.NegativeInfinity;
+                for (int i = 0; i <= 24; i++)
+                {
+                    HipsSolver.Result r = SolveHips(
+                        solver, m, profile, i / 24f, Vector3.forward, m.AnkleHeight, m.AnkleHeight);
+                    highest = Mathf.Max(highest, r.Height);
+                }
+
+                float span = highest - m.HipToJointDrop - m.AnkleHeight;
+                float distance = Mathf.Sqrt(span * span + horizontal * horizontal);
+
+                Assert.That(
+                    distance,
+                    Is.LessThanOrEqualTo(m.ReachLimit + 1e-4f),
+                    "At wrongness " + w + " the pelvis stands at " + highest + ", which asks the "
+                    + "chain to span " + distance + " against a ReachLimit of " + m.ReachLimit
+                    + ". TwoBoneIk answers an out-of-range target by straightening, so this reads "
+                    + "as knees locking and the stance foot skating, with nothing logged.");
+
+                Assert.That(
+                    highest,
+                    Is.LessThanOrEqualTo(m.HipsHeightForReach(horizontal) + 1e-4f),
+                    "HipsHeightForReach is a ceiling, not a mean: the bob has to fit underneath it "
+                    + "rather than being added on top.");
+            }
+        }
+
+        [Test]
+        public void HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            var solver = new HipsSolver();
+
+            float ceiling = m.HipsHeightForReach(StridePhase.StepInterval(m.Scaled(0.7f)));
+            float lowest = float.PositiveInfinity;
+            int compressions = 0;
+            float previous = SolveHips(solver, m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+            bool falling = false;
+
+            for (int i = 1; i <= 120; i++)
+            {
+                float height = SolveHips(
+                    solver, m, none, i / 120f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+
+                Assert.That(
+                    height, Is.LessThanOrEqualTo(ceiling + 1e-4f),
+                    "The pelvis rose above the reach ceiling at step phase " + i / 120f + ".");
+
+                if (height < previous - 1e-6f)
+                {
+                    falling = true;
+                }
+                else if (falling && height > previous + 1e-6f)
+                {
+                    compressions++;
+                    falling = false;
+                }
+
+                lowest = Mathf.Min(lowest, height);
+                previous = height;
+            }
+
+            Assert.That(
+                compressions, Is.EqualTo(StridePhase.StepsPerStride),
+                "Two footfalls per stride means two compressions per stride — running the bob once "
+                + "per stride would beat against the left/right stride asymmetry.");
+            Assert.That(
+                ceiling - lowest, Is.EqualTo(m.Scaled(0.1f)).Within(1e-4f),
+                "bobFactor is the full travel below the ceiling: spec 12's hipsBob ~0.05 m at 0.1.");
+        }
+
+        [Test]
+        public void HipsSolver_FootHeightsAreAnklesAndTheOffsetIsNotCountedTwice()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+
+            // Step phase 0.125 is the top of the bob, so this is the pure rest pose.
+            float flat = SolveHips(
+                new HipsSolver(), m, none, 0.125f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+
+            Assert.That(
+                flat,
+                Is.EqualTo(m.HipsHeightForReach(StridePhase.StepInterval(m.Scaled(0.7f)))).Within(1e-4f),
+                "On flat ground the pelvis must stand exactly at the reach height. Pass ankle "
+                + "heights against a sole-frame restHeight and it stands one AnkleHeight higher, "
+                + "which alone is 9% past the whole LegChain at mid-stance.");
+
+            Assert.That(
+                flat, Is.LessThan(m.LegLength),
+                "RestLegSpan already exceeds ReachLimit on this rig, so LegLength is unreachable.");
+        }
+
+        [Test]
+        public void HipsSolver_DescentLimitIsTheCallersFactorNotABuriedConstant()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            float hole = m.AnkleHeight - 10f;
+
+            float shallow = SolveHips(
+                new HipsSolver(), m, none, 0f, Vector3.forward, hole, m.AnkleHeight,
+                hipsDescentFactor: 0.15f).Height;
+            float deep = SolveHips(
+                new HipsSolver(), m, none, 0f, Vector3.forward, hole, m.AnkleHeight,
+                hipsDescentFactor: 0.45f).Height;
+
+            Assert.That(
+                shallow - deep, Is.EqualTo(m.Scaled(0.45f) - m.Scaled(0.15f)).Within(1e-4f),
+                "FootPlanner.StepDownBudget spends the same factor to decide which holes it may "
+                + "step into. Hardcode it here and the planner commits to drops the pelvis refuses "
+                + "to follow, handing the difference to TwoBoneIk as over-reach on every ledge.");
+        }
+
+        [Test]
+        public void HipsSolver_YawLagStartsFromTheFacingAndStaysBounded()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            var solver = new HipsSolver();
+
+            // The zombie is spawned yawed in the test scene — 75 degrees, not facing world +Z.
+            Vector3 spawned = Facing(75f);
+
+            HipsSolver.Result first = SolveHips(
+                solver, m, none, 0f, spawned, m.AnkleHeight, m.AnkleHeight);
+
+            Assert.That(
+                Mathf.Abs(first.YawLag), Is.LessThan(1e-3f),
+                "yawLag holds an absolute world yaw, so starting it at zero means 'the torso faces "
+                + "+Z'. On a character spawned yawed the first frame would twist the pelvis by the "
+                + "whole spawn yaw and unwind it over yawLagTime.");
+
+            // A mouse flick most of the way round.
+            Vector3 flicked = Facing(75f + 170f);
+            HipsSolver.Result flick = SolveHips(
+                solver, m, none, 0f, flicked, m.AnkleHeight, m.AnkleHeight);
+
+            Assert.That(
+                Mathf.Abs(flick.YawLag), Is.LessThanOrEqualTo(25f + 1e-3f),
+                "Mathf.DeltaAngle returns the full +/-180 and the caller applies it as a rotation "
+                + "of the Hips bone, so an unbounded lag wrings the torso round backwards.");
+
+            solver.Reset();
+            HipsSolver.Result resumed = SolveHips(
+                solver, m, none, 0f, spawned, m.AnkleHeight, m.AnkleHeight);
+
+            Assert.That(
+                Mathf.Abs(resumed.YawLag), Is.LessThan(1e-3f),
+                "Reset runs on every exit from a suppressed full-body clip. It must not make the "
+                + "pelvis snap to world +Z on the way back in.");
+        }
+
+        [Test]
+        public void HipsSolver_TimeConstantsRunOffElapsedTimeNotTheRenderFrame()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 from = Facing(0f);
+            Vector3 to = Facing(20f);
+
+            // One 12 fps pose tick's worth of wall time, delivered as one call.
+            var onePose = new HipsSolver();
+            SolveHips(onePose, m, none, 0f, from, m.AnkleHeight, m.AnkleHeight);
+            float pose = SolveHips(
+                onePose, m, none, 0f, to, m.AnkleHeight, m.AnkleHeight,
+                secondsSinceLastSolve: 1f / 12f).YawLag;
+
+            // The same wall time delivered as one 60 fps render frame — the mistake the parameter
+            // name exists to prevent. Five times less time means five times more residual lag.
+            var oneFrame = new HipsSolver();
+            SolveHips(oneFrame, m, none, 0f, from, m.AnkleHeight, m.AnkleHeight);
+            float frame = SolveHips(
+                oneFrame, m, none, 0f, to, m.AnkleHeight, m.AnkleHeight,
+                secondsSinceLastSolve: 1f / 60f).YawLag;
+
+            Assert.That(
+                Mathf.Abs(frame), Is.GreaterThan(Mathf.Abs(pose) + 1e-3f),
+                "secondsSinceLastSolve is wall time since the previous Solve, not Time.deltaTime. "
+                + "Pass a render frame while solving at 12 fps and every time constant in here "
+                + "runs slow by the framerate ratio, so the gait changes with the player's monitor.");
+        }
+
         [Test]
         public void Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral()
         {
