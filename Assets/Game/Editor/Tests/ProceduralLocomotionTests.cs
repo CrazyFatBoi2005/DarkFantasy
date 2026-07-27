@@ -379,6 +379,27 @@ namespace DarkFantasy.EditorTests
             };
         }
 
+        /// <summary>
+        /// A ramp tilted by <paramref name="degrees"/> about +X that crosses y = 0 at
+        /// z = <paramref name="crossZ"/>. The one thing the flat fakes cannot express: a normal
+        /// that is not world up, on a surface shallow enough to be accepted.
+        /// </summary>
+        private static FootTarget.GroundProbe Slope(float degrees, float crossZ)
+        {
+            Vector3 slopeNormal = (Quaternion.AngleAxis(degrees, Vector3.right) * Vector3.up).normalized;
+
+            // Derived from the normal rather than from the angle, so the surface and the normal
+            // it reports cannot drift apart whichever way the rotation happens to turn.
+            float gradient = -slopeNormal.z / slopeNormal.y;
+
+            return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+            {
+                point = new Vector3(from.x, (from.z - crossZ) * gradient, from.z);
+                normal = slopeNormal;
+                return from.y >= point.y && from.y - point.y <= maxDistance;
+            };
+        }
+
         [Test]
         public void FootTarget_OnFlatGroundTakesTheFirstProbeAndLiftsByAnkleHeight()
         {
@@ -397,6 +418,50 @@ namespace DarkFantasy.EditorTests
             Assert.That(target.y, Is.EqualTo(m.AnkleHeight).Within(1e-4f),
                 "The Foot bone is the ankle, not the sole: without the lift the foot sinks into the floor.");
             Assert.That(target.z, Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void FootTarget_OnASlopeLiftsAlongTheSurfaceNormalNotWorldUp()
+        {
+            RigMetrics m = Zombie();
+
+            foreach (float degrees in new[] { 30f, 50f })
+            {
+                // The probe column crosses the ramp exactly at y = 0, so the hit point is the
+                // desired spot itself and everything left over is the ankle lift.
+                var desired = new Vector3(0f, 0f, 0.5f);
+
+                Vector3 target, normal;
+                int attempts;
+                bool found = FootTarget.Resolve(
+                    desired, Vector3.zero, Vector3.up, m.Scaled(0.5f), m.Scaled(1f), 55f,
+                    m.AnkleHeight, Slope(degrees, 0.5f), out target, out normal, out attempts);
+
+                Assert.That(found, Is.True, degrees + " degrees is inside the 55 degree limit and must be walkable.");
+                Assert.That(attempts, Is.EqualTo(1));
+
+                Assert.That(
+                    Vector3.Angle(normal, Vector3.up), Is.EqualTo(degrees).Within(1e-3f),
+                    "The surface normal has to come back out, not the up vector that went in. The " +
+                    "planner hands it straight to the foot's rotation, so returning up would lay the " +
+                    "foot flat across a ramp and every flat-ground test would still pass.");
+
+                Assert.That(
+                    Vector3.Dot(target - desired, normal), Is.EqualTo(m.AnkleHeight).Within(1e-4f),
+                    "The lift is measured along the normal: that is what keeps the sole on the ramp.");
+                Assert.That(
+                    Vector3.Distance(target, desired), Is.EqualTo(m.AnkleHeight).Within(1e-4f),
+                    "And it is only the lift — with the length along the normal already pinned, this " +
+                    "leaves target - point no room to be anything but normal * ankleHeight.");
+
+                float cos = Mathf.Cos(degrees * Mathf.Deg2Rad);
+                Assert.That(
+                    target.y, Is.EqualTo(m.AnkleHeight * cos).Within(1e-4f),
+                    "Lifting along world up instead is indistinguishable on flat ground and wrong " +
+                    "everywhere else: at " + degrees + " degrees it drives the sole " +
+                    (m.AnkleHeight * (1f - cos)) + " m into the slope (spec 12: the offset goes " +
+                    "along the surface normal, not along world up).");
+            }
         }
 
         [Test]
@@ -437,7 +502,14 @@ namespace DarkFantasy.EditorTests
 
             Assert.That(found, Is.False);
             Assert.That(attempts, Is.EqualTo(3), "A frame over a pit must cost three probes, not an unbounded loop.");
-            Assert.That(target, Is.EqualTo(Vector3.zero).Using(Vector3EqualityComparer.Instance));
+            Assert.That(
+                target,
+                Is.EqualTo(new Vector3(0f, m.AnkleHeight, 0f)).Using(Vector3EqualityComparer.Instance),
+                "The fallback must return an ankle position like the success path does, not the raw " +
+                "sole plane: hipsGround is the ground under the body, and the planner assigns this " +
+                "target to the foot whether the bool came back true or false. Hand it back bare and " +
+                "every ledge and pit — the only place the fallback ever runs — plants the foot " +
+                "0.06 m inside the floor.");
         }
 
         [Test]

@@ -164,6 +164,13 @@ namespace DarkFantasy.Locomotion
         /// Three, not "until it works": one frame spent over a pit would otherwise eat the frame.
         /// On total failure the target is placed under the hips and false is returned, which is
         /// what makes the character mince at the edge of a platform instead of stepping into air.
+        ///
+        /// Both exits return an <em>ankle</em> position, never a sole position:
+        /// <paramref name="hipsGround"/> is the sole plane under the body, so the fallback lifts
+        /// by <paramref name="ankleHeight"/> exactly as the success path does. Return it bare and
+        /// the caller — which uses the target whether or not the bool came back true — plants the
+        /// ankle on the floor and buries the foot by the full ankle height, and it does so
+        /// precisely at ledges and pits, where the fallback is the only thing running.
         /// </summary>
         public static bool Resolve(
             Vector3 desired,
@@ -201,7 +208,10 @@ namespace DarkFantasy.Locomotion
 
             attempts = MaxAttempts;
             normal = up;
-            target = hipsGround;
+            // Same frame as the success exit: an ankle, not a sole. hipsGround is the ground
+            // plane under the body, so the lift is along up here — that is the surface normal
+            // being assumed for the fallback anyway.
+            target = hipsGround + up * ankleHeight;
             return false;
         }
     }
