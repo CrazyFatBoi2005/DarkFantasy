@@ -100,5 +100,115 @@ namespace DarkFantasy.Locomotion
         /// zero or negative on rigs whose hip joints sit level with the pelvis bone, this one
         /// included.</summary>
         public bool IsValid => Height > 0f && LegLength > 0f && Thigh > 0f && Shin > 0f;
+
+        /// <summary>
+        /// Measures the rig in whatever pose it is currently in — call this from Awake before
+        /// anything has posed it, so it reads the bind pose.
+        /// </summary>
+        public static RigMetrics Measure(Animator animator, SkinnedMeshRenderer skin)
+        {
+            var m = new RigMetrics();
+            if (animator == null || skin == null || skin.sharedMesh == null)
+            {
+                return m;
+            }
+
+            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            Transform lUpLeg = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+            Transform lLoLeg = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            Transform lFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform rFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            Transform lUpArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            Transform lLoArm = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            Transform lHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (hips == null || head == null || lFoot == null || rFoot == null)
+            {
+                return m;
+            }
+
+            var baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            Vector3[] verts = baked.vertices;
+            Matrix4x4 toWorld = skin.transform.localToWorldMatrix;
+
+            float soleY = float.PositiveInfinity;
+            float topY = float.NegativeInfinity;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float y = toWorld.MultiplyPoint3x4(verts[i]).y;
+                if (y < soleY) soleY = y;
+                if (y > topY) topY = y;
+            }
+
+            float footSoleY = LowestVertexOfBone(skin, baked, toWorld, "LeftFoot", soleY);
+            Object.DestroyImmediate(baked);
+
+            m.Height = topY - soleY;
+            m.LegLength = hips.position.y - soleY;
+            m.Thigh = lUpLeg != null && lLoLeg != null ? Vector3.Distance(lUpLeg.position, lLoLeg.position) : 0f;
+            m.Shin = lLoLeg != null ? Vector3.Distance(lLoLeg.position, lFoot.position) : 0f;
+            m.StanceWidth = Mathf.Abs(lFoot.position.x - rFoot.position.x);
+            m.AnkleHeight = lFoot.position.y - footSoleY;
+            m.RootToSole = animator.transform.position.y - soleY;
+            m.ArmLength = lUpArm != null && lLoArm != null && lHand != null
+                ? Vector3.Distance(lUpArm.position, lLoArm.position) + Vector3.Distance(lLoArm.position, lHand.position)
+                : 0f;
+            m.HeadSize = topY - head.position.y;
+            m.TorsoLength = chest != null
+                ? Vector3.Distance(hips.position, chest.position) + Vector3.Distance(chest.position, head.position)
+                : Vector3.Distance(hips.position, head.position);
+            return m;
+        }
+
+        /// <summary>
+        /// Lowest world-space vertex weighted mostly to one bone. Used for the ankle offset:
+        /// the sole under the foot, not the lowest point of the whole mesh, which on a posed
+        /// rig can belong to the other leg.
+        /// </summary>
+        private static float LowestVertexOfBone(
+            SkinnedMeshRenderer skin, Mesh baked, Matrix4x4 toWorld, string boneName, float fallback)
+        {
+            int boneIndex = -1;
+            for (int i = 0; i < skin.bones.Length; i++)
+            {
+                if (skin.bones[i] != null && skin.bones[i].name == boneName)
+                {
+                    boneIndex = i;
+                    break;
+                }
+            }
+
+            if (boneIndex < 0)
+            {
+                return fallback;
+            }
+
+            var weights = skin.sharedMesh.GetAllBoneWeights();
+            var perVertex = skin.sharedMesh.GetBonesPerVertex();
+            Vector3[] verts = baked.vertices;
+
+            float lowest = float.PositiveInfinity;
+            int cursor = 0;
+            for (int v = 0; v < perVertex.Length && v < verts.Length; v++)
+            {
+                int count = perVertex[v];
+                for (int k = 0; k < count; k++)
+                {
+                    var w = weights[cursor + k];
+                    if (w.boneIndex == boneIndex && w.weight > 0.5f)
+                    {
+                        float y = toWorld.MultiplyPoint3x4(verts[v]).y;
+                        if (y < lowest) lowest = y;
+                        break;
+                    }
+                }
+
+                cursor += count;
+            }
+
+            return float.IsPositiveInfinity(lowest) ? fallback : lowest;
+        }
     }
 }
