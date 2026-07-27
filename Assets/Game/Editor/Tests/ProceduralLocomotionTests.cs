@@ -1,4 +1,4 @@
-using DarkFantasy.Locomotion;
+﻿using DarkFantasy.Locomotion;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools.Utils;
@@ -935,7 +935,7 @@ namespace DarkFantasy.EditorTests
 
         /// <summary>
         /// One <see cref="HipsSolver.Solve"/> call at spec 12's tunables — strideFactor 0.7,
-        /// bobFactor 0.1 — so the tests below read against the numbers the game will ship rather
+        /// full bob — so the tests below read against the numbers the game will ship rather
         /// than against eighteen positional arguments repeated five times.
         /// </summary>
         private static HipsSolver.Result SolveHips(
@@ -949,7 +949,7 @@ namespace DarkFantasy.EditorTests
             float hipsDescentFactor = 0.4f,
             float maxYawLagDegrees = 25f,
             float secondsSinceLastSolve = 1f / 12f,
-            float bobFactor = 0.1f)
+            float bobScale = 1f)
         {
             // Two heights alone describe the rest stance at those heights, so the feet go half a
             // StanceWidth either side of the ground point — where FootPlanner and RestStance both
@@ -960,7 +960,7 @@ namespace DarkFantasy.EditorTests
             return SolveHips(
                 solver, m, wrongness, stepPhase, facing,
                 Vector3.up * leftAnkleHeight - side, Vector3.up * rightAnkleHeight + side,
-                hipsDescentFactor, maxYawLagDegrees, secondsSinceLastSolve, bobFactor);
+                hipsDescentFactor, maxYawLagDegrees, secondsSinceLastSolve, bobScale);
         }
 
         /// <summary>As the height-only overload, with the feet's whole offsets from the ground
@@ -977,7 +977,7 @@ namespace DarkFantasy.EditorTests
             float hipsDescentFactor = 0.4f,
             float maxYawLagDegrees = 25f,
             float secondsSinceLastSolve = 1f / 12f,
-            float bobFactor = 0.1f)
+            float bobScale = 1f)
         {
             return solver.Solve(
                 secondsSinceLastSolve,
@@ -990,7 +990,7 @@ namespace DarkFantasy.EditorTests
                 m.Scaled(0.7f),
                 m,
                 wrongness,
-                bobFactor,
+                bobScale,
                 hipsDescentFactor,
                 2f,                   // leanPerAccel
                 8f,                   // maxLeanDegrees
@@ -1068,38 +1068,67 @@ namespace DarkFantasy.EditorTests
             var solver = new HipsSolver();
 
             // Seed the yaw from the facing, then flick most of the way round so the lag clamps.
-            SolveHips(solver, m, none, 0.125f, Facing(0f), m.AnkleHeight, m.AnkleHeight);
+            SolveHips(solver, m, none, 0f, Facing(0f), m.AnkleHeight, m.AnkleHeight);
             HipsSolver.Result turned = SolveHips(
-                solver, m, none, 0.125f, Facing(170f), m.AnkleHeight, m.AnkleHeight);
+                solver, m, none, 0f, Facing(170f), m.AnkleHeight, m.AnkleHeight);
 
             Assert.That(
                 Mathf.Abs(turned.YawLag), Is.GreaterThan(1f),
                 "The flick has to produce a real lag or this test proves nothing.");
 
-            // Step phase 0.125 is the top of the bob, so the height below is the rest pose and the
-            // only thing left to pay for is the rotation.
-            float foreAft = StridePhase.StepInterval(m.Scaled(0.7f));
-
-            // The caller applies Result.YawLag by rotating the Hips bone, and the two UpperLeg
-            // joints — the roots the IK solves each leg from — are children of it, sitting
-            // StanceWidth/2 either side. They swing round on that arm, and in the worst case the
-            // swing runs straight along the line from the joint to its own foot target, so it adds
-            // to the span one for one.
-            float lateral = m.StanceWidth * 0.5f;
-            float excursion = 2f * lateral * Mathf.Sin(0.5f * Mathf.Abs(turned.YawLag) * Mathf.Deg2Rad);
-
-            float span = turned.Height - m.HipToJointDrop - m.AnkleHeight;
-            float distance = Mathf.Sqrt(span * span + foreAft * foreAft) + excursion;
+            // Where the caller actually puts the two IK roots. ProceduralRig.ApplyHips rotates the
+            // Hips bone by exactly these three angles about the character's own axes and the joints
+            // ride round with it, so the swing is worked out from the rotated joint positions rather
+            // than from a chord added onto the span: a displacement only costs reach to the extent
+            // it runs along the line from the joint to its own foot target, and a yaw lag mostly
+            // runs across that line.
+            float worst = WorstOverReachOfTheTurnedPelvis(m, turned, StridePhase.StepInterval(m.Scaled(0.7f)));
 
             Assert.That(
-                distance,
-                Is.LessThanOrEqualTo(m.ReachLimit + 1e-4f),
-                "A " + turned.YawLag + " degree yaw lag swings each hip joint " + excursion
-                + " m, which asks the chain for " + distance + " against a ReachLimit of "
-                + m.ReachLimit + " and a LegChain of " + m.LegChain + ". The reach envelope is "
-                + "solved with zero margin, so anything that moves the joint has to be reserved "
-                + "out of it — TwoBoneIk answers the overshoot by straightening, i.e. a locked "
-                + "knee and the stance foot off its world target for the whole turn.");
+                worst,
+                Is.LessThanOrEqualTo(1e-4f),
+                "A " + turned.YawLag + " degree yaw lag left a foot " + worst + " m outside a "
+                + "ReachLimit of " + m.ReachLimit + " somewhere in its stroke. The reach envelope "
+                + "is solved with zero margin, so anything that moves the joint has to be paid for "
+                + "— TwoBoneIk answers the overshoot by straightening, i.e. a locked knee and the "
+                + "stance foot off its world target for the whole turn.");
+        }
+
+        /// <summary>
+        /// Worst distance past <see cref="RigMetrics.ReachLimit"/> either leg is asked for while the
+        /// pelvis carries <paramref name="pose"/>'s rotation and each foot sweeps its whole planted
+        /// stroke, on flat ground. Negative while both stay inside.
+        ///
+        /// Built from the rotated joint positions because that is what the caller produces, and
+        /// because the two joints do not move together: a roll drops one and raises the other, a yaw
+        /// lag swings one forward and one back.
+        /// </summary>
+        private static float WorstOverReachOfTheTurnedPelvis(
+            RigMetrics m, HipsSolver.Result pose, float foreAft)
+        {
+            Vector3 facing = Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
+            Quaternion lean = Quaternion.AngleAxis(pose.Pitch, right)
+                              * Quaternion.AngleAxis(pose.Roll, facing)
+                              * Quaternion.AngleAxis(pose.YawLag, Vector3.up);
+
+            float worst = float.NegativeInfinity;
+            foreach (bool isLeft in new[] { true, false })
+            {
+                Vector3 rest = right * (m.StanceWidth * 0.5f * (isLeft ? -1f : 1f))
+                               + Vector3.up * -m.HipToJointDrop;
+                Vector3 joint = Vector3.up * pose.Height + lean * rest;
+
+                for (int i = 0; i <= 40; i++)
+                {
+                    Vector3 foot = right * (m.StanceWidth * 0.5f * (isLeft ? -1f : 1f))
+                                   + Vector3.up * m.AnkleHeight
+                                   + facing * Mathf.Lerp(-foreAft, foreAft, i / 40f);
+                    worst = Mathf.Max(worst, Vector3.Distance(joint, foot) - m.ReachLimit);
+                }
+            }
+
+            return worst;
         }
 
         [Test]
@@ -1142,9 +1171,41 @@ namespace DarkFantasy.EditorTests
                 compressions, Is.EqualTo(StridePhase.StepsPerStride),
                 "Two footfalls per stride means two compressions per stride — running the bob once "
                 + "per stride would beat against the left/right stride asymmetry.");
+
+            // Derived, not tuned: the reach envelope's own difference between a foot gathered under
+            // its hip and the same foot at the end of its stroke. 0.0379 m here, against the 0.0519
+            // that spec 12's bobFactor 0.1 asked for — 37% more travel than the envelope has, and
+            // inside design/12's own rescaling of spec 11's 5-8 cm to this rig ("=3-4.6 cm").
+            float headroom = m.HipsHeightForReach(0f)
+                             - m.HipsHeightForReach(StridePhase.StepInterval(m.Scaled(0.7f)));
+
             Assert.That(
-                ceiling - lowest, Is.EqualTo(m.Scaled(0.1f)).Within(1e-4f),
-                "bobFactor is the full travel below the ceiling: spec 12's hipsBob ~0.05 m at 0.1.");
+                ceiling - lowest, Is.EqualTo(headroom).Within(1e-4f),
+                "The bob is the full travel below the ceiling and its amplitude comes off the rig, "
+                + "not out of the inspector — a tuned metre has nothing to be right against.");
+
+            // Crest at the footfall, trough halfway between. GaitPhase advances half a turn per
+            // footfall, so phase 0 and 0.5 are footfalls and 0.25 and 0.75 are the middles.
+            //
+            // That way round because the footfall is the one moment the annulus has no room at
+            // either end: the feet are a whole step interval apart, so the trailing one is on the
+            // reach limit and the leading one is directly under its own hip, as near the fold limit
+            // as it ever comes. All the room to descend is in the middle of the step, and that is
+            // also where HipsHeight.Solve's own ceiling peaks — so the bob smooths that sawtooth
+            // rather than doubling it.
+            float atFootfall = SolveHips(
+                solver, m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+            float atMidStep = SolveHips(
+                solver, m, none, 0.25f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+
+            Assert.That(
+                atFootfall, Is.EqualTo(ceiling).Within(1e-4f),
+                "A free-running bob puts its trough wherever it lands. The footfall is the one "
+                + "phase it must not land on.");
+            Assert.That(
+                atMidStep, Is.EqualTo(ceiling - headroom).Within(1e-4f),
+                "and the trough belongs halfway between, where both feet are gathered under the "
+                + "body and the pelvis has somewhere to go.");
         }
 
         [Test]
@@ -1153,9 +1214,10 @@ namespace DarkFantasy.EditorTests
             RigMetrics m = Zombie();
             WrongnessProfile none = Wrongness.Evaluate(0f);
 
-            // Step phase 0.125 is the top of the bob, so this is the pure rest pose.
+            // Step phase 0 is a footfall, which is where the phase-locked bob crests, so this is
+            // the pure rest pose.
             float flat = SolveHips(
-                new HipsSolver(), m, none, 0.125f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+                new HipsSolver(), m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
 
             Assert.That(
                 flat,
@@ -1176,12 +1238,16 @@ namespace DarkFantasy.EditorTests
             WrongnessProfile none = Wrongness.Evaluate(0f);
             float hole = m.AnkleHeight - 10f;
 
+            // bobScale 0, so what is compared is the descent limit and nothing else. With the bob on,
+            // the deep case bottoms out on the fold floor — the standing foot is directly under its
+            // own hip and 0.45 of a leg down is already inside FoldLimit — and the difference then
+            // carries however much of the bob that floor refused, which is a different measurement.
             float shallow = SolveHips(
                 new HipsSolver(), m, none, 0f, Vector3.forward, hole, m.AnkleHeight,
-                hipsDescentFactor: 0.15f).Height;
+                hipsDescentFactor: 0.15f, bobScale: 0f).Height;
             float deep = SolveHips(
                 new HipsSolver(), m, none, 0f, Vector3.forward, hole, m.AnkleHeight,
-                hipsDescentFactor: 0.45f).Height;
+                hipsDescentFactor: 0.45f, bobScale: 0f).Height;
 
             Assert.That(
                 shallow - deep, Is.EqualTo(m.Scaled(0.45f) - m.Scaled(0.15f)).Within(1e-4f),
@@ -1270,10 +1336,11 @@ namespace DarkFantasy.EditorTests
             RigMetrics m, WrongnessProfile wrongness,
             float groundY, float leftFootWorldY, float rightFootWorldY)
         {
-            // Step phase 0.125 is the top of the bob and a fresh solver has no squat banked, so
+            // Step phase 0 is a footfall, where the bob crests, and a fresh solver has no squat
+            // banked, so
             // the only thing moving between two calls here is the geometry under test.
             HipsSolver.Result r = SolveHips(
-                new HipsSolver(), m, wrongness, 0.125f, Vector3.forward,
+                new HipsSolver(), m, wrongness, 0f, Vector3.forward,
                 leftFootWorldY - groundY, rightFootWorldY - groundY);
             return groundY + r.Height;
         }
@@ -1980,14 +2047,13 @@ namespace DarkFantasy.EditorTests
                 Vector3 heldRight = planner.Right.Position;
                 float sinceSolve = 0f;
 
-                // bobFactor 0 on purpose, here and at every solve below. The bob is travel BELOW
-                // the reach ceiling and its factor is a tunable design/12 still lists as open, so a
-                // reach envelope that only holds because the pelvis happens to be crouching at that
-                // phase is not an envelope. On this rig the default 0.1 hides up to 0.0519 m of
-                // over-reach — more than the whole error a 40 degree ramp produces.
+                // bobScale 0 on purpose, here and at every solve below. The bob is travel BELOW the
+                // reach ceiling, so a reach envelope that only holds because the pelvis happens to be
+                // crouching at that phase is not an envelope. On this rig full bob hides up to
+                // 0.0379 m of over-reach — as much as the whole error a 40 degree ramp produces.
                 HipsSolver.Result held = SolveHips(
                     solver, m, none, planner.GaitPhase, facing,
-                    heldLeft - heldGround, heldRight - heldGround, bobFactor: 0f);
+                    heldLeft - heldGround, heldRight - heldGround, bobScale: 0f);
 
                 for (int i = 0; i < 300; i++)
                 {
@@ -2004,7 +2070,7 @@ namespace DarkFantasy.EditorTests
                         held = SolveHips(
                             solver, m, none, planner.GaitPhase, facing,
                             heldLeft - heldGround, heldRight - heldGround,
-                            secondsSinceLastSolve: sinceSolve, bobFactor: 0f);
+                            secondsSinceLastSolve: sinceSolve, bobScale: 0f);
                         sinceSolve = 0f;
                     }
 
@@ -2076,6 +2142,236 @@ namespace DarkFantasy.EditorTests
                     "At " + degrees + " degrees the worst over-reach was " + worstAny
                     + " m, past the swing arc height the clamp is allowed to absorb.");
             }
+        }
+
+        /// <summary>Closest either <c>UpperLeg</c> joint gets to its own foot target this frame,
+        /// i.e. how near the pose is to the fold end of the annulus. The mirror of
+        /// <see cref="WorstOverReach"/>, and needed for the same reason: <c>TwoBoneIk</c> clamps
+        /// both ends and is silent at both.</summary>
+        private static float WorstUnderReach(
+            RigMetrics m, Vector3 ground, Vector3 facing, float hipsWorldY,
+            Vector3 leftFoot, Vector3 rightFoot)
+        {
+            float left = Vector3.Distance(
+                UpperLegJointAt(m, ground, facing, hipsWorldY, true), leftFoot);
+            float right = Vector3.Distance(
+                UpperLegJointAt(m, ground, facing, hipsWorldY, false), rightFoot);
+            return Mathf.Min(left, right);
+        }
+
+        /// <summary>
+        /// Ankle position of a foot planted <paramref name="foreAft"/> along the walk from the body's
+        /// ground point, on a ramp of <paramref name="degrees"/> that rises with +Z.
+        ///
+        /// The ankle offset goes along the surface normal, not world up — <see cref="FootTarget.Resolve"/>
+        /// and design/12 both insist on it, and it is what pushes the downhill foot further out
+        /// horizontally than the stride alone accounts for.
+        /// </summary>
+        private static Vector3 RampAnkle(RigMetrics m, float degrees, float foreAft)
+        {
+            float theta = degrees * Mathf.Deg2Rad;
+            Vector3 normal = new Vector3(0f, Mathf.Cos(theta), -Mathf.Sin(theta));
+            return new Vector3(0f, foreAft * Mathf.Tan(theta), foreAft) + normal * m.AnkleHeight;
+        }
+
+        [Test]
+        public void HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+            float stride = m.Scaled(0.7f);
+            float h = StridePhase.StepInterval(stride);
+
+            // The stance is placed rather than walked into. FootPlanner cannot be driven up a ramp
+            // this steep at present — its own staleness test re-plants both feet flat every few
+            // frames and the gait never reaches this pose — and that is a planner defect, not a
+            // reason to leave the pelvis unguarded against the pose the reach budget is documented
+            // against. StridePhase's own remark is the model used here: the foot plants a step
+            // interval ahead of the hips and holds its world position for one full stride of travel,
+            // so the pair sweeps from (+interval, 0) to (0, -interval) across one step.
+            float cap = SlopeBudget.MaxDegrees(m, stride, 55f);
+            float descent = SlopeBudget.DescentFactor(m, stride, cap, 0.4f);
+
+            foreach (float magnitude in new[] { 20f, 30f, 40f, 45f, cap })
+            {
+                foreach (float degrees in new[] { magnitude, -magnitude })
+                {
+                    float closest = float.PositiveInfinity;
+                    string where = "never";
+
+                    for (int i = 0; i <= 40; i++)
+                    {
+                        // Fraction of the step, and the gait phase that goes with it: StepsPerStride
+                        // footfalls make one stride, so one step is half a turn of GaitPhase.
+                        float f = i / 40f;
+                        float stepPhase = f / StridePhase.StepsPerStride;
+
+                        Vector3 left = RampAnkle(m, degrees, h * (1f - f));
+                        Vector3 right = RampAnkle(m, degrees, -h * f);
+
+                        // Placed under their own hips, exactly as HipsSolver's call site expects.
+                        Vector3 side = Vector3.Cross(Vector3.up, facing).normalized
+                                       * (m.StanceWidth * 0.5f);
+                        HipsSolver.Result pose = SolveHips(
+                            new HipsSolver(), m, none, stepPhase, facing,
+                            left - side, right + side,
+                            hipsDescentFactor: descent);
+
+                        float under = WorstUnderReach(
+                            m, Vector3.zero, facing, pose.Height, left - side, right + side);
+
+                        if (under < closest)
+                        {
+                            closest = under;
+                            where =
+                                "step fraction " + f.ToString("F3")
+                                + ", pelvis " + pose.Height.ToString("F4")
+                                + ", left " + (left - side).ToString("F4")
+                                + ", right " + (right + side).ToString("F4");
+                        }
+                    }
+
+                    Assert.That(
+                        closest, Is.GreaterThanOrEqualTo(m.FoldLimit - 1e-4f),
+                        "At " + degrees + " degrees a foot target came " + closest + " m from its "
+                        + "own UpperLeg joint, inside the fold limit " + m.FoldLimit + ". "
+                        + "HipsSolver enforces a reach ceiling and no floor, then walks the bob and "
+                        + "the landing squat down from it — and on a ramp that ceiling is already "
+                        + "the LOW foot's, so every millimetre of the descent comes out of the HIGH "
+                        + "foot's fold margin. TwoBoneIk answers by laying the shin flat back along "
+                        + "the thigh and leaving the foot short of its world target, as silently as "
+                        + "it answers the far end by straightening. At " + where);
+                }
+            }
+        }
+
+        [Test]
+        public void SlopeBudget_CapsTheRampAtWhatTheLegCanActuallyStandOn()
+        {
+            RigMetrics m = Zombie();
+            float stride = m.Scaled(0.7f);
+            float h = StridePhase.StepInterval(stride);
+
+            // ProceduralRig's serialized appetites, which are what the shipped bench runs at.
+            float accepted = SlopeBudget.MaxDegrees(m, stride, 55f);
+            float descent = m.Scaled(SlopeBudget.DescentFactor(m, stride, accepted, 0.4f));
+
+            Assert.That(
+                accepted, Is.GreaterThan(0f).And.LessThanOrEqualTo(55f),
+                "The serialized number is an appetite: it may be lowered by the geometry, never "
+                + "raised by it.");
+
+            // Every angle the planner is allowed to plant on has to leave the pelvis somewhere legal
+            // for the whole stance. The stance a ramp produces is fixed: the two planted feet sit
+            // one StepInterval apart along the walk, and the ankle offset goes along the surface
+            // normal, so the downhill foot also carries AnkleHeight*sin(theta) of extra horizontal.
+            for (float degrees = 1f; degrees <= accepted + 1e-3f; degrees += 1f)
+            {
+                float theta = degrees * Mathf.Deg2Rad;
+                float lift = m.AnkleHeight * Mathf.Sin(theta);
+                float drop = h * Mathf.Tan(theta);
+
+                // Low foot, a whole step interval behind and down the ramp: its ceiling is the
+                // highest the joint may stand. High foot, under its own hip: its fold span is the
+                // lowest the joint may stand.
+                float ceiling = -drop + m.ReachSpan(h + lift);
+                float floor = m.FoldSpan(lift);
+
+                Assert.That(
+                    ceiling, Is.GreaterThanOrEqualTo(floor),
+                    "At " + degrees + " degrees the low foot's reach ceiling is " + ceiling
+                    + " and the high foot's fold floor is " + floor + ": there is no pelvis height "
+                    + "that serves both, so one leg locks straight or the other folds inside out "
+                    + "whatever the solver does. The planner must not accept ground it cannot be "
+                    + "stood on.");
+
+                // And the pelvis has to be ALLOWED to go there. HipsHeight.Solve hangs the pelvis
+                // off the lower ceiling but refuses to descend more than the descent budget below
+                // the higher one, so a budget smaller than the spread the ramp opens up holds the
+                // pelvis above the low foot's own envelope — over-reach produced by the limit that
+                // exists to prevent it.
+                float spread = drop + m.ReachSpan(h) - m.ReachSpan(h + lift);
+
+                Assert.That(
+                    descent, Is.GreaterThanOrEqualTo(spread - 1e-4f),
+                    "At " + degrees + " degrees the two feet's ceilings lie " + spread
+                    + " m apart and the pelvis may only descend " + descent + " m, so it is held "
+                    + (spread - descent) + " m above the trailing foot's own reach envelope. "
+                    + "hipsDescentFactor and maxSlopeDegrees are set in the same component with "
+                    + "nothing relating them; one of the two has to be derived from the other.");
+            }
+        }
+
+        [Test]
+        public void HipsSolver_HoldingATurnCostsOnlyTheReachTheTwistActuallySpends()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            var solver = new HipsSolver();
+            float h = StridePhase.StepInterval(m.Scaled(0.7f));
+
+            // Hold a turn: seed the yaw, then flick so the lag sits on its bound. bobScale 0 so the
+            // only thing between the pelvis and its reach ceiling is the rotation under test.
+            SolveHips(solver, m, none, 0f, Facing(0f), m.AnkleHeight, m.AnkleHeight, bobScale: 0f);
+            HipsSolver.Result turned = SolveHips(
+                solver, m, none, 0f, Facing(170f), m.AnkleHeight, m.AnkleHeight, bobScale: 0f);
+
+            Assert.That(
+                Mathf.Abs(turned.YawLag), Is.GreaterThan(20f),
+                "The flick has to leave a real lag or this test proves nothing.");
+
+            // Where the caller actually puts the two IK roots: ProceduralRig.ApplyHips rotates the
+            // Hips bone by exactly these three angles about the character's own axes, and the joints
+            // are children of it. Rebuilt here from the returned angles rather than assumed, because
+            // the whole question is what that rotation costs.
+            Vector3 facing = Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
+            Quaternion lean = Quaternion.AngleAxis(turned.Pitch, right)
+                              * Quaternion.AngleAxis(turned.Roll, facing)
+                              * Quaternion.AngleAxis(turned.YawLag, Vector3.up);
+
+            // The largest hips height at which both feet stay inside ReachLimit for the whole
+            // designed stance, worked out from the rotated joints themselves. This is the number the
+            // solver is allowed to spend, and no more: charge the excursion twice — once off the
+            // limit and again by keeping the full designed horizontal — and the character crouches
+            // for the whole turn.
+            float exact = float.PositiveInfinity;
+            foreach (bool isLeft in new[] { true, false })
+            {
+                Vector3 rest = right * (m.StanceWidth * 0.5f * (isLeft ? -1f : 1f))
+                               + Vector3.up * -m.HipToJointDrop;
+                Vector3 shift = lean * rest - rest;
+
+                for (int i = 0; i <= 40; i++)
+                {
+                    // The foot sweeps the whole step interval either side while planted.
+                    Vector3 foot = Vector3.up * m.AnkleHeight
+                                   + facing * Mathf.Lerp(-h, h, i / 40f);
+                    Vector3 fromJoint = foot - shift;
+                    float horizontal = Vector3.ProjectOnPlane(fromJoint, Vector3.up).magnitude;
+
+                    // joint = hips + rest + shift, so hips = footY + ReachSpan - rest.y - shift.y.
+                    exact = Mathf.Min(
+                        exact,
+                        foot.y + m.ReachSpan(horizontal) + m.HipToJointDrop - shift.y);
+                }
+            }
+
+            Assert.That(
+                turned.Height, Is.LessThanOrEqualTo(exact + 1e-4f),
+                "The pelvis stood at " + turned.Height + " where the rotated joints only allow "
+                + exact + ".");
+
+            Assert.That(
+                turned.Height, Is.GreaterThanOrEqualTo(exact - 1e-3f),
+                "The pelvis dropped to " + turned.Height + " where the rotated joints allow "
+                + exact + " — " + (exact - turned.Height) + " m of crouch nothing asked for. "
+                + "The reserve is charged as a sum of three chords handed to BOTH feet, but a roll "
+                + "drops one UpperLeg joint and raises the other and a yaw lag swings one forward "
+                + "and one back, so each foot pays for the other's excursion as well as its own. "
+                + "design/12 lists only the bob and the landing squat as pelvis-height motion; a "
+                + "crouch that appears with the turn key is neither.");
         }
 
         [Test]
@@ -2258,7 +2554,7 @@ namespace DarkFantasy.EditorTests
                 HipsSolver.Result r = SolveHips(
                     solver, m, none, planner.GaitPhase, facing,
                     planner.Left.Position - ground, planner.Right.Position - ground,
-                    bobFactor: 0f);
+                    bobScale: 0f);
 
                 if (!planner.Left.Swinging && !planner.Right.Swinging)
                 {
@@ -2327,7 +2623,7 @@ namespace DarkFantasy.EditorTests
                     HipsSolver.Result r = SolveHips(
                         solver, m, none, planner.GaitPhase, facing,
                         planner.Left.Position - ground, planner.Right.Position - ground,
-                        bobFactor: 0f);
+                        bobScale: 0f);
 
                     worst = Mathf.Max(worst, WorstOverReach(planner, m, ground, facing, r.Height));
                 }

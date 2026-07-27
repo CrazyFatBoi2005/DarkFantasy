@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace DarkFantasy.Locomotion
 {
@@ -519,9 +519,10 @@ namespace DarkFantasy.Locomotion
             //
             // An estimate and not an identity, and the difference is why OutOfReach is thresholded
             // at the whole LegChain rather than at ReachLimit. HipsSolver also spends a reach margin
-            // on JointExcursion (up to 0.0788 m at 25 degrees of yaw lag), rides the bob down by up
-            // to Scaled(0.1), and carries a landing squat, none of which is modelled here. Those all
-            // move the pelvis DOWN, so they cannot make a foot this test cleared unreachable; the
+            // on the excursion of the UpperLeg joints its own rotation swings (0.0434 m of pelvis at
+            // 25 degrees of yaw lag), rides the bob down by up to the envelope's own step headroom,
+            // and carries a landing squat, none of which is modelled here. Those all move the pelvis
+            // DOWN, so they cannot make a foot this test cleared unreachable; the
             // one term that used to move it the other way — reading a swinging foot from SwingTo
             // where the solver is handed Position — is gone, see CeilingFor.
             float designedForeAft = StridePhase.StepInterval(

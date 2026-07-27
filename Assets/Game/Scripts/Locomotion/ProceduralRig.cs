@@ -22,9 +22,28 @@ namespace DarkFantasy.Locomotion
         [Header("Factors, never lengths")]
         [SerializeField] private float strideFactor = 0.7f;
         [SerializeField] private float arcFactor = 0.12f;
-        [SerializeField] private float bobFactor = 0.1f;
         [SerializeField] private float swingDuty = 0.7f;
         [SerializeField] private float swingCeiling = 0.6f;
+
+        /// <summary>
+        /// How much of the pelvis bob the gait derives for itself to actually use, 0..1 — a
+        /// dimensionless dial and no longer a length.
+        ///
+        /// It replaces a <c>bobFactor 0.1</c> that meant <c>0.1 x LegLength = 0.0519</c> m, which
+        /// was 37% more vertical travel than the reach envelope has between a foot gathered under
+        /// its hip and the same foot at the end of its stroke. The amplitude is now that difference
+        /// — see <c>HipsSolver.BobAmplitude</c> — so this is the one knob left and it cannot be
+        /// turned into over-reach. Renamed rather than reinterpreted, so a scene carrying the old
+        /// 0.1 comes back as full bob instead of silently as 10% of it.
+        /// </summary>
+        [Range(0f, 1f)][SerializeField] private float bobScale = 1f;
+
+        /// <summary>
+        /// Steepest ground a foot may be planted on. An appetite: <see cref="SlopeBudget.MaxDegrees"/>
+        /// lowers it to what the leg can actually be stood on, 49 degrees on this rig against the 55
+        /// that used to be typed here — past which the low foot's reach ceiling has crossed below
+        /// the high foot's fold floor and no pelvis height serves both.
+        /// </summary>
         [SerializeField] private float maxSlopeDegrees = 55f;
 
         /// <summary>
@@ -80,6 +99,12 @@ namespace DarkFantasy.Locomotion
         /// it commits to out of this same number, and its own doc says what two different values
         /// cost — "pass the two different numbers and the planner commits to holes the hips refuse
         /// to descend into".
+        ///
+        /// An appetite, like <see cref="maxSlopeDegrees"/> and for the same reason: the two were
+        /// set here with nothing relating them and they contradicted each other.
+        /// <see cref="SlopeBudget.DescentFactor"/> raises it to whatever the accepted slope's own
+        /// ceiling spread needs — 0.4471 on this rig against the 0.4 typed here, which started
+        /// binding at 46 degrees and held the pelvis above the trailing foot's own envelope.
         /// </summary>
         [SerializeField] private float hipsDescentFactor = 0.4f;
 
@@ -400,6 +425,16 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             float strideLength = metrics.Scaled(strideFactor);
 
+            // The two ground-steepness numbers, derived here once and handed to both consumers, so
+            // the planner cannot commit to a ramp the pelvis has no legal height on and the pelvis
+            // cannot refuse to descend into a ramp the planner has accepted. Both serialized fields
+            // above are appetites; SlopeBudget only ever tightens the slope and only ever loosens
+            // the descent. Cheap enough to redo per frame — strideFactor and the metrics are both
+            // live-editable, and caching them would be one more thing to invalidate.
+            float slopeDegrees = SlopeBudget.MaxDegrees(metrics, strideLength, maxSlopeDegrees);
+            float descentFactor = SlopeBudget.DescentFactor(
+                metrics, strideLength, slopeDegrees, hipsDescentFactor);
+
             if (!suppressed)
             {
                 // One call, no branch. Which of hang / land / tick this frame gets is FootPlanner's
@@ -411,8 +446,8 @@ namespace DarkFantasy.Locomotion
                     dt, source.IsGrounded, ground, facing, Vector3.up,
                     horizontalDisplacement, source.YawRate,
                     strideLength, metrics.Scaled(arcFactor),
-                    swingDuty, swingCeiling, maxSlopeDegrees,
-                    probeHeightFactor, maxDropFactor, hipsDescentFactor,
+                    swingDuty, swingCeiling, slopeDegrees,
+                    probeHeightFactor, maxDropFactor, descentFactor,
                     metrics.Scaled(Mathf.Max(contactGraceFactor, 0f)),
                     metrics, wrongness, probe);
 
@@ -449,7 +484,7 @@ namespace DarkFantasy.Locomotion
                     heldRightFoot - heldGround,
                     source.Acceleration, facing, source.LandingImpact,
                     stepPhase, strideLength, metrics, wrongness,
-                    bobFactor, hipsDescentFactor,
+                    bobScale, descentFactor,
                     leanPerAcceleration, maxLeanDegrees, yawLagTime, maxYawLagDegrees,
                     squatFactorPerImpact, squatRecoveryTime);
 

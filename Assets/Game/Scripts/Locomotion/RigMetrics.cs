@@ -59,6 +59,52 @@ namespace DarkFantasy.Locomotion
         public float ReachLimit => 0.98f * LegChain;
 
         /// <summary>
+        /// <em>Closest</em> a foot target may sit to the <c>UpperLeg</c> joint before the leg folds:
+        /// the near end of the same annulus <see cref="ReachLimit"/> bounds from outside.
+        /// <see cref="TwoBoneIk"/> clamps its working distance to <c>|Thigh - Shin|</c> and answers
+        /// anything nearer by laying the shin flat back along the thigh — no exception, no log, and
+        /// the foot ends up short of its world target with a hyper-folded knee.
+        ///
+        /// On a human rig thigh and shin are near enough equal that this radius is millimetres and
+        /// nobody ever meets it. Here the thigh is 2.33x the shin, so it is 0.1851 — 40% of the
+        /// whole chain, and only 0.0345 short of the vertical the flat-ground pose already stands
+        /// at once a slope has taken the pelvis down toward the lower foot.
+        ///
+        /// Held 2% <em>outside</em> the fold radius, the mirror of the 2% <see cref="ReachLimit"/>
+        /// keeps inside the straight one, so neither end of the annulus is ever solved for exactly
+        /// on the singularity.
+        /// </summary>
+        public float FoldLimit => 1.02f * Mathf.Abs(Thigh - Shin);
+
+        /// <summary>
+        /// Vertical half of the fold envelope: the <em>least</em> the <c>UpperLeg</c> joint may sit
+        /// above a foot target <paramref name="horizontalOffset"/> away from it and still be outside
+        /// <see cref="FoldLimit"/>. Zero once the horizontal offset alone clears the fold, which is
+        /// the ordinary case — the interesting one is a foot near enough under its own hip that only
+        /// height keeps it out.
+        ///
+        /// The exact counterpart of <see cref="ReachSpan"/>, and deliberately shaped like it: the
+        /// pelvis has to stand between the two, and code that reads one and not the other is solving
+        /// half an annulus.
+        /// </summary>
+        public float FoldSpan(float horizontalOffset)
+        {
+            float fold = Mathf.Max(FoldLimit, 0f);
+            return Mathf.Sqrt(Mathf.Max(fold * fold - horizontalOffset * horizontalOffset, 0f));
+        }
+
+        /// <summary>
+        /// The <em>lowest</em> the <c>Hips</c> bone may stand above the ground plane while a foot
+        /// target <paramref name="horizontalOffset"/> away is still outside <see cref="FoldLimit"/>
+        /// — the floor to <see cref="HipsHeightForReach"/>'s ceiling, in the same frame and with the
+        /// same ankle and joint conversions folded in.
+        /// </summary>
+        public float HipsHeightForFold(float horizontalOffset)
+        {
+            return AnkleHeight + HipToJointDrop + FoldSpan(horizontalOffset);
+        }
+
+        /// <summary>
         /// Height of the IK root (the <c>UpperLeg</c> joint) above the sole in the rest pose.
         /// Use this, never <see cref="LegLength"/>, as the origin of any reach calculation.
         /// </summary>
@@ -87,32 +133,19 @@ namespace DarkFantasy.Locomotion
         /// Offsets past the chain clamp to the joint sitting on the target's own height rather
         /// than producing a NaN.
         /// </summary>
+        /// <remarks>
+        /// There is deliberately no overload that holds a margin back out of
+        /// <see cref="ReachLimit"/> for excursions of the <c>UpperLeg</c> joint itself. There was
+        /// one, and a reserve is the wrong shape for that job: a joint displacement is a vector, it
+        /// costs reach only to the extent it runs along the line from the joint to its own foot
+        /// target, and it moves the two joints in opposite directions — so a scalar taken off the
+        /// limit and handed to both legs charges each of them for the other's swing as well as its
+        /// own, 0.1396 m of crouch on this rig for a pose that geometrically costs 0.0434.
+        /// <c>HipsSolver.JointShift</c> applies the displacement to the geometry instead.
+        /// </remarks>
         public float HipsHeightForReach(float horizontalOffset)
         {
-            return HipsHeightForReach(horizontalOffset, 0f);
-        }
-
-        /// <summary>
-        /// As <see cref="HipsHeightForReach(float)"/>, but with
-        /// <paramref name="reachMargin"/> metres held back out of <see cref="ReachLimit"/> for
-        /// excursions of the <c>UpperLeg</c> joint itself.
-        ///
-        /// The joint is the origin the whole calculation is rooted at, so anything that moves it
-        /// changes the distance to the foot target and the offset argument cannot express that.
-        /// The case this exists for is the caller rotating the pelvis about the <c>Hips</c> bone:
-        /// the joints are children of it and swing with it.
-        ///
-        /// Spent out of the limit rather than added to <paramref name="horizontalOffset"/>, which
-        /// does not cover it. At strideFactor 0.7 on this rig a 14 degree roll drops one joint
-        /// 0.044; pushed into the horizontal term that lowers the hips to 0.3939 and the chain is
-        /// then asked to span <c>sqrt((0.3939 + 0.044)^2 + 0.1817^2) = 0.4741</c> against a
-        /// ReachLimit of 0.4540 — still over. Taken off the limit it is exact and tight: a joint
-        /// displaced by <c>d</c> is within <c>d</c> of its old distance to any fixed target, and
-        /// the bound is reached when the displacement runs along that line.
-        /// </summary>
-        public float HipsHeightForReach(float horizontalOffset, float reachMargin)
-        {
-            return AnkleHeight + HipToJointDrop + ReachSpan(horizontalOffset, reachMargin);
+            return AnkleHeight + HipToJointDrop + ReachSpan(horizontalOffset);
         }
 
         /// <summary>
@@ -132,15 +165,7 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public float ReachSpan(float horizontalOffset)
         {
-            return ReachSpan(horizontalOffset, 0f);
-        }
-
-        /// <summary>As <see cref="ReachSpan(float)"/>, with <paramref name="reachMargin"/> metres
-        /// held back out of <see cref="ReachLimit"/> — see
-        /// <see cref="HipsHeightForReach(float,float)"/> for what spends it.</summary>
-        public float ReachSpan(float horizontalOffset, float reachMargin)
-        {
-            float reach = Mathf.Max(ReachLimit - Mathf.Max(reachMargin, 0f), 0f);
+            float reach = Mathf.Max(ReachLimit, 0f);
             return Mathf.Sqrt(Mathf.Max(reach * reach - horizontalOffset * horizontalOffset, 0f));
         }
 

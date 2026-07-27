@@ -279,6 +279,132 @@ namespace DarkFantasy.Locomotion
         }
     }
 
+    /// <summary>
+    /// What the ground's steepness costs the leg, and therefore how steep the ground is allowed to
+    /// get. Two numbers, one derivation, because they are the same inequality read from either end.
+    ///
+    /// Walking a ramp puts the two planted feet one <see cref="StridePhase.StepInterval"/> apart
+    /// horizontally and <c>StepInterval * tan(theta)</c> apart vertically, and the pelvis has to sit
+    /// inside <em>both</em> feet's annuli at once: below the low foot's
+    /// <see cref="RigMetrics.ReachSpan"/> ceiling and above the high foot's
+    /// <see cref="RigMetrics.FoldSpan"/> floor. The steeper the ramp the further apart those two
+    /// demands pull, and past some angle they cross and no legal pelvis height exists at all.
+    ///
+    /// Both numbers were literals before. <c>maxSlopeDegrees 55</c> and <c>hipsDescentFactor 0.4</c>
+    /// were typed into the same component with nothing relating them, and on this rig they
+    /// contradict each other: see <see cref="MaxDegrees"/> and <see cref="DescentFactor"/> for the
+    /// arithmetic.
+    /// </summary>
+    public static class SlopeBudget
+    {
+        /// <summary>Granularity of <see cref="MaxDegrees"/>. A whole degree, and the answer is
+        /// always rounded down onto it, so "every angle up to what this returns is serviceable" is
+        /// exact rather than true to within a rounding error.</summary>
+        private const int DegreeStep = 1;
+
+        /// <summary>Steepest ground worth scanning. Past vertical there is no surface to plant
+        /// on.</summary>
+        private const int MaxScanDegrees = 89;
+
+        /// <summary>
+        /// Steepest ground a foot may be planted on. <paramref name="appetiteDegrees"/> is the
+        /// designer's number and is only ever lowered by this, never raised.
+        ///
+        /// <em>The arithmetic, on the measured rig at strideFactor 0.7.</em> The annulus is
+        /// 0.1888 (<see cref="RigMetrics.FoldLimit"/>) to 0.4540
+        /// (<see cref="RigMetrics.ReachLimit"/>), the step interval is 0.1817 and the ankle offset
+        /// is 0.0605. At 49 degrees the low foot sits 0.2090 below and 0.2274 out, leaving the joint
+        /// a ceiling of 0.3930 - 0.2090 = 0.1840 above the high foot, whose own fold floor is
+        /// 0.1832 — 0.0008 m of room. At 50 the ceiling is 0.1810 against a floor of 0.1830 and the
+        /// two have crossed: there is no pelvis height that serves both feet, so one leg locks
+        /// straight or the other folds inside out whatever the solver does, and
+        /// <see cref="TwoBoneIk"/> is silent about either.
+        ///
+        /// So the shipped <c>maxSlopeDegrees 55</c> was 6 degrees past anything this leg can stand
+        /// on. Ground steeper than the derived limit is refused by <see cref="FootTarget.Resolve"/>,
+        /// which is design/12's own answer to it — "Наклон круче maxSlope → то же укорачивание": the
+        /// step shortens toward the body and, failing that, plants under the hip. The character
+        /// minces up the ramp instead of standing on it with a broken knee.
+        ///
+        /// Scanned rather than solved in closed form because the inequality mixes two square roots
+        /// and a tangent, and it is evaluated once per planner frame against a fixed 89-step budget
+        /// — cheaper than the ground probe it gates. The scan stops at the first infeasible degree,
+        /// so what comes back is the largest angle for which every whole degree below it is
+        /// serviceable too, whether or not the inequality is monotone.
+        /// </summary>
+        public static float MaxDegrees(RigMetrics metrics, float strideLength, float appetiteDegrees)
+        {
+            float appetite = Mathf.Clamp(appetiteDegrees, 0f, MaxScanDegrees);
+            float interval = StridePhase.StepInterval(Mathf.Max(strideLength, 0f));
+            float serviceable = 0f;
+
+            for (int degrees = DegreeStep; degrees <= MaxScanDegrees; degrees += DegreeStep)
+            {
+                float theta = degrees * Mathf.Deg2Rad;
+                float lift = metrics.AnkleHeight * Mathf.Sin(theta);
+
+                // Joint heights above the high foot, which is the one under its own hip: the low
+                // foot's reach ceiling has to stay above the high foot's fold floor.
+                float ceiling = metrics.ReachSpan(interval + lift) - interval * Mathf.Tan(theta);
+                if (ceiling < metrics.FoldSpan(lift))
+                {
+                    break;
+                }
+
+                serviceable = degrees;
+                if (serviceable >= appetite)
+                {
+                    break;
+                }
+            }
+
+            return Mathf.Min(appetite, serviceable);
+        }
+
+        /// <summary>
+        /// How far the pelvis must be able to follow the lower foot down, as a factor of a rig
+        /// length, to service <paramref name="slopeDegrees"/>. <paramref name="appetiteFactor"/> is
+        /// the designer's number and is only ever raised by this, never lowered.
+        ///
+        /// <see cref="HipsHeight.Solve"/> hangs the pelvis off the lower of the two feet's ceilings
+        /// but refuses to descend more than this below the higher one. A ramp pulls those two
+        /// ceilings apart by the height the stride climbs plus what the tilted ankle offset costs
+        /// the downhill foot in horizontal reach:
+        /// <c>StepInterval*tan(theta) + ReachSpan(StepInterval) - ReachSpan(StepInterval + AnkleHeight*sin(theta))</c>.
+        /// Any budget short of that holds the pelvis <em>above</em> the trailing foot's own envelope
+        /// — over-reach manufactured by the limit that exists to prevent it.
+        ///
+        /// On this rig that spread passes the shipped <c>hipsDescentFactor 0.4</c>
+        /// (<c>Scaled(0.4) = 0.2076</c>) at 46 degrees and reaches 0.2321 — factor 0.4471 — at the
+        /// 49 degrees <see cref="MaxDegrees"/> allows. At the old 55 it was 0.2848, which is why the
+        /// trailing foot came out 0.0680 outside ReachLimit there, past the whole
+        /// <see cref="RigMetrics.LegChain"/>, with the knee locked.
+        ///
+        /// Derived from the slope rather than the slope being cut to fit the budget, because the
+        /// budget is free — <c>FootPlanner.StepDownBudget</c> spends the same number and a deeper
+        /// step-down is one the pelvis can now follow — while the slope is not: cutting it further
+        /// costs ground the character can walk on.
+        /// </summary>
+        public static float DescentFactor(
+            RigMetrics metrics, float strideLength, float slopeDegrees, float appetiteFactor)
+        {
+            if (metrics.LegLength <= 0f)
+            {
+                return appetiteFactor;
+            }
+
+            float theta = Mathf.Clamp(slopeDegrees, 0f, MaxScanDegrees) * Mathf.Deg2Rad;
+            float interval = StridePhase.StepInterval(Mathf.Max(strideLength, 0f));
+            float lift = metrics.AnkleHeight * Mathf.Sin(theta);
+
+            float spread = interval * Mathf.Tan(theta)
+                           + metrics.ReachSpan(interval)
+                           - metrics.ReachSpan(interval + lift);
+
+            return Mathf.Max(appetiteFactor, spread / metrics.LegLength);
+        }
+    }
+
     /// <summary>Vertical placement of the pelvis.</summary>
     public static class HipsHeight
     {
@@ -346,6 +472,23 @@ namespace DarkFantasy.Locomotion
             float left = leftFootY + leftRest;
             float right = rightFootY + rightRest;
             return Mathf.Max(Mathf.Min(left, right), Mathf.Max(left, right) - maxDrop);
+        }
+
+        /// <summary>
+        /// The other end of the annulus: the lowest the hips may stand with both feet still outside
+        /// <see cref="RigMetrics.FoldLimit"/>. <paramref name="leftFold"/> and
+        /// <paramref name="rightFold"/> are each foot's own <see cref="RigMetrics.FoldSpan"/>
+        /// converted into the same frame the rest heights of <see cref="Solve"/> are in.
+        ///
+        /// The higher of the two, where <see cref="Solve"/> takes the lower: the ceiling is set by
+        /// whichever foot the hips can least afford to be far from, the floor by whichever they can
+        /// least afford to be near. On a ramp those are different feet, which is exactly why
+        /// enforcing only one of them looks fine on flat ground and folds a knee on the bench.
+        /// </summary>
+        public static float Floor(
+            float leftFootY, float leftFold, float rightFootY, float rightFold)
+        {
+            return Mathf.Max(leftFootY + leftFold, rightFootY + rightFold);
         }
     }
 

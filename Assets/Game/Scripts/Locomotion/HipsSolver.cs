@@ -82,7 +82,7 @@ namespace DarkFantasy.Locomotion
             float strideLength,
             RigMetrics metrics,
             WrongnessProfile wrongness,
-            float bobFactor,
+            float bobScale,
             float hipsDescentFactor,
             float leanPerAccel,
             float maxLeanDegrees,
@@ -166,8 +166,11 @@ namespace DarkFantasy.Locomotion
             // the feet would slide off their world targets with nothing logged.
             //
             // Solved per foot, because the envelope is two-dimensional and the two feet are not at
-            // the same horizontal offset once the ground stops being flat.
-            float reachMargin = JointExcursion(metrics, pitch, roll, lag);
+            // the same horizontal offset once the ground stops being flat — and because the pelvis
+            // rotation this solve is about to return moves the two UpperLeg joints in opposite
+            // directions, so a single shared reserve is wrong for both of them. See JointShift.
+            Vector3 leftShift = JointShift(metrics, right, facing, pitch, -roll, lag, true);
+            Vector3 rightShift = JointShift(metrics, right, facing, pitch, -roll, lag, false);
 
             // Each foot is measured from its own hip, half a stance either side of the ground point.
             // Both the foot target and the UpperLeg joint carry that same offset — FootPlanner and
@@ -176,13 +179,18 @@ namespace DarkFantasy.Locomotion
             // against a stride budget of 0.1817, i.e. it more than doubles the number the envelope
             // is solved for and crouches the pelvis 0.042 m on flat ground for nothing.
             Vector3 side = right * (metrics.StanceWidth * 0.5f);
-            float leftRest = RestHeightFor(metrics, leftFootOffset + side, horizontalReach, reachMargin);
-            float rightRest = RestHeightFor(metrics, rightFootOffset - side, horizontalReach, reachMargin);
+            Vector3 leftFromHip = leftFootOffset + side;
+            Vector3 rightFromHip = rightFootOffset - side;
+
+            float leftRest = RestHeightFor(metrics, leftFromHip, horizontalReach, leftShift);
+            float rightRest = RestHeightFor(metrics, rightFromHip, horizontalReach, rightShift);
 
             // The descent limit is the caller's, not a constant, because FootPlanner.StepDownBudget
             // takes the same factor and commits to step-downs sized by it: "pass the two different
             // numbers and the planner commits to holes the hips refuse to descend into". Buried
-            // here as Scaled(0.4f) it was a value nobody could see and nothing could enforce.
+            // here as Scaled(0.4f) it was a value nobody could see and nothing could enforce. What
+            // the caller passes is itself derived — see SlopeBudget.DescentFactor for why a budget
+            // short of the ramp's own ceiling spread manufactures the over-reach it exists to stop.
             float solved = HipsHeight.Solve(
                 leftFootOffset.y, leftRest, rightFootOffset.y, rightRest,
                 metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f)));
@@ -191,29 +199,84 @@ namespace DarkFantasy.Locomotion
             // Running it once per stride puts it at exactly the period of the left/right stride
             // asymmetry from WrongnessProfile, and the two would beat against each other.
             //
-            // Downward only. HipsHeightForReach is a ceiling — RigMetrics calls it "the highest the
-            // Hips bone may stand" — and not a mean, so a symmetric sine spends headroom that
-            // nothing reserved: +Scaled(bobFactor) = +0.0519 m at spec 12's bobFactor 0.1, which on
-            // the up half of every step cycle needs a span of 0.5020 against a ReachLimit of 0.4540.
-            // Read bobFactor as the full travel below the ceiling instead, which is also how spec
-            // 12's table reads it ("hipsBob = bobFactor x LegLength, ~0.05 at factor 0.1"). The
-            // landing squat below is already one-sided for the same reason.
-            float bob = (Mathf.Sin(stepPhase * Mathf.PI * 2f * StridePhase.StepsPerStride) - 1f)
-                        * 0.5f * metrics.Scaled(bobFactor);
+            // Downward only, and phase-locked to the stance. HipsHeightForReach is a ceiling —
+            // RigMetrics calls it "the highest the Hips bone may stand" — not a mean, so a
+            // symmetric sine spends headroom nothing reserved.
+            //
+            // The phase is the other half of it, and it is not free. The footfall is the one moment
+            // the annulus has no room at EITHER end: the two feet are a whole step interval apart,
+            // so the trailing one sits on the far limit, and the leading one is directly under its
+            // own hip, which is the closest it ever comes to the fold limit. Halfway between
+            // footfalls both feet are gathered under the body — 0.35 of an interval out at this
+            // gait's duty — and on a 48 degree ramp there is 0.24 m of room to come down. So the
+            // crest goes at the footfall and the trough halfway between. That is also what the
+            // pelvis has to do anyway: HipsHeight.Solve hangs it off the lower foot and that
+            // ceiling is itself a sawtooth peaking mid-step, so a bob in this phase smooths the
+            // sawtooth instead of doubling it.
+            //
+            // A free-running oscillator gets this right only by accident. The old sine put its
+            // trough at three quarters of a step and still spent 0.0260 m at the footfall, which on
+            // a 48 degree ramp leaves the leading foot 0.0138 inside the fold radius — the shin
+            // laid flat back along the thigh, once per step, with nothing logged.
+            float bob = -0.5f * BobAmplitude(metrics, horizontalReach, bobScale)
+                        * (1f - Mathf.Cos(stepPhase * Mathf.PI * 2f * StridePhase.StepsPerStride));
 
             squat += landingImpact * metrics.Scaled(squatFactorPerImpact);
             squat = Mathf.MoveTowards(
                 squat, 0f,
                 secondsSinceLastSolve / Mathf.Max(squatRecoveryTime, 1e-3f) * metrics.Scaled(0.3f));
 
+            // The annulus has two ends and until now only one of them was enforced. `solved` is a
+            // ceiling; the bob and the squat then walk down from it with nothing underneath, and on
+            // a ramp the ceiling is already the LOW foot's, so every millimetre of that descent
+            // comes out of the HIGH foot's fold margin — which on this rig is 0.1888, 40% of the
+            // whole chain, because the thigh is 2.33x the shin. TwoBoneIk answers a target inside
+            // it by laying the shin flat back along the thigh and leaving the foot short of its
+            // world target, as silently as it answers the far end by straightening.
+            //
+            // The floor never raises the pelvis above `solved`: where the two conflict there is no
+            // legal height at all, and that is a ramp SlopeBudget.MaxDegrees should have refused
+            // rather than something to resolve here. Min() says so rather than letting a fold floor
+            // push a leg out through the far end instead.
+            float floor = Mathf.Min(
+                HipsHeight.Floor(
+                    leftFootOffset.y, FoldHeightFor(metrics, leftFromHip, leftShift),
+                    rightFootOffset.y, FoldHeightFor(metrics, rightFromHip, rightShift)),
+                solved);
+
             return new Result
             {
-                Height = solved + bob - squat,
+                Height = Mathf.Max(solved + bob - squat, floor),
                 LateralOffset = 0f,
                 Pitch = pitch,
                 Roll = -roll,
                 YawLag = lag,
             };
+        }
+
+        /// <summary>
+        /// How far the pelvis rises and falls across one step, derived rather than tuned.
+        ///
+        /// It is the reach envelope's own breathing: <c>HipsHeightForReach</c> at a foot gathered
+        /// under its hip against the same function at a foot at the end of its stroke. On this rig
+        /// that is <c>0.5115 - 0.4736 = 0.0379</c> m — inside design/12's own read of spec 11's
+        /// 5–8 cm of pelvic sway rescaled to this character ("при LegLength 0.5191 против
+        /// человеческих ~0.9 то же ощущение даёт ≈3–4.6 см").
+        ///
+        /// Derived because a tuned amplitude has nothing to be right against. Spec 12's
+        /// <c>bobFactor 0.1</c> is <c>Scaled(0.1) = 0.0519</c>, which is 37% more travel than the
+        /// envelope has between those two poses, and every millimetre of the excess is spent out of
+        /// the fold margin at the one moment — the footfall — when a foot is directly under its own
+        /// hip. <paramref name="scale"/> survives as a dimensionless 0..1 dial on that derived
+        /// travel, so the bench can still turn the bob off, and design/12's rule that only factors
+        /// are edited in the inspector still holds — but the metre it scales is now measured off
+        /// the rig like every other length in this system.
+        /// </summary>
+        private static float BobAmplitude(RigMetrics metrics, float horizontalReach, float scale)
+        {
+            float headroom = metrics.HipsHeightForReach(0f)
+                             - metrics.HipsHeightForReach(Mathf.Abs(horizontalReach));
+            return Mathf.Max(headroom, 0f) * Mathf.Clamp01(scale);
         }
 
         /// <summary>
@@ -239,62 +302,100 @@ namespace DarkFantasy.Locomotion
         /// that offset back out. Leave it in and the ankle is counted twice — +0.0605 m, which alone
         /// puts the UpperLeg-to-ankle span at 0.5053 at mid-stance with zero stride, 9.1% past the
         /// entire LegChain, i.e. both legs bar-straight permanently.
+        ///
+        /// <paramref name="jointShift"/> is where the pelvis rotation puts <em>this</em> joint, and
+        /// it is applied to the geometry rather than reserved out of the limit — see
+        /// <see cref="JointShift"/>.
         /// </summary>
         /// <param name="footFromHip">The foot's offset from <em>its own</em> hip, not from the
         /// body's centre line — see the call site.</param>
         private static float RestHeightFor(
-            RigMetrics metrics, Vector3 footFromHip, float designedHorizontal, float reachMargin)
+            RigMetrics metrics, Vector3 footFromHip, float designedHorizontal, Vector3 jointShift)
         {
-            float actual = Vector3.ProjectOnPlane(footFromHip, Vector3.up).magnitude;
-            return metrics.HipsHeightForReach(Mathf.Max(actual, designedHorizontal), reachMargin)
-                   - metrics.AnkleHeight;
+            return metrics.HipsHeightForReach(
+                       HorizontalFromJoint(footFromHip, designedHorizontal, jointShift))
+                   - metrics.AnkleHeight - jointShift.y;
         }
 
         /// <summary>
-        /// How far the pelvis rotation this solve is about to return swings the <c>UpperLeg</c>
-        /// joints, which is a length the reach envelope has to reserve.
-        ///
-        /// The caller rotates the <c>Hips</c> bone by <see cref="Result.Pitch"/>,
-        /// <see cref="Result.Roll"/> and <see cref="Result.YawLag"/>, and the joints are children
-        /// of that bone: they are the roots the IK solves each leg from, and they ride round with
-        /// it. Nothing else charges for that. The envelope below is solved with zero margin — its
-        /// own comment says "both ends are extremes" — so on this rig, where the joints sit
-        /// StanceWidth/2 = 0.182 either side of the hips centre, 14 degrees of roll moves one of
-        /// them 0.044 and the chain is asked for <c>sqrt((0.4161 + 0.044)^2 + 0.1817^2) = 0.494</c>
-        /// against a ReachLimit of 0.4540 and a LegChain of 0.4633 — past the whole chain, where
-        /// <see cref="RigMetrics.RestLegSpan"/> already documents 1.7% as too much. 25 degrees of
-        /// yaw lag swings the same joints 0.079 fore-aft for the same result. TwoBoneIk answers an
-        /// out-of-range target by straightening, so the visible failure is a locked knee and the
-        /// stance foot silently off its world target on every turn and every acceleration.
-        ///
-        /// Solved from the angles rather than from their maxima so the reserve is spent only while
-        /// the pelvis is actually tilted: charging <c>maxLeanDegrees</c> twice plus
-        /// <c>maxYawLagDegrees</c> unconditionally would leave the character in a permanent 3 cm
-        /// crouch it never gets out of.
-        ///
-        /// Per axis, because only the part of the joint offset perpendicular to the rotation axis
-        /// moves at all. Pitch turns about the character's right, which is the line the two joints
-        /// lie on, so only their <see cref="RigMetrics.HipToJointDrop"/> off that line swings —
-        /// 0.003 here, i.e. nothing, and lumping it in with the others would buy a needless 4 cm of
-        /// squat under plain forward acceleration. Roll about the facing and yaw about up both
-        /// swing the full lateral arm. The three are summed rather than composed: displacements
-        /// add by the triangle inequality, so the sum is an upper bound, and an upper bound is
-        /// exactly what a reservation needs.
+        /// The floor to <see cref="RestHeightFor"/>'s ceiling: the least the hips may stand above
+        /// this foot before <see cref="TwoBoneIk"/> folds the shin back along the thigh. Same frame,
+        /// same conversions, same joint shift — it is the other root of the same quadratic.
         /// </summary>
-        private static float JointExcursion(RigMetrics metrics, float pitch, float roll, float yawLag)
+        private static float FoldHeightFor(
+            RigMetrics metrics, Vector3 footFromHip, Vector3 jointShift)
         {
-            float lateral = Mathf.Abs(metrics.StanceWidth) * 0.5f;
-            float rise = Mathf.Abs(metrics.HipToJointDrop);
-            float radius = Mathf.Sqrt(lateral * lateral + rise * rise);
+            // No designed floor here, and that asymmetry is the point. A larger horizontal offset
+            // makes the far end harder and the near end EASIER, so the reach ceiling has to be
+            // solved for the widest the foot will get before the next solve while the fold floor has
+            // to be solved for the narrowest — which is the offset it is at right now, because the
+            // stroke carries it out and away from the fold, never into it.
+            float horizontal = Vector3
+                .ProjectOnPlane(footFromHip - jointShift, Vector3.up).magnitude;
 
-            return Chord(rise, pitch) + Chord(radius, roll) + Chord(lateral, yawLag);
+            return metrics.HipsHeightForFold(horizontal) - metrics.AnkleHeight - jointShift.y;
         }
 
-        /// <summary>Straight-line travel of a point <paramref name="radius"/> away from an axis
-        /// when it is turned <paramref name="degrees"/> about that axis.</summary>
-        private static float Chord(float radius, float degrees)
+        /// <summary>
+        /// Worst horizontal distance from this foot's <c>UpperLeg</c> joint to the foot, over the
+        /// whole stroke the foot still has to travel before the next solve.
+        ///
+        /// <paramref name="designedHorizontal"/> is a floor on that distance and not merely a
+        /// fallback — see <see cref="RestHeightFor"/>'s remarks. The joint shift enters it as a
+        /// length added to the designed sweep rather than subtracted from it: which way round the
+        /// two point at any instant depends on where in the stroke the foot is, and the ceiling has
+        /// to hold for all of it.
+        /// </summary>
+        private static float HorizontalFromJoint(
+            Vector3 footFromHip, float designedHorizontal, Vector3 jointShift)
         {
-            return 2f * radius * Mathf.Sin(0.5f * Mathf.Abs(degrees) * Mathf.Deg2Rad);
+            Vector3 planarShift = Vector3.ProjectOnPlane(jointShift, Vector3.up);
+            Vector3 planarFoot = Vector3.ProjectOnPlane(footFromHip, Vector3.up);
+            float actual = (planarFoot - planarShift).magnitude;
+
+            return Mathf.Max(actual, Mathf.Abs(designedHorizontal) + planarShift.magnitude);
+        }
+
+        /// <summary>
+        /// Where the pelvis rotation this solve is about to return actually puts one <c>UpperLeg</c>
+        /// joint, as a displacement from where it sits unrotated.
+        ///
+        /// The caller rotates the <c>Hips</c> bone by <see cref="Result.Pitch"/>,
+        /// <see cref="Result.Roll"/> and <see cref="Result.YawLag"/> — in that order, about the
+        /// character's own right, forward and up — and the joints are children of that bone: they
+        /// are the roots the IK solves each leg from, and they ride round with it. Nothing else
+        /// accounts for that, and the envelope is solved with zero margin, so on this rig 25 degrees
+        /// of yaw lag swinging the joints 0.079 fore-aft is the difference between a reachable
+        /// stance and a locked knee with the foot off its world target.
+        ///
+        /// <em>Applied, not reserved.</em> It used to be a scalar — three chords summed and handed
+        /// to both feet — and that is wrong twice over. It is wrong per foot, because a roll drops
+        /// one joint and raises the other and a yaw lag swings one forward and one back, so each
+        /// leg was charged for the other's excursion as well as its own. And it is wrong per axis,
+        /// because a displacement only costs reach to the extent it runs along the line from the
+        /// joint to its own foot target; a yaw lag mostly runs across that line. Together they cost
+        /// 0.1231 m of reserve at 14 degrees of roll and 25 of yaw lag, which crouches the pelvis
+        /// 0.1396 m — 27% of LegLength, for as long as a turn key is held. The same pose worked out
+        /// from the actual joint positions costs 0.0434 m of pelvis, and that much is real geometry:
+        /// a twisted pelvis really does splay the legs.
+        ///
+        /// Returned in world axes, which is the frame the foot offsets arrive in.
+        /// </summary>
+        private static Vector3 JointShift(
+            RigMetrics metrics, Vector3 right, Vector3 facing,
+            float pitch, float roll, float yawLag, bool isLeft)
+        {
+            // The joint's own offset from the Hips bone. HipToJointDrop is signed hips-minus-joint,
+            // so the joint sits -HipToJointDrop above the bone: -0.0030 here, i.e. three millimetres
+            // ABOVE it, which is why the pelvis buys this leg no reach at all.
+            Vector3 rest = right * (metrics.StanceWidth * 0.5f * (isLeft ? -1f : 1f))
+                           + Vector3.up * -metrics.HipToJointDrop;
+
+            Quaternion lean = Quaternion.AngleAxis(pitch, right)
+                              * Quaternion.AngleAxis(roll, facing)
+                              * Quaternion.AngleAxis(yawLag, Vector3.up);
+
+            return lean * rest - rest;
         }
 
         /// <summary>

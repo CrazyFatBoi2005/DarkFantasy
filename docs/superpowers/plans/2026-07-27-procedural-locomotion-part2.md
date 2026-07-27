@@ -1385,3 +1385,33 @@ capsule one for one and the legs stay inside the chain — see `RestStance` for 
 targets on the take-off floor detached the entire mesh rather than merely over-reaching the legs.
 Until `tuck`/`reach` land, expect the bench jump to read as the character floating up and down in a
 standing pose: wrong-looking, but bounded and attached.
+
+---
+
+## Reach budget rebalance (2026-07-28)
+
+The pelvis was solved against the far end of the leg's annulus only, with three separate demands
+walking it down from that ceiling and nothing underneath. Rebalanced, all three derived off the rig:
+
+| Was | Now | Why |
+|---|---|---|
+| `bobFactor 0.1` → `Scaled(0.1) = 0.0519` m, free-running sine | `bobScale` 0..1 on a derived amplitude `HipsHeightForReach(0) - HipsHeightForReach(StepInterval) = 0.0379` m, crest at the footfall | the tuned metre was 37% more travel than the envelope has; the free phase put 0.0260 m of it at the footfall, the one moment the annulus is tight at **both** ends |
+| reach ceiling only | ceiling **and** fold floor — `RigMetrics.FoldLimit`, `FoldSpan`, `HipsHeightForFold`, `HipsHeight.Floor` | `TwoBoneIk` folds the shin flat back along the thigh inside `|Thigh-Shin|`, as silently as it straightens past the chain. On this rig that radius is 0.1888, **40% of the whole chain** |
+| `maxSlopeDegrees 55` typed in | appetite, capped by `SlopeBudget.MaxDegrees` → **49°** here | past 49° the low foot's reach ceiling has crossed below the high foot's fold floor: no pelvis height serves both, whatever the solver does |
+| `hipsDescentFactor 0.4` typed in | appetite, raised by `SlopeBudget.DescentFactor` → **0.4471** here | 0.4 started binding at 46° and held the pelvis above the trailing foot's own envelope — over-reach produced by the limit that exists to prevent it (+0.0680 at 55°, past `LegChain`) |
+| joint excursion as a scalar reserve, three chords summed, handed to both feet | `HipsSolver.JointShift` — the actual per-joint displacement, applied to the geometry | a roll drops one joint and raises the other, a yaw lag swings one forward and one back, so each leg paid for the other's swing. 14° roll + 25° yaw lag cost 0.1396 m of crouch for a pose that geometrically costs 0.0434 |
+
+`RigMetrics.HipsHeightForReach(float,float)` and `ReachSpan(float,float)` — the `reachMargin`
+overloads — are deleted with the reserve they existed for.
+
+### Open, found while measuring and **not** fixed here
+
+`FootPlanner` cannot walk a ramp steeper than about 40°. `Reset` and `Hang` place both feet through
+`RestStance`, which never probes, so they land on a horizontal plane with `Normal = up`; `PlantDrift`
+then measures the body climbing off that plane and exceeds `contactGrace` (0.0623 m) in ~10 frames at
+45°, while a footfall — the only thing that re-probes — is ~27 frames away. Both feet read stale,
+`Tick` takes the both-stranded branch and `Reset`s, and the loop sustains itself: the character walks
+`D_Slopes` in a flat rest stance with the gait re-phased every few frames. Measured at 45° and 48°;
+20° is fine because the footfalls keep ahead of the drift. This is why
+`HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit` places the ramp stance by hand instead of
+walking into it.
