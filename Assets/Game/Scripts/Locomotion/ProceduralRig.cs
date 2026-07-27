@@ -178,6 +178,33 @@ namespace DarkFantasy.Locomotion
         private float sinceHipsSolve;
 
         private HipsSolver.Result heldHips;
+
+        /// <summary>
+        /// The ground plane <see cref="heldHips"/> was solved against, held with it.
+        ///
+        /// <see cref="HipsSolver.Solve"/> is handed foot offsets measured from a ground point and
+        /// returns a height above that same point, so the two only mean anything together. The
+        /// ground term actually cancels out of <see cref="HipsHeight.Solve"/> exactly — it is
+        /// <c>min/max</c> of <c>(footWorldY - groundY) + rest</c>, and the caller adds groundY back
+        /// — so adding a <em>different</em> plane back on does not shift the answer, it
+        /// double-counts however far the body has climbed since.
+        ///
+        /// That is not nothing on a ramp. design/12 puts the pelvis height on the 12 fps grid, so
+        /// the solve is one cell old while the ground keeps climbing under it: 0.0279 m per cell at
+        /// walk speed on a 40 degree slope, all of it added straight onto a pelvis whose envelope
+        /// was solved with zero margin, which takes the trailing foot from exactly ReachLimit to
+        /// 8.7% past it. <c>ReachEnvelope.Clamp</c> then absorbs the difference by pulling that
+        /// foot off its world plant — the stance foot skating, arriving by the back door.
+        ///
+        /// Held, the pelvis stands at the height its own held feet were solved for and the error is
+        /// zero by construction. It does not freeze the pelvis on the capsule: this is the same
+        /// grid the world foot targets are already on and it is refreshed on the same tick, plus
+        /// every off-grid event (<c>FootPlanner.Stepped</c>, a landing, a reset) — and while the
+        /// planner is <see cref="FootPlanner.Hanging"/> the feet ride the body, so the plane is
+        /// re-read live along with them and the pelvis tracks the jump frame for frame.
+        /// </summary>
+        private Vector3 heldGround;
+
         private float heldSway;
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
@@ -218,6 +245,7 @@ namespace DarkFantasy.Locomotion
             planner.Reset(
                 previousGround, transform.forward, Vector3.up,
                 StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
+            heldGround = previousGround;
             heldLeftFoot = planner.Left.Position;
             heldRightFoot = planner.Right.Position;
             heldLeftNormal = Vector3.up;
@@ -348,6 +376,7 @@ namespace DarkFantasy.Locomotion
                     StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
                 hips.Reset();
                 chain.ResetMotion();
+                heldGround = ground;
                 heldLeftFoot = planner.Left.Position;
                 heldRightFoot = planner.Right.Position;
                 offGrid = true;
@@ -389,6 +418,9 @@ namespace DarkFantasy.Locomotion
             bool tick = clock.Tick(Time.time, offGrid);
             if (tick)
             {
+                // Sampled with the feet, never separately: the height solved below is a height
+                // above THIS plane, and ApplyHips adds this plane back on. See heldGround.
+                heldGround = ground;
                 heldLeftFoot = planner.Left.Position;
                 heldLeftNormal = planner.Left.Normal;
                 heldRightFoot = planner.Right.Position;
@@ -403,8 +435,8 @@ namespace DarkFantasy.Locomotion
 
                 heldHips = hips.Solve(
                     sinceHipsSolve,
-                    heldLeftFoot - ground,
-                    heldRightFoot - ground,
+                    heldLeftFoot - heldGround,
+                    heldRightFoot - heldGround,
                     source.Acceleration, facing, source.LandingImpact,
                     stepPhase, strideLength, metrics, wrongness,
                     bobFactor, hipsDescentFactor,
@@ -436,20 +468,27 @@ namespace DarkFantasy.Locomotion
                 // Gated on the planner's own verdict and not on !IsGrounded: inside the contact
                 // grace the feet are still planted in the world, and re-reading them every frame
                 // there would take them off the pose grid for nothing.
+                //
+                // The ground plane comes with them, for the same reason it is held with them on a
+                // tick: the pelvis height is a height above the plane the feet were measured from.
+                // Refreshed here it is the live capsule every frame, which is exactly the "hips
+                // follow the root" row design/12 marks as not quantised — hold it through a jump
+                // and the pelvis freezes while the feet ride the body.
+                heldGround = ground;
                 heldLeftFoot = planner.Left.Position;
                 heldLeftNormal = planner.Left.Normal;
                 heldRightFoot = planner.Right.Position;
                 heldRightNormal = planner.Right.Normal;
             }
 
-            ApplyHips(ground, facing);
+            ApplyHips(facing);
             ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
             ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
 
             chain.Tick(dt, springs, source.Acceleration, bodyWeight, tick);
         }
 
-        private void ApplyHips(Vector3 ground, Vector3 facing)
+        private void ApplyHips(Vector3 facing)
         {
             if (ZoneWeight.Silences(legWeight))
             {
@@ -481,8 +520,11 @@ namespace DarkFantasy.Locomotion
 
             Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
 
+            // heldGround, not the live ground point. The height was solved as a height above the
+            // plane the held feet were measured from, so that is the plane it goes back onto; see
+            // heldGround for what a cell of ramp costs when the two are allowed to differ.
             Vector3 target = hipsBone.position;
-            target.y = Mathf.Lerp(hipsBone.position.y, ground.y + heldHips.Height, legWeight);
+            target.y = Mathf.Lerp(hipsBone.position.y, heldGround.y + heldHips.Height, legWeight);
             target += right * (heldSway * legWeight);
             hipsBone.position = target;
 
@@ -589,11 +631,13 @@ namespace DarkFantasy.Locomotion
             Gizmos.color = planner.Right.Swinging ? Color.yellow : Color.green;
             Gizmos.DrawWireSphere(planner.Right.Position, metrics.Scaled(0.08f));
 
-            Vector3 ground = GroundPoint();
+            // The held plane for the pelvis line, so the gizmo shows where the pelvis actually is,
+            // and the live one for the ground marker, so the gap between them is visible rather
+            // than hidden.
             Gizmos.color = Color.cyan;
-            Gizmos.DrawLine(ground, ground + Vector3.up * heldHips.Height);
+            Gizmos.DrawLine(heldGround, heldGround + Vector3.up * heldHips.Height);
             Gizmos.color = Color.magenta;
-            Gizmos.DrawWireSphere(ground, metrics.Scaled(0.04f));
+            Gizmos.DrawWireSphere(GroundPoint(), metrics.Scaled(0.04f));
         }
     }
 }

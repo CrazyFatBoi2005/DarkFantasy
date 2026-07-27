@@ -259,7 +259,8 @@ namespace DarkFantasy.Locomotion
             Tick(
                 deltaTime, hipsGround, facing, up, horizontalDisplacement, yawRate,
                 strideLength, arcHeight, swingDuty, swingCeiling, maxSlopeDegrees,
-                probeHeightFactor, maxDropFactor, hipsDescentFactor, metrics, wrongness, probe);
+                probeHeightFactor, maxDropFactor, hipsDescentFactor, contactGrace,
+                metrics, wrongness, probe);
 
             // Re-asserted after Tick, which clears the flag on entry. A landing moves both world
             // foot targets, so the pose clock has to sample this frame rather than hold the
@@ -268,23 +269,67 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>
-        /// Vertical distance from the body's ground plane to the nearer of the two planes the feet
-        /// are planted on. Zero while standing, and it grows the moment the body actually leaves.
+        /// How far the body's ground plane has drifted off the nearer of the two surfaces the feet
+        /// are standing on. Zero while standing, and it grows the moment the body goes somewhere
+        /// the feet did not.
         ///
-        /// The feet are ankles, so <see cref="RigMetrics.AnkleHeight"/> comes back off to get the
-        /// plane they stand on. A swinging foot is judged by <see cref="Foot.SwingTo"/> for the
-        /// same reason <see cref="OutOfReach"/> does it: its position is mid-arc and says nothing
-        /// about where the ground is.
+        /// Two things use it, and they are the same question asked in the two contact states.
+        /// Airborne (<see cref="Step"/>) it separates a real take-off from a one-frame contact
+        /// dropout. Grounded (<see cref="Tick"/>) it is the only test that can see a foot the body
+        /// has stepped up off: a reach test cannot, because <c>HipsHeight.Solve</c> hangs the
+        /// pelvis off the feet and brings the <c>UpperLeg</c> joint down with them, so a stale foot
+        /// below the body stays at a distance the chain can span however far below it gets.
         ///
-        /// Nearer of the two, not lower: with one foot up a step and one down, the character has
-        /// not left the ground as long as either is still level with it.
+        /// <em>Against each foot's own surface, not against a horizontal plane.</em> Every planted
+        /// foot carries the normal it was planted on, so the plane it stands on is known exactly,
+        /// and on that plane the body's ground point is where it should be — a ramp reads zero
+        /// drift at any angle. Measured as a bare height difference instead, an ordinary stride on
+        /// a ramp reads <c>StepInterval * tan(theta)</c> of drift (0.26 m at the 55 degree limit on
+        /// this rig, against a grace of 0.0623), i.e. the steeper the ground the more certain both
+        /// users are to fire on a gait that is working perfectly.
+        ///
+        /// <em>Nearer of the two, not lower.</em> With one foot up a step and one down, the
+        /// character has not left the ground as long as either is still on the body's surface —
+        /// and a foot legitimately dangling into a hole is exactly that case, which is what keeps
+        /// this apart from the step-down the planner deliberately commits to.
+        ///
+        /// The feet are ankles, so <see cref="RigMetrics.AnkleHeight"/> comes back off along the
+        /// foot's own normal — the direction <see cref="FootTarget.Resolve"/> added it in. A
+        /// swinging foot is judged by <see cref="Foot.SwingTo"/> for the same reason
+        /// <see cref="OutOfReach"/> does it: its position is mid-arc and says nothing about where
+        /// the ground is.
         /// </summary>
         private float PlantDrift(Vector3 hipsGround, Vector3 up, RigMetrics metrics)
         {
-            float body = Vector3.Dot(hipsGround, up);
-            float leftSole = Vector3.Dot(left.Swinging ? left.SwingTo : left.Position, up) - metrics.AnkleHeight;
-            float rightSole = Vector3.Dot(right.Swinging ? right.SwingTo : right.Position, up) - metrics.AnkleHeight;
-            return Mathf.Min(Mathf.Abs(body - leftSole), Mathf.Abs(body - rightSole));
+            return Mathf.Min(
+                SurfaceDrift(left, hipsGround, up, metrics),
+                SurfaceDrift(right, hipsGround, up, metrics));
+        }
+
+        /// <summary>
+        /// Vertical distance from <paramref name="hipsGround"/> to the plane one foot is standing
+        /// on — through its contact point, with its own normal. See <see cref="PlantDrift"/>.
+        ///
+        /// Vertical and not perpendicular, so the number means the same thing on flat ground and on
+        /// a ramp and can be compared against one grace: the perpendicular distance shrinks by
+        /// <c>cos(theta)</c>, which would quietly tighten the grace by 43% at the 55 degree limit.
+        /// </summary>
+        private static float SurfaceDrift(
+            in Foot foot, Vector3 hipsGround, Vector3 up, RigMetrics metrics)
+        {
+            Vector3 anchor = foot.Swinging ? foot.SwingTo : foot.Position;
+            Vector3 normal = foot.Swinging ? foot.SwingToNormal : foot.Normal;
+            normal = normal.sqrMagnitude > 1e-8f ? normal.normalized : up;
+
+            Vector3 contact = anchor - normal * metrics.AnkleHeight;
+            float perpendicular = Vector3.Dot(hipsGround - contact, normal);
+            float cosine = Vector3.Dot(normal, up);
+
+            // A surface at or past vertical has no vertical distance to report; fall back to the
+            // perpendicular one rather than dividing by nothing.
+            return cosine > 1e-3f
+                ? Mathf.Abs(perpendicular / cosine)
+                : Mathf.Abs(perpendicular);
         }
 
         /// <summary>
@@ -415,6 +460,7 @@ namespace DarkFantasy.Locomotion
             float probeHeightFactor,
             float maxDropFactor,
             float hipsDescentFactor,
+            float contactGrace,
             RigMetrics metrics,
             WrongnessProfile wrongness,
             FootTarget.GroundProbe probe)
@@ -457,8 +503,17 @@ namespace DarkFantasy.Locomotion
 
             // The same horizontal budget HipsSolver reserves the envelope for: the longer side's
             // step interval with the pelvis sway folded in. It has to be the same number, because
-            // the joint height predicted below is the one that solver will produce — guess low here
-            // and the test re-plants during ordinary gait, guess high and it never fires.
+            // the joint height predicted below is an estimate of the one that solver will produce —
+            // guess low here and the test re-plants during ordinary gait, guess high and it never
+            // fires.
+            //
+            // An estimate and not an identity, and the difference is why OutOfReach is thresholded
+            // at the whole LegChain rather than at ReachLimit. HipsSolver also spends a reach margin
+            // on JointExcursion (up to 0.0788 m at 25 degrees of yaw lag), rides the bob down by up
+            // to Scaled(0.1), and carries a landing squat, none of which is modelled here. Those all
+            // move the pelvis DOWN, so they cannot make a foot this test cleared unreachable; the
+            // one term that used to move it the other way — reading a swinging foot from SwingTo
+            // where the solver is handed Position — is gone, see CeilingFor.
             float designedForeAft = StridePhase.StepInterval(
                 strideLength * Mathf.Max(
                     Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f));
@@ -469,8 +524,19 @@ namespace DarkFantasy.Locomotion
                 left, leftHip, right, rightHip, up, designedHorizontal,
                 metrics.Scaled(Mathf.Max(hipsDescentFactor, 0f)), metrics);
 
-            bool leftStranded = OutOfReach(left, leftHip, up, metrics, lowestJoint);
-            bool rightStranded = OutOfReach(right, rightHip, up, metrics, lowestJoint);
+            // Whether the feet are still standing on the surface the body is standing on. This is
+            // the half OutOfReach structurally cannot answer, and it is not a reach question at
+            // all: HipsHeight.Solve hangs the pelvis off the feet, so a foot the body has stepped
+            // up off drags the UpperLeg joint down with it and stays comfortably inside the chain
+            // at any depth — the pose is legal, the mesh is simply no longer on its collider, and
+            // the gait re-plants on distance travelled so standing still leaves it there forever.
+            // Judged as a drift off each foot's own surface plane and taken as the nearer of the
+            // two, so a foot legitimately down a hole — the step-down the planner deliberately
+            // commits to — does not read as one. See PlantDrift.
+            bool stalePlant = PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f);
+
+            bool leftStranded = stalePlant || OutOfReach(left, leftHip, up, metrics, lowestJoint);
+            bool rightStranded = stalePlant || OutOfReach(right, rightHip, up, metrics, lowestJoint);
 
             if (leftStranded && rightStranded)
             {
@@ -486,11 +552,22 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
-            if (leftStranded || rightStranded)
+            if ((leftStranded && !left.Swinging) || (rightStranded && !right.Swinging))
             {
                 // One foot only: re-plant it out of turn. BeginStep leaves the other foot next, so
                 // the alternation resumes from the corrected stance.
-                BeginStep(leftStranded, hipsGround, facing, up, strideLength, distanceRate, arcHeight,
+                //
+                // Never onto a foot that is already swinging, exactly as the ordinary trigger below
+                // refuses — and the reason bites harder here. That trigger fires on distance and so
+                // at most once per step interval; this one fires on a verdict that can hold for
+                // every frame of the other foot's swing, and StartSwing rewinds SwingProgress to
+                // zero. The foot would then never land: about fifteen frames of re-probing at 60
+                // fps and walking pace, with stepIndex — and through it GaitPhase, the pelvis bob
+                // and the lateral sway — incrementing once per frame, Stepped forced true so the
+                // 12 fps pose grid holds nothing, and FootTarget.Resolve raycasting every frame.
+                // A stale swing target costs at most the rest of that swing; this costs the gait.
+                BeginStep(leftStranded && !left.Swinging,
+                          hipsGround, facing, up, strideLength, distanceRate, arcHeight,
                           swingDuty, swingCeiling, maxSlopeDegrees, probeHeightFactor, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
@@ -709,12 +786,21 @@ namespace DarkFantasy.Locomotion
         /// descent limit and the same foot, one stride into a 20 degree climb, reads as 0.4622
         /// against a 0.4633 threshold while the pelvis the solver actually produces leaves it at
         /// 0.4704: 0.0164 outside ReachLimit, and never re-planted.</item>
-        /// <item>The <em>body</em> bound. The pelvis hangs off the capsule and refuses to descend
-        /// more than <paramref name="maxDrop"/> below its own rest height whatever the feet claim —
-        /// that refusal is the whole point of <c>HipsHeight.Solve</c>'s limit. Miss this and feet
-        /// left behind by a body that has moved up drag the predicted joint down with them, and the
-        /// test concludes they are reachable because it has already assumed the pelvis went to
-        /// them.</item>
+        /// <item>The <em>body</em> bound, and it is a floor this class imposes rather than one
+        /// <c>HipsHeight.Solve</c> enforces — that function's <paramref name="maxDrop"/> is measured
+        /// from the higher foot's ceiling, so with both feet equally low it returns
+        /// <c>footY + rest</c> and the pelvis follows them all the way down. This bound exists
+        /// because a prediction that follows stale feet arbitrarily far concludes they are reachable
+        /// on the strength of having already assumed the pelvis went to them, which is circular.
+        /// It is a bound on the <em>prediction</em>, not a claim about the solver.
+        ///
+        /// It closes only the part of the blind spot past <paramref name="maxDrop"/>, and nothing
+        /// about reach can close the rest: below the body a stale foot brings the joint down with
+        /// it, so the pose stays geometrically legal at any depth. The ordinary tread and curb —
+        /// the 0.15 to 0.22 m a <c>CharacterController</c> climbs without leaving the ground — sit
+        /// entirely inside that remainder, and what sees them is <see cref="PlantDrift"/>, which
+        /// asks whether the feet are on the body's surface at all rather than how far away they
+        /// are.</item>
         /// </list>
         ///
         /// Each foot's own horizontal offset is what its span is measured at, and never less than
@@ -749,12 +835,28 @@ namespace DarkFantasy.Locomotion
         /// width both the joint and the foot target carry cancels instead of being charged as
         /// horizontal reach — 0.182 m of it on this rig, which would swallow the whole stride budget
         /// and predict a pelvis far below the one the solver produces.
+        ///
+        /// <em>A swinging foot is read from <see cref="Foot.Position"/>, mid-arc, and deliberately
+        /// not from <see cref="Foot.SwingTo"/>.</em> This is a prediction of a pelvis, and the
+        /// pelvis is produced by <c>HipsSolver.Solve</c> from <c>planner.Left.Position</c> and
+        /// <c>planner.Right.Position</c> — <c>ProceduralRig.LateUpdate</c> hands it nothing else.
+        /// The two only agree while the lower of the two ceilings wins, because both feet then have
+        /// to be near the ground for it to bind; the moment <c>HipsHeight.Solve</c>'s descent limit
+        /// binds instead, the pelvis is hung off the HIGHER ceiling and a swing target committed up
+        /// a step or a ramp drags the predicted joint down by the whole difference. On a 0.25 m
+        /// tread the destination reads 0.3105 above the body's plane where the foot mid-arc is at
+        /// 0.29, which is 0.02 of predicted joint — enough to put a planted foot 0.4654 from it
+        /// against a LegChain of 0.4633 while the solver's own pelvis leaves it at 0.4453, and the
+        /// re-plant that answers it is fired on a pose nothing produces.
+        ///
+        /// <see cref="OutOfReach"/> keeps reading SwingTo, and that is not the same choice: it asks
+        /// whether a foot's <em>commitment</em> has gone stale, where this asks where the pelvis is
+        /// about to be.
         /// </summary>
         private static float CeilingFor(
             in Foot foot, Vector3 hip, Vector3 up, float designedHorizontal, RigMetrics metrics)
         {
-            Vector3 anchor = foot.Swinging ? foot.SwingTo : foot.Position;
-            Vector3 offset = anchor - hip;
+            Vector3 offset = foot.Position - hip;
             float vertical = Vector3.Dot(offset, up);
             float horizontal = (offset - up * vertical).magnitude;
             return vertical + metrics.ReachSpan(Mathf.Max(horizontal, designedHorizontal));
