@@ -40,7 +40,7 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>
         /// Steepest ground a foot may be planted on. An appetite: <see cref="SlopeBudget.MaxDegrees"/>
-        /// lowers it to what the leg can actually be stood on, 49 degrees on this rig against the 55
+        /// lowers it to what the leg can actually be stood on, 48 degrees on this rig against the 55
         /// that used to be typed here — past which the low foot's reach ceiling has crossed below
         /// the high foot's fold floor and no pelvis height serves both.
         /// </summary>
@@ -103,8 +103,9 @@ namespace DarkFantasy.Locomotion
         /// An appetite, like <see cref="maxSlopeDegrees"/> and for the same reason: the two were
         /// set here with nothing relating them and they contradicted each other.
         /// <see cref="SlopeBudget.DescentFactor"/> raises it to whatever the accepted slope's own
-        /// ceiling spread needs — 0.4471 on this rig against the 0.4 typed here, which started
-        /// binding at 46 degrees and held the pelvis above the trailing foot's own envelope.
+        /// ceiling spread needs, and no further than the fold end allows — 0.4324 on this rig
+        /// against the 0.4 typed here, which started binding at 46 degrees and held the pelvis above
+        /// the trailing foot's own envelope.
         /// </summary>
         [SerializeField] private float hipsDescentFactor = 0.4f;
 

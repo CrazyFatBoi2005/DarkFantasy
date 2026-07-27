@@ -240,8 +240,8 @@ namespace DarkFantasy.Locomotion
             // push a leg out through the far end instead.
             float floor = Mathf.Min(
                 HipsHeight.Floor(
-                    leftFootOffset.y, FoldHeightFor(metrics, leftFromHip, leftShift),
-                    rightFootOffset.y, FoldHeightFor(metrics, rightFromHip, rightShift)),
+                    leftFootOffset.y, FoldHeightFor(metrics, leftShift),
+                    rightFootOffset.y, FoldHeightFor(metrics, rightShift)),
                 solved);
 
             return new Result
@@ -321,19 +321,29 @@ namespace DarkFantasy.Locomotion
         /// The floor to <see cref="RestHeightFor"/>'s ceiling: the least the hips may stand above
         /// this foot before <see cref="TwoBoneIk"/> folds the shin back along the thigh. Same frame,
         /// same conversions, same joint shift — it is the other root of the same quadratic.
+        ///
+        /// Solved at a horizontal offset of <em>zero</em>, and that is the exact mirror of
+        /// <c>designedHorizontal</c> on the reach side rather than an omission. A larger horizontal
+        /// offset makes the far end harder and the near end easier, so the ceiling has to hold for
+        /// the widest the foot gets and the floor for the narrowest — and the narrowest is zero. A
+        /// planted foot lands at <c>+StepInterval</c> from its own hip and leaves stance at
+        /// <c>-StepInterval</c>, so its offset decreases monotonically to zero over the first half
+        /// of its stance: the stroke carries it straight INTO the fold, not out and away from it.
+        ///
+        /// Reading the instantaneous offset instead is stale the moment it is read.
+        /// <c>ProceduralRig</c> holds this solve and the foot targets on a 12 fps
+        /// <see cref="PoseClock"/> while <c>ApplyHips</c> keeps the pelvis's horizontal on the
+        /// capsule every frame — it overwrites only <c>.y</c> — so the body walks 0.0333 m out from
+        /// under the solve before the next one is made. That one cell of drift spent the whole
+        /// margin: 0.1795 from the joint at the derived slope cap, and 0.1736 at 40 degrees downhill
+        /// with a landing squat and 25 degrees of yaw lag, against <see cref="TwoBoneIk"/>'s own
+        /// clamp of <c>|Thigh - Shin|</c> = 0.1851. Past it the shin is laid flat back along the
+        /// thigh and the foot is left up to 1.2 cm short of its world target, silently:
+        /// <see cref="ReachEnvelope.Clamp"/> deliberately does not clamp the near end.
         /// </summary>
-        private static float FoldHeightFor(
-            RigMetrics metrics, Vector3 footFromHip, Vector3 jointShift)
+        private static float FoldHeightFor(RigMetrics metrics, Vector3 jointShift)
         {
-            // No designed floor here, and that asymmetry is the point. A larger horizontal offset
-            // makes the far end harder and the near end EASIER, so the reach ceiling has to be
-            // solved for the widest the foot will get before the next solve while the fold floor has
-            // to be solved for the narrowest — which is the offset it is at right now, because the
-            // stroke carries it out and away from the fold, never into it.
-            float horizontal = Vector3
-                .ProjectOnPlane(footFromHip - jointShift, Vector3.up).magnitude;
-
-            return metrics.HipsHeightForFold(horizontal) - metrics.AnkleHeight - jointShift.y;
+            return metrics.HipsHeightForFold(0f) - metrics.AnkleHeight - jointShift.y;
         }
 
         /// <summary>

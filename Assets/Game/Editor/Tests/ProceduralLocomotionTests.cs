@@ -2247,6 +2247,84 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void HipsSolver_FoldFloorSurvivesThePoseCellTheSolveIsHeldFor()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+            float stride = m.Scaled(0.7f);
+            float h = StridePhase.StepInterval(stride);
+
+            float cap = SlopeBudget.MaxDegrees(m, stride, 55f);
+            float descent = SlopeBudget.DescentFactor(m, stride, cap, 0.4f);
+
+            // One pose cell of travel, which is the whole point of this test as against
+            // HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit above. ProceduralRig holds
+            // heldHips and the held foot targets on a PoseClock(12) while ApplyHips keeps the
+            // pelvis's horizontal on the capsule every frame — it overwrites only .y — so the body
+            // walks out from under a solve that is not re-made until the next tick. The speed is
+            // the one HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope walks the bench
+            // at, m.Scaled(0.7f) * 1.1f metres a second.
+            const float poseFps = 12f;
+            float drift = stride * 1.1f / poseFps;
+
+            foreach (float degrees in new[] { 0f, 20f, -20f, 40f, -40f, 45f, -45f, cap, -cap })
+            {
+                float closest = float.PositiveInfinity;
+                string where = "never";
+
+                for (int i = 0; i <= 40; i++)
+                {
+                    float f = i / 40f;
+                    float stepPhase = f / StridePhase.StepsPerStride;
+
+                    Vector3 left = RampAnkle(m, degrees, h * (1f - f));
+                    Vector3 right = RampAnkle(m, degrees, -h * f);
+                    Vector3 side = Vector3.Cross(Vector3.up, facing).normalized
+                                   * (m.StanceWidth * 0.5f);
+
+                    HipsSolver.Result pose = SolveHips(
+                        new HipsSolver(), m, none, stepPhase, facing,
+                        left - side, right + side,
+                        hipsDescentFactor: descent);
+
+                    // The tick's own ground point is the origin. A cell later the body — and with
+                    // it both UpperLeg joints — is `drift` further along the walk, while the pelvis
+                    // height and the two foot targets are still the ones solved at the tick. Only
+                    // x and z of this are read; the height is passed as a world y of its own,
+                    // exactly as ProceduralRig writes heldGround.y + heldHips.Height.
+                    var drifted = new Vector3(0f, 0f, drift);
+
+                    float under = WorstUnderReach(
+                        m, drifted, facing, pose.Height, left - side, right + side);
+
+                    if (under < closest)
+                    {
+                        closest = under;
+                        where =
+                            "step fraction " + f.ToString("F3")
+                            + ", pelvis " + pose.Height.ToString("F4")
+                            + ", left " + (left - side).ToString("F4")
+                            + ", right " + (right + side).ToString("F4");
+                    }
+                }
+
+                Assert.That(
+                    closest, Is.GreaterThanOrEqualTo(m.FoldLimit - 1e-4f),
+                    "At " + degrees + " degrees a foot target came " + closest + " m from its own "
+                    + "UpperLeg joint, inside the fold limit " + m.FoldLimit + ", one pose cell "
+                    + "after the solve that was supposed to keep it out. The fold floor is solved "
+                    + "from the foot's INSTANTANEOUS horizontal offset while the reach ceiling is "
+                    + "solved from the widest that offset gets — but a planted foot lands at "
+                    + "+StepInterval from its own hip and leaves stance at -StepInterval, so its "
+                    + "offset passes through zero and the stroke carries it INTO the fold for the "
+                    + "whole first half of stance. TwoBoneIk answers by laying the shin flat back "
+                    + "along the thigh, and ReachEnvelope.Clamp deliberately does not clamp the "
+                    + "near end. At " + where);
+            }
+        }
+
+        [Test]
         public void SlopeBudget_CapsTheRampAtWhatTheLegCanActuallyStandOn()
         {
             RigMetrics m = Zombie();
@@ -2301,6 +2379,56 @@ namespace DarkFantasy.EditorTests
                     + "hipsDescentFactor and maxSlopeDegrees are set in the same component with "
                     + "nothing relating them; one of the two has to be derived from the other.");
             }
+        }
+
+        [Test]
+        public void SlopeBudget_DescentBudgetStaysInsideTheFoldEndItIsSpentAgainst()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+            float stride = m.Scaled(0.7f);
+            float h = StridePhase.StepInterval(stride);
+
+            float cap = SlopeBudget.MaxDegrees(m, stride, 55f);
+            float factor = SlopeBudget.DescentFactor(m, stride, cap, 0.4f);
+
+            // The budget is one scalar and it is spent on every kind of ground, not only on the
+            // ramp it was derived for: ProceduralRig evaluates DescentFactor once at the derived
+            // CAP and hands the answer to HipsSolver and to FootPlanner.StepDownBudget on every
+            // frame, flat ground included. So it has to be legal at the tightest ground it can be
+            // spent on, and that is flat: the standing foot at a footfall is directly under its own
+            // hip, so nothing but the pelvis height keeps it out of the fold.
+            float ceiling = m.ReachSpan(h) - m.FoldSpan(0f);
+
+            Assert.That(
+                m.Scaled(factor), Is.LessThanOrEqualTo(ceiling + 1e-4f),
+                "The descent budget is " + m.Scaled(factor) + " m against a fold-feasible maximum "
+                + "of " + ceiling + " m. DescentFactor is derived against the reach spread alone "
+                + "and never checked against the fold end, so it authorises a pelvis the leg "
+                + "cannot fold that far for.");
+
+            // And the same thing through the solver, which is where it is actually spent: step off
+            // a ledge deeper than the budget and HipsHeight.Solve returns the standing foot's own
+            // ceiling less the whole budget. The fold floor cannot catch it — it is Min()ed against
+            // that solve, and where the two conflict the Min takes the solve by design.
+            float pelvis = SolveHips(
+                new HipsSolver(), m, none, 0f, facing,
+                m.AnkleHeight - 1f, m.AnkleHeight,
+                hipsDescentFactor: factor, bobScale: 0f).Height;
+
+            Vector3 side = Vector3.Cross(Vector3.up, facing).normalized * (m.StanceWidth * 0.5f);
+            float closest = WorstUnderReach(
+                m, Vector3.zero, facing, pelvis,
+                Vector3.up * (m.AnkleHeight - 1f) - side, Vector3.up * m.AnkleHeight + side);
+
+            Assert.That(
+                closest, Is.GreaterThanOrEqualTo(m.FoldLimit - 1e-4f),
+                "Walking off a ledge deeper than the descent budget left the standing foot "
+                + closest + " m from its own UpperLeg joint, inside the fold limit " + m.FoldLimit
+                + " and inside TwoBoneIk's own clamp of " + Mathf.Abs(m.Thigh - m.Shin) + ". "
+                + "FootPlanner.StepDownBudget commits to exactly this drop, so it is ground the "
+                + "planner walks onto rather than a pose only the bench can reach.");
         }
 
         [Test]

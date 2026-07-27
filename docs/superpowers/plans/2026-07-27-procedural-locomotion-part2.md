@@ -1397,8 +1397,8 @@ walking it down from that ceiling and nothing underneath. Rebalanced, all three 
 |---|---|---|
 | `bobFactor 0.1` → `Scaled(0.1) = 0.0519` m, free-running sine | `bobScale` 0..1 on a derived amplitude `HipsHeightForReach(0) - HipsHeightForReach(StepInterval) = 0.0379` m, crest at the footfall | the tuned metre was 37% more travel than the envelope has; the free phase put 0.0260 m of it at the footfall, the one moment the annulus is tight at **both** ends |
 | reach ceiling only | ceiling **and** fold floor — `RigMetrics.FoldLimit`, `FoldSpan`, `HipsHeightForFold`, `HipsHeight.Floor` | `TwoBoneIk` folds the shin flat back along the thigh inside `|Thigh-Shin|`, as silently as it straightens past the chain. On this rig that radius is 0.1888, **40% of the whole chain** |
-| `maxSlopeDegrees 55` typed in | appetite, capped by `SlopeBudget.MaxDegrees` → **49°** here | past 49° the low foot's reach ceiling has crossed below the high foot's fold floor: no pelvis height serves both, whatever the solver does |
-| `hipsDescentFactor 0.4` typed in | appetite, raised by `SlopeBudget.DescentFactor` → **0.4471** here | 0.4 started binding at 46° and held the pelvis above the trailing foot's own envelope — over-reach produced by the limit that exists to prevent it (+0.0680 at 55°, past `LegChain`) |
+| `maxSlopeDegrees 55` typed in | appetite, capped by `SlopeBudget.MaxDegrees` → **48°** here | past 48° the low foot's reach ceiling has crossed below the high foot's fold floor: no pelvis height serves both, whatever the solver does |
+| `hipsDescentFactor 0.4` typed in | appetite, raised by `SlopeBudget.DescentFactor` → **0.4324** here, capped at the fold end | 0.4 started binding at 46° and held the pelvis above the trailing foot's own envelope — over-reach produced by the limit that exists to prevent it (+0.0680 at 55°, past `LegChain`) |
 | joint excursion as a scalar reserve, three chords summed, handed to both feet | `HipsSolver.JointShift` — the actual per-joint displacement, applied to the geometry | a roll drops one joint and raises the other, a yaw lag swings one forward and one back, so each leg paid for the other's swing. 14° roll + 25° yaw lag cost 0.1396 m of crouch for a pose that geometrically costs 0.0434 |
 
 `RigMetrics.HipsHeightForReach(float,float)` and `ReachSpan(float,float)` — the `reachMargin`
@@ -1415,3 +1415,69 @@ then measures the body climbing off that plane and exceeds `contactGrace` (0.062
 20° is fine because the footfalls keep ahead of the drift. This is why
 `HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit` places the ramp stance by hand instead of
 walking into it.
+
+---
+
+## Fold end, second pass (2026-07-28)
+
+The fold floor added above was solved at the wrong horizontal offset, in three places, for one
+reason. Every one of them read the near end of the annulus where the foot *is* rather than where it
+*gets to*, and the near end is the one the stroke walks into.
+
+A planted foot lands at `+StepInterval` from its own hip and leaves stance at `-StepInterval`, so
+its offset from that hip runs **down through zero** over the first half of its stance. The reach
+ceiling already had `designedHorizontal` as a floor against exactly this — solve the far end for the
+widest the foot gets — and the near end had nothing but the instantaneous reading, which
+`ProceduralRig` then holds for a whole 12 fps pose cell while `ApplyHips` keeps the pelvis's
+horizontal on the capsule every frame (it overwrites only `.y`). One cell is 0.0333 m of walk.
+
+| Where | Was | Now |
+|---|---|---|
+| `HipsSolver.FoldHeightFor` | `FoldSpan(‖footFromHip − jointShift‖)`, the instantaneous offset | `FoldSpan(0)` — the narrowest the offset ever gets, the mirror of `designedHorizontal` on the reach side |
+| `SlopeBudget.MaxDegrees` | high foot held to `FoldSpan(AnkleHeight·sin θ)` | `FoldSpan(0)`, same reason: the tilted ankle offset is one instant, the sweep through zero is not. Cap **49° → 48°** |
+| `SlopeBudget.DescentFactor` | `max(appetite, spread/LegLength)`, unbounded above | capped at `ReachSpan(interval) − FoldSpan(0)` = 0.2273 m, factor 0.4379. **0.4471 → 0.4324** |
+
+The `MaxDegrees` break condition and the `DescentFactor` cap are the *same inequality* rearranged —
+`ReachSpan(h+lift) − h·tan θ ≥ FoldLimit` ⟺ `spread ≤ ReachSpan(h) − FoldLimit` — so the cap can
+only bind for a slope `MaxDegrees` would already have refused. The two cannot come apart.
+
+### What each one cost, measured
+
+- **Fold floor.** Replaying the placed ramp stance with the pose cell held: 0.1795 from the joint at
+  the derived cap, against `TwoBoneIk`'s own clamp of `|Thigh − Shin|` = 0.1851. With a landing
+  squat, 0.1700. The shin laid flat back along the thigh and the foot left up to 1.2 cm short of its
+  world target, silently — `ReachEnvelope.Clamp` deliberately does not clamp the near end.
+- **Descent budget.** `DescentFactor` is evaluated once at the derived cap and spent on *every* kind
+  of ground, flat included, so 0.4471 authorised step-downs 2.4 cm deeper everywhere.
+  `FootPlanner.StepDownBudget` commits to exactly that drop. Walk off a ledge deeper than
+  `Scaled(0.4471) = 0.2321` and the standing foot sits 0.1840 from its own joint — inside the raw
+  clamp. The fold floor could not catch it: `floor = Min(floorRaw, solved)` and `floorRaw` (0.2463)
+  was above `solved` (0.2415), so the Min took the breach by design.
+
+Both fixed, the invariant is held **exactly** at `FoldLimit` 0.18880 across the whole placed sweep —
+flat, ±20°, ±40°, ±45°, ±cap — with the pose cell held and the bob on, and the ledge case sits at
+0.19164.
+
+### Tests
+
+- `HipsSolver_FoldFloorSurvivesThePoseCellTheSolveIsHeldFor` — the placed ramp stance of
+  `…KeepsEveryFootOutsideTheFoldLimit`, but measured one pose cell *after* the solve, with the
+  pelvis's horizontal having followed the capsule and the height and foot targets still the tick's.
+- `SlopeBudget_DescentBudgetStaysInsideTheFoldEndItIsSpentAgainst` — the budget against
+  `ReachSpan(interval) − FoldSpan(0)`, then the same thing through `HipsSolver`: step off a ledge
+  deeper than the budget and check the standing leg.
+
+74 EditMode tests in `ProceduralLocomotionTests`, all green. Whole suite 140, the only 2 failures
+the documented `AsciiRuntimeControllerTests` float-epsilon pair.
+
+### Still open
+
+`hipsDescentFactor` is only ever *raised* by `DescentFactor`; a serialized appetite already past the
+fold end would still be returned as typed. That is a different defect from this one and belongs to
+whoever types it, but nothing currently checks it.
+
+`DescentFactor` and `MaxDegrees` both take the plain `strideLength`, not the wrongness-skewed
+stepping stride `HipsSolver` solves its own envelope against. A profile that stretches one side's
+stride widens `horizontalReach`, shrinks `ReachSpan(hz)` and therefore shrinks the real fold
+headroom — so both budgets are optimistic by that much at wrongness > 0. The signatures do not carry
+the profile; deferred rather than smuggled in.

@@ -310,17 +310,24 @@ namespace DarkFantasy.Locomotion
         /// Steepest ground a foot may be planted on. <paramref name="appetiteDegrees"/> is the
         /// designer's number and is only ever lowered by this, never raised.
         ///
+        /// <em>Which fold floor the high foot is held to.</em> <c>FoldSpan(0)</c>, not
+        /// <c>FoldSpan(AnkleHeight*sin(theta))</c>. The tilted ankle offset does push the high foot
+        /// a few centimetres out from its own hip at the footfall, but that is one instant: the foot
+        /// then holds its world position while the body walks on, and its offset runs down through
+        /// zero at mid-stance. The floor has to hold for the narrowest the offset gets, which is
+        /// zero — the same reading <c>HipsSolver.FoldHeightFor</c> is solved at, and the same
+        /// inequality <see cref="DescentFactor"/> is capped by, so the three cannot disagree.
+        ///
         /// <em>The arithmetic, on the measured rig at strideFactor 0.7.</em> The annulus is
         /// 0.1888 (<see cref="RigMetrics.FoldLimit"/>) to 0.4540
         /// (<see cref="RigMetrics.ReachLimit"/>), the step interval is 0.1817 and the ankle offset
-        /// is 0.0605. At 49 degrees the low foot sits 0.2090 below and 0.2274 out, leaving the joint
-        /// a ceiling of 0.3930 - 0.2090 = 0.1840 above the high foot, whose own fold floor is
-        /// 0.1832 — 0.0008 m of room. At 50 the ceiling is 0.1810 against a floor of 0.1830 and the
-        /// two have crossed: there is no pelvis height that serves both feet, so one leg locks
-        /// straight or the other folds inside out whatever the solver does, and
-        /// <see cref="TwoBoneIk"/> is silent about either.
+        /// is 0.0605. At 48 degrees the low foot sits 0.2018 below and 0.2266 out, leaving the joint
+        /// a ceiling of 0.3934 - 0.2018 = 0.1916 above the high foot, against a fold floor of
+        /// 0.1888 — 0.0028 m of room. At 49 the ceiling is 0.1840 and the two have crossed: there is
+        /// no pelvis height that serves both feet, so one leg locks straight or the other folds
+        /// inside out whatever the solver does, and <see cref="TwoBoneIk"/> is silent about either.
         ///
-        /// So the shipped <c>maxSlopeDegrees 55</c> was 6 degrees past anything this leg can stand
+        /// So the shipped <c>maxSlopeDegrees 55</c> was 7 degrees past anything this leg can stand
         /// on. Ground steeper than the derived limit is refused by <see cref="FootTarget.Resolve"/>,
         /// which is design/12's own answer to it — "Наклон круче maxSlope → то же укорачивание": the
         /// step shortens toward the body and, failing that, plants under the hip. The character
@@ -344,9 +351,11 @@ namespace DarkFantasy.Locomotion
                 float lift = metrics.AnkleHeight * Mathf.Sin(theta);
 
                 // Joint heights above the high foot, which is the one under its own hip: the low
-                // foot's reach ceiling has to stay above the high foot's fold floor.
+                // foot's reach ceiling has to stay above the high foot's fold floor — and that
+                // floor is read at a horizontal offset of zero, because the high foot's offset
+                // sweeps down through zero inside the stance. See the remarks.
                 float ceiling = metrics.ReachSpan(interval + lift) - interval * Mathf.Tan(theta);
-                if (ceiling < metrics.FoldSpan(lift))
+                if (ceiling < metrics.FoldSpan(0f))
                 {
                     break;
                 }
@@ -374,16 +383,32 @@ namespace DarkFantasy.Locomotion
         /// Any budget short of that holds the pelvis <em>above</em> the trailing foot's own envelope
         /// — over-reach manufactured by the limit that exists to prevent it.
         ///
-        /// On this rig that spread passes the shipped <c>hipsDescentFactor 0.4</c>
-        /// (<c>Scaled(0.4) = 0.2076</c>) at 46 degrees and reaches 0.2321 — factor 0.4471 — at the
-        /// 49 degrees <see cref="MaxDegrees"/> allows. At the old 55 it was 0.2848, which is why the
+        /// <em>And it is bounded above by the fold end, which is not the same ramp's problem.</em>
+        /// The budget is one scalar spent on every kind of ground: <c>ProceduralRig</c> evaluates
+        /// this once at the slope <see cref="MaxDegrees"/> derived and hands the answer to
+        /// <c>HipsSolver</c> and to <c>FootPlanner.StepDownBudget</c> on every frame, flat ground
+        /// included. Spend the whole of it where the standing foot is directly under its own hip —
+        /// a footfall, or a ledge deeper than the budget — and the joint sits
+        /// <c>ReachSpan(interval) - budget</c> above that foot with no horizontal to help, so the
+        /// budget may never exceed <c>ReachSpan(interval) - FoldSpan(0)</c>: 0.2273 m here, factor
+        /// 0.4379. Uncapped it returned 0.4471, which put that pose 0.1840 from the joint —
+        /// inside <see cref="TwoBoneIk"/>'s own clamp of 0.1851, the shin laid flat back along the
+        /// thigh with nothing logged.
+        ///
+        /// That bound is <see cref="MaxDegrees"/>'s own break condition rearranged, so the cap can
+        /// only bind for a slope <see cref="MaxDegrees"/> would already have refused — the two are
+        /// the same inequality read from either end and cannot come apart.
+        ///
+        /// On this rig the spread passes the shipped <c>hipsDescentFactor 0.4</c>
+        /// (<c>Scaled(0.4) = 0.2076</c>) at 46 degrees and reaches 0.2245 — factor 0.4324 — at the
+        /// 48 degrees <see cref="MaxDegrees"/> allows. At the old 55 it was 0.2848, which is why the
         /// trailing foot came out 0.0680 outside ReachLimit there, past the whole
         /// <see cref="RigMetrics.LegChain"/>, with the knee locked.
         ///
         /// Derived from the slope rather than the slope being cut to fit the budget, because the
-        /// budget is free — <c>FootPlanner.StepDownBudget</c> spends the same number and a deeper
-        /// step-down is one the pelvis can now follow — while the slope is not: cutting it further
-        /// costs ground the character can walk on.
+        /// budget is free up to that cap — <c>FootPlanner.StepDownBudget</c> spends the same number
+        /// and a deeper step-down is one the pelvis can now follow — while the slope is not: cutting
+        /// it further costs ground the character can walk on.
         /// </summary>
         public static float DescentFactor(
             RigMetrics metrics, float strideLength, float slopeDegrees, float appetiteFactor)
@@ -401,7 +426,13 @@ namespace DarkFantasy.Locomotion
                            + metrics.ReachSpan(interval)
                            - metrics.ReachSpan(interval + lift);
 
-            return Mathf.Max(appetiteFactor, spread / metrics.LegLength);
+            // Capped, not clamped: the appetite is still only ever raised by this. A serialized
+            // factor already past the fold end is a different defect from this one and belongs to
+            // whoever typed it, not to the derivation.
+            float foldCeiling = Mathf.Max(
+                metrics.ReachSpan(interval) - metrics.FoldSpan(0f), 0f);
+
+            return Mathf.Max(appetiteFactor, Mathf.Min(spread, foldCeiling) / metrics.LegLength);
         }
     }
 
