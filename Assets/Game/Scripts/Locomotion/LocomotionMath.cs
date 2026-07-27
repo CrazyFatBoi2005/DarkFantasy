@@ -66,4 +66,58 @@ namespace DarkFantasy.Locomotion
             return accum;
         }
     }
+
+    /// <summary>
+    /// Analytic two-bone IK. No iterations: the triangle is closed with the law of cosines,
+    /// which is exact and cheap enough to run twice per frame per character.
+    /// </summary>
+    public static class TwoBoneIk
+    {
+        /// <summary>
+        /// Places the middle and end joints so the chain reaches <paramref name="target"/>.
+        /// If the target is out of range the chain straightens toward it instead of stretching.
+        /// <paramref name="bendDirection"/> is the pole: the side the knee points toward.
+        /// </summary>
+        public static void Solve(
+            Vector3 root,
+            float upperLength,
+            float lowerLength,
+            Vector3 target,
+            Vector3 bendDirection,
+            out Vector3 mid,
+            out Vector3 end)
+        {
+            Vector3 toTarget = target - root;
+            float distance = toTarget.magnitude;
+            float chain = upperLength + lowerLength;
+            float minimum = Mathf.Abs(upperLength - lowerLength);
+
+            Vector3 direction = distance > 1e-6f ? toTarget / distance : Vector3.down;
+
+            // Pull the working distance inside the legal band so the cosine stays defined.
+            float clamped = Mathf.Clamp(distance, minimum + 1e-5f, chain - 1e-5f);
+
+            float cosine = (upperLength * upperLength + clamped * clamped - lowerLength * lowerLength)
+                           / (2f * upperLength * clamped);
+            float angle = Mathf.Acos(Mathf.Clamp(cosine, -1f, 1f)) * Mathf.Rad2Deg;
+
+            Vector3 axis = Vector3.Cross(direction, bendDirection);
+            if (axis.sqrMagnitude < 1e-8f)
+            {
+                // Pole parallel to the limb: pick any perpendicular rather than emit NaN.
+                axis = Vector3.Cross(direction, Vector3.forward);
+            }
+
+            if (axis.sqrMagnitude < 1e-8f)
+            {
+                axis = Vector3.Cross(direction, Vector3.right);
+            }
+
+            axis.Normalize();
+
+            Vector3 upperDirection = Quaternion.AngleAxis(angle, axis) * direction;
+            mid = root + upperDirection * upperLength;
+            end = distance >= chain ? root + direction * chain : target;
+        }
+    }
 }

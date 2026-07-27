@@ -226,5 +226,62 @@ namespace DarkFantasy.EditorTests
             StridePhase.Advance(5f, 5f, 0f, out step);
             Assert.That(step, Is.False, "A zero stride must not divide by zero or spin the planner.");
         }
+
+        [Test]
+        public void TwoBoneIk_ReachableTargetIsHitExactly()
+        {
+            RigMetrics m = Zombie();
+            var root = new Vector3(0f, m.LegLength, 0f);
+            var target = new Vector3(0.1f, m.LegLength - m.ReachLimit * 0.9f, 0.1f);
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.forward, out mid, out end);
+
+            Assert.That(Vector3.Distance(end, target), Is.LessThan(1e-3f));
+            Assert.That(Vector3.Distance(root, mid), Is.EqualTo(m.Thigh).Within(1e-3f), "Thigh must not stretch.");
+            Assert.That(Vector3.Distance(mid, end), Is.EqualTo(m.Shin).Within(1e-3f), "Shin must not stretch.");
+        }
+
+        [Test]
+        public void TwoBoneIk_UnreachableTargetStraightensInsteadOfStretching()
+        {
+            RigMetrics m = Zombie();
+            var root = Vector3.zero;
+            var target = new Vector3(0f, -(m.LegChain * 3f), 0f);
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(root, m.Thigh, m.Shin, target, Vector3.forward, out mid, out end);
+
+            Assert.That(
+                Vector3.Distance(root, end),
+                Is.EqualTo(m.LegChain).Within(1e-3f),
+                "Out of range the leg extends to its full chain and stops — it must never stretch.");
+            Assert.That(Vector3.Distance(root, mid), Is.EqualTo(m.Thigh).Within(1e-3f));
+        }
+
+        [Test]
+        public void TwoBoneIk_DegenerateTargetProducesNoNaN()
+        {
+            RigMetrics m = Zombie();
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(Vector3.zero, m.Thigh, m.Shin, Vector3.zero, Vector3.forward, out mid, out end);
+
+            Assert.That(float.IsNaN(mid.x) || float.IsNaN(mid.y) || float.IsNaN(mid.z), Is.False);
+            Assert.That(float.IsNaN(end.x) || float.IsNaN(end.y) || float.IsNaN(end.z), Is.False);
+        }
+
+        [Test]
+        public void TwoBoneIk_BendDirectionParallelToTheLegDoesNotProduceNaN()
+        {
+            RigMetrics m = Zombie();
+            var target = new Vector3(0f, -m.LegChain * 0.5f, 0f);
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(Vector3.zero, m.Thigh, m.Shin, target, Vector3.down, out mid, out end);
+
+            Assert.That(float.IsNaN(mid.x) || float.IsNaN(mid.y) || float.IsNaN(mid.z), Is.False,
+                "A pole vector parallel to the limb is a degenerate cross product and must be handled.");
+        }
     }
 }
