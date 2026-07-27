@@ -115,5 +115,58 @@ namespace DarkFantasy.EditorTests
                 Is.EqualTo(2f * m.Scaled(0.7f)).Within(1e-5f),
                 "Doubling the rig must double every derived length without touching the factor.");
         }
+
+        [Test]
+        public void StridePhase_TriggersExactlyAtStrideLength()
+        {
+            bool step;
+            float accum = StridePhase.Advance(0f, 0.3f, 0.5f, out step);
+            Assert.That(step, Is.False);
+            Assert.That(accum, Is.EqualTo(0.3f).Within(1e-5f));
+
+            accum = StridePhase.Advance(accum, 0.2f, 0.5f, out step);
+            Assert.That(step, Is.True, "Reaching stride length exactly must fire the step.");
+            Assert.That(accum, Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
+        public void StridePhase_CarriesTheRemainder()
+        {
+            bool step;
+            float accum = StridePhase.Advance(0f, 0.8f, 0.5f, out step);
+
+            Assert.That(step, Is.True);
+            Assert.That(
+                accum,
+                Is.EqualTo(0.3f).Within(1e-5f),
+                "Dropping the remainder would make fast movement drift out of phase.");
+        }
+
+        [Test]
+        public void StridePhase_TurningInPlaceStillSteps()
+        {
+            RigMetrics m = Zombie();
+            float yawRate = 180f * Mathf.Deg2Rad;      // half a turn per second
+            float displacement = yawRate * 0.5f * (m.StanceWidth * 0.5f);
+
+            // Initialised because the loop condition reads it before the first Advance call:
+            // C# definite-assignment does not accept an `out` write from inside the body there.
+            bool step = false;
+            float accum = 0f;
+            for (int i = 0; i < 60 && !step; i++)
+            {
+                accum = StridePhase.Advance(accum, displacement / 60f * 2f, m.Scaled(0.7f), out step);
+            }
+
+            Assert.That(step, Is.True, "Spinning on the spot must eventually trigger a step.");
+        }
+
+        [Test]
+        public void StridePhase_ZeroStrideLengthNeverSteps()
+        {
+            bool step;
+            StridePhase.Advance(5f, 5f, 0f, out step);
+            Assert.That(step, Is.False, "A zero stride must not divide by zero or spin the planner.");
+        }
     }
 }
