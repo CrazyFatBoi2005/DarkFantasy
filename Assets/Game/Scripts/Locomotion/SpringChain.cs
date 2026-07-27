@@ -355,8 +355,20 @@ namespace DarkFantasy.Locomotion
         /// <para>Which way the tilt goes — <c>+axis x bone</c> — decides whether an upward shove
         /// swings the bone positive or negative, i.e. whether the arms fall at take-off or throw
         /// up. That cannot be derived from a bone chain: it depends on how the exporter oriented
-        /// the local frame. Flipping the sign of <see cref="BoneSpring.SwingAxis"/> flips it, and
-        /// the bench checklist is where it gets decided.</para>
+        /// the local frame, so the bench checklist is where it gets decided.</para>
+        ///
+        /// <para><em>And what the bench flips is the tilt, not the axis.</em> While the lever is
+        /// being derived here the two are the same edit — a flipped axis rebuilds the lever as
+        /// <c>(bone - axis x bone)/sqrt(2)</c> — but the moment the printed vector has been typed
+        /// into <see cref="BoneSpring.SwingLever"/>, which is the whole point of printing it,
+        /// flipping the axis is a bit-exact no-op: <c>drive = dot(a, cross(axisWorld, leverWorld))</c>
+        /// negates with the axis and the write is <c>AngleAxis(angle, axis)</c>, so
+        /// <c>AngleAxis(-angle, -axis) == AngleAxis(angle, axis)</c>. Nothing moves, and
+        /// <see cref="CheckVerticalResponse"/> passes both signs, so nothing is logged either.
+        /// Negate the lever's tilt component instead — that flips the along-the-bone half, which is
+        /// the jump, and leaves the across-the-bone half, which is the walk's arm swing, where it
+        /// was. Negating <see cref="BoneSpring.DegreesPerAcceleration"/> also flips the take-off,
+        /// but it takes the walk with it.</para>
         /// </summary>
         private static Vector3 DeriveLever(Transform bone, Vector3 axis, int index)
         {
@@ -393,7 +405,8 @@ namespace DarkFantasy.Locomotion
 
             planar.Normalize();
             const float Cos45 = 0.70710678f;
-            Vector3 lever = (planar * Cos45 + Vector3.Cross(axis, planar) * Cos45).normalized;
+            Vector3 tilt = Vector3.Cross(axis, planar);
+            Vector3 lever = (planar * Cos45 + tilt * Cos45).normalized;
 
             Debug.LogWarning(
                 $"SpringChain: spring {index} ({name}) has no SwingLever, so one was derived: the " +
@@ -401,7 +414,15 @@ namespace DarkFantasy.Locomotion
                 $"{Fmt(axis)}, giving {Fmt(lever)}. Left along the bone this spring would be " +
                 "exactly blind to the vertical, i.e. it would not react to take-off or landing at " +
                 "all. Type the printed vector into SwingLever once the bench has confirmed the " +
-                "sign — flip SwingAxis if the arms throw up at take-off instead of falling.");
+                "sign. If the arms throw up at take-off instead of falling, fix it by negating the " +
+                $"tilt component {Fmt(tilt)} of the printed lever — giving " +
+                $"{Fmt((planar * Cos45 - tilt * Cos45).normalized)} — and NOT by flipping " +
+                "SwingAxis: once a lever is declared, flipping the axis negates the drive and the " +
+                "write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the " +
+                "pose is identical to the last bit and CheckVerticalResponse passes either way. " +
+                "Flipping the axis only appears to work while the lever is still being derived, " +
+                "because this method then rebuilds it from the flipped axis — which is the same " +
+                "negation, done for you.");
             return lever;
         }
 

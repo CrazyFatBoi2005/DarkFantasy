@@ -3237,5 +3237,210 @@ namespace DarkFantasy.EditorTests
                 + "the lip through the grace and then released, it is instead the whole banked "
                 + "drift arriving in a single frame.");
         }
+
+        [Test]
+        public void FootPlanner_TheFrameContactReturnsInsideTheGraceIsNotAPelvisStep()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            FootTarget.GroundProbe floor = FlatGround();
+
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
+
+            // Let the swing in flight land, so what is held through the dropout is a plain planted
+            // stance rather than an arc sample.
+            for (int i = 0; i < 60; i++)
+            {
+                PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, floor);
+            }
+
+            float lipY = ground.y;
+            float grace = m.Scaled(0.12f);
+
+            // The grace has two exits and this is the other one: contact comes BACK rather than
+            // staying away long enough to hang the feet. It is the case contactGrace's own doc names
+            // as its reason to exist — a slope crest, where the capsule goes ballistic over the top
+            // and re-contacts a few centimetres lower — and any step down shorter than the grace.
+            // Anything taller drifts past it and hangs instead, which is why the bench lanes (
+            // C_Steps 0.35 m, E_Heights 0.6/1.0/1.3 m) cannot show this one.
+            float drop = grace * 0.65f;
+            FootTarget.GroundProbe lower = PlaneAt(lipY - drop);
+
+            float pelvisBefore = 0f;
+            float groundBefore = 0f;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = (i + 1) * FrameSeconds;
+                ground = new Vector3(ground.x, lipY - 0.5f * 14f * t * t, ground.z);
+                PlannerFrame(planner, m, none, false, ground, Vector3.forward, 0f, lower);
+
+                Assert.That(
+                    planner.Hanging, Is.False,
+                    "Precondition: the whole dropout stays inside the grace, so the feet keep their "
+                    + "world plant and this never reaches the hang exit.");
+
+                groundBefore = ground.y;
+                pelvisBefore = PelvisWorldY(m, none, planner, ground);
+            }
+
+            // Contact returns: the controller puts the capsule down on the lower surface.
+            ground = new Vector3(ground.x, lipY - drop, ground.z);
+            PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, lower);
+
+            Assert.That(
+                planner.Hanging, Is.False,
+                "Precondition: the grace closed by regaining contact, not by giving the plant up.");
+            Assert.That(
+                lipY - ground.y, Is.LessThan(grace),
+                "Precondition: the whole drop is inside the grace, so neither Step's airborne test "
+                + "nor Tick's stalePlant — which is the identical comparison — can fire.");
+
+            float pelvisAfter = PelvisWorldY(m, none, planner, ground);
+
+            Assert.That(
+                pelvisAfter - pelvisBefore, Is.EqualTo(ground.y - groundBefore).Within(1e-4f),
+                "The frame contact returns has to be one more frame of the body moving and nothing "
+                + "else. Snap the plant plane to the live one while the feet are still up on the "
+                + "lip and bodyOffPlant goes from -d to exactly 0 with nothing having moved the "
+                + "feet: landed is false so Land never re-probes, and stalePlant is the same "
+                + "comparison the grace has just guaranteed was never crossed, so the out-of-turn "
+                + "re-plant cannot fire either. The pelvis then takes the whole banked drift in one "
+                + "frame — up to Scaled(0.12) = 0.0623 m, 12% of LegLength — which is the pre-fix "
+                + "airborne bug relocated from the hang edge to the re-ground edge.");
+        }
+
+        /// <summary>
+        /// One take-off through a spring built by hand, returning the swing as a <em>signed</em>
+        /// angle. <c>SpringChain</c> writes <c>base * AngleAxis(angle, axis)</c> and every axis here
+        /// is ±X off an identity bind, so the result is a pure rotation about X and the sign — which
+        /// is the whole question — reads straight off the quaternion. <see cref="SwingDegrees"/>
+        /// cannot answer it: <c>Quaternion.Angle</c> is a magnitude.
+        /// </summary>
+        private static float SignedSwingDegrees(
+            Transform bone, Vector3 lever, Vector3 axis, Vector3 acceleration)
+        {
+            bone.localRotation = Quaternion.identity;
+
+            SpringChain.BoneSpring[] springs = ArmSpring(bone, lever);
+            springs[0].SwingAxis = axis;
+
+            var chain = new SpringChain();
+            chain.Bind(springs);
+            for (int i = 0; i < 30; i++)
+            {
+                chain.Tick(FrameSeconds, springs, acceleration, 1f, true);
+            }
+
+            Quaternion local = bone.localRotation;
+            float degrees = 2f * Mathf.Atan2(local.x, local.w) * Mathf.Rad2Deg;
+            return Mathf.Repeat(degrees + 180f, 360f) - 180f;
+        }
+
+        [Test]
+        public void SpringChain_FlippingTheAxisOfATypedLeverChangesNothingAtAll()
+        {
+            Transform root;
+            Transform arm = HangingArm(out root);
+
+            try
+            {
+                // Task 15's typed lever, in this arm's frame: the bone direction and the tilt
+                // +axis x bone, both at cos 45. The recipe writes it (0, 0.707, 0.707) for a bone
+                // whose local +Y runs along the segment; this one hangs down -Y, so it is the same
+                // vector mirrored.
+                Vector3 alongBone = Vector3.down;
+                Vector3 tilt = Vector3.Cross(Vector3.right, alongBone);
+                Vector3 typed = (alongBone + tilt).normalized;
+
+                Vector3 takeOff = Vector3.up * 10f;
+                Vector3 walk = Vector3.forward * 10f;
+
+                float straight = SignedSwingDegrees(arm, typed, Vector3.right, takeOff);
+                float axisFlipped = SignedSwingDegrees(arm, typed, Vector3.left, takeOff);
+
+                Assert.That(
+                    Mathf.Abs(straight), Is.GreaterThan(5f),
+                    "Precondition: the typed lever drives this spring, so there is a sign to argue "
+                    + "about in the first place.");
+
+                Assert.That(
+                    axisFlipped, Is.EqualTo(straight).Within(1e-4f),
+                    "Flipping SwingAxis on a DECLARED lever is a bit-exact no-op, and the recipe "
+                    + "and SpringChain.DeriveLever's own log both name it as the sign remedy. "
+                    + "drive = dot(a, cross(axisWorld, leverWorld)) negates with the axis and the "
+                    + "write is AngleAxis(angle, axis), so AngleAxis(-angle, -axis) == "
+                    + "AngleAxis(angle, axis): identical pose. CheckVerticalResponse passes either "
+                    + "way — the gain is 0.707 both signs — so the console says nothing and the "
+                    + "tester concludes the spring is dead.");
+
+                // What does flip it: the tilt half of the lever, which is exactly what DeriveLever
+                // rebuilds when the axis is flipped and the lever is NOT declared.
+                Vector3 tiltFlipped = (alongBone - tilt).normalized;
+                float flipped = SignedSwingDegrees(arm, tiltFlipped, Vector3.right, takeOff);
+
+                Assert.That(
+                    flipped, Is.EqualTo(-straight).Within(1e-4f),
+                    "Negating the lever's tilt component is the flip that works: same magnitude, "
+                    + "opposite side. This is the remedy the bench needs, and it is the one neither "
+                    + "the plan nor the runtime log states.");
+
+                // And it costs the walk its sign, which is the whole point of tilting rather than
+                // negating DegreesPerAcceleration. Read as gains in the bind pose, where the two
+                // halves are separable: drive = dot(a, cross(axis, lever)), so the y of that cross
+                // is what a vertical shove drives and the z what a forward one does — the same
+                // decomposition CheckVerticalResponse reads.
+                Vector3 gainStraight = Vector3.Cross(Vector3.right, typed);
+                Vector3 gainFlipped = Vector3.Cross(Vector3.right, tiltFlipped);
+
+                Assert.That(
+                    gainFlipped.y, Is.EqualTo(-gainStraight.y).Within(1e-5f),
+                    "The along-the-bone half — the jump — is the one that flips.");
+                Assert.That(
+                    gainFlipped.z, Is.EqualTo(gainStraight.z).Within(1e-5f),
+                    "The across-the-bone half — the walk's arm swing — must not. Negate "
+                    + "DegreesPerAcceleration instead and this reverses too.");
+
+                float walkStraight = SignedSwingDegrees(arm, typed, Vector3.right, walk);
+                float walkFlipped = SignedSwingDegrees(arm, tiltFlipped, Vector3.right, walk);
+
+                Assert.That(
+                    Mathf.Sign(walkFlipped), Is.EqualTo(Mathf.Sign(walkStraight)),
+                    "And the arm still swings the same way through a walk. Only the same way, not "
+                    + "the same amount: the drive is read off bone.TransformDirection every substep, "
+                    + "so once the bone has left its bind pose the rotated lever is no longer the "
+                    + "mirror of the other one and the two equilibria differ.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        [Test]
+        public void SpringChain_TheDerivedLeverLogNamesTheFlipThatWorksOnATypedLever()
+        {
+            Transform root;
+            Transform arm = HangingArm(out root);
+
+            try
+            {
+                // The log's two instructions are read in order: type the printed vector in, then
+                // fix the sign. Naming SwingAxis as the sign fix makes the second one inert the
+                // moment the first has been carried out — see
+                // SpringChain_FlippingTheAxisOfATypedLeverChangesNothingAtAll for the arithmetic.
+                LogAssert.Expect(
+                    LogType.Warning, new Regex("negat(e|ing) the tilt component"));
+
+                var chain = new SpringChain();
+                chain.Bind(ArmSpring(arm, Vector3.zero));
+            }
+            finally
+            {
+                Object.DestroyImmediate(root.gameObject);
+            }
+        }
     }
 }

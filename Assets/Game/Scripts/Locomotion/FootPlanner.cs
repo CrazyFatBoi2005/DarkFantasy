@@ -69,10 +69,11 @@ namespace DarkFantasy.Locomotion
         public bool Hanging => hanging;
 
         /// <summary>
-        /// The body's ground plane the current plant was measured against. The live plane on every
-        /// frame except the ones where <see cref="Step"/> is holding a plant through a contact
-        /// dropout, where it stays on the surface the feet are actually standing on while the body
-        /// falls away from it.
+        /// The plane the feet are actually standing on, reported at the body's own horizontal
+        /// position. Derived from the feet at the end of every <see cref="Step"/> — see
+        /// <see cref="PlantPlane"/> — so it equals the live plane on every frame the feet are on it,
+        /// which is every ordinary grounded frame, and stays on the surface the feet are still
+        /// holding while the body has gone somewhere they have not.
         ///
         /// <para>The pelvis needs both planes and they are not the same question.
         /// <see cref="HipsSolver.Solve"/> measures the foot offsets from a plane and returns a
@@ -94,9 +95,23 @@ namespace DarkFantasy.Locomotion
         /// <para>So the plant keeps this plane and the body keeps its own. The offsets are measured
         /// from here, and the difference between here and the live plane is added to the pelvis
         /// afterwards — which is design/12's "таз следует за root" row, the one marked "не
-        /// квантуется". The two agree on the frame the grace opens and on the frame it closes
-        /// (<see cref="Hang"/> puts the feet back under the body and sets this to the live plane in
-        /// the same call), so there is no step at either end.</para>
+        /// квантуется".</para>
+        ///
+        /// <para><em>Derived from the feet, never latched to a contact state.</em> The grace has two
+        /// exits and a stored snapshot only ever got one of them right. Released on
+        /// <see cref="hanging"/> it is continuous at the hang edge, because <see cref="Hang"/> puts
+        /// the feet back under the body in the same call. Released on <c>grounded</c> it
+        /// is not: contact can come back <em>instead</em>, and on that frame nothing moves the feet
+        /// — <see cref="Land"/> runs only out of a hang, and <see cref="Tick"/>'s stale-plant test is
+        /// the identical comparison the grace has just guaranteed was never crossed — so snapping
+        /// this to the live plane takes the pelvis term from -d to 0 with the feet still up on the
+        /// lip, and the body's whole banked drop arrives in one frame. Same magnitude, same silence
+        /// and same shape as the airborne bug above, relocated to the other edge, and reachable on
+        /// exactly the case <c>contactGrace</c> exists for: a slope crest, or any step down shorter
+        /// than the grace. Read off the feet instead and both edges are continuous by construction,
+        /// including the one where the feet come back one at a time — <see cref="HipsHeight.Solve"/>
+        /// hangs the pelvis off the lower foot and <see cref="NearestSurfaceDrift"/> off the nearer
+        /// one, which is the same foot.</para>
         /// </summary>
         public Vector3 PlantGround => plantGround;
 
@@ -166,13 +181,17 @@ namespace DarkFantasy.Locomotion
             stepIndex = 0;
             stepped = false;
             hanging = false;
-            plantGround = hipsGround;
 
             Vector3 leftFoot, rightFoot;
             PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
 
             left = new Foot { Position = leftFoot, Normal = up };
             right = new Foot { Position = rightFoot, Normal = up };
+
+            // After the feet, like every other assignment to this field. RestStance puts them flat
+            // on the body's own plane, so this is hipsGround — but stated as the one rule rather
+            // than as two that happen to agree here. See PlantPlane.
+            plantGround = PlantPlane(hipsGround, up, metrics);
         }
 
         /// <summary>
@@ -280,29 +299,24 @@ namespace DarkFantasy.Locomotion
 
                 if (hanging)
                 {
-                    // The feet ride the body now, so the plane they are measured against is the
-                    // body's own again — set here rather than at the top of Step so that the frame
-                    // the plant is given up hands the pelvis a plane and a stance that agree, and
-                    // the give-up is one more frame of falling instead of a step.
+                    // The feet ride the body now, so the plane they are measured against becomes the
+                    // body's own again — which PlantPlane below reports without being told, because
+                    // Hang has just put them there.
                     Hang(hipsGround, facing, up, restInterval, metrics);
-                    plantGround = hipsGround;
                 }
 
                 // Inside the grace: hold. Not a Tick — there is nothing under the character to
                 // probe — and not a Hang either, so the planted positions survive exactly as they
                 // did before the airborne branch existed.
                 //
-                // And plantGround is held with them, deliberately. The feet are still standing on
-                // the surface they were planted on and the body is not, so the two are no longer
-                // the same plane; leave the pelvis measuring from the body's and the ground terms
-                // cancel exactly, welding it to the lip for the length of the grace and then
-                // dropping the whole of it in one frame. See PlantGround.
+                // And the plane goes on being read off them, deliberately. The feet are still
+                // standing on the surface they were planted on and the body is not, so the two are
+                // no longer the same plane; leave the pelvis measuring from the body's and the
+                // ground terms cancel exactly, welding it to the lip for the length of the grace
+                // and then dropping the whole of it in one frame. See PlantGround.
+                plantGround = PlantPlane(hipsGround, up, metrics);
                 return;
             }
-
-            // Grounded: the feet and the body are back on one plane, whether or not they were a
-            // frame ago.
-            plantGround = hipsGround;
 
             bool landed = hanging;
             if (landed)
@@ -318,10 +332,41 @@ namespace DarkFantasy.Locomotion
                 probeHeight, maxDropFactor, hipsDescentFactor, contactGrace,
                 metrics, wrongness, probe);
 
+            // After the feet, never before them, and that ordering is the whole of the re-ground
+            // fix. Contact returning is not the same event as the feet coming back down: Land runs
+            // only out of a hang and Tick's stale-plant test is the comparison the grace has just
+            // guaranteed was never crossed, so a plant held through a dropout is still up on the lip
+            // on this frame. Assert the live plane here and the pelvis takes the whole banked drop
+            // at once; read it off whatever the feet ended the frame on and it is exact on every
+            // ordinary frame (the feet are on the body's plane, so this IS hipsGround) and
+            // continuous through both ends of the grace. See PlantGround.
+            plantGround = PlantPlane(hipsGround, up, metrics);
+
             // Re-asserted after Tick, which clears the flag on entry. A landing moves both world
             // foot targets, so the pose clock has to sample this frame rather than hold the
             // airborne pose to the next 1/12 s boundary — the same rule the step trigger follows.
             stepped |= landed;
+        }
+
+        /// <summary>
+        /// The plane the feet are standing on, as a ground point directly under the body — the
+        /// backing value for <see cref="PlantGround"/>, and read off the feet rather than latched to
+        /// a contact state so that it cannot disagree with them at either edge of the grace.
+        ///
+        /// <see cref="NearestSurfaceDrift"/> is signed and vertical, so the plane is simply the
+        /// body's ground point lifted back onto it. On every frame the feet are standing on the
+        /// body's own surface — which is every ordinary grounded frame, flat or ramp, since
+        /// <see cref="SurfaceDrift"/> measures against each foot's own plane — the drift is exactly
+        /// zero and this returns <paramref name="hipsGround"/> unchanged.
+        ///
+        /// Horizontally it is the live body point and not the one the plant was made at. That is
+        /// what <c>ProceduralRig</c> subtracts from the held foot positions before handing them to
+        /// <see cref="HipsSolver.Solve"/>, and the solver's envelope is two-dimensional: the
+        /// horizontal half has to be the reach the legs are actually being asked for now.
+        /// </summary>
+        private Vector3 PlantPlane(Vector3 hipsGround, Vector3 up, RigMetrics metrics)
+        {
+            return hipsGround - up * NearestSurfaceDrift(hipsGround, up, metrics);
         }
 
         /// <summary>
@@ -357,14 +402,30 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         private float PlantDrift(Vector3 hipsGround, Vector3 up, RigMetrics metrics)
         {
-            return Mathf.Min(
-                SurfaceDrift(left, hipsGround, up, metrics),
-                SurfaceDrift(right, hipsGround, up, metrics));
+            return Mathf.Abs(NearestSurfaceDrift(hipsGround, up, metrics));
         }
 
         /// <summary>
-        /// Vertical distance from <paramref name="hipsGround"/> to the plane one foot is standing
-        /// on — through its contact point, with its own normal. See <see cref="PlantDrift"/>.
+        /// <see cref="PlantDrift"/> with its sign kept: positive when the body's ground plane is
+        /// above the surface the nearer foot stands on, negative when it has dropped below it.
+        /// <c>Abs</c> of this is <see cref="PlantDrift"/> exactly — <c>min(|a|,|b|)</c> is the
+        /// magnitude of whichever of the two has the smaller one.
+        ///
+        /// The sign is what <see cref="PlantPlane"/> needs and what the two threshold users do not:
+        /// a foot up a kerb and a foot down a hole are the same distance off the plane and the same
+        /// answer to "has the body left the ground", but opposite directions to move the pelvis.
+        /// </summary>
+        private float NearestSurfaceDrift(Vector3 hipsGround, Vector3 up, RigMetrics metrics)
+        {
+            float leftDrift = SurfaceDrift(left, hipsGround, up, metrics);
+            float rightDrift = SurfaceDrift(right, hipsGround, up, metrics);
+            return Mathf.Abs(leftDrift) <= Mathf.Abs(rightDrift) ? leftDrift : rightDrift;
+        }
+
+        /// <summary>
+        /// Signed vertical distance from <paramref name="hipsGround"/> to the plane one foot is
+        /// standing on — through its contact point, with its own normal. Positive with the body
+        /// above that plane. See <see cref="PlantDrift"/> and <see cref="NearestSurfaceDrift"/>.
         ///
         /// Vertical and not perpendicular, so the number means the same thing on flat ground and on
         /// a ramp and can be compared against one grace: the perpendicular distance shrinks by
@@ -384,8 +445,8 @@ namespace DarkFantasy.Locomotion
             // A surface at or past vertical has no vertical distance to report; fall back to the
             // perpendicular one rather than dividing by nothing.
             return cosine > 1e-3f
-                ? Mathf.Abs(perpendicular / cosine)
-                : Mathf.Abs(perpendicular);
+                ? perpendicular / cosine
+                : perpendicular;
         }
 
         /// <summary>

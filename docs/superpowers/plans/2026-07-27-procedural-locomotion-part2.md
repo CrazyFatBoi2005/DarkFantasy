@@ -1375,9 +1375,21 @@ segment response (the walk's arm swing off horizontal acceleration) and `sin` on
 (the jump off vertical acceleration), so 45° is the one angle that does not silently prefer one of
 the two. They are written here for a bone whose local +Y runs down the segment — **which nothing on
 this rig has ever recorded.** `Bind` logs the vector it measured and derived, in the bone's own local
-frame, at three decimals; read it off the console on the first play and type *that* in. If the arms
-throw *up* at take-off instead of falling, flip the sign of `SwingAxis` — the tilt direction
-(`+axis × bone`) is the one thing a bone chain cannot tell you.
+frame, at three decimals; read it off the console on the first play and type *that* in.
+
+The tilt direction (`+axis × bone`) is the one thing a bone chain cannot tell you, so it is decided
+here, on the bench. **If the arms throw *up* at take-off instead of falling, negate the lever's tilt
+component — `(0, 0.707, -0.707)` for the table above — and do *not* touch `SwingAxis`.** With a lever
+typed in, flipping the axis is a bit-exact no-op: `drive = dot(a, cross(axisWorld, leverWorld))`
+negates with the axis and the write is `AngleAxis(angle, axis)`, so
+`AngleAxis(-angle, -axis) == AngleAxis(angle, axis)` and the pose is identical to the last bit.
+`CheckVerticalResponse` passes for both signs — the gain is 0.707 either way — so the console says
+nothing, and the natural reading of "I flipped it and the arms still throw up" is that the spring is
+dead or that `SpringChain` is ignoring the field. Neither is true. Flipping `SwingAxis` only works
+while the lever is being *derived*, because `DeriveLever` then rebuilds it from the flipped axis as
+`(bone − axis × bone)/√2` — the same negation, done for you. Negating `DegreesPerAcceleration` also
+flips the take-off, but it reverses the walk's arm swing with it; negating the tilt component flips
+the along-the-bone half (the jump) and leaves the across-the-bone half (the walk) alone.
 
 Any spring that still cannot feel a vertical shove logs an **error** naming the bone and the measured
 gain (`SpringChain.CheckVerticalResponse`). A declared lever is respected rather than repaired, but
@@ -1386,7 +1398,10 @@ it is never silent.
 What to look for, in order: feet stay on `C_Steps` and `D_Slopes` without sinking or floating;
 at the lip of `A_GapLane` the target pulls back instead of stepping into the gap; walking off any
 ledge, the pelvis starts down with the capsule instead of hanging on the lip and then dropping 6 cm
-at once; on jump the arms fall at take-off and overshoot up on landing with no jump clip anywhere;
+at once — and the same at the *other* end of the contact grace, over a `D_Slopes` crest or any step
+down shorter than 6 cm, where contact comes back rather than staying away: the pelvis must carry on
+with the capsule instead of popping back up by the drop; on jump the arms fall at take-off and
+overshoot up on landing with no jump clip anywhere;
 the landing squat is the same depth every time rather than a different one per landing; `poseFps` 12
 versus 15 with the ASCII pass on.
 
