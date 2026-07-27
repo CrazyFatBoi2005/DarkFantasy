@@ -976,5 +976,37 @@ namespace DarkFantasy.EditorTests
                 Wrongness.Evaluate(5f).LateralSwayFactor,
                 Is.EqualTo(Wrongness.Evaluate(1f).LateralSwayFactor).Within(1e-6f));
         }
+
+        [Test]
+        public void PoseClock_HoldsWithinAStepAndAdvancesAcrossOne()
+        {
+            var clock = new PoseClock(12);
+
+            Assert.That(clock.Tick(0.000f), Is.True, "First sample must always tick.");
+            Assert.That(clock.Tick(0.040f), Is.False, "Still inside the first 1/12 second.");
+            Assert.That(clock.Tick(0.083f), Is.False, "1/12 = 0.08333, so 0.083 is still inside.");
+            Assert.That(clock.Tick(0.084f), Is.True, "Crossed into the next step.");
+            Assert.That(clock.Tick(0.090f), Is.False);
+        }
+
+        [Test]
+        public void PoseClock_ZeroFpsTicksEveryFrame()
+        {
+            var clock = new PoseClock(0);
+
+            Assert.That(clock.Tick(0f), Is.True);
+            Assert.That(clock.Tick(0.0001f), Is.True, "Quantisation off means the pose is live.");
+            Assert.That(clock.Tick(0.0002f), Is.True);
+        }
+
+        [Test]
+        public void PoseClock_SkippingSeveralStepsStillTicksExactlyOnce()
+        {
+            var clock = new PoseClock(12);
+            clock.Tick(0f);
+
+            Assert.That(clock.Tick(5f), Is.True, "A hitch must resync, not queue up ticks.");
+            Assert.That(clock.Tick(5.001f), Is.False);
+        }
     }
 }

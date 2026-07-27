@@ -501,4 +501,43 @@ namespace DarkFantasy.Locomotion
             return 1f + unit * amount;
         }
     }
+
+    /// <summary>
+    /// The 1/12-second grid the pose steps on. Sample-and-hold, not rounding: callers ask
+    /// <see cref="Tick"/> once per frame and only recompute the quantised quantities when it
+    /// returns true, holding the previous values in between. That is what produces a held pose
+    /// rather than a smoothly-rounded one.
+    ///
+    /// What goes through here is decided in design/12: world foot targets, the hips' local offsets
+    /// and the spring angles. NOT the hips following the capsule (freeze that and the mesh detaches
+    /// from the collider) and NOT the IK solve, which runs every frame against the held targets so
+    /// the planted foot stays nailed to the world while the body slides past it.
+    /// </summary>
+    public class PoseClock
+    {
+        private readonly int fps;
+        private long lastStep = long.MinValue;
+
+        public PoseClock(int fps)
+        {
+            this.fps = fps;
+        }
+
+        public bool Tick(float time)
+        {
+            if (fps <= 0)
+            {
+                return true;
+            }
+
+            long step = (long)Mathf.Floor(time * fps);
+            if (step == lastStep)
+            {
+                return false;
+            }
+
+            lastStep = step;
+            return true;
+        }
+    }
 }
