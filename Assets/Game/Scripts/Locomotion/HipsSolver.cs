@@ -221,10 +221,32 @@ namespace DarkFantasy.Locomotion
             float bob = -0.5f * BobAmplitude(metrics, horizontalReach, bobScale)
                         * (1f - Mathf.Cos(stepPhase * Mathf.PI * 2f * StridePhase.StepsPerStride));
 
+            // Recovery first, impulse second, and the order is the whole of it. Added first and
+            // then decayed over secondsSinceLastSolve, the impulse is charged the time that elapsed
+            // BEFORE it existed — and the caller only invokes this on PoseClock ticks, so that is
+            // up to 1/12 s. The rendered depth then depended on where inside the pose cell the
+            // touchdown happened to fall, anywhere from the full amplitude down to exactly nothing,
+            // which is not a landing that reads badly, it is a landing that reads differently every
+            // time. Decayed first, the impulse is whole for at least the cell it lands in and the
+            // depth is a function of the impact alone.
+            //
+            // Exponential, with squatRecoveryTime as an actual time constant — the same integrator
+            // as the yaw lag above, and for the same reason. It replaces
+            // MoveTowards(..., dt / squatRecoveryTime * Scaled(0.3f)), which is a constant RATE of
+            // Scaled(0.3)/0.25 = 0.6229 m/s: squatRecoveryTime meant "how long a 0.1557 m squat
+            // takes to come back", and 0.1557 m is a depth nothing in this system can produce. The
+            // deepest landing DebugMover can deliver is its clamped terminal 4.7238 m/s times
+            // Scaled(squatFactorPerImpact) = 0.0490 m, so every real squat was gone in 0.079 s —
+            // and one pose cell of that rate is 0.0519 m, larger than the deepest squat, which is
+            // why the recovery could erase an impulse inside the same call that added it. Nothing
+            // else read Scaled(0.3f) and nothing derived it; it is deleted with the rate it scaled.
+            squat *= Mathf.Exp(-secondsSinceLastSolve / Mathf.Max(squatRecoveryTime, 1e-3f));
+            if (Mathf.Abs(squat) < 1e-6f)
+            {
+                squat = 0f;
+            }
+
             squat += landingImpact * metrics.Scaled(squatFactorPerImpact);
-            squat = Mathf.MoveTowards(
-                squat, 0f,
-                secondsSinceLastSolve / Mathf.Max(squatRecoveryTime, 1e-3f) * metrics.Scaled(0.3f));
 
             // The annulus has two ends and until now only one of them was enforced. `solved` is a
             // ceiling; the bob and the squat then walk down from it with nothing underneath, and on

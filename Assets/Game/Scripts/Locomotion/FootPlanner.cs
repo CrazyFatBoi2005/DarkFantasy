@@ -43,6 +43,9 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         private bool hanging;
 
+        /// <summary>Backing store for <see cref="PlantGround"/>.</summary>
+        private Vector3 plantGround;
+
         /// <summary>The interval the last <see cref="Tick"/> triggered against — the scaled stride
         /// of whichever foot steps next, halved. Kept so <see cref="GaitPhase"/> can read the
         /// accumulator as a fraction without the caller having to guess which side is due.</summary>
@@ -64,6 +67,38 @@ namespace DarkFantasy.Locomotion
         /// grounded flag would spend that frame reading targets nothing had moved.
         /// </summary>
         public bool Hanging => hanging;
+
+        /// <summary>
+        /// The body's ground plane the current plant was measured against. The live plane on every
+        /// frame except the ones where <see cref="Step"/> is holding a plant through a contact
+        /// dropout, where it stays on the surface the feet are actually standing on while the body
+        /// falls away from it.
+        ///
+        /// <para>The pelvis needs both planes and they are not the same question.
+        /// <see cref="HipsSolver.Solve"/> measures the foot offsets from a plane and returns a
+        /// height above that same plane; <c>ProceduralRig.ApplyHips</c> then adds a plane back on.
+        /// While the two are one number that composition is exactly right and there is nothing here
+        /// to say — which is every grounded frame, and every airborne one too, because
+        /// <see cref="Hang"/> rides the feet on the body.</para>
+        ///
+        /// <para>Inside the contact grace they come apart, and the arithmetic is the pre-fix
+        /// airborne bug verbatim. The feet hold their world positions on the lip while the body
+        /// falls, so <c>footY - groundY</c> grows by exactly what the body has dropped, the solved
+        /// height grows with it, and adding the live plane back cancels the two:
+        /// <c>hipsWorldY = footY + rest</c>, constant in world, with no dependence at all on where
+        /// the capsule has got to. The pelvis — and every bone under it — hangs on the lip until
+        /// the drift finally exceeds <c>contactGrace</c>, then drops the whole of it in one frame:
+        /// up to <c>Scaled(0.12)</c> = 0.0623 m here, 12% of LegLength, on every ledge of
+        /// E_Heights, every lip of A_GapLane and every stair tread on the way down.</para>
+        ///
+        /// <para>So the plant keeps this plane and the body keeps its own. The offsets are measured
+        /// from here, and the difference between here and the live plane is added to the pelvis
+        /// afterwards — which is design/12's "таз следует за root" row, the one marked "не
+        /// квантуется". The two agree on the frame the grace opens and on the frame it closes
+        /// (<see cref="Hang"/> puts the feet back under the body and sets this to the live plane in
+        /// the same call), so there is no step at either end.</para>
+        /// </summary>
+        public Vector3 PlantGround => plantGround;
 
         /// <summary>
         /// Where the gait stands inside one stride, in [0,1) — the phase the pelvis bob and the
@@ -131,6 +166,7 @@ namespace DarkFantasy.Locomotion
             stepIndex = 0;
             stepped = false;
             hanging = false;
+            plantGround = hipsGround;
 
             Vector3 leftFoot, rightFoot;
             PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
@@ -244,14 +280,29 @@ namespace DarkFantasy.Locomotion
 
                 if (hanging)
                 {
+                    // The feet ride the body now, so the plane they are measured against is the
+                    // body's own again — set here rather than at the top of Step so that the frame
+                    // the plant is given up hands the pelvis a plane and a stance that agree, and
+                    // the give-up is one more frame of falling instead of a step.
                     Hang(hipsGround, facing, up, restInterval, metrics);
+                    plantGround = hipsGround;
                 }
 
                 // Inside the grace: hold. Not a Tick — there is nothing under the character to
                 // probe — and not a Hang either, so the planted positions survive exactly as they
                 // did before the airborne branch existed.
+                //
+                // And plantGround is held with them, deliberately. The feet are still standing on
+                // the surface they were planted on and the body is not, so the two are no longer
+                // the same plane; leave the pelvis measuring from the body's and the ground terms
+                // cancel exactly, welding it to the lip for the length of the grace and then
+                // dropping the whole of it in one frame. See PlantGround.
                 return;
             }
+
+            // Grounded: the feet and the body are back on one plane, whether or not they were a
+            // frame ago.
+            plantGround = hipsGround;
 
             bool landed = hanging;
             if (landed)

@@ -24,6 +24,13 @@ namespace DarkFantasy.Locomotion
         /// quarter of a degree, far below anything a clip would coincidentally land on.</summary>
         private const float SameRotationDot = 0.99999f;
 
+        /// <summary>Below this a spring's response to the vertical component of
+        /// <see cref="ILocomotionSource.Acceleration"/> is nothing: a unit axis crossed with a unit
+        /// lever gives a gain of at most 1, so 1e-3 is a thousandth of full response and only
+        /// reachable by a lever that is, to floating point, along the bone. See
+        /// <see cref="CheckVerticalResponse"/>.</summary>
+        private const float MinVerticalGain = 1e-3f;
+
         [System.Serializable]
         public struct BoneSpring
         {
@@ -65,10 +72,20 @@ namespace DarkFantasy.Locomotion
             /// that offset is the whole of the vertical response. Tilt this off the bone line by it.
             /// </para>
             ///
-            /// <para>Zero falls back to the direction measured from the bone's children at
-            /// <see cref="Bind"/> — measured off the rig rather than assumed, but purely along the
-            /// bone, so it carries the dead-vertical case above. <see cref="Bind"/> warns once when
-            /// it has to.</para>
+            /// <para>Zero is derived rather than merely defaulted. <see cref="Bind"/> measures the
+            /// bone direction off this rig's children and then tilts it 45 degrees off that line
+            /// about <see cref="SwingAxis"/>, because a lever left along the bone is exactly the
+            /// dead case above and a warning about it does not make the arms move. 45 degrees is
+            /// not measured off anything — nothing on this rig records where a segment's mass sits
+            /// — it is the one angle at which the two responses design/12 asks of these springs get
+            /// equal gain: <c>sin</c> of the tilt on the along-the-segment direction (the jump) and
+            /// <c>cos</c> on the across-it one (the walk's arm swing). See
+            /// <see cref="DeriveLever"/>.</para>
+            ///
+            /// <para>Either way the resolved lever is checked against the bind pose and an
+            /// <em>error</em> is logged if it still cannot feel a vertical shove — a declared lever
+            /// is respected, never quietly repaired, but it is not allowed to be silent. See
+            /// <see cref="CheckVerticalResponse"/>.</para>
             /// </summary>
             public Vector3 SwingLever;
         }
@@ -284,47 +301,162 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>
         /// The unit lever for one spring, in that bone's local frame: the declared
-        /// <see cref="BoneSpring.SwingLever"/> when there is one, otherwise the direction to the
-        /// mean of the bone's children — measured off this rig instead of assuming the FBX laid the
-        /// bone along its local +Y. Both fallbacks say so, because a lever that is merely along the
-        /// bone silently costs the whole vertical response.
+        /// <see cref="BoneSpring.SwingLever"/> when there is one, otherwise one derived off this
+        /// rig by <see cref="DeriveLever"/>.
+        ///
+        /// Whichever it came from, it is then checked against the bind pose — see
+        /// <see cref="CheckVerticalResponse"/>. A lever is not merely a number that might be
+        /// missing; a wrong one produces a spring that integrates, clamps and writes rotations
+        /// every frame while being exactly blind to the one signal design/12 built it for.
         /// </summary>
         private static Vector3 ResolveLever(in BoneSpring spring, Transform bone, int index)
         {
-            if (spring.SwingLever.sqrMagnitude > 1e-8f)
-            {
-                return spring.SwingLever.normalized;
-            }
+            bool declared = spring.SwingLever.sqrMagnitude > 1e-8f;
 
+            Vector3 axis = spring.SwingAxis.sqrMagnitude < 1e-8f
+                ? Vector3.right
+                : spring.SwingAxis.normalized;
+
+            Vector3 lever = declared
+                ? spring.SwingLever.normalized
+                : DeriveLever(bone, axis, index);
+
+            CheckVerticalResponse(bone, axis, lever, index, declared);
+            return lever;
+        }
+
+        /// <summary>
+        /// A lever for a spring nobody typed one for: the bone direction measured off this rig,
+        /// tilted 45 degrees off that line about the swing axis.
+        ///
+        /// <para>The measurement half is the mean of the bone's children, so nothing here assumes
+        /// the FBX laid the bone along its local +Y — that assumption was never recorded for this
+        /// rig and both the drive's direction and its sign ride on it.</para>
+        ///
+        /// <para>The tilt half is what makes the spring live at all, and it is the whole of this
+        /// method's reason to exist. <c>drive = dot(a, cross(axis, lever))</c>, so what a lever
+        /// really names is the acceleration direction this bone answers to:
+        /// <c>u = axis x lever</c>. Write the lever as <c>cos(t)*bone + sin(t)*(axis x bone)</c>
+        /// and that direction comes out as <c>cos(t)*(axis x bone) - sin(t)*bone</c> — the
+        /// across-the-segment response scaled by <c>cos</c>, the along-the-segment one by
+        /// <c>sin</c>. A lever laid along the bone is <c>t = 0</c>: full response across the
+        /// segment, and <em>exactly none</em> along it. On an arm that hangs or a head and chest
+        /// that stand upright, "along the segment" is the vertical, which is the take-off and the
+        /// landing — design/12's first item and the behaviour the whole procedural decision rests
+        /// on ("руки падают сами, ноль строк кода").</para>
+        ///
+        /// <para>45 degrees is therefore not a measurement and is not pretending to be one: it is
+        /// the only tilt that does not silently prefer one of the two behaviours the springs are
+        /// there for, since <c>sin</c> and <c>cos</c> are equal exactly there. The walk's arm swing
+        /// comes off the horizontal component of the pelvis acceleration and the jump off the
+        /// vertical one, and this default gives them the same gain. A rig that wants a different
+        /// split states <see cref="BoneSpring.SwingLever"/>.</para>
+        ///
+        /// <para>Which way the tilt goes — <c>+axis x bone</c> — decides whether an upward shove
+        /// swings the bone positive or negative, i.e. whether the arms fall at take-off or throw
+        /// up. That cannot be derived from a bone chain: it depends on how the exporter oriented
+        /// the local frame. Flipping the sign of <see cref="BoneSpring.SwingAxis"/> flips it, and
+        /// the bench checklist is where it gets decided.</para>
+        /// </summary>
+        private static Vector3 DeriveLever(Transform bone, Vector3 axis, int index)
+        {
             string name = bone != null ? bone.name : "<no bone>";
+            Vector3 alongBone = Vector3.zero;
 
-            if (bone != null && bone.childCount > 0)
+            if (bone != null)
             {
-                Vector3 sum = Vector3.zero;
                 for (int c = 0; c < bone.childCount; c++)
                 {
-                    sum += bone.GetChild(c).localPosition;
-                }
-
-                if (sum.sqrMagnitude > 1e-8f)
-                {
-                    Debug.LogWarning(
-                        $"SpringChain: spring {index} ({name}) has no SwingLever, so the lever was " +
-                        "measured from its child bones and therefore lies along the bone. A lever " +
-                        "along the bone cancels the vertical component of " +
-                        "ILocomotionSource.Acceleration exactly, so this bone will not react to " +
-                        "take-off or landing. Set SwingLever to the offset from the joint to the " +
-                        "segment's mass.");
-                    return sum.normalized;
+                    alongBone += bone.GetChild(c).localPosition;
                 }
             }
 
+            if (alongBone.sqrMagnitude <= 1e-8f)
+            {
+                Debug.LogWarning(
+                    $"SpringChain: spring {index} ({name}) has no SwingLever and no child bone to " +
+                    "measure one off, so the bone direction falls back to local +Y. That is an " +
+                    "assumption about the FBX and not a measurement: this spring's swing direction " +
+                    "and its sign are unverified. Set SwingLever.");
+                alongBone = Vector3.up;
+            }
+
+            // Only the part perpendicular to the swing axis can ever produce torque about it, so
+            // the tilt is built in that plane. A bone that runs along its own swing axis has no
+            // such part at all — there is no plane to tilt in, and CheckVerticalResponse below is
+            // what says so.
+            Vector3 planar = Vector3.ProjectOnPlane(alongBone, axis);
+            if (planar.sqrMagnitude <= 1e-8f)
+            {
+                return alongBone.normalized;
+            }
+
+            planar.Normalize();
+            const float Cos45 = 0.70710678f;
+            Vector3 lever = (planar * Cos45 + Vector3.Cross(axis, planar) * Cos45).normalized;
+
             Debug.LogWarning(
-                $"SpringChain: spring {index} ({name}) has no SwingLever and no child bone to " +
-                "measure one from. Falling back to local +Y, which is an assumption about the FBX " +
-                "and not a measurement: this bone's drive direction and sign are unverified, and " +
-                "it will not react to take-off or landing.");
-            return Vector3.up;
+                $"SpringChain: spring {index} ({name}) has no SwingLever, so one was derived: the " +
+                $"measured bone direction {Fmt(planar)} tilted 45 degrees about the swing axis " +
+                $"{Fmt(axis)}, giving {Fmt(lever)}. Left along the bone this spring would be " +
+                "exactly blind to the vertical, i.e. it would not react to take-off or landing at " +
+                "all. Type the printed vector into SwingLever once the bench has confirmed the " +
+                "sign — flip SwingAxis if the arms throw up at take-off instead of falling.");
+            return lever;
+        }
+
+        /// <summary>
+        /// Whether this spring can feel a vertical shove at all, measured in the bind pose rather
+        /// than assumed from the shape of the numbers.
+        ///
+        /// <c>drive = dot(a, cross(axisWorld, leverWorld))</c>, so the gain on the vertical
+        /// component of <see cref="ILocomotionSource.Acceleration"/> is the <c>y</c> of that cross
+        /// product, and it is zero whenever the horizontal parts of the axis and the lever are
+        /// parallel — a lever straight down a hanging arm or straight up a head, and also any
+        /// spring whose swing axis is itself vertical, which no lever can rescue.
+        ///
+        /// Logged as an error and not a warning, and for a declared lever it is the only thing that
+        /// happens: a typed vector is respected rather than quietly repaired. The point is that a
+        /// dead spring cannot be silent. It still integrates, still clamps, still writes a rotation
+        /// every frame — it merely never answers the one signal design/12 built it for — and Task
+        /// 15's bench checklist asks the tester to look for exactly that behaviour, so a spring
+        /// that cannot produce it has to say so before the eyes do.
+        /// </summary>
+        private static void CheckVerticalResponse(
+            Transform bone, Vector3 axis, Vector3 lever, int index, bool declared)
+        {
+            if (bone == null)
+            {
+                return;
+            }
+
+            Vector3 axisWorld = bone.TransformDirection(axis);
+            Vector3 leverWorld = bone.TransformDirection(lever);
+            float gain = Mathf.Abs(Vector3.Cross(axisWorld, leverWorld).y);
+            if (gain >= MinVerticalGain)
+            {
+                return;
+            }
+
+            Debug.LogError(
+                $"SpringChain: spring {index} ({bone.name}) is dead to the vertical — in the bind " +
+                $"pose its swing axis {Fmt(axisWorld)} and lever {Fmt(leverWorld)} give a gain of " +
+                $"{gain:0.#####} on the vertical component of ILocomotionSource.Acceleration, so it " +
+                "will not react to take-off or landing. " +
+                (declared
+                    ? "Tilt the declared SwingLever off the bone line, about the swing axis"
+                    : "The derived lever could not do it either, which leaves two causes: a swing "
+                      + "axis that is itself vertical (no lever can rescue that — give the bone a "
+                      + "horizontal axis), or a bone that runs along its own swing axis (there is no "
+                      + "plane to tilt in — pick an axis across the bone)")
+                + ", or design/12's whole jump (\"руки падают сами\") produces nothing.");
+        }
+
+        /// <summary>Three decimals, so a logged vector can be typed straight back into the
+        /// inspector.</summary>
+        private static string Fmt(Vector3 v)
+        {
+            return $"({v.x:0.###}, {v.y:0.###}, {v.z:0.###})";
         }
     }
 }

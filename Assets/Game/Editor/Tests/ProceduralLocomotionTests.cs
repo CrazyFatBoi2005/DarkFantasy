@@ -1,6 +1,8 @@
-﻿using DarkFantasy.Locomotion;
+﻿using System.Text.RegularExpressions;
+using DarkFantasy.Locomotion;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.TestTools.Utils;
 
 namespace DarkFantasy.EditorTests
@@ -949,7 +951,8 @@ namespace DarkFantasy.EditorTests
             float hipsDescentFactor = 0.4f,
             float maxYawLagDegrees = 25f,
             float secondsSinceLastSolve = 1f / 12f,
-            float bobScale = 1f)
+            float bobScale = 1f,
+            float landingImpact = 0f)
         {
             // Two heights alone describe the rest stance at those heights, so the feet go half a
             // StanceWidth either side of the ground point — where FootPlanner and RestStance both
@@ -960,7 +963,7 @@ namespace DarkFantasy.EditorTests
             return SolveHips(
                 solver, m, wrongness, stepPhase, facing,
                 Vector3.up * leftAnkleHeight - side, Vector3.up * rightAnkleHeight + side,
-                hipsDescentFactor, maxYawLagDegrees, secondsSinceLastSolve, bobScale);
+                hipsDescentFactor, maxYawLagDegrees, secondsSinceLastSolve, bobScale, landingImpact);
         }
 
         /// <summary>As the height-only overload, with the feet's whole offsets from the ground
@@ -977,7 +980,8 @@ namespace DarkFantasy.EditorTests
             float hipsDescentFactor = 0.4f,
             float maxYawLagDegrees = 25f,
             float secondsSinceLastSolve = 1f / 12f,
-            float bobScale = 1f)
+            float bobScale = 1f,
+            float landingImpact = 0f)
         {
             return solver.Solve(
                 secondsSinceLastSolve,
@@ -985,7 +989,7 @@ namespace DarkFantasy.EditorTests
                 rightFootOffset,
                 Vector3.zero,
                 facing,
-                0f,
+                landingImpact,
                 stepPhase,
                 m.Scaled(0.7f),
                 m,
@@ -2948,6 +2952,290 @@ namespace DarkFantasy.EditorTests
                     + "help: it shortens the horizontal, so every attempt stays in the footprint "
                     + "whenever the body is within 0.1022 m of the riser.");
             }
+        }
+
+        /// <summary>
+        /// One arm of the Task 15 bench, built by hand: an <c>UpperArm</c> hanging straight down
+        /// from a chest, with a <c>LowerArm</c> under it so <c>SpringChain.Bind</c> has a child to
+        /// measure the bone direction off. World and local frames are deliberately the same here,
+        /// so the numbers in the assertions are readable.
+        /// </summary>
+        private static Transform HangingArm(out Transform root)
+        {
+            root = new GameObject("Chest").transform;
+            root.position = new Vector3(0f, 1.4f, 0f);
+
+            Transform upper = new GameObject("LeftUpperArm").transform;
+            upper.SetParent(root, false);
+            upper.localPosition = Vector3.zero;
+            upper.localRotation = Quaternion.identity;
+
+            Transform lower = new GameObject("LeftLowerArm").transform;
+            lower.SetParent(upper, false);
+            lower.localPosition = new Vector3(0f, -0.25f, 0f);
+
+            return upper;
+        }
+
+        /// <summary>Task 15's arm spring verbatim, minus the lever the recipe's table did not have
+        /// a column for.</summary>
+        private static SpringChain.BoneSpring[] ArmSpring(Transform bone, Vector3 lever)
+        {
+            return new[]
+            {
+                new SpringChain.BoneSpring
+                {
+                    Bone = bone,
+                    Stiffness = 90f,
+                    Damping = 14f,
+                    DegreesPerAcceleration = 1.6f,
+                    MaxDegrees = 45f,
+                    SwingAxis = Vector3.right,
+                    SwingLever = lever,
+                },
+            };
+        }
+
+        /// <summary>Half a second of <see cref="SpringChain.Tick"/> at 60 fps under one constant
+        /// acceleration, then how far the bone ended up off its bind rotation.</summary>
+        private static float SwingDegrees(
+            SpringChain chain, SpringChain.BoneSpring[] springs, Transform bone, Vector3 acceleration)
+        {
+            Quaternion bind = bone.localRotation;
+            for (int i = 0; i < 30; i++)
+            {
+                chain.Tick(FrameSeconds, springs, acceleration, 1f, true);
+            }
+
+            return Quaternion.Angle(bind, bone.localRotation);
+        }
+
+        [Test]
+        public void SpringChain_TheTakeOffSwingsTheArmEvenThoughNobodyTypedALever()
+        {
+            Transform root;
+            Transform arm = HangingArm(out root);
+
+            try
+            {
+                // The recipe's row, exactly as Task 15 had it: Stiffness / Damping / Deg-per-accel /
+                // MaxDeg / Axis and no lever at all, so SwingLever arrives as the default zero.
+                SpringChain.BoneSpring[] springs = ArmSpring(arm, Vector3.zero);
+
+                var chain = new SpringChain();
+                chain.Bind(springs);
+
+                // The drive is dot(a, cross(axisWorld, leverWorld)). Measured off the children the
+                // lever comes back as (0,-1,0) — straight down the hanging bone — and with an axis
+                // of (1,0,0) that cross is (0,0,-1), whose dot with a purely vertical acceleration
+                // is exactly zero. Not small: zero.
+                float takeOff = SwingDegrees(chain, springs, arm, Vector3.up * 10f);
+
+                Assert.That(
+                    takeOff, Is.GreaterThan(5f),
+                    "design/12 hangs the whole procedural decision on this one behaviour — "
+                    + "\"таз ускоряется вверх -> маятник рук отстаёт -> руки падают сами, ноль строк "
+                    + "кода\" — and Task 15's bench checklist says to look for it. A lever left "
+                    + "along an upright or hanging bone annihilates the vertical component of the "
+                    + "acceleration exactly, so the arms neither fall at take-off nor overshoot on "
+                    + "landing, and nothing about the spring looks broken: it integrates, clamps "
+                    + "and writes a rotation every frame.");
+
+                // And the walk is not paid for to buy the jump: the derived lever is tilted 45
+                // degrees off the bone precisely so a horizontal shove still drives it, with the
+                // same gain.
+                var walkChain = new SpringChain();
+                SpringChain.BoneSpring[] walkSprings = ArmSpring(arm, Vector3.zero);
+                arm.localRotation = Quaternion.identity;
+                walkChain.Bind(walkSprings);
+                float walk = SwingDegrees(walkChain, walkSprings, arm, Vector3.forward * 10f);
+
+                Assert.That(
+                    walk, Is.EqualTo(takeOff).Within(0.5f),
+                    "45 degrees is the one tilt that does not silently prefer the jump over the "
+                    + "walk's arm swing or the other way round: sin and cos are equal exactly "
+                    + "there, so a vertical shove and an equal horizontal one drive the spring the "
+                    + "same amount.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        [Test]
+        public void SpringChain_ALeverAlongTheBoneIsReportedRatherThanQuietlyAccepted()
+        {
+            Transform root;
+            Transform arm = HangingArm(out root);
+
+            try
+            {
+                // A declared lever, and the one the doc warns about: straight down the hanging bone.
+                // It is respected — a typed vector is not quietly repaired — but it cannot be
+                // silent, because what it produces is a spring that runs and answers nothing.
+                SpringChain.BoneSpring[] springs = ArmSpring(arm, Vector3.down);
+
+                LogAssert.Expect(LogType.Error, new Regex("dead to the vertical"));
+
+                var chain = new SpringChain();
+                chain.Bind(springs);
+
+                float takeOff = SwingDegrees(chain, springs, arm, Vector3.up * 10f);
+
+                Assert.That(
+                    takeOff, Is.LessThan(1e-3f),
+                    "Precondition, and the reason the error above has to exist: this really is a "
+                    + "dead spring, not a weak one.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        [Test]
+        public void HipsSolver_ALandingSquatSurvivesThePoseCellItLandedIn()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+
+            // DebugMover clamps the fall at terminal = StrideLength * -13 = -4.7238 m/s on this rig,
+            // and both bench landings — the 1.087 m jump and Ledge_1.3m — arrive at exactly that,
+            // so this is the deepest landing the bench can show.
+            float terminal = m.Scaled(0.7f) * 13f;
+            float deepest = terminal * m.Scaled(0.02f);
+
+            Assert.That(deepest, Is.EqualTo(0.049042f).Within(1e-5f));
+            Assert.That(
+                deepest, Is.LessThan(m.Scaled(0.3f) / 0.25f / 12f),
+                "Precondition, and the whole defect: one pose cell of the old recovery rate — "
+                + "Scaled(0.3)/squatRecoveryTime = 0.6229 m/s, i.e. 0.0519 m per cell at 12 fps — "
+                + "was larger than the deepest squat this mover can produce.");
+
+            var solver = new HipsSolver();
+            float standing = SolveHips(
+                solver, m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight).Height;
+
+            // The touchdown. ProceduralRig only invokes Solve on PoseClock ticks, so the elapsed
+            // time handed over with the impulse is a whole cell — the impulse's own age is zero.
+            float landed = SolveHips(
+                solver, m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight,
+                landingImpact: terminal).Height;
+
+            Assert.That(
+                standing - landed, Is.EqualTo(deepest).Within(1e-4f),
+                "The impulse was added and then decayed by the time that elapsed BEFORE it existed, "
+                + "up to a full 1/12 s cell of it. The rendered depth was therefore a function of "
+                + "where inside the cell the touchdown happened to fall — anywhere from the full "
+                + "amplitude to exactly zero — and at this rig's numbers a full cell erased more "
+                + "than the deepest landing there is.");
+
+            // And it comes back over squatRecoveryTime, which now means what its name says at every
+            // depth rather than at the one depth Scaled(0.3f) happened to name.
+            float afterOneTimeConstant = SolveHips(
+                solver, m, none, 0f, Vector3.forward, m.AnkleHeight, m.AnkleHeight,
+                secondsSinceLastSolve: 0.25f).Height;
+
+            Assert.That(
+                standing - afterOneTimeConstant,
+                Is.EqualTo(deepest / Mathf.Exp(1f)).Within(1e-4f),
+                "squatRecoveryTime is a time constant. As a constant RATE against Scaled(0.3) it "
+                + "was a promise about a 0.1557 m squat, a depth nothing in this system can reach, "
+                + "so every real landing recovered in 0.079 s instead.");
+        }
+
+        /// <summary>
+        /// The pelvis position <c>ProceduralRig</c> writes, composed the way <c>ApplyHips</c>
+        /// composes it: the solve measures the feet from the plane the plant was made against and
+        /// returns a height above it, and the pelvis then goes on that plane plus however far the
+        /// capsule has since left it. The two terms are the same number on every frame except the
+        /// ones inside the contact grace — see <see cref="FootPlanner.PlantGround"/>.
+        /// </summary>
+        private static float PelvisWorldY(
+            RigMetrics m, WrongnessProfile wrongness, FootPlanner planner, Vector3 liveGround)
+        {
+            Vector3 plant = planner.PlantGround;
+            HipsSolver.Result r = SolveHips(
+                new HipsSolver(), m, wrongness, 0f, Vector3.forward,
+                planner.Left.Position - plant, planner.Right.Position - plant);
+            return plant.y + r.Height + (liveGround.y - plant.y);
+        }
+
+        [Test]
+        public void FootPlanner_APlantHeldThroughADropoutStillLetsThePelvisFollowTheBody()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            FootTarget.GroundProbe floor = FlatGround();
+
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(m.Scaled(0.7f)), m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
+
+            // Let the swing in flight land, so what is held through the dropout is a plain planted
+            // stance rather than an arc sample.
+            for (int i = 0; i < 60; i++)
+            {
+                PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, floor);
+            }
+
+            float lipY = ground.y;
+            float pelvisOnTheLip = PelvisWorldY(m, none, planner, ground);
+
+            // Walking off a lip: DebugMover's gravity is -14, so free fall from rest covers the
+            // contact grace — Scaled(0.12) = 0.0623 m — in about six 60 fps frames. Five of them
+            // stay inside it, which is exactly the window the grace exists to hold the plant through
+            // and exactly the window the pelvis used to spend welded to the lip.
+            var fallen = new float[5];
+            for (int i = 0; i < fallen.Length; i++)
+            {
+                float t = (i + 1) * FrameSeconds;
+                ground = new Vector3(ground.x, lipY - 0.5f * 14f * t * t, ground.z);
+                PlannerFrame(planner, m, none, false, ground, Vector3.forward, 0f, floor);
+
+                Assert.That(
+                    planner.Hanging, Is.False,
+                    "Precondition: still inside the contact grace, so the feet keep their world "
+                    + "plant. Frame " + i + " has the body " + (lipY - ground.y) + " m down against "
+                    + "a grace of " + m.Scaled(0.12f) + " m.");
+
+                fallen[i] = PelvisWorldY(m, none, planner, ground);
+
+                Assert.That(
+                    fallen[i] - pelvisOnTheLip, Is.EqualTo(ground.y - lipY).Within(1e-4f),
+                    "The pelvis is bolted to the capsule, not to the feet. Measure the feet from the "
+                    + "live plane while they hold the lip and the two ground terms cancel exactly — "
+                    + "hipsWorldY = footY + rest, constant in world, no dependence at all on where "
+                    + "the body has got to. That is the pre-fix airborne bug verbatim, and every "
+                    + "ledge on E_Heights, every lip of A_GapLane and every stair tread walks into "
+                    + "it on the way down.");
+            }
+
+            // And the frame the plant is finally given up is not a step. Hang puts the feet back in
+            // the rest stance under the body and the plane goes back to the capsule's own in the
+            // same call, so the pelvis carries straight on down instead of dropping the whole grace
+            // at once — up to 0.0623 m, 12% of LegLength, in one frame.
+            float lastGraceY = ground.y;
+            float lastGracePelvis = fallen[fallen.Length - 1];
+
+            float tAfter = (fallen.Length + 1) * FrameSeconds;
+            ground = new Vector3(ground.x, lipY - 0.5f * 14f * tAfter * tAfter, ground.z);
+            PlannerFrame(planner, m, none, false, ground, Vector3.forward, 0f, floor);
+
+            Assert.That(
+                planner.Hanging, Is.True,
+                "Precondition: the drift has passed the grace, so this is the frame the plant is "
+                + "given up.");
+
+            float hungPelvis = PelvisWorldY(m, none, planner, ground);
+
+            Assert.That(
+                hungPelvis - lastGracePelvis, Is.EqualTo(ground.y - lastGraceY).Within(2e-3f),
+                "The give-up frame has to be one more frame of falling and nothing else. Held on "
+                + "the lip through the grace and then released, it is instead the whole banked "
+                + "drift arriving in a single frame.");
         }
     }
 }

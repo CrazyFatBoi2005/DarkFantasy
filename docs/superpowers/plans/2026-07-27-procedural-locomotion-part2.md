@@ -1354,17 +1354,41 @@ ground probes and the pelvis height along with it.
 Springs — head softest, it is 38% of this character's height and its lag is the most visible thing
 in the system:
 
-| Bone | Stiffness | Damping | Deg/accel | MaxDeg | Axis |
-|---|---|---|---|---|---|
-| `LeftUpperArm` | 90 | 14 | 1.6 | 45 | (1,0,0) |
-| `RightUpperArm` | 90 | 14 | 1.6 | 45 | (1,0,0) |
-| `Head` | 55 | 9 | 2.4 | 25 | (1,0,0) |
-| `Chest` | 120 | 18 | 0.8 | 12 | (1,0,0) |
+| Bone | Stiffness | Damping | Deg/accel | MaxDeg | Axis | SwingLever |
+|---|---|---|---|---|---|---|
+| `LeftUpperArm` | 90 | 14 | 1.6 | 45 | (1,0,0) | (0, 0.707, 0.707) |
+| `RightUpperArm` | 90 | 14 | 1.6 | 45 | (1,0,0) | (0, 0.707, 0.707) |
+| `Head` | 55 | 9 | 2.4 | 25 | (1,0,0) | (0, 0.707, 0.707) |
+| `Chest` | 120 | 18 | 0.8 | 12 | (1,0,0) | (0, 0.707, 0.707) |
+
+**The lever column is not optional and the first edition of this table did not have it.** Left at
+zero, `SpringChain.ResolveLever` measured the lever off the bone's children — i.e. straight down the
+bone — and `drive = dot(a, cross(axisWorld, leverWorld))` then annihilates the vertical component of
+the acceleration *exactly*: lever (0,−1,0) crossed with axis (1,0,0) is (0,0,−1), whose dot with a
+purely vertical take-off is zero. Every one of these four springs would integrate, clamp and write a
+rotation every frame while being blind to the jump — the one behaviour design/12 puts first in
+«Почему развернули решение» and the one this checklist asks the tester to look for.
+
+The vectors above are the bone direction tilted **45°** about the swing axis, which is the split
+`SpringChain.DeriveLever` derives when nothing is typed: `cos` of the tilt lands on the across-the-
+segment response (the walk's arm swing off horizontal acceleration) and `sin` on the along-it one
+(the jump off vertical acceleration), so 45° is the one angle that does not silently prefer one of
+the two. They are written here for a bone whose local +Y runs down the segment — **which nothing on
+this rig has ever recorded.** `Bind` logs the vector it measured and derived, in the bone's own local
+frame, at three decimals; read it off the console on the first play and type *that* in. If the arms
+throw *up* at take-off instead of falling, flip the sign of `SwingAxis` — the tilt direction
+(`+axis × bone`) is the one thing a bone chain cannot tell you.
+
+Any spring that still cannot feel a vertical shove logs an **error** naming the bone and the measured
+gain (`SpringChain.CheckVerticalResponse`). A declared lever is respected rather than repaired, but
+it is never silent.
 
 What to look for, in order: feet stay on `C_Steps` and `D_Slopes` without sinking or floating;
-at the lip of `A_GapLane` the target pulls back instead of stepping into the gap; on jump the arms
-fall at take-off and overshoot up on landing with no jump clip anywhere; `poseFps` 12 versus 15
-with the ASCII pass on.
+at the lip of `A_GapLane` the target pulls back instead of stepping into the gap; walking off any
+ledge, the pelvis starts down with the capsule instead of hanging on the lip and then dropping 6 cm
+at once; on jump the arms fall at take-off and overshoot up on landing with no jump clip anywhere;
+the landing squat is the same depth every time rather than a different one per landing; `poseFps` 12
+versus 15 with the ASCII pass on.
 
 Verify the metrics on the live bench before tuning anything — `Height 1.8115`, `LegLength 0.5191`,
 `AnkleHeight 0.0605`, `RootToSole 0.9264`. A mismatch means the rig changed and the factors are
@@ -1481,3 +1505,89 @@ stepping stride `HipsSolver` solves its own envelope against. A profile that str
 stride widens `horizontalReach`, shrinks `ReachSpan(hz)` and therefore shrinks the real fold
 headroom — so both budgets are optimistic by that much at wrongness > 0. The signatures do not carry
 the profile; deferred rather than smuggled in.
+
+---
+
+## Landing, contact grace and the springs that make the jump read (2026-07-28)
+
+Three things stood between the rig and design/12's jump — «отброс рук на отрыве и выброс вверх на
+приземлении выпадают **сами**, из инерции». Each of them produced **exactly zero** of the intended
+response, and each was silent.
+
+| Was | Now | Why |
+|---|---|---|
+| Task 15's spring table had no `SwingLever` column, so all four springs bound with the field at its default zero and `ResolveLever` fell back to the direction of the bone's children | the column is stated, and `SpringChain.DeriveLever` tilts the measured bone direction 45° about the swing axis when nothing is typed; `CheckVerticalResponse` logs an **error** for any lever that still cannot feel a vertical shove | a lever along an upright or hanging bone annihilates the vertical component of the acceleration exactly — lever (0,−1,0) × axis (1,0,0) = (0,0,−1), dotted with a vertical take-off = 0. Measured: **0.000° of swing** under 10 m/s² straight up |
+| `HipsSolver.Solve` added the landing impulse and then `MoveTowards`'d it to zero over the *whole* `secondsSinceLastSolve` | recovery first, impulse second; and the recovery is an exponential with `squatRecoveryTime` as an actual time constant, the same integrator as the yaw lag above it | the impulse was charged the time that elapsed **before it existed**, up to a 1/12 s pose cell. One cell of the old rate is `Scaled(0.3)/0.25/12` = **0.0519 m**, larger than the deepest squat this mover can produce (terminal 4.7238 × `Scaled(0.02)` = **0.0490 m**), so the rendered depth was a function of where in the cell the touchdown fell. Measured: **0.000 m** |
+| `FootPlanner.Step` held the plant through a contact dropout and left `Hanging` false, so `ProceduralRig` measured the feet from the live plane and placed the pelvis on it | `FootPlanner.PlantGround` holds the plane the plant was measured against; `ProceduralRig` solves against it and adds `ground.y − PlantGround.y` to the pelvis afterwards | measured from the live plane, `footY − groundY` grows by exactly what the body has dropped and the two ground terms cancel: `hipsWorldY = footY + rest`, constant in world. The pre-fix airborne bug verbatim, ending in a pop of up to `contactGrace` = `Scaled(0.12)` = 0.0623 m, **12% of LegLength**, on every ledge of `E_Heights`, every lip of `A_GapLane` and every stair tread. Measured: **0.000 m** of pelvis against the body's first free-fall frame of 0.00194 m |
+
+### Why 45° is a derivation and not a tuned number
+
+`drive = dot(a, cross(axis, lever))`, so what a lever really names is the acceleration direction the
+bone answers to: `u = axis × lever`. Write the lever as `cos(t)·bone + sin(t)·(axis × bone)` and that
+direction comes out `cos(t)·(axis × bone) − sin(t)·bone` — the across-the-segment response scaled by
+`cos`, the along-it one by `sin`. A lever along the bone is `t = 0`: full response across the
+segment, **exactly none** along it, and on a hanging arm or an upright head "along the segment" *is*
+the vertical.
+
+Nothing on this rig records where a segment's mass sits — `RigMetrics` measures no such offset, the
+mesh ships with Read/Write disabled, and design/12 records none — so the tilt cannot be measured. It
+can be *reasoned*: `sin` and `cos` are equal at 45° and nowhere else, so that is the one tilt which
+does not silently prefer the jump over the walk's arm swing or the other way round. The test asserts
+both responses come out within 0.5° of each other.
+
+The *sign* of the tilt is the one thing that stays a bench call: it decides whether an upward shove
+swings the bone positive or negative, and that depends on how the exporter oriented the local frame.
+Flip `SwingAxis` if the arms throw up at take-off instead of falling.
+
+### Why the pelvis needed a second plane
+
+`HipsSolver.Solve` measures the foot offsets from a plane and returns a height above that same plane;
+`ApplyHips` adds a plane back on. On every grounded frame those are one number and the composition is
+exact — that is what `heldGround` was added for, and it stays. Airborne they are one number too,
+because `Hang` rides the feet on the body.
+
+Inside the contact grace they come apart, and that is the whole defect: the feet are still on the lip
+and the capsule is not. So the plant keeps its plane (`FootPlanner.PlantGround`, held for exactly the
+frames `Step` holds the plant) and the body keeps its own, and the difference is added to the pelvis
+afterwards — design/12's «таз следует за root» row, the one marked «не квантуется».
+
+The two agree on the frame the grace opens and on the frame it closes: `Hang` puts the feet back
+under the body and sets `plantGround` to the live plane in the same call, so the give-up frame is one
+more frame of falling rather than the banked drift arriving at once. The test asserts both ends.
+
+### Tests
+
+- `SpringChain_TheTakeOffSwingsTheArmEvenThoughNobodyTypedALever` — Task 15's arm row built by hand
+  on a real `Transform` chain, no lever typed, 0.5 s of 10 m/s² straight up. Red at **0.0°**. Also
+  asserts the horizontal response matches the vertical one, i.e. the walk was not sold to buy the
+  jump.
+- `SpringChain_ALeverAlongTheBoneIsReportedRatherThanQuietlyAccepted` — a *declared* along-the-bone
+  lever is respected, produces `< 1e-3` degrees, and logs an error (`LogAssert.Expect`).
+- `HipsSolver_ALandingSquatSurvivesThePoseCellItLandedIn` — the deepest landing the bench can show,
+  measured at the tick it lands in. Red at **0.0 m** against 0.04904. Then one `squatRecoveryTime`
+  later it is at `1/e` of the peak.
+- `FootPlanner_APlantHeldThroughADropoutStillLetsThePelvisFollowTheBody` — walk, then five 60 fps
+  frames of real free fall (gravity −14), all inside the grace, composing the pelvis exactly as
+  `ApplyHips` does. Red at **0.0 m** of pelvis on the first frame. Then one more frame past the
+  grace, asserting the give-up is not a step.
+
+78 EditMode tests in `ProceduralLocomotionTests`, all green. Whole suite 144, the only 2 failures the
+documented `AsciiRuntimeControllerTests` float-epsilon pair.
+
+### Still open after this group
+
+`squatFactorPerImpact` is still a tuned factor with nothing to be right against: the deepest squat
+it can produce (0.0490 m) is not derived from anything, it is whatever `0.02 × LegLength × terminal`
+happens to be. Now that `squatRecoveryTime` is a real time constant the depth is the only part of the
+landing left untethered, and the natural derivation — a fraction of the reach envelope's own
+headroom, the way `BobAmplitude` is — was not attempted here.
+
+A gait with `swingDuty > 1` opens a flight phase in which *both* feet are mid-arc above the ground,
+and `HipsHeight.Solve` reads a swinging foot's arc position, so the pelvis rises with the arc while
+neither foot is carrying anything. Nothing here touches that; the default duty is 0.7, so no flight
+phase exists on the bench yet.
+
+A body that *rises* by up to `contactGrace` while ungrounded — a slow lift rather than a jump, whose
+first 60 fps frame would already exceed the grace — now carries the pelvis up away from planted feet
+by that much, which can put a foot outside `ReachLimit` by up to 0.0623 m. `ReachEnvelope.Clamp`
+bounds it, exactly as it bounds every other prediction residue, but nothing tests it.

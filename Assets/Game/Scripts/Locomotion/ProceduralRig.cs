@@ -459,6 +459,14 @@ namespace DarkFantasy.Locomotion
                 offGrid |= planner.Stepped;
             }
 
+            // The plane the plant was measured against, and how far the body has since left it.
+            // Identical to the live plane on every frame except the ones inside the contact grace,
+            // where the feet hold the lip and the capsule does not — see FootPlanner.PlantGround
+            // for the cancellation that welds the pelvis to the lip when the two are taken to be
+            // one number. Zero the rest of the time, so nothing below changes off that path.
+            Vector3 plantGround = suppressed ? ground : planner.PlantGround;
+            float bodyOffPlant = ground.y - plantGround.y;
+
             // World foot targets and the hips' local offsets step on the pose grid; the IK solve and
             // the hips' tracking of the capsule do not. See design/12.
             bool tick = clock.Tick(Time.time, offGrid);
@@ -466,7 +474,7 @@ namespace DarkFantasy.Locomotion
             {
                 // Sampled with the feet, never separately: the height solved below is a height
                 // above THIS plane, and ApplyHips adds this plane back on. See heldGround.
-                heldGround = ground;
+                heldGround = plantGround;
                 heldLeftFoot = planner.Left.Position;
                 heldLeftNormal = planner.Left.Normal;
                 heldRightFoot = planner.Right.Position;
@@ -520,21 +528,28 @@ namespace DarkFantasy.Locomotion
                 // Refreshed here it is the live capsule every frame, which is exactly the "hips
                 // follow the root" row design/12 marks as not quantised — hold it through a jump
                 // and the pelvis freezes while the feet ride the body.
-                heldGround = ground;
+                heldGround = plantGround;
                 heldLeftFoot = planner.Left.Position;
                 heldLeftNormal = planner.Left.Normal;
                 heldRightFoot = planner.Right.Position;
                 heldRightNormal = planner.Right.Normal;
             }
 
-            ApplyHips(facing);
+            ApplyHips(facing, bodyOffPlant);
             ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
             ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
 
             chain.Tick(dt, springs, source.Acceleration, bodyWeight, tick);
         }
 
-        private void ApplyHips(Vector3 facing)
+        /// <param name="bodyOffPlant">How far the capsule's own ground plane has fallen below (or
+        /// risen above) the plane the held feet were solved against, which is nonzero only while
+        /// <c>FootPlanner</c> is holding a plant through a contact dropout. Added to the pelvis
+        /// rather than folded into the solve, because it is the one quantity design/12 marks as not
+        /// quantised — the hips following the root — and because the solve has to keep measuring
+        /// the feet from the plane they are actually standing on. See
+        /// <see cref="FootPlanner.PlantGround"/>.</param>
+        private void ApplyHips(Vector3 facing, float bodyOffPlant)
         {
             if (ZoneWeight.Silences(legWeight))
             {
@@ -570,7 +585,8 @@ namespace DarkFantasy.Locomotion
             // plane the held feet were measured from, so that is the plane it goes back onto; see
             // heldGround for what a cell of ramp costs when the two are allowed to differ.
             Vector3 target = hipsBone.position;
-            target.y = Mathf.Lerp(hipsBone.position.y, heldGround.y + heldHips.Height, legWeight);
+            target.y = Mathf.Lerp(
+                hipsBone.position.y, heldGround.y + heldHips.Height + bodyOffPlant, legWeight);
             target += right * (heldSway * legWeight);
             hipsBone.position = target;
 
