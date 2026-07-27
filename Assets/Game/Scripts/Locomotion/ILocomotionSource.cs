@@ -49,6 +49,27 @@ namespace DarkFantasy.Locomotion
         Vector3 GroundNormal { get; }
 
         /// <summary>
+        /// The point the character is standing on — the bottom of whatever collider actually decides
+        /// that, in world space. Every foot target, every ground probe and the pelvis height are
+        /// measured from here, so a source that reports the wrong plane moves the entire character
+        /// without moving its collider.
+        ///
+        /// It is on the interface because the mover is the only thing that knows it. The rig can
+        /// only guess, and the guess it used to make — <c>animator.transform.position</c> minus
+        /// <see cref="RigMetrics.RootToSole"/> — is the model's own sole plane <em>as parked</em>:
+        /// correct only if somebody placed the model child at exactly the right local height, which
+        /// nothing checks and no test can see. On this rig the pivot is at the waist, 0.9264 m above
+        /// the soles, so the plan's own bench recipe (child at local zero) had the two frames a full
+        /// <see cref="RigMetrics.RootToSole"/> apart. Ask the mover and the two frames cannot drift:
+        /// RootToSole goes back to being a placement value for dropping the mesh onto the capsule,
+        /// which is all it ever was.
+        ///
+        /// Reported even while airborne, where it is simply the capsule's bottom in the air — that
+        /// is what the rig follows up there.
+        /// </summary>
+        Vector3 GroundPoint { get; }
+
+        /// <summary>
         /// Downward speed at the last touchdown, positive, latched until consumed. Zero means no
         /// landing is pending.
         ///

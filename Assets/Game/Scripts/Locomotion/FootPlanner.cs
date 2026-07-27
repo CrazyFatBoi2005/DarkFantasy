@@ -90,13 +90,47 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public void Reset(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
         {
-            Vector3 side = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * 0.5f);
-            left = new Foot { Position = hipsGround - side + up * metrics.AnkleHeight, Normal = up };
-            right = new Foot { Position = hipsGround + side + up * metrics.AnkleHeight, Normal = up };
+            Vector3 leftFoot, rightFoot;
+            RestStance.Feet(hipsGround, facing, up, metrics, out leftFoot, out rightFoot);
+
+            left = new Foot { Position = leftFoot, Normal = up };
+            right = new Foot { Position = rightFoot, Normal = up };
             strideAccum = 0f;
             nextIsLeft = true;
             stepIndex = 0;
             stepped = false;
+        }
+
+        /// <summary>
+        /// Hangs both feet in the rest stance under the body, leaving the gait state alone.
+        ///
+        /// The airborne case. <see cref="Tick"/> cannot run up there — a foot has nothing to be
+        /// planted on — but the world targets the last grounded frame left behind are what the
+        /// pelvis is hung off, and holding them pins the whole skeleton to the take-off floor for
+        /// the length of the flight. <see cref="RestStance"/> carries the arithmetic of that
+        /// cancellation; it is exact, so nothing that inspects the pelvis <em>offset</em> can see it.
+        ///
+        /// Deliberately not <see cref="Reset"/>, and the difference is what it leaves alone: the
+        /// accumulator, the alternation and the step index all survive, so a jump does not re-phase
+        /// the walk and the first step after landing carries on from the last one before take-off.
+        /// A swing in progress is ended rather than continued — its target is a spot on a floor the
+        /// character is no longer standing on.
+        ///
+        /// This is not the airborne leg shaping. design/12's <c>tuck</c> and <c>reach</c> drive the
+        /// legs off the vertical speed and are a separate job; this is the neutral pose that keeps
+        /// the mesh on its collider until they land.
+        /// </summary>
+        public void Hang(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
+        {
+            Vector3 leftFoot, rightFoot;
+            RestStance.Feet(hipsGround, facing, up, metrics, out leftFoot, out rightFoot);
+
+            left.Position = leftFoot;
+            left.Normal = up;
+            left.Swinging = false;
+            right.Position = rightFoot;
+            right.Normal = up;
+            right.Swinging = false;
         }
 
         /// <param name="probeHeightFactor">Height the ground probe starts above the desired spot, as

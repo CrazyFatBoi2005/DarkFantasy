@@ -1230,6 +1230,231 @@ namespace DarkFantasy.EditorTests
                 + "runs slow by the framerate ratio, so the gait changes with the player's monitor.");
         }
 
+        /// <summary>
+        /// The pelvis position <c>ProceduralRig</c> actually writes, not the offset the solver
+        /// returns. <see cref="HipsSolver.Solve"/> is handed foot heights measured against the
+        /// ground plane and returns a height above that same plane, and <c>ApplyHips</c> adds the
+        /// plane back on — so this composition, never <c>Solve</c> alone, is what decides where the
+        /// character is in the world.
+        /// </summary>
+        private static float HipsWorldY(
+            RigMetrics m, WrongnessProfile wrongness,
+            float groundY, float leftFootWorldY, float rightFootWorldY)
+        {
+            // Step phase 0.125 is the top of the bob and a fresh solver has no squat banked, so
+            // the only thing moving between two calls here is the geometry under test.
+            HipsSolver.Result r = SolveHips(
+                new HipsSolver(), m, wrongness, 0.125f, Vector3.forward,
+                leftFootWorldY - groundY, rightFootWorldY - groundY);
+            return groundY + r.Height;
+        }
+
+        [Test]
+        public void Airborne_TheRigRidesTheBodyInsteadOfHangingFromTheTakeOffFloor()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+
+            // DebugMover's jump on this rig: jumpHeightFactor 0.6 of Height.
+            float apex = m.Height * 0.6f;
+            var takeOff = new Vector3(3f, 0f, -2f);
+            var atApex = new Vector3(3f, apex, -2f);
+
+            var planner = new FootPlanner();
+            planner.Reset(takeOff, Vector3.forward, Vector3.up, m);
+
+            // Walk a few steps first, so the gait carries real state into the jump.
+            WrongnessProfile profile = none;
+            for (int i = 0; i < 40; i++)
+            {
+                planner.Tick(
+                    1f / 60f, takeOff, Vector3.forward, Vector3.up, m.Scaled(0.7f) / 30f, 0f,
+                    m.Scaled(0.7f), m.Scaled(0.12f), 0.7f, 0.6f, 55f, 0.5f, 1f, 0.4f,
+                    m, profile, FlatGround());
+            }
+
+            int gaitBefore = planner.StepIndex;
+
+            // The trap, kept as arithmetic so it cannot come back unseen. The planner is the only
+            // thing gated on IsGrounded, so the world foot targets stay where take-off left them
+            // and the two ground terms cancel exactly:
+            // hipsWorldY = (footWorldY - groundY) + restHeight + groundY = footWorldY + restHeight.
+            float onTheFloor = HipsWorldY(
+                m, none, takeOff.y, planner.Left.Position.y, planner.Right.Position.y);
+            float frozenAtApex = HipsWorldY(
+                m, none, atApex.y, planner.Left.Position.y, planner.Right.Position.y);
+
+            Assert.That(
+                frozenAtApex - onTheFloor,
+                Is.EqualTo(0f).Within(1e-4f),
+                "Frozen world foot targets pin the pelvis to a constant world height with no "
+                + "dependence at all on where the body has got to. Every bone is a child of Hips, "
+                + "so that is the whole mesh left standing on the take-off floor for the length of "
+                + "the jump. This assertion documents the cancellation; the ones below are the fix.");
+
+            // Hung from the body instead: foot minus ground is the constant AnkleHeight, so the
+            // pelvis tracks the capsule one for one.
+            planner.Hang(atApex, Vector3.forward, Vector3.up, m);
+            float hungAtApex = HipsWorldY(
+                m, none, atApex.y, planner.Left.Position.y, planner.Right.Position.y);
+
+            Assert.That(
+                hungAtApex - onTheFloor,
+                Is.EqualTo(apex).Within(1e-4f),
+                "Airborne the rig has to ride the capsule one for one. The leg shaping up there — "
+                + "spec 12's tuck and reach — is a separate job, but until it lands the mesh still "
+                + "must not come off the collider.");
+
+            Assert.That(
+                hungAtApex,
+                Is.EqualTo(atApex.y + m.HipsHeightForReach(
+                    StridePhase.StepInterval(m.Scaled(0.7f)))).Within(1e-4f),
+                "And the pose it rides in is the ordinary rest stance, so the legs stay inside the "
+                + "chain the whole way up rather than going bar-straight.");
+
+            Assert.That(
+                planner.Left.Swinging || planner.Right.Swinging, Is.False,
+                "A swing in progress at take-off is aiming at a spot on a floor the character has "
+                + "left; it has to end rather than carry the foot across the sky to it.");
+            Assert.That(
+                planner.StepIndex, Is.EqualTo(gaitBefore),
+                "Hanging is not a Reset: the accumulator, the alternation and the step index have "
+                + "to survive the jump, or every landing re-phases the walk from scratch.");
+        }
+
+        [Test]
+        public void RestStance_PutsBothFeetUnderTheBodyAndMovesThemWithIt()
+        {
+            RigMetrics m = Zombie();
+            Vector3 facing = Facing(75f);            // the zombie is spawned yawed in the test scene
+            var ground = new Vector3(-13f, 1.2f, -13f);
+
+            Vector3 left, right;
+            RestStance.Feet(ground, facing, Vector3.up, m, out left, out right);
+
+            Assert.That(
+                Vector3.Distance(left, right), Is.EqualTo(m.StanceWidth).Within(1e-4f),
+                "The stance comes from the rig, never from a typed-in width.");
+            Assert.That(left.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f),
+                "An ankle, not a sole: the Foot bone is the ankle everywhere else in this system.");
+            Assert.That(right.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f));
+            Assert.That(
+                Vector3.Dot(right - left, facing), Is.EqualTo(0f).Within(1e-4f),
+                "The feet sit side by side across the facing, not one in front of the other.");
+
+            var moved = ground + new Vector3(0.4f, 1.0869f, -0.7f);
+            Vector3 movedLeft, movedRight;
+            RestStance.Feet(moved, facing, Vector3.up, m, out movedLeft, out movedRight);
+
+            Assert.That(
+                movedLeft - left, Is.EqualTo(moved - ground).Using(Vector3EqualityComparer.Instance),
+                "One for one with the body, which is the whole point in the air.");
+            Assert.That(
+                movedRight - right, Is.EqualTo(moved - ground).Using(Vector3EqualityComparer.Instance));
+        }
+
+        [Test]
+        public void CapsuleGround_ComesFromTheColliderAndNotFromWhereTheModelWasParked()
+        {
+            RigMetrics m = Zombie();
+            const float radius = 0.25f;
+            const float skin = 0.025f;
+            float height = m.Height;
+
+            // The bench recipe's centre: it puts the capsule's ground plane on the mover's own
+            // origin, so transform.position IS the plane the character stands on.
+            var centre = new Vector3(0f, height * 0.5f - skin, 0f);
+            var position = new Vector3(-13f, 1.2f, -13f);
+
+            Vector3 ground = CapsuleGround.Point(position, centre, height, radius, skin);
+
+            Assert.That(
+                ground, Is.EqualTo(position).Using(Vector3EqualityComparer.Instance),
+                "With centre = height/2 - skinWidth the capsule stands on the object's own origin.");
+
+            Assert.That(
+                CapsuleGround.Point(position + Vector3.up * 2f, centre, height, radius, skin).y,
+                Is.EqualTo(ground.y + 2f).Within(1e-5f),
+                "It tracks the mover one for one — that is the whole reason the rig asks the mover "
+                + "for it instead of deriving a plane from the model, whose pivot is at the waist "
+                + "and whose local height nothing checks.");
+
+            Assert.That(
+                CapsuleGround.Point(position, centre, radius, radius, skin).y,
+                Is.EqualTo(position.y + centre.y - radius + skin).Within(1e-5f),
+                "Unity refuses a capsule shorter than its own diameter and behaves as a sphere. "
+                + "Reading the typed height back would put the reported plane inside the collider.");
+        }
+
+        [Test]
+        public void ZoneWeight_PartialWeightBlendsInsteadOfRunningAtFullStrength()
+        {
+            Quaternion incoming = Quaternion.identity;
+            Quaternion solved = Quaternion.AngleAxis(40f, Vector3.right);
+
+            Assert.That(
+                Quaternion.Angle(ZoneWeight.Blend(incoming, solved, 1f), solved), Is.LessThan(1e-3f),
+                "Full weight is exactly the solved pose, not a slerp that happens to land on it.");
+            Assert.That(
+                Quaternion.Angle(ZoneWeight.Blend(incoming, solved, 0f), incoming), Is.LessThan(1e-3f));
+
+            Assert.That(
+                Quaternion.Angle(incoming, ZoneWeight.Blend(incoming, solved, 0.5f)),
+                Is.EqualTo(20f).Within(1e-2f),
+                "legWeight is a blend weight on the pelvis — a Lerp on the height, a scale on pitch, "
+                + "roll and yaw lag — so it has to mean the same thing on the legs. Read as a "
+                + "boolean there, weight 0.5 gives a half-placed pelvis with the legs solved at 100% "
+                + "against it, which is not a pose anything asked for.");
+        }
+
+        [Test]
+        public void ZoneWeight_PartialWeightDoesNotCreepToFullOverFrames()
+        {
+            Quaternion rest = Quaternion.identity;
+            Quaternion solved = Quaternion.AngleAxis(40f, Vector3.right);
+            const float weight = 0.5f;
+
+            // The bench has no AnimatorController, so nothing resets these bones between frames and
+            // the "incoming" pose is this component's own output from last frame. Slerping toward
+            // the solve from there is an exponential: any weight above zero converges on full
+            // strength within a few frames, and the weight quietly behaves as 1 exactly where the
+            // numbers get tuned.
+            Quaternion bone = rest;
+            Quaternion lastWritten = rest;
+            bool written = false;
+
+            for (int frame = 0; frame < 120; frame++)
+            {
+                Quaternion incoming = bone;
+                if (written && ZoneWeight.IsOwnOutput(incoming, lastWritten))
+                {
+                    incoming = rest;
+                }
+
+                bone = ZoneWeight.Blend(incoming, solved, weight);
+                lastWritten = bone;
+                written = true;
+            }
+
+            Assert.That(
+                Quaternion.Angle(rest, bone), Is.EqualTo(20f).Within(1e-2f),
+                "Recognising our own untouched output and blending from the rest pose instead is "
+                + "what keeps a partial weight meaning the same thing with and without an Animator.");
+        }
+
+        [Test]
+        public void ZoneWeight_SilenceThresholdIsSharedByEveryZone()
+        {
+            Assert.That(ZoneWeight.Silences(0f), Is.True);
+            Assert.That(
+                ZoneWeight.Silences(ZoneWeight.Silent), Is.True,
+                "At the threshold the zone writes nothing at all rather than something that looks "
+                + "like nothing: this runs after the Animator, so any write at zero destroys the clip.");
+            Assert.That(ZoneWeight.Silences(0.01f), Is.False);
+            Assert.That(ZoneWeight.Silences(1f), Is.False);
+            Assert.That(ZoneWeight.Silences(float.NaN), Is.True, "A NaN weight must silence, not write.");
+        }
+
         [Test]
         public void Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral()
         {

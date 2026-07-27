@@ -76,18 +76,38 @@ namespace DarkFantasy.Locomotion
         private FootTarget.GroundProbe probe;
 
         private Transform hipsBone;
-        private Transform leftUpperLeg, leftLowerLeg, leftFoot;
-        private Transform rightUpperLeg, rightLowerLeg, rightFoot;
+        private LegBones leftLeg;
+        private LegBones rightLeg;
 
-        /// <summary>How close two rotations must be before one is taken to be the other — the same
-        /// quarter-degree threshold <see cref="SpringChain"/> uses to recognise its own output.
+        /// <summary>
+        /// One leg's three bones, plus everything a partial <see cref="legWeight"/> needs to blend
+        /// rather than overwrite: the rest pose to blend against and the last pose this component
+        /// wrote, so an incoming clip pose can be told apart from its own previous output.
+        ///
+        /// The same protocol as <see cref="ApplyHips"/> and <see cref="SpringChain"/>, and needed
+        /// for the same reason. Nothing resets these bones between frames — design/12 has the
+        /// Animator playing nothing during locomotion and the Task 15 bench has no
+        /// AnimatorController at all — so a blend against "whatever is on the bone" is a blend
+        /// against ourselves, which is an exponential: any weight above zero converges on full
+        /// strength within a few frames, and <see cref="legWeight"/> then quietly behaves as 1
+        /// exactly on the bench where the numbers get tuned.
         /// </summary>
-        private const float SameRotationDot = 0.99999f;
+        private struct LegBones
+        {
+            public Transform Upper;
+            public Transform Lower;
+            public Transform Foot;
 
-        /// <summary>Squared distance under which two positions are taken to be the same. A
-        /// hundredth of a millimetre: the only value this comparison ever has to recognise is one
-        /// this component wrote itself, which comes back bit-exact.</summary>
-        private const float SamePositionSqr = 1e-10f;
+            /// <summary>The sole normal in the Foot bone's own local frame, measured off the rig in
+            /// <see cref="MeasureSoleAxis"/> rather than assumed to be local +Y.</summary>
+            public Vector3 SoleAxis;
+
+            public Quaternion UpperRest, LowerRest, FootRest;
+            public Quaternion UpperLast, LowerLast, FootLast;
+            public bool Written;
+
+            public bool IsBound => Upper != null && Lower != null && Foot != null;
+        }
 
         /// <summary>
         /// The Hips bone's rest transform, captured before anything has posed the rig. Every write
@@ -111,11 +131,6 @@ namespace DarkFantasy.Locomotion
         private Vector3 hipsLastLocalPosition;
         private Quaternion hipsLastLocalRotation;
         private bool hipsWritten;
-
-        /// <summary>The sole normal of each Foot bone in that bone's own local frame, measured off
-        /// the rig in <see cref="MeasureSoleAxis"/> rather than assumed to be local +Y.</summary>
-        private Vector3 leftSoleAxis = Vector3.up;
-        private Vector3 rightSoleAxis = Vector3.up;
 
         /// <summary>
         /// The rate the live <see cref="clock"/> was built at, so an inspector edit to
@@ -159,12 +174,14 @@ namespace DarkFantasy.Locomotion
             clockFps = poseFps;
 
             hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
-            leftUpperLeg = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-            leftLowerLeg = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-            leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            rightUpperLeg = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
-            rightLowerLeg = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
-            rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            leftLeg = BindLeg(
+                animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg),
+                animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),
+                animator.GetBoneTransform(HumanBodyBones.LeftFoot));
+            rightLeg = BindLeg(
+                animator.GetBoneTransform(HumanBodyBones.RightUpperLeg),
+                animator.GetBoneTransform(HumanBodyBones.RightLowerLeg),
+                animator.GetBoneTransform(HumanBodyBones.RightFoot));
 
             probe = ProbeGround;
             chain.Bind(springs);
@@ -177,10 +194,7 @@ namespace DarkFantasy.Locomotion
             hipsLastLocalRotation = hipsRestLocalRotation;
             hipsWritten = false;
 
-            leftSoleAxis = MeasureSoleAxis(leftFoot);
-            rightSoleAxis = MeasureSoleAxis(rightFoot);
-
-            previousGround = GroundPlane();
+            previousGround = GroundPoint();
             planner.Reset(previousGround, transform.forward, Vector3.up, metrics);
             heldLeftFoot = planner.Left.Position;
             heldRightFoot = planner.Right.Position;
@@ -188,16 +202,42 @@ namespace DarkFantasy.Locomotion
             heldRightNormal = Vector3.up;
         }
 
-        /// <summary>
-        /// The ground plane under the character, in the same frame RigMetrics measured RootToSole:
-        /// from <c>animator.transform</c>, not from this component's transform. The rig sits on a
-        /// child of the mover, and this model's pivot is at the waist — 0.9264 m above the sole —
-        /// so mixing the two frames buries the character by nearly a metre.
-        /// </summary>
-        private Vector3 GroundPlane()
+        /// <summary>Captures one leg's rest pose alongside <see cref="RigMetrics.Measure"/>, in the
+        /// only frame the bind pose can be read.</summary>
+        private LegBones BindLeg(Transform upper, Transform lower, Transform foot)
         {
-            Transform root = animator != null ? animator.transform : transform;
-            return root.position - Vector3.up * metrics.RootToSole;
+            var leg = new LegBones
+            {
+                Upper = upper,
+                Lower = lower,
+                Foot = foot,
+                SoleAxis = MeasureSoleAxis(foot),
+                UpperRest = upper != null ? upper.localRotation : Quaternion.identity,
+                LowerRest = lower != null ? lower.localRotation : Quaternion.identity,
+                FootRest = foot != null ? foot.localRotation : Quaternion.identity,
+                Written = false,
+            };
+
+            leg.UpperLast = leg.UpperRest;
+            leg.LowerLast = leg.LowerRest;
+            leg.FootLast = leg.FootRest;
+            return leg;
+        }
+
+        /// <summary>
+        /// The point the character is standing on, taken from the mover rather than worked out from
+        /// the model — see <see cref="ILocomotionSource.GroundPoint"/> and <see cref="CapsuleGround"/>.
+        ///
+        /// This used to be <c>animator.transform.position - up * metrics.RootToSole</c>, i.e. the
+        /// model's own sole plane as parked, which is the right answer only if somebody placed the
+        /// model child at exactly the right local height. Nothing checked it, no test could see it,
+        /// and the plan's own bench recipe had the child at local zero on a model whose pivot is at
+        /// the waist — the two frames a full 0.9264 m apart, which is every foot target, every
+        /// ground probe and the pelvis height all buried by that much.
+        /// </summary>
+        private Vector3 GroundPoint()
+        {
+            return source != null ? source.GroundPoint : transform.position;
         }
 
         /// <summary>
@@ -216,8 +256,7 @@ namespace DarkFantasy.Locomotion
         /// <see cref="SpringChain.BoneSpring.SwingLever"/> refuses the identical assumption.
         ///
         /// The rest pose stands the character with its soles flat, so in that pose the sole normal
-        /// is the rig root's own up. Read from <c>animator.transform</c> rather than world up, the
-        /// same frame <see cref="GroundPlane"/> and <see cref="RigMetrics.Measure"/> use, so a
+        /// is the rig root's own up. Read from <c>animator.transform</c> rather than world up, so a
         /// character placed tilted still measures its own soles rather than the world's.
         /// </summary>
         private Vector3 MeasureSoleAxis(Transform foot)
@@ -267,7 +306,7 @@ namespace DarkFantasy.Locomotion
                 clockFps = poseFps;
             }
 
-            Vector3 ground = GroundPlane();
+            Vector3 ground = GroundPoint();
             Vector3 facing = source.Facing.sqrMagnitude > 1e-6f ? source.Facing.normalized : transform.forward;
 
             // Any world foot target that moves off the pose grid has to force a sample rather than
@@ -276,7 +315,7 @@ namespace DarkFantasy.Locomotion
             // TwoBoneIk answers that by silently straightening the leg.
             bool offGrid = false;
 
-            bool suppressed = legWeight <= 0.001f;
+            bool suppressed = ZoneWeight.Silences(legWeight);
             if (wasSuppressed && !suppressed)
             {
                 // Coming back from a full-body clip. The planted positions and the spring
@@ -298,20 +337,45 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             float strideLength = metrics.Scaled(strideFactor);
 
-            if (source.IsGrounded && !suppressed)
-            {
-                planner.Tick(
-                    dt, ground, facing, Vector3.up,
-                    horizontalDisplacement, source.YawRate,
-                    strideLength, metrics.Scaled(arcFactor),
-                    swingDuty, swingCeiling, maxSlopeDegrees,
-                    probeHeightFactor, maxDropFactor, hipsDescentFactor,
-                    metrics, wrongness, probe);
+            bool airborne = !source.IsGrounded;
 
-                // Read only on the frames the planner actually ran. Tick clears the flag on entry,
-                // so nothing clears it while the character is airborne — left latched it would
-                // force every frame of a jump off the grid and quietly turn the pose clock off.
-                offGrid |= planner.Stepped;
+            if (!suppressed)
+            {
+                if (airborne)
+                {
+                    // The feet hang from the body, not the body from the feet. The planner cannot
+                    // run up here — nothing to plant on — but leaving its world targets on the
+                    // take-off floor is not "no change", it is the whole skeleton left behind on
+                    // that floor: HipsHeight.Solve is handed foot heights measured against the
+                    // ground plane and ApplyHips adds the plane back, so with the feet frozen the
+                    // two ground terms cancel exactly and the pelvis holds a constant world height
+                    // for the length of the flight. RestStance carries the arithmetic.
+                    //
+                    // Hang and not Reset, so the accumulator, the alternation and the step index
+                    // survive the jump and the first step after landing carries on from the last
+                    // one before take-off.
+                    //
+                    // The shaping design/12 wants up here — tuck and reach off VerticalSpeed — is
+                    // deliberately still absent; this is the neutral pose that keeps the mesh on
+                    // its collider until that lands.
+                    planner.Hang(ground, facing, Vector3.up, metrics);
+                }
+                else
+                {
+                    planner.Tick(
+                        dt, ground, facing, Vector3.up,
+                        horizontalDisplacement, source.YawRate,
+                        strideLength, metrics.Scaled(arcFactor),
+                        swingDuty, swingCeiling, maxSlopeDegrees,
+                        probeHeightFactor, maxDropFactor, hipsDescentFactor,
+                        metrics, wrongness, probe);
+
+                    // Read only on the frames the planner actually ran. Tick clears the flag on
+                    // entry, so nothing clears it while the character is airborne — left latched it
+                    // would force every frame of a jump off the grid and quietly turn the pose
+                    // clock off.
+                    offGrid |= planner.Stepped;
+                }
             }
 
             // World foot targets and the hips' local offsets step on the pose grid; the IK solve and
@@ -351,16 +415,33 @@ namespace DarkFantasy.Locomotion
                 sinceHipsSolve = 0f;
             }
 
+            if (airborne && !suppressed)
+            {
+                // Re-derived every frame rather than held, and that is not the world quantisation
+                // being broken. design/12 puts the airborne legs in the LOCAL column ("tuck и reach
+                // в воздухе | локальное | да"), and the local quantity here — the stance offset from
+                // the body — is a constant, so holding it changes nothing at all. What must not be
+                // held is its conversion into world, because that conversion IS the hips following
+                // the capsule, the one row of that table marked "не квантуется". Hold it and the
+                // legs are stretched by however far the body travelled inside the cell: 0.46 m at
+                // this rig's take-off speed on a 12 fps grid, against a ReachLimit of 0.4540, which
+                // TwoBoneIk answers by straightening.
+                heldLeftFoot = planner.Left.Position;
+                heldLeftNormal = planner.Left.Normal;
+                heldRightFoot = planner.Right.Position;
+                heldRightNormal = planner.Right.Normal;
+            }
+
             ApplyHips(ground, facing);
-            ApplyLeg(leftUpperLeg, leftLowerLeg, leftFoot, leftSoleAxis, heldLeftFoot, heldLeftNormal, facing);
-            ApplyLeg(rightUpperLeg, rightLowerLeg, rightFoot, rightSoleAxis, heldRightFoot, heldRightNormal, facing);
+            ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
+            ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
 
             chain.Tick(dt, springs, source.Acceleration, bodyWeight, tick);
         }
 
         private void ApplyHips(Vector3 ground, Vector3 facing)
         {
-            if (legWeight <= 0.001f)
+            if (ZoneWeight.Silences(legWeight))
             {
                 // Write nothing at all, rather than something that looks like nothing. This runs in
                 // LateUpdate, after the Animator has laid down the clip pose, so at zero weight —
@@ -381,8 +462,8 @@ namespace DarkFantasy.Locomotion
             // blend; overwriting it with the bind pose would be the clip being destroyed by the
             // back door.
             if (hipsWritten
-                && (hipsBone.localPosition - hipsLastLocalPosition).sqrMagnitude < SamePositionSqr
-                && Mathf.Abs(Quaternion.Dot(hipsBone.localRotation, hipsLastLocalRotation)) > SameRotationDot)
+                && ZoneWeight.IsOwnOutput(hipsBone.localPosition, hipsLastLocalPosition)
+                && ZoneWeight.IsOwnOutput(hipsBone.localRotation, hipsLastLocalRotation))
             {
                 hipsBone.localPosition = hipsRestLocalPosition;
                 hipsBone.localRotation = hipsRestLocalRotation;
@@ -408,24 +489,74 @@ namespace DarkFantasy.Locomotion
             hipsWritten = true;
         }
 
-        private void ApplyLeg(
-            Transform upper, Transform lower, Transform foot, Vector3 soleAxis,
-            Vector3 footTarget, Vector3 footNormal, Vector3 facing)
+        /// <summary>
+        /// One leg, solved at full strength and then blended against the incoming pose by
+        /// <see cref="legWeight"/> — the same thing that weight means on the pelvis, where it is a
+        /// Lerp on the height and a scale on pitch, roll and yaw lag.
+        ///
+        /// It used to be a boolean here: below the threshold skip, above it write the solve at full
+        /// strength. Partial weight is a designed case and not an edge — the rebase guard above
+        /// exists for nothing else — so at weight 0.5 that gave a half-placed pelvis with both legs
+        /// solved 100% against it, which is a pose no zone mask ever asked for.
+        ///
+        /// Blended on the local rotations, which is what an Animator mask does and what makes the
+        /// blend independent of the parent: writing the parent's blended rotation first moves the
+        /// children in world, but their locals — the things being blended — do not move with it.
+        /// </summary>
+        private void ApplyLeg(ref LegBones leg, Vector3 footTarget, Vector3 footNormal, Vector3 facing)
         {
-            if (upper == null || lower == null || foot == null || legWeight <= 0.001f)
+            if (!leg.IsBound || ZoneWeight.Silences(legWeight))
             {
                 return;
             }
 
-            Vector3 mid, end;
-            TwoBoneIk.Solve(upper.position, metrics.Thigh, metrics.Shin, footTarget, facing, out mid, out end);
+            // The same rebase, and the same reason, as ApplyHips: when nothing else posed these
+            // bones the "incoming" rotation is this component's own output from last frame, and
+            // blending toward the solve from there is an exponential that converges on full
+            // strength within a few frames. Recognise our own untouched output and blend from the
+            // rest pose instead, so a partial weight means the same thing with and without an
+            // Animator. All three bones together, because they are written together.
+            if (leg.Written
+                && ZoneWeight.IsOwnOutput(leg.Upper.localRotation, leg.UpperLast)
+                && ZoneWeight.IsOwnOutput(leg.Lower.localRotation, leg.LowerLast)
+                && ZoneWeight.IsOwnOutput(leg.Foot.localRotation, leg.FootLast))
+            {
+                leg.Upper.localRotation = leg.UpperRest;
+                leg.Lower.localRotation = leg.LowerRest;
+                leg.Foot.localRotation = leg.FootRest;
+            }
 
-            upper.rotation = Quaternion.FromToRotation(lower.position - upper.position, mid - upper.position) * upper.rotation;
-            lower.rotation = Quaternion.FromToRotation(foot.position - lower.position, end - mid) * lower.rotation;
+            Quaternion incomingUpper = leg.Upper.localRotation;
+            Quaternion incomingLower = leg.Lower.localRotation;
+            Quaternion incomingFoot = leg.Foot.localRotation;
+
+            Vector3 mid, end;
+            TwoBoneIk.Solve(leg.Upper.position, metrics.Thigh, metrics.Shin, footTarget, facing, out mid, out end);
+
+            leg.Upper.rotation =
+                Quaternion.FromToRotation(leg.Lower.position - leg.Upper.position, mid - leg.Upper.position)
+                * leg.Upper.rotation;
+            leg.Lower.rotation =
+                Quaternion.FromToRotation(leg.Foot.position - leg.Lower.position, end - mid)
+                * leg.Lower.rotation;
             // The sole axis was measured off this rig's bind pose, never taken to be the bone's
             // local +Y — see MeasureSoleAxis. Corrective rather than additive, like the two lines
             // above it: once the sole lies on the normal, FromToRotation is the identity.
-            foot.rotation = Quaternion.FromToRotation(foot.TransformDirection(soleAxis), footNormal) * foot.rotation;
+            leg.Foot.rotation =
+                Quaternion.FromToRotation(leg.Foot.TransformDirection(leg.SoleAxis), footNormal)
+                * leg.Foot.rotation;
+
+            if (legWeight < 1f)
+            {
+                leg.Upper.localRotation = ZoneWeight.Blend(incomingUpper, leg.Upper.localRotation, legWeight);
+                leg.Lower.localRotation = ZoneWeight.Blend(incomingLower, leg.Lower.localRotation, legWeight);
+                leg.Foot.localRotation = ZoneWeight.Blend(incomingFoot, leg.Foot.localRotation, legWeight);
+            }
+
+            leg.UpperLast = leg.Upper.localRotation;
+            leg.LowerLast = leg.Lower.localRotation;
+            leg.FootLast = leg.Foot.localRotation;
+            leg.Written = true;
         }
 
         private void OnDrawGizmos()
@@ -440,7 +571,7 @@ namespace DarkFantasy.Locomotion
             Gizmos.color = planner.Right.Swinging ? Color.yellow : Color.green;
             Gizmos.DrawWireSphere(planner.Right.Position, metrics.Scaled(0.08f));
 
-            Vector3 ground = GroundPlane();
+            Vector3 ground = GroundPoint();
             Gizmos.color = Color.cyan;
             Gizmos.DrawLine(ground, ground + Vector3.up * heldHips.Height);
             Gizmos.color = Color.magenta;

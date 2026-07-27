@@ -37,17 +37,17 @@ namespace DarkFantasy.Locomotion
         // On this rig they give an apex of 0.6 * 1.8115 = 1.0869 m, a take-off of 5.517 m/s and
         // 0.788 s of hang time — 0.315 m of travel at walk, 0.544 m at sprint.
         //
-        // None of that fits the legs, and shrinking it here would not make it fit: ProceduralRig
-        // ticks the foot planner only while IsGrounded, so the world foot targets stay at the
-        // take-off floor for the whole flight while the hips ride the body up. The vertical gap
-        // alone reaches 1.09 m against a ReachLimit of 0.4540 — 2.4x past the chain before any
-        // horizontal travel contributes — so a standing jump is already as far out of range as a
-        // sprinting one, and TwoBoneIk answers by straightening rather than failing: no
-        // exception, no failing test, just bar-straight legs with the feet trailing in mid-air
-        // and a both-feet OutOfReach -> Reset snap at touchdown. The cure is the airborne
-        // tuck/reach curves the plan lists under "Known gap", which drive the legs directly
-        // instead of leaving them on frozen planted targets. Until those land, expect the bench
-        // jump to look wrong in the air on every lane, not only F_SprintLane.
+        // None of that fits the legs, and it does not have to: ProceduralRig cannot tick the foot
+        // planner up there — nothing to plant on — so it hangs the feet from the body instead
+        // (FootPlanner.Hang, RestStance), and the rig rides the capsule through the whole 1.087 m
+        // in its ordinary standing pose. Leaving the world targets on the take-off floor was the
+        // alternative, and it is worse than out-of-range legs: the ground terms cancel exactly and
+        // the entire mesh stays behind on that floor while the capsule flies.
+        //
+        // What is still missing is the shaping, not the attachment — design/12's airborne tuck and
+        // reach, listed under the plan's "Known gap". Until those land the bench jump reads as the
+        // character floating up and down in a standing pose, which is wrong-looking but bounded,
+        // on-collider and inside the chain.
         [Header("Jump")]
         [Tooltip("Jump apex as a multiple of the character's own height.")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
@@ -84,6 +84,18 @@ namespace DarkFantasy.Locomotion
         public float VerticalSpeed => vertical;
         public bool IsGrounded => controller != null && controller.isGrounded;
         public Vector3 GroundNormal => Vector3.up;
+
+        /// <summary>
+        /// Straight off the capsule, never off the model. See
+        /// <see cref="ILocomotionSource.GroundPoint"/> and <see cref="CapsuleGround"/>: this is the
+        /// thing that actually decides where the character stands, and the rig has no way to derive
+        /// it from a mesh whose pivot sits at the waist.
+        /// </summary>
+        public Vector3 GroundPoint => controller != null
+            ? CapsuleGround.Point(
+                transform.position, controller.center,
+                controller.height, controller.radius, controller.skinWidth)
+            : transform.position;
         public float LandingImpact => landingImpact;
         public Vector3 Facing => transform.forward;
         public float YawRate => yawRate;

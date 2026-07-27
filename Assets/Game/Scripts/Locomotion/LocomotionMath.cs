@@ -579,4 +579,159 @@ namespace DarkFantasy.Locomotion
             return true;
         }
     }
+
+    /// <summary>
+    /// The two foot positions directly under the body: the stance <see cref="FootPlanner.Reset"/>
+    /// plants, and the stance the legs hang in while the character is off the ground.
+    ///
+    /// One function for both, because they are the same pose and the airborne one fails silently if
+    /// it drifts. <c>ProceduralRig</c> ticks the planner only while
+    /// <see cref="ILocomotionSource.IsGrounded"/> — there is nothing up there to plant on — but the
+    /// world targets it leaves behind are what the pelvis is then hung off:
+    /// <see cref="HipsHeight.Solve"/> is handed foot heights measured against the ground plane and
+    /// returns a height above that same plane, and the caller adds the plane back. With the feet
+    /// frozen the two ground terms cancel exactly —
+    /// <c>hipsWorldY = (footWorldY - groundY) + restHeight + groundY = footWorldY + restHeight</c> —
+    /// a constant in world space with no dependence on where the body has got to. Every bone is a
+    /// child of <c>Hips</c>, so that is the entire mesh left standing on the take-off floor while
+    /// the capsule rises the whole jump (1.087 m on this rig at <see cref="DebugMover"/>'s
+    /// defaults) and falls back down through it. Nothing throws and no test of the returned offset
+    /// can see it, because the offset is not what is wrong.
+    ///
+    /// Hanging the feet from the body makes <c>footWorldY - groundY</c> the constant
+    /// <see cref="RigMetrics.AnkleHeight"/>, so the pelvis tracks the capsule one for one. This is
+    /// deliberately not the airborne leg shaping — design/12's <c>tuck</c> and <c>reach</c> off the
+    /// vertical speed are a separate job — it is the neutral pose that keeps the rig on its
+    /// collider until those land.
+    /// </summary>
+    public static class RestStance
+    {
+        /// <summary>
+        /// Both ankles for a body whose ground plane is at <paramref name="groundPoint"/>: half a
+        /// <see cref="RigMetrics.StanceWidth"/> either side of it across the facing, one
+        /// <see cref="RigMetrics.AnkleHeight"/> up. Ankles and not soles, the frame every foot in
+        /// this system is in.
+        /// </summary>
+        public static void Feet(
+            Vector3 groundPoint,
+            Vector3 facing,
+            Vector3 up,
+            RigMetrics metrics,
+            out Vector3 left,
+            out Vector3 right)
+        {
+            Vector3 side = Vector3.Cross(up, facing);
+            side = side.sqrMagnitude > 1e-8f ? side.normalized : Vector3.right;
+            side *= metrics.StanceWidth * 0.5f;
+
+            Vector3 ankle = groundPoint + up * metrics.AnkleHeight;
+            left = ankle - side;
+            right = ankle + side;
+        }
+    }
+
+    /// <summary>
+    /// The plane a <c>CharacterController</c> stands on, derived from the capsule.
+    ///
+    /// The rig cannot get this from the model. <c>animator.transform.position</c> minus
+    /// <see cref="RigMetrics.RootToSole"/> is the plane the character stands on only if somebody
+    /// parked the model child at exactly the right local height, and nothing anywhere checks that:
+    /// this model's pivot is at the waist, 0.9264 m above its own soles, so a child dropped in at
+    /// local zero reports a plane nearly a metre below the capsule and takes every foot target,
+    /// every ground probe and the pelvis height down with it. What actually decides where the
+    /// character stands is the collider, so the mover reports it —
+    /// <see cref="ILocomotionSource.GroundPoint"/> — and <see cref="RigMetrics.RootToSole"/> goes
+    /// back to being what it always was, a placement value for dropping the mesh onto the capsule.
+    ///
+    /// <paramref name="skinWidth"/> is the penetration allowance rather than a gap, so it comes back
+    /// off the capsule's own bottom: the collider settles that far into the floor, which puts the
+    /// surface at <c>centre - height/2 + skinWidth</c>.
+    ///
+    /// The height is floored at the diameter because Unity floors it itself — a controller shorter
+    /// than 2 x radius behaves as a sphere — and trusting the typed number instead reports a plane
+    /// inside the collider with nothing logged.
+    /// </summary>
+    public static class CapsuleGround
+    {
+        public static Vector3 Point(
+            Vector3 position, Vector3 center, float height, float radius, float skinWidth)
+        {
+            float half = Mathf.Max(height * 0.5f, Mathf.Abs(radius));
+            return position + center - Vector3.up * (half - Mathf.Max(skinWidth, 0f));
+        }
+    }
+
+    /// <summary>
+    /// What a zone weight means — one meaning, in one place.
+    ///
+    /// design/12 masks the procedural rig by zone rather than switching it off, and partial weight
+    /// is a designed case and not an edge: the legs and pelvis keep walking at weight 1 underneath
+    /// an upper-body clip, and the whole rig hands back to a full-body clip at weight 0. The rebase
+    /// guards in <c>ProceduralRig</c> and <see cref="SpringChain"/> exist solely to make the values
+    /// in between behave.
+    ///
+    /// It used to mean two different things inside one component: a blend weight on the pelvis — a
+    /// Lerp on the height, a scale on pitch, roll, yaw lag and the sway — and a boolean on the legs,
+    /// where anything above the threshold ran the IK at full strength with no blend against the
+    /// incoming pose at all. At weight 0.5 that is a half-placed pelvis with the legs solved 100%
+    /// against it, which is not a pose anything asked for.
+    /// </summary>
+    public static class ZoneWeight
+    {
+        /// <summary>At or below this a zone writes nothing at all, rather than writing something
+        /// that looks like nothing. This all runs in LateUpdate, after the Animator has laid the
+        /// clip pose down, so a write of any kind at zero is that pose being destroyed.</summary>
+        public const float Silent = 0.001f;
+
+        /// <summary>How close two rotations must be before one is taken to be the other. 0.99999 on
+        /// |dot| is about a quarter of a degree, far below anything a clip lands on by
+        /// coincidence.</summary>
+        public const float SameRotationDot = 0.99999f;
+
+        /// <summary>Squared distance under which two positions are taken to be the same. A
+        /// hundredth of a millimetre: the only value this ever has to recognise is one the caller
+        /// wrote itself, which comes back bit-exact.</summary>
+        public const float SamePositionSqr = 1e-10f;
+
+        /// <summary>Written so a NaN silences rather than writes.</summary>
+        public static bool Silences(float weight)
+        {
+            return !(weight > Silent);
+        }
+
+        /// <summary>Whether a bone still carries what the caller wrote last time, i.e. nothing
+        /// posed it in between.</summary>
+        public static bool IsOwnOutput(Quaternion current, Quaternion lastWritten)
+        {
+            return Mathf.Abs(Quaternion.Dot(current, lastWritten)) > SameRotationDot;
+        }
+
+        /// <summary>As the rotation overload, for a bone's local position.</summary>
+        public static bool IsOwnOutput(Vector3 current, Vector3 lastWritten)
+        {
+            return (current - lastWritten).sqrMagnitude < SamePositionSqr;
+        }
+
+        /// <summary>
+        /// The blend itself: <paramref name="incoming"/> is whatever posed the bone before this
+        /// zone ran — under a partial mask that is the Animator's clip pose, and taking it as the
+        /// other end of the blend is the whole point of a weight.
+        /// </summary>
+        public static Quaternion Blend(Quaternion incoming, Quaternion solved, float weight)
+        {
+            if (weight >= 1f)
+            {
+                // Exactly the solved pose, not a Slerp that happens to land on it — the same reason
+                // SpringChain short-circuits its own full-weight case.
+                return solved;
+            }
+
+            if (weight <= 0f)
+            {
+                return incoming;
+            }
+
+            return Quaternion.Slerp(incoming, solved, weight);
+        }
+    }
 }
