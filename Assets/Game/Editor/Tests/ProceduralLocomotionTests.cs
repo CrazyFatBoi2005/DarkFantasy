@@ -1847,18 +1847,39 @@ namespace DarkFantasy.EditorTests
             };
         }
 
-        /// <summary>Flat ground that rises to a higher plateau past a line — a stair tread the body
-        /// has not climbed yet, and the mirror of <see cref="StepDownAt"/>. What a swing foot is
-        /// committed to while the body is still on the floor below it.</summary>
-        private static FootTarget.GroundProbe StepUpAt(float edgeZ, float rise)
+        /// <summary>
+        /// A stair tread the body has not climbed yet — the mirror of <see cref="StepDownAt"/>, and
+        /// what a swing foot is committed to while the body is still on the floor below it.
+        ///
+        /// Modelled as a <em>solid box</em> standing on the floor, not as a second infinite plane,
+        /// because the difference is the whole of the probe-height question.
+        /// <c>Physics.Raycast</c> does not report a collider whose inside the ray starts in, so a
+        /// probe column that begins below the tread but inside the riser's footprint does not miss:
+        /// it passes through the riser and comes back with the floor the riser is standing on, at
+        /// <c>y = 0</c>, and <see cref="FootTarget.Resolve"/> accepts that as ground and plants the
+        /// foot inside the step. A plane-shaped fake reports a clean miss there instead, which is a
+        /// kinder answer than the engine gives and hides the failure completely.
+        /// </summary>
+        private static FootTarget.GroundProbe SolidStepAt(float edgeZ, float rise)
         {
             return (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
             {
-                float y = from.z <= edgeZ ? 0f : rise;
-                point = new Vector3(from.x, y, from.z);
                 normal = Vector3.up;
-                return from.y >= y && from.y - y <= maxDistance;
+                float surface = from.z > edgeZ && from.y >= rise ? rise : 0f;
+                point = new Vector3(from.x, surface, from.z);
+                return from.y >= surface && from.y - surface <= maxDistance;
             };
+        }
+
+        /// <summary>
+        /// Frames of walking it takes to fill the step accumulator once out of a
+        /// <see cref="FootPlanner.Reset"/> — the trigger is distance-driven, so the frame it fires
+        /// on is arithmetic rather than a guess. 28 at this rig's walk speed and 60 fps.
+        /// </summary>
+        private static int FramesToFirstFootfall(RigMetrics m)
+        {
+            float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+            return Mathf.CeilToInt(StridePhase.StepInterval(m.Scaled(0.7f)) / perFrame);
         }
 
         /// <summary>
@@ -2357,6 +2378,152 @@ namespace DarkFantasy.EditorTests
                 + "TwoBoneIk owns the near end — it folds at |Thigh - Shin| = 0.1851 on this rig — "
                 + "and pushing a too-close target outward here would move the foot away from where "
                 + "the planner asked for it.");
+        }
+
+        [Test]
+        public void FootPlanner_AGiveUpPlantAtALipStaysUnderItsOwnHip()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
+
+            // A_GapLane's lip: floor up to z = 0, void past it. The counter is what makes the
+            // assertions below about the give-up exit specifically, rather than about whatever
+            // FootTarget.Resolve happened to return — three attempts and no hit is the exit.
+            FootTarget.GroundProbe lip = GroundEndingAt(0f);
+            int calls = 0;
+            int hits = 0;
+            FootTarget.GroundProbe counted =
+                (Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal) =>
+                {
+                    calls++;
+                    bool found = lip(from, maxDistance, out point, out normal);
+                    if (found)
+                    {
+                        hits++;
+                    }
+
+                    return found;
+                };
+
+            var planner = new FootPlanner();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+            int frames = FramesToFirstFootfall(m);
+
+            // Placed so the body is 0.05 m short of the lip on the frame the footfall falls due.
+            // That is inside the window where even the third and most pulled-back attempt — 0.5625
+            // of a step interval, 0.1022 m ahead — is still over the void, so the step is certain
+            // to run out of attempts rather than merely to shorten.
+            var ground = new Vector3(0f, 0f, -0.05f - frames * perFrame);
+            planner.Reset(ground, facing, Vector3.up, interval, m);
+
+            for (int i = 0; i < frames; i++)
+            {
+                ground += facing * perFrame;
+                calls = 0;
+                hits = 0;
+                PlannerFrame(planner, m, none, true, ground, facing, perFrame, counted);
+            }
+
+            Assert.That(
+                planner.StepIndex, Is.EqualTo(1),
+                "Precondition: one ordinary footfall, on the distance trigger — not an off-gait "
+                + "re-plant, which would be a different code path with different arithmetic.");
+            Assert.That(
+                calls, Is.EqualTo(3),
+                "Precondition: the give-up exit, i.e. all three attempts spent. One frame over a "
+                + "pit costs three probes and no more.");
+            Assert.That(hits, Is.Zero, "Precondition: every attempt was over the void.");
+            Assert.That(
+                planner.Left.Swinging, Is.True,
+                "Precondition: the left foot is the one due out of a reset, so it is the one that "
+                + "gave up.");
+
+            Assert.That(
+                Vector3.Dot(planner.Left.SwingTo - ground, right),
+                Is.EqualTo(-m.StanceWidth * 0.5f).Within(1e-4f),
+                "The give-up plant has to land under its own hip. Dropped onto the body's centre "
+                + "line instead — which is what happens when the lateral half of the desired spot "
+                + "is not passed through — the stance is half a StanceWidth narrower on the frame "
+                + "it fires, and after two consecutive misses both ankles occupy the identical "
+                + "world point: stance width zero, feet interpenetrating, and each of them exactly "
+                + "ReachSpan(StanceWidth/2) below and StanceWidth/2 across from its own UpperLeg "
+                + "joint, i.e. " + m.ReachLimit + " away — ReachLimit to the digit, both knees "
+                + "locked bar-straight. This is the state at every ledge lip, every gap lip and, "
+                + "while the probe starts below the tread, the base of every step.");
+
+            Assert.That(
+                Vector3.Dot(planner.Left.SwingTo - planner.Right.Position, right),
+                Is.EqualTo(-m.StanceWidth).Within(1e-4f),
+                "And it keeps the whole stance against the other foot, which is still planted where "
+                + "the gait put it.");
+
+            Assert.That(
+                Vector3.Dot(planner.Left.SwingTo - ground, facing), Is.EqualTo(0f).Within(1e-4f),
+                "Fore-aft it does collapse onto the body, and that is the designed answer: spec 12, "
+                + "'не нашли — нога под таз. Персонаж семенит у края вместо шага в пустоту'. The "
+                + "stride is what has to be given up at a lip, never the stance.");
+            Assert.That(
+                planner.Left.SwingTo.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f),
+                "Still an ankle and not a sole, exactly as the success path returns.");
+        }
+
+        [Test]
+        public void FootPlanner_ProbesFromAboveTheBenchRisersInsteadOfFromInsideThem()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            Vector3 facing = Vector3.forward;
+
+            // C_Steps verbatim. These are world lengths off the bench, not rig lengths, and that is
+            // the difficulty: probeHeight is a factor of LegLength and still has to come out above
+            // them on a character whose whole leg is 0.5191 m.
+            foreach (float rise in new[] { 0.35f, 0.50f, 0.70f })
+            {
+                Assert.That(
+                    m.Scaled(0.5f), Is.LessThan(rise),
+                    "Precondition, and the finding: spec 12's probeHeight = 0.5 x LegLength is "
+                    + m.Scaled(0.5f) + " m, below the top of this riser. FootTarget.Resolve starts "
+                    + "its ray at desired + up * probeHeight and desired sits on the plane the BODY "
+                    + "is standing on, so every attempt starts inside the riser's box.");
+
+                var planner = new FootPlanner();
+                float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+                float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+                int frames = FramesToFirstFootfall(m);
+
+                // Same placement as the lip test: the body is 0.05 m short of the riser on the
+                // frame the footfall falls due, so all three attempts — 0.1817 m down to 0.1022 m
+                // ahead — stand on the riser's footprint and none of them can reach past it.
+                var ground = new Vector3(0f, 0f, -0.05f - frames * perFrame);
+                planner.Reset(ground, facing, Vector3.up, interval, m);
+
+                for (int i = 0; i < frames; i++)
+                {
+                    ground += facing * perFrame;
+                    PlannerFrame(planner, m, none, true, ground, facing, perFrame, SolidStepAt(0f, rise));
+                }
+
+                Assert.That(
+                    planner.StepIndex, Is.EqualTo(1),
+                    "Precondition: one ordinary footfall, on the distance trigger.");
+                Assert.That(planner.Left.Swinging, Is.True, "Precondition: the left foot is due.");
+                Assert.That(
+                    Vector3.Dot(planner.Left.SwingTo - ground, facing), Is.GreaterThan(0f),
+                    "Precondition: the plant is ahead of the body, i.e. on the riser's footprint.");
+
+                Assert.That(
+                    planner.Left.SwingTo.y, Is.EqualTo(rise + m.AnkleHeight).Within(1e-4f),
+                    "The foot has to land on the " + rise + " m tread. Probed from " + m.Scaled(0.5f)
+                    + " m the ray starts inside the riser, Physics.Raycast reports no collider it "
+                    + "starts inside, and the ray carries on through and comes back with the floor "
+                    + "the riser stands on — so the foot is planted at ankle height inside the step "
+                    + "and the character never climbs anything on C_Steps. Pulling back does not "
+                    + "help: it shortens the horizontal, so every attempt stays in the footprint "
+                    + "whenever the body is within 0.1022 m of the riser.");
+            }
         }
     }
 }

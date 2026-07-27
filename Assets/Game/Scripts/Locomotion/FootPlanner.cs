@@ -230,6 +230,11 @@ namespace DarkFantasy.Locomotion
             float restInterval = StridePhase.StepInterval(
                 SteppingStride(strideLength, wrongness, nextIsLeft));
 
+            // One height for every probe this frame, in metres — see ProbeHeight for what the
+            // serialized factor is floored at and why a probe that starts too low does not miss but
+            // answers with the wrong surface.
+            float probeHeight = ProbeHeight(metrics, strideLength, probeHeightFactor);
+
             if (!grounded)
             {
                 if (!hanging && PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f))
@@ -251,7 +256,7 @@ namespace DarkFantasy.Locomotion
             bool landed = hanging;
             if (landed)
             {
-                Land(hipsGround, facing, up, restInterval, maxSlopeDegrees, probeHeightFactor,
+                Land(hipsGround, facing, up, restInterval, maxSlopeDegrees, probeHeight,
                      maxDropFactor, hipsDescentFactor, metrics, probe);
                 hanging = false;
             }
@@ -259,7 +264,7 @@ namespace DarkFantasy.Locomotion
             Tick(
                 deltaTime, hipsGround, facing, up, horizontalDisplacement, yawRate,
                 strideLength, arcHeight, swingDuty, swingCeiling, maxSlopeDegrees,
-                probeHeightFactor, maxDropFactor, hipsDescentFactor, contactGrace,
+                probeHeight, maxDropFactor, hipsDescentFactor, contactGrace,
                 metrics, wrongness, probe);
 
             // Re-asserted after Tick, which clears the flag on entry. A landing moves both world
@@ -350,7 +355,7 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         private void Land(
             Vector3 hipsGround, Vector3 facing, Vector3 up, float stepInterval, float maxSlopeDegrees,
-            float probeHeightFactor, float maxDropFactor, float hipsDescentFactor,
+            float probeHeight, float maxDropFactor, float hipsDescentFactor,
             RigMetrics metrics, FootTarget.GroundProbe probe)
         {
             Vector3 leftRest, rightRest;
@@ -359,28 +364,34 @@ namespace DarkFantasy.Locomotion
             // RestStance hands back ankles and FootTarget.Resolve wants the spot on the floor, so
             // the ankle lift comes off here and Resolve puts it back along the surface normal.
             Vector3 lift = up * metrics.AnkleHeight;
-            float probeHeight = metrics.Scaled(Mathf.Max(probeHeightFactor, 0f));
 
             float budget = StepDownBudget(metrics, maxDropFactor, hipsDescentFactor);
 
-            Plant(ref left, leftRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
-            Plant(ref right, rightRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+            // Each foot retreats to its own hip, never to the body's centre line — see
+            // FootTarget.Resolve's footAnchor. The stagger along the facing is deliberately not in
+            // the anchor: that is the stride, and the stride is what a retreat spends.
+            Vector3 stance = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * 0.5f);
+
+            Plant(ref left, leftRest - lift, hipsGround - stance, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+            Plant(ref right, rightRest - lift, hipsGround + stance, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
         }
 
         private static void Plant(
-            ref Foot foot, Vector3 desired, Vector3 hipsGround, Vector3 up, float probeHeight,
+            ref Foot foot, Vector3 desired, Vector3 footAnchor, Vector3 up, float probeHeight,
             float maxDrop, float maxSlopeDegrees, RigMetrics metrics, FootTarget.GroundProbe probe)
         {
             Vector3 target, normal;
             int attempts;
             if (!FootTarget.Resolve(
-                    desired, hipsGround, up, probeHeight, maxDrop, maxSlopeDegrees,
+                    desired, footAnchor, up, probeHeight, maxDrop, maxSlopeDegrees,
                     metrics.AnkleHeight, probe, out target, out normal, out attempts))
             {
-                // Resolve's own miss exit collapses to the centre line under the body, which is the
-                // right answer for a swing target at a ledge — mince rather than step into air —
-                // and the wrong one for a stance, where it would stack both ankles on one spot.
-                // Keep the stance width and take the body's own plane instead.
+                // Resolve's miss exit collapses onto the anchor, which keeps the stance width but
+                // drops the stagger along the facing — the right answer for a swing target at a
+                // ledge, where giving up the stride is the whole point, and the wrong one for a
+                // landing, where the stagger IS the gait phase the accumulator is about to carry on
+                // from (see RestStance for what a square stance costs). Keep the whole desired spot
+                // and take the body's own plane instead.
                 target = desired + up * metrics.AnkleHeight;
                 normal = up;
             }
@@ -427,10 +438,9 @@ namespace DarkFantasy.Locomotion
             right.Swinging = false;
         }
 
-        /// <param name="probeHeightFactor">Height the ground probe starts above the desired spot, as
-        /// a factor of a rig length — spec 12's <c>probeHeight = 0.5 x LegLength</c>. A factor and
-        /// not a constant for the same reason every other length in this system is one: the rig can
-        /// be swapped.</param>
+        /// <param name="probeHeight">Height the ground probe starts above the desired spot, in
+        /// metres — already through <see cref="ProbeHeight"/>, which is where the serialized factor
+        /// and the floor the geometry imposes are reconciled.</param>
         /// <param name="maxDropFactor">Spec 12's <c>maxDrop = maxDropFactor x LegLength</c>. Bounded
         /// here by what the leg can actually span — see <see cref="StepDownBudget"/>; the factor
         /// sets the appetite, the chain sets the limit.</param>
@@ -457,7 +467,7 @@ namespace DarkFantasy.Locomotion
             float swingDuty,
             float swingCeiling,
             float maxSlopeDegrees,
-            float probeHeightFactor,
+            float probeHeight,
             float maxDropFactor,
             float hipsDescentFactor,
             float contactGrace,
@@ -568,7 +578,7 @@ namespace DarkFantasy.Locomotion
                 // A stale swing target costs at most the rest of that swing; this costs the gait.
                 BeginStep(leftStranded && !left.Swinging,
                           hipsGround, facing, up, strideLength, distanceRate, arcHeight,
-                          swingDuty, swingCeiling, maxSlopeDegrees, probeHeightFactor, maxDropFactor,
+                          swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
             }
@@ -610,7 +620,7 @@ namespace DarkFantasy.Locomotion
             if (step)
             {
                 BeginStep(nextIsLeft, hipsGround, facing, up, strideLength, distanceRate, arcHeight,
-                          swingDuty, swingCeiling, maxSlopeDegrees, probeHeightFactor, maxDropFactor,
+                          swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
             }
@@ -622,7 +632,7 @@ namespace DarkFantasy.Locomotion
         private void BeginStep(
             bool forLeft, Vector3 hipsGround, Vector3 facing, Vector3 up, float strideLength,
             float distanceRate, float arcHeight, float swingDuty, float swingCeiling,
-            float maxSlopeDegrees, float probeHeightFactor, float maxDropFactor,
+            float maxSlopeDegrees, float probeHeight, float maxDropFactor,
             float hipsDescentFactor, RigMetrics metrics, WrongnessProfile wrongness,
             FootTarget.GroundProbe probe)
         {
@@ -632,13 +642,20 @@ namespace DarkFantasy.Locomotion
             float stride = SteppingStride(strideLength, wrongness, forLeft);
             float plantAhead = StridePhase.StepInterval(stride);
             Vector3 side = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * 0.5f * sideSign);
-            Vector3 desired = hipsGround + facing.normalized * plantAhead + side;
+
+            // The spot under this foot's own hip, and the anchor both the retreat and the give-up
+            // exit are measured from. Only the fore-aft term is the step's to give up: hand Resolve
+            // the centre line instead and a lip walks the foot sideways under the pelvis as well as
+            // back, then plants it there outright — see FootTarget.Resolve's footAnchor for what
+            // two consecutive misses then cost.
+            Vector3 anchor = hipsGround + side;
+            Vector3 desired = anchor + facing.normalized * plantAhead;
 
             Vector3 target, normal;
             int attempts;
             FootTarget.Resolve(
-                desired, hipsGround, up,
-                metrics.Scaled(Mathf.Max(probeHeightFactor, 0f)),
+                desired, anchor, up,
+                probeHeight,
                 StepDownBudget(metrics, maxDropFactor, hipsDescentFactor),
                 maxSlopeDegrees, metrics.AnkleHeight,
                 probe, out target, out normal, out attempts);
@@ -684,6 +701,63 @@ namespace DarkFantasy.Locomotion
         {
             return 0.5f * (SteppingStride(strideLength, wrongness, true)
                            + SteppingStride(strideLength, wrongness, false));
+        }
+
+        /// <summary>
+        /// Height the ground probe starts above the desired spot.
+        ///
+        /// <paramref name="probeHeightFactor"/> is spec 12's <c>probeHeight = 0.5 x LegLength</c>,
+        /// and like <see cref="StepDownBudget"/>'s <c>maxDropFactor</c> it is an appetite: the
+        /// serialized factor may ask for a taller probe than the geometry needs, never for a
+        /// shorter one.
+        ///
+        /// <em>What it has to clear, and why a short probe does not simply miss.</em>
+        /// <see cref="FootTarget.Resolve"/> starts its ray at <c>desired + up * probeHeight</c>,
+        /// and <c>desired</c> sits on the plane the <em>body</em> is standing on — so the probe has
+        /// to reach above anything the foot is being asked to step onto. <c>Physics.Raycast</c>
+        /// does not report a collider the ray starts inside, and a stair riser is a solid box on a
+        /// floor: begin inside it and the riser is not reported, the ray carries straight on
+        /// through and comes back with the <em>floor the riser stands on</em>. That is a hit, at a
+        /// height 0.35 m wrong, and Resolve accepts it — the foot is planted inside the step. The
+        /// retreat cannot save it either, because it shortens the horizontal and never the
+        /// vertical: every one of the three attempts stays on the riser's footprint whenever the
+        /// body is within <c>0.5625 * StepInterval</c> = 0.1022 m of it.
+        ///
+        /// Spec 12's 0.5 is <c>Scaled(0.5) = 0.2596</c> m here, which is below the top of every
+        /// riser on the bench — <c>Step_0.35m</c>, <c>Step_0.50m</c>, <c>Step_0.70m</c>, the tallest
+        /// of them <c>1.35 x LegLength</c> — so C_Steps is unclimbable in its entirety. It is on the
+        /// limit for <c>D_Slopes</c> too, and by coincidence almost exactly: a stride up the 55
+        /// degree ground the planner accepts rises <c>StepInterval * tan(55) = 0.2595</c> m, i.e.
+        /// the origin lands <em>on</em> the surface rather than above it. The number came out of
+        /// spec 12's parameter table, where it is a human figure like the 5–8 cm of pelvic sway the
+        /// same table walks back.
+        ///
+        /// <em>The floor.</em> The top of the reach envelope: the highest a foot target can sit
+        /// above the body's ground plane and still be within <see cref="RigMetrics.ReachLimit"/> of
+        /// the <c>UpperLeg</c> joint, with the joint at <see cref="RigMetrics.IkRootHeight"/> — the
+        /// rest pose, and the highest the pelvis ever stands, the same ceiling
+        /// <see cref="OutOfReach"/> measures against. Above it no plant could have been reached
+        /// anyway; below it the probe must be able to see. 0.9382 m on this rig, which clears the
+        /// tallest bench riser by 0.238 m and the steepest legal stride by 0.679 m, and it is
+        /// derived rather than typed, so a rig swap carries it.
+        ///
+        /// Raising the origin does not lengthen the reach downwards: Resolve casts
+        /// <c>probeHeight + maxDrop</c>, so the ray still ends exactly <c>maxDrop</c> below the
+        /// desired spot whatever this returns. Nor can it pick up geometry the body is not already
+        /// touching — the probe column stands at most
+        /// <c>sqrt(StepInterval² + (StanceWidth/2)²) = 0.257</c> m off the body's own axis, about a
+        /// capsule radius, so a surface whose top is inside this height and inside that radius is
+        /// one the capsule is itself standing on or blocked by.
+        /// </summary>
+        private static float ProbeHeight(
+            RigMetrics metrics, float strideLength, float probeHeightFactor)
+        {
+            float appetite = metrics.Scaled(Mathf.Max(probeHeightFactor, 0f));
+            float envelopeTop = metrics.IkRootHeight
+                                + metrics.ReachSpan(
+                                    StridePhase.StepInterval(Mathf.Max(strideLength, 0f)));
+
+            return Mathf.Max(appetite, envelopeTop);
         }
 
         /// <summary>

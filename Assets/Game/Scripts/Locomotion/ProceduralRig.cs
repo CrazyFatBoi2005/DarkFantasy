@@ -27,7 +27,17 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float swingCeiling = 0.6f;
         [SerializeField] private float maxSlopeDegrees = 55f;
 
-        /// <summary>Spec 12's <c>probeHeight = 0.5 x LegLength</c>.</summary>
+        /// <summary>
+        /// Spec 12's <c>probeHeight = 0.5 x LegLength</c>. Like <see cref="maxDropFactor"/> below,
+        /// this is the appetite only: <c>FootPlanner.ProbeHeight</c> floors it at the top of the
+        /// leg's reach envelope, 0.9382 m on this rig against the 0.2596 m this factor asks for.
+        ///
+        /// It has to be floored rather than merely defaulted higher, because too low a probe does
+        /// not fail loudly. The ray starts on the plane the body stands on, and
+        /// <c>Physics.Raycast</c> ignores a collider it starts inside — so at the foot of any of
+        /// C_Steps' three risers the probe passes through the step and reports the floor underneath
+        /// it as ground. See <c>FootPlanner.ProbeHeight</c> for the whole derivation.
+        /// </summary>
         [Header("Ground probe")]
         [SerializeField] private float probeHeightFactor = 0.5f;
 

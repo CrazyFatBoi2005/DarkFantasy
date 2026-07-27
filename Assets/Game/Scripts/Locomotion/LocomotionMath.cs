@@ -191,21 +191,38 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>
         /// Probes downward at the desired spot; on a miss or too steep a surface it pulls the
-        /// spot a quarter of the way back toward the body and tries again, at most three times.
-        /// Three, not "until it works": one frame spent over a pit would otherwise eat the frame.
-        /// On total failure the target is placed under the hips and false is returned, which is
-        /// what makes the character mince at the edge of a platform instead of stepping into air.
+        /// spot a quarter of the way back toward <paramref name="footAnchor"/> and tries again, at
+        /// most three times. Three, not "until it works": one frame spent over a pit would
+        /// otherwise eat the frame. On total failure the target is placed on the anchor and false
+        /// is returned, which is what makes the character mince at the edge of a platform instead
+        /// of stepping into air.
         ///
         /// Both exits return an <em>ankle</em> position, never a sole position:
-        /// <paramref name="hipsGround"/> is the sole plane under the body, so the fallback lifts
+        /// <paramref name="footAnchor"/> is on the sole plane under the body, so the fallback lifts
         /// by <paramref name="ankleHeight"/> exactly as the success path does. Return it bare and
         /// the caller — which uses the target whether or not the bool came back true — plants the
         /// ankle on the floor and buries the foot by the full ankle height, and it does so
         /// precisely at ledges and pits, where the fallback is the only thing running.
         /// </summary>
+        /// <param name="footAnchor">
+        /// The spot on the body's ground plane this foot retreats to: <em>under its own hip</em>,
+        /// not on the body's centre line. Both the retreat and the give-up exit are measured from
+        /// it, so it decides what a step gives up when the ground runs out — and the answer has to
+        /// be the stride, never the stance.
+        ///
+        /// Handed the centre line instead, the retreat walks the foot sideways as well as back and
+        /// the give-up exit drops the lateral offset outright. Two consecutive failures then stack
+        /// both ankles on one point: stance width zero, feet interpenetrating, and each of them
+        /// <c>ReachSpan(StanceWidth/2)</c> below and <c>StanceWidth/2</c> across from its own
+        /// <c>UpperLeg</c> joint — which is <see cref="RigMetrics.ReachLimit"/> exactly, by the
+        /// definition of <see cref="RigMetrics.ReachSpan"/>, so both knees lock bar-straight. That
+        /// is the state at every ledge lip and every gap lip, i.e. on <c>A_GapLane</c> and
+        /// <c>E_Heights</c>, two of the six bench lanes and one of the two spec 12 names as first
+        /// to break.
+        /// </param>
         public static bool Resolve(
             Vector3 desired,
-            Vector3 hipsGround,
+            Vector3 footAnchor,
             Vector3 up,
             float probeHeight,
             float maxDrop,
@@ -234,15 +251,15 @@ namespace DarkFantasy.Locomotion
                     return true;
                 }
 
-                candidate = Vector3.Lerp(candidate, hipsGround, PullBackPerAttempt);
+                candidate = Vector3.Lerp(candidate, footAnchor, PullBackPerAttempt);
             }
 
             attempts = MaxAttempts;
             normal = up;
-            // Same frame as the success exit: an ankle, not a sole. hipsGround is the ground
+            // Same frame as the success exit: an ankle, not a sole. footAnchor is on the ground
             // plane under the body, so the lift is along up here — that is the surface normal
             // being assumed for the fallback anyway.
-            target = hipsGround + up * ankleHeight;
+            target = footAnchor + up * ankleHeight;
             return false;
         }
     }
