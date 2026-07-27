@@ -89,7 +89,31 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public float HipsHeightForReach(float horizontalOffset)
         {
-            float span = ReachLimit * ReachLimit - horizontalOffset * horizontalOffset;
+            return HipsHeightForReach(horizontalOffset, 0f);
+        }
+
+        /// <summary>
+        /// As <see cref="HipsHeightForReach(float)"/>, but with
+        /// <paramref name="reachMargin"/> metres held back out of <see cref="ReachLimit"/> for
+        /// excursions of the <c>UpperLeg</c> joint itself.
+        ///
+        /// The joint is the origin the whole calculation is rooted at, so anything that moves it
+        /// changes the distance to the foot target and the offset argument cannot express that.
+        /// The case this exists for is the caller rotating the pelvis about the <c>Hips</c> bone:
+        /// the joints are children of it and swing with it.
+        ///
+        /// Spent out of the limit rather than added to <paramref name="horizontalOffset"/>, which
+        /// does not cover it. At strideFactor 0.7 on this rig a 14 degree roll drops one joint
+        /// 0.044; pushed into the horizontal term that lowers the hips to 0.3939 and the chain is
+        /// then asked to span <c>sqrt((0.3939 + 0.044)^2 + 0.1817^2) = 0.4741</c> against a
+        /// ReachLimit of 0.4540 — still over. Taken off the limit it is exact and tight: a joint
+        /// displaced by <c>d</c> is within <c>d</c> of its old distance to any fixed target, and
+        /// the bound is reached when the displacement runs along that line.
+        /// </summary>
+        public float HipsHeightForReach(float horizontalOffset, float reachMargin)
+        {
+            float reach = Mathf.Max(ReachLimit - Mathf.Max(reachMargin, 0f), 0f);
+            float span = reach * reach - horizontalOffset * horizontalOffset;
             return AnkleHeight + HipToJointDrop + Mathf.Sqrt(Mathf.Max(span, 0f));
         }
 

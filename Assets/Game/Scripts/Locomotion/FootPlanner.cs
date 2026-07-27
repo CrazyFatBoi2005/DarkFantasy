@@ -28,10 +28,43 @@ namespace DarkFantasy.Locomotion
         private int stepIndex;
         private bool stepped;
 
+        /// <summary>The interval the last <see cref="Tick"/> triggered against — the scaled stride
+        /// of whichever foot steps next, halved. Kept so <see cref="GaitPhase"/> can read the
+        /// accumulator as a fraction without the caller having to guess which side is due.</summary>
+        private float stepInterval;
+
         public Foot Left => left;
         public Foot Right => right;
         public float StrideAccum => strideAccum;
         public int StepIndex => stepIndex;
+
+        /// <summary>
+        /// Where the gait stands inside one stride, in [0,1) — the phase the pelvis bob and the
+        /// lateral sway ride. Read it here rather than keeping a second accumulator outside: the
+        /// one the pelvis moves to has to be the one the feet actually land on.
+        ///
+        /// A caller-side copy drifts in two directions at once. Fed the body's horizontal
+        /// displacement it misses the yaw term <see cref="StridePhase.StepDistance"/> adds, so
+        /// turning on the spot steps the feet round a pelvis whose phase never moves — a frozen
+        /// bob and a lateral sway pinned at whatever constant it stopped on. And divided by the
+        /// unscaled <see cref="StridePhase.StepInterval"/> it runs at a different cadence from the
+        /// footfalls, which trigger on the per-side stride scaled by up to ±25% at wrongness 1, so
+        /// the pelvis compresses when no foot is landing — the beat <c>HipsSolver</c>'s bob comment
+        /// chose step frequency precisely to avoid.
+        ///
+        /// <see cref="StridePhase.StepsPerStride"/> footfalls make one stride, so each footfall is
+        /// half a turn and the fraction of the current interval fills in between. Continuous across
+        /// a footfall: <see cref="StridePhase.Advance"/> wraps the accumulator to its sub-interval
+        /// remainder in the same frame <see cref="stepIndex"/> increments.
+        /// </summary>
+        public float GaitPhase
+        {
+            get
+            {
+                float fraction = stepInterval > 0f ? Mathf.Clamp01(strideAccum / stepInterval) : 0f;
+                return Mathf.Repeat((stepIndex + fraction) / StridePhase.StepsPerStride, 1f);
+            }
+        }
 
         /// <summary>
         /// Whether the last <see cref="Tick"/> started a swing. The step trigger is distance-driven
@@ -161,7 +194,7 @@ namespace DarkFantasy.Locomotion
             // +S*sL/2 to -S*sR/2 and its peak is StepInterval(strideLength * max(sL, sR)) — which
             // is the offset the hips height has to be solved for.
             float steppingStride = SteppingStride(strideLength, wrongness, nextIsLeft);
-            float stepInterval = StridePhase.StepInterval(steppingStride);
+            stepInterval = StridePhase.StepInterval(steppingStride);
 
             bool step;
             float advanced = StridePhase.Advance(strideAccum, stepDistance, stepInterval, out step);
