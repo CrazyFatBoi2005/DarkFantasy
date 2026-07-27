@@ -42,6 +42,29 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>
+        /// The distance <see cref="Advance"/> has to be fed for one frame: the body's own
+        /// horizontal travel plus the arc each foot sweeps while the body yaws. Spec 12,
+        /// "Планировщик шага": <c>strideAccum += |YawRate| * stanceWidth/2</c>. Half the stance is
+        /// the lever arm the foot rides on when the character pivots, which is why turning on the
+        /// spot makes the feet shuffle round instead of the body sliding rigidly.
+        ///
+        /// It is a function rather than an expression inlined in the planner because two consumers
+        /// must agree on it exactly: <see cref="Advance"/>, which spends the distance, and
+        /// <see cref="SwingTiming.Duration"/>, which has to fit a swing inside the gap that
+        /// spending produces. Hand the second one the body's linear speed instead — the obvious
+        /// thing, since a source reports a velocity — and it solves for a gap longer than the one
+        /// actually delivered by the whole yaw term. On this rig that goes wrong at ordinary mouse
+        /// input: standing still and turning at 1.7 rad/s already makes footfalls fall due every
+        /// 0.6 s while a duration solved against speed 0 returns the ceiling.
+        /// </summary>
+        public static float StepDistance(
+            float horizontalDisplacement, float yawRate, float stanceWidth, float deltaTime)
+        {
+            return Mathf.Abs(horizontalDisplacement)
+                   + Mathf.Abs(yawRate) * Mathf.Abs(stanceWidth) * 0.5f * Mathf.Max(deltaTime, 0f);
+        }
+
+        /// <summary>
         /// Adds <paramref name="displacement"/> to the accumulator and reports whether a step
         /// falls due. The remainder is carried, not dropped, so fast movement stays in phase.
         ///
@@ -341,46 +364,141 @@ namespace DarkFantasy.Locomotion
     }
 
     /// <summary>
-    /// How long one swing lasts. Derived from the step interval, never from speed alone: the
-    /// trigger is distance-driven, so the gap between footfalls is <c>interval / speed</c>, and a
-    /// swing that outlasts it means triggers arrive while a foot is still in the air. Those
-    /// triggers cannot be honoured and the accumulator has already spent them, so they are lost —
-    /// the feet then skate because the body keeps moving while no foot re-plants.
+    /// How long one swing lasts. Derived from the step interval and from the rate the step
+    /// accumulator actually fills at, never from speed alone: the trigger is distance-driven, so
+    /// footfalls fall due every <c>stepInterval / distanceRate</c> seconds, and a swing that
+    /// outlasts the swinging foot's <em>own</em> next trigger means that trigger arrives while
+    /// the foot is still in the air. It cannot be honoured, and <see cref="StridePhase.Advance"/>
+    /// has already spent the distance on it, so it is lost — the feet then skate because the body
+    /// keeps moving while no foot re-plants.
+    ///
+    /// Two things about that sentence are load-bearing and were wrong before.
+    ///
+    /// <em>Which rate.</em> Not the body's linear speed: <see cref="StridePhase.StepDistance"/>
+    /// is what the accumulator eats, and it carries the yaw term as well. Pass a planar velocity
+    /// magnitude and the duration is solved for a gap longer than the one being delivered, which
+    /// breaks at ordinary mouse input rather than at some extreme — see StepDistance.
+    ///
+    /// <em>Which trigger.</em> The next footfall belongs to the <em>other</em> foot, which is
+    /// standing; this foot is not asked to step until the one after that. The budget is therefore
+    /// <see cref="GapsPerSwing"/> gaps, not one, and the difference is the whole flight phase.
     /// </summary>
     public static class SwingTiming
     {
         /// <summary>
-        /// <paramref name="duty"/> is the fraction of the gap the foot spends in the air; below 1
-        /// the swing always lands before the next trigger. <paramref name="ceiling"/> caps the
-        /// duration as speed approaches zero, where the gap goes to infinity.
+        /// Footfall gaps one swing is allowed to span. A swing has to be over before the foot
+        /// doing it is asked to step again — its own next plant, one full stride away, i.e.
+        /// <see cref="StridePhase.StepsPerStride"/> footfalls, because the feet alternate.
+        ///
+        /// Bounding it at one gap instead forbids the flight phase outright. Spec 12, "Проводка
+        /// стопы": "выше порога бега обе ноги могут быть в воздухе одновременно — фаза полёта
+        /// появляется сама, отдельного состояния «бег» нет". Both feet are airborne together
+        /// exactly when a swing outlasts one gap, so a one-gap bound pins double support at or
+        /// above zero at every speed and the character can never leave the ground — F_SprintLane,
+        /// the bench lane built to exercise that phase, would read as very fast walking.
         /// </summary>
-        public static float Duration(float stepInterval, float speed, float duty, float ceiling)
+        public const int GapsPerSwing = StridePhase.StepsPerStride;
+
+        /// <summary>
+        /// Share of the <see cref="GapsPerSwing"/> budget a swing may actually use. The reserve
+        /// keeps the landing strictly ahead of the trigger instead of in the same frame as it —
+        /// the same 2% standoff <see cref="RigMetrics.ReachLimit"/> keeps off the IK singularity.
+        /// </summary>
+        private const float GapSafety = 0.98f;
+
+        /// <summary>
+        /// Largest <c>duty</c> that means anything, in footfall gaps. Anything past it is treated
+        /// as this. A compile-time constant so an inspector field can carry
+        /// <c>[Range(0f, SwingTiming.MaxDuty)]</c> rather than being a bare float that a designer
+        /// nudging "make the swing feel longer" can push into the discarded-trigger regime.
+        /// </summary>
+        public const float MaxDuty = GapsPerSwing * GapSafety;
+
+        /// <summary>Below this the accumulator is not filling and the gap is infinite.</summary>
+        private const float MinDistanceRate = 1e-4f;
+
+        /// <summary>
+        /// Seconds between two consecutive footfalls at this accumulator rate — the gap
+        /// <see cref="StridePhase.Advance"/> actually produces. Infinite when nothing is filling
+        /// the accumulator, which is the standing-still case <c>ceiling</c> covers.
+        /// </summary>
+        public static float Gap(float stepInterval, float distanceRate)
         {
-            if (stepInterval <= 0f || speed <= 1e-4f)
+            if (stepInterval <= 0f || distanceRate <= MinDistanceRate)
             {
-                return ceiling;
+                return float.PositiveInfinity;
             }
 
-            float secondsPerStep = stepInterval / speed;
-            return Mathf.Min(secondsPerStep * Mathf.Clamp01(duty), ceiling);
+            return stepInterval / distanceRate;
         }
 
         /// <summary>
-        /// Deterministic per-step timing jitter, the <c>TimingJitter</c> half of the wrongness
-        /// profile. A hash of the step index rather than Random: the gait must replay identically
-        /// on every client and in every bug report.
+        /// One swing's duration, jitter included. There is deliberately no unjittered entry
+        /// point: the bound has to hold for the number the planner actually uses, and jitter
+        /// applied on top of an already-bounded duration multiplies it by up to
+        /// <c>1 + TimingJitter</c> and breaches both the gap budget and the ceiling.
+        ///
+        /// <paramref name="distanceRate"/> is metres per second <em>of accumulator travel</em>:
+        /// <c>StridePhase.StepDistance(...) / deltaTime</c>, horizontal displacement plus the yaw
+        /// term. It is not the body's linear speed — see the class remarks.
+        ///
+        /// <paramref name="duty"/> is how many footfall gaps the swing spends in the air. Below 1
+        /// there is double support for part of every cycle; above 1 both feet leave the ground
+        /// together and the flight phase appears on its own, which is what spec 12 asks for; the
+        /// usable end of the range is <see cref="MaxDuty"/>.
+        ///
+        /// <paramref name="ceiling"/> caps the duration as the rate approaches zero, where the
+        /// gap goes to infinity.
         /// </summary>
-        public static float Jitter(float duration, float jitterAmount, int stepIndex)
+        public static float Duration(
+            float stepInterval,
+            float distanceRate,
+            float duty,
+            float ceiling,
+            float jitterAmount,
+            int stepIndex)
         {
-            if (jitterAmount <= 0f)
+            float jitter = Mathf.Clamp01(jitterAmount);
+            float headroom = 1f + jitter;
+
+            // The jitter's own room is taken out of the budget here rather than clamped off the
+            // result. A clamp would make the jitter one-sided wherever the budget binds — and it
+            // binds hardest at the ceiling, i.e. at the low speeds where the gait is most exposed.
+            // Reserving instead keeps the jitter symmetric about the nominal and the bound exact,
+            // so swing <= budget is arithmetic rather than a numerical coincidence between two
+            // tunables that live in different inspectors.
+            float budget = Mathf.Max(ceiling, 0f) / headroom;
+            float nominal = budget;
+
+            float gap = Gap(stepInterval, distanceRate);
+            if (!float.IsPositiveInfinity(gap))
             {
-                return duration;
+                budget = Mathf.Min(budget, gap * MaxDuty / headroom);
+                nominal = Mathf.Min(gap * Mathf.Max(duty, 0f), budget);
+            }
+
+            return nominal * JitterFactor(jitter, stepIndex);
+        }
+
+        /// <summary>
+        /// Deterministic per-step multiplier in <c>[1 - amount, 1 + amount]</c>, the
+        /// <c>TimingJitter</c> half of the wrongness profile. A hash of the step index rather than
+        /// Random: the gait must replay identically on every client and in every bug report.
+        ///
+        /// Private on purpose. The only place it can be applied correctly is inside
+        /// <see cref="Duration"/>, where the budget it has to fit inside is known.
+        /// </summary>
+        private static float JitterFactor(float amount, int stepIndex)
+        {
+            if (amount <= 0f)
+            {
+                return 1f;
             }
 
             uint h = (uint)stepIndex * 2654435761u;
             h ^= h >> 15;
             float unit = (h & 0xFFFFu) / 65535f * 2f - 1f;    // -1..1
-            return duration * (1f + unit * Mathf.Clamp01(jitterAmount));
+            return 1f + unit * amount;
         }
     }
 }

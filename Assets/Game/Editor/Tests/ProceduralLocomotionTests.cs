@@ -262,21 +262,189 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void SwingTiming_SwingAlwaysFinishesBeforeTheNextStepFallsDue()
+        public void StridePhase_StepDistanceCarriesTheYawTermTheAccumulatorIsFedWith()
+        {
+            RigMetrics m = Zombie();
+            const float dt = 1f / 60f;
+            float travel = 1f * dt;
+            const float yawRate = 2.4f;
+
+            float distance = StridePhase.StepDistance(travel, yawRate, m.StanceWidth, dt);
+
+            Assert.That(
+                distance,
+                Is.EqualTo(travel + yawRate * m.StanceWidth * 0.5f * dt).Within(1e-7f),
+                "Spec 12, 'Планировщик шага': strideAccum += |YawRate| * stanceWidth/2. Half the "
+                + "stance is the lever arm the foot rides on while the body pivots.");
+
+            Assert.That(
+                StridePhase.StepDistance(travel, -yawRate, m.StanceWidth, dt),
+                Is.EqualTo(distance).Within(1e-7f),
+                "Which way the body turns cannot matter: the foot sweeps the same arc either way.");
+
+            Assert.That(
+                distance / dt,
+                Is.GreaterThan(1f),
+                "This — not the body's linear speed — is the rate SwingTiming.Duration has to be "
+                + "given. It exceeds the linear speed by the whole yaw term, so a duration solved "
+                + "against the linear speed is fitted to a gap that is never delivered.");
+        }
+
+        /// <summary>
+        /// Seconds between two consecutive footfalls, obtained by running the real accumulator
+        /// rather than by re-deriving <c>stepInterval / rate</c>. A test that recomputes
+        /// SwingTiming's own expression agrees with it whatever that expression happens to be;
+        /// this one disagrees the moment the duration is solved against a different quantity than
+        /// the trigger — which is exactly what a missing yaw term is.
+        ///
+        /// The shortest observed gap is used, and frame quantisation can shorten it by at most
+        /// one frame (the carry left by <c>accum %= interval</c> is below one frame's distance),
+        /// so with a step far below the gap this is a safe stand-in for the continuous gap.
+        /// </summary>
+        private static float MeasuredStepGapSeconds(float stepInterval, float perFrame, float dt)
+        {
+            const int maxFrames = 200000;
+            if (perFrame <= 0f)
+            {
+                return float.PositiveInfinity;
+            }
+
+            float accum = 0f;
+            bool step = false;
+
+            // Run up to the first footfall so the measurement starts on a trigger boundary.
+            for (int i = 0; i < maxFrames && !step; i++)
+            {
+                accum = StridePhase.Advance(accum, perFrame, stepInterval, out step);
+            }
+
+            float shortest = float.PositiveInfinity;
+            for (int gapIndex = 0; gapIndex < 4; gapIndex++)
+            {
+                int frames = 0;
+                step = false;
+                while (frames < maxFrames && !step)
+                {
+                    accum = StridePhase.Advance(accum, perFrame, stepInterval, out step);
+                    frames++;
+                }
+
+                if (!step)
+                {
+                    return float.PositiveInfinity;
+                }
+
+                shortest = Mathf.Min(shortest, frames * dt);
+            }
+
+            return shortest;
+        }
+
+        [Test]
+        public void SwingTiming_SwingAlwaysFinishesBeforeThatSameFootIsDueAgain()
         {
             RigMetrics m = Zombie();
             float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            const float dt = 1e-4f;          // fine enough that the quantised gap stands in for the real one
+            const float ceiling = 0.6f;
 
-            foreach (float speed in new[] { 0.3f, 1f, 2.8f, 5f, 12f })
+            int stepIndex = 0;
+            foreach (float speed in new[] { 0f, 0.3f, 1f, 2.8f, 5f, 12f })
             {
-                float secondsPerStep = interval / speed;
-                float duration = SwingTiming.Duration(interval, speed, 0.7f, 0.6f);
+                foreach (float yawRate in new[] { 0f, 1.66f, 3f, 6f })
+                {
+                    float perFrame = StridePhase.StepDistance(speed * dt, yawRate, m.StanceWidth, dt);
+                    if (perFrame <= 0f)
+                    {
+                        continue;        // standing perfectly still: no trigger ever falls due
+                    }
 
-                Assert.That(
-                    duration, Is.LessThanOrEqualTo(secondsPerStep + 1e-5f),
-                    "At " + speed + " m/s the swing outlasts the gap between triggers, so the "
-                    + "planner would throw steps away and the feet would skate.");
+                    float gap = MeasuredStepGapSeconds(interval, perFrame, dt);
+                    float rate = perFrame / dt;
+
+                    foreach (float duty in new[] { 0.7f, 1f, 1.4f, SwingTiming.MaxDuty, 5f })
+                    {
+                        foreach (float jitter in new[] { 0f, 0.2f })
+                        {
+                            float duration =
+                                SwingTiming.Duration(interval, rate, duty, ceiling, jitter, stepIndex++);
+
+                            Assert.That(
+                                duration,
+                                Is.LessThan(SwingTiming.GapsPerSwing * gap),
+                                "speed " + speed + ", yaw " + yawRate + ", duty " + duty + ", jitter "
+                                + jitter + ": the swing outlives that foot's own next trigger, so the "
+                                + "footfall lands on a foot already in the air. The planner cannot "
+                                + "honour it and the accumulator has already spent the distance, so "
+                                + "the planted foot holds its world target while the body travels on "
+                                + "and the leg is dragged past its reach limit.");
+
+                            Assert.That(
+                                duration,
+                                Is.LessThanOrEqualTo(ceiling + 1e-6f),
+                                "The ceiling has to survive the jitter. Applied on top of an "
+                                + "already-capped duration it returns ceiling * (1 + jitter), so the "
+                                + "cap is not a cap; it is reserved inside Duration instead.");
+                        }
+                    }
+                }
             }
+        }
+
+        [Test]
+        public void SwingTiming_TurningOnTheSpotShortensTheSwingLikeTravellingDoes()
+        {
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            const float dt = 1f / 60f;
+            const float ceiling = 0.6f;
+            const float yawRate = 6f;        // ~344 deg/s: one fast mouse flick, body standing still
+
+            float rate = StridePhase.StepDistance(0f, yawRate, m.StanceWidth, dt) / dt;
+            Assert.That(rate, Is.EqualTo(yawRate * m.StanceWidth * 0.5f).Within(1e-5f));
+
+            float gap = interval / rate;
+            float duration = SwingTiming.Duration(interval, rate, 0.7f, ceiling, 0f, 0);
+
+            Assert.That(
+                duration,
+                Is.EqualTo(gap * 0.7f).Within(1e-5f),
+                "Pivoting fills the accumulator at |yawRate| * stanceWidth/2, so footfalls fall due "
+                + "every " + gap + " s even though the body has not moved. Solving the duration "
+                + "against the body's linear speed — zero here — returns the ceiling " + ceiling
+                + " s, more than three times the gap, and every trigger after the first lands on a "
+                + "foot still in the air.");
+
+            Assert.That(duration, Is.LessThan(ceiling));
+        }
+
+        [Test]
+        public void SwingTiming_DutyAboveOneOpensTheFlightPhase()
+        {
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            const float rate = 5f;           // sprintSpeed, the rate F_SprintLane is built around
+            float gap = interval / rate;
+
+            Assert.That(
+                SwingTiming.Duration(interval, rate, 0.7f, 0.6f, 0f, 0),
+                Is.LessThan(gap),
+                "Below one gap there is double support for part of every cycle.");
+
+            Assert.That(
+                SwingTiming.Duration(interval, rate, 1.5f, 0.6f, 0f, 0),
+                Is.GreaterThan(gap * 1.4f),
+                "Spec 12, 'Проводка стопы': above the running threshold both feet may be airborne "
+                + "at once and the flight phase has to appear on its own, with no separate 'run' "
+                + "state. Clamping duty to 1 caps the swing at one footfall gap, which holds double "
+                + "support at or above zero forever — the character can never leave the ground and "
+                + "F_SprintLane reads as very fast walking.");
+
+            Assert.That(
+                SwingTiming.Duration(interval, rate, 99f, 10f, 0f, 0),
+                Is.LessThan(gap * SwingTiming.GapsPerSwing),
+                "...but never past that same foot's own next trigger, which is two footfalls away, "
+                + "not one, because the feet alternate.");
         }
 
         [Test]
@@ -284,30 +452,63 @@ namespace DarkFantasy.EditorTests
         {
             RigMetrics m = Zombie();
             float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            const float ceiling = 0.6f;
 
-            float duration = SwingTiming.Duration(interval, 0f, 0.7f, 0.6f);
+            float duration = SwingTiming.Duration(interval, 0f, 0.7f, ceiling, 0f, 0);
 
             Assert.That(float.IsInfinity(duration) || float.IsNaN(duration), Is.False);
-            Assert.That(duration, Is.EqualTo(0.6f).Within(1e-5f), "Clamps to the ceiling, not to zero.");
+            Assert.That(duration, Is.EqualTo(ceiling).Within(1e-5f), "Clamps to the ceiling, not to zero.");
+
+            for (int step = 0; step < 32; step++)
+            {
+                Assert.That(
+                    SwingTiming.Duration(interval, 0f, 0.7f, ceiling, 0.2f, step),
+                    Is.LessThanOrEqualTo(ceiling + 1e-6f),
+                    "Step " + step + ": with the gap infinite the ceiling is the only bound left, so "
+                    + "this is where jitter applied on top of the result shows up as ceiling * 1.2.");
+            }
+
+            Assert.That(
+                SwingTiming.Duration(0f, 4f, 0.7f, ceiling, 0f, 0),
+                Is.EqualTo(ceiling).Within(1e-5f),
+                "A zero stride typed into the inspector while tuning must not divide by zero either.");
         }
 
         [Test]
         public void SwingTiming_JitterIsSymmetricAndBounded()
         {
-            float baseline = 0.2f;
+            RigMetrics m = Zombie();
+            float interval = StridePhase.StepInterval(m.Scaled(0.7f));
+            const float rate = 1f;
+            const float duty = 0.7f;
+            const float ceiling = 10f;       // far above the gap, so only the jitter moves the result
+            float nominal = interval / rate * duty;
 
-            float none = SwingTiming.Jitter(baseline, 0f, 0);
-            Assert.That(none, Is.EqualTo(baseline).Within(1e-6f), "Zero wrongness must not jitter.");
+            Assert.That(
+                SwingTiming.Duration(interval, rate, duty, ceiling, 0f, 0),
+                Is.EqualTo(nominal).Within(1e-6f),
+                "Zero wrongness must not jitter.");
 
+            bool sawShorter = false;
+            bool sawLonger = false;
             for (int step = 0; step < 32; step++)
             {
-                float jittered = SwingTiming.Jitter(baseline, 0.2f, step);
-                Assert.That(jittered, Is.InRange(baseline * 0.8f - 1e-5f, baseline * 1.2f + 1e-5f));
+                float jittered = SwingTiming.Duration(interval, rate, duty, ceiling, 0.2f, step);
+
+                Assert.That(jittered, Is.InRange(nominal * 0.8f - 1e-5f, nominal * 1.2f + 1e-5f));
+                sawShorter |= jittered < nominal - 1e-4f;
+                sawLonger |= jittered > nominal + 1e-4f;
             }
 
             Assert.That(
-                SwingTiming.Jitter(baseline, 0.2f, 7),
-                Is.EqualTo(SwingTiming.Jitter(baseline, 0.2f, 7)).Within(1e-6f),
+                sawShorter && sawLonger,
+                Is.True,
+                "The jitter has to go both ways. Reserving its room inside the budget must not turn "
+                + "it into a one-sided shortening of every step.");
+
+            Assert.That(
+                SwingTiming.Duration(interval, rate, duty, ceiling, 0.2f, 7),
+                Is.EqualTo(SwingTiming.Duration(interval, rate, duty, ceiling, 0.2f, 7)).Within(1e-6f),
                 "Must be a pure function of the step index — a Random call here would desync "
                 + "every client's gait and make the bug unreproducible.");
         }
