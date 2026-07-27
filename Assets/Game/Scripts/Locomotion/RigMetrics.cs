@@ -128,29 +128,60 @@ namespace DarkFantasy.Locomotion
                 return m;
             }
 
-            var baked = new Mesh();
-            skin.BakeMesh(baked, true);
-            Vector3[] verts = baked.vertices;
-            Matrix4x4 toWorld = skin.transform.localToWorldMatrix;
-
-            float soleY = float.PositiveInfinity;
-            float topY = float.NegativeInfinity;
-            for (int i = 0; i < verts.Length; i++)
+            // Everything below the bones needs the mesh's CPU-side vertex data, and this model
+            // ships with Read/Write disabled (zombie-rigged.fbx.meta: isReadable 0). A player
+            // build drops that data entirely, so BakeMesh and the per-vertex reads throw a
+            // UnityException there — out of Awake, leaving every consumer with a default
+            // RigMetrics and no locomotion at all. Fall back to what the renderer can still
+            // report instead: its world bounds, which the bind pose fits, since Measure runs
+            // before anything has posed the rig.
+            float soleY;
+            float topY;
+            float footSoleY;
+            if (skin.sharedMesh.isReadable)
             {
-                float y = toWorld.MultiplyPoint3x4(verts[i]).y;
-                if (y < soleY) soleY = y;
-                if (y > topY) topY = y;
-            }
+                var baked = new Mesh();
+                skin.BakeMesh(baked, true);
+                Vector3[] verts = baked.vertices;
+                Matrix4x4 toWorld = skin.transform.localToWorldMatrix;
 
-            float footSoleY = LowestVertexOfBone(skin, baked, toWorld, "LeftFoot", soleY);
-            Object.DestroyImmediate(baked);
+                soleY = float.PositiveInfinity;
+                topY = float.NegativeInfinity;
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    float y = toWorld.MultiplyPoint3x4(verts[i]).y;
+                    if (y < soleY) soleY = y;
+                    if (y > topY) topY = y;
+                }
+
+                footSoleY = LowestVertexOfBone(skin, baked, toWorld, "LeftFoot", soleY);
+                Object.DestroyImmediate(baked);
+            }
+            else
+            {
+                Bounds bounds = skin.bounds;
+                soleY = bounds.min.y;
+                topY = bounds.max.y;
+                footSoleY = soleY;   // no per-vertex data, so the whole-mesh sole is the best ankle reference
+                Debug.LogWarning(
+                    $"RigMetrics: mesh '{skin.sharedMesh.name}' has Read/Write disabled, so Height, " +
+                    "LegLength and AnkleHeight come from the renderer bounds rather than the skin. " +
+                    "Enable Read/Write in the model importer for exact numbers.", skin);
+            }
 
             m.Height = topY - soleY;
             m.LegLength = hips.position.y - soleY;
             m.Thigh = lUpLeg != null && lLoLeg != null ? Vector3.Distance(lUpLeg.position, lLoLeg.position) : 0f;
             m.Shin = lLoLeg != null ? Vector3.Distance(lLoLeg.position, lFoot.position) : 0f;
-            m.StanceWidth = Mathf.Abs(lFoot.position.x - rFoot.position.x);
+            // Along the character's own right vector, not world x: the zombie is spawned yawed
+            // in the test scene, and a world-axis reading would shrink with cos(yaw) — zero at
+            // 90 degrees, which collapses the stance to a tightrope and stops turn-in-place
+            // from ever accumulating stride.
+            m.StanceWidth = Mathf.Abs(Vector3.Dot(lFoot.position - rFoot.position, animator.transform.right));
             m.AnkleHeight = lFoot.position.y - footSoleY;
+            // The one value that converts LegLength (Hips to sole) into the chain's own origin.
+            // Leaving it at zero silently puts every reach calculation back on the Hips bone.
+            m.HipToJointDrop = lUpLeg != null ? hips.position.y - lUpLeg.position.y : 0f;
             m.RootToSole = animator.transform.position.y - soleY;
             m.ArmLength = lUpArm != null && lLoArm != null && lHand != null
                 ? Vector3.Distance(lUpArm.position, lLoArm.position) + Vector3.Distance(lLoArm.position, lHand.position)
@@ -166,10 +197,19 @@ namespace DarkFantasy.Locomotion
         /// Lowest world-space vertex weighted mostly to one bone. Used for the ankle offset:
         /// the sole under the foot, not the lowest point of the whole mesh, which on a posed
         /// rig can belong to the other leg.
+        ///
+        /// Reads the bone weights off the imported mesh, which requires Read/Write to be
+        /// enabled on it; without that the call throws rather than returning empty, so the
+        /// caller's fallback is returned instead.
         /// </summary>
         private static float LowestVertexOfBone(
             SkinnedMeshRenderer skin, Mesh baked, Matrix4x4 toWorld, string boneName, float fallback)
         {
+            if (skin.sharedMesh == null || !skin.sharedMesh.isReadable)
+            {
+                return fallback;
+            }
+
             int boneIndex = -1;
             for (int i = 0; i < skin.bones.Length; i++)
             {
