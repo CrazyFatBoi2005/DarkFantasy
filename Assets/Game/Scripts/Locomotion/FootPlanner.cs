@@ -28,6 +28,21 @@ namespace DarkFantasy.Locomotion
         private int stepIndex;
         private bool stepped;
 
+        /// <summary>
+        /// Whether the feet are currently hung from the body rather than planted in the world. A
+        /// latch, and it has to be one: once <see cref="Hang"/> has moved the feet under the body
+        /// they sit at exactly the offset the airborne test measures, so a test re-evaluated from
+        /// scratch each frame would come back "grounded" the frame after it fired.
+        ///
+        /// It is also what makes the landing edge visible. Nothing else in the planner can see it:
+        /// <see cref="Tick"/> re-probes a foot only through <see cref="BeginStep"/>, and
+        /// <see cref="OutOfReach"/> is a reach test with a 0.4540 threshold on this rig, so the
+        /// height error a touchdown leaves behind — one frame of touchdown speed, up to 0.092 m at
+        /// 60 fps on <c>DebugMover</c>'s jump — never fires it and would stand the character that
+        /// far above its own collider until it had walked a full step interval per foot.
+        /// </summary>
+        private bool hanging;
+
         /// <summary>The interval the last <see cref="Tick"/> triggered against — the scaled stride
         /// of whichever foot steps next, halved. Kept so <see cref="GaitPhase"/> can read the
         /// accumulator as a fraction without the caller having to guess which side is due.</summary>
@@ -37,6 +52,18 @@ namespace DarkFantasy.Locomotion
         public Foot Right => right;
         public float StrideAccum => strideAccum;
         public int StepIndex => stepIndex;
+
+        /// <summary>
+        /// Whether the feet are hanging from the body instead of standing on the world. The
+        /// orchestrator needs it for one thing only: while it is true the world foot targets move
+        /// with the body every frame, so they must be re-read every frame rather than held on the
+        /// pose grid — see <c>ProceduralRig.LateUpdate</c>.
+        ///
+        /// It is deliberately not <c>!IsGrounded</c>. A one-frame contact dropout does not hang the
+        /// feet (see <see cref="Step"/>), and a rig that re-derived its held targets on the raw
+        /// grounded flag would spend that frame reading targets nothing had moved.
+        /// </summary>
+        public bool Hanging => hanging;
 
         /// <summary>
         /// Where the gait stands inside one stride, in [0,1) — the phase the pelvis bob and the
@@ -76,10 +103,12 @@ namespace DarkFantasy.Locomotion
         /// silently straightening the leg.
         ///
         /// Also set by the two off-gait paths in <see cref="Tick"/> — the stranded-foot re-plant
-        /// and the discontinuity reset — for the same reason: both move a world foot target
-        /// outside the grid.
+        /// and the discontinuity reset — and by <see cref="Land"/>, for the same reason: all three
+        /// move a world foot target outside the grid.
         ///
-        /// Valid only for the frame it was set in — <see cref="Tick"/> clears it on entry.
+        /// Valid only for the frame it was set in — <see cref="Step"/> clears it on entry, whatever
+        /// it then does with the feet, so the orchestrator can read it unconditionally rather than
+        /// only on the frames the gait ran.
         /// </summary>
         public bool Stepped => stepped;
 
@@ -99,6 +128,189 @@ namespace DarkFantasy.Locomotion
             nextIsLeft = true;
             stepIndex = 0;
             stepped = false;
+            hanging = false;
+        }
+
+        /// <summary>
+        /// One frame of the planner, ground contact included. The only per-frame entry point there
+        /// is, on purpose: <see cref="Tick"/>, <see cref="Hang"/> and <see cref="Land"/> are the
+        /// three things that can happen to the feet in a frame, and <em>which</em> one happens is
+        /// decided by the contact state this class owns — not by an <c>if</c> in the orchestrator,
+        /// where it cannot be unit-tested and has already been got wrong twice.
+        ///
+        /// The three cases, and what each is protecting:
+        ///
+        /// <list type="bullet">
+        /// <item><em>Airborne.</em> <see cref="Hang"/> — the feet ride the body. Leaving the world
+        /// targets on the take-off floor is not "no change", it is the whole skeleton left behind
+        /// on that floor; <see cref="RestStance"/> carries the arithmetic of why.</item>
+        /// <item><em>Touchdown.</em> <see cref="Land"/> — both feet are re-probed onto the surface
+        /// the character actually came down on. The last airborne frame hung them off a body still
+        /// a frame above the floor, and nothing else in this class would ever correct that: only
+        /// <see cref="BeginStep"/> re-probes, and <see cref="OutOfReach"/> does not fire for an
+        /// error of that size.</item>
+        /// <item><em>Grounded.</em> <see cref="Tick"/>, the ordinary gait.</item>
+        /// </list>
+        ///
+        /// <paramref name="contactGrace"/> is the hysteresis between the first two, in metres —
+        /// see the parameter doc. <paramref name="grounded"/> is the raw flag off the mover, which
+        /// is not the same question as "are the feet in the air".
+        /// </summary>
+        /// <param name="contactGrace">How far the body's ground plane may drift from the plane the
+        /// feet are planted on, while <paramref name="grounded"/> is false, before the plant is
+        /// given up and the feet are hung from the body.
+        ///
+        /// <c>CharacterController.isGrounded</c> drops for a single frame at step edges and slope
+        /// crests — <c>DebugMover.groundStickFactor</c>'s own comment names both — and hanging on
+        /// that frame teleports a stance foot that legitimately trails the hips by up to
+        /// <c>StridePhase.StepInterval</c> (0.1817 m on this rig) to the rest stance directly under
+        /// them, plus overwrites any swing mid-arc. Walking a flight of stairs would snap both feet
+        /// under the pelvis at every edge.
+        ///
+        /// A distance and not a number of frames, because a flicker is one frame at whatever rate
+        /// the monitor runs at, and not a wall-clock grace either: a grace long enough to cover two
+        /// frames at 30 fps is 0.5 m of a real jump at this rig's 5.517 m/s take-off, i.e. it would
+        /// swallow the jump it exists to distinguish from the flicker. Measured against the plant,
+        /// the two separate cleanly — a flicker moves the body by millimetres, and one 60 fps frame
+        /// of take-off already moves it 0.092 m.</param>
+        public void Step(
+            float deltaTime,
+            bool grounded,
+            Vector3 hipsGround,
+            Vector3 facing,
+            Vector3 up,
+            float horizontalDisplacement,
+            float yawRate,
+            float strideLength,
+            float arcHeight,
+            float swingDuty,
+            float swingCeiling,
+            float maxSlopeDegrees,
+            float probeHeightFactor,
+            float maxDropFactor,
+            float hipsDescentFactor,
+            float contactGrace,
+            RigMetrics metrics,
+            WrongnessProfile wrongness,
+            FootTarget.GroundProbe probe)
+        {
+            stepped = false;
+
+            if (!grounded)
+            {
+                if (!hanging && PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f))
+                {
+                    hanging = true;
+                }
+
+                if (hanging)
+                {
+                    Hang(hipsGround, facing, up, metrics);
+                }
+
+                // Inside the grace: hold. Not a Tick — there is nothing under the character to
+                // probe — and not a Hang either, so the planted positions survive exactly as they
+                // did before the airborne branch existed.
+                return;
+            }
+
+            bool landed = hanging;
+            if (landed)
+            {
+                Land(hipsGround, facing, up, maxSlopeDegrees, probeHeightFactor, maxDropFactor,
+                     hipsDescentFactor, metrics, probe);
+                hanging = false;
+            }
+
+            Tick(
+                deltaTime, hipsGround, facing, up, horizontalDisplacement, yawRate,
+                strideLength, arcHeight, swingDuty, swingCeiling, maxSlopeDegrees,
+                probeHeightFactor, maxDropFactor, hipsDescentFactor, metrics, wrongness, probe);
+
+            // Re-asserted after Tick, which clears the flag on entry. A landing moves both world
+            // foot targets, so the pose clock has to sample this frame rather than hold the
+            // airborne pose to the next 1/12 s boundary — the same rule the step trigger follows.
+            stepped |= landed;
+        }
+
+        /// <summary>
+        /// Vertical distance from the body's ground plane to the nearer of the two planes the feet
+        /// are planted on. Zero while standing, and it grows the moment the body actually leaves.
+        ///
+        /// The feet are ankles, so <see cref="RigMetrics.AnkleHeight"/> comes back off to get the
+        /// plane they stand on. A swinging foot is judged by <see cref="Foot.SwingTo"/> for the
+        /// same reason <see cref="OutOfReach"/> does it: its position is mid-arc and says nothing
+        /// about where the ground is.
+        ///
+        /// Nearer of the two, not lower: with one foot up a step and one down, the character has
+        /// not left the ground as long as either is still level with it.
+        /// </summary>
+        private float PlantDrift(Vector3 hipsGround, Vector3 up, RigMetrics metrics)
+        {
+            float body = Vector3.Dot(hipsGround, up);
+            float leftSole = Vector3.Dot(left.Swinging ? left.SwingTo : left.Position, up) - metrics.AnkleHeight;
+            float rightSole = Vector3.Dot(right.Swinging ? right.SwingTo : right.Position, up) - metrics.AnkleHeight;
+            return Mathf.Min(Mathf.Abs(body - leftSole), Mathf.Abs(body - rightSole));
+        }
+
+        /// <summary>
+        /// Re-plants both feet on the surface under the body, keeping the gait state. The touchdown
+        /// case, and the reason it cannot be left to the gait: the last airborne frame hung the feet
+        /// off <c>ILocomotionSource.GroundPoint</c> as it was one frame before the floor — up to
+        /// <c>touchdownSpeed / fps</c> above it, 0.092 m at 60 fps on <c>DebugMover</c>'s jump and
+        /// 0.184 m at 30 — and that error goes straight into the pelvis, because
+        /// <c>HipsHeight.Solve</c> is handed <c>footY - groundY</c> and the caller adds the ground
+        /// back on. The character then stands that far above its own collider until each foot has
+        /// been re-planted by an ordinary step, i.e. never while standing still.
+        ///
+        /// Probed rather than snapped flat, so a landing on a slope or a stair tread puts the feet
+        /// on the tread rather than on the plane through the capsule's bottom.
+        ///
+        /// Not a <see cref="Reset"/>: the accumulator, the alternation and the step index survive,
+        /// so the first step after landing carries on from the last one before take-off.
+        /// </summary>
+        private void Land(
+            Vector3 hipsGround, Vector3 facing, Vector3 up, float maxSlopeDegrees,
+            float probeHeightFactor, float maxDropFactor, float hipsDescentFactor,
+            RigMetrics metrics, FootTarget.GroundProbe probe)
+        {
+            Vector3 leftRest, rightRest;
+            RestStance.Feet(hipsGround, facing, up, metrics, out leftRest, out rightRest);
+
+            // RestStance hands back ankles and FootTarget.Resolve wants the spot on the floor, so
+            // the ankle lift comes off here and Resolve puts it back along the surface normal.
+            Vector3 lift = up * metrics.AnkleHeight;
+            float probeHeight = metrics.Scaled(Mathf.Max(probeHeightFactor, 0f));
+
+            // plantAhead is zero: a landing stance is directly under the hips, so the whole reach
+            // budget StepDownBudget computes is available vertically.
+            float budget = StepDownBudget(metrics, 0f, maxDropFactor, hipsDescentFactor);
+
+            Plant(ref left, leftRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+            Plant(ref right, rightRest - lift, hipsGround, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+        }
+
+        private static void Plant(
+            ref Foot foot, Vector3 desired, Vector3 hipsGround, Vector3 up, float probeHeight,
+            float maxDrop, float maxSlopeDegrees, RigMetrics metrics, FootTarget.GroundProbe probe)
+        {
+            Vector3 target, normal;
+            int attempts;
+            if (!FootTarget.Resolve(
+                    desired, hipsGround, up, probeHeight, maxDrop, maxSlopeDegrees,
+                    metrics.AnkleHeight, probe, out target, out normal, out attempts))
+            {
+                // Resolve's own miss exit collapses to the centre line under the body, which is the
+                // right answer for a swing target at a ledge — mince rather than step into air —
+                // and the wrong one for a stance, where it would stack both ankles on one spot.
+                // Keep the stance width and take the body's own plane instead.
+                target = desired + up * metrics.AnkleHeight;
+                normal = up;
+            }
+
+            foot.Position = target;
+            foot.Normal = normal;
+            foot.Swinging = false;
         }
 
         /// <summary>
@@ -119,8 +331,12 @@ namespace DarkFantasy.Locomotion
         /// This is not the airborne leg shaping. design/12's <c>tuck</c> and <c>reach</c> drive the
         /// legs off the vertical speed and are a separate job; this is the neutral pose that keeps
         /// the mesh on its collider until they land.
+        ///
+        /// Private, and reached only through <see cref="Step"/>. Called on the raw grounded flag it
+        /// destroys a plant on every one-frame contact dropout — see <see cref="Step"/>'s
+        /// <c>contactGrace</c> — and leaves the touchdown error behind with nothing to correct it.
         /// </summary>
-        public void Hang(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
+        private void Hang(Vector3 hipsGround, Vector3 facing, Vector3 up, RigMetrics metrics)
         {
             Vector3 leftFoot, rightFoot;
             RestStance.Feet(hipsGround, facing, up, metrics, out leftFoot, out rightFoot);
@@ -145,7 +361,13 @@ namespace DarkFantasy.Locomotion
         /// it because a step down is only reachable to the extent the pelvis can follow the foot
         /// into it; pass the two different numbers and the planner commits to holes the hips refuse
         /// to descend into.</param>
-        public void Tick(
+        /// <remarks>
+        /// The grounded frame only, and private for the same reason <see cref="Hang"/> is: run
+        /// unconditionally it ticks a gait against ground that is not there, and run on the raw
+        /// grounded flag it inherits whatever the last airborne frame left behind. <see cref="Step"/>
+        /// is the entry point.
+        /// </remarks>
+        private void Tick(
             float deltaTime,
             Vector3 hipsGround,
             Vector3 facing,

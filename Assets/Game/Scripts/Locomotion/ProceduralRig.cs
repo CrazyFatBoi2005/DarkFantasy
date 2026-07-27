@@ -36,6 +36,26 @@ namespace DarkFantasy.Locomotion
         /// pelvis can actually follow the foot into, about <c>Scaled(0.47)</c> on this rig.</summary>
         [SerializeField] private float maxDropFactor = 1f;
 
+        /// <summary>
+        /// How far the body's ground plane may drift from the plane the feet are planted on, while
+        /// <see cref="ILocomotionSource.IsGrounded"/> is false, before the planter gives the plant
+        /// up and hangs the feet from the body. A factor of a rig length like everything else here:
+        /// 0.12 is <c>Scaled(0.12) = 0.0623</c> m on this rig.
+        ///
+        /// It exists because <c>CharacterController.isGrounded</c> is not a reliable per-frame
+        /// answer — <see cref="DebugMover"/>'s own <c>groundStickFactor</c> comment names the two
+        /// cases, "a step edge, a slope crest" — and a single dropped frame taken at face value
+        /// snaps both feet to the stance directly under the pelvis, which on stairs is a per-edge
+        /// skate of up to <c>StridePhase.StepInterval</c>, 0.1817 m.
+        ///
+        /// Sized so the two cases separate rather than trading one artefact for the other: a
+        /// flicker moves the body by millimetres (0.0019 m in the first frame of a fall from rest
+        /// at <c>DebugMover</c>'s gravity), while one 60 fps frame of its 5.517 m/s take-off already
+        /// moves it 0.092 m. Anything much larger starts swallowing the beginning of a real jump;
+        /// anything much smaller stops absorbing the flicker at high framerates.
+        /// </summary>
+        [SerializeField] private float contactGraceFactor = 0.12f;
+
         [Header("Hips")]
         [SerializeField] private float leanPerAcceleration = 1.2f;
         [SerializeField] private float maxLeanDegrees = 14f;
@@ -337,45 +357,27 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             float strideLength = metrics.Scaled(strideFactor);
 
-            bool airborne = !source.IsGrounded;
-
             if (!suppressed)
             {
-                if (airborne)
-                {
-                    // The feet hang from the body, not the body from the feet. The planner cannot
-                    // run up here — nothing to plant on — but leaving its world targets on the
-                    // take-off floor is not "no change", it is the whole skeleton left behind on
-                    // that floor: HipsHeight.Solve is handed foot heights measured against the
-                    // ground plane and ApplyHips adds the plane back, so with the feet frozen the
-                    // two ground terms cancel exactly and the pelvis holds a constant world height
-                    // for the length of the flight. RestStance carries the arithmetic.
-                    //
-                    // Hang and not Reset, so the accumulator, the alternation and the step index
-                    // survive the jump and the first step after landing carries on from the last
-                    // one before take-off.
-                    //
-                    // The shaping design/12 wants up here — tuck and reach off VerticalSpeed — is
-                    // deliberately still absent; this is the neutral pose that keeps the mesh on
-                    // its collider until that lands.
-                    planner.Hang(ground, facing, Vector3.up, metrics);
-                }
-                else
-                {
-                    planner.Tick(
-                        dt, ground, facing, Vector3.up,
-                        horizontalDisplacement, source.YawRate,
-                        strideLength, metrics.Scaled(arcFactor),
-                        swingDuty, swingCeiling, maxSlopeDegrees,
-                        probeHeightFactor, maxDropFactor, hipsDescentFactor,
-                        metrics, wrongness, probe);
+                // One call, no branch. Which of hang / land / tick this frame gets is FootPlanner's
+                // decision and lives inside it, where it is unit-testable — this is the third time
+                // that decision has been wrong, and both previous versions were an `if` right here
+                // with no test able to see it. The orchestrator's job is the order things are
+                // written in, not the gait's state machine.
+                planner.Step(
+                    dt, source.IsGrounded, ground, facing, Vector3.up,
+                    horizontalDisplacement, source.YawRate,
+                    strideLength, metrics.Scaled(arcFactor),
+                    swingDuty, swingCeiling, maxSlopeDegrees,
+                    probeHeightFactor, maxDropFactor, hipsDescentFactor,
+                    metrics.Scaled(Mathf.Max(contactGraceFactor, 0f)),
+                    metrics, wrongness, probe);
 
-                    // Read only on the frames the planner actually ran. Tick clears the flag on
-                    // entry, so nothing clears it while the character is airborne — left latched it
-                    // would force every frame of a jump off the grid and quietly turn the pose
-                    // clock off.
-                    offGrid |= planner.Stepped;
-                }
+                // Step clears the flag on entry whatever it then does, so this is safe to read on
+                // every frame including airborne ones — left latched across a flight it would force
+                // every frame off the grid and quietly turn the pose clock off. It is set both by
+                // an ordinary step trigger and by a touchdown, because both move a world target.
+                offGrid |= planner.Stepped;
             }
 
             // World foot targets and the hips' local offsets step on the pose grid; the IK solve and
@@ -415,7 +417,7 @@ namespace DarkFantasy.Locomotion
                 sinceHipsSolve = 0f;
             }
 
-            if (airborne && !suppressed)
+            if (planner.Hanging && !suppressed)
             {
                 // Re-derived every frame rather than held, and that is not the world quantisation
                 // being broken. design/12 puts the airborne legs in the LOCAL column ("tuck и reach
@@ -426,6 +428,10 @@ namespace DarkFantasy.Locomotion
                 // legs are stretched by however far the body travelled inside the cell: 0.46 m at
                 // this rig's take-off speed on a 12 fps grid, against a ReachLimit of 0.4540, which
                 // TwoBoneIk answers by straightening.
+                //
+                // Gated on the planner's own verdict and not on !IsGrounded: inside the contact
+                // grace the feet are still planted in the world, and re-reading them every frame
+                // there would take them off the pose grid for nothing.
                 heldLeftFoot = planner.Left.Position;
                 heldLeftNormal = planner.Left.Normal;
                 heldRightFoot = planner.Right.Position;
@@ -546,12 +552,14 @@ namespace DarkFantasy.Locomotion
                 Quaternion.FromToRotation(leg.Foot.TransformDirection(leg.SoleAxis), footNormal)
                 * leg.Foot.rotation;
 
-            if (legWeight < 1f)
-            {
-                leg.Upper.localRotation = ZoneWeight.Blend(incomingUpper, leg.Upper.localRotation, legWeight);
-                leg.Lower.localRotation = ZoneWeight.Blend(incomingLower, leg.Lower.localRotation, legWeight);
-                leg.Foot.localRotation = ZoneWeight.Blend(incomingFoot, leg.Foot.localRotation, legWeight);
-            }
+            // Unconditionally, with no `if (legWeight < 1f)` around it. ZoneWeight.Blend already
+            // short-circuits full weight to exactly the solved rotation, so the guard bought
+            // nothing and cost the one thing that matters here: it was an untested branch in the
+            // middle of the only zone-mask behaviour this component has, and deleting it left every
+            // ZoneWeight test green while the legs ran at full strength under a partial mask.
+            leg.Upper.localRotation = ZoneWeight.Blend(incomingUpper, leg.Upper.localRotation, legWeight);
+            leg.Lower.localRotation = ZoneWeight.Blend(incomingLower, leg.Lower.localRotation, legWeight);
+            leg.Foot.localRotation = ZoneWeight.Blend(incomingFoot, leg.Foot.localRotation, legWeight);
 
             leg.UpperLast = leg.Upper.localRotation;
             leg.LowerLast = leg.Lower.localRotation;

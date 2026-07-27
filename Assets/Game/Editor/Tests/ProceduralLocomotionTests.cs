@@ -1249,6 +1249,230 @@ namespace DarkFantasy.EditorTests
             return groundY + r.Height;
         }
 
+        /// <summary>One 60 fps frame. Every airborne number in these tests is quoted at this rate,
+        /// which is also the rate the bench is tuned at.</summary>
+        private const float FrameSeconds = 1f / 60f;
+
+        /// <summary>
+        /// One <see cref="FootPlanner.Step"/> at <c>ProceduralRig</c>'s serialized defaults, so the
+        /// tests below read as "a frame of the bench" rather than as nineteen positional arguments.
+        /// Everything passed is a factor of the rig, exactly as it is in the inspector.
+        /// </summary>
+        private static void PlannerFrame(
+            FootPlanner planner, RigMetrics m, WrongnessProfile wrongness,
+            bool grounded, Vector3 ground, Vector3 facing, float displacement,
+            FootTarget.GroundProbe probe)
+        {
+            planner.Step(
+                FrameSeconds, grounded, ground, facing, Vector3.up, displacement, 0f,
+                m.Scaled(0.7f),        // strideFactor
+                m.Scaled(0.12f),       // arcFactor
+                0.7f,                  // swingDuty
+                0.6f,                  // swingCeiling
+                55f,                   // maxSlopeDegrees
+                0.5f,                  // probeHeightFactor
+                1f,                    // maxDropFactor
+                0.4f,                  // hipsDescentFactor
+                m.Scaled(0.12f),       // contactGraceFactor
+                m, wrongness, probe);
+        }
+
+        /// <summary>
+        /// Walks the planner forward at <c>DebugMover</c>'s walk speed — 1.1 strides per second of
+        /// a 0.7 stride factor, 0.3997 m/s on this rig — moving the body as well as feeding the
+        /// accumulator, so the planted feet end up genuinely offset from the body rather than
+        /// merely counted past. Returns the ground point it finished at.
+        /// </summary>
+        private static Vector3 WalkPlanner(
+            FootPlanner planner, RigMetrics m, WrongnessProfile wrongness,
+            Vector3 ground, Vector3 facing, int frames, FootTarget.GroundProbe probe)
+        {
+            float perFrame = m.Scaled(0.7f) * 1.1f * FrameSeconds;
+            for (int i = 0; i < frames; i++)
+            {
+                ground += facing * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, probe);
+            }
+
+            return ground;
+        }
+
+        /// <summary>Touchdown speed of <c>DebugMover</c>'s jump on this rig: apex
+        /// <c>Height * jumpHeightFactor</c> under gravity -14, i.e. 5.517 m/s.</summary>
+        private static float TouchdownSpeed(RigMetrics m)
+        {
+            return Mathf.Sqrt(2f * 14f * m.Height * 0.6f);
+        }
+
+        [Test]
+        public void FootPlanner_TouchdownRePlantsBothFeetOnTheFloorInsteadOfTheAirTheyHungIn()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            FootTarget.GroundProbe floor = FlatGround();
+
+            var planner = new FootPlanner();
+            var ground = new Vector3(0.4f, 0f, -0.9f);
+            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
+            int gaitBefore = planner.StepIndex;
+
+            // The flight, hung off the capsule. Only the last frame decides where the feet are left
+            // behind, but the whole arc is run so the planner is genuinely hanging rather than still
+            // inside its contact grace.
+            float apex = m.Height * 0.6f;
+
+            // One 60 fps frame of touchdown speed, and the whole bug: LateUpdate's last airborne
+            // frame reads ILocomotionSource.GroundPoint as the capsule bottom still 0.092 m above
+            // the floor, hangs both ankles off that plane — and nothing afterwards corrects it.
+            // FootPlanner.Tick re-probes a foot only through BeginStep, and OutOfReach needs the
+            // target more than ReachLimit 0.4540 from the hip segment, so 0.09 m never fires it.
+            float lastAirborne = TouchdownSpeed(m) * FrameSeconds;
+
+            foreach (float y in new[] { apex, apex * 0.5f, lastAirborne })
+            {
+                PlannerFrame(planner, m, none, false, ground + Vector3.up * y, Vector3.forward, 0f, floor);
+            }
+
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(ground.y + lastAirborne + m.AnkleHeight).Within(1e-4f),
+                "Sanity: the last airborne frame hangs the feet off a body that is still a frame "
+                + "above the floor. That is the plane the old code carried into the landing.");
+
+            float hungPelvis = HipsWorldY(
+                m, none, ground.y, planner.Left.Position.y, planner.Right.Position.y);
+
+            // Touchdown. controller.Move has already seated the capsule on the floor by the time
+            // LateUpdate runs, so this frame's ground point is the floor itself.
+            PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, floor);
+
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f),
+                "The airborne->grounded edge has to re-probe both feet. Inherited instead, the "
+                + "ankles keep the take-off frame's height error for as long as the character "
+                + "stands still, and clear it only after a full step interval of travel per foot.");
+            Assert.That(
+                planner.Right.Position.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f));
+
+            Assert.That(
+                Vector3.Distance(planner.Left.Position, planner.Right.Position),
+                Is.EqualTo(m.StanceWidth).Within(1e-4f),
+                "And on the rig's own stance, not stacked on the centre line: FootTarget.Resolve's "
+                + "miss exit puts a target under the hips, which is right for a swing at a ledge "
+                + "and wrong for a landing stance.");
+
+            float seatedPelvis = HipsWorldY(
+                m, none, ground.y, planner.Left.Position.y, planner.Right.Position.y);
+
+            Assert.That(
+                hungPelvis - seatedPelvis, Is.EqualTo(lastAirborne).Within(1e-3f),
+                "The error goes straight into the pelvis one for one: HipsHeight.Solve is handed "
+                + "footY - groundY and ApplyHips adds the ground back. 0.092 m is 18% of LegLength "
+                + "and 1.5x AnkleHeight, and it doubles at 30 fps.");
+
+            Assert.That(
+                planner.Stepped, Is.True,
+                "Both world targets moved, so the pose clock has to sample this frame instead of "
+                + "holding the airborne pose to the next 1/12 s boundary.");
+            Assert.That(planner.Left.Swinging || planner.Right.Swinging, Is.False);
+            Assert.That(
+                planner.StepIndex, Is.EqualTo(gaitBefore),
+                "A landing re-plants; it does not re-phase. The accumulator, the alternation and "
+                + "the step index have to survive the jump exactly as they survive the hang.");
+            Assert.That(
+                planner.Hanging, Is.False,
+                "And the rig is back on the world, so ProceduralRig stops re-deriving the targets "
+                + "every frame and puts them back on the pose grid.");
+        }
+
+        [Test]
+        public void FootPlanner_AOneFrameContactDropoutDoesNotThrowAwayThePlantedFeet()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            FootTarget.GroundProbe floor = FlatGround();
+
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
+
+            // Let the swing in flight land, so what is being protected is a plain planted stance
+            // and not an arc sample.
+            for (int i = 0; i < 60; i++)
+            {
+                PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, floor);
+            }
+
+            Vector3 leftBefore = planner.Left.Position;
+            Vector3 rightBefore = planner.Right.Position;
+
+            float trail = Mathf.Max(
+                Mathf.Abs(Vector3.Dot(leftBefore - ground, Vector3.forward)),
+                Mathf.Abs(Vector3.Dot(rightBefore - ground, Vector3.forward)));
+            Assert.That(
+                trail, Is.GreaterThan(m.Scaled(0.1f)),
+                "Precondition: a stance foot is genuinely offset from the rest stance. It legitimately "
+                + "trails the hips by up to StridePhase.StepInterval = 0.1817 m at lift-off, which is "
+                + "exactly how far a spurious hang would teleport it.");
+
+            // The flicker. CharacterController.isGrounded drops for a single frame at a step edge or
+            // a slope crest — DebugMover's groundStickFactor comment names both — with the body still
+            // at the same height over the same floor.
+            PlannerFrame(planner, m, none, false, ground, Vector3.forward, 0f, floor);
+
+            Assert.That(
+                Vector3.Distance(planner.Left.Position, leftBefore), Is.LessThan(1e-5f),
+                "One dropped frame is not a jump. Hanging on it snaps both feet to the stance "
+                + "directly under the pelvis, which on C_Steps and D_Slopes is a per-edge skate of "
+                + "up to 0.18 m plus a vertical pop, and it overwrites a swing mid-arc as well.");
+            Assert.That(
+                Vector3.Distance(planner.Right.Position, rightBefore), Is.LessThan(1e-5f));
+            Assert.That(
+                planner.Hanging, Is.False,
+                "Inside the grace the feet are still standing on the world, so the orchestrator must "
+                + "not switch to re-deriving them from the body either.");
+
+            // Back on the ground: no landing correction either, because nothing was ever given up.
+            PlannerFrame(planner, m, none, true, ground, Vector3.forward, 0f, floor);
+
+            Assert.That(Vector3.Distance(planner.Left.Position, leftBefore), Is.LessThan(1e-5f));
+            Assert.That(Vector3.Distance(planner.Right.Position, rightBefore), Is.LessThan(1e-5f));
+        }
+
+        [Test]
+        public void FootPlanner_TheContactGraceDoesNotSwallowTheStartOfARealJump()
+        {
+            RigMetrics m = Zombie();
+            WrongnessProfile none = Wrongness.Evaluate(0f);
+            FootTarget.GroundProbe floor = FlatGround();
+
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            planner.Reset(ground, Vector3.forward, Vector3.up, m);
+            ground = WalkPlanner(planner, m, none, ground, Vector3.forward, 80, floor);
+
+            // The other half of the grace's job. One 60 fps frame of DebugMover's 5.517 m/s take-off
+            // already lifts the body 0.092 m, half again the ankle height and past Scaled(0.12) =
+            // 0.0623 — so a real jump hangs on its very first airborne frame while a flicker, which
+            // moves the body 0.0019 m in its first frame of free fall, does not.
+            float rise = TouchdownSpeed(m) * FrameSeconds;
+            Assert.That(
+                rise, Is.GreaterThan(m.Scaled(0.12f)),
+                "If this ever stops holding the grace is swallowing the jump it exists to tell "
+                + "apart from a dropped frame.");
+
+            PlannerFrame(planner, m, none, false, ground + Vector3.up * rise, Vector3.forward, 0f, floor);
+
+            Assert.That(planner.Hanging, Is.True);
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(ground.y + rise + m.AnkleHeight).Within(1e-4f),
+                "Airborne the feet ride the body one for one — with the world targets left on the "
+                + "take-off floor the two ground terms cancel and the whole mesh stays behind on it.");
+            Assert.That(
+                planner.Right.Position.y, Is.EqualTo(ground.y + rise + m.AnkleHeight).Within(1e-4f));
+        }
+
         [Test]
         public void Airborne_TheRigRidesTheBodyInsteadOfHangingFromTheTakeOffFloor()
         {
@@ -1264,13 +1488,11 @@ namespace DarkFantasy.EditorTests
             planner.Reset(takeOff, Vector3.forward, Vector3.up, m);
 
             // Walk a few steps first, so the gait carries real state into the jump.
-            WrongnessProfile profile = none;
             for (int i = 0; i < 40; i++)
             {
-                planner.Tick(
-                    1f / 60f, takeOff, Vector3.forward, Vector3.up, m.Scaled(0.7f) / 30f, 0f,
-                    m.Scaled(0.7f), m.Scaled(0.12f), 0.7f, 0.6f, 55f, 0.5f, 1f, 0.4f,
-                    m, profile, FlatGround());
+                PlannerFrame(
+                    planner, m, none, true, takeOff, Vector3.forward,
+                    m.Scaled(0.7f) / 30f, FlatGround());
             }
 
             int gaitBefore = planner.StepIndex;
@@ -1293,8 +1515,9 @@ namespace DarkFantasy.EditorTests
                 + "the jump. This assertion documents the cancellation; the ones below are the fix.");
 
             // Hung from the body instead: foot minus ground is the constant AnkleHeight, so the
-            // pelvis tracks the capsule one for one.
-            planner.Hang(atApex, Vector3.forward, Vector3.up, m);
+            // pelvis tracks the capsule one for one. The apex is 1.0869 m above the plant, far past
+            // the contact grace, so this hangs on the frame it is asked.
+            PlannerFrame(planner, m, none, false, atApex, Vector3.forward, 0f, FlatGround());
             float hungAtApex = HipsWorldY(
                 m, none, atApex.y, planner.Left.Position.y, planner.Right.Position.y);
 
