@@ -1354,6 +1354,157 @@ namespace DarkFantasy.EditorTests
         private const float FrameSeconds = 1f / 60f;
 
         [Test]
+        public void FootPlanner_TheStanceIsCentredBecauseThePlantLeadsTheBody()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner();
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.8f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            // Forward walk at the bench's own cadence. The target is chosen a swing BEFORE the
+            // foot lands, so it must be measured from where the body will be at touchdown — anchor
+            // it to the trigger-time body instead and the body walks most of the plant offset away
+            // during the swing: the foot lands nearly under the hip and peaks 1.5 intervals
+            // trailing, which walking backwards reads as feet parked 0.3 m in front.
+            Vector3 travel = facing;
+            float speed = stride * 2.3f;
+            float perFrame = speed * FrameSeconds;
+
+            float worstTrailing = float.NegativeInfinity;
+            for (int frame = 0; frame < 300; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                if (frame < 60)
+                {
+                    continue;   // let the gait settle out of the reset stance
+                }
+
+                worstTrailing = Mathf.Max(
+                    worstTrailing,
+                    Mathf.Max(
+                        Vector3.Dot(ground - planner.Left.Position, facing),
+                        Vector3.Dot(ground - planner.Right.Position, facing)));
+            }
+
+            float interval = StridePhase.StepInterval(stride);
+            Assert.That(
+                worstTrailing,
+                Is.LessThanOrEqualTo(interval * 1.6f),
+                "A planted foot should peak about one step interval behind the hips. Half a swing "
+                + "of unled travel adds itself on top of that every single step.");
+        }
+
+        [Test]
+        public void FootPlanner_HoldingATurnReplantsTheFeetInsteadOfWindingThemUp()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner();
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.8f);
+            planner.Reset(ground, Vector3.forward, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            // A held turn at the bench's own 220 deg/s: the body yaws 3.67 degrees a frame while
+            // covering no distance. The planted feet are fixed in the world, so without a yaw
+            // staleness check the hip anchors rotate away from them — 57 degrees between the
+            // distance-fed re-plants — and the legs straighten past ReachLimit with nothing logged.
+            //
+            // The yaw RATE is reported, exactly as ProceduralRig reports source.YawRate on the
+            // bench. Withhold it — as the first edition of this test did — and the swing duration
+            // falls back to its standing-still ceiling of 0.6 s, the body rotates 132 degrees
+            // under every swing, and both feet land simultaneously out of reach: the test then
+            // fails in the both-stranded Reset branch on input no caller produces.
+            const float DegreesPerSecond = 220f;
+            float perFrame = DegreesPerSecond * FrameSeconds;
+            float yawRate = DegreesPerSecond * Mathf.Deg2Rad;
+            float worstYaw = 0f;
+
+            for (int frame = 0; frame < 360; frame++)
+            {
+                var facing = Quaternion.AngleAxis(perFrame * frame, Vector3.up) * Vector3.forward;
+                planner.Step(
+                    FrameSeconds, true, ground, facing, Vector3.zero, Vector3.up, 0f, yawRate,
+                    stride, m.Scaled(0.12f), 0.7f, 0.6f, 55f, 0.5f, 1f, 0.4f,
+                    m.Scaled(0.12f), m, wrongness, FlatGround());
+
+                foreach (var foot in new[] { planner.Left, planner.Right })
+                {
+                    if (foot.Swinging)
+                    {
+                        continue;
+                    }
+
+                    worstYaw = Mathf.Max(worstYaw, Vector3.Angle(
+                        Vector3.ProjectOnPlane(foot.PlantFacing, Vector3.up),
+                        Vector3.ProjectOnPlane(facing, Vector3.up)));
+                }
+            }
+
+            // The derived limit is 28.9 degrees on this rig plus whatever accrues during the one
+            // swing it takes to re-plant — a frame of slack on top, not a multiple.
+            Assert.That(
+                worstYaw,
+                Is.LessThan(50f),
+                "A planted foot must be re-planted once the body has yawed past the plant-yaw "
+                + "limit, or holding a turn key drags it past the reach limit and the character "
+                + "reads as toppling.");
+
+            Assert.That(
+                planner.StepIndex,
+                Is.GreaterThan(4),
+                "The re-plants must go through the ordinary single-foot path, which advances the "
+                + "gait, not through Reset, which would re-phase it on every held turn.");
+        }
+
+        [Test]
+        public void FootPlanner_ASwingRendersAFixedNumberOfPosesAtAnyCadence()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner();
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.8f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            // Sprint, where the swing is far shorter than a 12 fps cell and the arc used to
+            // vanish entirely: the foot teleported from lift to plant.
+            float speed = stride * 4.0f;
+            float perFrame = speed * FrameSeconds;
+
+            var rendered = new System.Collections.Generic.HashSet<Vector3>();
+            bool sawSwing = false;
+            for (int frame = 0; frame < 240; frame++)
+            {
+                ground += facing * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), facing);
+
+                if (planner.Left.Swinging)
+                {
+                    sawSwing = true;
+                    rendered.Add(planner.Left.Position);
+                }
+                else if (sawSwing)
+                {
+                    break;   // one full swing collected
+                }
+            }
+
+            Assert.That(sawSwing, Is.True, "The gait never swung the left foot — the test drove nothing.");
+            Assert.That(
+                rendered.Count,
+                Is.InRange(2, 5),
+                "The swing renders on its own grid of four cells plus the landing. One position "
+                + "means the arc vanished again; more than five means the quantisation is gone and "
+                + "the swing is back to sliding every frame.");
+        }
+
+        [Test]
         public void FootPlanner_WalkingBackwardsPlantsBehindTheBodyNotInFrontOfIt()
         {
             RigMetrics m = Zombie();

@@ -19,7 +19,25 @@ namespace DarkFantasy.Locomotion
             public float SwingProgress;
             public float SwingDuration;
             public bool Swinging;
+
+            /// <summary>
+            /// The facing the body had when this foot was last planted (or targeted, for a swing in
+            /// flight). A planted foot is fixed in the world while the hips rotate away from it, so
+            /// the plant grows stale with YAW as well as with distance — and only distance fed the
+            /// re-plant trigger, which is why holding a turn key dragged a planted foot past the
+            /// reach limit with the leg quietly straightening. See MaxPlantYawDegrees.
+            /// </summary>
+            public Vector3 PlantFacing;
         }
+
+        /// <summary>
+        /// Poses a swing renders at, landing excluded. The swing must read as an arc at any
+        /// cadence: at the bench's walk the whole swing is 0.135 s, which is 1.6 cells of the
+        /// 12 fps pose grid — the foot teleported from lift to plant with the arc never seen.
+        /// This is spec 12's recorded fallback: the swing samples on its own fixed-count grid and
+        /// each new pose is published off the main grid, while everything else stays on 12 fps.
+        /// </summary>
+        private const int SwingPoses = 4;
 
         private Foot left;
         private Foot right;
@@ -185,8 +203,8 @@ namespace DarkFantasy.Locomotion
             Vector3 leftFoot, rightFoot;
             PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
 
-            left = new Foot { Position = leftFoot, Normal = up };
-            right = new Foot { Position = rightFoot, Normal = up };
+            left = new Foot { Position = leftFoot, Normal = up, PlantFacing = facing };
+            right = new Foot { Position = rightFoot, Normal = up, PlantFacing = facing };
 
             // After the feet, like every other assignment to this field. RestStance puts them flat
             // on the body's own plane, so this is hipsGround — but stated as the one rule rather
@@ -487,6 +505,8 @@ namespace DarkFantasy.Locomotion
 
             Plant(ref left, leftRest - lift, hipsGround - stance, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
             Plant(ref right, rightRest - lift, hipsGround + stance, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+            left.PlantFacing = facing;
+            right.PlantFacing = facing;
         }
 
         private static void Plant(
@@ -512,6 +532,38 @@ namespace DarkFantasy.Locomotion
             foot.Position = target;
             foot.Normal = normal;
             foot.Swinging = false;
+        }
+
+        /// <summary>How far the body has yawed since this foot was planted, degrees.</summary>
+        private static float PlantYaw(in Foot foot, Vector3 facing, Vector3 up)
+        {
+            Vector3 was = Vector3.ProjectOnPlane(foot.PlantFacing, up);
+            Vector3 now = Vector3.ProjectOnPlane(facing, up);
+            if (was.sqrMagnitude < 1e-8f || now.sqrMagnitude < 1e-8f)
+            {
+                return 0f;
+            }
+
+            return Vector3.Angle(was, now);
+        }
+
+        /// <summary>
+        /// Yaw a plant may grow stale by before it is re-planted out of turn. Derived, not typed:
+        /// the arc a hip anchor sweeps at the stance radius is capped at half a step interval —
+        /// the same distance budget an ordinary step spends — so the geometric error a turn can
+        /// build in a planted foot is bounded by the same number everything else is. 28.9 degrees
+        /// on this rig.
+        ///
+        /// Without this, only DISTANCE fed the re-plant trigger: at 220 deg/s the body rotated 57
+        /// degrees between turn-fed steps, the hip anchor swung 0.15 m away from its planted foot,
+        /// and the leg was quietly straightened past ReachLimit — read on the bench as the
+        /// character starting to topple whenever a turn was held.
+        /// </summary>
+        private static float MaxPlantYawDegrees(RigMetrics metrics, float stepInterval)
+        {
+            float radius = Mathf.Max(metrics.StanceWidth * 0.5f, 1e-4f);
+            float half = Mathf.Clamp(stepInterval * 0.25f / radius, 0f, 1f);
+            return 2f * Mathf.Asin(half) * Mathf.Rad2Deg;
         }
 
         /// <summary>
@@ -546,9 +598,11 @@ namespace DarkFantasy.Locomotion
             left.Position = leftFoot;
             left.Normal = up;
             left.Swinging = false;
+            left.PlantFacing = facing;
             right.Position = rightFoot;
             right.Normal = up;
             right.Swinging = false;
+            right.PlantFacing = facing;
         }
 
         /// <param name="probeHeight">Height the ground probe starts above the desired spot, in
@@ -660,8 +714,36 @@ namespace DarkFantasy.Locomotion
             // commits to — does not read as one. See PlantDrift.
             bool stalePlant = PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f);
 
-            bool leftStranded = stalePlant || OutOfReach(left, leftHip, up, metrics, lowestJoint);
-            bool rightStranded = stalePlant || OutOfReach(right, rightHip, up, metrics, lowestJoint);
+            // OutOfReach judges PLANTED feet only. A swinging foot's position is transient by
+            // definition — mid-arc it is raised by the arc height and, in a turn, on its way to a
+            // target whose anchor has rotated since the trigger; measured against the current hip
+            // it reads as stranded exactly at the apex. With both feet airborne at once (a fast
+            // turn replants them back to back) both then read stranded on the same frame and the
+            // discontinuity branch below fires Reset mid-turn, re-phasing the gait every landing.
+            // A swing's staleness is bounded by SwingTiming — it lands within its own step gap —
+            // and the landing stamps a fresh PlantFacing, so the planted checks catch up there.
+            // stalePlant stays unconditional: a real discontinuity strands a swing too.
+            bool leftStranded = stalePlant
+                || (!left.Swinging && OutOfReach(left, leftHip, up, metrics, lowestJoint));
+            bool rightStranded = stalePlant
+                || (!right.Swinging && OutOfReach(right, rightHip, up, metrics, lowestJoint));
+
+            // A plant grows stale with yaw as well as with distance: the foot is fixed in the
+            // world while the hip anchor rotates away from it. One foot per frame, worst first —
+            // both at once would fall into the Reset branch below and re-phase the whole gait on
+            // every held turn, which is the exact cost Reset's own doc warns about.
+            float maxPlantYaw = MaxPlantYawDegrees(metrics, nominalInterval);
+            float leftYaw = left.Swinging ? 0f : PlantYaw(left, facing, up);
+            float rightYaw = right.Swinging ? 0f : PlantYaw(right, facing, up);
+            bool leftYawStale = leftYaw > maxPlantYaw;
+            bool rightYawStale = rightYaw > maxPlantYaw;
+            if (leftYawStale && rightYawStale)
+            {
+                if (leftYaw >= rightYaw) { rightYawStale = false; } else { leftYawStale = false; }
+            }
+
+            leftStranded |= leftYawStale;
+            rightStranded |= rightYawStale;
 
             if (leftStranded && rightStranded)
             {
@@ -692,7 +774,8 @@ namespace DarkFantasy.Locomotion
                 // 12 fps pose grid holds nothing, and FootTarget.Resolve raycasting every frame.
                 // A stale swing target costs at most the rest of that swing; this costs the gait.
                 BeginStep(leftStranded && !left.Swinging,
-                          hipsGround, facing, travel, up, strideLength, distanceRate, arcHeight,
+                          hipsGround, facing, travel, horizontalDisplacement > 1e-5f,
+                          up, strideLength, distanceRate, arcHeight,
                           swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
@@ -734,18 +817,37 @@ namespace DarkFantasy.Locomotion
 
             if (step)
             {
-                BeginStep(nextIsLeft, hipsGround, facing, travel, up, strideLength, distanceRate, arcHeight,
+                BeginStep(nextIsLeft, hipsGround, facing, travel, horizontalDisplacement > 1e-5f,
+                          up, strideLength, distanceRate, arcHeight,
                           swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
             }
 
-            AdvanceSwing(ref left, deltaTime, arcHeight * wrongness.LeftArcScale);
-            AdvanceSwing(ref right, deltaTime, arcHeight * wrongness.RightArcScale);
+            bool leftWasSwinging = left.Swinging;
+            bool rightWasSwinging = right.Swinging;
+            stepped |= AdvanceSwing(ref left, deltaTime, arcHeight * wrongness.LeftArcScale);
+            stepped |= AdvanceSwing(ref right, deltaTime, arcHeight * wrongness.RightArcScale);
+
+            // The plant's facing is stamped at LANDING, not at the trigger. A real foot lands
+            // aligned with the body it lands under; stamped at the trigger it lands already
+            // carrying every degree the body yawed during the swing — 46 at the bench's turn
+            // speed — so the yaw-staleness test above fired the frame after every landing and the
+            // feet churned instead of stepping round.
+            if (leftWasSwinging && !left.Swinging)
+            {
+                left.PlantFacing = facing;
+            }
+
+            if (rightWasSwinging && !right.Swinging)
+            {
+                right.PlantFacing = facing;
+            }
         }
 
         private void BeginStep(
-            bool forLeft, Vector3 hipsGround, Vector3 facing, Vector3 travel, Vector3 up, float strideLength,
+            bool forLeft, Vector3 hipsGround, Vector3 facing, Vector3 travel, bool travelling,
+            Vector3 up, float strideLength,
             float distanceRate, float arcHeight, float swingDuty, float swingCeiling,
             float maxSlopeDegrees, float probeHeight, float maxDropFactor,
             float hipsDescentFactor, RigMetrics metrics, WrongnessProfile wrongness,
@@ -774,16 +876,6 @@ namespace DarkFantasy.Locomotion
             // travel is zero when standing or turning on the spot, and facing is the right answer
             // there: a turn-in-place step should land where the body will be pointing.
             Vector3 stepDirection = travel.sqrMagnitude > 1e-6f ? travel.normalized : facing.normalized;
-            Vector3 desired = anchor + stepDirection * plantAhead;
-
-            Vector3 target, normal;
-            int attempts;
-            FootTarget.Resolve(
-                desired, anchor, up,
-                probeHeight,
-                StepDownBudget(metrics, maxDropFactor, hipsDescentFactor),
-                maxSlopeDegrees, metrics.AnkleHeight,
-                probe, out target, out normal, out attempts);
 
             // Solved against the mean of the two feet's intervals, not this foot's own. The budget
             // SwingTiming spends is GapsPerSwing gaps — the other foot's step plus this one's — and
@@ -797,13 +889,43 @@ namespace DarkFantasy.Locomotion
             float duration = SwingTiming.Duration(
                 interval, distanceRate, swingDuty, swingCeiling, wrongness.TimingJitter, stepIndex);
 
+            // The target is where the foot LANDS, not where it lifts off — so it is measured from
+            // where the body will be at touchdown, one swing from now, not from where it is at the
+            // trigger. Anchor it to the trigger-time body — as this file did — and the body walks
+            // most of plantAhead during the swing: the foot lands nearly under the hip, then holds
+            // for a full stride of travel and peaks 1.5 intervals trailing instead of half — which
+            // walking backwards reads as the feet parked 0.3 m in FRONT of the character.
+            Vector3 lead = travel * duration;
+
+            // The fore-aft plant offset exists to serve TRAVEL, so a step taken while not
+            // travelling — a turn in place, a yaw-staleness correction — lands at the rotated rest
+            // stance under its own hip, with no offset at all. Keep the offset there and every
+            // turn step marches the stance plantAhead forward along the current facing: seven
+            // replants of a held turn spiral both feet out of reach, and the both-stranded branch
+            // answers that with Reset, re-phasing the gait mid-turn.
+            //
+            // Travelling is judged by the DISPLACEMENT the trigger actually accrued, not by the
+            // travel vector: the vector is an optional refinement (callers that only report a
+            // scalar displacement still get the fore-aft plant along facing), while a zero
+            // displacement is definitive — whatever fed the accumulator was yaw.
+            Vector3 desired = anchor + lead + stepDirection * (travelling ? plantAhead : 0f);
+
+            Vector3 target, normal;
+            int attempts;
+            FootTarget.Resolve(
+                desired, anchor + lead, up,
+                probeHeight,
+                StepDownBudget(metrics, maxDropFactor, hipsDescentFactor),
+                maxSlopeDegrees, metrics.AnkleHeight,
+                probe, out target, out normal, out attempts);
+
             if (forLeft)
             {
-                StartSwing(ref left, target, normal, duration);
+                StartSwing(ref left, target, normal, duration, facing);
             }
             else
             {
-                StartSwing(ref right, target, normal, duration);
+                StartSwing(ref right, target, normal, duration, facing);
             }
 
             nextIsLeft = !forLeft;
@@ -1061,7 +1183,7 @@ namespace DarkFantasy.Locomotion
             return vertical + metrics.ReachSpan(Mathf.Max(horizontal, designedHorizontal));
         }
 
-        private static void StartSwing(ref Foot foot, Vector3 target, Vector3 normal, float duration)
+        private static void StartSwing(ref Foot foot, Vector3 target, Vector3 normal, float duration, Vector3 facing)
         {
             foot.SwingFrom = foot.Position;
             foot.SwingFromNormal = foot.Normal;
@@ -1070,32 +1192,52 @@ namespace DarkFantasy.Locomotion
             foot.SwingProgress = 0f;
             foot.SwingDuration = Mathf.Max(duration, 1e-3f);
             foot.Swinging = true;
+            foot.PlantFacing = facing;
         }
 
-        private static void AdvanceSwing(ref Foot foot, float deltaTime, float arcHeight)
+        /// <summary>
+        /// Returns true when the foot's rendered pose moved — a new swing cell or the landing —
+        /// so Tick can publish it off the 12 fps grid the way it already does for a trigger.
+        /// </summary>
+        private static bool AdvanceSwing(ref Foot foot, float deltaTime, float arcHeight)
         {
             if (!foot.Swinging)
             {
-                return;
+                return false;
             }
 
+            float previous = foot.SwingProgress;
             foot.SwingProgress = Mathf.Clamp01(foot.SwingProgress + deltaTime / foot.SwingDuration);
-
-            // The lift axis is the surface the foot is travelling between, not world up. On a 50
-            // degree ramp — the slope limit the planner itself passes to FootTarget — a world-up
-            // lift gives only cos(50) = 64% of the arc as clearance perpendicular to the ground,
-            // so the toe ploughs along the slope instead of clearing it.
-            Vector3 liftAxis = Vector3.Slerp(foot.SwingFromNormal, foot.SwingToNormal, foot.SwingProgress);
-
-            foot.Position = StepArc.Sample(foot.SwingFrom, foot.SwingTo, arcHeight, liftAxis, foot.SwingProgress);
-            foot.Normal = liftAxis;
 
             if (foot.SwingProgress >= 1f)
             {
                 foot.Swinging = false;
                 foot.Position = foot.SwingTo;
                 foot.Normal = foot.SwingToNormal;
+                return true;
             }
+
+            // The swing renders on its own grid of SwingPoses cells, not on the pose clock's. At
+            // the bench's cadence the whole swing fits in 1.6 cells of the 12 fps grid, so sampled
+            // there the arc had one pose at most — the foot teleported from lift to plant. Cells
+            // are a fraction of the swing, so the count survives any cadence.
+            int cell = Mathf.Min((int)(foot.SwingProgress * SwingPoses), SwingPoses - 1);
+            if (cell == (int)(previous * SwingPoses) && previous > 0f)
+            {
+                return false;   // still inside the cell the last published pose came from
+            }
+
+            float held = (float)cell / SwingPoses;
+
+            // The lift axis is the surface the foot is travelling between, not world up. On a 50
+            // degree ramp — the slope limit the planner itself passes to FootTarget — a world-up
+            // lift gives only cos(50) = 64% of the arc as clearance perpendicular to the ground,
+            // so the toe ploughs along the slope instead of clearing it.
+            Vector3 liftAxis = Vector3.Slerp(foot.SwingFromNormal, foot.SwingToNormal, held);
+
+            foot.Position = StepArc.Sample(foot.SwingFrom, foot.SwingTo, arcHeight, liftAxis, held);
+            foot.Normal = liftAxis;
+            return true;
         }
     }
 }
