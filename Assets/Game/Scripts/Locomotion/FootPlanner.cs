@@ -926,6 +926,23 @@ namespace DarkFantasy.Locomotion
                     // level with it — the extra hold is what makes the trailing foot drag.
                     defer = supportAhead > -Mathf.Max(CrossMargin, 0f);
                 }
+
+                // The splits catch. The gate's wait is paid for by the trailing foot drifting
+                // further back, and through a deceleration the support crosses slowly while the
+                // trail keeps growing — the tester photographed a near-splits with the pelvis
+                // sunk between the spread feet. Past the designed fore-aft budget the aesthetic
+                // yields to survival: the step fires now, gate or no gate.
+                if (defer)
+                {
+                    Foot stepping = nextIsLeft ? left : right;
+                    float trail = -Vector3.Dot(
+                        Vector3.ProjectOnPlane(stepping.Position - hipsGround, up),
+                        travel.normalized);
+                    if (!stepping.Swinging && trail > designedForeAft)
+                    {
+                        defer = false;
+                    }
+                }
             }
 
             if (defer)

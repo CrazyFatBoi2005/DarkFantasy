@@ -196,6 +196,13 @@ namespace DarkFantasy.Locomotion
             /// <see cref="MeasureSoleAxis"/> rather than assumed to be local +Y.</summary>
             public Vector3 SoleAxis;
 
+            /// <summary>The toe direction in the Foot bone's own local frame, measured off the
+            /// bind pose. The sole alignment alone is a MINIMAL rotation — it says nothing about
+            /// yaw, so the toe direction drifted with whatever twist the chain above carried and
+            /// the feet visibly turned and dug into the ground. This axis is what the yaw
+            /// correction steers back to the plant facing.</summary>
+            public Vector3 ToeAxis;
+
             public Quaternion UpperRest, LowerRest, FootRest;
             public Quaternion UpperLast, LowerLast, FootLast;
             public bool Written;
@@ -337,6 +344,7 @@ namespace DarkFantasy.Locomotion
                 Lower = lower,
                 Foot = foot,
                 SoleAxis = MeasureSoleAxis(foot),
+                ToeAxis = MeasureToeAxis(foot),
                 UpperRest = upper != null ? upper.localRotation : Quaternion.identity,
                 LowerRest = lower != null ? lower.localRotation : Quaternion.identity,
                 FootRest = foot != null ? foot.localRotation : Quaternion.identity,
@@ -394,6 +402,30 @@ namespace DarkFantasy.Locomotion
             Transform root = animator != null ? animator.transform : transform;
             Vector3 local = foot.InverseTransformDirection(root.up);
             return local.sqrMagnitude > 1e-8f ? local.normalized : Vector3.up;
+        }
+
+        /// <summary>
+        /// Where the toe points in the Foot bone's own frame, measured off the bind pose exactly
+        /// like <see cref="MeasureSoleAxis"/>: the rig root's forward, flattened against the rig
+        /// root's up so pitch does not leak into it, taken into foot-local space. Measured, never
+        /// assumed — nothing on this rig has ever recorded which local axis runs down the foot.
+        /// </summary>
+        private Vector3 MeasureToeAxis(Transform foot)
+        {
+            if (foot == null)
+            {
+                return Vector3.forward;
+            }
+
+            Transform root = animator != null ? animator.transform : transform;
+            Vector3 flatForward = Vector3.ProjectOnPlane(root.forward, root.up);
+            if (flatForward.sqrMagnitude < 1e-8f)
+            {
+                return Vector3.forward;
+            }
+
+            Vector3 local = foot.InverseTransformDirection(flatForward.normalized);
+            return local.sqrMagnitude > 1e-8f ? local.normalized : Vector3.forward;
         }
 
         private bool ProbeGround(Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal)
@@ -768,6 +800,22 @@ namespace DarkFantasy.Locomotion
             leg.Foot.rotation =
                 Quaternion.FromToRotation(leg.Foot.TransformDirection(leg.SoleAxis), footNormal)
                 * leg.Foot.rotation;
+
+            // The sole alignment is the MINIMAL rotation and says nothing about yaw, so the toe
+            // direction inherited whatever twist the chain above carried — the feet visibly
+            // turned and pitched their toes into the ground. Second correction, about the surface
+            // normal only (both vectors are flattened into the surface plane, so FromToRotation
+            // between them IS a rotation about the normal): steer the measured toe axis to the
+            // character's facing on the ground plane.
+            Vector3 toeNow = Vector3.ProjectOnPlane(
+                leg.Foot.TransformDirection(leg.ToeAxis), footNormal);
+            Vector3 toeWanted = Vector3.ProjectOnPlane(facing, footNormal);
+            if (toeNow.sqrMagnitude > 1e-8f && toeWanted.sqrMagnitude > 1e-8f)
+            {
+                leg.Foot.rotation =
+                    Quaternion.FromToRotation(toeNow.normalized, toeWanted.normalized)
+                    * leg.Foot.rotation;
+            }
 
             // Unconditionally, with no `if (legWeight < 1f)` around it. ZoneWeight.Blend already
             // short-circuits full weight to exactly the solved rotation, so the guard bought
