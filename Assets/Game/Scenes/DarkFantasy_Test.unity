@@ -9753,11 +9753,11 @@ MonoBehaviour:
   crossMarginFactor: 0.2
   backwardPlantBias: 0.45
   backwardCrossMarginFactor: 0.05
-  airTuckFactor: 0.45
-  airTuckBackFactor: 0.15
+  airTuckFactor: 0.15
+  airTuckBackFactor: -0.25
   airSplitFactor: 0.1
   airArmVelocityGain: 2
-  forwardPlantAheadMetres: 0.12
+  forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.17
   gaitPumpScale: 1
   bobScale: 0.25
