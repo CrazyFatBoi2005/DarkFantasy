@@ -56,6 +56,15 @@ namespace DarkFantasy.Locomotion
         public float PlantBias { get; set; } = 0.5f;
 
         /// <summary>
+        /// Metres the support must be BEHIND the torso, along the travel direction, before the
+        /// trailing foot is allowed to lift. Zero — the default, and what every symmetric test
+        /// scenario assumes — lifts the moment the torso crosses the support; positive holds the
+        /// trailing foot planted longer still, which is the tester's ask: the foot stays back and
+        /// drags. Travel-relative, so walking backwards gets the identical rule for free.
+        /// </summary>
+        public float CrossMargin { get; set; }
+
+        /// <summary>
         /// Whether the feet are currently hung from the body rather than planted in the world. A
         /// latch, and it has to be one: once <see cref="Hang"/> has moved the feet under the body
         /// they sit at exactly the offset the airborne test measures, so a test re-evaluated from
@@ -721,7 +730,8 @@ namespace DarkFantasy.Locomotion
             float gateAllowance = Mathf.Max(
                 0f,
                 strideLength * maxScale * bias
-                + StridePhase.StepInterval(strideLength * maxScale) * (Mathf.Clamp01(swingDuty) - 1f));
+                + StridePhase.StepInterval(strideLength * maxScale) * (Mathf.Clamp01(swingDuty) - 1f))
+                + Mathf.Max(CrossMargin, 0f);
 
             float designedForeAft = strideLength * maxScale * Mathf.Max(bias, 1f - bias) + gateAllowance;
             float designedSway = metrics.Scaled(Mathf.Abs(wrongness.LateralSwayFactor));
@@ -891,7 +901,9 @@ namespace DarkFantasy.Locomotion
                     float supportAhead = Vector3.Dot(
                         Vector3.ProjectOnPlane(support.Position - hipsGround, up),
                         travel.normalized);
-                    defer = supportAhead > 0f;
+                    // Lift only once the support is CrossMargin behind the torso, not merely
+                    // level with it — the extra hold is what makes the trailing foot drag.
+                    defer = supportAhead > -Mathf.Max(CrossMargin, 0f);
                 }
             }
 

@@ -1508,6 +1508,109 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void FootPlanner_ACrossMarginHoldsTheTrailingFootPastTheCrossing()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            float stride = m.Scaled(0.65f);
+            float margin = stride * 0.15f;
+            var planner = new FootPlanner { PlantBias = 0.3f, CrossMargin = margin };
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            Vector3 travel = facing;
+            float perFrame = stride * 3.4f * FrameSeconds;
+
+            bool lw = false, rw = false;
+            int lifts = 0;
+            for (int frame = 0; frame < 400; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                if (frame > 60)
+                {
+                    if (!lw && planner.Left.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Right.Position - ground, facing),
+                            Is.LessThanOrEqualTo(-margin + perFrame + 1e-4f),
+                            "With a cross margin the support must be that far BEHIND the torso "
+                            + "before the trailing foot lifts — not merely level with it.");
+                    }
+
+                    if (!rw && planner.Right.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Left.Position - ground, facing),
+                            Is.LessThanOrEqualTo(-margin + perFrame + 1e-4f));
+                    }
+                }
+
+                lw = planner.Left.Swinging;
+                rw = planner.Right.Swinging;
+            }
+
+            Assert.That(lifts, Is.GreaterThan(6), "The margin must delay lifts, not stop the gait.");
+        }
+
+        [Test]
+        public void FootPlanner_TheCrossingRuleHoldsWalkingBackwardsToo()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            float stride = m.Scaled(0.65f);
+            float margin = stride * 0.15f;
+            var planner = new FootPlanner { PlantBias = 0.3f, CrossMargin = margin };
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            // Reversing: the face points one way, the body travels the other. The gate is
+            // travel-relative, so "the torso crossed the support" must mean crossed along the
+            // direction of MOTION — the tester asked for the same rule walking backwards.
+            Vector3 travel = -facing;
+            float perFrame = stride * 3.4f * FrameSeconds;
+
+            bool lw = false, rw = false;
+            int lifts = 0;
+            for (int frame = 0; frame < 400; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                if (frame > 60)
+                {
+                    if (!lw && planner.Left.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Right.Position - ground, travel.normalized),
+                            Is.LessThanOrEqualTo(-margin + perFrame + 1e-4f),
+                            "Walking backwards the support must likewise be past the torso, "
+                            + "measured along the travel, before the trailing foot lifts.");
+                    }
+
+                    if (!rw && planner.Right.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Left.Position - ground, travel.normalized),
+                            Is.LessThanOrEqualTo(-margin + perFrame + 1e-4f));
+                    }
+                }
+
+                lw = planner.Left.Swinging;
+                rw = planner.Right.Swinging;
+            }
+
+            Assert.That(lifts, Is.GreaterThan(6), "The reversed gait must keep stepping.");
+        }
+
+        [Test]
         public void FootPlanner_StoppingShortGathersTheFeetInsteadOfLeavingThemLedAhead()
         {
             RigMetrics m = Zombie();

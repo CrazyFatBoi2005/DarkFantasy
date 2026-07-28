@@ -29,6 +29,10 @@ namespace DarkFantasy.Locomotion
         [Range(0.1f, 0.9f)]
         [SerializeField] private float plantBias = 0.4f;
 
+        [Tooltip("Fraction of the stride the support must be BEHIND the torso before the trailing foot lifts. 0 lifts at the crossing; higher drags the trailing foot longer. Travel-relative, so walking backwards obeys the same rule.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float crossMarginFactor = 0.15f;
+
         [Header("Airborne")]
         [Tooltip("How far the feet tuck toward the pelvis at full rising speed, as a factor of LegLength.")]
         [SerializeField] private float airTuckFactor = 0.45f;
@@ -459,6 +463,7 @@ namespace DarkFantasy.Locomotion
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
 
                 planner.PlantBias = plantBias;   // live-editable while tuning on the bench
+                planner.CrossMargin = strideLength * crossMarginFactor;
                 planner.Step(
                     dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
