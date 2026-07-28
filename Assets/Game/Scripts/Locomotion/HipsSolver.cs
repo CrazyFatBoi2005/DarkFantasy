@@ -24,6 +24,49 @@ namespace DarkFantasy.Locomotion
             /// <summary>Degrees the torso trails the intended facing. Bounded by
             /// <c>maxYawLagDegrees</c>, never the full circle.</summary>
             public float YawLag;
+
+            /// <summary>
+            /// Straight-line interpolation between two solves, for the torso's ride across one
+            /// pose cell.
+            ///
+            /// The solve itself runs on the 12 fps pose grid with the feet — that is design/12's
+            /// quantisation and it stays. But the pelvis ROTATION is a lever the whole upper body
+            /// hangs off: one degree of held pitch released as a step is a visible kick at the
+            /// head, 0.7 m up this rig, where the same degree eased over the cell is nothing. So
+            /// the caller tweens what it APPLIES between the previous solve and the current one
+            /// while still solving on the grid — the eighth play test's "туловище, голова и руки
+            /// дергаются".
+            ///
+            /// Plain Lerp on every channel, no easing: the cell is 83 ms, a curve inside it is
+            /// invisible, and monotone linearity is what keeps the tween from overshooting a
+            /// squat or a lean between two solves. Angles are small by construction (both ends
+            /// are clamped solver output, |YawLag| under maxYawLagDegrees), so LerpAngle's wrap
+            /// handling would never trigger — plain Lerp keeps it exact.
+            /// </summary>
+            public static Result Tween(Result from, Result to, float t)
+            {
+                // Exact at the ends, not merely within a ulp: a + (b - a) can land one bit off b
+                // when the subtraction rounds, and torsoSmoothing 0 promises the held solve
+                // BIT-exactly — it is the old stepped behaviour, not a float that resembles it.
+                if (t <= 0f)
+                {
+                    return from;
+                }
+
+                if (t >= 1f)
+                {
+                    return to;
+                }
+
+                return new Result
+                {
+                    Height = Mathf.Lerp(from.Height, to.Height, t),
+                    LateralOffset = Mathf.Lerp(from.LateralOffset, to.LateralOffset, t),
+                    Pitch = Mathf.Lerp(from.Pitch, to.Pitch, t),
+                    Roll = Mathf.Lerp(from.Roll, to.Roll, t),
+                    YawLag = Mathf.Lerp(from.YawLag, to.YawLag, t),
+                };
+            }
         }
 
         private float squat;

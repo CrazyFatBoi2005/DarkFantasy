@@ -177,12 +177,30 @@ namespace DarkFantasy.EditorTools
                 return;
             }
 
-            (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg)[] table =
+            // Damping sits at ~0.9 of critical (2*sqrt(stiffness)) on every spring. The first
+            // table shipped visibly underdamped — arm 14 against a critical of 19 — and each
+            // footfall's impulse rang on for two or three cycles: the eighth play test's
+            // "туловище, голова и руки дергаются". 0.9 keeps one soft organic overshoot and no
+            // visible ring; exactly 1.0 reads sterile.
+            //
+            // The gait columns are the walking pump (see SpringChain.BoneSpring.GaitSwingDegrees):
+            // without them a fresh build walks with a dead upper body until someone types the
+            // numbers back in by hand. Arms oppose each other (offset 0 / 0.5) once per stride;
+            // the head nods gently on every footfall (frequency 2); the chest counter-sways
+            // against the arms.
+            //
+            // The head's DegreesPerAcceleration dropped 2.4 -> 1.6 in the same pass, deliberately:
+            // it is the highest-leverage acceleration input in the table on the most visible bone,
+            // and at 2.4 every velocity ripple the mover produces read as a flinch. 1.6 matches
+            // the arms; the jump still nods the head through AirPose.SpringDrive's velocity
+            // coupling, which this number does not gate.
+            (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg,
+                float gaitDeg, float gaitOffset, float gaitFreq)[] table =
             {
-                (HumanBodyBones.LeftUpperArm, 90f, 14f, 1.6f, 45f),
-                (HumanBodyBones.RightUpperArm, 90f, 14f, 1.6f, 45f),
-                (HumanBodyBones.Head, 55f, 9f, 2.4f, 25f),
-                (HumanBodyBones.Chest, 120f, 18f, 0.8f, 12f),
+                (HumanBodyBones.LeftUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0f, 1f),
+                (HumanBodyBones.RightUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0.5f, 1f),
+                (HumanBodyBones.Head, 55f, 13f, 1.6f, 25f, 3.5f, 0.25f, 2f),
+                (HumanBodyBones.Chest, 120f, 20f, 0.8f, 12f, 3.5f, 0.25f, 1f),
             };
 
             springs.arraySize = table.Length;
@@ -202,6 +220,9 @@ namespace DarkFantasy.EditorTools
                 SetProp(entry, "MaxDegrees", p => p.floatValue = table[i].maxDeg);
                 SetProp(entry, "SwingAxis", p => p.vector3Value = Vector3.right);
                 SetProp(entry, "SwingLever", p => p.vector3Value = Vector3.zero);
+                SetProp(entry, "GaitSwingDegrees", p => p.floatValue = table[i].gaitDeg);
+                SetProp(entry, "GaitPhaseOffset", p => p.floatValue = table[i].gaitOffset);
+                SetProp(entry, "GaitFrequency", p => p.floatValue = table[i].gaitFreq);
             }
         }
 

@@ -9760,6 +9760,7 @@ MonoBehaviour:
   forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.17
   gaitPumpScale: 1
+  torsoSmoothing: 1
   bobScale: 0.25
   maxSlopeDegrees: 55
   probeHeightFactor: 0.5
@@ -9775,41 +9776,41 @@ MonoBehaviour:
   springs:
   - Bone: {fileID: 1641181328}
     Stiffness: 90
-    Damping: 14
+    Damping: 17
     DegreesPerAcceleration: 1.6
     MaxDegrees: 45
     SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 16
+    GaitSwingDegrees: 11
     GaitPhaseOffset: 0
     GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181327}
     Stiffness: 90
-    Damping: 14
+    Damping: 17
     DegreesPerAcceleration: 1.6
     MaxDegrees: 45
     SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 16
+    GaitSwingDegrees: 11
     GaitPhaseOffset: 0.5
     GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181326}
     Stiffness: 55
-    Damping: 9
-    DegreesPerAcceleration: 2.4
+    Damping: 13
+    DegreesPerAcceleration: 1.6
     MaxDegrees: 25
     SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 6
+    GaitSwingDegrees: 3.5
     GaitPhaseOffset: 0.25
     GaitFrequency: 2
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181324}
     Stiffness: 120
-    Damping: 18
+    Damping: 20
     DegreesPerAcceleration: 0.8
     MaxDegrees: 12
     SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 5
+    GaitSwingDegrees: 3.5
     GaitPhaseOffset: 0.25
     GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
@@ -10133,7 +10134,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: 0.06
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
       propertyPath: m_LocalRotation.w

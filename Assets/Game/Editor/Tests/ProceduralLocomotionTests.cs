@@ -1136,6 +1136,45 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void HipsSolver_ResultTweenIsExactAtTheEndsLinearBetweenAndClamped()
+        {
+            var from = new HipsSolver.Result
+            {
+                Height = 0.52f, LateralOffset = -0.02f, Pitch = 4f, Roll = -2f, YawLag = 10f,
+            };
+            var to = new HipsSolver.Result
+            {
+                Height = 0.46f, LateralOffset = 0.03f, Pitch = -6f, Roll = 3f, YawLag = -15f,
+            };
+
+            HipsSolver.Result atZero = HipsSolver.Result.Tween(from, to, 0f);
+            Assert.That(atZero.Height, Is.EqualTo(from.Height), "t=0 must be `from`, bit for bit");
+            Assert.That(atZero.Pitch, Is.EqualTo(from.Pitch));
+            Assert.That(atZero.YawLag, Is.EqualTo(from.YawLag));
+
+            HipsSolver.Result atOne = HipsSolver.Result.Tween(from, to, 1f);
+            Assert.That(
+                atOne.Height, Is.EqualTo(to.Height),
+                "t=1 must be `to` exactly: torsoSmoothing 0 collapses the tween through this end, "
+                + "and anything short of the held solve there would be the old stepped look "
+                + "quietly shifted");
+            Assert.That(atOne.Roll, Is.EqualTo(to.Roll));
+            Assert.That(atOne.LateralOffset, Is.EqualTo(to.LateralOffset));
+
+            HipsSolver.Result mid = HipsSolver.Result.Tween(from, to, 0.5f);
+            Assert.That(mid.Height, Is.EqualTo(0.49f).Within(1e-6f), "plain Lerp, no easing");
+            Assert.That(mid.Pitch, Is.EqualTo(-1f).Within(1e-6f));
+            Assert.That(mid.YawLag, Is.EqualTo(-2.5f).Within(1e-6f));
+
+            Assert.That(
+                HipsSolver.Result.Tween(from, to, -3f).Height, Is.EqualTo(from.Height),
+                "t clamps below: a stale clock must park the torso at an end, never extrapolate");
+            Assert.That(
+                HipsSolver.Result.Tween(from, to, 7f).Pitch, Is.EqualTo(to.Pitch),
+                "and above: a long-overdue tick eases nothing past the held solve");
+        }
+
+        [Test]
         public void HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses()
         {
             RigMetrics m = Zombie();

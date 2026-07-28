@@ -63,6 +63,10 @@ namespace DarkFantasy.Locomotion
         [Range(0f, 2f)]
         [SerializeField] private float gaitPumpScale = 1f;
 
+        [Tooltip("How smoothly the TORSO rides between 12 fps pose solves. 0 steps with the feet — the old look, and the head visibly kicks on every solve; 1 eases the pelvis height, lean and sway across the cell while the feet stay stepped. The feet never smooth: this is the torso's dial only.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float torsoSmoothing = 1f;
+
         /// <summary>
         /// How much of the pelvis bob the gait derives for itself to actually use, 0..1 — a
         /// dimensionless dial and no longer a length.
@@ -259,6 +263,21 @@ namespace DarkFantasy.Locomotion
         private float sinceHipsSolve;
 
         private HipsSolver.Result heldHips;
+
+        /// <summary>
+        /// Where the torso's tween STARTED this pose cell: the pose that was actually being shown
+        /// at the instant the current <see cref="heldHips"/> was solved. Captured as the tweened
+        /// value, not the previous solve, so a tick that arrives early — every step forces one off
+        /// the grid via <c>offGrid</c> — starts its ease from wherever the torso visibly is
+        /// rather than snapping back to a pose it had already left.
+        /// </summary>
+        private HipsSolver.Result tweenFromHips;
+        private float tweenFromSway;
+
+        /// <summary>False until the first real solve has landed. The very first tween must start
+        /// AT that solve, not at the zeroed default — easing up from Height 0 is the pelvis
+        /// rising out of the floor for one cell on spawn.</summary>
+        private bool torsoTweenSeeded;
 
         /// <summary>
         /// The ground plane <see cref="heldHips"/> was solved against, held with it.
@@ -461,6 +480,15 @@ namespace DarkFantasy.Locomotion
             {
                 clock = new PoseClock(poseFps);
                 clockFps = poseFps;
+
+                // The torso ease is parked at the held solve for one frame. The rebuilt clock
+                // forces a tick below, and that tick's capture would otherwise read the tween
+                // position with the NEW rate against time accumulated under the OLD one — the
+                // shown pose it captures was never displayed, and the torso steps through the
+                // cell sideways for a frame. A deterministic snap on a hand edit of a tuning
+                // slider is the cheaper honesty.
+                tweenFromHips = heldHips;
+                tweenFromSway = heldSway;
             }
 
             Vector3 ground = GroundPoint();
@@ -486,6 +514,11 @@ namespace DarkFantasy.Locomotion
                 heldGround = ground;
                 heldLeftFoot = planner.Left.Position;
                 heldRightFoot = planner.Right.Position;
+                // The torso ease must not carry across the clip's tenure — the pose it would ease
+                // from no longer exists, same reason as the planner reset above. Snapping both
+                // ends to the held solve makes the forced tick below start the ease from it.
+                tweenFromHips = heldHips;
+                tweenFromSway = heldSway;
                 offGrid = true;
             }
 
@@ -561,6 +594,25 @@ namespace DarkFantasy.Locomotion
             bool tick = clock.Tick(Time.time, offGrid);
             if (tick)
             {
+                // The torso's ease restarts from whatever pose is showing RIGHT NOW — the tweened
+                // value, evaluated before sinceHipsSolve resets — never from the previous solve.
+                // Steps force ticks off the grid, so cells are cut short constantly; restarting
+                // from the previous solve would snap the torso back through ground it had already
+                // eased across, which is the exact kick this tween exists to remove.
+                float shownT = TorsoTweenT();
+                tweenFromHips = HipsSolver.Result.Tween(tweenFromHips, heldHips, shownT);
+                tweenFromSway = Mathf.Lerp(tweenFromSway, heldSway, shownT);
+
+                // The captured Height is a height above the OLD plane, and the next line swaps
+                // the plane out from under it. ApplyHips composes heldGround.y + Height, so on a
+                // slope — where the plant plane climbs every cell, 0.0279 m per cell at walk
+                // speed on 40 degrees — an unrebased capture pops the pelvis by exactly the
+                // plane delta at every tick and eases it back across the cell: a sawtooth the
+                // flat-ground bench can never show. Folding the delta into the captured height
+                // keeps the COMPOSED height continuous across the swap, which is the tween's
+                // whole contract.
+                tweenFromHips.Height += heldGround.y - plantGround.y;
+
                 // Sampled with the feet, never separately: the height solved below is a height
                 // above THIS plane, and ApplyHips adds this plane back on. See heldGround.
                 heldGround = plantGround;
@@ -600,6 +652,14 @@ namespace DarkFantasy.Locomotion
                 source.ConsumeLandingImpact();
 
                 heldSway = HipsSolver.LateralSway(stepPhase, metrics, wrongness);
+
+                if (!torsoTweenSeeded)
+                {
+                    tweenFromHips = heldHips;
+                    tweenFromSway = heldSway;
+                    torsoTweenSeeded = true;
+                }
+
                 sinceHipsSolve = 0f;
             }
 
@@ -648,7 +708,16 @@ namespace DarkFantasy.Locomotion
                 heldRightNormal = planner.Right.Normal;
             }
 
-            ApplyHips(facing, bodyOffPlant);
+            // The feet apply the HELD pose — that quantisation is the look. The torso applies the
+            // tween: the pelvis rotation is a lever the head and arms hang 0.7 m up, and a held
+            // solve released once per cell kicks them all at 12 Hz — the eighth play test's
+            // "туловище, голова и руки дергаются". torsoSmoothing 0 collapses the tween to the
+            // held value exactly.
+            float torsoT = TorsoTweenT();
+            ApplyHips(
+                facing, bodyOffPlant,
+                HipsSolver.Result.Tween(tweenFromHips, heldHips, torsoT),
+                Mathf.Lerp(tweenFromSway, heldSway, torsoT));
             ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
             ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
 
@@ -668,11 +737,41 @@ namespace DarkFantasy.Locomotion
                 ? Mathf.Clamp01(speedNow / Mathf.Max(strideLength, 1e-4f)) * Mathf.Max(gaitPumpScale, 0f)
                 : 0f;
 
+            // `true`, not `tick`: the springs integrate every frame. Draining the bank only on
+            // pose ticks made the sprung angles jump through ~7 substeps once per cell — the arms
+            // and head stepped at 12 Hz on top of a gait pump that was already evaluated per
+            // frame, so the upper body twitched even when the drive was smooth. The fixed 120 Hz
+            // substep inside Tick is what keeps stiffness framerate-independent, not the gating;
+            // the feet's quantisation lives in the held targets, not here.
             chain.Tick(
                 dt, springs,
                 AirPose.SpringDrive(
                     source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain),
-                bodyWeight, tick, stridePhase, gaitAmount);
+                bodyWeight, true, stridePhase, gaitAmount);
+        }
+
+        /// <summary>
+        /// Where the torso is along its ease across the current pose cell, 0..1.
+        ///
+        /// Nominal cell length is <c>1/poseFps</c>; a cell cut short by a step's forced tick simply
+        /// restarts the ease from the shown pose (see the capture at the tick). At
+        /// <see cref="torsoSmoothing"/> 0 this is a constant 1 — the held solve, applied the frame
+        /// it lands, exactly the pre-tween behaviour.
+        /// </summary>
+        private float TorsoTweenT()
+        {
+            // Live pose mode has nothing to ease BETWEEN: at poseFps <= 0 every frame is a tick
+            // and each solve must land the frame it is made. Left engaged, the Max() below turns
+            // "live" into a phantom one-second cell and the applied torso becomes an exponential
+            // filter with a ~1 s time constant — squats and leans fading in over a second on the
+            // exact setting that promises no quantisation at all.
+            if (poseFps <= 0)
+            {
+                return 1f;
+            }
+
+            float cell = Mathf.Clamp01(sinceHipsSolve * Mathf.Max(poseFps, 1f));
+            return Mathf.Lerp(1f, cell, Mathf.Clamp01(torsoSmoothing));
         }
 
         /// <param name="bodyOffPlant">How far the capsule's own ground plane has fallen below (or
@@ -682,7 +781,8 @@ namespace DarkFantasy.Locomotion
         /// quantised — the hips following the root — and because the solve has to keep measuring
         /// the feet from the plane they are actually standing on. See
         /// <see cref="FootPlanner.PlantGround"/>.</param>
-        private void ApplyHips(Vector3 facing, float bodyOffPlant)
+        private void ApplyHips(
+            Vector3 facing, float bodyOffPlant, HipsSolver.Result shown, float shownSway)
         {
             if (ZoneWeight.Silences(legWeight))
             {
@@ -719,16 +819,16 @@ namespace DarkFantasy.Locomotion
             // heldGround for what a cell of ramp costs when the two are allowed to differ.
             Vector3 target = hipsBone.position;
             target.y = Mathf.Lerp(
-                hipsBone.position.y, heldGround.y + heldHips.Height + bodyOffPlant, legWeight);
-            target += right * (heldSway * legWeight);
+                hipsBone.position.y, heldGround.y + shown.Height + bodyOffPlant, legWeight);
+            target += right * (shownSway * legWeight);
             hipsBone.position = target;
 
             // About the character's own right and forward, not world X and Z. Applied about world
             // axes the lean is only correct when the character faces +Z: at 90 degrees of yaw a
             // forward acceleration leans it sideways, and at 180 it leans backwards.
-            Quaternion lean = Quaternion.AngleAxis(heldHips.Pitch * legWeight, right)
-                              * Quaternion.AngleAxis(heldHips.Roll * legWeight, facing)
-                              * Quaternion.AngleAxis(heldHips.YawLag * legWeight, Vector3.up);
+            Quaternion lean = Quaternion.AngleAxis(shown.Pitch * legWeight, right)
+                              * Quaternion.AngleAxis(shown.Roll * legWeight, facing)
+                              * Quaternion.AngleAxis(shown.YawLag * legWeight, Vector3.up);
             hipsBone.rotation = lean * hipsBone.rotation;
 
             hipsLastLocalPosition = hipsBone.localPosition;

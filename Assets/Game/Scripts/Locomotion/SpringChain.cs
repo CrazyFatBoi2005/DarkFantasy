@@ -9,9 +9,15 @@ namespace DarkFantasy.Locomotion
     ///
     /// Integration runs on a fixed 120 Hz substep, not Time.deltaTime. Integrating at the display
     /// rate makes the same stiffness feel different at 60 and 144 fps, which is only ever noticed
-    /// on somebody else's monitor. That promise holds only because <see cref="Tick"/> banks wall
-    /// time on every call and lets the pose clock gate the drain alone — see the time note there,
-    /// which is the whole of the guarantee this paragraph claims.
+    /// on somebody else's monitor. The fixed substep is the whole of that guarantee: banked wall
+    /// time drains in 1/120 s slices whenever <c>advance</c> allows, however often that is.
+    ///
+    /// <c>ProceduralRig</c> — the only runtime caller — passes <c>advance: true</c> every frame:
+    /// gating the drain on the 12 fps pose clock made the sprung angles jump through ~7 substeps
+    /// once per cell, and the upper body twitched at 12 Hz on top of a gait pump that was already
+    /// evaluated per frame. Do not "restore" the tick there when chasing spring behaviour — the
+    /// per-frame drain IS the intended smooth path, and the quantised look lives in the held foot
+    /// targets, not in these springs.
     /// </summary>
     public class SpringChain
     {
@@ -182,8 +188,11 @@ namespace DarkFantasy.Locomotion
         /// <see cref="FootPlanner.Stepped"/> forces off-grid <see cref="PoseClock"/> ticks, so the
         /// count of advancing frames per second moves with walking speed.</para>
         ///
-        /// <para><b>advance.</b> False holds the current angles — the pose clock is between ticks —
-        /// while still writing them, so the bones stay where the last tick put them.</para>
+        /// <para><b>advance.</b> False holds the current angles while still writing them, so the
+        /// bones stay where the last drain put them. The runtime caller no longer uses that:
+        /// <c>ProceduralRig</c> passes <c>true</c> every frame, because draining only on pose
+        /// ticks stepped the sprung angles at 12 Hz — see the class doc. False remains for
+        /// suppressed stretches and for tests that need a held chain.</para>
         ///
         /// <para><b>weight.</b> A blend against whatever posed the bone before this ran, not a
         /// scale on the swing. 0 leaves the bone strictly untouched, which is what design/12's mask
