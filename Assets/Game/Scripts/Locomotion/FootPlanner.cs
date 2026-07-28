@@ -707,9 +707,23 @@ namespace DarkFantasy.Locomotion
             // (bias 0.5) both are half a stride and this reduces to the old StepInterval; biased
             // back the TRAILING side is the designed maximum, and sizing the reach estimate off
             // the plant side alone would false-strand the foot at the tail of every stance.
-            float designedForeAft = strideLength
-                * Mathf.Max(Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f)
-                * Mathf.Max(Mathf.Clamp(PlantBias, 0.1f, 0.9f), 1f - Mathf.Clamp(PlantBias, 0.1f, 0.9f));
+            float maxScale = Mathf.Max(Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f);
+            float bias = Mathf.Clamp(PlantBias, 0.1f, 0.9f);
+
+            // Plus the crossing gate's own allowance. The gate defers a lift until the torso has
+            // crossed the support, and the deferral is bounded by how far ahead the support can
+            // still be when the trigger falls due: the plant offset minus however much of the
+            // interval the swing's lead has not already consumed. While deferred, the TRAILING
+            // foot keeps drifting — size the reach estimate without that allowance and OutOfReach
+            // strands it mid-defer, re-planting it through the out-of-turn path that the gate
+            // cannot see. That was measured, not feared: every left lift fired the strand path
+            // with the support still 7-10 cm ahead.
+            float gateAllowance = Mathf.Max(
+                0f,
+                strideLength * maxScale * bias
+                + StridePhase.StepInterval(strideLength * maxScale) * (Mathf.Clamp01(swingDuty) - 1f));
+
+            float designedForeAft = strideLength * maxScale * Mathf.Max(bias, 1f - bias) + gateAllowance;
             float designedSway = metrics.Scaled(Mathf.Abs(wrongness.LateralSwayFactor));
             float designedHorizontal = Mathf.Sqrt(
                 designedForeAft * designedForeAft + designedSway * designedSway);
@@ -846,11 +860,43 @@ namespace DarkFantasy.Locomotion
             // makes the flight phase unreachable at every setting. SwingTiming.MaxDuty is
             // GapsPerSwing * GapSafety = 1.96 precisely so both feet can be off the ground at once
             // — spec 12: "выше порога бега обе ноги могут быть в воздухе одновременно".
+            bool defer = false;
             if (step && (nextIsLeft ? left.Swinging : right.Swinging))
             {
                 // Should not happen: SwingTiming.Duration bounds the swing by this foot's own next
                 // trigger, which is two gaps away. If it ever does, keep the distance banked rather
                 // than spending it on a step that cannot be taken.
+                defer = true;
+            }
+
+            if (step && !defer && travel.sqrMagnitude > 1e-6f)
+            {
+                // The trailing foot does not lift until the torso has CROSSED the support. The
+                // distance trigger knows how far the body walked, not where it is relative to the
+                // planted foot — and with the plant landing ahead of the body, the raw cadence
+                // lifts the trailing foot while the support is still centimetres in front of the
+                // torso, which reads as the character changing feet before it has anything to
+                // stand over. Bank the distance and fire on the first frame the support's
+                // fore-aft offset goes non-positive; walking steadily that is a few centimetres
+                // of travel, so the cadence barely notices.
+                Foot support = nextIsLeft ? right : left;
+                if (support.Swinging)
+                {
+                    // A support still in the air cannot be stood over. Wait for it to land —
+                    // SwingTiming bounds that wait to a fraction of the gap, so no deadlock.
+                    defer = true;
+                }
+                else
+                {
+                    float supportAhead = Vector3.Dot(
+                        Vector3.ProjectOnPlane(support.Position - hipsGround, up),
+                        travel.normalized);
+                    defer = supportAhead > 0f;
+                }
+            }
+
+            if (defer)
+            {
                 strideAccum = Mathf.Min(advanced + stepInterval, stepInterval * 2f);
                 step = false;
             }

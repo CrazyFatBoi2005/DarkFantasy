@@ -1440,12 +1440,71 @@ namespace DarkFantasy.EditorTests
                 worstAhead,
                 Is.LessThan(StridePhase.StepInterval(stride)),
                 "The whole point of the bias: strictly inside the symmetric half-stride reach.");
+            // The crossing gate may defer a lift until the torso passes the support, and the
+            // trailing foot keeps drifting for exactly that allowance: the plant offset minus the
+            // slice of the interval the swing's lead has not consumed. Same formula as the
+            // planner's own designedForeAft.
+            float gateAllowance = Mathf.Max(
+                0f, stride * 0.4f + StridePhase.StepInterval(stride) * (0.7f - 1f));
             Assert.That(
                 worstTrailing,
-                Is.LessThanOrEqualTo(stride * 0.6f + 0.02f),
-                "And the trailing side stays inside its own share — the planted trail is shorter "
-                + "than the naive (1-bias) figure because the swing consumes part of the hold, "
-                + "but it must never exceed it.");
+                Is.LessThanOrEqualTo(stride * 0.6f + gateAllowance + 0.02f),
+                "And the trailing side stays inside its designed share plus the crossing gate's "
+                + "own allowance — never more.");
+        }
+
+        [Test]
+        public void FootPlanner_TheTrailingFootWaitsUntilTheTorsoCrossesTheSupport()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner { PlantBias = 0.3f };
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.65f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            Vector3 travel = facing;
+            float speed = stride * 3.4f;              // the bench's own tuned walk
+            float perFrame = speed * FrameSeconds;
+
+            bool leftWasSwinging = false, rightWasSwinging = false;
+            int lifts = 0;
+            for (int frame = 0; frame < 400; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                // A lift is the frame a planted foot becomes a swinging one. At that instant the
+                // OTHER foot is the support, and the torso must already be over or past it —
+                // lifting earlier is the "меняет ногу до того как туловище преодолело точку
+                // опоры" the tester photographed.
+                if (frame > 60)
+                {
+                    if (!leftWasSwinging && planner.Left.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Right.Position - ground, facing),
+                            Is.LessThanOrEqualTo(perFrame + 1e-4f),
+                            "Left lifted while the right support was still ahead of the torso.");
+                    }
+
+                    if (!rightWasSwinging && planner.Right.Swinging)
+                    {
+                        lifts++;
+                        Assert.That(
+                            Vector3.Dot(planner.Left.Position - ground, facing),
+                            Is.LessThanOrEqualTo(perFrame + 1e-4f),
+                            "Right lifted while the left support was still ahead of the torso.");
+                    }
+                }
+
+                leftWasSwinging = planner.Left.Swinging;
+                rightWasSwinging = planner.Right.Swinging;
+            }
+
+            Assert.That(lifts, Is.GreaterThan(6), "The gate must delay steps, not stop the gait.");
         }
 
         [Test]
