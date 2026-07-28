@@ -192,8 +192,20 @@ namespace DarkFantasy.Locomotion
             Vector3 leftFromHip = leftFootOffset + side;
             Vector3 rightFromHip = rightFootOffset - side;
 
-            float leftRest = RestHeightFor(metrics, leftFromHip, horizontalReach, leftShift);
-            float rightRest = RestHeightFor(metrics, rightFromHip, horizontalReach, rightShift);
+            // One flag for both feet, off the deeper one. A quarter ankle of depth separates "the
+            // terrain stepped down" from "the gait is trailing on the flat". The moment either
+            // foot is on lower ground the whole solve reverts to following the feet's true
+            // horizontals — the step-down was committed by FootPlanner.StepDownBudget against a
+            // pelvis that follows, and the following of the UPPER foot is part of what pays for
+            // the drop (its ceiling is what lets the pelvis low enough to hand the deep foot its
+            // reach). On the flat, following is exactly the per-footfall pelvis dive of the
+            // seventh play test, so there the ceilings hold at the design — see
+            // HorizontalFromJoint.
+            bool terrainDrop =
+                Mathf.Min(leftFootOffset.y, rightFootOffset.y) < -metrics.AnkleHeight * 0.25f;
+
+            float leftRest = RestHeightFor(metrics, leftFromHip, horizontalReach, leftShift, terrainDrop);
+            float rightRest = RestHeightFor(metrics, rightFromHip, horizontalReach, rightShift, terrainDrop);
 
             // The descent limit is the caller's, not a constant, because FootPlanner.StepDownBudget
             // takes the same factor and commits to step-downs sized by it: "pass the two different
@@ -342,10 +354,11 @@ namespace DarkFantasy.Locomotion
         /// <param name="footFromHip">The foot's offset from <em>its own</em> hip, not from the
         /// body's centre line — see the call site.</param>
         private static float RestHeightFor(
-            RigMetrics metrics, Vector3 footFromHip, float designedHorizontal, Vector3 jointShift)
+            RigMetrics metrics, Vector3 footFromHip, float designedHorizontal, Vector3 jointShift,
+            bool followActual)
         {
             return metrics.HipsHeightForReach(
-                       HorizontalFromJoint(footFromHip, designedHorizontal, jointShift))
+                       HorizontalFromJoint(footFromHip, designedHorizontal, jointShift, followActual))
                    - metrics.AnkleHeight - jointShift.y;
         }
 
@@ -389,13 +402,33 @@ namespace DarkFantasy.Locomotion
         /// to hold for all of it.
         /// </summary>
         private static float HorizontalFromJoint(
-            Vector3 footFromHip, float designedHorizontal, Vector3 jointShift)
+            Vector3 footFromHip, float designedHorizontal, Vector3 jointShift, bool followActual)
         {
             Vector3 planarShift = Vector3.ProjectOnPlane(jointShift, Vector3.up);
+            float designed = Mathf.Abs(designedHorizontal) + planarShift.magnitude;
+
+            // On the body's own plane the designed horizontal EXACTLY — never the measured one.
+            // This used to be max(actual, designed) unconditionally, which let a foot beyond the
+            // designed offset pull the pelvis ceiling down after itself: with the crossing gate
+            // and the cross margin the trailing foot exceeds the design on EVERY step, so the
+            // pelvis dove ~0.13 m at each footfall and popped back on the lift — measured on the
+            // bench as 30 pelvis jumps over 20 mm in 40 seconds, up to 130 mm inside three frames,
+            // the "постоянно дёргается" of the seventh play test. A trailing foot skating its last
+            // centimetres of stance is ReachEnvelope.Clamp's to slide, and that slide is the
+            // shuffle this character wants anyway.
+            //
+            // followActual is the terrain exception, decided by RestHeightFor off the foot's depth:
+            // a foot the planner committed onto LOWER ground is not a trailing foot, and a ceiling
+            // that ignores its true horizontal strands the commit out of reach.
+            if (!followActual)
+            {
+                return designed;
+            }
+
             Vector3 planarFoot = Vector3.ProjectOnPlane(footFromHip, Vector3.up);
             float actual = (planarFoot - planarShift).magnitude;
 
-            return Mathf.Max(actual, Mathf.Abs(designedHorizontal) + planarShift.magnitude);
+            return Mathf.Max(actual, designed);
         }
 
         /// <summary>

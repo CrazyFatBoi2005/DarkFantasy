@@ -576,15 +576,13 @@ namespace DarkFantasy.Locomotion
                 // FootPlanner.GaitPhase for what the copy that used to live here got wrong.
                 float stepPhase = planner.GaitPhase;
 
-                // The planner lets a planted foot trail beyond the interval by the crossing gate's
-                // allowance plus the cross margin; the hips ceiling has to be budgeted for the
-                // same trail or it chases the deep foot down and the pelvis bobs per footfall.
-                float biasUsed = Mathf.Clamp(planner.PlantBias, 0.1f, 0.9f);
-                float extraForeAft = planner.CrossMargin + Mathf.Max(
-                    0f,
-                    strideLength * biasUsed
-                    + StridePhase.StepInterval(strideLength) * (Mathf.Clamp01(swingDuty) - 1f));
-
+                // No trail allowance here any more. The hips ceiling is solved for the DESIGNED
+                // step interval and holds there — HipsSolver.HorizontalFromJoint no longer follows
+                // a foot beyond the design, so a deep-trailing foot slides at the clamp instead of
+                // dragging the pelvis down after itself. Budgeting the ceiling for the trail was
+                // the previous attempt at the same symptom, and it traded the per-footfall dive
+                // for a permanent crouch; the cap trades it for a trailing shuffle, which is the
+                // look this character wants.
                 heldHips = hips.Solve(
                     sinceHipsSolve,
                     heldLeftFoot - heldGround,
@@ -593,7 +591,7 @@ namespace DarkFantasy.Locomotion
                     stepPhase, strideLength, metrics, wrongness,
                     bobScale, descentFactor,
                     leanPerAcceleration, maxLeanDegrees, yawLagTime, maxYawLagDegrees,
-                    squatFactorPerImpact, squatRecoveryTime, extraForeAft);
+                    squatFactorPerImpact, squatRecoveryTime);
 
                 // Acknowledged in the same branch that read it, which is half of the latch protocol
                 // on ILocomotionSource.LandingImpact: consume outside this branch and every landing

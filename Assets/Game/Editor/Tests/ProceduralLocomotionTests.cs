@@ -3264,19 +3264,45 @@ namespace DarkFantasy.EditorTests
                         planner.Left.Position - ground, planner.Right.Position - ground,
                         bobScale: 0f);
 
-                    worst = Mathf.Max(worst, WorstOverReach(planner, m, ground, facing, r.Height));
+                    // Judged foot by foot, and only the foot that has actually gone over the
+                    // edge. On the flat a trailing foot may sit up to the crossing gate's
+                    // allowance outside the reach budget while the pelvis ceiling holds at the
+                    // design — HipsSolver.HorizontalFromJoint ignores the measured horizontal
+                    // there on purpose (following it was a ~0.13 m pelvis dive at every footfall),
+                    // and ReachEnvelope.Clamp slides the foot its last centimetre instead: the
+                    // shuffle. That slide is not what this test polices. What it polices is the
+                    // COMMIT: a foot the planner sent below the body's plane is a promise the
+                    // pelvis must keep — the solver follows true horizontals again the moment a
+                    // foot is deeper than a quarter ankle — so for that foot the old zero
+                    // tolerance stands.
+                    foreach (bool isLeft in new[] { true, false })
+                    {
+                        Vector3 foot = isLeft ? planner.Left.Position : planner.Right.Position;
+                        if (foot.y - ground.y >= -m.AnkleHeight * 0.25f)
+                        {
+                            continue;
+                        }
+
+                        worst = Mathf.Max(
+                            worst,
+                            Vector3.Distance(
+                                UpperLegJointAt(m, ground, facing, ground.y + r.Height, isLeft),
+                                foot)
+                            - m.ReachLimit);
+                    }
                 }
 
                 Assert.That(
                     worst, Is.LessThanOrEqualTo(1e-4f),
-                    "A " + depth + " m drop left a foot " + worst + " m outside ReachLimit "
-                    + m.ReachLimit + ". The leg's headroom at the plant offset, ReachLimit - span, "
-                    + "is not spare capacity on top of the pelvis descent: span IS the most the "
-                    + "chain can span at that offset and the flat pose already stands on all of it, "
-                    + "so the only thing that pays for a step down is the pelvis following the foot. "
-                    + "FootTarget.Resolve never retries on 'too far to reach' — it shortens the "
-                    + "horizontal, never the vertical — so whatever budget it is handed is stepped "
-                    + "onto, and TwoBoneIk straightens the difference away in silence.");
+                    "A " + depth + " m drop left the committed foot " + worst + " m outside "
+                    + "ReachLimit " + m.ReachLimit + ". The leg's headroom at the plant offset, "
+                    + "ReachLimit - span, is not spare capacity on top of the pelvis descent: span "
+                    + "IS the most the chain can span at that offset and the flat pose already "
+                    + "stands on all of it, so the only thing that pays for a step down is the "
+                    + "pelvis following the foot. FootTarget.Resolve never retries on 'too far to "
+                    + "reach' — it shortens the horizontal, never the vertical — so whatever budget "
+                    + "it is handed is stepped onto, and TwoBoneIk straightens the difference away "
+                    + "in silence.");
             }
         }
 
