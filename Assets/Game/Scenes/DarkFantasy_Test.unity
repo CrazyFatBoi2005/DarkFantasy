@@ -9745,11 +9745,12 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  strideFactor: 0.65
+  strideFactor: 0.75
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
   plantBias: 0.3
+  crossMarginFactor: 0.2
   airTuckFactor: 0.45
   airArmVelocityGain: 2
   bobScale: 1
@@ -9811,9 +9812,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.DebugMover
   rigAnimator: {fileID: 1641181330}
   rigSkin: {fileID: 1641181329}
-  strideFactor: 0.65
-  walkStridesPerSecond: 3.4
-  sprintStridesPerSecond: 5.5
+  strideFactor: 0.75
+  walkStridesPerSecond: 2.8
+  sprintStridesPerSecond: 4.6
   accelerationFactor: 6
   turnSpeed: 220
   jumpHeightFactor: 0.6

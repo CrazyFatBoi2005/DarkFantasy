@@ -241,7 +241,18 @@ namespace DarkFantasy.Locomotion
             out Vector3 leftFoot, out Vector3 rightFoot)
         {
             float interval = Mathf.Max(stepInterval, 0f);
-            float due = -Mathf.Clamp(strideAccum, 0f, interval);
+
+            // A back-biased gait rests back-shifted. Unshifted the front foot stands a full step
+            // interval ahead of the body — standing still, both feet forward of the centre of
+            // mass, the pose the tester called out from one frame as "he should simply fall on
+            // his back". The shift puts the front foot exactly where a biased plant lands
+            // (bias * stride), so standing and walking agree about what the stance looks like.
+            //
+            // Zero at the neutral bias by construction: 1 - 2*0.5 = 0, so every symmetric test
+            // scenario keeps the layout it was written against, and only a rig that asks for a
+            // back-biased gait gets the back-shifted rest.
+            float shift = interval * Mathf.Clamp01(1f - 2f * Mathf.Clamp(PlantBias, 0.1f, 0.9f));
+            float due = -Mathf.Clamp(strideAccum, 0f, interval) - shift;
             float other = due + interval;
 
             RestStance.Feet(
