@@ -834,6 +834,16 @@ namespace DarkFantasy.Locomotion
                     hipsGround, facing, up,
                     StridePhase.StepInterval(SteppingStride(strideLength, wrongness, true)),
                     metrics);
+
+                // Probed, not left on the body's own plane. Reset places the stance flat with
+                // normal = up, which on a ramp buries the uphill foot in the incline — the
+                // "стопа проваливается в текстуры при наклоне" the tester saw, because the
+                // discontinuity branch is exactly what fires while walking a slope the gait
+                // cannot hold. Land re-plants the same stance through the ground probe.
+                Land(hipsGround, facing, up,
+                     StridePhase.StepInterval(SteppingStride(strideLength, wrongness, true)),
+                     maxSlopeDegrees, probeHeight, maxDropFactor, hipsDescentFactor,
+                     metrics, probe);
                 stepped = true;
                 return;
             }

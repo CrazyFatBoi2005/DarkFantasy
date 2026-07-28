@@ -44,6 +44,10 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         [SerializeField] private float walkStridesPerSecond = 2.6f;
         [SerializeField] private float sprintStridesPerSecond = 4.5f;
+
+        [Tooltip("Speed multiplier while walking backwards. Nobody reverses at forward pace, and the planner's backward profile plants short — full speed against short plants is the torso sailing off its own feet.")]
+        [Range(0.3f, 1f)]
+        [SerializeField] private float backwardSpeedFactor = 0.7f;
         [SerializeField] private float accelerationFactor = 6f;
         [SerializeField] private float turnSpeed = 220f;
 
@@ -190,7 +194,8 @@ namespace DarkFantasy.Locomotion
 
             transform.Rotate(0f, turn * turnSpeed * dt, 0f);
 
-            Vector3 wanted = transform.forward * (forward * (sprinting ? SprintSpeed : WalkSpeed));
+            float speedScale = forward < 0f ? Mathf.Clamp(backwardSpeedFactor, 0.3f, 1f) : 1f;
+            Vector3 wanted = transform.forward * (forward * speedScale * (sprinting ? SprintSpeed : WalkSpeed));
             horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * accelerationFactor * dt);
 
             // Negative, and rig-sized: -4.724 m/s here against a human controller's -24.

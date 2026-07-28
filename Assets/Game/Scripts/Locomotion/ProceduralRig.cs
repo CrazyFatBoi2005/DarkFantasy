@@ -33,6 +33,15 @@ namespace DarkFantasy.Locomotion
         [Range(0f, 0.5f)]
         [SerializeField] private float crossMarginFactor = 0.15f;
 
+        [Header("Reversing")]
+        [Tooltip("Plant bias while travelling AGAINST the facing. A backwards walk keeps the feet near-under the body and releases the front foot early — mirror the forward profile and the torso sails off while the feet linger out front.")]
+        [Range(0.1f, 0.9f)]
+        [SerializeField] private float backwardPlantBias = 0.45f;
+
+        [Tooltip("Cross margin while reversing. Small on purpose: dragging the support long reads right walking forward and wrong walking backwards.")]
+        [Range(0f, 0.5f)]
+        [SerializeField] private float backwardCrossMarginFactor = 0.05f;
+
         [Header("Airborne")]
         [Tooltip("How far the feet tuck toward the pelvis at full rising speed, as a factor of LegLength.")]
         [SerializeField] private float airTuckFactor = 0.45f;
@@ -462,8 +471,14 @@ namespace DarkFantasy.Locomotion
                 // is what makes the planner fall back to facing there.
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
 
-                planner.PlantBias = plantBias;   // live-editable while tuning on the bench
-                planner.CrossMargin = strideLength * crossMarginFactor;
+                // The gait profile follows the direction of travel relative to the facing. A
+                // backwards walk is not a mirrored forward walk: the feet stay near-under the
+                // body and the front foot releases early, or the torso sails backwards while the
+                // feet linger out front — the tester's "туловище летит, ноги волочатся".
+                bool reversing = Vector3.Dot(travel, facing) < -1e-3f;
+                planner.PlantBias = reversing ? backwardPlantBias : plantBias;
+                planner.CrossMargin = strideLength
+                    * (reversing ? backwardCrossMarginFactor : crossMarginFactor);
                 planner.Step(
                     dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
@@ -508,6 +523,15 @@ namespace DarkFantasy.Locomotion
                 // FootPlanner.GaitPhase for what the copy that used to live here got wrong.
                 float stepPhase = planner.GaitPhase;
 
+                // The planner lets a planted foot trail beyond the interval by the crossing gate's
+                // allowance plus the cross margin; the hips ceiling has to be budgeted for the
+                // same trail or it chases the deep foot down and the pelvis bobs per footfall.
+                float biasUsed = Mathf.Clamp(planner.PlantBias, 0.1f, 0.9f);
+                float extraForeAft = planner.CrossMargin + Mathf.Max(
+                    0f,
+                    strideLength * biasUsed
+                    + StridePhase.StepInterval(strideLength) * (Mathf.Clamp01(swingDuty) - 1f));
+
                 heldHips = hips.Solve(
                     sinceHipsSolve,
                     heldLeftFoot - heldGround,
@@ -516,7 +540,7 @@ namespace DarkFantasy.Locomotion
                     stepPhase, strideLength, metrics, wrongness,
                     bobScale, descentFactor,
                     leanPerAcceleration, maxLeanDegrees, yawLagTime, maxYawLagDegrees,
-                    squatFactorPerImpact, squatRecoveryTime);
+                    squatFactorPerImpact, squatRecoveryTime, extraForeAft);
 
                 // Acknowledged in the same branch that read it, which is half of the latch protocol
                 // on ILocomotionSource.LandingImpact: consume outside this branch and every landing

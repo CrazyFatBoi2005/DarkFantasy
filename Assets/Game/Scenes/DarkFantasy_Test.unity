@@ -9751,9 +9751,11 @@ MonoBehaviour:
   swingCeiling: 0.6
   plantBias: 0.3
   crossMarginFactor: 0.2
+  backwardPlantBias: 0.45
+  backwardCrossMarginFactor: 0.05
   airTuckFactor: 0.45
   airArmVelocityGain: 2
-  bobScale: 1
+  bobScale: 0.25
   maxSlopeDegrees: 55
   probeHeightFactor: 0.5
   maxDropFactor: 1
@@ -9815,6 +9817,7 @@ MonoBehaviour:
   strideFactor: 0.75
   walkStridesPerSecond: 2.8
   sprintStridesPerSecond: 4.6
+  backwardSpeedFactor: 0.7
   accelerationFactor: 6
   turnSpeed: 220
   jumpHeightFactor: 0.6

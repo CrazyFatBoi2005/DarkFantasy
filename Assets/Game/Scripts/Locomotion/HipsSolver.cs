@@ -89,7 +89,8 @@ namespace DarkFantasy.Locomotion
             float yawLagTime,
             float maxYawLagDegrees,
             float squatFactorPerImpact,
-            float squatRecoveryTime)
+            float squatRecoveryTime,
+            float extraForeAft = 0f)
         {
             // The lean and the yaw lag are solved first because the reach envelope below has to pay
             // for them: they are applied by rotating the Hips bone, and the UpperLeg joints hang off
@@ -149,7 +150,16 @@ namespace DarkFantasy.Locomotion
             // profile is a parameter here rather than only in LateralSway.
             float steppingStride = strideLength * Mathf.Max(
                 Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f);
-            float foreAft = StridePhase.StepInterval(steppingStride);
+
+            // Plus whatever the planner lets a planted foot trail BEYOND the interval — the
+            // crossing gate's allowance and its cross margin, handed in by the caller as
+            // extraForeAft. Budget without it and the deep-trailing foot exceeds the designed
+            // horizontal every step: the measured offset wins, this ceiling chases it down, and
+            // the pelvis dives and pops once per footfall — the "подпрыгивает" the tester saw.
+            // Budgeted, the ceiling is a constant of the gait and the pelvis stays level; a foot
+            // past even this budget is the clamp's to slide, which on a dragging corpse is the
+            // look being asked for.
+            float foreAft = StridePhase.StepInterval(steppingStride) + Mathf.Max(extraForeAft, 0f);
 
             // LateralSway walks the pelvis sideways while the planted foot stays put, so its
             // amplitude is horizontal offset from the same envelope and has to be paid for out of
