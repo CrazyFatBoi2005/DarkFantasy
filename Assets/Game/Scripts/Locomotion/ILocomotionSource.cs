@@ -119,5 +119,13 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>0 is a correct human walk, 1 is a dead thing. See design/12.</summary>
         float Wrongness { get; }
+
+        /// <summary>Vertical speed a jump launches at, positive. Normalises the airborne tuck so
+        /// the same jump reads the same at any jump height.</summary>
+        float TakeoffSpeed { get; }
+
+        /// <summary>Fastest fall the mover allows, NEGATIVE. Normalises the airborne reach; the
+        /// sign is part of the contract — see AirPose.</summary>
+        float TerminalSpeed { get; }
     }
 }

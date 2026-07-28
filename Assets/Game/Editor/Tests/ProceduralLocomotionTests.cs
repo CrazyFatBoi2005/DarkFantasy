@@ -1354,6 +1354,143 @@ namespace DarkFantasy.EditorTests
         private const float FrameSeconds = 1f / 60f;
 
         [Test]
+        public void AirPose_ReachDividesTwoNegativesWithoutAMinus()
+        {
+            // The trap the spec spends a paragraph on: terminal is negative, falling speed is
+            // negative, so the quotient is positive AS IS. Add a minus and reach is zero forever.
+            Assert.That(AirPose.Reach(-5.4f, -5.4f), Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(AirPose.Reach(-2.7f, -5.4f), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(AirPose.Reach(0f, -5.4f), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(AirPose.Reach(3f, -5.4f), Is.EqualTo(0f).Within(1e-5f), "Rising is not reaching.");
+            Assert.That(AirPose.Reach(-3f, 0f), Is.EqualTo(0f), "A degenerate terminal must not divide by zero.");
+        }
+
+        [Test]
+        public void AirPose_FootLiftTucksOnTheRiseAndIsGoneByTheFall()
+        {
+            const float Full = 0.23f;
+
+            Assert.That(AirPose.FootLift(5.52f, 5.52f, -5.4f, Full), Is.EqualTo(Full).Within(1e-4f),
+                "Full tuck at take-off speed.");
+            Assert.That(AirPose.FootLift(0f, 5.52f, -5.4f, Full), Is.EqualTo(0f).Within(1e-4f),
+                "Neutral at the apex.");
+            Assert.That(AirPose.FootLift(-5.4f, 5.52f, -5.4f, Full), Is.EqualTo(0f),
+                "Falling, the legs extend to rest — never past it; the envelope owns anything further.");
+            Assert.That(AirPose.FootLift(-2f, 5.52f, -5.4f, Full), Is.EqualTo(0f),
+                "The reach cancels the tuck, and the floor is zero, not negative.");
+        }
+
+        [Test]
+        public void AirPose_SpringDriveOpposesTheTorsoOnlyWhileAirborne()
+        {
+            var gravityOnly = new Vector3(0f, -14f, 0f);
+
+            Vector3 rising = AirPose.SpringDrive(gravityOnly, 5.5f, false, 2f);
+            Vector3 apex = AirPose.SpringDrive(gravityOnly, 0f, false, 2f);
+            Vector3 falling = AirPose.SpringDrive(gravityOnly, -5.4f, false, 2f);
+            Vector3 grounded = AirPose.SpringDrive(gravityOnly, -2f, true, 2f);
+
+            Assert.That(rising.y, Is.GreaterThan(apex.y), "Take-off must drive harder than the apex.");
+            Assert.That(apex.y, Is.GreaterThan(falling.y), "The fall must drive the opposite way.");
+            Assert.That(grounded, Is.EqualTo(gravityOnly), "On the ground the real acceleration passes through.");
+        }
+
+        [Test]
+        public void FootPlanner_ABiasedPlantLandsCloserUnderTheBodyThanItTrails()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner { PlantBias = 0.4f };
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.8f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            Vector3 travel = facing;
+            float speed = stride * 2.3f;
+            float perFrame = speed * FrameSeconds;
+
+            float worstAhead = float.NegativeInfinity;
+            float worstTrailing = float.NegativeInfinity;
+            for (int frame = 0; frame < 300; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                if (frame < 60)
+                {
+                    continue;
+                }
+
+                foreach (var foot in new[] { planner.Left, planner.Right })
+                {
+                    float ahead = Vector3.Dot(foot.Position - ground, facing);
+                    worstAhead = Mathf.Max(worstAhead, ahead);
+                    worstTrailing = Mathf.Max(worstTrailing, -ahead);
+                }
+            }
+
+            Assert.That(
+                worstAhead,
+                Is.LessThanOrEqualTo(stride * 0.4f + 0.02f),
+                "The plant must land no further ahead than its bias share of the stride. The "
+                + "symmetric plant put the leading leg a quarter-metre out front on a half-metre "
+                + "leg, which is the exact frame the tester photographed.");
+            Assert.That(
+                worstAhead,
+                Is.LessThan(StridePhase.StepInterval(stride)),
+                "The whole point of the bias: strictly inside the symmetric half-stride reach.");
+            Assert.That(
+                worstTrailing,
+                Is.LessThanOrEqualTo(stride * 0.6f + 0.02f),
+                "And the trailing side stays inside its own share — the planted trail is shorter "
+                + "than the naive (1-bias) figure because the swing consumes part of the hold, "
+                + "but it must never exceed it.");
+        }
+
+        [Test]
+        public void FootPlanner_StoppingShortGathersTheFeetInsteadOfLeavingThemLedAhead()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner { PlantBias = 0.4f };
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.8f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            Vector3 travel = facing;
+            float speed = stride * 2.3f;
+            float perFrame = speed * FrameSeconds;
+
+            // Walk until a swing is in flight toward a led target, then STOP DEAD — the wall, the
+            // rubble box, the ledge. The led target is where the body was going to be; the body
+            // never arrives.
+            for (int frame = 0; frame < 90; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+            }
+
+            for (int frame = 0; frame < 240; frame++)
+            {
+                PlannerFrame(planner, m, wrongness, true, ground, facing, 0f, FlatGround(), Vector3.zero);
+            }
+
+            float budget = stride * 0.6f + m.AnkleHeight + 0.02f;
+            foreach (var foot in new[] { planner.Left, planner.Right })
+            {
+                Assert.That(
+                    Mathf.Abs(Vector3.Dot(foot.Position - ground, facing)),
+                    Is.LessThanOrEqualTo(budget),
+                    "Standing, every planted foot must be gathered back inside its own stance. "
+                    + "Left led ahead it stays a full swing's travel out front forever: no "
+                    + "displacement means no trigger, and OutOfReach is silent because the pelvis "
+                    + "sinks after the far foot instead of losing it.");
+            }
+        }
+
+        [Test]
         public void FootPlanner_TheStanceIsCentredBecauseThePlantLeadsTheBody()
         {
             RigMetrics m = Zombie();

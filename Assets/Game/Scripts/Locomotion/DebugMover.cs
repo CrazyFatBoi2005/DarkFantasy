@@ -136,6 +136,11 @@ namespace DarkFantasy.Locomotion
         public float WalkSpeed => StrideLength * walkStridesPerSecond;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond;
 
+        public float TakeoffSpeed =>
+            Mathf.Sqrt((metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f) * -2f * gravity);
+
+        public float TerminalSpeed => StrideLength * terminalVelocityFactor;
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();

@@ -25,6 +25,16 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float swingDuty = 0.7f;
         [SerializeField] private float swingCeiling = 0.6f;
 
+        [Tooltip("Fraction of the stride the foot lands AHEAD of the body; the rest trails. 0.5 is symmetric — and put the leading leg nearly horizontal on this rig.")]
+        [Range(0.1f, 0.9f)]
+        [SerializeField] private float plantBias = 0.4f;
+
+        [Header("Airborne")]
+        [Tooltip("How far the feet tuck toward the pelvis at full rising speed, as a factor of LegLength.")]
+        [SerializeField] private float airTuckFactor = 0.45f;
+        [Tooltip("Degrees-per-(m/s) coupling of the springs to vertical velocity while airborne: arms down at take-off, up on the fall.")]
+        [SerializeField] private float airArmVelocityGain = 2f;
+
         /// <summary>
         /// How much of the pelvis bob the gait derives for itself to actually use, 0..1 — a
         /// dimensionless dial and no longer a length.
@@ -278,6 +288,7 @@ namespace DarkFantasy.Locomotion
             hipsWritten = false;
 
             previousGround = GroundPoint();
+            planner.PlantBias = plantBias;
             planner.Reset(
                 previousGround, transform.forward, Vector3.up,
                 StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
@@ -447,6 +458,7 @@ namespace DarkFantasy.Locomotion
                 // is what makes the planner fall back to facing there.
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
 
+                planner.PlantBias = plantBias;   // live-editable while tuning on the bench
                 planner.Step(
                     dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
@@ -533,9 +545,19 @@ namespace DarkFantasy.Locomotion
                 // follow the root" row design/12 marks as not quantised — hold it through a jump
                 // and the pelvis freezes while the feet ride the body.
                 heldGround = plantGround;
-                heldLeftFoot = planner.Left.Position;
+
+                // design/12's tuck and reach, finally: rising, the foot targets lift toward the
+                // pelvis and the knees fold; at the apex both terms are zero and the legs hang at
+                // rest; falling, the reach cancels the tuck back out and the legs extend to meet
+                // the ground. A fraction of LegLength, normalised by the mover's own speed range.
+                float lift = AirPose.FootLift(
+                    source.VerticalSpeed, source.TakeoffSpeed, source.TerminalSpeed,
+                    metrics.Scaled(airTuckFactor));
+                Vector3 tuck = Vector3.up * lift;
+
+                heldLeftFoot = planner.Left.Position + tuck;
                 heldLeftNormal = planner.Left.Normal;
-                heldRightFoot = planner.Right.Position;
+                heldRightFoot = planner.Right.Position + tuck;
                 heldRightNormal = planner.Right.Normal;
             }
 
@@ -543,7 +565,15 @@ namespace DarkFantasy.Locomotion
             ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
             ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
 
-            chain.Tick(dt, springs, source.Acceleration, bodyWeight, tick);
+            // Airborne the springs are driven by vertical VELOCITY, not by the flight's constant
+            // gravity: the arms must run against the torso — down hard at take-off, neutral at
+            // the apex, up on the fall — and a constant drive would hold them at one deflection
+            // for the whole arc.
+            chain.Tick(
+                dt, springs,
+                AirPose.SpringDrive(
+                    source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain),
+                bodyWeight, tick);
         }
 
         /// <param name="bodyOffPlant">How far the capsule's own ground plane has fallen below (or

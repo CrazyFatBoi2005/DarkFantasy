@@ -47,6 +47,15 @@ namespace DarkFantasy.Locomotion
         private bool stepped;
 
         /// <summary>
+        /// Fraction of the stride the plant lands ahead of the body; the rest is spent trailing.
+        /// The default is the neutral 0.5 — the planner itself has no opinion, and every test
+        /// scenario written against symmetric geometry keeps its meaning. The orchestrator sets
+        /// the aesthetic value (0.4 on this rig, see ProceduralRig.plantBias): biased back, the
+        /// leading leg stops reaching a quarter-metre out front on a half-metre leg.
+        /// </summary>
+        public float PlantBias { get; set; } = 0.5f;
+
+        /// <summary>
         /// Whether the feet are currently hung from the body rather than planted in the world. A
         /// latch, and it has to be one: once <see cref="Hang"/> has moved the feet under the body
         /// they sit at exactly the offset the airborne test measures, so a test re-evaluated from
@@ -693,9 +702,14 @@ namespace DarkFantasy.Locomotion
             // DOWN, so they cannot make a foot this test cleared unreachable; the
             // one term that used to move it the other way — reading a swinging foot from SwingTo
             // where the solver is handed Position — is gone, see CeilingFor.
-            float designedForeAft = StridePhase.StepInterval(
-                strideLength * Mathf.Max(
-                    Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f));
+            // The larger of the two stance extremes the biased plant produces: PlantBias of the
+            // stride ahead at landing, the remaining fraction trailing at lift-off. Symmetric
+            // (bias 0.5) both are half a stride and this reduces to the old StepInterval; biased
+            // back the TRAILING side is the designed maximum, and sizing the reach estimate off
+            // the plant side alone would false-strand the foot at the tail of every stance.
+            float designedForeAft = strideLength
+                * Mathf.Max(Mathf.Max(wrongness.LeftStrideScale, wrongness.RightStrideScale), 0f)
+                * Mathf.Max(Mathf.Clamp(PlantBias, 0.1f, 0.9f), 1f - Mathf.Clamp(PlantBias, 0.1f, 0.9f));
             float designedSway = metrics.Scaled(Mathf.Abs(wrongness.LateralSwayFactor));
             float designedHorizontal = Mathf.Sqrt(
                 designedForeAft * designedForeAft + designedSway * designedSway);
@@ -735,15 +749,45 @@ namespace DarkFantasy.Locomotion
             float maxPlantYaw = MaxPlantYawDegrees(metrics, nominalInterval);
             float leftYaw = left.Swinging ? 0f : PlantYaw(left, facing, up);
             float rightYaw = right.Swinging ? 0f : PlantYaw(right, facing, up);
-            bool leftYawStale = leftYaw > maxPlantYaw;
-            bool rightYawStale = rightYaw > maxPlantYaw;
-            if (leftYawStale && rightYawStale)
+
+            // A plant also grows stale when the body STOPS short of where the step was aimed. The
+            // target leads the body by a swing's worth of travel, so a wall, a rubble box or a
+            // ledge that halts the capsule mid-swing leaves the landed foot the whole lead ahead
+            // of a body that will never arrive — 0.35 m on the bench, photographed by the tester.
+            // Nothing else can catch it: displacement is zero so no trigger ever fires again, and
+            // OutOfReach stays silent because the pelvis politely sinks after the far foot.
+            // Standing, a planted foot that sits outside its own designed fore-aft budget is
+            // corrected; the correction step plants under the hip (travelling is false), which is
+            // also just what a body that stopped does — it gathers its feet.
+            bool standing = horizontalDisplacement <= 1e-5f && Mathf.Abs(yawRate) < 1e-3f;
+            float leftOver = 0f, rightOver = 0f;
+            if (standing)
             {
-                if (leftYaw >= rightYaw) { rightYawStale = false; } else { leftYawStale = false; }
+                float budget = designedForeAft + metrics.AnkleHeight;
+                if (!left.Swinging)
+                {
+                    leftOver = Mathf.Abs(Vector3.Dot(left.Position - leftHip, facing.normalized)) - budget;
+                }
+
+                if (!right.Swinging)
+                {
+                    rightOver = Mathf.Abs(Vector3.Dot(right.Position - rightHip, facing.normalized)) - budget;
+                }
             }
 
-            leftStranded |= leftYawStale;
-            rightStranded |= rightYawStale;
+            // One correction per frame, worst first, yaw and stop-short judged together — both at
+            // once would fall into the Reset branch below and re-phase the gait on every held turn.
+            float leftScore = Mathf.Max(leftYaw - maxPlantYaw, leftOver > 0f ? leftOver * 100f : float.NegativeInfinity);
+            float rightScore = Mathf.Max(rightYaw - maxPlantYaw, rightOver > 0f ? rightOver * 100f : float.NegativeInfinity);
+            bool leftPoseStale = leftScore > 0f;
+            bool rightPoseStale = rightScore > 0f;
+            if (leftPoseStale && rightPoseStale)
+            {
+                if (leftScore >= rightScore) { rightPoseStale = false; } else { leftPoseStale = false; }
+            }
+
+            leftStranded |= leftPoseStale;
+            rightStranded |= rightPoseStale;
 
             if (leftStranded && rightStranded)
             {
@@ -857,7 +901,14 @@ namespace DarkFantasy.Locomotion
             // One number for this step: the placement below and the trigger interval in Tick both
             // read it, so the plant offset and the distance the foot then holds for stay in step.
             float stride = SteppingStride(strideLength, wrongness, forLeft);
-            float plantAhead = StridePhase.StepInterval(stride);
+
+            // Where in the stride the foot lands, as a fraction. 0.5 is symmetric — land half a
+            // stride ahead, lift half behind. A walk does not look like that: on this rig the
+            // symmetric plant put the leading leg a quarter-metre out front, nearly horizontal on
+            // a 0.52 m leg, and the tester called it out from one screenshot. Biased below 0.5
+            // the foot lands closer under the body and spends more of its stance trailing —
+            // which on a shuffling corpse is the right side to spend it on.
+            float plantAhead = stride * Mathf.Clamp(PlantBias, 0.1f, 0.9f);
             Vector3 side = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * 0.5f * sideSign);
 
             // The spot under this foot's own hip, and the anchor both the retreat and the give-up

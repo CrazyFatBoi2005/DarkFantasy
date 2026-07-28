@@ -1025,4 +1025,67 @@ namespace DarkFantasy.Locomotion
             return Quaternion.Slerp(incoming, solved, weight);
         }
     }
+
+    /// <summary>
+    /// The airborne leg shaping from design/12's jump section: rising, the knees tuck; falling,
+    /// the legs extend back toward the ground. Both are fractions of the flight's own speed
+    /// range, so the same jump reads the same at any jump height.
+    ///
+    /// The sign convention is the trap the spec spends a paragraph on, because it shipped wrong
+    /// once: <paramref name="terminalSpeed"/> is NEGATIVE (falling speed), and falling
+    /// verticalSpeed is negative too, so <see cref="Reach"/> divides two negatives WITHOUT a
+    /// minus — add one and clamp01 returns zero forever and the legs never extend.
+    /// </summary>
+    public static class AirPose
+    {
+        /// <summary>0..1, how tucked the legs are. Full at take-off speed, gone at the apex.</summary>
+        public static float Tuck(float verticalSpeed, float takeoffSpeed)
+        {
+            if (takeoffSpeed <= 1e-4f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(verticalSpeed / takeoffSpeed);
+        }
+
+        /// <summary>0..1, how extended toward the ground. Zero at the apex, full at terminal.</summary>
+        public static float Reach(float verticalSpeed, float terminalSpeed)
+        {
+            if (terminalSpeed >= -1e-4f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01(verticalSpeed / terminalSpeed);
+        }
+
+        /// <summary>
+        /// How far the airborne foot targets rise toward the pelvis, in metres. The tuck bends
+        /// the knees by raising the targets; the reach cancels it back to the hanging rest pose —
+        /// extension beyond rest is the reach envelope's to refuse, not this function's to ask for.
+        /// </summary>
+        public static float FootLift(float verticalSpeed, float takeoffSpeed, float terminalSpeed, float fullLift)
+        {
+            float tuck = Tuck(verticalSpeed, takeoffSpeed);
+            float reach = Reach(verticalSpeed, terminalSpeed);
+            return Mathf.Max(fullLift * (tuck - reach), 0f);
+        }
+
+        /// <summary>
+        /// The synthetic drive the springs get while airborne, in acceleration units. The arms
+        /// must move AGAINST the torso: down hard at take-off, neutral at the apex, up on the
+        /// fall — that is a function of vertical VELOCITY, and the real acceleration is a
+        /// constant gravity for the whole flight, which would hold them at one deflection.
+        /// </summary>
+        public static Vector3 SpringDrive(Vector3 acceleration, float verticalSpeed, bool grounded, float velocityGain)
+        {
+            if (grounded)
+            {
+                return acceleration;
+            }
+
+            return acceleration + Vector3.up * (verticalSpeed * velocityGain);
+        }
+    }
 }
