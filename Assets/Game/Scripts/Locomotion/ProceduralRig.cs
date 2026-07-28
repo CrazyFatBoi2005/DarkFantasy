@@ -42,11 +42,26 @@ namespace DarkFantasy.Locomotion
         [Range(0f, 0.5f)]
         [SerializeField] private float backwardCrossMarginFactor = 0.05f;
 
-        [Header("Airborne")]
-        [Tooltip("How far the feet tuck toward the pelvis at full rising speed, as a factor of LegLength.")]
+        [Header("Airborne — sculpt the flight pose by eye, live in play mode")]
+        [Tooltip("How far the feet tuck UP toward the pelvis at full rising speed, factor of LegLength.")]
         [SerializeField] private float airTuckFactor = 0.45f;
+        [Tooltip("How far the tucked feet shift BEHIND the body, factor of LegLength. Zero folds the knees straight up under the pelvis — the crumpled look; behind, the knees point forward like a real jump.")]
+        [SerializeField] private float airTuckBackFactor = 0.15f;
+        [Tooltip("Fore-aft stagger between the two feet while tucked, factor of LegLength. Zero is a perfectly symmetric fold, which reads as crumpled; a little split reads as a body.")]
+        [SerializeField] private float airSplitFactor = 0.1f;
         [Tooltip("Degrees-per-(m/s) coupling of the springs to vertical velocity while airborne: arms down at take-off, up on the fall.")]
         [SerializeField] private float airArmVelocityGain = 2f;
+
+        [Header("Plant points — metres ahead of the body, sculpt by eye")]
+        [Tooltip("Where the foot LANDS walking forward, metres ahead of the body along the travel. Overrides Plant Bias when above zero; at or below zero the bias slider rules.")]
+        [SerializeField] private float forwardPlantAheadMetres = 0.12f;
+        [Tooltip("Where the foot lands walking BACKWARDS, metres along the travel (i.e. behind the face). Overrides Backward Plant Bias when above zero.")]
+        [SerializeField] private float backwardPlantAheadMetres = 0.17f;
+
+        [Header("Gait pump — the upper body moving WITH the walk")]
+        [Tooltip("Scales every spring's GaitSwingDegrees at once. Zero is the old dead-upper-body look.")]
+        [Range(0f, 2f)]
+        [SerializeField] private float gaitPumpScale = 1f;
 
         /// <summary>
         /// How much of the pelvis bob the gait derives for itself to actually use, 0..1 — a
@@ -476,7 +491,13 @@ namespace DarkFantasy.Locomotion
                 // body and the front foot releases early, or the torso sails backwards while the
                 // feet linger out front — the tester's "туловище летит, ноги волочатся".
                 bool reversing = Vector3.Dot(travel, facing) < -1e-3f;
-                planner.PlantBias = reversing ? backwardPlantBias : plantBias;
+
+                // The artist sets the landing point in METRES; the bias sliders are the fallback.
+                // Converted here because the planner thinks in stride fractions.
+                float aheadMetres = reversing ? backwardPlantAheadMetres : forwardPlantAheadMetres;
+                planner.PlantBias = aheadMetres > 0f && strideLength > 1e-4f
+                    ? Mathf.Clamp(aheadMetres / strideLength, 0.1f, 0.9f)
+                    : (reversing ? backwardPlantBias : plantBias);
                 planner.CrossMargin = strideLength
                     * (reversing ? backwardCrossMarginFactor : crossMarginFactor);
                 planner.Step(
@@ -575,18 +596,25 @@ namespace DarkFantasy.Locomotion
                 // and the pelvis freezes while the feet ride the body.
                 heldGround = plantGround;
 
-                // design/12's tuck and reach, finally: rising, the foot targets lift toward the
-                // pelvis and the knees fold; at the apex both terms are zero and the legs hang at
-                // rest; falling, the reach cancels the tuck back out and the legs extend to meet
-                // the ground. A fraction of LegLength, normalised by the mover's own speed range.
+                // design/12's tuck and reach: rising, the foot targets lift toward the pelvis;
+                // at the apex both terms are zero; falling, the legs extend back to rest. The
+                // SHAPE of the tuck is the artist's — lift, shift-behind and stagger are three
+                // inspector dials, live in play, because a straight-up symmetric fold reads as
+                // the legs being crumpled rather than gathered.
                 float lift = AirPose.FootLift(
                     source.VerticalSpeed, source.TakeoffSpeed, source.TerminalSpeed,
                     metrics.Scaled(airTuckFactor));
-                Vector3 tuck = Vector3.up * lift;
+                float tuckT = AirPose.Tuck(source.VerticalSpeed, source.TakeoffSpeed)
+                    - AirPose.Reach(source.VerticalSpeed, source.TerminalSpeed);
+                tuckT = Mathf.Clamp01(tuckT);
 
-                heldLeftFoot = planner.Left.Position + tuck;
+                Vector3 tuck = Vector3.up * lift
+                    - facing * (metrics.Scaled(airTuckBackFactor) * tuckT);
+                Vector3 split = facing * (metrics.Scaled(airSplitFactor) * tuckT * 0.5f);
+
+                heldLeftFoot = planner.Left.Position + tuck - split;
                 heldLeftNormal = planner.Left.Normal;
-                heldRightFoot = planner.Right.Position + tuck;
+                heldRightFoot = planner.Right.Position + tuck + split;
                 heldRightNormal = planner.Right.Normal;
             }
 
@@ -598,11 +626,23 @@ namespace DarkFantasy.Locomotion
             // gravity: the arms must run against the torso — down hard at take-off, neutral at
             // the apex, up on the fall — and a constant drive would hold them at one deflection
             // for the whole arc.
+            //
+            // Grounded and moving, the gait pump takes over: the stride phase swings the arms,
+            // nods the head and counter-rotates the chest through each spring's own
+            // GaitSwingDegrees, faded in with speed so a standing body goes still. Springs alone
+            // cannot do this — a steady walk carries almost no acceleration, which is why the
+            // upper body read as dead next to the legs.
+            float stridePhase = ((planner.StepIndex & 1) + planner.GaitPhase) * 0.5f;
+            float speedNow = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude;
+            float gaitAmount = source.IsGrounded
+                ? Mathf.Clamp01(speedNow / Mathf.Max(strideLength, 1e-4f)) * Mathf.Max(gaitPumpScale, 0f)
+                : 0f;
+
             chain.Tick(
                 dt, springs,
                 AirPose.SpringDrive(
                     source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain),
-                bodyWeight, tick);
+                bodyWeight, tick, stridePhase, gaitAmount);
         }
 
         /// <param name="bodyOffPlant">How far the capsule's own ground plane has fallen below (or

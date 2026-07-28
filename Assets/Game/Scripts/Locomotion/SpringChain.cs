@@ -48,6 +48,23 @@ namespace DarkFantasy.Locomotion
             public Vector3 SwingAxis;
 
             /// <summary>
+            /// Degrees of swing driven by the GAIT PHASE itself, on top of the acceleration
+            /// drive. The springs alone answer only acceleration, and a steady walk has almost
+            /// none — the tester's verdict was that the head, torso and arms "look dead next to
+            /// the legs". A walking body pumps its arms from the stride, not from acceleration;
+            /// this is that pump, artist-tuned per bone in the inspector.
+            /// </summary>
+            public float GaitSwingDegrees;
+
+            /// <summary>Phase offset in cycles: 0 and 0.5 put the two arms in opposite swing,
+            /// exactly as arms oppose legs.</summary>
+            public float GaitPhaseOffset;
+
+            /// <summary>Cycles per STRIDE. 1 swings once per stride (arms), 2 once per step
+            /// (a head nod on every footfall).</summary>
+            public float GaitFrequency;
+
+            /// <summary>
             /// The arm the acceleration pulls on, in the bone's own local frame: the offset from
             /// this joint toward the segment's centre of mass. Deliberately not "along the bone".
             ///
@@ -178,7 +195,9 @@ namespace DarkFantasy.Locomotion
         /// bind-pose-times-half-swing at 0.5, i.e. a corpse whose arms, head and chest are locked
         /// in the FBX rest pose for the whole clip.</para>
         /// </summary>
-        public void Tick(float deltaTime, BoneSpring[] springs, Vector3 acceleration, float weight, bool advance)
+        public void Tick(
+            float deltaTime, BoneSpring[] springs, Vector3 acceleration, float weight, bool advance,
+            float stridePhase = 0f, float gaitAmount = 0f)
         {
             if (springs == null || springs.Length == 0)
             {
@@ -225,11 +244,24 @@ namespace DarkFantasy.Locomotion
                     ? Vector3.right
                     : springs[i].SwingAxis.normalized;
 
+                // The gait pump: a phase-driven swing on top of the sprung angle, because a steady
+                // walk carries almost no acceleration and pure springs leave the upper body dead
+                // next to the stepping legs. Faded by gaitAmount so it dies out standing still,
+                // and running through the same axis and clamp as the spring.
+                float pumped = angle[i];
+                if (springs[i].GaitSwingDegrees != 0f && gaitAmount > 0f)
+                {
+                    float cycles = springs[i].GaitFrequency <= 0f ? 1f : springs[i].GaitFrequency;
+                    pumped += springs[i].GaitSwingDegrees * gaitAmount * Mathf.Sin(
+                        (stridePhase * cycles + springs[i].GaitPhaseOffset) * 2f * Mathf.PI);
+                    pumped = Mathf.Clamp(pumped, -springs[i].MaxDegrees, springs[i].MaxDegrees);
+                }
+
                 // The sprung pose is built from the captured base, never from the bone's current
                 // rotation: with no AnimatorController driving these bones nothing resets them
                 // between frames, and a relative write would integrate its own output until it
                 // clamped.
-                Quaternion sprung = baseRotation[i] * Quaternion.AngleAxis(angle[i], axis);
+                Quaternion sprung = baseRotation[i] * Quaternion.AngleAxis(pumped, axis);
 
                 Quaternion result;
                 if (weight >= 1f)

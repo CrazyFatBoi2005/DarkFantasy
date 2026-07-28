@@ -9754,7 +9754,12 @@ MonoBehaviour:
   backwardPlantBias: 0.45
   backwardCrossMarginFactor: 0.05
   airTuckFactor: 0.45
+  airTuckBackFactor: 0.15
+  airSplitFactor: 0.1
   airArmVelocityGain: 2
+  forwardPlantAheadMetres: 0.12
+  backwardPlantAheadMetres: 0.17
+  gaitPumpScale: 1
   bobScale: 0.25
   maxSlopeDegrees: 55
   probeHeightFactor: 0.5
@@ -9774,6 +9779,9 @@ MonoBehaviour:
     DegreesPerAcceleration: 1.6
     MaxDegrees: 45
     SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 16
+    GaitPhaseOffset: 0
+    GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181327}
     Stiffness: 90
@@ -9781,6 +9789,9 @@ MonoBehaviour:
     DegreesPerAcceleration: 1.6
     MaxDegrees: 45
     SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 16
+    GaitPhaseOffset: 0.5
+    GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181326}
     Stiffness: 55
@@ -9788,6 +9799,9 @@ MonoBehaviour:
     DegreesPerAcceleration: 2.4
     MaxDegrees: 25
     SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 6
+    GaitPhaseOffset: 0.25
+    GaitFrequency: 2
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 1641181324}
     Stiffness: 120
@@ -9795,6 +9809,9 @@ MonoBehaviour:
     DegreesPerAcceleration: 0.8
     MaxDegrees: 12
     SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 5
+    GaitPhaseOffset: 0.25
+    GaitFrequency: 1
     SwingLever: {x: 0, y: 0, z: 0}
   legWeight: 1
   bodyWeight: 1
