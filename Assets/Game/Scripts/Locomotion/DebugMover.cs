@@ -27,8 +27,23 @@ namespace DarkFantasy.Locomotion
 
         [Header("Gait")]
         [SerializeField] private float strideFactor = 0.7f;
-        [SerializeField] private float walkStridesPerSecond = 1.1f;
-        [SerializeField] private float sprintStridesPerSecond = 1.9f;
+
+        /// <summary>
+        /// Cadence, and it is the ONLY speed lever this rig has.
+        ///
+        /// Speed is stride times cadence. The stride is not free: at strideFactor 0.7 it is 0.363 m,
+        /// and it cannot grow much because the half-stride is the horizontal leg of the reach
+        /// triangle — push it out and the pelvis has to crouch to keep the foot inside ReachLimit.
+        /// So a short-legged creature moves faster by stepping more often, not by reaching further.
+        /// That is also what short-legged animals actually do.
+        ///
+        /// The first edition used 1.1 and 1.9, which are HUMAN cadences. On a human's 1.4 m stride
+        /// 1.1 strides/s gives 1.5 m/s; on this rig's 0.363 m it gives 0.40 m/s, and the character
+        /// took 4.5 seconds to cover its own height. The stride was correctly derived from the rig
+        /// and the cadence was then borrowed from a species with legs twice as long.
+        /// </summary>
+        [SerializeField] private float walkStridesPerSecond = 2.6f;
+        [SerializeField] private float sprintStridesPerSecond = 4.5f;
         [SerializeField] private float accelerationFactor = 6f;
         [SerializeField] private float turnSpeed = 220f;
 

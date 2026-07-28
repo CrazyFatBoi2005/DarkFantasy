@@ -262,6 +262,7 @@ namespace DarkFantasy.Locomotion
             bool grounded,
             Vector3 hipsGround,
             Vector3 facing,
+            Vector3 travel,
             Vector3 up,
             float horizontalDisplacement,
             float yawRate,
@@ -327,7 +328,7 @@ namespace DarkFantasy.Locomotion
             }
 
             Tick(
-                deltaTime, hipsGround, facing, up, horizontalDisplacement, yawRate,
+                deltaTime, hipsGround, facing, travel, up, horizontalDisplacement, yawRate,
                 strideLength, arcHeight, swingDuty, swingCeiling, maxSlopeDegrees,
                 probeHeight, maxDropFactor, hipsDescentFactor, contactGrace,
                 metrics, wrongness, probe);
@@ -571,6 +572,7 @@ namespace DarkFantasy.Locomotion
             float deltaTime,
             Vector3 hipsGround,
             Vector3 facing,
+            Vector3 travel,
             Vector3 up,
             float horizontalDisplacement,
             float yawRate,
@@ -690,7 +692,7 @@ namespace DarkFantasy.Locomotion
                 // 12 fps pose grid holds nothing, and FootTarget.Resolve raycasting every frame.
                 // A stale swing target costs at most the rest of that swing; this costs the gait.
                 BeginStep(leftStranded && !left.Swinging,
-                          hipsGround, facing, up, strideLength, distanceRate, arcHeight,
+                          hipsGround, facing, travel, up, strideLength, distanceRate, arcHeight,
                           swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
@@ -732,7 +734,7 @@ namespace DarkFantasy.Locomotion
 
             if (step)
             {
-                BeginStep(nextIsLeft, hipsGround, facing, up, strideLength, distanceRate, arcHeight,
+                BeginStep(nextIsLeft, hipsGround, facing, travel, up, strideLength, distanceRate, arcHeight,
                           swingDuty, swingCeiling, maxSlopeDegrees, probeHeight, maxDropFactor,
                           hipsDescentFactor, metrics, wrongness, probe);
                 stepped = true;
@@ -743,7 +745,7 @@ namespace DarkFantasy.Locomotion
         }
 
         private void BeginStep(
-            bool forLeft, Vector3 hipsGround, Vector3 facing, Vector3 up, float strideLength,
+            bool forLeft, Vector3 hipsGround, Vector3 facing, Vector3 travel, Vector3 up, float strideLength,
             float distanceRate, float arcHeight, float swingDuty, float swingCeiling,
             float maxSlopeDegrees, float probeHeight, float maxDropFactor,
             float hipsDescentFactor, RigMetrics metrics, WrongnessProfile wrongness,
@@ -762,7 +764,17 @@ namespace DarkFantasy.Locomotion
             // back, then plants it there outright — see FootTarget.Resolve's footAnchor for what
             // two consecutive misses then cost.
             Vector3 anchor = hipsGround + side;
-            Vector3 desired = anchor + facing.normalized * plantAhead;
+
+            // The step goes where the BODY is going, not where it is looking. Placing it along
+            // facing instead — as this file did — plants every foot in front while walking
+            // backwards, so the feet are left further ahead each step until they leave the reach
+            // envelope and drag. The stance offset above still comes from facing, because which
+            // side a foot belongs on is a property of the body, not of the direction of travel.
+            //
+            // travel is zero when standing or turning on the spot, and facing is the right answer
+            // there: a turn-in-place step should land where the body will be pointing.
+            Vector3 stepDirection = travel.sqrMagnitude > 1e-6f ? travel.normalized : facing.normalized;
+            Vector3 desired = anchor + stepDirection * plantAhead;
 
             Vector3 target, normal;
             int attempts;

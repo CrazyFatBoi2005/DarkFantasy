@@ -1,0 +1,287 @@
+using DarkFantasy.Locomotion;
+using UnityEditor;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTools
+{
+    /// <summary>
+    /// Builds the procedural locomotion test bench in the open scene.
+    ///
+    /// Idempotent, like everything under Dark Fantasy/*: run it again and it updates the existing
+    /// bench rather than adding a second one, so re-running after a failure or after a code change
+    /// is the expected way to use it.
+    ///
+    /// Every size here is measured off the rig at build time — capsule height, capsule radius, the
+    /// child's local offset — because this character is not human-proportioned and any number typed
+    /// in from a human is wrong by roughly a factor of two. See design/12.
+    /// </summary>
+    public static class ProceduralBenchSetup
+    {
+        private const string BenchName = "ProceduralBench";
+        private const string ModelPath = "Assets/Game/Art/Models/zombie-rigged.fbx";
+
+        /// <summary>Lane the bench is parked on. Long, flat and empty, so the first thing anyone
+        /// tries is a straight walk rather than an obstacle.</summary>
+        private const string SpawnLane = "Sprint_Runway";
+
+        [MenuItem("Dark Fantasy/Build Procedural Bench")]
+        public static void Build()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (model == null)
+            {
+                Debug.LogError($"Procedural bench: model not found at {ModelPath}.");
+                return;
+            }
+
+            GameObject bench = GameObject.Find(BenchName);
+            if (bench == null)
+            {
+                bench = new GameObject(BenchName);
+                Undo.RegisterCreatedObjectUndo(bench, "Build Procedural Bench");
+            }
+
+            // Rebuild the rig child from scratch. Cheaper than reconciling a stale hierarchy, and
+            // it guarantees the bone references below point into the instance actually in the scene.
+            Transform stale = bench.transform.childCount > 0 ? bench.transform.GetChild(0) : null;
+            while (stale != null)
+            {
+                Undo.DestroyObjectImmediate(stale.gameObject);
+                stale = bench.transform.childCount > 0 ? bench.transform.GetChild(0) : null;
+            }
+
+            var rig = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            Undo.RegisterCreatedObjectUndo(rig, "Build Procedural Bench");
+            rig.transform.SetParent(bench.transform, false);
+            rig.transform.localPosition = Vector3.zero;
+            rig.transform.localRotation = Quaternion.identity;
+
+            var animator = rig.GetComponent<Animator>();
+            var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (animator == null || skin == null)
+            {
+                Debug.LogError("Procedural bench: the model instance has no Animator or no SkinnedMeshRenderer.");
+                return;
+            }
+
+            // Measured before anything is placed. RootToSole and Height are both differences within
+            // the model, so they do not depend on where the object currently sits.
+            RigMetrics metrics = RigMetrics.Measure(animator, skin);
+            if (!metrics.IsValid)
+            {
+                Debug.LogError("Procedural bench: RigMetrics came back invalid. Is Read/Write enabled on the model?");
+                return;
+            }
+
+            var controller = bench.GetComponent<CharacterController>();
+            if (controller == null)
+            {
+                controller = Undo.AddComponent<CharacterController>(bench);
+            }
+
+            Undo.RecordObject(controller, "Build Procedural Bench");
+            controller.height = metrics.Height;
+            controller.radius = metrics.StanceWidth * 0.5f;
+            controller.skinWidth = controller.radius * 0.1f;
+            // Puts the capsule's contact plane on the bench object's own origin, which is the frame
+            // CapsuleGround.Point reports and therefore the frame the whole rig reasons in.
+            controller.center = new Vector3(0f, metrics.Height * 0.5f - controller.skinWidth, 0f);
+            controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
+
+            // The model's pivot sits at the waist on this rig — RootToSole is 0.9264 m — so parking
+            // the child at local zero would bury the mesh by exactly that. This is the one place
+            // RootToSole is used, and it is a placement value, not a runtime one.
+            rig.transform.localPosition = new Vector3(0f, metrics.RootToSole, 0f);
+
+            var mover = bench.GetComponent<DebugMover>();
+            if (mover == null)
+            {
+                mover = Undo.AddComponent<DebugMover>(bench);
+            }
+
+            var moverSo = new SerializedObject(mover);
+            SetRef(moverSo, "rigAnimator", animator);
+            SetRef(moverSo, "rigSkin", skin);
+            moverSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var procedural = bench.GetComponent<ProceduralRig>();
+            if (procedural == null)
+            {
+                procedural = Undo.AddComponent<ProceduralRig>(bench);
+            }
+
+            var rigSo = new SerializedObject(procedural);
+            SetRef(rigSo, "animator", animator);
+            SetRef(rigSo, "skin", skin);
+            SetRef(rigSo, "sourceBehaviour", mover);
+
+            SerializedProperty mask = rigSo.FindProperty("groundMask");
+            if (mask != null)
+            {
+                mask.intValue = ~0;
+            }
+
+            WriteSprings(rigSo, animator);
+            rigSo.ApplyModifiedPropertiesWithoutUndo();
+
+            Undo.RecordObject(bench.transform, "Build Procedural Bench");
+            bench.transform.position = SpawnPoint(metrics, controller.skinWidth);
+            bench.transform.rotation = Quaternion.identity;
+
+            EditorUtility.SetDirty(bench);
+            EditorSceneManagerBridge.MarkActiveSceneDirty();
+            Selection.activeGameObject = bench;
+
+            Debug.Log(
+                $"Procedural bench ready at {bench.transform.position:F2}.\n" +
+                $"  capsule  height {controller.height:F3}  radius {controller.radius:F3}  " +
+                $"skin {controller.skinWidth:F3}  centre {controller.center:F3}\n" +
+                $"  rig child local Y {metrics.RootToSole:F4} (the pivot sits at the waist)\n" +
+                $"  metrics  LegLength {metrics.LegLength:F4}  LegChain {metrics.LegChain:F4}  " +
+                $"ReachLimit {metrics.ReachLimit:F4}  AnkleHeight {metrics.AnkleHeight:F4}\n" +
+                "  springs left with a zero lever on purpose: SpringChain.DeriveLever measures one " +
+                "off the bone and logs it on the first play. Read it there and type it in if you " +
+                "want it pinned.",
+                bench);
+        }
+
+        /// <summary>
+        /// Four springs. The head is deliberately the softest of them: it is 38% of this character's
+        /// height, so its lag is the most visible thing the system produces.
+        ///
+        /// SwingLever is left at zero. SpringChain.DeriveLever then measures a 45-degree split off
+        /// the bone itself, which is the one angle that does not silently prefer the walk's
+        /// horizontal response over the jump's vertical one — and it logs what it measured, in the
+        /// bone's own local frame, so the value can be pinned later from evidence rather than guessed
+        /// here against a bone-axis convention nothing on this rig has recorded.
+        /// </summary>
+        private static void WriteSprings(SerializedObject rigSo, Animator animator)
+        {
+            SerializedProperty springs = rigSo.FindProperty("springs");
+            if (springs == null)
+            {
+                return;
+            }
+
+            (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg)[] table =
+            {
+                (HumanBodyBones.LeftUpperArm, 90f, 14f, 1.6f, 45f),
+                (HumanBodyBones.RightUpperArm, 90f, 14f, 1.6f, 45f),
+                (HumanBodyBones.Head, 55f, 9f, 2.4f, 25f),
+                (HumanBodyBones.Chest, 120f, 18f, 0.8f, 12f),
+            };
+
+            springs.arraySize = table.Length;
+            for (int i = 0; i < table.Length; i++)
+            {
+                SerializedProperty entry = springs.GetArrayElementAtIndex(i);
+                Transform bone = FindBone(animator, table[i].bone);
+                if (bone == null)
+                {
+                    Debug.LogWarning($"Procedural bench: no {table[i].bone} on this rig, spring {i} left empty.");
+                }
+
+                SetProp(entry, "Bone", p => p.objectReferenceValue = bone);
+                SetProp(entry, "Stiffness", p => p.floatValue = table[i].stiffness);
+                SetProp(entry, "Damping", p => p.floatValue = table[i].damping);
+                SetProp(entry, "DegreesPerAcceleration", p => p.floatValue = table[i].perAccel);
+                SetProp(entry, "MaxDegrees", p => p.floatValue = table[i].maxDeg);
+                SetProp(entry, "SwingAxis", p => p.vector3Value = Vector3.right);
+                SetProp(entry, "SwingLever", p => p.vector3Value = Vector3.zero);
+            }
+        }
+
+        /// <summary>
+        /// Humanoid slot first, then the bone's own name.
+        ///
+        /// The fallback is not paranoia: this rig's avatar maps 18 of its 19 bones and the one it
+        /// misses is <c>Chest</c>, so <c>GetBoneTransform(HumanBodyBones.Chest)</c> returns null
+        /// while the transform sits right there in the hierarchy. A spring only needs a Transform,
+        /// not a humanoid slot, so there is no reason for the mapping gap to cost it its bone.
+        ///
+        /// Mapping Chest in the Avatar Configure window is still worth doing separately — Mixamo
+        /// drives Spine/Spine1/Spine2 and with no Chest the whole torso rotation collapses into
+        /// Spine on every retargeted clip.
+        /// </summary>
+        private static Transform FindBone(Animator animator, HumanBodyBones slot)
+        {
+            Transform mapped = animator.GetBoneTransform(slot);
+            if (mapped != null)
+            {
+                return mapped;
+            }
+
+            string wanted = slot.ToString();
+            foreach (Transform t in animator.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == wanted)
+                {
+                    return t;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Top of the sprint runway if the movement testbed is in the scene, otherwise just above
+        /// the origin. Parked a little in from the lane's end so the first thing the tester does is
+        /// walk in a straight line, not fall off something.
+        ///
+        /// The capsule's contact plane is the bench object's own origin, so the spawn sits on the
+        /// lane's surface plus the skin width — not plus an ankle height, which would drop the
+        /// character on frame one and fire a landing impulse before anyone had pressed a key.
+        /// </summary>
+        private static Vector3 SpawnPoint(RigMetrics metrics, float skinWidth)
+        {
+            GameObject lane = GameObject.Find(SpawnLane);
+            if (lane == null)
+            {
+                return new Vector3(0f, metrics.Height, 0f);
+            }
+
+            Collider collider = lane.GetComponent<Collider>();
+            Bounds bounds = collider != null
+                ? collider.bounds
+                : new Bounds(lane.transform.position, Vector3.one);
+
+            return new Vector3(
+                bounds.center.x,
+                bounds.max.y + skinWidth,
+                bounds.min.z + metrics.Height);
+        }
+
+        private static void SetRef(SerializedObject so, string path, Object value)
+        {
+            SerializedProperty p = so.FindProperty(path);
+            if (p != null)
+            {
+                p.objectReferenceValue = value;
+            }
+            else
+            {
+                Debug.LogWarning($"Procedural bench: no serialized field '{path}' on {so.targetObject.GetType().Name}.");
+            }
+        }
+
+        private static void SetProp(SerializedProperty parent, string name, System.Action<SerializedProperty> set)
+        {
+            SerializedProperty p = parent.FindPropertyRelative(name);
+            if (p != null)
+            {
+                set(p);
+            }
+        }
+    }
+
+    /// <summary>Keeps the UnityEditor.SceneManagement using out of the file above, which already
+    /// carries both UnityEditor and UnityEngine and would otherwise need a qualified call.</summary>
+    internal static class EditorSceneManagerBridge
+    {
+        public static void MarkActiveSceneDirty()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        }
+    }
+}

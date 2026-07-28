@@ -1353,18 +1353,64 @@ namespace DarkFantasy.EditorTests
         /// which is also the rate the bench is tuned at.</summary>
         private const float FrameSeconds = 1f / 60f;
 
+        [Test]
+        public void FootPlanner_WalkingBackwardsPlantsBehindTheBodyNotInFrontOfIt()
+        {
+            RigMetrics m = Zombie();
+            var wrongness = Wrongness.Evaluate(0f);
+            var planner = new FootPlanner();
+            var facing = Vector3.forward;
+            var ground = Vector3.zero;
+            float stride = m.Scaled(0.7f);
+            planner.Reset(ground, facing, Vector3.up, StridePhase.StepInterval(stride), m);
+
+            // The body reverses: same facing, travel the other way.
+            Vector3 travel = -facing;
+            float speed = stride * 2.6f;                  // the bench's own walk speed
+            float perFrame = speed * FrameSeconds;
+
+            float worstAhead = float.NegativeInfinity;
+            for (int frame = 0; frame < 240; frame++)
+            {
+                ground += travel * perFrame;
+                PlannerFrame(planner, m, wrongness, true, ground, facing, perFrame, FlatGround(), travel);
+
+                // How far in FRONT of the body each foot sits, along facing. Walking backwards this
+                // must stay bounded; it is the quantity that ran away before the fix, because every
+                // plant went along facing while the body went the other way.
+                worstAhead = Mathf.Max(
+                    worstAhead,
+                    Mathf.Max(
+                        Vector3.Dot(planner.Left.Position - ground, facing),
+                        Vector3.Dot(planner.Right.Position - ground, facing)));
+            }
+
+            Assert.That(
+                worstAhead,
+                Is.LessThanOrEqualTo(m.ReachLimit),
+                "Walking backwards must plant the feet behind the body. Stepping along facing "
+                + "instead leaves every foot further in front than the last, and once the lead "
+                + "exceeds the reach limit TwoBoneIk straightens and the foot drags with no error.");
+        }
+
         /// <summary>
         /// One <see cref="FootPlanner.Step"/> at <c>ProceduralRig</c>'s serialized defaults, so the
         /// tests below read as "a frame of the bench" rather than as nineteen positional arguments.
         /// Everything passed is a factor of the rig, exactly as it is in the inspector.
         /// </summary>
+        /// <summary>
+        /// <paramref name="travel"/> defaults to zero, which is what the planner reads as "standing
+        /// or turning on the spot" and answers by stepping along <paramref name="facing"/> — the
+        /// behaviour every test written before the direction split relied on, so they keep their
+        /// meaning unchanged. Pass a direction explicitly to walk sideways or backwards.
+        /// </summary>
         private static void PlannerFrame(
             FootPlanner planner, RigMetrics m, WrongnessProfile wrongness,
             bool grounded, Vector3 ground, Vector3 facing, float displacement,
-            FootTarget.GroundProbe probe)
+            FootTarget.GroundProbe probe, Vector3 travel = default)
         {
             planner.Step(
-                FrameSeconds, grounded, ground, facing, Vector3.up, displacement, 0f,
+                FrameSeconds, grounded, ground, facing, travel, Vector3.up, displacement, 0f,
                 m.Scaled(0.7f),        // strideFactor
                 m.Scaled(0.12f),       // arcFactor
                 0.7f,                  // swingDuty

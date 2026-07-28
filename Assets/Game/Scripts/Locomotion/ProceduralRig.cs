@@ -443,8 +443,12 @@ namespace DarkFantasy.Locomotion
                 // that decision has been wrong, and both previous versions were an `if` right here
                 // with no test able to see it. The orchestrator's job is the order things are
                 // written in, not the gait's state machine.
+                // Direction of travel, flattened. Zero when standing or turning on the spot, which
+                // is what makes the planner fall back to facing there.
+                Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
+
                 planner.Step(
-                    dt, source.IsGrounded, ground, facing, Vector3.up,
+                    dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
                     strideLength, metrics.Scaled(arcFactor),
                     swingDuty, swingCeiling, slopeDegrees,
