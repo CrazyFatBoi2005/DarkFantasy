@@ -121,6 +121,17 @@ namespace DarkFantasy.Locomotion
             landingImpact = 0f;
         }
 
+        /// <summary>
+        /// Scripted input, replacing the keyboard while set. Exists so the editor can drive the
+        /// bench for self-verification — walk, reverse, turn, jump — and read the skeleton back,
+        /// without a human at the keys. Cleared like the keyboard is: jump is consumed on read.
+        /// </summary>
+        public bool Autopilot { get; set; }
+        public float AutoForward { get; set; }
+        public float AutoTurn { get; set; }
+        public bool AutoSprint { get; set; }
+        public bool AutoJump { get; set; }
+
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
         public float WalkSpeed => StrideLength * walkStridesPerSecond;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond;
@@ -136,7 +147,13 @@ namespace DarkFantasy.Locomotion
 
         private void Update()
         {
-            float dt = Time.deltaTime;
+            // Clamped, because gravity integrates over it. A single hitch frame — an asset load,
+            // a GC spike, the editor stalling on a tool call — otherwise lands entirely on
+            // whatever happens that frame: measured on the bench, a jump triggered on a 0.19 s
+            // frame launched at 2.9 m/s instead of 5.5, because one bite of gravity ate half the
+            // take-off before the first Move. A 30 Hz floor keeps a hitch to a visible slow-down
+            // instead of a physics change.
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
             if (dt <= 0f)
             {
                 return;
@@ -148,7 +165,15 @@ namespace DarkFantasy.Locomotion
             bool sprinting = false;
             bool jumpPressed = false;
 
-            if (keyboard != null)
+            if (Autopilot)
+            {
+                forward = Mathf.Clamp(AutoForward, -1f, 1f);
+                turn = Mathf.Clamp(AutoTurn, -1f, 1f);
+                sprinting = AutoSprint;
+                jumpPressed = AutoJump;
+                AutoJump = false;
+            }
+            else if (keyboard != null)
             {
                 if (keyboard.wKey.isPressed) forward += 1f;
                 if (keyboard.sKey.isPressed) forward -= 1f;
