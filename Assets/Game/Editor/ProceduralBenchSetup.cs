@@ -43,7 +43,19 @@ namespace DarkFantasy.EditorTools
 
             // Rebuild the rig child from scratch. Cheaper than reconciling a stale hierarchy, and
             // it guarantees the bone references below point into the instance actually in the scene.
+            //
+            // The old child's local placement is kept and re-applied to the fresh instance: the
+            // tester nudged the model inside the bench by eye until it stood level, and a rebuild
+            // that silently snaps it back to the derived RootToSole would throw that work away.
+            Vector3? handPlacedPosition = null;
+            Quaternion? handPlacedRotation = null;
             Transform stale = bench.transform.childCount > 0 ? bench.transform.GetChild(0) : null;
+            if (stale != null)
+            {
+                handPlacedPosition = stale.localPosition;
+                handPlacedRotation = stale.localRotation;
+            }
+
             while (stale != null)
             {
                 Undo.DestroyObjectImmediate(stale.gameObject);
@@ -89,9 +101,11 @@ namespace DarkFantasy.EditorTools
             controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
 
             // The model's pivot sits at the waist on this rig — RootToSole is 0.9264 m — so parking
-            // the child at local zero would bury the mesh by exactly that. This is the one place
-            // RootToSole is used, and it is a placement value, not a runtime one.
-            rig.transform.localPosition = new Vector3(0f, metrics.RootToSole, 0f);
+            // the child at local zero would bury the mesh by exactly that. The derived value is the
+            // default; a hand-placed offset from a previous build wins over it, because the tester
+            // levels the model by eye and a rebuild must not undo that.
+            rig.transform.localPosition = handPlacedPosition ?? new Vector3(0f, metrics.RootToSole, 0f);
+            rig.transform.localRotation = handPlacedRotation ?? Quaternion.identity;
 
             var mover = bench.GetComponent<DebugMover>();
             if (mover == null)
