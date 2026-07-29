@@ -66,7 +66,10 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool showDebugOverlay = true;
 
         private CharacterController controller;
-        private RigMetrics metrics;
+
+        // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —
+        // does not silently swap the measured rig for the 0.36 fallback stride.
+        [SerializeField, HideInInspector] private RigMetrics metrics;
         private Vector3 horizontal;
         private float vertical;
         private Vector3 previousVelocity;

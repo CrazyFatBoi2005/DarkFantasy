@@ -8951,15 +8951,16 @@ MonoBehaviour:
   crossMarginFactor: 0.15
   backwardPlantBias: 0.45
   backwardCrossMarginFactor: 0.05
+  backwardStrideFactor: 0.6
   airTuckFactor: 0.45
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
   airArmVelocityGain: 2
-  forwardPlantAheadMetres: 0.12
-  backwardPlantAheadMetres: 0.17
+  forwardPlantAheadMetres: 0.1
+  backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
   torsoSmoothing: 1
-  bobScale: 1
+  bobScale: 0.25
   maxSlopeDegrees: 55
   probeHeightFactor: 0.5
   maxDropFactor: 1
@@ -9020,6 +9021,47 @@ MonoBehaviour:
   bodyWeight: 1
   poseFps: 12
   drawGizmos: 1
+  metrics:
+    Height: 0
+    LegLength: 0
+    Thigh: 0
+    Shin: 0
+    StanceWidth: 0
+    AnkleHeight: 0
+    RootToSole: 0
+    ArmLength: 0
+    HeadSize: 0
+    TorsoLength: 0
+    HipToJointDrop: 0
+  hipsBone: {fileID: 0}
+  leftLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  rightLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  hipsRestLocalPosition: {x: 0, y: 0, z: 0}
+  hipsRestLocalRotation: {x: 0, y: 0, z: 0, w: 1}
 --- !u!114 &1192294871
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9035,8 +9077,8 @@ MonoBehaviour:
   rigAnimator: {fileID: 1629573277}
   rigSkin: {fileID: 1629573276}
   strideFactor: 0.7
-  walkStridesPerSecond: 2.6
-  sprintStridesPerSecond: 4.5
+  walkStridesPerSecond: 3.2
+  sprintStridesPerSecond: 5.8
   backwardSpeedFactor: 0.7
   strafeSpeedFactor: 0.8
   accelerationFactor: 6
@@ -9050,6 +9092,18 @@ MonoBehaviour:
   lookGlideTime: 0.05
   wrongness: 0
   showDebugOverlay: 1
+  metrics:
+    Height: 0
+    LegLength: 0
+    Thigh: 0
+    Shin: 0
+    StanceWidth: 0
+    AnkleHeight: 0
+    RootToSole: 0
+    ArmLength: 0
+    HeadSize: 0
+    TorsoLength: 0
+    HipToJointDrop: 0
 --- !u!1 &1218116761
 GameObject:
   m_ObjectHideFlags: 0
@@ -9977,12 +10031,13 @@ MonoBehaviour:
   crossMarginFactor: 0.2
   backwardPlantBias: 0.45
   backwardCrossMarginFactor: 0.05
+  backwardStrideFactor: 0.6
   airTuckFactor: 0.15
   airTuckBackFactor: -0.25
   airSplitFactor: 0.1
   airArmVelocityGain: 2
   forwardPlantAheadMetres: 0.1
-  backwardPlantAheadMetres: 0.17
+  backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
   torsoSmoothing: 1
   bobScale: 0.25
@@ -10046,6 +10101,47 @@ MonoBehaviour:
   bodyWeight: 1
   poseFps: 12
   drawGizmos: 1
+  metrics:
+    Height: 0
+    LegLength: 0
+    Thigh: 0
+    Shin: 0
+    StanceWidth: 0
+    AnkleHeight: 0
+    RootToSole: 0
+    ArmLength: 0
+    HeadSize: 0
+    TorsoLength: 0
+    HipToJointDrop: 0
+  hipsBone: {fileID: 0}
+  leftLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  rightLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  hipsRestLocalPosition: {x: 0, y: 0, z: 0}
+  hipsRestLocalRotation: {x: 0, y: 0, z: 0, w: 1}
 --- !u!114 &1499684537
 MonoBehaviour:
   m_ObjectHideFlags: 0

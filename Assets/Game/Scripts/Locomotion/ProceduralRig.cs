@@ -42,6 +42,10 @@ namespace DarkFantasy.Locomotion
         [Range(0f, 0.5f)]
         [SerializeField] private float backwardCrossMarginFactor = 0.05f;
 
+        [Tooltip("Stride multiplier while reversing. The stride is a DISTANCE, so how far a foot lingers in front of the face while backing up is fixed geometry — speed only changes how fast the picture plays, never the picture. Shorter backward steps are the one thing that shrinks it, and they are what a body actually does when it backs up. Measured on the bench: 1.0 leaves the foot 0.24 m out front, 0.6 brings it to ~0.13; below ~0.5 the steps outrun the 12 fps pose clock and mince.")]
+        [Range(0.4f, 1f)]
+        [SerializeField] private float backwardStrideFactor = 0.6f;
+
         [Header("Airborne — sculpt the flight pose by eye, live in play mode")]
         [Tooltip("How far the feet tuck UP toward the pelvis at full rising speed, factor of LegLength.")]
         [SerializeField] private float airTuckFactor = 0.45f;
@@ -55,8 +59,8 @@ namespace DarkFantasy.Locomotion
         [Header("Plant points — metres ahead of the body, sculpt by eye")]
         [Tooltip("Where the foot LANDS walking forward, metres ahead of the body along the travel. Overrides Plant Bias when above zero; at or below zero the bias slider rules.")]
         [SerializeField] private float forwardPlantAheadMetres = 0.12f;
-        [Tooltip("Where the foot lands walking BACKWARDS, metres along the travel (i.e. behind the face). Overrides Backward Plant Bias when above zero.")]
-        [SerializeField] private float backwardPlantAheadMetres = 0.17f;
+        [Tooltip("Where the foot lands walking BACKWARDS, metres along the travel (i.e. behind the face). Overrides Backward Plant Bias when above zero. Sized together with Backward Stride Factor: the foot's linger out front is the shortened stride minus this.")]
+        [SerializeField] private float backwardPlantAheadMetres = 0.12f;
 
         [Header("Gait pump — the upper body moving WITH the walk")]
         [Tooltip("Scales every spring's GaitSwingDegrees at once. Zero is the old dead-upper-body look.")]
@@ -166,16 +170,25 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool drawGizmos = true;
 
         private ILocomotionSource source;
-        private RigMetrics metrics;
         private readonly FootPlanner planner = new FootPlanner();
         private readonly HipsSolver hips = new HipsSolver();
         private readonly SpringChain chain = new SpringChain();
         private PoseClock clock;
         private FootTarget.GroundProbe probe;
 
-        private Transform hipsBone;
-        private LegBones leftLeg;
-        private LegBones rightLeg;
+        // Serialized — with HideInInspector, not for the inspector — because domain reloads
+        // happen MID-PLAY in this project: another agent's asset import, a bridge reconnect,
+        // anything that compiles while the editor plays. Fast play mode survives the reload, but
+        // a plain C# field does not: it comes back at its default, and this component then
+        // early-returns forever on `source == null` — the character glides frozen in its last
+        // pose, which has been play-tested three times now. The bind-pose captures below are
+        // facts about the model measured in the one frame they can be (Awake, authored pose), so
+        // they must ride through the reload; the rest of the runtime state is rebuilt by the
+        // lazy block at the top of LateUpdate.
+        [SerializeField, HideInInspector] private RigMetrics metrics;
+        [SerializeField, HideInInspector] private Transform hipsBone;
+        [SerializeField, HideInInspector] private LegBones leftLeg;
+        [SerializeField, HideInInspector] private LegBones rightLeg;
 
         /// <summary>
         /// One leg's three bones, plus everything a partial <see cref="legWeight"/> needs to blend
@@ -190,6 +203,7 @@ namespace DarkFantasy.Locomotion
         /// strength within a few frames, and <see cref="legWeight"/> then quietly behaves as 1
         /// exactly on the bench where the numbers get tuned.
         /// </summary>
+        [System.Serializable]
         private struct LegBones
         {
             public Transform Upper;
@@ -226,8 +240,8 @@ namespace DarkFantasy.Locomotion
         /// one frame of holding a turn key — while the lateral sway, recomputed only on pose ticks
         /// but added every frame, walks the pelvis sideways with no bound at all.
         /// </summary>
-        private Vector3 hipsRestLocalPosition;
-        private Quaternion hipsRestLocalRotation;
+        [SerializeField, HideInInspector] private Vector3 hipsRestLocalPosition;
+        [SerializeField, HideInInspector] private Quaternion hipsRestLocalRotation = Quaternion.identity;
 
         /// <summary>Last local transform <see cref="ApplyHips"/> wrote, so a partial
         /// <see cref="legWeight"/> can tell an incoming animated pose apart from this component's
@@ -464,6 +478,47 @@ namespace DarkFantasy.Locomotion
 
         private void LateUpdate()
         {
+            if (source == null && sourceBehaviour != null && metrics.IsValid && hipsBone != null)
+            {
+                // Coming back from a mid-play domain reload. The serialized half — metrics, the
+                // bones, the bind-pose captures — rode through it; this block rebuilds the plain
+                // C# half. Without it the guard below returns forever and the character glides
+                // frozen in its last pose, which is exactly how three play tests ended.
+                //
+                // The planner restarts from a Reset — its accumulated stride, plants and swing
+                // state died with the domain, and a Reset plus one replant hitch is the honest
+                // recovery. The springs re-Bind lazily inside SpringChain.Tick; their captured
+                // base is then the current pose rather than the bind pose, which for bounded
+                // springs is an error of a few degrees that the next landing shakes out.
+                source = sourceBehaviour as ILocomotionSource;
+                if (source != null)
+                {
+                    if (clock == null)
+                    {
+                        clock = new PoseClock(poseFps);
+                        clockFps = poseFps;
+                    }
+
+                    if (probe == null)
+                    {
+                        probe = ProbeGround;
+                    }
+
+                    previousGround = GroundPoint();
+                    planner.PlantBias = plantBias;
+                    planner.Reset(
+                        previousGround, transform.forward, Vector3.up,
+                        StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
+                    hips.Reset();
+                    heldGround = previousGround;
+                    heldLeftFoot = planner.Left.Position;
+                    heldRightFoot = planner.Right.Position;
+                    heldLeftNormal = Vector3.up;
+                    heldRightNormal = Vector3.up;
+                    torsoTweenSeeded = false;
+                }
+            }
+
             if (source == null || !metrics.IsValid || hipsBone == null)
             {
                 return;
@@ -556,6 +611,17 @@ namespace DarkFantasy.Locomotion
                 // body and the front foot releases early, or the torso sails backwards while the
                 // feet linger out front — the tester's "туловище летит, ноги волочатся".
                 bool reversing = Vector3.Dot(travel, facing) < -1e-3f;
+
+                // Backing up takes SHORTER steps, and this is the only knob that actually fixes
+                // "ноги отстают": the stride is a distance, so how far the trailing foot lingers
+                // in front of the face is stride minus the plant lead — fixed geometry that no
+                // speed change can shrink. Rescaled here, before anything consumes it, so the
+                // planner's interval, the reach estimates, the hips ceiling and the gait pump all
+                // agree on the same backward stride.
+                if (reversing)
+                {
+                    strideLength *= Mathf.Clamp(backwardStrideFactor, 0.4f, 1f);
+                }
 
                 // The artist sets the landing point in METRES; the bias sliders are the fallback.
                 // Converted here because the planner thinks in stride fractions.
