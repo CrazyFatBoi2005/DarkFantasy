@@ -1,0 +1,327 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace DarkFantasy.Locomotion
+{
+    /// <summary>
+    /// The real player inside the zombie body: mouse look, WASD with strafing, and every speed
+    /// sized off the rig — the thing <see cref="DebugMover"/>'s own doc promised would replace it.
+    ///
+    /// It is deliberately NOT <see cref="FirstPersonController"/> with a model bolted on. That
+    /// controller's speeds are a human's (2.8 m/s walk on 0.9 m legs); this body's legs are
+    /// 0.5191 m and its only speed lever is cadence — walk is stride times strides-per-second,
+    /// exactly as on the bench, so the numbers tuned there stay true here. See DebugMover's
+    /// class doc for why a borrowed human constant on this rig is never harmless.
+    ///
+    /// Look splits the classic way: yaw turns the BODY (the rig reads Facing from the
+    /// transform, so the feet, the torso lag and the toe steering all follow the mouse), pitch
+    /// goes to the camera alone via <see cref="LookPitch"/> — a zombie does not fold at the
+    /// waist because the player looked down. <see cref="ZombieHeadCamera"/> consumes it.
+    ///
+    /// The autopilot block mirrors DebugMover's, because the bench's rule holds here too:
+    /// locomotion is verified by driving it and reading the skeleton back, not by eye.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public class PlayerZombieMover : MonoBehaviour, ILocomotionSource
+    {
+        [Header("Rig source")]
+        [Tooltip("Same model the ProceduralRig drives. Used to size every speed off the rig.")]
+        [SerializeField] private Animator rigAnimator;
+        [SerializeField] private SkinnedMeshRenderer rigSkin;
+
+        [Header("Gait — strides per second, never m/s")]
+        [SerializeField] private float strideFactor = 0.7f;
+        [SerializeField] private float walkStridesPerSecond = 2.6f;
+        [SerializeField] private float sprintStridesPerSecond = 4.5f;
+
+        [Tooltip("Speed multiplier while travelling against the facing. The planner's backward profile plants short; full speed against short plants is the torso sailing off its own feet.")]
+        [Range(0.3f, 1f)]
+        [SerializeField] private float backwardSpeedFactor = 0.7f;
+
+        [Tooltip("Speed multiplier while strafing. Sideways steps have no fore-aft plant lead at all, so they are the shortest gait this body owns.")]
+        [Range(0.3f, 1f)]
+        [SerializeField] private float strafeSpeedFactor = 0.8f;
+        [SerializeField] private float accelerationFactor = 6f;
+
+        [Header("Jump — factors of the rig, like the bench")]
+        [SerializeField] private float jumpHeightFactor = 0.6f;
+        [SerializeField] private float gravity = -14f;
+        [SerializeField] private float terminalVelocityFactor = -13f;
+        [Range(0f, 1f)]
+        [SerializeField] private float groundStickFactor = 0.05f;
+
+        [Header("Look")]
+        [SerializeField] private float lookSensitivity = 0.08f;
+        [SerializeField] private float pitchLimit = 75f;
+        [Tooltip("Time to reach the mouse speed. Higher is a softer start of the turn.")]
+        [SerializeField] private float lookResponseTime = 0.018f;
+        [Tooltip("Time the look keeps gliding after the mouse stops.")]
+        [SerializeField] private float lookGlideTime = 0.05f;
+
+        [Header("Feel")]
+        [Range(0f, 1f)]
+        [SerializeField] private float wrongness;
+
+        [Header("Debug")]
+        [SerializeField] private bool showDebugOverlay = true;
+
+        private CharacterController controller;
+        private RigMetrics metrics;
+        private Vector3 horizontal;
+        private float vertical;
+        private Vector3 previousVelocity;
+        private Vector3 smoothedAcceleration;
+        private float previousYaw;
+        private float yawRate;
+        private bool wasGrounded = true;
+        private float landingImpact;
+        private Vector2 lookVelocity;
+        private Vector2 lookAcceleration;
+        private float pitch;
+
+        public Vector3 WorldVelocity => horizontal + Vector3.up * vertical;
+        public Vector3 Acceleration => smoothedAcceleration;
+        public float VerticalSpeed => vertical;
+        public bool IsGrounded => controller != null && controller.isGrounded;
+        public Vector3 GroundNormal => Vector3.up;
+
+        public Vector3 GroundPoint => controller != null
+            ? CapsuleGround.Point(
+                transform.position, controller.center,
+                controller.height, controller.radius, controller.skinWidth)
+            : transform.position;
+        public float LandingImpact => landingImpact;
+        public Vector3 Facing => transform.forward;
+        public float YawRate => yawRate;
+        public float Wrongness => wrongness;
+
+        /// <summary>Camera pitch in degrees, positive looking down. The body never pitches —
+        /// this is the camera's alone, published rather than written to a pivot so the camera
+        /// stays the only thing that decides what to do with it.</summary>
+        public float LookPitch => pitch;
+
+        /// <summary>
+        /// Scripted input, replacing the devices while set — the bench's self-verification
+        /// contract, kept on the player so the possessed body can still be driven and measured
+        /// without a human at the keys. Move is body-local (x strafe, y forward); jump is
+        /// consumed on read like a key press.
+        /// </summary>
+        public bool Autopilot { get; set; }
+        public Vector2 AutoMove { get; set; }
+        public float AutoTurn { get; set; }
+        public bool AutoSprint { get; set; }
+        public bool AutoJump { get; set; }
+
+        public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
+        public float WalkSpeed => StrideLength * walkStridesPerSecond;
+        public float SprintSpeed => StrideLength * sprintStridesPerSecond;
+
+        public float TakeoffSpeed =>
+            Mathf.Sqrt((metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f) * -2f * gravity);
+
+        public float TerminalSpeed => StrideLength * terminalVelocityFactor;
+
+        /// <summary>
+        /// One number for "which way is this input, relative to the face": 1 with the facing,
+        /// <paramref name="backwardFactor"/> against it, <paramref name="strafeFactor"/> square
+        /// across, blended by direction in between. Pure so the rule is testable without a
+        /// device; the blend is on the SPEED CAP, not the direction — input direction is the
+        /// player's, untouched.
+        /// </summary>
+        public static float DirectionalSpeedFactor(
+            Vector2 input, float backwardFactor, float strafeFactor)
+        {
+            if (input.sqrMagnitude < 1e-6f)
+            {
+                return 1f;
+            }
+
+            Vector2 direction = input.normalized;
+            float forwardness = direction.y;
+            float sideways = Mathf.Abs(direction.x);
+
+            float foreAft = forwardness >= 0f
+                ? 1f
+                : Mathf.Clamp(backwardFactor, 0.3f, 1f);
+            return Mathf.Lerp(foreAft, Mathf.Clamp(strafeFactor, 0.3f, 1f), sideways);
+        }
+
+        public void ConsumeLandingImpact()
+        {
+            landingImpact = 0f;
+        }
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            if (rigAnimator == null) rigAnimator = GetComponentInChildren<Animator>();
+            if (rigSkin == null) rigSkin = GetComponentInChildren<SkinnedMeshRenderer>();
+            metrics = RigMetrics.Measure(rigAnimator, rigSkin);
+            previousYaw = transform.eulerAngles.y;
+        }
+
+        private void OnEnable()
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void OnDisable()
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        private void Update()
+        {
+            // Same hitch floor as the bench: gravity integrates over dt, and one stalled frame
+            // otherwise eats half a take-off. See DebugMover.Update.
+            float dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            if (dt <= 0f)
+            {
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            Vector2 move = Vector2.zero;
+            bool sprinting = false;
+            bool jumpPressed = false;
+
+            if (Autopilot)
+            {
+                move = Vector2.ClampMagnitude(AutoMove, 1f);
+                transform.Rotate(0f, Mathf.Clamp(AutoTurn, -1f, 1f) * 220f * dt, 0f);
+                sprinting = AutoSprint;
+                jumpPressed = AutoJump;
+                AutoJump = false;
+
+                // The mouse ease is parked, not frozen: left holding its last manual velocity
+                // it would replay a stale flick the frame the autopilot lets go, contaminating
+                // the first post-autopilot probe samples with input given long ago.
+                lookVelocity = Vector2.zero;
+                lookAcceleration = Vector2.zero;
+            }
+            else if (keyboard != null)
+            {
+                if (keyboard.escapeKey.wasPressedThisFrame)
+                {
+                    Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
+                        ? CursorLockMode.None
+                        : CursorLockMode.Locked;
+                    Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+                }
+
+                if (keyboard.f3Key.wasPressedThisFrame)
+                {
+                    showDebugOverlay = !showDebugOverlay;
+                }
+
+                move = Vector2.ClampMagnitude(
+                    new Vector2(
+                        (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
+                        (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)),
+                    1f);
+                sprinting = keyboard.leftShiftKey.isPressed;
+                jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
+
+                Look(Mouse.current, dt);
+            }
+
+            float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor);
+            Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
+            Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
+            horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * accelerationFactor * dt);
+
+            float terminal = TerminalSpeed;
+
+            bool groundedBefore = controller.isGrounded;
+            if (groundedBefore && vertical < 0f)
+            {
+                // Seating bias, rig-sized — see DebugMover.groundStickFactor for what a human
+                // constant here does to LandingImpact on a 0.52 m leg.
+                vertical = terminal * Mathf.Clamp01(groundStickFactor);
+            }
+
+            if (jumpPressed && groundedBefore)
+            {
+                float apex = metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f;
+                vertical = Mathf.Sqrt(apex * -2f * gravity);
+            }
+
+            vertical = Mathf.Max(vertical + gravity * dt, terminal);
+
+            Vector3 velocity = horizontal + Vector3.up * vertical;
+            float verticalBeforeMove = vertical;
+            controller.Move(velocity * dt);
+
+            // Smoothed for the same reason as the bench: raw per-frame differences of a
+            // CharacterController velocity spike on every step edge and slam the springs.
+            Vector3 raw = (velocity - previousVelocity) / dt;
+            smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, raw, 1f - Mathf.Exp(-dt / 0.05f));
+            previousVelocity = velocity;
+
+            float yaw = transform.eulerAngles.y;
+            yawRate = Mathf.DeltaAngle(previousYaw, yaw) * Mathf.Deg2Rad / dt;
+            previousYaw = yaw;
+
+            bool groundedNow = controller.isGrounded;
+            if (groundedNow && !wasGrounded)
+            {
+                landingImpact = Mathf.Abs(verticalBeforeMove);
+            }
+
+            wasGrounded = groundedNow;
+        }
+
+        private void Look(Mouse mouse, float dt)
+        {
+            bool accepting = mouse != null && Cursor.lockState == CursorLockMode.Locked;
+
+            // Eased velocity, same shape as FirstPersonController: soft start, short glide.
+            Vector2 targetVelocity = accepting
+                ? (mouse.delta.ReadValue() * lookSensitivity) / dt
+                : Vector2.zero;
+
+            float smoothing = targetVelocity.sqrMagnitude > lookVelocity.sqrMagnitude
+                ? lookResponseTime
+                : lookGlideTime;
+            lookVelocity = Vector2.SmoothDamp(
+                lookVelocity, targetVelocity, ref lookAcceleration,
+                Mathf.Max(smoothing, 1e-4f), Mathf.Infinity, dt);
+
+            if (lookVelocity.sqrMagnitude < 0.25f)
+            {
+                lookVelocity = Vector2.zero;
+                lookAcceleration = Vector2.zero;
+                return;
+            }
+
+            Vector2 step = lookVelocity * dt;
+            transform.Rotate(Vector3.up, step.x, Space.Self);
+
+            float previousPitch = pitch;
+            pitch = Mathf.Clamp(pitch - step.y, -pitchLimit, pitchLimit);
+            if (!Mathf.Approximately(pitch, previousPitch - step.y))
+            {
+                lookVelocity.y = 0f;
+                lookAcceleration.y = 0f;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!showDebugOverlay)
+            {
+                return;
+            }
+
+            GUI.Box(new Rect(10f, 10f, 280f, 88f), "Zombie body (F3 to hide)");
+            GUI.Label(new Rect(20f, 32f, 280f, 20f),
+                $"speed {new Vector3(horizontal.x, 0f, horizontal.z).magnitude:F2} m/s  walk {WalkSpeed:F2}  sprint {SprintSpeed:F2}");
+            GUI.Label(new Rect(20f, 50f, 280f, 20f),
+                $"vertical {vertical:F2}  grounded {IsGrounded}");
+            GUI.Label(new Rect(20f, 68f, 280f, 20f),
+                $"pitch {pitch:F0}  fps {1f / Mathf.Max(Time.deltaTime, 1e-4f):F0}");
+        }
+    }
+}

@@ -1136,6 +1136,87 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void PlayerZombieMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude()
+        {
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(Vector2.zero, 0.7f, 0.8f),
+                Is.EqualTo(1f),
+                "No input is no scaling: the factor multiplies a wish speed of zero and must "
+                + "not carry a stale directional discount into the next press.");
+
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(Vector2.up, 0.7f, 0.8f),
+                Is.EqualTo(1f), "Dead ahead is full speed.");
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(Vector2.down, 0.7f, 0.8f),
+                Is.EqualTo(0.7f).Within(1e-5f),
+                "Straight back is the backward factor — the planner's backward profile plants "
+                + "short, and full speed against short plants is the torso sailing off its feet.");
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(Vector2.right, 0.7f, 0.8f),
+                Is.EqualTo(0.8f).Within(1e-5f), "Square across is the strafe factor.");
+
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f),
+                Is.EqualTo(Mathf.Lerp(1f, 0.8f, Mathf.Sqrt(0.5f))).Within(1e-5f),
+                "Diagonals blend by direction. And by DIRECTION only:");
+            Assert.That(
+                PlayerZombieMover.DirectionalSpeedFactor(new Vector2(0.1f, 0.1f), 0.7f, 0.8f),
+                Is.EqualTo(PlayerZombieMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f))
+                    .Within(1e-5f),
+                "a gentle stick and a slammed one at the same angle get the same factor — "
+                + "magnitude already scales the wish speed once, and scaling it twice through "
+                + "the factor would square analog input.");
+        }
+
+        [Test]
+        public void SpringChain_RestOffsetEscapesTheClampSoACarryPoseSurvivesASmallMaxDegrees()
+        {
+            var root = new GameObject("SpringChain_RestOffset");
+            try
+            {
+                Transform bone = new GameObject("Bone").transform;
+                bone.SetParent(root.transform, false);
+                Transform tip = new GameObject("Tip").transform;
+                tip.SetParent(bone, false);
+                tip.localPosition = Vector3.down;
+
+                var springs = new[]
+                {
+                    new SpringChain.BoneSpring
+                    {
+                        Bone = bone,
+                        Stiffness = 90f,
+                        Damping = 17f,
+                        DegreesPerAcceleration = 1.6f,
+                        MaxDegrees = 10f,
+                        SwingAxis = Vector3.right,
+                        SwingLever = new Vector3(0f, -0.707f, -0.707f),
+                        RestOffsetDegrees = -50f,
+                    },
+                };
+
+                var chain = new SpringChain();
+                chain.Tick(0.1f, springs, Vector3.zero, 1f, true);
+
+                float applied = Quaternion.Angle(Quaternion.identity, bone.localRotation);
+                Assert.That(
+                    applied, Is.EqualTo(50f).Within(10f + 1e-3f),
+                    "A -50 degree carry pose on a 10 degree spring must survive: MaxDegrees "
+                    + "bounds the RESPONSE and the response swings around the pose. Clamped "
+                    + "together the pose itself would be eaten down to 10 degrees and holding "
+                    + "an item would be impossible on any sanely-clamped arm.");
+                Assert.That(
+                    applied, Is.GreaterThanOrEqualTo(40f - 1e-3f),
+                    "And the sprung part on top stays inside its own clamp.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void HipsSolver_ResultTweenIsExactAtTheEndsLinearBetweenAndClamped()
         {
             var from = new HipsSolver.Result

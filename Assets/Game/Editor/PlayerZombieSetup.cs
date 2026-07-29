@@ -1,0 +1,359 @@
+using DarkFantasy.Locomotion;
+using UnityEditor;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTools
+{
+    /// <summary>
+    /// Possesses the scene's Player with the zombie body: the model goes under the existing
+    /// Player object, the ProceduralRig drives it, <see cref="PlayerZombieMover"/> replaces
+    /// <see cref="FirstPersonController"/> (disabled, not deleted — one click brings the human
+    /// controller back), and the existing camera becomes a <see cref="ZombieHeadCamera"/> on
+    /// the head bone.
+    ///
+    /// Also lays the held-item groundwork: an <c>ItemSocket_R</c> transform on the RightHand
+    /// bone and a torch prop parented to it. The socket is the contract — first person and
+    /// other players both see the item because it hangs off the one shared skeleton; there is
+    /// no separate FP-arms rig to keep in sync. The socket's local pose is the artist's to
+    /// nudge by eye; a rebuild keeps it, same rule as the bench keeps the hand-placed model.
+    ///
+    /// Idempotent like everything under Dark Fantasy/*.
+    /// </summary>
+    public static class PlayerZombieSetup
+    {
+        private const string PlayerName = "Player";
+        private const string ModelPath = "Assets/Game/Art/Models/zombie-rigged.fbx";
+        private const string SocketName = "ItemSocket_R";
+        private const string TorchName = "Torch_Held";
+
+        [MenuItem("Dark Fantasy/Possess Player Zombie")]
+        public static void Build()
+        {
+            GameObject player = GameObject.Find(PlayerName);
+            if (player == null)
+            {
+                Debug.LogError("Possess: no 'Player' object in the scene.");
+                return;
+            }
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (model == null)
+            {
+                Debug.LogError($"Possess: model not found at {ModelPath}.");
+                return;
+            }
+
+            var controller = player.GetComponent<CharacterController>();
+            if (controller == null)
+            {
+                Debug.LogError("Possess: Player has no CharacterController.");
+                return;
+            }
+
+            // The human controller steps aside but stays: possession must be reversible with a
+            // checkbox, not a git revert.
+            var human = player.GetComponent<FirstPersonController>();
+            if (human != null && human.enabled)
+            {
+                Undo.RecordObject(human, "Possess Player Zombie");
+                human.enabled = false;
+            }
+
+            // Rebuild the model child from scratch, keeping a hand-placed local pose — the
+            // same contract as ProceduralBenchSetup, for the same reason.
+            Vector3? handPlacedPosition = null;
+            Quaternion? handPlacedRotation = null;
+            Vector3? socketPosition = null;
+            Quaternion? socketRotation = null;
+            Transform stale = FindModelChild(player.transform);
+            if (stale != null)
+            {
+                handPlacedPosition = stale.localPosition;
+                handPlacedRotation = stale.localRotation;
+
+                // The socket lives INSIDE the model child and dies with it — its artist-nudged
+                // local pose is carried across the rebuild by hand, exactly like the model's.
+                var staleAnimator = stale.GetComponent<Animator>();
+                Transform staleHand = staleAnimator != null
+                    ? ProceduralBenchSetup.FindBone(staleAnimator, HumanBodyBones.RightHand)
+                    : null;
+                Transform staleSocket = staleHand != null ? staleHand.Find(SocketName) : null;
+                if (staleSocket != null)
+                {
+                    socketPosition = staleSocket.localPosition;
+                    socketRotation = staleSocket.localRotation;
+                }
+            }
+
+            // Spring bone NAMES, captured while the old skeleton is still alive: the entries'
+            // numbers survive on the Player's ProceduralRig, but their Bone references die with
+            // the model child and a destroyed reference does not remember what it pointed at.
+            var springBoneNames = new System.Collections.Generic.List<string>();
+            var existingRig = player.GetComponent<ProceduralRig>();
+            if (existingRig != null)
+            {
+                var probe = new SerializedObject(existingRig);
+                SerializedProperty existingSprings = probe.FindProperty("springs");
+                for (int i = 0; existingSprings != null && i < existingSprings.arraySize; i++)
+                {
+                    var bone = existingSprings.GetArrayElementAtIndex(i)
+                        .FindPropertyRelative("Bone").objectReferenceValue as Transform;
+                    springBoneNames.Add(bone != null ? bone.name : null);
+                }
+            }
+
+            // Validated BEFORE it is parented under Player: a failure path that returns with a
+            // half-built child in place would poison the next run — the stale-capture above
+            // records the broken pose as "hand-placed", or, with no Animator on the instance,
+            // FindModelChild never recognises it and every re-run stacks another copy.
+            var rig = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            Undo.RegisterCreatedObjectUndo(rig, "Possess Player Zombie");
+
+            var animator = rig.GetComponent<Animator>();
+            var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            RigMetrics metrics = animator != null && skin != null
+                ? RigMetrics.Measure(animator, skin)
+                : default;
+            if (animator == null || skin == null || !metrics.IsValid)
+            {
+                Object.DestroyImmediate(rig);
+                Debug.LogError(
+                    animator == null || skin == null
+                        ? "Possess: the model has no Animator or no SkinnedMeshRenderer; scene left untouched."
+                        : "Possess: RigMetrics came back invalid (Read/Write off on the model?); scene left untouched.");
+                return;
+            }
+
+            // The old child dies only now, after the replacement has proven itself — a failed
+            // run leaves the previous possession fully intact.
+            if (stale != null)
+            {
+                Undo.DestroyObjectImmediate(stale.gameObject);
+            }
+
+            rig.transform.SetParent(player.transform, false);
+
+            Undo.RecordObject(controller, "Possess Player Zombie");
+            controller.height = metrics.Height;
+            controller.radius = metrics.StanceWidth * 0.5f;
+            controller.skinWidth = controller.radius * 0.1f;
+            controller.center = new Vector3(0f, metrics.Height * 0.5f - controller.skinWidth, 0f);
+            controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
+
+            rig.transform.localPosition = handPlacedPosition ?? new Vector3(0f, metrics.RootToSole, 0f);
+            rig.transform.localRotation = handPlacedRotation ?? Quaternion.identity;
+
+            var mover = player.GetComponent<PlayerZombieMover>();
+            if (mover == null)
+            {
+                mover = Undo.AddComponent<PlayerZombieMover>(player);
+            }
+
+            var moverSo = new SerializedObject(mover);
+            SetRef(moverSo, "rigAnimator", animator);
+            SetRef(moverSo, "rigSkin", skin);
+            moverSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var procedural = player.GetComponent<ProceduralRig>();
+            if (procedural == null)
+            {
+                procedural = Undo.AddComponent<ProceduralRig>(player);
+            }
+
+            var rigSo = new SerializedObject(procedural);
+            SetRef(rigSo, "animator", animator);
+            SetRef(rigSo, "skin", skin);
+            SetRef(rigSo, "sourceBehaviour", mover);
+            SerializedProperty mask = rigSo.FindProperty("groundMask");
+            if (mask != null)
+            {
+                mask.intValue = ~0;
+            }
+
+            // Springs are written ONCE, on first possession. A re-run must not reset them: the
+            // tester pins SwingLever from the derived-lever log and hand-tunes swing degrees
+            // and the carry-arm RestOffset, and "refresh the model" silently reverting all of
+            // that is the exact class of loss the hand-placed-pose capture above exists to
+            // prevent. The bones inside the entries die with the old model child though, so
+            // rebind Bone references by slot while keeping every number.
+            SerializedProperty springsProp = rigSo.FindProperty("springs");
+            if (springsProp == null || springsProp.arraySize == 0)
+            {
+                ProceduralBenchSetup.WriteSprings(rigSo, animator);
+            }
+            else
+            {
+                RebindSpringBones(springsProp, animator, springBoneNames);
+            }
+
+            rigSo.ApplyModifiedPropertiesWithoutUndo();
+
+            WireCamera(player, mover, animator);
+            BuildItemSocket(animator, metrics, socketPosition, socketRotation);
+
+            EditorUtility.SetDirty(player);
+            UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            Selection.activeGameObject = player;
+
+            // Speeds computed from the metrics THIS run measured — the component's own
+            // properties read the Awake-time metrics, which in edit mode is the unmeasured
+            // default, and its fallback stride happens to match this rig to two decimals: the
+            // one coincidence that would keep a wrong number invisible for months.
+            float stride = metrics.Scaled(0.7f);
+            Debug.Log(
+                "Player possessed by the zombie.\n" +
+                $"  capsule height {controller.height:F3} radius {controller.radius:F3}\n" +
+                $"  walk {stride * 2.6f:F2} m/s sprint {stride * 4.5f:F2} m/s (rig-sized)\n" +
+                "  FirstPersonController disabled, not removed — re-enable it and disable " +
+                "PlayerZombieMover+ZombieHeadCamera to get the human controller back.\n" +
+                $"  {SocketName} sits on the RightHand bone with a {TorchName} prop — nudge the " +
+                "socket by eye; a rebuild keeps it.",
+                player);
+        }
+
+        /// <summary>
+        /// Points surviving spring entries at the NEW skeleton's bones by the names captured
+        /// off the old one. Every tuned number stays; only the dead references heal. A name
+        /// the new skeleton lacks logs rather than silently leaving a dead spring.
+        /// </summary>
+        private static void RebindSpringBones(
+            SerializedProperty springs, Animator animator,
+            System.Collections.Generic.List<string> names)
+        {
+            Transform[] all = animator.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < springs.arraySize; i++)
+            {
+                string wanted = i < names.Count ? names[i] : null;
+                if (string.IsNullOrEmpty(wanted))
+                {
+                    continue;
+                }
+
+                Transform found = null;
+                foreach (Transform t in all)
+                {
+                    if (t.name == wanted)
+                    {
+                        found = t;
+                        break;
+                    }
+                }
+
+                if (found == null)
+                {
+                    Debug.LogWarning($"Possess: new skeleton has no bone '{wanted}'; spring {i} left unbound.");
+                }
+
+                springs.GetArrayElementAtIndex(i)
+                    .FindPropertyRelative("Bone").objectReferenceValue = found;
+            }
+        }
+
+        /// <summary>The instantiated model child, recognised by its Animator — the camera is
+        /// also a child of Player and must not be treated as a stale model.</summary>
+        private static Transform FindModelChild(Transform player)
+        {
+            foreach (Transform child in player)
+            {
+                if (child.GetComponent<Animator>() != null)
+                {
+                    return child;
+                }
+            }
+
+            return null;
+        }
+
+        private static void WireCamera(GameObject player, PlayerZombieMover mover, Animator animator)
+        {
+            Camera camera = player.GetComponentInChildren<Camera>(true);
+            if (camera == null)
+            {
+                Debug.LogWarning("Possess: Player has no camera child; ZombieHeadCamera not added.");
+                return;
+            }
+
+            // 0.05, not the default 0.3: at pitch the near plane otherwise starts inside the
+            // chest, the frame fills with culled backfaces and looking down shows solid black —
+            // measured on the first possessed play test, not feared.
+            Undo.RecordObject(camera, "Possess Player Zombie");
+            camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, 0.05f);
+
+            var eye = camera.GetComponent<ZombieHeadCamera>();
+            if (eye == null)
+            {
+                eye = Undo.AddComponent<ZombieHeadCamera>(camera.gameObject);
+            }
+
+            var so = new SerializedObject(eye);
+            SetRef(so, "mover", mover);
+            SetRef(so, "rigAnimator", animator);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// The held-item contract: one socket transform on the hand bone. The model child is
+        /// rebuilt from scratch, so the socket is re-created every run — the artist's nudged
+        /// local pose is captured off the stale skeleton by the caller and re-applied here.
+        /// </summary>
+        private static void BuildItemSocket(
+            Animator animator, RigMetrics metrics, Vector3? keepPosition, Quaternion? keepRotation)
+        {
+            Transform hand = ProceduralBenchSetup.FindBone(animator, HumanBodyBones.RightHand);
+            if (hand == null)
+            {
+                Debug.LogWarning("Possess: no RightHand bone; item socket skipped.");
+                return;
+            }
+
+            Transform socket = hand.Find(SocketName);
+            if (socket == null)
+            {
+                socket = new GameObject(SocketName).transform;
+                Undo.RegisterCreatedObjectUndo(socket.gameObject, "Possess Player Zombie");
+                socket.SetParent(hand, false);
+
+                // A palm's breadth out of the wrist joint, scaled off the rig, unless a nudged
+                // pose survived the rebuild. Direction is a guess the artist corrects by eye —
+                // nothing on this rig records where the palm faces, and pretending otherwise is
+                // how feet ended up pointing at the sky.
+                socket.localPosition = keepPosition ?? (Vector3.down * metrics.Scaled(0.06f));
+                socket.localRotation = keepRotation ?? Quaternion.identity;
+            }
+
+            if (socket.Find(TorchName) == null)
+            {
+                var torch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                torch.name = TorchName;
+                Undo.RegisterCreatedObjectUndo(torch, "Possess Player Zombie");
+                Object.DestroyImmediate(torch.GetComponent<Collider>());
+                torch.transform.SetParent(socket, false);
+                torch.transform.localScale = new Vector3(0.035f, metrics.Scaled(0.18f), 0.035f);
+                torch.transform.localPosition = Vector3.zero;
+
+                var lightObject = new GameObject("Torch_Light");
+                lightObject.transform.SetParent(torch.transform, false);
+                lightObject.transform.localPosition = Vector3.up * 1.1f;
+                var light = lightObject.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(1f, 0.62f, 0.28f);
+                light.intensity = 1.6f;
+                light.range = 6f;
+            }
+        }
+
+        private static void SetRef(SerializedObject so, string path, Object value)
+        {
+            SerializedProperty p = so.FindProperty(path);
+            if (p != null)
+            {
+                p.objectReferenceValue = value;
+            }
+            else
+            {
+                Debug.LogWarning($"Possess: no serialized field '{path}' on {so.targetObject.GetType().Name}.");
+            }
+        }
+    }
+}

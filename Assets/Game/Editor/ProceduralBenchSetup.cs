@@ -169,7 +169,7 @@ namespace DarkFantasy.EditorTools
         /// bone's own local frame, so the value can be pinned later from evidence rather than guessed
         /// here against a bone-axis convention nothing on this rig has recorded.
         /// </summary>
-        private static void WriteSprings(SerializedObject rigSo, Animator animator)
+        internal static void WriteSprings(SerializedObject rigSo, Animator animator)
         {
             SerializedProperty springs = rigSo.FindProperty("springs");
             if (springs == null)
@@ -238,7 +238,7 @@ namespace DarkFantasy.EditorTools
         /// drives Spine/Spine1/Spine2 and with no Chest the whole torso rotation collapses into
         /// Spine on every retargeted clip.
         /// </summary>
-        private static Transform FindBone(Animator animator, HumanBodyBones slot)
+        internal static Transform FindBone(Animator animator, HumanBodyBones slot)
         {
             Transform mapped = animator.GetBoneTransform(slot);
             if (mapped != null)

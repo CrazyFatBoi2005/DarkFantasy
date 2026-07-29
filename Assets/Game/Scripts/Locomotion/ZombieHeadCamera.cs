@@ -1,0 +1,171 @@
+using UnityEngine;
+
+namespace DarkFantasy.Locomotion
+{
+    /// <summary>
+    /// First-person camera riding the possessed zombie's own head.
+    ///
+    /// Position comes from the Head bone the ProceduralRig and the springs animate, so the
+    /// pelvis bob, the sway, the landing squat and the head-nod pump all reach the eye — that
+    /// IS being inside the body. But raw bone motion at the eye is motion sickness with extra
+    /// steps, so two dials sit between the bone and the lens:
+    ///
+    /// <c>headMotion</c> — how much of the bone's travel the camera takes, 0 (parked at a fixed
+    /// eye height on the capsule, the classic floating FP camera) to 1 (bolted to the skull).
+    /// The blend REFERENCE is the same fixed eye point, so turning the dial never moves the
+    /// average eye height, only the amplitude around it.
+    ///
+    /// <c>positionSmoothTime</c> — a low-pass on what survives the blend, because the pose
+    /// clock's 12 fps steps live in the bone and the eye must never step with them: the feet
+    /// stepping is the look, the WORLD stepping is a headache.
+    ///
+    /// Rotation is deliberately clean: body yaw times look pitch, nothing from the skeleton.
+    /// A rotating eye is an order of magnitude more nauseating than a translating one, so the
+    /// skeleton's pitch/roll stay on the body where the player SEES them (hands, shadow) and
+    /// off the horizon. If a later test wants horizon lean, it gets its own dial; it does not
+    /// get smuggled in through this one.
+    ///
+    /// Runs at execution order 150 — STRICTLY after ProceduralRig, which is itself at 100, not
+    /// at the default 0. Equal order values leave Unity's relative order unspecified per
+    /// session and per build, so "the same number" is a coin flip, not an ordering: sampling
+    /// the head before the rig writes it reads yesterday's pose one frame late, a one-frame
+    /// rubber-band on every landing that would come and go between machines. CameraProbe sits
+    /// at 200, after this.
+    /// </summary>
+    [DefaultExecutionOrder(150)]
+    public class ZombieHeadCamera : MonoBehaviour
+    {
+        [Header("Wiring")]
+        [Tooltip("The possessed body's mover — pitch and the root transform come from it.")]
+        [SerializeField] private PlayerZombieMover mover;
+        [SerializeField] private Animator rigAnimator;
+
+        [Header("Eye")]
+        [Tooltip("How much of the head bone's motion reaches the eye. 0 fixed capsule camera, 1 bolted to the skull.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float headMotion = 0.6f;
+
+        [Tooltip("Low-pass on the eye position, seconds. Soaks the pose clock's 12 fps steps out of what the bone passes through the blend.")]
+        [SerializeField] private float positionSmoothTime = 0.06f;
+
+        [Tooltip("Eye offset from the Head bone, metres in the body's frame: x right, y up, z forward. Pushes the lens out of the skull toward where the eyes are.")]
+        [SerializeField] private Vector3 eyeOffset = new Vector3(0f, 0.05f, 0.14f);
+
+        [Header("Body")]
+        [Tooltip("Shrink the head bone so the inside of the skull does not sit in the lens. The classic true-FP trick; other players' bodies keep their heads.")]
+        [SerializeField] private bool hideHead = true;
+
+        private Transform head;
+        private Vector3 smoothedLocalEye;
+        private Vector3 eyeVelocity;
+        private float restEyeHeight;
+        private bool seeded;
+        private Vector3 headRestScale = Vector3.one;
+
+        private void Awake()
+        {
+            if (mover == null)
+            {
+                mover = GetComponentInParent<PlayerZombieMover>();
+            }
+
+            if (rigAnimator == null && mover != null)
+            {
+                rigAnimator = mover.GetComponentInChildren<Animator>();
+            }
+
+            if (rigAnimator != null)
+            {
+                head = rigAnimator.GetBoneTransform(HumanBodyBones.Head);
+            }
+
+            if (head != null)
+            {
+                headRestScale = head.localScale;
+                // Measured in the bind pose, the only frame it can be: the fixed half of the
+                // blend is "where the eye would rest", and that is the head's rest height plus
+                // the offset, not a typed number.
+                restEyeHeight = mover != null
+                    ? head.position.y - mover.transform.position.y
+                    : head.localPosition.y;
+            }
+        }
+
+        private void OnEnable()
+        {
+            // Re-seed on every enable: after an un-possess/re-possess round trip the stored
+            // offset describes a pose from minutes ago, and easing out of it is the camera
+            // swimming to its mount on the first frames back.
+            seeded = false;
+            eyeVelocity = Vector3.zero;
+        }
+
+        private void OnDisable()
+        {
+            if (head != null)
+            {
+                head.localScale = headRestScale;
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (mover == null || head == null)
+            {
+                return;
+            }
+
+            if (!mover.isActiveAndEnabled)
+            {
+                // Un-possessed. Writing anything here would fight whatever controller took the
+                // camera back, with a pitch frozen at its last possessed value — the mouse
+                // reading as dead. Hand the head back too; disabling this component does the
+                // same via OnDisable, but nothing enforces the two being disabled together.
+                if (head.localScale.x < 0.9f)
+                {
+                    head.localScale = headRestScale;
+                }
+
+                return;
+            }
+
+            Transform body = mover.transform;
+
+            if (hideHead)
+            {
+                // Every frame, not once: the Animator or a future clip may write scale back,
+                // and a one-frame skull in the lens is exactly the artefact this exists to stop.
+                head.localScale = Vector3.one * 0.0001f;
+            }
+            else if (head.localScale.x < 0.9f)
+            {
+                head.localScale = headRestScale;
+            }
+
+            // Blended and SMOOTHED in the body's own frame, then carried by the capsule raw.
+            // The low-pass exists to soak the pose clock's 12 fps steps, and those live in the
+            // bone's offset FROM the body — the capsule's own translation must pass through
+            // untouched, or the eye trails every motion by v * smoothTime: ~0.3 m below the
+            // eye line in the first tenth of a jump at this rig's 5.5 m/s take-off, and a
+            // wandering lag on plain walking. In-place, headMotion 0 is now exactly the fixed
+            // eye it promises: the local target is a constant, the filter has nothing to chew.
+            Vector3 localOffset = eyeOffset + Vector3.up * restEyeHeight;
+            Vector3 boneLocal = body.InverseTransformPoint(head.position) + eyeOffset;
+            Vector3 target = Vector3.Lerp(localOffset, boneLocal, Mathf.Clamp01(headMotion));
+
+            if (!seeded)
+            {
+                smoothedLocalEye = target;
+                seeded = true;
+            }
+
+            smoothedLocalEye = Vector3.SmoothDamp(
+                smoothedLocalEye, target, ref eyeVelocity,
+                Mathf.Max(positionSmoothTime, 1e-4f), Mathf.Infinity, Time.deltaTime);
+
+            transform.position = body.TransformPoint(smoothedLocalEye);
+            transform.rotation = Quaternion.AngleAxis(body.eulerAngles.y, Vector3.up)
+                                 * Quaternion.AngleAxis(mover.LookPitch, Vector3.right);
+        }
+    }
+}

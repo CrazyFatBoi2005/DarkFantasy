@@ -71,6 +71,18 @@ namespace DarkFantasy.Locomotion
             public float GaitFrequency;
 
             /// <summary>
+            /// Standing pose offset in degrees about <see cref="SwingAxis"/> — the held-item
+            /// hook. Zero is the bind pose; -50 on an UpperArm raises the arm into a carry.
+            ///
+            /// Deliberately OUTSIDE the <see cref="MaxDegrees"/> clamp: MaxDegrees bounds the
+            /// RESPONSE (spring plus gait pump), and a carry pose is not a response — clamped
+            /// together, raising the arm 50 degrees on a 45-degree arm spring would silently
+            /// eat the whole pose and all of the swing with it. The spring and the pump swing
+            /// AROUND this offset, so a held torch still bobs with the walk.
+            /// </summary>
+            public float RestOffsetDegrees;
+
+            /// <summary>
             /// The arm the acceleration pulls on, in the bone's own local frame: the offset from
             /// this joint toward the segment's centre of mass. Deliberately not "along the bone".
             ///
@@ -269,8 +281,10 @@ namespace DarkFantasy.Locomotion
                 // The sprung pose is built from the captured base, never from the bone's current
                 // rotation: with no AnimatorController driving these bones nothing resets them
                 // between frames, and a relative write would integrate its own output until it
-                // clamped.
-                Quaternion sprung = baseRotation[i] * Quaternion.AngleAxis(pumped, axis);
+                // clamped. RestOffsetDegrees joins after the clamp on purpose — see its doc: a
+                // carry pose is not a response, and the response swings around it.
+                Quaternion sprung = baseRotation[i]
+                    * Quaternion.AngleAxis(springs[i].RestOffsetDegrees + pumped, axis);
 
                 Quaternion result;
                 if (weight >= 1f)
