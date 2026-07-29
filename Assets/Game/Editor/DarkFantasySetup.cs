@@ -23,7 +23,13 @@ namespace DarkFantasy.EditorTools
         private const string RendererPath = "Assets/SourceFiles/Settings/PC_Renderer.asset";
         private const string RenderPipelinePath = "Assets/SourceFiles/Settings/PC_RPAsset.asset";
         private const string AsciiMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";
-        private const string AsciiAtlasPath = "Assets/AsciiRenderer/Textures/ascii-glyph-atlas.png";
+
+        // Deliberately AsciiAtlasBuilder.AtlasPath and not a second copy. This used to be
+        // "Assets/AsciiRenderer/Textures/ascii-glyph-atlas.png" — the package's original 10-tile
+        // sample — while the builder writes the measured 19-tile alphabet to Assets/Game/Art. Both
+        // atlases exist on disk, so wiring the wrong one fails silently: the ramp renders, and the
+        // directional strokes and the '?' tiles simply are not there.
+        private static string AsciiAtlasPath => AsciiAtlasBuilder.AtlasPath;
         private const string FeatureName = "ASCII Renderer B1";
         private const string ControllerObjectName = "ASCII Renderer B1";
 
@@ -210,24 +216,24 @@ namespace DarkFantasy.EditorTools
             AssetDatabase.SaveAssets();
 
             Scene scene = EditorSceneManager.GetActiveScene();
-            GameObject host = scene.GetRootGameObjects()
-                .FirstOrDefault(value => value.name == ControllerObjectName);
+
+            // Through the prefab, never a bare GameObject plus AddComponent. That old path is how
+            // a scene ended up rendering at field defaults — 64 columns, a 10-tile alphabet, no
+            // edge strokes, no depth fade, the wrong atlas — while the committed scene carried the
+            // approved configuration. See AsciiRendererPrefab.
+            GameObject host = AsciiRendererPrefab.EnsureInScene();
             if (host == null)
             {
-                host = new GameObject(ControllerObjectName);
+                return;
             }
 
             var runtimeController = host.GetComponent<AsciiRuntimeController>();
             if (runtimeController == null)
             {
-                runtimeController = host.AddComponent<AsciiRuntimeController>();
+                Debug.LogError($"[DarkFantasy] {AsciiRendererPrefab.PrefabPath} has no AsciiRuntimeController.");
+                return;
             }
 
-            var serialized = new SerializedObject(runtimeController);
-            serialized.FindProperty("rendererFeature").objectReferenceValue = feature;
-            serialized.FindProperty("materialTemplate").objectReferenceValue = material;
-            serialized.FindProperty("glyphAtlas").objectReferenceValue = atlas;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
             runtimeController.Apply();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -282,34 +288,28 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientLight = soot;
             RenderSettings.fogColor = voidBlack;
 
-            var controller = Object.FindFirstObjectByType<AsciiRenderer.AsciiRuntimeController>();
-            if (controller == null)
+            AsciiAtlasBuilder.Rebuild(AsciiAtlasBuilder.CharacterSet.Alphanumeric);
+
+            // The render half of design 04+05 is the approved-settings table in
+            // AsciiRendererPrefab, written to the PREFAB and pushed to the instance from there.
+            // It used to be a partial copy right here — columns, edge, fade, gain, black point,
+            // background — which is how the exposure, the local contrast, the '?' pass and the
+            // gutter came to exist only inside one hand-tuned scene, and how a rebuilt scene
+            // silently lost them. One table, one place.
+            AsciiRendererPrefab.Rebuild();
+            GameObject host = AsciiRendererPrefab.EnsureInScene();
+            if (host == null)
             {
-                Debug.LogError("[DarkFantasy] AsciiRuntimeController missing; run Install ASCII Feature first.");
                 return;
             }
 
-            AsciiAtlasBuilder.Rebuild(AsciiAtlasBuilder.CharacterSet.Alphanumeric);
-            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(AsciiAtlasBuilder.AtlasPath);
+            var controller = host.GetComponent<AsciiRenderer.AsciiRuntimeController>();
+            if (controller == null)
+            {
+                Debug.LogError($"[DarkFantasy] {AsciiRendererPrefab.PrefabPath} has no AsciiRuntimeController.");
+                return;
+            }
 
-            var serialized = new SerializedObject(controller);
-            serialized.FindProperty("glyphAtlas").objectReferenceValue = atlas;
-            serialized.FindProperty("settings.glyphCount").intValue = AsciiAtlasBuilder.GlyphCount;
-            serialized.FindProperty("settings.rampCount").intValue = AsciiAtlasBuilder.RampCount;
-            // Approved 2026-07-26. Grid and noise are compression decisions, not taste: at CRF 23
-            // this scene costs 2285 kbps at 640 columns against 3773 at 800, and dither adds ~30%
-            // distortion on any grid. Glyph ink from a real font tops out near 27% coverage, hence
-            // the higher colour gain.
-            serialized.FindProperty("settings.columns").intValue = 640;
-            serialized.FindProperty("settings.edgeSensitivity").floatValue = 0.30f;
-            serialized.FindProperty("settings.depthFadeDistance").floatValue = 42f;
-            serialized.FindProperty("settings.ditherStrength").floatValue = 0f;
-            serialized.FindProperty("settings.colorGain").floatValue = 8f;
-            serialized.FindProperty("settings.blackPoint").floatValue = 0.008f;
-            serialized.FindProperty("settings.blackKnee").floatValue = 0.005f;
-            // A9: pure black reads as a hole in the render, so the void keeps a warm tint.
-            serialized.FindProperty("settings.backgroundColor").colorValue = voidBlack;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
             controller.Apply();
 
             EditorSceneManager.MarkSceneDirty(scene);
