@@ -133,12 +133,26 @@ namespace DarkFantasy.EditorTools
 
             rig.transform.SetParent(player.transform, false);
 
+            // Where the OLD capsule's lowest point sat, measured before the resize: the human
+            // Player was authored with the capsule centred on the transform (pivot at the
+            // waist, transform ~1.1 m up), while the zombie convention puts the contact plane
+            // AT the transform. Resize without re-anchoring and the body plus its capsule hang
+            // a metre in the air in edit mode — the seventh possession's "гигантский столб" —
+            // and every play session opens with a spawn drop.
+            float oldBottom = player.transform.position.y
+                + controller.center.y - controller.height * 0.5f;
+
             Undo.RecordObject(controller, "Possess Player Zombie");
             controller.height = metrics.Height;
             controller.radius = metrics.StanceWidth * 0.5f;
             controller.skinWidth = controller.radius * 0.1f;
             controller.center = new Vector3(0f, metrics.Height * 0.5f - controller.skinWidth, 0f);
             controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
+
+            Undo.RecordObject(player.transform, "Possess Player Zombie");
+            Vector3 anchored = player.transform.position;
+            anchored.y = oldBottom + controller.skinWidth;
+            player.transform.position = anchored;
 
             rig.transform.localPosition = handPlacedPosition ?? new Vector3(0f, metrics.RootToSole, 0f);
             rig.transform.localRotation = handPlacedRotation ?? Quaternion.identity;
@@ -314,11 +328,27 @@ namespace DarkFantasy.EditorTools
                 Undo.RegisterCreatedObjectUndo(socket.gameObject, "Possess Player Zombie");
                 socket.SetParent(hand, false);
 
-                // A palm's breadth out of the wrist joint, scaled off the rig, unless a nudged
-                // pose survived the rebuild. Direction is a guess the artist corrects by eye —
-                // nothing on this rig records where the palm faces, and pretending otherwise is
-                // how feet ended up pointing at the sky.
-                socket.localPosition = keepPosition ?? (Vector3.down * metrics.Scaled(0.06f));
+                // The hand bone carries the FBX unit compensation — this rig's skeleton children
+                // are scaled x100 against centimetre bone units — and a socket that inherits it
+                // turns a 0.035 m torch into a 3.5 x 9 m pillar hanging off the wrist (the ninth
+                // play test's "гигантский столб"). Counter-scale the socket so everything
+                // parented to it lives in TRUE METRES, whatever the exporter did.
+                Vector3 lossy = hand.lossyScale;
+                socket.localScale = new Vector3(
+                    1f / Mathf.Max(Mathf.Abs(lossy.x), 1e-6f),
+                    1f / Mathf.Max(Mathf.Abs(lossy.y), 1e-6f),
+                    1f / Mathf.Max(Mathf.Abs(lossy.z), 1e-6f));
+
+                // A palm's breadth below the wrist joint, in METRES, converted into the bone's
+                // scaled frame, unless a nudged pose survived the rebuild. Direction is a guess
+                // the artist corrects by eye — nothing on this rig records where the palm faces.
+                socket.localPosition = keepPosition
+                    ?? Vector3.Scale(
+                        Vector3.down * metrics.Scaled(0.06f),
+                        new Vector3(
+                            1f / Mathf.Max(Mathf.Abs(lossy.x), 1e-6f),
+                            1f / Mathf.Max(Mathf.Abs(lossy.y), 1e-6f),
+                            1f / Mathf.Max(Mathf.Abs(lossy.z), 1e-6f)));
                 socket.localRotation = keepRotation ?? Quaternion.identity;
             }
 
