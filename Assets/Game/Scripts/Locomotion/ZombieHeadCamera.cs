@@ -48,8 +48,12 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Low-pass on the eye position, seconds. Soaks the pose clock's 12 fps steps out of what the bone passes through the blend.")]
         [SerializeField] private float positionSmoothTime = 0.06f;
 
-        [Tooltip("Eye offset from the Head bone, metres in the body's frame: x right, y up, z forward. Pushes the lens out of the skull toward where the eyes are.")]
-        [SerializeField] private Vector3 eyeOffset = new Vector3(0f, 0.05f, 0.14f);
+        [Tooltip("Where the eye line sits, as a fraction of the rig's own Height. 0.85 puts it mid-face on this big-headed rig. Derived off the body, not typed in metres: the Head BONE is at the skull's BASE — 64% of height on this rig — and mounting the eye there reads as a creature a head shorter than it is.")]
+        [Range(0.5f, 1f)]
+        [SerializeField] private float eyeHeightFactor = 0.85f;
+
+        [Tooltip("Artist trim on top of the derived eye line, metres in the body's frame: x right, y up, z forward. Forward pushes the lens out of the hidden skull.")]
+        [SerializeField] private Vector3 eyeOffset = new Vector3(0f, 0f, 0.14f);
 
         [Header("Body")]
         [Tooltip("Shrink the head bone so the inside of the skull does not sit in the lens. The classic true-FP trick; other players' bodies keep their heads.")]
@@ -59,6 +63,7 @@ namespace DarkFantasy.Locomotion
         private Vector3 smoothedLocalEye;
         private Vector3 eyeVelocity;
         private float restEyeHeight;
+        private float headBoneRestHeight;
         private bool seeded;
         private Vector3 headRestScale = Vector3.one;
 
@@ -82,12 +87,21 @@ namespace DarkFantasy.Locomotion
             if (head != null)
             {
                 headRestScale = head.localScale;
-                // Measured in the bind pose, the only frame it can be: the fixed half of the
-                // blend is "where the eye would rest", and that is the head's rest height plus
-                // the offset, not a typed number.
-                restEyeHeight = mover != null
+
+                // Both measured in the bind pose, the only frame they can be. The bone height is
+                // where the head bone RESTS; the eye line is derived off the whole body, because
+                // on this rig the Head bone sits at the skull's BASE — 1.16 m on a 1.81 m body —
+                // and an eye mounted there is a neck-height camera: the tenth play test's "игрок
+                // слишком низкий". The difference between the two rides the blend, so bone
+                // motion still animates the eye; the LINE it animates around is the derived one.
+                headBoneRestHeight = mover != null
                     ? head.position.y - mover.transform.position.y
                     : head.localPosition.y;
+
+                RigMetrics metrics = mover != null ? mover.Metrics : default;
+                restEyeHeight = metrics.IsValid
+                    ? metrics.Height * Mathf.Clamp(eyeHeightFactor, 0.5f, 1f)
+                    : headBoneRestHeight;
             }
         }
 
@@ -149,8 +163,13 @@ namespace DarkFantasy.Locomotion
             // eye line in the first tenth of a jump at this rig's 5.5 m/s take-off, and a
             // wandering lag on plain walking. In-place, headMotion 0 is now exactly the fixed
             // eye it promises: the local target is a constant, the filter has nothing to chew.
+            // Both ends of the blend sit on the derived eye LINE; the bone end adds the bone's
+            // live excursion from its own rest. So headMotion changes how much the walk breathes
+            // in the lens, never how tall the character feels.
             Vector3 localOffset = eyeOffset + Vector3.up * restEyeHeight;
-            Vector3 boneLocal = body.InverseTransformPoint(head.position) + eyeOffset;
+            Vector3 boneLocal = body.InverseTransformPoint(head.position)
+                                + eyeOffset
+                                + Vector3.up * (restEyeHeight - headBoneRestHeight);
             Vector3 target = Vector3.Lerp(localOffset, boneLocal, Mathf.Clamp01(headMotion));
 
             if (!seeded)

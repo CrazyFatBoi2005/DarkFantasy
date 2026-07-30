@@ -115,6 +115,10 @@ namespace DarkFantasy.Locomotion
         public bool AutoSprint { get; set; }
         public bool AutoJump { get; set; }
 
+        /// <summary>The measured rig, for consumers that must size themselves off the body —
+        /// ZombieHeadCamera derives the eye line from it rather than typing a height in.</summary>
+        public RigMetrics Metrics => metrics;
+
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
         public float WalkSpeed => StrideLength * walkStridesPerSecond;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond;

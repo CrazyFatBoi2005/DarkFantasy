@@ -8635,7 +8635,8 @@ MonoBehaviour:
   rigAnimator: {fileID: 1629573277}
   headMotion: 0.6
   positionSmoothTime: 0.06
-  eyeOffset: {x: 0, y: 0.05, z: 0.14}
+  eyeHeightFactor: 0.85
+  eyeOffset: {x: 0, y: 0, z: 0.14}
   hideHead: 1
 --- !u!114 &1128340238
 MonoBehaviour:
