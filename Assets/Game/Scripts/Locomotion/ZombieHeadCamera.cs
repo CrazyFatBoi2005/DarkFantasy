@@ -41,7 +41,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private Animator rigAnimator;
 
         [Header("Eye")]
-        [Tooltip("How much of the head bone's motion reaches the eye. 0 fixed capsule camera, 1 bolted to the skull.")]
+        [Tooltip("How much of the head bone's VERTICAL motion reaches the eye — the walk bob, the landing squat. 0 a fixed eye height, 1 bolted to the skull. Horizontal is not dialled: fore-aft and lateral excursion always follow the bone in full, because at a sprint the whole body leans and a lens that follows only part of the lean is overtaken by the player's own face — the twelfth play test's 'при шифте голову видно'.")]
         [Range(0f, 1f)]
         [SerializeField] private float headMotion = 0.6f;
 
@@ -195,7 +195,14 @@ namespace DarkFantasy.Locomotion
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
                                 + trim
                                 + Vector3.up * (restEyeHeight - headBoneRestHeight);
-            Vector3 target = Vector3.Lerp(localOffset, boneLocal, Mathf.Clamp01(headMotion));
+
+            // The dial applies to the VERTICAL excursion only. Horizontally the lens follows the
+            // bone in full: at a sprint the hips lean and the skull rides 10-15 cm ahead of the
+            // capsule axis, and a lens blending only part of that is overtaken by the player's
+            // own face — the skull walks into the frame exactly when the game is at its fastest.
+            Vector3 excursion = boneLocal - localOffset;
+            excursion.y *= Mathf.Clamp01(headMotion);
+            Vector3 target = localOffset + excursion;
 
             if (!seeded)
             {
@@ -215,21 +222,22 @@ namespace DarkFantasy.Locomotion
             // length is what is actually about to render, and the clamp is applied after the
             // filter rather than fed into it — an obstruction is a hard fact this frame, not a
             // pose to ease across.
-            // 0.2, and the radius is doing two jobs. It is the STANDOFF — where the cast stops,
-            // the lens parks that far short, so a fat sphere leaves the other head at a readable
-            // distance instead of a full-screen wall of face texture. And it is what makes the
-            // hit RELIABLE: the eye line (0.85 x Height) rides ABOVE the top-sphere centre of
-            // another player's capsule (their height minus their radius), so the boom grazes
-            // their dome tangentially — a thin cast hits or misses with the bob phase, measured
-            // flip-flopping on the bench. 0.2 swallows the dome's curvature down to well below
-            // the boom line. Own capsule never interferes: the cast starts inside it, and a
-            // collider overlapping the start is skipped by Unity.
+            // 0.3, and the radius is doing three jobs. It is the STANDOFF — where the cast stops,
+            // the lens parks that far short, so the other head stays at a readable distance
+            // instead of a full-screen wall of face texture. It is what makes the hit RELIABLE:
+            // the eye line (0.85 x Height) rides ABOVE the top-sphere centre of another player's
+            // capsule, the boom grazes their dome tangentially, and a thin cast hits or misses
+            // with the bob phase — measured flip-flopping on the bench. And it covers the LEAN:
+            // two zombies sprinting at each other pitch their skulls 10-15 cm out past their own
+            // capsules, so the clearance has to absorb a head's worth of overhang from the other
+            // side too. Own capsule never interferes: the cast starts inside it, and a collider
+            // overlapping the start is skipped by Unity.
             Vector3 pivotWorld = body.TransformPoint(eyeOffset + Vector3.up * restEyeHeight);
             Vector3 eyeWorld = body.TransformPoint(smoothedLocalEye);
             Vector3 boom = eyeWorld - pivotWorld;
             float boomLength = boom.magnitude;
             if (boomLength > 1e-4f && Physics.SphereCast(
-                    pivotWorld, 0.2f, boom / boomLength, out RaycastHit blocked,
+                    pivotWorld, 0.3f, boom / boomLength, out RaycastHit blocked,
                     boomLength, obstructionMask, QueryTriggerInteraction.Ignore))
             {
                 eyeWorld = pivotWorld + boom / boomLength * Mathf.Max(blocked.distance - 0.01f, 0f);
