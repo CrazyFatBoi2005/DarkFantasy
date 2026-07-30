@@ -52,18 +52,23 @@ namespace DarkFantasy.Locomotion
         [Range(0.5f, 1f)]
         [SerializeField] private float eyeHeightFactor = 0.85f;
 
-        [Tooltip("Artist trim on top of the derived eye line, metres in the body's frame: x right, y up, z forward. Forward pushes the lens out of the hidden skull.")]
-        [SerializeField] private Vector3 eyeOffset = new Vector3(0f, 0f, 0.14f);
+        [Tooltip("How far the lens sits FORWARD of the head bone's axis, as a fraction of the measured HeadSize. The head is NOT hidden — every player sees every zombie whole, own shadow included — so the lens has to live at the face's surface, outside the skull. Play-tested on this rig: 0.55 still catches the brow and nose at hard down-pitch; 0.7 (0.48 m) is clean at straight, 75 down and 70 up. Too large and the eye floats visibly ahead of the silhouette other players see.")]
+        [Range(0.3f, 0.9f)]
+        [SerializeField] private float eyeForwardFactor = 0.7f;
+
+        [Tooltip("Artist trim on top of the derived eye point, metres in the body's frame: x right, y up, z forward.")]
+        [SerializeField] private Vector3 eyeOffset = Vector3.zero;
 
         [Header("Body")]
-        [Tooltip("Shrink the head bone so the inside of the skull does not sit in the lens. The classic true-FP trick; other players' bodies keep their heads.")]
-        [SerializeField] private bool hideHead = true;
+        [Tooltip("Emergency-only: shrink the head bone out of the lens. OFF by design — one body, seen whole by everyone, own shadow included. Turn on only if a model change buries the lens and the forward factor cannot reach the face surface.")]
+        [SerializeField] private bool hideHead;
 
         private Transform head;
         private Vector3 smoothedLocalEye;
         private Vector3 eyeVelocity;
         private float restEyeHeight;
         private float headBoneRestHeight;
+        private float eyeForward = 0.35f;
         private bool seeded;
         private Vector3 headRestScale = Vector3.one;
 
@@ -102,6 +107,14 @@ namespace DarkFantasy.Locomotion
                 restEyeHeight = metrics.IsValid
                     ? metrics.Height * Mathf.Clamp(eyeHeightFactor, 0.5f, 1f)
                     : headBoneRestHeight;
+
+                // The face surface, derived like the height: the skull is HeadSize tall and about
+                // as deep, so a fraction of it along the body's forward lands the lens just proud
+                // of the face — outside the visible head that everyone, including this player's
+                // own shadow, keeps.
+                eyeForward = metrics.IsValid
+                    ? metrics.HeadSize * Mathf.Clamp(eyeForwardFactor, 0.3f, 0.9f)
+                    : 0.35f;
             }
         }
 
@@ -163,12 +176,21 @@ namespace DarkFantasy.Locomotion
             // eye line in the first tenth of a jump at this rig's 5.5 m/s take-off, and a
             // wandering lag on plain walking. In-place, headMotion 0 is now exactly the fixed
             // eye it promises: the local target is a constant, the filter has nothing to chew.
-            // Both ends of the blend sit on the derived eye LINE; the bone end adds the bone's
-            // live excursion from its own rest. So headMotion changes how much the walk breathes
-            // in the lens, never how tall the character feels.
-            Vector3 localOffset = eyeOffset + Vector3.up * restEyeHeight;
+            // Both ends of the blend sit on the derived eye POINT — the eye line up, the face
+            // surface forward; the bone end adds the bone's live excursion from its own rest. So
+            // headMotion changes how much the walk breathes in the lens, never how tall the
+            // character feels and never whether the skull is in frame.
+            //
+            // The face offset PITCHES WITH THE LOOK, like an eye socket on a skull: pitched down,
+            // a body-forward offset would sweep the near plane back through the chin and fill the
+            // frame with skull interior — rotated with the pitch, the lens arcs down OVER the
+            // chin and stays proud of the face at every angle the pitch limit allows.
+            Vector3 trim = eyeOffset
+                           + Quaternion.AngleAxis(mover.LookPitch, Vector3.right)
+                             * (Vector3.forward * eyeForward);
+            Vector3 localOffset = trim + Vector3.up * restEyeHeight;
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
-                                + eyeOffset
+                                + trim
                                 + Vector3.up * (restEyeHeight - headBoneRestHeight);
             Vector3 target = Vector3.Lerp(localOffset, boneLocal, Mathf.Clamp01(headMotion));
 
