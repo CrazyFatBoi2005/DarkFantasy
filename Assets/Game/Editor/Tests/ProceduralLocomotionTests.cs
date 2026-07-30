@@ -3230,19 +3230,36 @@ namespace DarkFantasy.EditorTests
                 + "re-plants on distance travelled, so standing still after the step up leaves it "
                 + "there forever.");
 
+            // One frame of drift must NOT replant. Judged instantaneously this fired on every
+            // frame of a rubble traversal — the capsule rides edges and the ground plane
+            // flickers between levels — and the per-frame Resets glued the feet to a gliding
+            // body for the whole obstacle. An edge flicker passes; a real level change HOLDS
+            // its drift and is answered a sixth of a second later.
             PlannerFrame(planner, m, none, true, tread, Vector3.forward, 0f, PlaneAt(rise));
+            Assert.That(
+                planner.Left.Position.y, Is.EqualTo(ground.y + m.AnkleHeight).Within(1e-4f),
+                "One frame above the feet's plane is an edge flicker, not a discontinuity — "
+                + "replanting here is the per-frame Reset storm the debounce exists to stop.");
+
+            bool sawReplantFrame = false;
+            for (int i = 0; i < 12; i++)
+            {
+                PlannerFrame(planner, m, none, true, tread, Vector3.forward, 0f, PlaneAt(rise));
+                sawReplantFrame |= planner.Stepped;
+            }
 
             Assert.That(
                 planner.Left.Position.y, Is.EqualTo(tread.y + m.AnkleHeight).Within(1e-4f),
-                "Neither foot is on the surface the body is standing on any more, which is a "
-                + "discontinuity however reachable the pose happens to be. Distinguishing that from "
-                + "one foot legitimately down a hole is what the nearer-of-the-two plant drift is "
+                "The drift held for a fifth of a second, so it is a real discontinuity: neither "
+                + "foot is on the surface the body is standing on. Distinguishing that from one "
+                + "foot legitimately down a hole is what the nearer-of-the-two plant drift is "
                 + "for: a real dip leaves the other foot level with the body.");
             Assert.That(
                 planner.Right.Position.y, Is.EqualTo(tread.y + m.AnkleHeight).Within(1e-4f));
             Assert.That(
-                planner.Stepped, Is.True,
-                "Both world targets moved, so the pose clock has to sample this frame.");
+                sawReplantFrame, Is.True,
+                "Both world targets moved on the replant frame, so the pose clock had to be told "
+                + "to sample it.");
         }
 
         [Test]

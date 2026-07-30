@@ -150,7 +150,15 @@ namespace DarkFantasy.EditorTools
             // their capsules ever touch — the eleventh play test. The capsule must cover the
             // head; the feet stay comfortably inside.
             controller.radius = Mathf.Max(metrics.StanceWidth * 0.5f, metrics.HeadSize * 0.5f);
-            controller.skinWidth = controller.radius * 0.1f;
+
+            // Capped, NOT a straight fraction of the radius. A CharacterController rests hovering
+            // about one skin width off the floor, and FootPlanner's surface-drift grace —
+            // Scaled(0.12) = 0.062 m — has to absorb that hover: when the skull-sized radius took
+            // skin from 0.018 to 0.035, the resting hover crept to ~0.07, every frame read as
+            // "the body left the surface the feet stand on", and the planner Reset the gait EVERY
+            // frame — feet glued to a gliding body, the thirteenth play test. 0.02 keeps the
+            // hover well inside the grace at any radius this creature will ever have.
+            controller.skinWidth = Mathf.Min(controller.radius * 0.1f, 0.02f);
             controller.center = new Vector3(0f, metrics.Height * 0.5f - controller.skinWidth, 0f);
             controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
 

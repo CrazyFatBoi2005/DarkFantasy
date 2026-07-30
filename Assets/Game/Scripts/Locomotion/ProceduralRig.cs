@@ -324,6 +324,17 @@ namespace DarkFantasy.Locomotion
 
         public RigMetrics Metrics => metrics;
 
+        /// <summary>Frame stamps for the editor-side glide black box. CallbackFrame is written
+        /// the moment LateUpdate is entered — proof Unity still calls this component at all.
+        /// ActiveFrame is written after the guards — proof the rig actually ran its pipeline.
+        /// The gap between the two names the failure class in one glance: callbacks dead
+        /// (reload class), guard early-return (source/metrics/bones), or genuinely running
+        /// while the feet still do not move (planner-state class). Static and shared across
+        /// rigs on purpose: the box only asks "did ANY rig run this frame" per instance via
+        /// the instance properties below.</summary>
+        public int LastCallbackFrame { get; private set; } = -1;
+        public int LastActiveFrame { get; private set; } = -1;
+
         private void Awake()
         {
             source = sourceBehaviour as ILocomotionSource;
@@ -478,6 +489,8 @@ namespace DarkFantasy.Locomotion
 
         private void LateUpdate()
         {
+            LastCallbackFrame = Time.frameCount;
+
             if (source == null && sourceBehaviour != null && metrics.IsValid && hipsBone != null)
             {
                 // Coming back from a mid-play domain reload. The serialized half — metrics, the
@@ -523,6 +536,8 @@ namespace DarkFantasy.Locomotion
             {
                 return;
             }
+
+            LastActiveFrame = Time.frameCount;
 
             float dt = Time.deltaTime;
             sinceHipsSolve += dt;

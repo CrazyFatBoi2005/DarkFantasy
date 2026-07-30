@@ -46,6 +46,10 @@ namespace DarkFantasy.Locomotion
         private int stepIndex;
         private bool stepped;
 
+        /// <summary>How long the body's ground plane has continuously sat further off the feet's
+        /// plane than the contact grace. See the debounce at the stalePlant check.</summary>
+        private float stalePlantSeconds;
+
         /// <summary>
         /// Fraction of the stride the plant lands ahead of the body; the rest is spent trailing.
         /// The default is the neutral 0.5 — the planner itself has no opinion, and every test
@@ -217,6 +221,7 @@ namespace DarkFantasy.Locomotion
             stepIndex = 0;
             stepped = false;
             hanging = false;
+            stalePlantSeconds = 0f;
 
             Vector3 leftFoot, rightFoot;
             PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
@@ -761,7 +766,19 @@ namespace DarkFantasy.Locomotion
             // Judged as a drift off each foot's own surface plane and taken as the nearer of the
             // two, so a foot legitimately down a hole — the step-down the planner deliberately
             // commits to — does not read as one. See PlantDrift.
-            bool stalePlant = PlantDrift(hipsGround, up, metrics) > Mathf.Max(contactGrace, 0f);
+            // Debounced, not instantaneous. Crossing rubble the capsule rides up and down edges
+            // and the body's ground plane flickers between levels; judged per frame that read as
+            // "the feet left the surface" for EVERY frame of the traversal, and the Reset branch
+            // below re-planted the stance under the hips each one — feet glued to a gliding body
+            // for the whole obstacle, 169 consecutive frames on the bench's rubble heap. A real
+            // departure (stepped up a ledge and left the feet behind) HOLDS its drift; an edge
+            // flicker does not. A sixth of a second of sustained drift fires one honest Reset
+            // per level change instead of a storm.
+            float drift = PlantDrift(hipsGround, up, metrics);
+            stalePlantSeconds = drift > Mathf.Max(contactGrace, 0f)
+                ? stalePlantSeconds + deltaTime
+                : 0f;
+            bool stalePlant = stalePlantSeconds > 0.15f;
 
             // OutOfReach judges PLANTED feet only. A swinging foot's position is transient by
             // definition — mid-arc it is raised by the arc height and, in a turn, on its way to a
