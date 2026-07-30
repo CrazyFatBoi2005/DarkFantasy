@@ -93,7 +93,9 @@ namespace DarkFantasy.EditorTools
 
             Undo.RecordObject(controller, "Build Procedural Bench");
             controller.height = metrics.Height;
-            controller.radius = metrics.StanceWidth * 0.5f;
+            // Same rule as PlayerZombieSetup: the skull is the widest part of this creature, and
+            // a capsule that does not cover it lets heads pass through walls and other bodies.
+            controller.radius = Mathf.Max(metrics.StanceWidth * 0.5f, metrics.HeadSize * 0.5f);
             controller.skinWidth = controller.radius * 0.1f;
             // Puts the capsule's contact plane on the bench object's own origin, which is the frame
             // CapsuleGround.Point reports and therefore the frame the whole rig reasons in.

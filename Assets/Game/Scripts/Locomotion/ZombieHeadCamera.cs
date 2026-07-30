@@ -59,6 +59,9 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Artist trim on top of the derived eye point, metres in the body's frame: x right, y up, z forward.")]
         [SerializeField] private Vector3 eyeOffset = Vector3.zero;
 
+        [Tooltip("What the lens refuses to enter. The eye point rides ahead of the face, outside this body's own capsule, so pressed face-to-face with another player — whose capsule now covers their skull — or nose-first into a wall, the lens would clip inside them. A spherecast from the skull axis pulls it back to the obstruction instead. Own capsule is skipped automatically: the cast starts inside it.")]
+        [SerializeField] private LayerMask obstructionMask = ~0;
+
         [Header("Body")]
         [Tooltip("Emergency-only: shrink the head bone out of the lens. OFF by design — one body, seen whole by everyone, own shadow included. Turn on only if a model change buries the lens and the forward factor cannot reach the face surface.")]
         [SerializeField] private bool hideHead;
@@ -204,7 +207,35 @@ namespace DarkFantasy.Locomotion
                 smoothedLocalEye, target, ref eyeVelocity,
                 Mathf.Max(positionSmoothTime, 1e-4f), Mathf.Infinity, Time.deltaTime);
 
-            transform.position = body.TransformPoint(smoothedLocalEye);
+            // The eye rides ahead of the face, OUTSIDE this body's own capsule, so it can end
+            // up inside whatever the body is pressed against — another player's now-skull-sized
+            // capsule, a wall. Pull it back along its own boom: spherecast from the skull axis
+            // (inside own capsule, which a cast ignores when it starts inside) toward the eye,
+            // and stop at the first thing solid. Cast against the SMOOTHED point so the boom
+            // length is what is actually about to render, and the clamp is applied after the
+            // filter rather than fed into it — an obstruction is a hard fact this frame, not a
+            // pose to ease across.
+            // 0.2, and the radius is doing two jobs. It is the STANDOFF — where the cast stops,
+            // the lens parks that far short, so a fat sphere leaves the other head at a readable
+            // distance instead of a full-screen wall of face texture. And it is what makes the
+            // hit RELIABLE: the eye line (0.85 x Height) rides ABOVE the top-sphere centre of
+            // another player's capsule (their height minus their radius), so the boom grazes
+            // their dome tangentially — a thin cast hits or misses with the bob phase, measured
+            // flip-flopping on the bench. 0.2 swallows the dome's curvature down to well below
+            // the boom line. Own capsule never interferes: the cast starts inside it, and a
+            // collider overlapping the start is skipped by Unity.
+            Vector3 pivotWorld = body.TransformPoint(eyeOffset + Vector3.up * restEyeHeight);
+            Vector3 eyeWorld = body.TransformPoint(smoothedLocalEye);
+            Vector3 boom = eyeWorld - pivotWorld;
+            float boomLength = boom.magnitude;
+            if (boomLength > 1e-4f && Physics.SphereCast(
+                    pivotWorld, 0.2f, boom / boomLength, out RaycastHit blocked,
+                    boomLength, obstructionMask, QueryTriggerInteraction.Ignore))
+            {
+                eyeWorld = pivotWorld + boom / boomLength * Mathf.Max(blocked.distance - 0.01f, 0f);
+            }
+
+            transform.position = eyeWorld;
             transform.rotation = Quaternion.AngleAxis(body.eulerAngles.y, Vector3.up)
                                  * Quaternion.AngleAxis(mover.LookPitch, Vector3.right);
         }

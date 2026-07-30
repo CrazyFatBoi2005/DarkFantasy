@@ -144,7 +144,12 @@ namespace DarkFantasy.EditorTools
 
             Undo.RecordObject(controller, "Possess Player Zombie");
             controller.height = metrics.Height;
-            controller.radius = metrics.StanceWidth * 0.5f;
+            // The WIDEST part of this creature is the skull, not the stance: HeadSize 0.65 m
+            // against a 0.36 m stance. A stance-sized capsule leaves the head 0.15 m proud of
+            // the collider on every side, so two players' heads pass through each other before
+            // their capsules ever touch — the eleventh play test. The capsule must cover the
+            // head; the feet stay comfortably inside.
+            controller.radius = Mathf.Max(metrics.StanceWidth * 0.5f, metrics.HeadSize * 0.5f);
             controller.skinWidth = controller.radius * 0.1f;
             controller.center = new Vector3(0f, metrics.Height * 0.5f - controller.skinWidth, 0f);
             controller.stepOffset = Mathf.Min(controller.stepOffset, metrics.Scaled(0.35f));
@@ -288,11 +293,13 @@ namespace DarkFantasy.EditorTools
                 return;
             }
 
-            // 0.05, not the default 0.3: at pitch the near plane otherwise starts inside the
+            // 0.02, not the default 0.3: at pitch the near plane otherwise starts inside the
             // chest, the frame fills with culled backfaces and looking down shows solid black —
-            // measured on the first possessed play test, not feared.
+            // measured on the first possessed play test. Thinner still since the obstruction
+            // spherecast can park the lens a centimetre off a wall, and the near plane has to
+            // fit in that gap.
             Undo.RecordObject(camera, "Possess Player Zombie");
-            camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, 0.05f);
+            camera.nearClipPlane = Mathf.Min(camera.nearClipPlane, 0.02f);
 
             var eye = camera.GetComponent<ZombieHeadCamera>();
             if (eye == null)
