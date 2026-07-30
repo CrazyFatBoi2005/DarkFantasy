@@ -36,12 +36,23 @@ namespace DarkFantasy.EditorTools
         {
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
 
-            // The domain can be born INSIDE play mode (fast play mode off, or a reload that
-            // slipped through before this class existed). A fresh domain holds no lock, so take
-            // it now or the whole session runs unprotected.
+            // With fast play mode on, entering play does NOT reload the domain — so a static
+            // constructor running while the editor is playing has exactly one meaning: an
+            // assembly reload PIERCED every guard mid-play (verified: refresh_unity's forced
+            // compile is stopped by the lock below, but at least one other tool path in the
+            // multi-agent setup is not). Past this point the scene's MonoBehaviours are
+            // half-dead — Unity no longer calls their Update/LateUpdate and no in-scene code can
+            // heal that — so the only honest move is a clean stop, named loudly, instead of
+            // zombies gliding frozen while the player wonders what broke.
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                TakeLock();
+                Debug.LogError(
+                    "[DarkFantasy] An assembly reload fired DURING play mode — some tool forced "
+                    + "a script reload past the play-mode lock (see AGENTS.md: never compile "
+                    + "while the editor plays). Play mode is being stopped: after such a reload "
+                    + "Unity stops calling Update on live MonoBehaviours and the session is "
+                    + "unrecoverable. Just press Play again.");
+                EditorApplication.isPlaying = false;
             }
         }
 
