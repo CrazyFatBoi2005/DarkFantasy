@@ -9818,17 +9818,6 @@ MonoBehaviour:
     GaitFrequency: 1
     RestOffsetDegrees: -65
     SwingLever: {x: 0, y: 0, z: 0}
-  - Bone: {fileID: 19383515}
-    Stiffness: 55
-    Damping: 8
-    DegreesPerAcceleration: 2.6
-    MaxDegrees: 25
-    SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 3.5
-    GaitPhaseOffset: 0.25
-    GaitFrequency: 2
-    RestOffsetDegrees: 0
-    SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 19383511}
     Stiffness: 120
     Damping: 16
@@ -9923,7 +9912,7 @@ MonoBehaviour:
   groundStickFactor: 0.05
   lookSensitivity: 0.08
   pitchLimit: 75
-  headYawLimit: 65
+  headYawLimit: 55
   bodyCatchUpSpeed: 320
   lookResponseTime: 0.018
   lookGlideTime: 0.05
@@ -9984,6 +9973,7 @@ MonoBehaviour:
   head: {fileID: 19383515}
   eyeCamera: {fileID: 1128340236}
   eye: {fileID: 1128340237}
+  standUpSeconds: 0.9
 --- !u!114 &1192294873
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9999,6 +9989,8 @@ MonoBehaviour:
   mover: {fileID: 1192294871}
   rigAnimator: {fileID: 19383508}
   maxVisualYaw: 70
+  pitchScale: 0.7
+  maxVisualPitch: 40
 --- !u!1 &1218116761
 GameObject:
   m_ObjectHideFlags: 0

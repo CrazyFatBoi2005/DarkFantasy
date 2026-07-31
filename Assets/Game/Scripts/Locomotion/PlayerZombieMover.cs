@@ -58,7 +58,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float pitchLimit = 75f;
 
         [Tooltip("Degrees the HEAD may lead the body. Inside it the mouse turns only the gaze — the body stands; past it the body is dragged along, staying at this limit. A zombie looks first and hauls the carcass after.")]
-        [SerializeField] private float headYawLimit = 65f;
+        [SerializeField] private float headYawLimit = 55f;
 
         [Tooltip("Degrees per second the body turns to catch the gaze — always while moving (you walk where you look, body trailing), only past Head Yaw Limit while standing.")]
         [SerializeField] private float bodyCatchUpSpeed = 320f;

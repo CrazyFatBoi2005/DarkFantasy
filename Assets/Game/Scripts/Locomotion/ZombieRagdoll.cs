@@ -37,11 +37,23 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private Camera eyeCamera;
         [SerializeField] private ZombieHeadCamera eye;
 
+        [Tooltip("Seconds the corpse spends gathering itself from the ragdoll pose back into the stance when it rises.")]
+        [SerializeField] private float standUpSeconds = 0.9f;
+
         public bool Dead { get; private set; }
 
         private Rigidbody physicsHead;
         private Vector3 cameraLocalPosition;
         private Quaternion cameraLocalRotation;
+
+        /// <summary>Every transform under the model and its authored local pose, captured the
+        /// moment of death — i.e. the LIVING pose. The rig only ever writes hips, legs and the
+        /// sprung bones; the spine, neck, shoulders and fingers are touched by nobody, so
+        /// without this snapshot a risen zombie keeps its corpse-crumpled spine forever.</summary>
+        private Transform[] snapshotBones;
+        private Vector3[] snapshotPositions;
+        private Quaternion[] snapshotRotations;
+        private bool rising;
 
         public void Enter()
         {
@@ -51,6 +63,7 @@ namespace DarkFantasy.Locomotion
             }
 
             Dead = true;
+            CaptureLivingPose();
 
             Vector3 inherited = mover is ILocomotionSource source ? source.WorldVelocity : Vector3.zero;
 
@@ -102,23 +115,161 @@ namespace DarkFantasy.Locomotion
             Cursor.visible = true;
         }
 
-        private void Update()
+        /// <summary>
+        /// The corpse gets up: physics off, capsule planted on the floor under the pelvis, and
+        /// the body BLENDS from wherever the ragdoll left it back into the living pose over
+        /// <see cref="standUpSeconds"/> — a zombie gathering itself off the ground — before the
+        /// procedural gait takes over. The planner notices its feet are stale on its own (the
+        /// drift check) and replants; nothing here needs to tell it.
+        /// </summary>
+        public void StandUp()
         {
-            if (Dead || mover == null || !mover.isActiveAndEnabled)
+            if (!Dead || rising)
             {
                 return;
             }
 
+            StartCoroutine(RiseRoutine());
+        }
+
+        private System.Collections.IEnumerator RiseRoutine()
+        {
+            rising = true;
+
+            // Freeze the physics where it lies and find the floor under the pelvis: the capsule
+            // teleports there, so the body rises where it fell, not where it died.
+            Vector3 pelvis = physicsBones.Count > 0 && physicsBones[0] != null
+                ? physicsBones[0].position
+                : transform.position;
+            foreach (Rigidbody bone in physicsBones)
+            {
+                if (bone != null)
+                {
+                    bone.isKinematic = true;
+                    foreach (Collider collider in bone.GetComponents<Collider>())
+                    {
+                        collider.enabled = false;
+                    }
+                }
+            }
+
+            physicsRoot.SetActive(false);
+
+            float floorY = transform.position.y;
+            if (Physics.Raycast(pelvis + Vector3.up, Vector3.down, out RaycastHit floor, 4f))
+            {
+                floorY = floor.point.y;
+            }
+
+            transform.position = new Vector3(pelvis.x, floorY + 0.02f, pelvis.z);
+
+            // The gather: from the corpse's current locals to the captured living pose. The
+            // world already sees the body pinned to the standing capsule, so the blend reads as
+            // the zombie pulling itself together and up.
+            int count = snapshotBones != null ? snapshotBones.Length : 0;
+            var fromPositions = new Vector3[count];
+            var fromRotations = new Quaternion[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (snapshotBones[i] == null)
+                {
+                    continue;
+                }
+
+                fromPositions[i] = snapshotBones[i].localPosition;
+                fromRotations[i] = snapshotBones[i].localRotation;
+            }
+
+            float duration = Mathf.Max(standUpSeconds, 0.05f);
+            for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
+            {
+                float eased = t * t * (3f - 2f * t);
+                for (int i = 0; i < count; i++)
+                {
+                    if (snapshotBones[i] == null)
+                    {
+                        continue;
+                    }
+
+                    snapshotBones[i].localPosition =
+                        Vector3.Lerp(fromPositions[i], snapshotPositions[i], eased);
+                    snapshotBones[i].localRotation =
+                        Quaternion.Slerp(fromRotations[i], snapshotRotations[i], eased);
+                }
+
+                yield return null;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (snapshotBones[i] == null)
+                {
+                    continue;
+                }
+
+                snapshotBones[i].localPosition = snapshotPositions[i];
+                snapshotBones[i].localRotation = snapshotRotations[i];
+            }
+
+            if (capsule != null) capsule.enabled = true;
+            if (rig != null) rig.enabled = true;
+            if (mover != null) mover.enabled = true;
+            if (eye != null) eye.enabled = true;
+
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            rising = false;
+            Dead = false;
+        }
+
+        private void CaptureLivingPose()
+        {
+            Transform model = visualBones.Count > 0 && visualBones[0] != null
+                ? visualBones[0].root
+                : null;
+            Animator animator = GetComponentInChildren<Animator>();
+            Transform modelRoot = animator != null ? animator.transform : model;
+            if (modelRoot == null)
+            {
+                snapshotBones = new Transform[0];
+                return;
+            }
+
+            snapshotBones = modelRoot.GetComponentsInChildren<Transform>(true);
+            snapshotPositions = new Vector3[snapshotBones.Length];
+            snapshotRotations = new Quaternion[snapshotBones.Length];
+            for (int i = 0; i < snapshotBones.Length; i++)
+            {
+                snapshotPositions[i] = snapshotBones[i].localPosition;
+                snapshotRotations[i] = snapshotBones[i].localRotation;
+            }
+        }
+
+        private void Update()
+        {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.kKey.wasPressedThisFrame)
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            if (!Dead && mover != null && mover.isActiveAndEnabled && keyboard.kKey.wasPressedThisFrame)
             {
                 Enter();
+            }
+            else if (Dead && !rising && keyboard.rKey.wasPressedThisFrame)
+            {
+                StandUp();
             }
         }
 
         private void LateUpdate()
         {
-            if (!Dead)
+            // While rising, the gather-blend in RiseRoutine owns the bones — copying the frozen
+            // physics pose over it every frame would pin the corpse mid-crumple until the timer
+            // ran out and then snap it upright in one frame.
+            if (!Dead || rising)
             {
                 return;
             }

@@ -201,12 +201,16 @@ namespace DarkFantasy.EditorTools
             // and at 2.4 every velocity ripple the mover produces read as a flinch. 1.6 matches
             // the arms; the jump still nods the head through AirPose.SpringDrive's velocity
             // coupling, which this number does not gate.
+            // The Head row is deliberately DEAF to acceleration: perAccel 0 means jumps,
+            // landings and turns do not nod the skull — the sixteenth play test ruled the head
+            // belongs to the player's camera (HeadYawLook), full stop. What survives is a small
+            // walking nod from the gait pump, so the skull is not embalmed while the body walks.
             (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg,
                 float gaitDeg, float gaitOffset, float gaitFreq)[] table =
             {
                 (HumanBodyBones.LeftUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0f, 1f),
                 (HumanBodyBones.RightUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0.5f, 1f),
-                (HumanBodyBones.Head, 55f, 13f, 1.6f, 25f, 3.5f, 0.25f, 2f),
+                (HumanBodyBones.Head, 55f, 8f, 0f, 12f, 2f, 0.25f, 2f),
                 (HumanBodyBones.Chest, 120f, 20f, 0.8f, 12f, 3.5f, 0.25f, 1f),
             };
 

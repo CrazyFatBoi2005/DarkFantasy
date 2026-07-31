@@ -3,20 +3,20 @@ using UnityEngine;
 namespace DarkFantasy.Locomotion
 {
     /// <summary>
-    /// Turns the visible Head bone by the mover's gaze lead, so the head scanning ahead of the
-    /// body is not a camera-only fiction: other players see this zombie LOOK before it turns,
+    /// Turns the visible Head bone with the gaze — yaw AND a scaled share of pitch — so the
+    /// head is not a camera-only fiction: other players see this zombie LOOK before it turns,
     /// which in a game about reading intent is information, and the owner's own shadow agrees
     /// with what they feel.
     ///
-    /// Pitch stays off the bone on purpose — the camera nods, the skull does not — because the
-    /// pitch limit is ±75 and a skull folded 75 degrees against the spine reads as a broken
-    /// neck on every silhouette. If a later test wants a hint of visible nod, it gets its own
-    /// scaled dial here.
+    /// The skull follows the camera COMPLETELY and nothing else: the head spring was removed —
+    /// jumps, landings and footfall nods used to nod the skull on their own, and the sixteenth
+    /// play test ruled that the head belongs to the player, full stop. Pitch is scaled and
+    /// clamped rather than raw: the camera may pitch ±75, and a skull folded 75 degrees against
+    /// the spine reads as a broken neck on every silhouette.
     ///
-    /// Order 120: after ProceduralRig (100) has posed the skeleton and the springs have written
-    /// the head's sway, before ZombieHeadCamera (150) reads the head's position for the eye.
-    /// Additive world-yaw on top of whatever the springs did, same protocol as every writer in
-    /// this rig: corrective, never absolute.
+    /// Order 120: after ProceduralRig (100) has posed the skeleton, before ZombieHeadCamera
+    /// (150) reads the head's position for the eye. Additive world-rotation on top of the posed
+    /// skeleton, same protocol as every writer in this rig: corrective, never absolute.
     /// </summary>
     [DefaultExecutionOrder(120)]
     public class HeadYawLook : MonoBehaviour
@@ -26,6 +26,13 @@ namespace DarkFantasy.Locomotion
 
         [Tooltip("Cap on the VISIBLE head turn, degrees. The gaze itself may lead further; the skull stops here — necks have limits, even dead ones.")]
         [SerializeField] private float maxVisualYaw = 70f;
+
+        [Tooltip("Share of the camera pitch the skull visibly takes. 1 folds the neck as far as the camera looks; 0.7 reads as a creature tilting its head without snapping its spine.")]
+        [Range(0f, 1f)]
+        [SerializeField] private float pitchScale = 0.7f;
+
+        [Tooltip("Cap on the visible nod, degrees, after Pitch Scale.")]
+        [SerializeField] private float maxVisualPitch = 40f;
 
         private Transform head;
 
@@ -55,12 +62,16 @@ namespace DarkFantasy.Locomotion
             }
 
             float yaw = Mathf.Clamp(mover.LookYaw, -maxVisualYaw, maxVisualYaw);
-            if (Mathf.Abs(yaw) < 0.01f)
-            {
-                return;
-            }
+            float pitch = Mathf.Clamp(
+                mover.LookPitch * Mathf.Clamp01(pitchScale), -maxVisualPitch, maxVisualPitch);
 
-            head.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * head.rotation;
+            // Yaw about the world vertical, then pitch about the right axis of the TURNED gaze —
+            // the same order the camera composes, so the skull and the lens agree at every angle.
+            Vector3 gazeRight = Quaternion.AngleAxis(
+                mover.transform.eulerAngles.y + mover.LookYaw, Vector3.up) * Vector3.right;
+            head.rotation = Quaternion.AngleAxis(pitch, gazeRight)
+                            * Quaternion.AngleAxis(yaw, Vector3.up)
+                            * head.rotation;
         }
     }
 }
