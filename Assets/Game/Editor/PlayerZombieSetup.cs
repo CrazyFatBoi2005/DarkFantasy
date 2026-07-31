@@ -233,6 +233,16 @@ namespace DarkFantasy.EditorTools
             SetRef(headLookSo, "rigAnimator", animator);
             headLookSo.ApplyModifiedPropertiesWithoutUndo();
 
+            var headHide = player.GetComponent<HeadSelfHide>();
+            if (headHide == null)
+            {
+                headHide = Undo.AddComponent<HeadSelfHide>(player);
+            }
+
+            var headHideSo = new SerializedObject(headHide);
+            SetRef(headHideSo, "rigAnimator", animator);
+            headHideSo.ApplyModifiedPropertiesWithoutUndo();
+
             EditorUtility.SetDirty(player);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
