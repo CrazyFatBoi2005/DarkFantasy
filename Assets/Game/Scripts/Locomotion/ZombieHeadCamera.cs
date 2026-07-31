@@ -59,6 +59,10 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Artist trim on top of the derived eye point, metres in the body's frame: x right, y up, z forward.")]
         [SerializeField] private Vector3 eyeOffset = Vector3.zero;
 
+        [Tooltip("Cap on how far the forward boom tilts with the look, degrees. The camera's rotation always pitches to the full limit — this only stops the eye POINT from diving with it: past ~30 the lever's end drops below the chin into the torso, which no cast can catch because it happens inside the player's own capsule.")]
+        [Range(0f, 60f)]
+        [SerializeField] private float boomPitchDegrees = 25f;
+
         [Tooltip("What the lens refuses to enter. The eye point rides ahead of the face, outside this body's own capsule, so pressed face-to-face with another player — whose capsule now covers their skull — or nose-first into a wall, the lens would clip inside them. A spherecast from the skull axis pulls it back to the obstruction instead. Own capsule is skipped automatically: the cast starts inside it.")]
         [SerializeField] private LayerMask obstructionMask = ~0;
 
@@ -191,9 +195,18 @@ namespace DarkFantasy.Locomotion
             // The face offset turns with the WHOLE gaze — yaw then pitch — like an eye socket on
             // a skull that both nods and scans: the head can lead the body by LookYaw now, and a
             // lens that stayed on the body's axis would hang beside the turned face.
+            //
+            // But the boom takes only a CLAMPED share of the pitch. Rotated by the full ±75 the
+            // 0.48 m lever dives half a metre — the lens lands at chest height a hand-width in
+            // front of the spine, inside the player's own torso, and the spherecast cannot save
+            // it (a cast that starts inside the own capsule ignores it). Frozen at ±25 the lever
+            // keeps most of its length forward — proud of the chest, outside the shoulder at any
+            // legal yaw — while the camera's ROTATION keeps pitching to the real limit, so
+            // looking straight down still looks straight down.
+            float boomPitch = Mathf.Clamp(mover.LookPitch, -boomPitchDegrees, boomPitchDegrees);
             Vector3 trim = eyeOffset
                            + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
-                             * Quaternion.AngleAxis(mover.LookPitch, Vector3.right)
+                             * Quaternion.AngleAxis(boomPitch, Vector3.right)
                              * (Vector3.forward * eyeForward);
             Vector3 localOffset = trim + Vector3.up * restEyeHeight;
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
