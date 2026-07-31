@@ -70,6 +70,9 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Degrees-per-(rad/s * m/s) of centrifugal fling: turning at speed slings the sprung bones outward, like mass on a pivoting body. This is what makes the upper body read as RAGDOLL rather than choreography — the world moves it, not the step counter.")]
         [SerializeField] private float yawFlingFactor = 1.2f;
 
+        [Tooltip("Speed, m/s, at which the gait pump reaches full amplitude. It KEEPS GROWING past it (up to 1.6x), so a sprint swings the arms harder than a walk — the old clamp saturated at a crawl and every speed above it moved the upper body identically.")]
+        [SerializeField] private float pumpSpeedReference = 2.2f;
+
         [Tooltip("How smoothly the TORSO rides between 12 fps pose solves. 0 steps with the feet — the old look, and the head visibly kicks on every solve; 1 eases the pelvis height, lean and sway across the cell while the feet stay stepped. The feet never smooth: this is the torso's dial only.")]
         [Range(0f, 1f)]
         [SerializeField] private float torsoSmoothing = 1f;
@@ -817,8 +820,15 @@ namespace DarkFantasy.Locomotion
             // upper body read as dead next to the legs.
             float stridePhase = ((planner.StepIndex & 1) + planner.GaitPhase) * 0.5f;
             float speedNow = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude;
+
+            // Normalised against a real speed, not the stride, and NOT saturated at 1: the old
+            // clamp01(speed/stride) hit full amplitude at 0.44 m/s — a crawl — so walk and
+            // sprint moved the upper body identically, the fifteenth play test's "не поддаётся
+            // скорости". Now amplitude rides speed to 1.6x and the swing frequency already rides
+            // it for free (the pump is keyed to stride phase, which is distance).
             float gaitAmount = source.IsGrounded
-                ? Mathf.Clamp01(speedNow / Mathf.Max(strideLength, 1e-4f)) * Mathf.Max(gaitPumpScale, 0f)
+                ? Mathf.Min(speedNow / Mathf.Max(pumpSpeedReference, 0.1f), 1.6f)
+                  * Mathf.Max(gaitPumpScale, 0f)
                 : 0f;
 
             // `true`, not `tick`: the springs integrate every frame. Draining the bank only on

@@ -188,8 +188,12 @@ namespace DarkFantasy.Locomotion
             // a body-forward offset would sweep the near plane back through the chin and fill the
             // frame with skull interior — rotated with the pitch, the lens arcs down OVER the
             // chin and stays proud of the face at every angle the pitch limit allows.
+            // The face offset turns with the WHOLE gaze — yaw then pitch — like an eye socket on
+            // a skull that both nods and scans: the head can lead the body by LookYaw now, and a
+            // lens that stayed on the body's axis would hang beside the turned face.
             Vector3 trim = eyeOffset
-                           + Quaternion.AngleAxis(mover.LookPitch, Vector3.right)
+                           + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
+                             * Quaternion.AngleAxis(mover.LookPitch, Vector3.right)
                              * (Vector3.forward * eyeForward);
             Vector3 localOffset = trim + Vector3.up * restEyeHeight;
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
@@ -240,11 +244,17 @@ namespace DarkFantasy.Locomotion
                     pivotWorld, 0.3f, boom / boomLength, out RaycastHit blocked,
                     boomLength, obstructionMask, QueryTriggerInteraction.Ignore))
             {
-                eyeWorld = pivotWorld + boom / boomLength * Mathf.Max(blocked.distance - 0.01f, 0f);
+                // Floored at most of the face offset: pulled all the way to the pivot the lens
+                // sits INSIDE the skull and the frame fills with the body's inside-out shell —
+                // the fourteenth play test's "видит своё тело изнутри и голову". Better to let
+                // the lens kiss whatever it was retreating from in that last corner case than
+                // to ever show the inside of the player's own head.
+                float pulled = Mathf.Max(blocked.distance - 0.01f, eyeForward * 0.8f);
+                eyeWorld = pivotWorld + boom / boomLength * Mathf.Min(pulled, boomLength);
             }
 
             transform.position = eyeWorld;
-            transform.rotation = Quaternion.AngleAxis(body.eulerAngles.y, Vector3.up)
+            transform.rotation = Quaternion.AngleAxis(body.eulerAngles.y + mover.LookYaw, Vector3.up)
                                  * Quaternion.AngleAxis(mover.LookPitch, Vector3.right);
         }
     }

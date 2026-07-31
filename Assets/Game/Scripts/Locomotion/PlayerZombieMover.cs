@@ -56,6 +56,12 @@ namespace DarkFantasy.Locomotion
         [Header("Look")]
         [SerializeField] private float lookSensitivity = 0.08f;
         [SerializeField] private float pitchLimit = 75f;
+
+        [Tooltip("Degrees the HEAD may lead the body. Inside it the mouse turns only the gaze — the body stands; past it the body is dragged along, staying at this limit. A zombie looks first and hauls the carcass after.")]
+        [SerializeField] private float headYawLimit = 65f;
+
+        [Tooltip("Degrees per second the body turns to catch the gaze — always while moving (you walk where you look, body trailing), only past Head Yaw Limit while standing.")]
+        [SerializeField] private float bodyCatchUpSpeed = 320f;
         [Tooltip("Time to reach the mouse speed. Higher is a softer start of the turn.")]
         [SerializeField] private float lookResponseTime = 0.018f;
         [Tooltip("Time the look keeps gliding after the mouse stops.")]
@@ -84,6 +90,7 @@ namespace DarkFantasy.Locomotion
         private Vector2 lookVelocity;
         private Vector2 lookAcceleration;
         private float pitch;
+        private float lookYaw;
 
         public Vector3 WorldVelocity => horizontal + Vector3.up * vertical;
         public Vector3 Acceleration => smoothedAcceleration;
@@ -105,6 +112,11 @@ namespace DarkFantasy.Locomotion
         /// this is the camera's alone, published rather than written to a pivot so the camera
         /// stays the only thing that decides what to do with it.</summary>
         public float LookPitch => pitch;
+
+        /// <summary>Degrees the gaze currently leads the body about the vertical, signed. The
+        /// camera adds it to the body yaw; <c>HeadYawLook</c> turns the visible head by it, so
+        /// other players see where this zombie is looking before the body commits.</summary>
+        public float LookYaw => lookYaw;
 
         /// <summary>
         /// Scripted input, replacing the devices while set — the bench's self-verification
@@ -235,6 +247,7 @@ namespace DarkFantasy.Locomotion
                 jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
 
                 Look(Mouse.current, dt);
+                CatchUpBody(move, dt);
             }
 
             float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor);
@@ -284,6 +297,27 @@ namespace DarkFantasy.Locomotion
             wasGrounded = groundedNow;
         }
 
+        /// <summary>
+        /// The body chasing the gaze. Moving, it always turns toward where the player looks —
+        /// you walk where you face, with the carcass trailing the eyes by a beat. Standing, the
+        /// head alone scans up to <see cref="headYawLimit"/>; only past it is the body dragged
+        /// along, and it stops the moment the gaze is back on the limit — the classic
+        /// look-then-turn, in zombie tempo.
+        /// </summary>
+        private void CatchUpBody(Vector2 move, float dt)
+        {
+            bool moving = move.sqrMagnitude > 1e-4f;
+            float target = moving ? 0f : Mathf.Sign(lookYaw) * Mathf.Max(headYawLimit, 0f);
+            if (!moving && Mathf.Abs(lookYaw) <= headYawLimit)
+            {
+                return;
+            }
+
+            float chased = Mathf.MoveTowards(lookYaw, target, Mathf.Max(bodyCatchUpSpeed, 0f) * dt);
+            transform.Rotate(0f, lookYaw - chased, 0f);
+            lookYaw = chased;
+        }
+
         private void Look(Mouse mouse, float dt)
         {
             bool accepting = mouse != null && Cursor.lockState == CursorLockMode.Locked;
@@ -308,7 +342,9 @@ namespace DarkFantasy.Locomotion
             }
 
             Vector2 step = lookVelocity * dt;
-            transform.Rotate(Vector3.up, step.x, Space.Self);
+            // The mouse turns the GAZE, never the body directly. The body is dragged along by
+            // CatchUpBody — a zombie looks first and hauls the carcass after.
+            lookYaw += step.x;
 
             float previousPitch = pitch;
             pitch = Mathf.Clamp(pitch - step.y, -pitchLimit, pitchLimit);

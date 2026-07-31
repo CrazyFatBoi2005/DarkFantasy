@@ -219,6 +219,17 @@ namespace DarkFantasy.EditorTools
             BuildItemSocket(animator, metrics, socketPosition, socketRotation);
             RagdollBuilder.Build(player, animator, metrics);
 
+            var headLook = player.GetComponent<HeadYawLook>();
+            if (headLook == null)
+            {
+                headLook = Undo.AddComponent<HeadYawLook>(player);
+            }
+
+            var headLookSo = new SerializedObject(headLook);
+            SetRef(headLookSo, "mover", mover);
+            SetRef(headLookSo, "rigAnimator", animator);
+            headLookSo.ApplyModifiedPropertiesWithoutUndo();
+
             EditorUtility.SetDirty(player);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
