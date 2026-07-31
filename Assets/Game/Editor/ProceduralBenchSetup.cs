@@ -176,6 +176,52 @@ namespace DarkFantasy.EditorTools
         /// bone's own local frame, so the value can be pinned later from evidence rather than guessed
         /// here against a bone-axis convention nothing on this rig has recorded.
         /// </summary>
+        /// <summary>
+        /// Adds table rows whose bone is not yet in the springs array, touching nothing that
+        /// exists — hand-tuned entries survive, newly designed ones arrive. This is how a scene
+        /// picks up a NEW spring (the acceleration-deaf head, a future tail) without a rebuild:
+        /// re-run Possess, the merge fills the gap.
+        /// </summary>
+        internal static void MergeMissingSprings(SerializedObject rigSo, Animator animator)
+        {
+            SerializedProperty springs = rigSo.FindProperty("springs");
+            if (springs == null)
+            {
+                return;
+            }
+
+            foreach (var row in SpringTable())
+            {
+                Transform bone = FindBone(animator, row.bone);
+                if (bone == null)
+                {
+                    continue;
+                }
+
+                bool present = false;
+                for (int i = 0; i < springs.arraySize; i++)
+                {
+                    var existing = springs.GetArrayElementAtIndex(i)
+                        .FindPropertyRelative("Bone").objectReferenceValue as Transform;
+                    if (existing != null && existing.name == bone.name)
+                    {
+                        present = true;
+                        break;
+                    }
+                }
+
+                if (present)
+                {
+                    continue;
+                }
+
+                int index = springs.arraySize;
+                springs.arraySize++;
+                WriteSpringRow(springs.GetArrayElementAtIndex(index), bone, row);
+                Debug.Log($"[DarkFantasy] Spring merge: added '{bone.name}' from the builder table.");
+            }
+        }
+
         internal static void WriteSprings(SerializedObject rigSo, Animator animator)
         {
             SerializedProperty springs = rigSo.FindProperty("springs");
@@ -196,45 +242,52 @@ namespace DarkFantasy.EditorTools
             // the head nods gently on every footfall (frequency 2); the chest counter-sways
             // against the arms.
             //
-            // The head's DegreesPerAcceleration dropped 2.4 -> 1.6 in the same pass, deliberately:
-            // it is the highest-leverage acceleration input in the table on the most visible bone,
-            // and at 2.4 every velocity ripple the mover produces read as a flinch. 1.6 matches
-            // the arms; the jump still nods the head through AirPose.SpringDrive's velocity
-            // coupling, which this number does not gate.
             // The Head row is deliberately DEAF to acceleration: perAccel 0 means jumps,
             // landings and turns do not nod the skull — the sixteenth play test ruled the head
             // belongs to the player's camera (HeadYawLook), full stop. What survives is a small
             // walking nod from the gait pump, so the skull is not embalmed while the body walks.
-            (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg,
-                float gaitDeg, float gaitOffset, float gaitFreq)[] table =
-            {
-                (HumanBodyBones.LeftUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0f, 1f),
-                (HumanBodyBones.RightUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0.5f, 1f),
-                (HumanBodyBones.Head, 55f, 8f, 0f, 12f, 2f, 0.25f, 2f),
-                (HumanBodyBones.Chest, 120f, 20f, 0.8f, 12f, 3.5f, 0.25f, 1f),
-            };
-
+            var table = SpringTable();
             springs.arraySize = table.Length;
             for (int i = 0; i < table.Length; i++)
             {
-                SerializedProperty entry = springs.GetArrayElementAtIndex(i);
                 Transform bone = FindBone(animator, table[i].bone);
                 if (bone == null)
                 {
                     Debug.LogWarning($"Procedural bench: no {table[i].bone} on this rig, spring {i} left empty.");
                 }
 
-                SetProp(entry, "Bone", p => p.objectReferenceValue = bone);
-                SetProp(entry, "Stiffness", p => p.floatValue = table[i].stiffness);
-                SetProp(entry, "Damping", p => p.floatValue = table[i].damping);
-                SetProp(entry, "DegreesPerAcceleration", p => p.floatValue = table[i].perAccel);
-                SetProp(entry, "MaxDegrees", p => p.floatValue = table[i].maxDeg);
-                SetProp(entry, "SwingAxis", p => p.vector3Value = Vector3.right);
-                SetProp(entry, "SwingLever", p => p.vector3Value = Vector3.zero);
-                SetProp(entry, "GaitSwingDegrees", p => p.floatValue = table[i].gaitDeg);
-                SetProp(entry, "GaitPhaseOffset", p => p.floatValue = table[i].gaitOffset);
-                SetProp(entry, "GaitFrequency", p => p.floatValue = table[i].gaitFreq);
+                WriteSpringRow(springs.GetArrayElementAtIndex(i), bone, table[i]);
             }
+        }
+
+        private static (HumanBodyBones bone, float stiffness, float damping, float perAccel,
+            float maxDeg, float gaitDeg, float gaitOffset, float gaitFreq)[] SpringTable()
+        {
+            return new[]
+            {
+                (HumanBodyBones.LeftUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0f, 1f),
+                (HumanBodyBones.RightUpperArm, 90f, 17f, 1.6f, 45f, 11f, 0.5f, 1f),
+                (HumanBodyBones.Head, 55f, 8f, 0f, 12f, 2f, 0.25f, 2f),
+                (HumanBodyBones.Chest, 120f, 20f, 0.8f, 12f, 3.5f, 0.25f, 1f),
+            };
+        }
+
+        private static void WriteSpringRow(
+            SerializedProperty entry, Transform bone,
+            (HumanBodyBones bone, float stiffness, float damping, float perAccel, float maxDeg,
+                float gaitDeg, float gaitOffset, float gaitFreq) row)
+        {
+            SetProp(entry, "Bone", p => p.objectReferenceValue = bone);
+            SetProp(entry, "Stiffness", p => p.floatValue = row.stiffness);
+            SetProp(entry, "Damping", p => p.floatValue = row.damping);
+            SetProp(entry, "DegreesPerAcceleration", p => p.floatValue = row.perAccel);
+            SetProp(entry, "MaxDegrees", p => p.floatValue = row.maxDeg);
+            SetProp(entry, "SwingAxis", p => p.vector3Value = Vector3.right);
+            SetProp(entry, "SwingLever", p => p.vector3Value = Vector3.zero);
+            SetProp(entry, "GaitSwingDegrees", p => p.floatValue = row.gaitDeg);
+            SetProp(entry, "GaitPhaseOffset", p => p.floatValue = row.gaitOffset);
+            SetProp(entry, "GaitFrequency", p => p.floatValue = row.gaitFreq);
+            SetProp(entry, "RestOffsetDegrees", p => p.floatValue = 0f);
         }
 
         /// <summary>

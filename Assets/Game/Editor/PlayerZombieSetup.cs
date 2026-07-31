@@ -211,6 +211,9 @@ namespace DarkFantasy.EditorTools
             else
             {
                 RebindSpringBones(springsProp, animator, springBoneNames);
+                // Bones the table has and the scene does not — a spring DESIGNED after this
+                // scene was tuned — arrive here without touching a single tuned number.
+                ProceduralBenchSetup.MergeMissingSprings(rigSo, animator);
             }
 
             rigSo.ApplyModifiedPropertiesWithoutUndo();
