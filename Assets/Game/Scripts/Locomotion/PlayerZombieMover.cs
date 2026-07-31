@@ -41,10 +41,11 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Speed multiplier while strafing. Sideways steps have no fore-aft plant lead at all, so they are the shortest gait this body owns.")]
         [Range(0.3f, 1f)]
         [SerializeField] private float strafeSpeedFactor = 0.8f;
-        [SerializeField] private float accelerationFactor = 6f;
+        [Tooltip("Reach for the wanted speed, in stride-lengths per second squared. 6 was the first guess and read as an ice rink — 1.3 s to reach a sprint; 18 hits it in under half a second while the gait still visibly winds up.")]
+        [SerializeField] private float accelerationFactor = 18f;
 
-        [Tooltip("Braking, in stride-lengths per second squared, used the moment there is NO input. Defaults to the acceleration factor — the tester's verdict was that the slide reads fine — but it is its own dial: raise it if a later playtest wants dead men to stop harder.")]
-        [SerializeField] private float decelerationFactor = 6f;
+        [Tooltip("Braking, in stride-lengths per second squared, used the moment there is NO input. Higher than the acceleration on purpose: the same playtest that called 6/6 an ice rink wanted the stop harder than the launch.")]
+        [SerializeField] private float decelerationFactor = 22f;
 
         [Header("Jump — factors of the rig, like the bench")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
