@@ -1073,19 +1073,23 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>
-        /// The synthetic drive the springs get while airborne, in acceleration units. The arms
-        /// must move AGAINST the torso: down hard at take-off, neutral at the apex, up on the
-        /// fall — that is a function of vertical VELOCITY, and the real acceleration is a
-        /// constant gravity for the whole flight, which would hold them at one deflection.
+        /// The acceleration the springs are allowed to feel while airborne: the horizontal part
+        /// only. Flight's vertical acceleration is a constant gravity, and feeding it through
+        /// held the arms pressed at one deflection for the whole arc — the seventeenth play
+        /// test's "в прыжке зомби прижимает руки к корпусу". The flight pose itself (press
+        /// rising, reach falling, sprung snap-back on landing) is not a drive at all any more:
+        /// it lives in <c>SpringChain.BoneSpring.AirbornePressDegrees</c>/<c>AirborneRaiseDegrees</c>,
+        /// keyed to vertical VELOCITY per the design — this function's old velocity term moved
+        /// there and took the gain with it.
         /// </summary>
-        public static Vector3 SpringDrive(Vector3 acceleration, float verticalSpeed, bool grounded, float velocityGain)
+        public static Vector3 SpringDrive(Vector3 acceleration, bool grounded)
         {
             if (grounded)
             {
                 return acceleration;
             }
 
-            return acceleration + Vector3.up * (verticalSpeed * velocityGain);
+            return Vector3.ProjectOnPlane(acceleration, Vector3.up);
         }
     }
 }

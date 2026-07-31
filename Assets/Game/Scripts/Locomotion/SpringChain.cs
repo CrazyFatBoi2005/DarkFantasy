@@ -83,6 +83,26 @@ namespace DarkFantasy.Locomotion
             public float RestOffsetDegrees;
 
             /// <summary>
+            /// Airborne pose while RISING, degrees about <see cref="SwingAxis"/>, scaled by how
+            /// hard the body is rising (vertical speed against the rig's reference). Design/23's
+            /// jump read: going UP the arms PRESS to the torso. Positive presses on both of this
+            /// rig's shoulder axes. Zero everywhere but the shoulders.
+            /// </summary>
+            public float AirbornePressDegrees;
+
+            /// <summary>
+            /// Airborne pose while FALLING, degrees about <see cref="SwingAxis"/>, scaled by fall
+            /// speed: the arms leave the torso and reach for the head — about 30 degrees short of
+            /// it at terminal. Negative raises on both of this rig's shoulder axes. Runs through
+            /// its own spring state (same stiffness and damping, no MaxDegrees clamp — MaxDegrees
+            /// bounds the acceleration RESPONSE and these angles are a pose), so a landing —
+            /// the target snapping to zero — carries real momentum: the arms overshoot through
+            /// idle toward the body and settle back. The inertia the design asks for, not an
+            /// animated imitation of it.
+            /// </summary>
+            public float AirborneRaiseDegrees;
+
+            /// <summary>
             /// The arm the acceleration pulls on, in the bone's own local frame: the offset from
             /// this joint toward the segment's centre of mass. Deliberately not "along the bone".
             ///
@@ -127,6 +147,14 @@ namespace DarkFantasy.Locomotion
 
         private float[] angle;
         private float[] velocity;
+
+        /// <summary>The airborne pose's own spring state, per spring: target is the press/raise
+        /// angle scaled by the lift, zero the instant the body is grounded. Separate from
+        /// <see cref="angle"/> so the flight pose is not eaten by MaxDegrees, and so a landing's
+        /// snap-to-zero target arrives with the fall's accumulated momentum.</summary>
+        private float[] airAngle;
+        private float[] airVelocity;
+
         private Quaternion[] baseRotation;
 
         /// <summary>Unit lever per spring, in that bone's local frame. Resolved once, at
@@ -151,6 +179,8 @@ namespace DarkFantasy.Locomotion
             int n = springs != null ? springs.Length : 0;
             angle = new float[n];
             velocity = new float[n];
+            airAngle = new float[n];
+            airVelocity = new float[n];
             baseRotation = new Quaternion[n];
             lever = new Vector3[n];
             lastWritten = new Quaternion[n];
@@ -181,6 +211,8 @@ namespace DarkFantasy.Locomotion
             {
                 velocity[i] = 0f;
                 angle[i] = 0f;
+                airAngle[i] = 0f;
+                airVelocity[i] = 0f;
             }
         }
 
@@ -216,9 +248,14 @@ namespace DarkFantasy.Locomotion
         /// bind-pose-times-half-swing at 0.5, i.e. a corpse whose arms, head and chest are locked
         /// in the FBX rest pose for the whole clip.</para>
         /// </summary>
+        /// <param name="airborneLift">Vertical speed over the rig's reference, clamped to ±1, and
+        /// exactly 0 while grounded. Positive (rising) drives each spring's
+        /// <see cref="BoneSpring.AirbornePressDegrees"/>, negative (falling) its
+        /// <see cref="BoneSpring.AirborneRaiseDegrees"/>; the grounded 0 is what turns a landing
+        /// into a sprung snap-back.</param>
         public void Tick(
             float deltaTime, BoneSpring[] springs, Vector3 acceleration, float weight, bool advance,
-            float stridePhase = 0f, float gaitAmount = 0f)
+            float stridePhase = 0f, float gaitAmount = 0f, float airborneLift = 0f)
         {
             if (springs == null || springs.Length == 0)
             {
@@ -241,7 +278,7 @@ namespace DarkFantasy.Locomotion
                 while (accumulator >= Substep)
                 {
                     accumulator -= Substep;
-                    Integrate(springs, acceleration);
+                    Integrate(springs, acceleration, airborneLift);
                 }
             }
 
@@ -281,10 +318,12 @@ namespace DarkFantasy.Locomotion
                 // The sprung pose is built from the captured base, never from the bone's current
                 // rotation: with no AnimatorController driving these bones nothing resets them
                 // between frames, and a relative write would integrate its own output until it
-                // clamped. RestOffsetDegrees joins after the clamp on purpose — see its doc: a
-                // carry pose is not a response, and the response swings around it.
+                // clamped. RestOffsetDegrees and the airborne pose join after the clamp on
+                // purpose — see their docs: a carry pose and a flight pose are not responses,
+                // and the response swings around them.
                 Quaternion sprung = baseRotation[i]
-                    * Quaternion.AngleAxis(springs[i].RestOffsetDegrees + pumped, axis);
+                    * Quaternion.AngleAxis(
+                        springs[i].RestOffsetDegrees + airAngle[i] + pumped, axis);
 
                 Quaternion result;
                 if (weight >= 1f)
@@ -321,7 +360,7 @@ namespace DarkFantasy.Locomotion
             hasWritten = true;
         }
 
-        private void Integrate(BoneSpring[] springs, Vector3 acceleration)
+        private void Integrate(BoneSpring[] springs, Vector3 acceleration, float airborneLift)
         {
             for (int i = 0; i < springs.Length; i++)
             {
@@ -330,6 +369,22 @@ namespace DarkFantasy.Locomotion
                 {
                     continue;
                 }
+
+                // The flight pose's own spring, beside the acceleration one: rising presses,
+                // falling raises, grounded targets zero — and the zero arrives as a sprung
+                // target, so the fall's momentum carries the arms through idle into a visible
+                // press against the torso before they settle. Unclamped by MaxDegrees: that
+                // clamp bounds the RESPONSE, and this is a pose (see AirborneRaiseDegrees).
+                // Half the spring's damping on purpose: at the tuned 90/17 the ratio is 0.9 —
+                // near-critical, landing overshoot 0.2% — and the pass-through-idle inertia the
+                // design asks for would be invisible. Halved, the ratio is ~0.45 and the arms
+                // land with a readable ~20% throw past idle.
+                float airTarget = airborneLift >= 0f
+                    ? springs[i].AirbornePressDegrees * airborneLift
+                    : springs[i].AirborneRaiseDegrees * -airborneLift;
+                airVelocity[i] += (-springs[i].Stiffness * (airAngle[i] - airTarget)
+                                   - springs[i].Damping * 0.5f * airVelocity[i]) * Substep;
+                airAngle[i] += airVelocity[i] * Substep;
 
                 Vector3 axisWorld = bone.TransformDirection(
                     springs[i].SwingAxis.sqrMagnitude < 1e-8f ? Vector3.right : springs[i].SwingAxis.normalized);

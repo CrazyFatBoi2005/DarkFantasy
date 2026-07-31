@@ -47,6 +47,9 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Braking, in stride-lengths per second squared, used the moment there is NO input. Higher than the acceleration on purpose: the same playtest that called 6/6 an ice rink wanted the stop harder than the launch.")]
         [SerializeField] private float decelerationFactor = 22f;
 
+        [Tooltip("Steering used when the input points AGAINST the current velocity — the strafe flip. The plain acceleration took 0.45-0.7 s to kill and rebuild the sideways speed, which still read as drift; the playtest's budget for the whole flip is 0.3 s, and at sprint-strafe speeds that costs this much.")]
+        [SerializeField] private float reversalFactor = 45f;
+
         [Header("Jump — factors of the rig, like the bench")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
         [SerializeField] private float gravity = -14f;
@@ -254,7 +257,25 @@ namespace DarkFantasy.Locomotion
             float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor);
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
-            float steering = move.sqrMagnitude > 1e-4f ? accelerationFactor : decelerationFactor;
+            // Three regimes, not two: no input brakes, input along the motion accelerates, and
+            // input AGAINST the motion — the strafe flip — gets its own, much harder steering.
+            // With only the plain acceleration the flip spent 0.45-0.7 s sliding the old way
+            // while the gait already stepped the new way, which is the "дрифт" of the
+            // seventeenth play test.
+            float steering;
+            if (move.sqrMagnitude <= 1e-4f)
+            {
+                steering = decelerationFactor;
+            }
+            else if (Vector3.Dot(horizontal, wanted) < 0f)
+            {
+                steering = reversalFactor;
+            }
+            else
+            {
+                steering = accelerationFactor;
+            }
+
             horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * steering * dt);
 
             float terminal = TerminalSpeed;

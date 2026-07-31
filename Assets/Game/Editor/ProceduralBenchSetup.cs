@@ -288,6 +288,17 @@ namespace DarkFantasy.EditorTools
             SetProp(entry, "GaitPhaseOffset", p => p.floatValue = row.gaitOffset);
             SetProp(entry, "GaitFrequency", p => p.floatValue = row.gaitFreq);
             SetProp(entry, "RestOffsetDegrees", p => p.floatValue = 0f);
+
+            // The jump pose, shoulders only (design/23): rising presses the arms to the torso,
+            // falling reaches them toward the head. Signed for THIS rig's shoulder axes, where
+            // positive swings down-and-in on both sides. Raise magnitudes differ because the
+            // rest poses do: the left hangs at +75 and needs the longer road up.
+            bool shoulder = row.bone == HumanBodyBones.LeftUpperArm
+                            || row.bone == HumanBodyBones.RightUpperArm;
+            float raise = row.bone == HumanBodyBones.LeftUpperArm ? -130f : -55f;
+            SetProp(entry, "AirbornePressDegrees",
+                p => p.floatValue = shoulder ? (row.bone == HumanBodyBones.LeftUpperArm ? 15f : 50f) : 0f);
+            SetProp(entry, "AirborneRaiseDegrees", p => p.floatValue = shoulder ? raise : 0f);
         }
 
         /// <summary>

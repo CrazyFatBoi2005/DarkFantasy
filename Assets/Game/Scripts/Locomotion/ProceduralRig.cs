@@ -53,8 +53,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float airTuckBackFactor = 0.15f;
         [Tooltip("Fore-aft stagger between the two feet while tucked, factor of LegLength. Zero is a perfectly symmetric fold, which reads as crumpled; a little split reads as a body.")]
         [SerializeField] private float airSplitFactor = 0.1f;
-        [Tooltip("Degrees-per-(m/s) coupling of the springs to vertical velocity while airborne: arms down at take-off, up on the fall.")]
-        [SerializeField] private float airArmVelocityGain = 2f;
+        [Tooltip("Vertical speed, m/s, at which the airborne arm pose (press rising, reach falling — the springs' AirbornePress/RaiseDegrees) hits its full angle. Roughly this rig's take-off speed, so a jump uses the whole range.")]
+        [SerializeField] private float airPoseSpeedReference = 4.5f;
 
         [Header("Plant points — metres ahead of the body, sculpt by eye")]
         [Tooltip("Where the foot LANDS walking forward, metres ahead of the body along the travel. Overrides Plant Bias when above zero; at or below zero the bias slider rules.")]
@@ -845,12 +845,19 @@ namespace DarkFantasy.Locomotion
             Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
             Vector3 fling = right * (source.YawRate * speedNow * yawFlingFactor);
 
+            // The flight pose rides vertical VELOCITY, normalised to the rig's own take-off
+            // speed: rising presses the arms in, the apex is idle, falling reaches them toward
+            // the head, and the grounded zero turns every landing into a sprung snap-back. The
+            // per-shoulder angles live on the springs (AirbornePress/RaiseDegrees).
+            float airborneLift = source.IsGrounded
+                ? 0f
+                : Mathf.Clamp(
+                    source.VerticalSpeed / Mathf.Max(airPoseSpeedReference, 0.1f), -1f, 1f);
+
             chain.Tick(
                 dt, springs,
-                AirPose.SpringDrive(
-                    source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain)
-                + fling,
-                bodyWeight, true, stridePhase, gaitAmount);
+                AirPose.SpringDrive(source.Acceleration, source.IsGrounded) + fling,
+                bodyWeight, true, stridePhase, gaitAmount, airborneLift);
         }
 
         /// <summary>

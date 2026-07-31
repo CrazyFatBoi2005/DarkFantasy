@@ -1501,18 +1501,86 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void AirPose_SpringDriveOpposesTheTorsoOnlyWhileAirborne()
+        public void AirPose_SpringDriveDropsFlightGravityAndKeepsGroundedAccelerationWhole()
         {
-            var gravityOnly = new Vector3(0f, -14f, 0f);
+            var inFlight = new Vector3(1.5f, -14f, 0.5f);
 
-            Vector3 rising = AirPose.SpringDrive(gravityOnly, 5.5f, false, 2f);
-            Vector3 apex = AirPose.SpringDrive(gravityOnly, 0f, false, 2f);
-            Vector3 falling = AirPose.SpringDrive(gravityOnly, -5.4f, false, 2f);
-            Vector3 grounded = AirPose.SpringDrive(gravityOnly, -2f, true, 2f);
+            Vector3 airborne = AirPose.SpringDrive(inFlight, false);
+            Vector3 grounded = AirPose.SpringDrive(inFlight, true);
 
-            Assert.That(rising.y, Is.GreaterThan(apex.y), "Take-off must drive harder than the apex.");
-            Assert.That(apex.y, Is.GreaterThan(falling.y), "The fall must drive the opposite way.");
-            Assert.That(grounded, Is.EqualTo(gravityOnly), "On the ground the real acceleration passes through.");
+            Assert.That(airborne.y, Is.EqualTo(0f).Within(1e-5f),
+                "Flight's vertical acceleration is constant gravity — fed through, it held the "
+                + "arms pressed for the whole arc. The flight pose belongs to the airborne lift "
+                + "on the springs now, not to this drive.");
+            Assert.That(airborne.x, Is.EqualTo(inFlight.x).Within(1e-5f),
+                "Horizontal acceleration still reaches the springs mid-air.");
+            Assert.That(grounded, Is.EqualTo(inFlight), "On the ground the real acceleration passes through.");
+        }
+
+        [Test]
+        public void SpringChain_AirborneLiftPressesRisingRaisesFallingAndLandsWithMomentum()
+        {
+            var bone = new GameObject("air_arm").transform;
+            try
+            {
+                var springs = new[]
+                {
+                    new SpringChain.BoneSpring
+                    {
+                        Bone = bone, Stiffness = 90f, Damping = 17f, DegreesPerAcceleration = 0f,
+                        MaxDegrees = 45f, SwingAxis = Vector3.forward,
+                        // Tilted off the axis-normal plane so CheckVerticalResponse stays quiet —
+                        // its LogError would fail this test before the first assert.
+                        SwingLever = new Vector3(-0.707f, -0.707f, 0f),
+                        AirbornePressDegrees = 15f, AirborneRaiseDegrees = -130f,
+                    },
+                };
+                var chain = new SpringChain();
+                chain.Bind(springs);
+
+                float Swing() => Vector3.SignedAngle(
+                    Vector3.up, bone.localRotation * Vector3.up, Vector3.forward);
+
+                for (int i = 0; i < 120; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true, 0f, 0f, 1f);
+                }
+
+                float pressed = Swing();
+                Assert.That(pressed, Is.GreaterThan(10f),
+                    "Rising at full lift the arm must settle near the press angle.");
+
+                for (int i = 0; i < 240; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true, 0f, 0f, -1f);
+                }
+
+                float raised = Swing();
+                Assert.That(raised, Is.LessThan(-100f),
+                    "Falling at full lift the arm must reach toward the head, far past the "
+                    + "MaxDegrees clamp — the flight pose is a pose, not a response.");
+
+                bool overshot = false;
+                for (int i = 0; i < 240; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true, 0f, 0f, 0f);
+                    if (Swing() > 5f)
+                    {
+                        overshot = true;
+                    }
+                }
+
+                Assert.That(overshot, Is.True,
+                    "Landing snaps the target to zero, and the fall's momentum must carry the "
+                    + "arm THROUGH idle into a brief press — the sprung inertia the design asks "
+                    + "for, not a fade.");
+                Assert.That(Mathf.Abs(Swing()), Is.LessThan(3f),
+                    "And it must settle back to idle afterwards.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(bone.gameObject);
+            }
         }
 
         [Test]
