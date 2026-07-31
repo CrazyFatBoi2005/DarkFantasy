@@ -43,6 +43,9 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float strafeSpeedFactor = 0.8f;
         [SerializeField] private float accelerationFactor = 6f;
 
+        [Tooltip("Braking, in stride-lengths per second squared, used the moment there is NO input. Defaults to the acceleration factor — the tester's verdict was that the slide reads fine — but it is its own dial: raise it if a later playtest wants dead men to stop harder.")]
+        [SerializeField] private float decelerationFactor = 6f;
+
         [Header("Jump — factors of the rig, like the bench")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
         [SerializeField] private float gravity = -14f;
@@ -237,7 +240,8 @@ namespace DarkFantasy.Locomotion
             float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor);
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
-            horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * accelerationFactor * dt);
+            float steering = move.sqrMagnitude > 1e-4f ? accelerationFactor : decelerationFactor;
+            horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * steering * dt);
 
             float terminal = TerminalSpeed;
 

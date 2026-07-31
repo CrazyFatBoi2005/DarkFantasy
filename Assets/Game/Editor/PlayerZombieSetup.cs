@@ -217,6 +217,7 @@ namespace DarkFantasy.EditorTools
 
             WireCamera(player, mover, animator);
             BuildItemSocket(animator, metrics, socketPosition, socketRotation);
+            RagdollBuilder.Build(player, animator, metrics);
 
             EditorUtility.SetDirty(player);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(

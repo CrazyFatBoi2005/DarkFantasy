@@ -63,9 +63,12 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float backwardPlantAheadMetres = 0.12f;
 
         [Header("Gait pump — the upper body moving WITH the walk")]
-        [Tooltip("Scales every spring's GaitSwingDegrees at once. Zero is the old dead-upper-body look.")]
+        [Tooltip("Scales every spring's GaitSwingDegrees at once. Zero is the old dead-upper-body look. Kept LOW for the ragdoll direction: the arms should read as meat swung by the world — acceleration, turns, falls — not as a metronome wired to the feet.")]
         [Range(0f, 2f)]
-        [SerializeField] private float gaitPumpScale = 1f;
+        [SerializeField] private float gaitPumpScale = 0.35f;
+
+        [Tooltip("Degrees-per-(rad/s * m/s) of centrifugal fling: turning at speed slings the sprung bones outward, like mass on a pivoting body. This is what makes the upper body read as RAGDOLL rather than choreography — the world moves it, not the step counter.")]
+        [SerializeField] private float yawFlingFactor = 1.2f;
 
         [Tooltip("How smoothly the TORSO rides between 12 fps pose solves. 0 steps with the feet — the old look, and the head visibly kicks on every solve; 1 eases the pelvis height, lean and sway across the cell while the feet stay stepped. The feet never smooth: this is the torso's dial only.")]
         [Range(0f, 1f)]
@@ -824,10 +827,19 @@ namespace DarkFantasy.Locomotion
             // frame, so the upper body twitched even when the drive was smooth. The fixed 120 Hz
             // substep inside Tick is what keeps stiffness framerate-independent, not the gating;
             // the feet's quantisation lives in the held targets, not here.
+            // The ragdoll half of the upper body: on top of linear acceleration (starts, stops,
+            // landings — AirPose.SpringDrive), turning at speed slings the sprung mass OUTWARD.
+            // Without this term the springs are blind to yaw — a hard 180 at a sprint left the
+            // arms hanging straight down, which is exactly the "wired to the step, not to the
+            // world" read the ragdoll direction replaces.
+            Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
+            Vector3 fling = right * (source.YawRate * speedNow * yawFlingFactor);
+
             chain.Tick(
                 dt, springs,
                 AirPose.SpringDrive(
-                    source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain),
+                    source.Acceleration, source.VerticalSpeed, source.IsGrounded, airArmVelocityGain)
+                + fling,
                 bodyWeight, true, stridePhase, gaitAmount);
         }
 
