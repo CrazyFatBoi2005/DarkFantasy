@@ -28,5 +28,27 @@ namespace DarkFantasy.EditorTools
             EditorSceneManager.SaveScene(go.scene);
             Debug.Log("[Voice] VoiceChat установлен в сцену и сохранён.");
         }
+
+        const string MicTestName = "VoiceMicTest";
+
+        /// Тумблер: добавляет/убирает локальный мик-тест зомби-голоса (без сети).
+        [MenuItem("Dark Fantasy/Voice Mic Test (toggle)")]
+        public static void ToggleMicTest()
+        {
+            var existing = GameObject.Find(MicTestName);
+            if (existing != null)
+            {
+                var scene = existing.gameObject.scene;
+                Object.DestroyImmediate(existing);
+                EditorSceneManager.MarkSceneDirty(scene);
+                Debug.Log("[VoiceTest] Мик-тест убран из сцены.");
+                return;
+            }
+
+            var go = new GameObject(MicTestName);
+            go.AddComponent<ZombieVoiceMicTest>();
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            Debug.Log("[VoiceTest] Мик-тест добавлен. Жми Play, говори в микрофон (наушники!).");
+        }
     }
 }
