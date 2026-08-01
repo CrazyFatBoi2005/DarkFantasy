@@ -360,6 +360,34 @@ namespace DarkFantasy.Locomotion
             hasWritten = true;
         }
 
+        /// <summary>Degrees-per-second of airborne-pose velocity injected per degree of a
+        /// spring's press angle at a full-speed ground transition. The kick is what makes both
+        /// edges READ: on take-off the body leaves before the sprung pose can follow, on
+        /// touchdown the fall's momentum has to visibly carry the arms through idle into the
+        /// torso — waiting for the pose spring alone, a short hop's press was arithmetic
+        /// nobody could see.</summary>
+        private const float AirKickRate = 12f;
+
+        /// <summary>
+        /// One impulse into the airborne-pose springs, called by the rig at a ground transition
+        /// — leaving the floor and hitting it. Both edges kick toward the PRESS pose: the body
+        /// jumps up and the arms lag down against it; the body stops dead and the arms keep
+        /// falling. <paramref name="impact01"/> is the transition's vertical speed over the
+        /// rig's reference, so a stair edge barely nudges and a full jump slams.
+        /// </summary>
+        public void KickAirPose(BoneSpring[] springs, float impact01)
+        {
+            if (springs == null || airVelocity == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < springs.Length && i < airVelocity.Length; i++)
+            {
+                airVelocity[i] += springs[i].AirbornePressDegrees * impact01 * AirKickRate;
+            }
+        }
+
         private void Integrate(BoneSpring[] springs, Vector3 acceleration, float airborneLift)
         {
             for (int i = 0; i < springs.Length; i++)

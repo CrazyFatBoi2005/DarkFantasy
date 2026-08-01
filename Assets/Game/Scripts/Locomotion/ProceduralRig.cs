@@ -56,6 +56,9 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Vertical speed, m/s, at which the airborne arm pose (press rising, reach falling — the springs' AirbornePress/RaiseDegrees) hits its full angle. Roughly this rig's take-off speed, so a jump uses the whole range.")]
         [SerializeField] private float airPoseSpeedReference = 4.5f;
 
+        private bool wasGroundedForAirPose = true;
+        private float lastAirborneVerticalSpeed;
+
         [Header("Plant points — metres ahead of the body, sculpt by eye")]
         [Tooltip("Where the foot LANDS walking forward, metres ahead of the body along the travel. Overrides Plant Bias when above zero; at or below zero the bias slider rules.")]
         [SerializeField] private float forwardPlantAheadMetres = 0.12f;
@@ -329,6 +332,42 @@ namespace DarkFantasy.Locomotion
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
         public RigMetrics Metrics => metrics;
+
+        /// <summary>
+        /// Move one bone's standing pose offset at runtime and hand back what was there, so the
+        /// caller can put it back. The held-item hook of
+        /// <see cref="SpringChain.BoneSpring.RestOffsetDegrees"/> from the outside: picking a
+        /// torch up raises the arm, dropping it lowers the arm to whatever the scene was tuned to.
+        ///
+        /// Returns the PREVIOUS value rather than taking a "restore" flag because the tuned number
+        /// belongs to the scene, not to this code. <c>PlayerZombieSetup</c> guards these entries
+        /// against being reset by a model rebuild for exactly that reason — a carry offset a
+        /// tester nudged by eye is data, and code that assumes it knows the resting value would
+        /// quietly overwrite it the first time an item was dropped.
+        /// </summary>
+        /// <returns>False if the bone has no spring entry, in which case nothing was written.</returns>
+        public bool TrySetSpringRestOffset(Transform bone, float degrees, out float previousDegrees)
+        {
+            previousDegrees = 0f;
+            if (bone == null || springs == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < springs.Length; i++)
+            {
+                if (springs[i].Bone != bone)
+                {
+                    continue;
+                }
+
+                previousDegrees = springs[i].RestOffsetDegrees;
+                springs[i].RestOffsetDegrees = degrees;
+                return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Frame stamps for the editor-side glide black box. CallbackFrame is written
         /// the moment LateUpdate is entered — proof Unity still calls this component at all.
@@ -842,21 +881,43 @@ namespace DarkFantasy.Locomotion
             // Without this term the springs are blind to yaw — a hard 180 at a sprint left the
             // arms hanging straight down, which is exactly the "wired to the step, not to the
             // world" read the ragdoll direction replaces.
+            // Floored at 1 m/s: the physical centrifugal term is YawRate x speed, which is
+            // exactly zero turning on the spot — and a body spinning in place with two embalmed
+            // arms was the eighteenth play test's "руки игнорируют повороты". The floor keeps a
+            // standing spin slinging the arms a little; at any real speed the true product wins.
             Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
-            Vector3 fling = right * (source.YawRate * speedNow * yawFlingFactor);
+            Vector3 fling = right * (source.YawRate * Mathf.Max(speedNow, 1f) * yawFlingFactor);
 
             // The flight pose rides vertical VELOCITY, normalised to the rig's own take-off
             // speed: rising presses the arms in, the apex is idle, falling reaches them toward
             // the head, and the grounded zero turns every landing into a sprung snap-back. The
             // per-shoulder angles live on the springs (AirbornePress/RaiseDegrees).
-            float airborneLift = source.IsGrounded
+            bool groundedNow = source.IsGrounded;
+            float airborneLift = groundedNow
                 ? 0f
                 : Mathf.Clamp(
                     source.VerticalSpeed / Mathf.Max(airPoseSpeedReference, 0.1f), -1f, 1f);
 
+            // Both ground transitions kick the airborne pose toward the press: leaving the
+            // floor, the body is gone before the sprung pose can follow; touching it, the
+            // fall's momentum must visibly carry the arms through idle into the torso. Scaled
+            // by the edge's own vertical speed, so a kerb nudges and a jump slams — the flat
+            // walk's isGrounded flicker carries ~no vertical speed and kicks nothing.
+            if (groundedNow != wasGroundedForAirPose)
+            {
+                float edgeSpeed = groundedNow
+                    ? Mathf.Abs(lastAirborneVerticalSpeed)
+                    : Mathf.Max(source.VerticalSpeed, 0f);
+                chain.KickAirPose(springs, Mathf.Clamp01(
+                    edgeSpeed / Mathf.Max(airPoseSpeedReference, 0.1f)));
+            }
+
+            wasGroundedForAirPose = groundedNow;
+            lastAirborneVerticalSpeed = source.VerticalSpeed;
+
             chain.Tick(
                 dt, springs,
-                AirPose.SpringDrive(source.Acceleration, source.IsGrounded) + fling,
+                AirPose.SpringDrive(source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift);
         }
 

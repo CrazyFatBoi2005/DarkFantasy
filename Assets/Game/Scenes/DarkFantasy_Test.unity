@@ -171,6 +171,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: zombie-rigged
       objectReference: {fileID: 0}
+    - target: {fileID: 8094791931373970486, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.93289864
+      objectReference: {fileID: 0}
+    - target: {fileID: 8094791931373970486, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.29253277
+      objectReference: {fileID: 0}
+    - target: {fileID: 8094791931373970486, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.16184331
+      objectReference: {fileID: 0}
+    - target: {fileID: 8094791931373970486, guid: 795a3724381257f4f87b5e61be632eb4, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.13390821
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -10286,7 +10302,7 @@ MonoBehaviour:
   airTuckFactor: 0.45
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
-  airArmVelocityGain: 2
+  airPoseSpeedReference: 4.5
   forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 0.35
@@ -10311,11 +10327,13 @@ MonoBehaviour:
     Damping: 11
     DegreesPerAcceleration: 3.2
     MaxDegrees: 45
-    SwingAxis: {x: 1, y: 0, z: 0}
-    GaitSwingDegrees: 11
+    SwingAxis: {x: -0.7464775, y: -0.008252426, z: -0.6653595}
+    GaitSwingDegrees: 8
     GaitPhaseOffset: 0
     GaitFrequency: 1
-    RestOffsetDegrees: 0
+    RestOffsetDegrees: 75
+    AirbornePressDegrees: 15
+    AirborneRaiseDegrees: -130
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 66181756}
     Stiffness: 90
@@ -10327,6 +10345,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.5
     GaitFrequency: 1
     RestOffsetDegrees: -65
+    AirbornePressDegrees: 50
+    AirborneRaiseDegrees: -55
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 66181755}
     Stiffness: 120
@@ -10338,6 +10358,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.25
     GaitFrequency: 1
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 6
+    AirborneRaiseDegrees: -6
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 66181757}
     Stiffness: 90
@@ -10349,6 +10371,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0
     GaitFrequency: 1
     RestOffsetDegrees: 20
+    AirbornePressDegrees: 0
+    AirborneRaiseDegrees: 0
     SwingLever: {x: 0, y: -0.707, z: -0.707}
   - Bone: {fileID: 66181759}
     Stiffness: 55
@@ -10360,6 +10384,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.25
     GaitFrequency: 2
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 0
+    AirborneRaiseDegrees: 0
     SwingLever: {x: 0, y: 0, z: 0}
   legWeight: 1
   bodyWeight: 1
@@ -10425,8 +10451,9 @@ MonoBehaviour:
   sprintStridesPerSecond: 8
   backwardSpeedFactor: 0.7
   strafeSpeedFactor: 0.8
-  accelerationFactor: 6
-  decelerationFactor: 6
+  accelerationFactor: 18
+  decelerationFactor: 22
+  reversalFactor: 45
   jumpHeightFactor: 0.6
   gravity: -14
   terminalVelocityFactor: -13
@@ -11555,7 +11582,7 @@ MonoBehaviour:
   airTuckFactor: 0.15
   airTuckBackFactor: -0.25
   airSplitFactor: 0.1
-  airArmVelocityGain: 2
+  airPoseSpeedReference: 4.5
   forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
@@ -11585,6 +11612,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0
     GaitFrequency: 1
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 15
+    AirborneRaiseDegrees: -130
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 2068303834}
     Stiffness: 90
@@ -11596,6 +11625,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.5
     GaitFrequency: 1
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 50
+    AirborneRaiseDegrees: -55
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 2068303833}
     Stiffness: 55
@@ -11607,6 +11638,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.25
     GaitFrequency: 2
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 0
+    AirborneRaiseDegrees: 0
     SwingLever: {x: 0, y: 0, z: 0}
   - Bone: {fileID: 2068303831}
     Stiffness: 120
@@ -11618,6 +11651,8 @@ MonoBehaviour:
     GaitPhaseOffset: 0.25
     GaitFrequency: 1
     RestOffsetDegrees: 0
+    AirbornePressDegrees: 6
+    AirborneRaiseDegrees: -6
     SwingLever: {x: 0, y: 0, z: 0}
   legWeight: 1
   bodyWeight: 1

@@ -1073,22 +1073,19 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>
-        /// The acceleration the springs are allowed to feel while airborne: the horizontal part
-        /// only. Flight's vertical acceleration is a constant gravity, and feeding it through
-        /// held the arms pressed at one deflection for the whole arc — the seventeenth play
-        /// test's "в прыжке зомби прижимает руки к корпусу". The flight pose itself (press
-        /// rising, reach falling, sprung snap-back on landing) is not a drive at all any more:
-        /// it lives in <c>SpringChain.BoneSpring.AirbornePressDegrees</c>/<c>AirborneRaiseDegrees</c>,
-        /// keyed to vertical VELOCITY per the design — this function's old velocity term moved
-        /// there and took the gain with it.
+        /// The acceleration the springs are allowed to feel: the horizontal part, always.
+        /// Vertical acceleration is never a drive any more, in either regime. Airborne it is a
+        /// constant gravity that held the arms pressed for the whole arc (the seventeenth play
+        /// test); grounded its one loud moment is the landing spike, which THREW the arms up
+        /// exactly when the design wants them slammed down — the eighteenth play test's "руки
+        /// взлетают вверх". The whole vertical story belongs to the springs' airborne pose now
+        /// (AirbornePress/RaiseDegrees, keyed to vertical velocity) plus the ground-transition
+        /// kick in <c>SpringChain.KickAirPose</c>, which presses on take-off and on touchdown —
+        /// the inertia read, in the direction the design asks for. Starts, stops and turns stay:
+        /// they are horizontal.
         /// </summary>
-        public static Vector3 SpringDrive(Vector3 acceleration, bool grounded)
+        public static Vector3 SpringDrive(Vector3 acceleration)
         {
-            if (grounded)
-            {
-                return acceleration;
-            }
-
             return Vector3.ProjectOnPlane(acceleration, Vector3.up);
         }
     }

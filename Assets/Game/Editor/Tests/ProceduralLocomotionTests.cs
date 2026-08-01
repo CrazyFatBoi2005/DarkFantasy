@@ -1501,20 +1501,20 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void AirPose_SpringDriveDropsFlightGravityAndKeepsGroundedAccelerationWhole()
+        public void AirPose_SpringDriveKeepsOnlyTheHorizontalAcceleration()
         {
-            var inFlight = new Vector3(1.5f, -14f, 0.5f);
+            var landingSpike = new Vector3(1.5f, 300f, 0.5f);
 
-            Vector3 airborne = AirPose.SpringDrive(inFlight, false);
-            Vector3 grounded = AirPose.SpringDrive(inFlight, true);
+            Vector3 drive = AirPose.SpringDrive(landingSpike);
 
-            Assert.That(airborne.y, Is.EqualTo(0f).Within(1e-5f),
-                "Flight's vertical acceleration is constant gravity — fed through, it held the "
-                + "arms pressed for the whole arc. The flight pose belongs to the airborne lift "
-                + "on the springs now, not to this drive.");
-            Assert.That(airborne.x, Is.EqualTo(inFlight.x).Within(1e-5f),
-                "Horizontal acceleration still reaches the springs mid-air.");
-            Assert.That(grounded, Is.EqualTo(inFlight), "On the ground the real acceleration passes through.");
+            Assert.That(drive.y, Is.EqualTo(0f).Within(1e-5f),
+                "Vertical acceleration is never a drive: flight's version is constant gravity "
+                + "(arms pinned for the whole arc), the ground's version is the landing spike "
+                + "(arms thrown UP at touchdown). Both jump reads belong to the airborne pose "
+                + "and the ground-transition kick now.");
+            Assert.That(drive.x, Is.EqualTo(landingSpike.x).Within(1e-5f),
+                "Starts, stops and turns are horizontal and must still reach the springs.");
+            Assert.That(drive.z, Is.EqualTo(landingSpike.z).Within(1e-5f));
         }
 
         [Test]
@@ -1560,6 +1560,7 @@ namespace DarkFantasy.EditorTests
                     "Falling at full lift the arm must reach toward the head, far past the "
                     + "MaxDegrees clamp — the flight pose is a pose, not a response.");
 
+                chain.KickAirPose(springs, 1f);
                 bool overshot = false;
                 for (int i = 0; i < 240; i++)
                 {
@@ -1571,9 +1572,9 @@ namespace DarkFantasy.EditorTests
                 }
 
                 Assert.That(overshot, Is.True,
-                    "Landing snaps the target to zero, and the fall's momentum must carry the "
-                    + "arm THROUGH idle into a brief press — the sprung inertia the design asks "
-                    + "for, not a fade.");
+                    "Landing snaps the target to zero and kicks toward the press, and the "
+                    + "fall's momentum must carry the arm THROUGH idle into a visible press — "
+                    + "the sprung inertia the design asks for, not a fade.");
                 Assert.That(Mathf.Abs(Swing()), Is.LessThan(3f),
                     "And it must settle back to idle afterwards.");
             }

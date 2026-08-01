@@ -258,16 +258,20 @@ namespace DarkFantasy.Locomotion
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
-            // input AGAINST the motion — the strafe flip — gets its own, much harder steering.
+            // input AWAY from the motion — the strafe flip — gets its own, much harder steering.
             // With only the plain acceleration the flip spent 0.45-0.7 s sliding the old way
             // while the gait already stepped the new way, which is the "дрифт" of the
-            // seventeenth play test.
+            // seventeenth play test. By DIRECTION, not by raw dot: a W+A to W+D flip keeps the
+            // shared forward component, its plain dot stays positive, and the eighteenth play
+            // test found exactly that diagonal still drifting. 0.7 is cos 45 — anything past a
+            // 45-degree turn of intent counts as a reversal.
             float steering;
             if (move.sqrMagnitude <= 1e-4f)
             {
                 steering = decelerationFactor;
             }
-            else if (Vector3.Dot(horizontal, wanted) < 0f)
+            else if (horizontal.sqrMagnitude > 0.25f
+                     && Vector3.Dot(horizontal.normalized, wanted.normalized) < 0.7f)
             {
                 steering = reversalFactor;
             }

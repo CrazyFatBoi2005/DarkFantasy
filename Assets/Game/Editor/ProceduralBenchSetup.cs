@@ -289,16 +289,23 @@ namespace DarkFantasy.EditorTools
             SetProp(entry, "GaitFrequency", p => p.floatValue = row.gaitFreq);
             SetProp(entry, "RestOffsetDegrees", p => p.floatValue = 0f);
 
-            // The jump pose, shoulders only (design/23): rising presses the arms to the torso,
-            // falling reaches them toward the head. Signed for THIS rig's shoulder axes, where
-            // positive swings down-and-in on both sides. Raise magnitudes differ because the
-            // rest poses do: the left hangs at +75 and needs the longer road up.
-            bool shoulder = row.bone == HumanBodyBones.LeftUpperArm
-                            || row.bone == HumanBodyBones.RightUpperArm;
-            float raise = row.bone == HumanBodyBones.LeftUpperArm ? -130f : -55f;
-            SetProp(entry, "AirbornePressDegrees",
-                p => p.floatValue = shoulder ? (row.bone == HumanBodyBones.LeftUpperArm ? 15f : 50f) : 0f);
-            SetProp(entry, "AirborneRaiseDegrees", p => p.floatValue = shoulder ? raise : 0f);
+            // The jump pose (design/23): rising presses the arms to the torso, falling reaches
+            // them toward the head. Signed for THIS rig's axes, where positive swings
+            // down-and-in on both shoulders. Raise magnitudes differ because the rest poses
+            // do: the left hangs at +75 and needs the longer road up. The chest gets a small
+            // pair too — vertical acceleration no longer drives any spring (see
+            // AirPose.SpringDrive), so this is what keeps a touchdown nodding the torso.
+            float press, raise;
+            switch (row.bone)
+            {
+                case HumanBodyBones.LeftUpperArm: press = 15f; raise = -130f; break;
+                case HumanBodyBones.RightUpperArm: press = 50f; raise = -55f; break;
+                case HumanBodyBones.Chest: press = 6f; raise = -6f; break;
+                default: press = 0f; raise = 0f; break;
+            }
+
+            SetProp(entry, "AirbornePressDegrees", p => p.floatValue = press);
+            SetProp(entry, "AirborneRaiseDegrees", p => p.floatValue = raise);
         }
 
         /// <summary>
