@@ -12,10 +12,14 @@ namespace DarkFantasy.EditorTools
     /// the head bone.
     ///
     /// Also lays the held-item groundwork: an <c>ItemSocket_R</c> transform on the RightHand
-    /// bone and a torch prop parented to it. The socket is the contract — first person and
-    /// other players both see the item because it hangs off the one shared skeleton; there is
-    /// no separate FP-arms rig to keep in sync. The socket's local pose is the artist's to
-    /// nudge by eye; a rebuild keeps it, same rule as the bench keeps the hand-placed model.
+    /// bone, and nothing in it. The socket is the contract — first person and other players
+    /// both see whatever hangs there because it hangs off the one shared skeleton; there is no
+    /// separate FP-arms rig to keep in sync. The socket's local pose is the artist's to nudge
+    /// by eye; a rebuild keeps it, same rule as the bench keeps the hand-placed model.
+    ///
+    /// What goes IN the socket is not this tool's business (B4, 2026-08-01). Props are prefabs
+    /// carrying <c>HeldItem</c>, and <c>ItemHands</c> on the Player puts them there — see
+    /// <see cref="TorchItemSetup"/> for the torch that used to be welded on here.
     ///
     /// Idempotent like everything under Dark Fantasy/*.
     /// </summary>
@@ -24,7 +28,6 @@ namespace DarkFantasy.EditorTools
         private const string PlayerName = "Player";
         private const string ModelPath = "Assets/Game/Art/Models/zombie-rigged.fbx";
         private const string SocketName = "ItemSocket_R";
-        private const string TorchName = "Torch_Held";
 
         [MenuItem("Dark Fantasy/Possess Player Zombie")]
         public static void Build()
@@ -259,8 +262,8 @@ namespace DarkFantasy.EditorTools
                 $"  walk {stride * 2.6f:F2} m/s sprint {stride * 4.5f:F2} m/s (rig-sized)\n" +
                 "  FirstPersonController disabled, not removed — re-enable it and disable " +
                 "PlayerZombieMover+ZombieHeadCamera to get the human controller back.\n" +
-                $"  {SocketName} sits on the RightHand bone with a {TorchName} prop — nudge the " +
-                "socket by eye; a rebuild keeps it.",
+                $"  {SocketName} sits empty on the RightHand bone — nudge it by eye, a rebuild " +
+                "keeps the pose. Props go in it via Dark Fantasy/Build Torch Item and ItemHands.",
                 player);
         }
 
@@ -392,25 +395,11 @@ namespace DarkFantasy.EditorTools
                 socket.localRotation = keepRotation ?? Quaternion.identity;
             }
 
-            if (socket.Find(TorchName) == null)
-            {
-                var torch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                torch.name = TorchName;
-                Undo.RegisterCreatedObjectUndo(torch, "Possess Player Zombie");
-                Object.DestroyImmediate(torch.GetComponent<Collider>());
-                torch.transform.SetParent(socket, false);
-                torch.transform.localScale = new Vector3(0.035f, metrics.Scaled(0.18f), 0.035f);
-                torch.transform.localPosition = Vector3.zero;
-
-                var lightObject = new GameObject("Torch_Light");
-                lightObject.transform.SetParent(torch.transform, false);
-                lightObject.transform.localPosition = Vector3.up * 1.1f;
-                var light = lightObject.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(1f, 0.62f, 0.28f);
-                light.intensity = 1.6f;
-                light.range = 6f;
-            }
+            // No prop is created here any more. Possession builds the SOCKET and stops: what hangs
+            // in it is an item's business, and the torch that used to be welded on at this point
+            // now lives in Assets/Game/Prefabs/Item_Torch.prefab with a HeldItem on it. Building a
+            // prop here again would give this rig one privileged object that can never be dropped
+            // — the exact thing B4 exists to undo. See Dark Fantasy/Build Torch Item.
         }
 
         private static void SetRef(SerializedObject so, string path, Object value)

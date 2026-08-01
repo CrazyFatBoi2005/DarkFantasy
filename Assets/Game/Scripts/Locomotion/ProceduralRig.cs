@@ -349,24 +349,49 @@ namespace DarkFantasy.Locomotion
         public bool TrySetSpringRestOffset(Transform bone, float degrees, out float previousDegrees)
         {
             previousDegrees = 0f;
-            if (bone == null || springs == null)
+            int index = IndexOfSpring(bone);
+            if (index < 0)
             {
                 return false;
             }
 
-            for (int i = 0; i < springs.Length; i++)
-            {
-                if (springs[i].Bone != bone)
-                {
-                    continue;
-                }
+            previousDegrees = springs[index].RestOffsetDegrees;
+            springs[index].RestOffsetDegrees = degrees;
+            return true;
+        }
 
-                previousDegrees = springs[i].RestOffsetDegrees;
-                springs[i].RestOffsetDegrees = degrees;
-                return true;
+        /// <summary>Current standing pose offset of a bone's spring, for callers that need to add
+        /// to it rather than replace it.</summary>
+        /// <returns>False if the bone has no spring entry.</returns>
+        public bool TryGetSpringRestOffset(Transform bone, out float degrees)
+        {
+            degrees = 0f;
+            int index = IndexOfSpring(bone);
+            if (index < 0)
+            {
+                return false;
             }
 
-            return false;
+            degrees = springs[index].RestOffsetDegrees;
+            return true;
+        }
+
+        private int IndexOfSpring(Transform bone)
+        {
+            if (bone == null || springs == null)
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < springs.Length; i++)
+            {
+                if (springs[i].Bone == bone)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>Frame stamps for the editor-side glide black box. CallbackFrame is written

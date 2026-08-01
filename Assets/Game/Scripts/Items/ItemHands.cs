@@ -1,0 +1,301 @@
+using DarkFantasy.Locomotion;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace DarkFantasy.Items
+{
+    /// <summary>
+    /// The hands of a player zombie: what they can reach, what they are holding, and the one key
+    /// that takes, puts down and throws.
+    ///
+    /// Design B4 slice 1 (2026-08-01): right hand only. The left socket, two-handed props and the
+    /// two-player carry are slice 2 and N1 — a two-handed item is recognised here and refused,
+    /// rather than silently going into one fist.
+    ///
+    /// Input is polled off <c>Keyboard.current</c> to match <see cref="PlayerZombieMover"/>: this
+    /// project has no InputActions asset, and introducing one for a single key would mean an asset,
+    /// a generated wrapper and a binding to keep in sync with the movement that is polled anyway.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class ItemHands : MonoBehaviour
+    {
+        [Header("Wiring")]
+        [Tooltip("ItemSocket_R on the right hand bone. Built by Dark Fantasy/Possess Player Zombie.")]
+        [SerializeField] private Transform rightSocket;
+
+        [Tooltip("Rig whose shoulder spring carries the pose. Found on this object if empty.")]
+        [SerializeField] private ProceduralRig rig;
+
+        [Tooltip("The eye the reach is cast from. Found in children if empty.")]
+        [SerializeField] private Camera lens;
+
+        [Tooltip("Item the scene starts with already in the hand. The test scene's only light "
+               + "source lives on one, so starting empty-handed means starting blind.")]
+        [SerializeField] private HeldItem startingItem;
+
+        [Header("Reach")]
+        [Tooltip("Reach as a multiple of the MEASURED arm — the arm plus the bend and lean getting "
+               + "to it allows. Derived rather than typed: this corpse is not human-proportioned "
+               + "and a metre constant would mean something different on the next rig.")]
+        [SerializeField] private float reachArmFactor = 2.5f;
+
+        [Tooltip("Fallback reach in metres, used only until the rig has measured itself.")]
+        [SerializeField] private float reachFallback = 1.25f;
+
+        [Tooltip("Fat cast, so a bone on the floor is grabbable without pixel-hunting it.")]
+        [SerializeField] private float castRadius = 0.15f;
+
+        [Header("Verb")]
+        [SerializeField] private Key takeKey = Key.E;
+
+        [Tooltip("Held longer than this and letting go throws instead of placing.")]
+        [SerializeField] private float throwHoldSeconds = 0.35f;
+
+        [Tooltip("Launch speed of a thrown item, m/s.")]
+        [SerializeField] private float throwSpeed = 6f;
+
+        private static readonly RaycastHit[] HitBuffer = new RaycastHit[8];
+
+        private Transform carryArm;
+        private HeldItem held;
+
+        /// <summary>What the shoulder was resting at before an item raised it. Restored on release
+        /// — the scene's tuned number is not this component's to invent.</summary>
+        private float armRestBeforeCarry;
+
+        private bool armRestCaptured;
+        private float pressedAt = -1f;
+
+        public HeldItem Held => held;
+
+        public bool HasFreeHand => held == null;
+
+        private void Awake()
+        {
+            if (rig == null)
+            {
+                rig = GetComponentInChildren<ProceduralRig>();
+            }
+
+            if (lens == null)
+            {
+                lens = GetComponentInChildren<Camera>();
+            }
+
+            var animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.isHuman)
+            {
+                carryArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            }
+
+            if (rightSocket == null)
+            {
+                Transform hand = animator != null && animator.isHuman
+                    ? animator.GetBoneTransform(HumanBodyBones.RightHand)
+                    : null;
+                rightSocket = hand != null ? hand.Find("ItemSocket_R") : null;
+            }
+
+            if (rightSocket == null)
+            {
+                Debug.LogWarning("ItemHands: no ItemSocket_R — nothing can be picked up.", this);
+            }
+        }
+
+        private void Start()
+        {
+            // Start, not Awake: the rig measures itself in Awake and the spring array it reads
+            // for the carry pose is only meaningful afterwards.
+            if (startingItem != null && held == null && rightSocket != null)
+            {
+                Adopt(startingItem);
+            }
+        }
+
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null)
+            {
+                return;
+            }
+
+            var key = keyboard[takeKey];
+            if (key == null)
+            {
+                return;
+            }
+
+            if (key.wasPressedThisFrame)
+            {
+                pressedAt = Time.unscaledTime;
+            }
+
+            if (!key.wasReleasedThisFrame || pressedAt < 0f)
+            {
+                return;
+            }
+
+            float heldSeconds = Time.unscaledTime - pressedAt;
+            pressedAt = -1f;
+
+            if (held == null)
+            {
+                TryTake();
+                return;
+            }
+
+            // Only the DROP half of the key reads the press length. Taking is a tap either way:
+            // holding the key down while looking at a lamp and then throwing it before ever having
+            // it would read as the game eating the input.
+            if (HeldItemMath.VerbForHold(heldSeconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
+            {
+                Throw();
+            }
+            else
+            {
+                Place();
+            }
+        }
+
+        /// <summary>
+        /// Take the nearest thing in front of the eye. Public so an autopilot can drive it without
+        /// a keyboard, the way <c>DebugMover</c> drives locomotion.
+        /// </summary>
+        public bool TryTake()
+        {
+            if (held != null || rightSocket == null || lens == null)
+            {
+                return false;
+            }
+
+            HeldItem target = FindReachable();
+            if (target == null)
+            {
+                return false;
+            }
+
+            if (target.HandCount > 1)
+            {
+                // B4 slice 2. Refused out loud rather than crammed into one fist: a two-handed
+                // prop hanging off a single wrist reads as a bug, and the player would learn a
+                // wrong rule about what this body can do.
+                Debug.Log($"ItemHands: '{target.name}' needs two hands — left socket is B4 slice 2.", target);
+                return false;
+            }
+
+            Adopt(target);
+            return true;
+        }
+
+        /// <summary>Set the held item down where the hand is.</summary>
+        public bool Place() => Drop(Vector3.zero);
+
+        /// <summary>Launch the held item along the eye's aim.</summary>
+        public bool Throw() => Drop(lens != null ? lens.transform.forward * throwSpeed : Vector3.zero);
+
+        private bool Drop(Vector3 launchVelocity)
+        {
+            if (held == null)
+            {
+                return false;
+            }
+
+            held.Release(launchVelocity);
+            held = null;
+            LowerArm();
+            return true;
+        }
+
+        private HeldItem FindReachable()
+        {
+            Transform eye = lens.transform;
+            int count = Physics.SphereCastNonAlloc(
+                eye.position, castRadius, eye.forward, HitBuffer, Reach(), ~0, QueryTriggerInteraction.Ignore);
+
+            HeldItem best = null;
+            float bestDistance = float.MaxValue;
+
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = HitBuffer[i];
+                if (hit.collider == null || hit.distance >= bestDistance)
+                {
+                    continue;
+                }
+
+                // Our own capsule and ragdoll bones sit right where the cast starts. Skipping the
+                // whole hierarchy is cheaper and more honest than a physics layer: a layer would
+                // have to be assigned to every prop in every scene before anything was grabbable.
+                if (hit.collider.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                var item = hit.collider.GetComponentInParent<HeldItem>();
+                if (item == null || item.IsHeld)
+                {
+                    continue;
+                }
+
+                best = item;
+                bestDistance = hit.distance;
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// How far the cast goes. The binding case is not the arm, it is the FLOOR: this eye sits
+        /// about 1.14 m up, so anything lying at the player's feet is over a metre away down the
+        /// look direction, and a reach sized on the bare 0.50 m arm cannot touch the ground it is
+        /// staring at. The factor buys the bend and the lean that a real pick-up uses. A feel
+        /// number — the derivation only keeps it proportional to the rig.
+        /// </summary>
+        private float Reach()
+        {
+            float arm = rig != null ? rig.Metrics.ArmLength : 0f;
+            return arm > 1e-3f ? arm * reachArmFactor : reachFallback;
+        }
+
+        /// <summary>Put an item straight into the hand, skipping the reach. Used for the item the
+        /// scene starts with and by <see cref="TryTake"/> once it has chosen a target.</summary>
+        private void Adopt(HeldItem item)
+        {
+            item.AttachTo(rightSocket);
+            held = item;
+            RaiseArm(item.CarryArmDeltaDegrees);
+        }
+
+        private void RaiseArm(float deltaDegrees)
+        {
+            if (rig == null || carryArm == null)
+            {
+                return;
+            }
+
+            if (!rig.TryGetSpringRestOffset(carryArm, out float resting))
+            {
+                return;
+            }
+
+            // Captured once per carry, not per frame: picking up a second item without dropping
+            // the first would otherwise remember the CARRY pose as the resting one and the arm
+            // would never come down again.
+            armRestBeforeCarry = resting;
+            armRestCaptured = true;
+            rig.TrySetSpringRestOffset(carryArm, resting + deltaDegrees, out _);
+        }
+
+        private void LowerArm()
+        {
+            if (rig == null || carryArm == null || !armRestCaptured)
+            {
+                return;
+            }
+
+            rig.TrySetSpringRestOffset(carryArm, armRestBeforeCarry, out _);
+            armRestCaptured = false;
+        }
+    }
+}
