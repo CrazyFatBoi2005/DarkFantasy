@@ -98,6 +98,14 @@ namespace DarkFantasy.Locomotion
                     physicsHead = bone;
                 }
 
+                // Re-arm the colliders RiseRoutine turned off: without this the second death
+                // falls as a ghost — no contacts at all — straight through the platform, which
+                // is exactly how the twentieth play test found it.
+                foreach (Collider collider in bone.GetComponents<Collider>())
+                {
+                    collider.enabled = true;
+                }
+
                 bone.isKinematic = false;
                 bone.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 bone.maxDepenetrationVelocity = 3f;
