@@ -34,13 +34,12 @@ namespace DarkFantasy.Items
         [SerializeField] private HeldItem startingItem;
 
         [Header("Reach")]
-        [Tooltip("Reach as a multiple of the MEASURED arm — the arm plus the bend and lean getting "
-               + "to it allows. Derived rather than typed: this corpse is not human-proportioned "
-               + "and a metre constant would mean something different on the next rig.")]
-        [SerializeField] private float reachArmFactor = 2.5f;
+        [Tooltip("Reach as a fraction of the rig's MEASURED height. One body height reaches the "
+               + "floor you are standing on, which is the case that actually binds.")]
+        [SerializeField] private float reachHeightFactor = 1f;
 
         [Tooltip("Fallback reach in metres, used only until the rig has measured itself.")]
-        [SerializeField] private float reachFallback = 1.25f;
+        [SerializeField] private float reachFallback = 1.8f;
 
         [Tooltip("Fat cast, so a bone on the floor is grabbable without pixel-hunting it.")]
         [SerializeField] private float castRadius = 0.15f;
@@ -246,16 +245,17 @@ namespace DarkFantasy.Items
         }
 
         /// <summary>
-        /// How far the cast goes. The binding case is not the arm, it is the FLOOR: this eye sits
-        /// about 1.14 m up, so anything lying at the player's feet is over a metre away down the
-        /// look direction, and a reach sized on the bare 0.50 m arm cannot touch the ground it is
-        /// staring at. The factor buys the bend and the lean that a real pick-up uses. A feel
-        /// number — the derivation only keeps it proportional to the rig.
+        /// How far the cast goes. Sized on HEIGHT, not on the arm, because the case that binds is
+        /// the floor: the eye rides at 1.67 m and a thing lying at this corpse's own feet is about
+        /// 1.5 m away down the look direction. The 0.50 m arm — even with a generous multiplier
+        /// for the bend — could not touch the ground it was staring at, which is the one pick-up
+        /// every player tries first. One body height clears it with room to lean. Still a feel
+        /// number; the derivation only keeps it proportional to the rig.
         /// </summary>
         private float Reach()
         {
-            float arm = rig != null ? rig.Metrics.ArmLength : 0f;
-            return arm > 1e-3f ? arm * reachArmFactor : reachFallback;
+            float height = rig != null ? rig.Metrics.Height : 0f;
+            return height > 1e-3f ? height * reachHeightFactor : reachFallback;
         }
 
         /// <summary>Put an item straight into the hand, skipping the reach. Used for the item the

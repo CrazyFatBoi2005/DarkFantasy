@@ -189,6 +189,12 @@ namespace DarkFantasy.EditorTools
                 instance = spawned.GetComponent<HeldItem>();
             }
 
+            // An item parked in a hand is HELD, and its physics has to say so in the scene, not
+            // only after ItemHands gets a Start() in. The old welded primitive had its collider
+            // destroyed and no Rigidbody at all; a live one here puts a thirteenth collider and a
+            // loose body inside a skeleton that already carries twelve ragdoll bodies.
+            ParkPhysics(instance);
+
             var hands = player.GetComponent<ItemHands>();
             if (hands == null)
             {
@@ -205,6 +211,29 @@ namespace DarkFantasy.EditorTools
             EditorUtility.SetDirty(player);
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(player.scene);
             Debug.Log("Torch item: Player wired — ItemHands on the socket, torch in hand at start.");
+        }
+
+        /// <summary>Author the scene state of an item that starts in a hand: kinematic, not
+        /// colliding. <see cref="HeldItem.Release"/> turns both back on when it leaves.</summary>
+        private static void ParkPhysics(HeldItem item)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            var body = item.GetComponentInChildren<Rigidbody>();
+            if (body != null)
+            {
+                Undo.RecordObject(body, "Build Torch Item");
+                body.isKinematic = true;
+            }
+
+            foreach (Collider collider in item.GetComponentsInChildren<Collider>(true))
+            {
+                Undo.RecordObject(collider, "Build Torch Item");
+                collider.enabled = false;
+            }
         }
 
         private static HeldItem FindTorchInstance(Transform socket, GameObject prefab)

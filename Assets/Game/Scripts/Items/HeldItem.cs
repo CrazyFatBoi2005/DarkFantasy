@@ -69,8 +69,10 @@ namespace DarkFantasy.Items
 
             if (body != null)
             {
-                body.linearVelocity = Vector3.zero;
-                body.angularVelocity = Vector3.zero;
+                // Going kinematic is enough — Unity drops the stored velocities itself. Writing
+                // them first only earns "Setting linear velocity of a kinematic body is not
+                // supported" twice per pick-up for an item that was ALREADY parked kinematic in
+                // the scene, which is how anything starting in a hand is authored.
                 body.isKinematic = true;
             }
 
