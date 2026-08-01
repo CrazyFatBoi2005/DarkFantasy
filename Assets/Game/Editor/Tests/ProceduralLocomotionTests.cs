@@ -1585,6 +1585,67 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void SpringChain_PoseShiftCarriesTheArmSpringilyAndSurvivesResetMotion()
+        {
+            var bone = new GameObject("stance_arm").transform;
+            try
+            {
+                var springs = new[]
+                {
+                    new SpringChain.BoneSpring
+                    {
+                        Bone = bone, Stiffness = 90f, Damping = 17f, DegreesPerAcceleration = 0f,
+                        MaxDegrees = 45f, SwingAxis = Vector3.forward,
+                        SwingLever = new Vector3(-0.707f, -0.707f, 0f),
+                    },
+                };
+                var chain = new SpringChain();
+                chain.Bind(springs);
+
+                float Swing() => Vector3.SignedAngle(
+                    Vector3.up, bone.localRotation * Vector3.up, Vector3.forward);
+
+                chain.SetPoseShiftTarget(springs, bone, -40f);
+                chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true);
+                float firstFrame = Swing();
+                Assert.That(Mathf.Abs(firstFrame), Is.LessThan(20f),
+                    "A grip change must not snap: one frame in, the arm has only begun to move.");
+
+                for (int i = 0; i < 240; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true);
+                }
+
+                Assert.That(Swing(), Is.EqualTo(-40f).Within(2f),
+                    "The stance shift is a sprung pose: the arm settles on the item's declared "
+                    + "carry, outside the MaxDegrees clamp's reach.");
+
+                chain.ResetMotion();
+                for (int i = 0; i < 240; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true);
+                }
+
+                Assert.That(Swing(), Is.EqualTo(-40f).Within(2f),
+                    "ResetMotion clears the MOTION, not the grip: after a full-body clip the "
+                    + "hand still holds what it held and must settle back onto the same stance.");
+
+                chain.SetPoseShiftTarget(springs, bone, 0f);
+                for (int i = 0; i < 240; i++)
+                {
+                    chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true);
+                }
+
+                Assert.That(Mathf.Abs(Swing()), Is.LessThan(2f),
+                    "Dropping the item is target zero, and the arm returns to the tuned rest.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(bone.gameObject);
+            }
+        }
+
+        [Test]
         public void FootPlanner_ABiasedPlantLandsCloserUnderTheBodyThanItTrails()
         {
             RigMetrics m = Zombie();

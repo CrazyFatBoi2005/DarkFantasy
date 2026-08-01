@@ -360,6 +360,45 @@ namespace DarkFantasy.Locomotion
             return true;
         }
 
+        /// <summary>
+        /// The hand-stance channel: steer one bone's pose SHIFT, in degrees about its swing
+        /// axis, on top of the scene-tuned <c>RestOffsetDegrees</c> — and the spring carries the
+        /// arm there, full-damped, so a grip change reads as the zombie settling into the new
+        /// carry rather than teleporting. This is the adaptive idle the held-item system asks
+        /// for: empty hand 0, a one-hander declares its shift, a two-hander its own; whoever
+        /// manages the hand calls this on every grip change with whatever the current item says.
+        ///
+        /// Prefer this over <see cref="TrySetSpringRestOffset"/> for items: that one MUTATES the
+        /// tuned rest number instantly (a snap, and the caller owes the scene the old value
+        /// back); this one never touches it — dropping everything is simply shift 0, and the
+        /// tuned stance is still exactly what the tester left in the scene. Unknown bones are
+        /// ignored; the shift survives full-body clips (the hand did not drop its item because
+        /// an animation played).
+        /// </summary>
+        public void SetPoseShift(Transform bone, float degrees)
+        {
+            if (bone == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < poseShifts.Count; i++)
+            {
+                if (poseShifts[i].bone == bone)
+                {
+                    poseShifts[i] = (bone, degrees);
+                    return;
+                }
+            }
+
+            poseShifts.Add((bone, degrees));
+        }
+
+        /// <summary>Requested stance shifts, re-asserted into the chain every Tick — a list
+        /// rather than a direct call so a shift set before the chain's first Bind (item granted
+        /// in Awake, chain binds in LateUpdate) is not lost.</summary>
+        private readonly System.Collections.Generic.List<(Transform bone, float degrees)> poseShifts = new();
+
         /// <summary>Current standing pose offset of a bone's spring, for callers that need to add
         /// to it rather than replace it.</summary>
         /// <returns>False if the bone has no spring entry.</returns>
@@ -939,6 +978,11 @@ namespace DarkFantasy.Locomotion
 
             wasGroundedForAirPose = groundedNow;
             lastAirborneVerticalSpeed = source.VerticalSpeed;
+
+            for (int i = 0; i < poseShifts.Count; i++)
+            {
+                chain.SetPoseShiftTarget(springs, poseShifts[i].bone, poseShifts[i].degrees);
+            }
 
             chain.Tick(
                 dt, springs,

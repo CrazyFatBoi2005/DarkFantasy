@@ -155,6 +155,17 @@ namespace DarkFantasy.Locomotion
         private float[] airAngle;
         private float[] airVelocity;
 
+        /// <summary>The stance-shift channel: a per-spring pose target IN DEGREES that outside
+        /// systems steer — an empty hand is 0, a held item declares its own shift, a two-hander
+        /// another. Sprung with the bone's own stiffness and full damping, so a grip change
+        /// reads as the arm settling into the new carry, never a snap. Like the airborne pose
+        /// it joins OUTSIDE the MaxDegrees clamp (a stance is a pose, not a response) and the
+        /// response keeps swinging around it. The target survives <see cref="ResetMotion"/> on
+        /// purpose: coming back from a full-body clip the hand still holds what it held.</summary>
+        private float[] poseShiftAngle;
+        private float[] poseShiftVelocity;
+        private float[] poseShiftTarget;
+
         private Quaternion[] baseRotation;
 
         /// <summary>Unit lever per spring, in that bone's local frame. Resolved once, at
@@ -181,6 +192,9 @@ namespace DarkFantasy.Locomotion
             velocity = new float[n];
             airAngle = new float[n];
             airVelocity = new float[n];
+            poseShiftAngle = new float[n];
+            poseShiftVelocity = new float[n];
+            poseShiftTarget = new float[n];
             baseRotation = new Quaternion[n];
             lever = new Vector3[n];
             lastWritten = new Quaternion[n];
@@ -213,6 +227,33 @@ namespace DarkFantasy.Locomotion
                 angle[i] = 0f;
                 airAngle[i] = 0f;
                 airVelocity[i] = 0f;
+                poseShiftAngle[i] = 0f;
+                poseShiftVelocity[i] = 0f;
+                // poseShiftTarget stays: the hand did not drop its item because a clip played.
+            }
+        }
+
+        /// <summary>
+        /// Steers one bone's stance-shift target, in degrees about its swing axis on top of
+        /// <see cref="BoneSpring.RestOffsetDegrees"/>. The held-item hook: 0 is the empty-handed
+        /// stance, an item declares its one-handed shift, a two-hander its own — whoever manages
+        /// the hand calls this on every grip change and the spring carries the arm over. Safe to
+        /// call every frame or once; unknown bones are ignored. Before the first Tick has bound
+        /// the chain there is nothing to steer yet — call again after (or just call per frame).
+        /// </summary>
+        public void SetPoseShiftTarget(BoneSpring[] springs, Transform bone, float degrees)
+        {
+            if (springs == null || poseShiftTarget == null || bone == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < springs.Length && i < poseShiftTarget.Length; i++)
+            {
+                if (springs[i].Bone == bone)
+                {
+                    poseShiftTarget[i] = degrees;
+                }
             }
         }
 
@@ -323,7 +364,8 @@ namespace DarkFantasy.Locomotion
                 // and the response swings around them.
                 Quaternion sprung = baseRotation[i]
                     * Quaternion.AngleAxis(
-                        springs[i].RestOffsetDegrees + airAngle[i] + pumped, axis);
+                        springs[i].RestOffsetDegrees + poseShiftAngle[i] + airAngle[i] + pumped,
+                        axis);
 
                 Quaternion result;
                 if (weight >= 1f)
@@ -413,6 +455,12 @@ namespace DarkFantasy.Locomotion
                 airVelocity[i] += (-springs[i].Stiffness * (airAngle[i] - airTarget)
                                    - springs[i].Damping * 0.5f * airVelocity[i]) * Substep;
                 airAngle[i] += airVelocity[i] * Substep;
+
+                // The stance shift: same spring, FULL damping — a grip change should settle,
+                // not bounce; the flight pose above keeps the underdamped throw.
+                poseShiftVelocity[i] += (-springs[i].Stiffness * (poseShiftAngle[i] - poseShiftTarget[i])
+                                         - springs[i].Damping * poseShiftVelocity[i]) * Substep;
+                poseShiftAngle[i] += poseShiftVelocity[i] * Substep;
 
                 Vector3 axisWorld = bone.TransformDirection(
                     springs[i].SwingAxis.sqrMagnitude < 1e-8f ? Vector3.right : springs[i].SwingAxis.normalized);
