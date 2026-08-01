@@ -72,9 +72,14 @@ namespace DarkFantasy.Locomotion
             if (eye != null) eye.enabled = false;
             if (capsule != null) capsule.enabled = false;
 
-            // Wake the physics skeleton exactly where the body died: pose it from the visual
-            // bones while still kinematic, then release everything with the body's momentum.
-            physicsRoot.SetActive(true);
+            // Pose the skeleton BEFORE waking it. Order is load-bearing: SetActive(true) is the
+            // moment PhysX creates the bodies and initialises every CharacterJoint from the
+            // transforms as they stand — activate first and the joints are born in whatever
+            // pose the LAST death froze (or the build pose, on the first), and the teleport
+            // that follows reads as a violent one-frame wrench the solver answers with a
+            // 3-to-70-metre limb explosion. The twenty-first play test's "разрывает и
+            // растягивает" reproduced exactly this, growing with every K/R cycle. Posing the
+            // inactive transforms first, the joints wake already agreeing with the body.
             for (int i = 0; i < physicsBones.Count && i < visualBones.Count; i++)
             {
                 if (physicsBones[i] == null || visualBones[i] == null)
@@ -85,6 +90,8 @@ namespace DarkFantasy.Locomotion
                 physicsBones[i].transform.SetPositionAndRotation(
                     visualBones[i].position, visualBones[i].rotation);
             }
+
+            physicsRoot.SetActive(true);
 
             foreach (Rigidbody bone in physicsBones)
             {
