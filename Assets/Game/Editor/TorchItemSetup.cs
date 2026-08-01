@@ -41,6 +41,17 @@ namespace DarkFantasy.EditorTools
 
         private const float TorchRadius = 0.035f;
 
+        /// <summary>
+        /// Stance the arm settles into while the torch is carried, on top of the scene's tuned
+        /// rest. ZERO, and measured to be right rather than left at the default: the scene's rest
+        /// pose was tuned with this very torch welded into the hand, so "resting" already IS the
+        /// torch-carrying pose — the hand sits 0.32 m in front of the shoulder at shift 0. What
+        /// needed a stance was the EMPTY hand, and that lives on ItemHands.
+        /// </summary>
+        private const float TorchShoulderShift = 0f;
+
+        private const float TorchForearmShift = 0f;
+
         [MenuItem("Dark Fantasy/Build Torch Item")]
         public static void Build()
         {
@@ -135,7 +146,8 @@ namespace DarkFantasy.EditorTools
             var itemSo = new SerializedObject(item);
             itemSo.FindProperty("grip").objectReferenceValue = grip.transform;
             itemSo.FindProperty("handCount").intValue = 1;
-            itemSo.FindProperty("carryArmDeltaDegrees").floatValue = 0f;
+            itemSo.FindProperty("shoulderShiftDegrees").floatValue = TorchShoulderShift;
+            itemSo.FindProperty("forearmShiftDegrees").floatValue = TorchForearmShift;
             itemSo.ApplyModifiedPropertiesWithoutUndo();
 
             var identity = root.AddComponent<ItemIdentity>();

@@ -27,10 +27,14 @@ namespace DarkFantasy.Items
                + "socket exists — see B4 slice 2.")]
         [Range(1, 2)][SerializeField] private int handCount = 1;
 
-        [Tooltip("What carrying this ADDS to the arm's resting pose, in degrees on the shoulder "
-               + "spring's swing axis. Zero means the arm keeps the pose the scene was tuned to. "
-               + "The gait swing keeps riding around the result.")]
-        [SerializeField] private float carryArmDeltaDegrees;
+        [Tooltip("Stance shift of the SHOULDER while this is carried, degrees on that spring's "
+               + "swing axis. Zero keeps the pose the scene was tuned to. The spring carries the "
+               + "arm there — this is a target, not a snap.")]
+        [SerializeField] private float shoulderShiftDegrees;
+
+        [Tooltip("Stance shift of the FOREARM while this is carried. A grip that needs the elbow "
+               + "as well as the shoulder is just a second number — the pose channel is per bone.")]
+        [SerializeField] private float forearmShiftDegrees;
 
         private Rigidbody body;
         private Collider[] colliders;
@@ -41,13 +45,15 @@ namespace DarkFantasy.Items
         public int HandCount => handCount;
 
         /// <summary>
-        /// Added to the arm's tuned pose, never replacing it. An ABSOLUTE carry angle would have
-        /// to know what the empty arm rests at, and this scene's right shoulder sits at -65 with
-        /// no record of how much of that is "carrying a torch" and how much is "this corpse's arm
-        /// hangs like that" — the left one needed +75 just to fall out of the T-pose. A delta
-        /// cannot get that split wrong: zero means nothing changes.
+        /// Rides ON TOP of the arm's tuned pose through <c>ProceduralRig.SetPoseShift</c>, never
+        /// replacing it. That is what makes "how much of the scene's -65 shoulder is carrying and
+        /// how much is just how this corpse hangs" a question nobody has to answer: the shift is
+        /// added whole, and zero means nothing changes.
         /// </summary>
-        public float CarryArmDeltaDegrees => carryArmDeltaDegrees;
+        public float ShoulderShiftDegrees => shoulderShiftDegrees;
+
+        /// <inheritdoc cref="ShoulderShiftDegrees"/>
+        public float ForearmShiftDegrees => forearmShiftDegrees;
 
         public bool IsHeld { get; private set; }
 

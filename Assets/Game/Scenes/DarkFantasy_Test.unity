@@ -184,7 +184,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   grip: {fileID: 1781085563}
   handCount: 1
-  carryArmDeltaDegrees: 0
+  shoulderShiftDegrees: 15
+  forearmShiftDegrees: 0
 --- !u!54 &36426111
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -10649,6 +10650,8 @@ MonoBehaviour:
   reachHeightFactor: 1
   reachFallback: 1.8
   castRadius: 0.15
+  emptyShoulderShiftDegrees: 30
+  emptyForearmShiftDegrees: 0
   takeKey: 19
   throwHoldSeconds: 0.35
   throwSpeed: 6
@@ -12849,7 +12852,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   grip: {fileID: 1401444430}
   handCount: 1
-  carryArmDeltaDegrees: 0
+  shoulderShiftDegrees: -15
+  forearmShiftDegrees: 0
 --- !u!54 &1713700952
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -14940,7 +14944,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   grip: {fileID: 1394365660}
   handCount: 2
-  carryArmDeltaDegrees: 0
+  shoulderShiftDegrees: 0
+  forearmShiftDegrees: 0
 --- !u!54 &2106470855
 Rigidbody:
   m_ObjectHideFlags: 0

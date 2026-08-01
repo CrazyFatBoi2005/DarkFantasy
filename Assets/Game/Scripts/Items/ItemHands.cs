@@ -44,6 +44,15 @@ namespace DarkFantasy.Items
         [Tooltip("Fat cast, so a bone on the floor is grabbable without pixel-hunting it.")]
         [SerializeField] private float castRadius = 0.15f;
 
+        [Header("Empty-hand stance")]
+        [Tooltip("Where the right arm parks with NOTHING in it, degrees on the shoulder spring's "
+               + "swing axis, on top of the scene's tuned rest. Non-zero on purpose: the scene's "
+               + "rest pose was tuned with a torch welded into the hand, so 'resting' already IS "
+               + "the carrying pose. This is what pulls the arm back out of it.")]
+        [SerializeField] private float emptyShoulderShiftDegrees = 30f;
+
+        [SerializeField] private float emptyForearmShiftDegrees;
+
         [Header("Verb")]
         [SerializeField] private Key takeKey = Key.E;
 
@@ -55,14 +64,9 @@ namespace DarkFantasy.Items
 
         private static readonly RaycastHit[] HitBuffer = new RaycastHit[8];
 
-        private Transform carryArm;
+        private Transform carryShoulder;
+        private Transform carryForearm;
         private HeldItem held;
-
-        /// <summary>What the shoulder was resting at before an item raised it. Restored on release
-        /// — the scene's tuned number is not this component's to invent.</summary>
-        private float armRestBeforeCarry;
-
-        private bool armRestCaptured;
         private float pressedAt = -1f;
 
         public HeldItem Held => held;
@@ -84,7 +88,8 @@ namespace DarkFantasy.Items
             var animator = GetComponentInChildren<Animator>();
             if (animator != null && animator.isHuman)
             {
-                carryArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                carryShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                carryForearm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
             }
 
             if (rightSocket == null)
@@ -108,6 +113,10 @@ namespace DarkFantasy.Items
             if (startingItem != null && held == null && rightSocket != null)
             {
                 Adopt(startingItem);
+            }
+            else
+            {
+                StanceEmpty();
             }
         }
 
@@ -202,7 +211,7 @@ namespace DarkFantasy.Items
 
             held.Release(launchVelocity);
             held = null;
-            LowerArm();
+            StanceEmpty();
             return true;
         }
 
@@ -264,38 +273,37 @@ namespace DarkFantasy.Items
         {
             item.AttachTo(rightSocket);
             held = item;
-            RaiseArm(item.CarryArmDeltaDegrees);
+            Stance(item.ShoulderShiftDegrees, item.ForearmShiftDegrees);
         }
 
-        private void RaiseArm(float deltaDegrees)
+        /// <summary>
+        /// Aim the arm's stance at what the current grip asks for. The spring drives it there over
+        /// a few tenths of a second, so a pick-up reads as the corpse settling the thing into its
+        /// hand rather than the arm teleporting.
+        ///
+        /// No previous value is remembered and none is restored: the shift rides ON TOP of the
+        /// scene's tuned rest offset, so letting go is simply asking for zero. The earlier version
+        /// of this wrote the tuned number itself and had to hand it back afterwards — one dropped
+        /// restore and the hand-tuned pose was gone for the session.
+        /// </summary>
+        private void StanceEmpty() => Stance(emptyShoulderShiftDegrees, emptyForearmShiftDegrees);
+
+        private void Stance(float shoulderDegrees, float forearmDegrees)
         {
-            if (rig == null || carryArm == null)
+            if (rig == null)
             {
                 return;
             }
 
-            if (!rig.TryGetSpringRestOffset(carryArm, out float resting))
+            if (carryShoulder != null)
             {
-                return;
+                rig.SetPoseShift(carryShoulder, shoulderDegrees);
             }
 
-            // Captured once per carry, not per frame: picking up a second item without dropping
-            // the first would otherwise remember the CARRY pose as the resting one and the arm
-            // would never come down again.
-            armRestBeforeCarry = resting;
-            armRestCaptured = true;
-            rig.TrySetSpringRestOffset(carryArm, resting + deltaDegrees, out _);
-        }
-
-        private void LowerArm()
-        {
-            if (rig == null || carryArm == null || !armRestCaptured)
+            if (carryForearm != null)
             {
-                return;
+                rig.SetPoseShift(carryForearm, forearmDegrees);
             }
-
-            rig.TrySetSpringRestOffset(carryArm, armRestBeforeCarry, out _);
-            armRestCaptured = false;
         }
     }
 }

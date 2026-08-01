@@ -32,19 +32,30 @@ namespace DarkFantasy.EditorTools
 
             /// <summary>Metres to the player's right, and forward, from the spawn point.</summary>
             public Vector2 Offset;
+
+            /// <summary>Stance the arm takes while carrying this, degrees on the spring's swing
+            /// axis. Different per prop on purpose: three props carried three ways is the whole
+            /// point of a test set.</summary>
+            public float ShoulderShift;
+
+            public float ForearmShift;
         }
 
         private static readonly Prop[] Props =
         {
             new Prop
             {
+                // Carried back at the side, the way you hold a stick you are not using.
                 Name = "Item_Bone", Shape = PrimitiveType.Capsule,
                 Size = new Vector3(0.05f, 0.16f, 0.05f), Hands = 1, Offset = new Vector2(-0.5f, 1.4f),
+                ShoulderShift = 15f,
             },
             new Prop
             {
+                // Held a little out front, the way you carry something you must not spill.
                 Name = "Item_Cup", Shape = PrimitiveType.Cube,
                 Size = new Vector3(0.11f, 0.13f, 0.11f), Hands = 1, Offset = new Vector2(0.5f, 1.5f),
+                ShoulderShift = -15f,
             },
             new Prop
             {
@@ -76,8 +87,12 @@ namespace DarkFantasy.EditorTools
 
             foreach (Prop prop in Props)
             {
-                if (container.transform.Find(prop.Name) != null)
+                Transform existing = container.transform.Find(prop.Name);
+                if (existing != null)
                 {
+                    // Where you dragged it stays yours; the stance numbers are this table's, so
+                    // re-running after tuning them actually retunes the props already down there.
+                    ApplyStance(existing.GetComponent<HeldItem>(), prop);
                     continue;
                 }
 
@@ -121,13 +136,27 @@ namespace DarkFantasy.EditorTools
             var itemSo = new SerializedObject(item);
             itemSo.FindProperty("grip").objectReferenceValue = grip.transform;
             itemSo.FindProperty("handCount").intValue = prop.Hands;
-            itemSo.FindProperty("carryArmDeltaDegrees").floatValue = 0f;
             itemSo.ApplyModifiedPropertiesWithoutUndo();
+            ApplyStance(item, prop);
 
             var identity = root.AddComponent<ItemIdentity>();
             var identitySo = new SerializedObject(identity);
             identitySo.FindProperty("definition").objectReferenceValue = EnsureDefinition(prop.Name);
             identitySo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ApplyStance(HeldItem item, Prop prop)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            var so = new SerializedObject(item);
+            so.FindProperty("shoulderShiftDegrees").floatValue = prop.ShoulderShift;
+            so.FindProperty("forearmShiftDegrees").floatValue = prop.ForearmShift;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(item);
         }
 
         /// <summary>
