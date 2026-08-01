@@ -53,8 +53,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float airTuckBackFactor = 0.15f;
         [Tooltip("Fore-aft stagger between the two feet while tucked, factor of LegLength. Zero is a perfectly symmetric fold, which reads as crumpled; a little split reads as a body.")]
         [SerializeField] private float airSplitFactor = 0.1f;
-        [Tooltip("Vertical speed, m/s, at which the airborne arm pose (press rising, reach falling — the springs' AirbornePress/RaiseDegrees) hits its full angle. Roughly this rig's take-off speed, so a jump uses the whole range.")]
-        [SerializeField] private float airPoseSpeedReference = 4.5f;
+        [Tooltip("Vertical speed, m/s, at which the airborne arm pose (press rising, reach falling — the springs' AirbornePress/RaiseDegrees) hits its full angle. Deliberately about TWICE this rig's take-off speed: at 4.5 an ordinary hop swept the arms through their whole range and read as flailing — the nineteenth play test's 'слишком сильно болтается'. At 9 a jump uses about half the range and the full reach is saved for a real fall.")]
+        [SerializeField] private float airPoseSpeedReference = 9f;
 
         private bool wasGroundedForAirPose = true;
         private float lastAirborneVerticalSpeed;

@@ -10380,7 +10380,7 @@ MonoBehaviour:
   airTuckFactor: 0.45
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
-  airPoseSpeedReference: 4.5
+  airPoseSpeedReference: 9
   forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 0.35
@@ -11862,7 +11862,7 @@ MonoBehaviour:
   airTuckFactor: 0.15
   airTuckBackFactor: -0.25
   airSplitFactor: 0.1
-  airPoseSpeedReference: 4.5
+  airPoseSpeedReference: 9
   forwardPlantAheadMetres: 0.1
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
