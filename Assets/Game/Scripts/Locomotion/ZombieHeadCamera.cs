@@ -203,11 +203,7 @@ namespace DarkFantasy.Locomotion
             // keeps most of its length forward — proud of the chest, outside the shoulder at any
             // legal yaw — while the camera's ROTATION keeps pitching to the real limit, so
             // looking straight down still looks straight down.
-            float boomPitch = Mathf.Clamp(mover.LookPitch, -boomPitchDegrees, boomPitchDegrees);
-            Vector3 trim = eyeOffset
-                           + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
-                             * Quaternion.AngleAxis(boomPitch, Vector3.right)
-                             * (Vector3.forward * eyeForward);
+            Vector3 trim = GazeTrim();
             Vector3 localOffset = trim + Vector3.up * restEyeHeight;
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
                                 + trim
@@ -267,8 +263,47 @@ namespace DarkFantasy.Locomotion
             }
 
             transform.position = eyeWorld;
-            transform.rotation = Quaternion.AngleAxis(body.eulerAngles.y + mover.LookYaw, Vector3.up)
-                                 * Quaternion.AngleAxis(mover.LookPitch, Vector3.right);
+            transform.rotation = LookRotation(body);
+        }
+
+        /// <summary>The face offset for the current gaze — the boom the eye rides, in the
+        /// body's frame. See the comment at its use in LateUpdate for the pitch clamp.</summary>
+        private Vector3 GazeTrim()
+        {
+            float boomPitch = Mathf.Clamp(mover.LookPitch, -boomPitchDegrees, boomPitchDegrees);
+            return eyeOffset
+                   + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
+                     * Quaternion.AngleAxis(boomPitch, Vector3.right)
+                     * (Vector3.forward * eyeForward);
+        }
+
+        private Quaternion LookRotation(Transform body)
+        {
+            return Quaternion.AngleAxis(body.eulerAngles.y + mover.LookYaw, Vector3.up)
+                   * Quaternion.AngleAxis(mover.LookPitch, Vector3.right);
+        }
+
+        /// <summary>
+        /// Where the eye will sit and look once the body is upright — the stand-up blend's
+        /// destination. The rise animation carries the DISABLED camera toward exactly this pose,
+        /// so the frame this component re-enables (OnEnable reseeds, the first LateUpdate
+        /// snaps the filter to its target) the lens is already there and the handover is
+        /// seamless. Uses the same trim and rotation the live camera computes, so the two can
+        /// never drift apart.
+        /// </summary>
+        public bool TryGetStandingEyePose(out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = default;
+            if (mover == null)
+            {
+                return false;
+            }
+
+            Transform body = mover.transform;
+            position = body.TransformPoint(GazeTrim() + Vector3.up * restEyeHeight);
+            rotation = LookRotation(body);
+            return true;
         }
     }
 }

@@ -195,6 +195,18 @@ namespace DarkFantasy.Locomotion
                 fromRotations[i] = snapshotBones[i].localRotation;
             }
 
+            // The camera rises WITH the gathering body, from its corpse pose to exactly where
+            // the live eye will mount — the twenty-second play test asked for this instead of
+            // the lens waking up at the top after the body already stood. The destination is
+            // asked of the camera itself each frame (same trim, same look math), so when
+            // ZombieHeadCamera re-enables at the end its first frame agrees to the millimetre.
+            Vector3 cameraFromPosition = eyeCamera != null
+                ? eyeCamera.transform.position
+                : Vector3.zero;
+            Quaternion cameraFromRotation = eyeCamera != null
+                ? eyeCamera.transform.rotation
+                : Quaternion.identity;
+
             float duration = Mathf.Max(standUpSeconds, 0.05f);
             for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
             {
@@ -210,6 +222,14 @@ namespace DarkFantasy.Locomotion
                         Vector3.Lerp(fromPositions[i], snapshotPositions[i], eased);
                     snapshotBones[i].localRotation =
                         Quaternion.Slerp(fromRotations[i], snapshotRotations[i], eased);
+                }
+
+                if (eyeCamera != null && eye != null
+                    && eye.TryGetStandingEyePose(out Vector3 eyeTo, out Quaternion eyeToRot))
+                {
+                    eyeCamera.transform.SetPositionAndRotation(
+                        Vector3.Lerp(cameraFromPosition, eyeTo, eased),
+                        Quaternion.Slerp(cameraFromRotation, eyeToRot, eased));
                 }
 
                 yield return null;
