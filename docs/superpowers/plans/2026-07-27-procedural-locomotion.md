@@ -2,6 +2,17 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> ⚠️ **Tasks 0–6 are done and committed. Tasks 7–12 of this document are SUPERSEDED by
+> `2026-07-27-procedural-locomotion-part2.md` and must not be implemented as written here.**
+>
+> An audit of the finished maths core found three blockers and eight majors in Tasks 7–12, and the
+> code they show is written against a `RigMetrics` and a `WrongnessProfile` that no longer exist —
+> the fix agents on Tasks 1–6 added `HipToJointDrop`, `IkRootHeight`, `RestLegSpan`,
+> `HipsHeightForReach`, `StridePhase.StepInterval`, and renamed `LateralSway` to
+> `LateralSwayFactor`. Pasting the code below would not compile, and where it did it would put the
+> pelvis 22% too high, bury the ground plane by 0.93 m, and silently discard two of every three
+> steps. Tasks 0–6 below remain accurate as a record of what was built.
+
 **Goal:** Replace clip-based walk/run/jump for the zombie character with a procedural rig — a distance-driven step planner, two-bone leg IK, a spring-driven upper body, and a jump that falls out of the springs instead of a clip.
 
 **Architecture:** One orchestrator (`ProceduralRig`) runs everything in a single `LateUpdate` in a fixed order, writing over whatever the Animator produced. All stateless maths lives in one static file (`LocomotionMath`) and is unit-tested without a scene; the stateful pieces (`FootPlanner`, `HipsSolver`, `SpringChain`) are thin wrappers around it. Every tunable is a multiplier of a value measured off the rig at `Awake` (`RigMetrics`) — no absolute numbers.

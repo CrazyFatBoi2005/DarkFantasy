@@ -53,6 +53,17 @@ namespace DarkFantasy.Items
 
         [SerializeField] private float emptyForearmShiftDegrees;
 
+        [Header("Reaching for it")]
+        [Tooltip("How far the arm swings OUT toward the thing before the hand closes on it, "
+               + "degrees on the shoulder spring's swing axis. Negative reaches forward.")]
+        [SerializeField] private float reachShoulderShiftDegrees = -40f;
+
+        [SerializeField] private float reachForearmShiftDegrees;
+
+        [Tooltip("Seconds the arm spends reaching before the item lands in the hand. Zero takes "
+               + "instantly — the old behaviour, and what a scripted test wants.")]
+        [SerializeField] private float reachSeconds = 0.25f;
+
         [Header("Verb")]
         [SerializeField] private Key takeKey = Key.E;
 
@@ -68,6 +79,11 @@ namespace DarkFantasy.Items
         private Transform carryForearm;
         private HeldItem held;
         private float pressedAt = -1f;
+
+        /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
+        private HeldItem reachingFor;
+
+        private float reachEndsAt;
 
         public HeldItem Held => held;
 
@@ -122,6 +138,8 @@ namespace DarkFantasy.Items
 
         private void Update()
         {
+            TickReach();
+
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -172,7 +190,7 @@ namespace DarkFantasy.Items
         /// </summary>
         public bool TryTake()
         {
-            if (held != null || rightSocket == null || lens == null)
+            if (held != null || reachingFor != null || rightSocket == null || lens == null)
             {
                 return false;
             }
@@ -192,8 +210,67 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            Adopt(target);
+            if (reachSeconds <= 0f)
+            {
+                Adopt(target);
+                return true;
+            }
+
+            // The arm goes out FIRST and the item lands in it after. Snapping the prop into a hand
+            // that never moved was the whole complaint: nothing on the body acknowledged the pick-up.
+            reachingFor = target;
+            reachEndsAt = Time.time + reachSeconds;
+            Stance(reachShoulderShiftDegrees, reachForearmShiftDegrees);
             return true;
+        }
+
+        /// <summary>
+        /// Close the hand once the arm has had its moment, or give up if the thing stopped being
+        /// takeable while we were reaching — somebody else's hand, or a prop that despawned.
+        /// </summary>
+        private void TickReach()
+        {
+            if (reachingFor == null)
+            {
+                return;
+            }
+
+            if (reachingFor.IsHeld || held != null)
+            {
+                reachingFor = null;
+                StanceEmpty();
+                return;
+            }
+
+            if (Time.time < reachEndsAt)
+            {
+                return;
+            }
+
+            HeldItem target = reachingFor;
+            reachingFor = null;
+
+            // Re-checked at the end, not only at the start: a quarter of a second is long enough to
+            // walk away from what you reached for, and the arm should come back empty rather than
+            // yank a prop across the room.
+            if (StillWithinReach(target))
+            {
+                Adopt(target);
+            }
+            else
+            {
+                StanceEmpty();
+            }
+        }
+
+        private bool StillWithinReach(HeldItem item)
+        {
+            if (item == null || lens == null)
+            {
+                return false;
+            }
+
+            return Vector3.Distance(lens.transform.position, item.transform.position) <= Reach();
         }
 
         /// <summary>Set the held item down where the hand is.</summary>

@@ -25,15 +25,31 @@ namespace DarkFantasy.Voice
 
         readonly Dictionary<string, GameObject> _taps = new Dictionary<string, GameObject>();
 
-        async void Start()
+        /// Последняя ошибка подключения — HUD показывает её вместо молчаливого «нет звука».
+        public string LastError { get; private set; } = "";
+
+        void Start()
         {
-            if (!connectOnStart) return;
+            if (connectOnStart) Kick();
+        }
+
+        /// Явный старт для инстансов, созданных в рантайме (см. VoiceRuntime): решение «когда»
+        /// принимает вызывающий, а не Start этого компонента.
+        public void ConnectNow()
+        {
+            connectOnStart = false;
+            Kick();
+        }
+
+        async void Kick()
+        {
             try
             {
                 await Connect();
             }
             catch (Exception e)
             {
+                LastError = e.Message;
                 Debug.LogError($"[Voice] Vivox connect failed: {e}");
             }
         }

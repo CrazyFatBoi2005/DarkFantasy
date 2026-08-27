@@ -1,0 +1,136 @@
+using DarkFantasy.Locomotion;
+using UnityEngine;
+
+namespace DarkFantasy.Net
+{
+    /// <summary>
+    /// Feeds <see cref="ProceduralRig"/> on a body this machine does NOT own. The owner's
+    /// <see cref="PlayerZombieMover"/> is disabled on remote copies — it reads the local keyboard,
+    /// so leaving it on would have every client walking every other client's zombie — which leaves
+    /// the rig with a dead source and the character glides frozen in its last pose.
+    ///
+    /// Everything here is differentiated from the transform NetworkTransform replicates. That is
+    /// the whole trick: the rig only ever asked for velocity, facing and a ground plane, and a
+    /// replicated transform carries all three. Nothing about the gait needs to go over the wire.
+    ///
+    /// Runs in FixedUpdate-independent Update and smooths acceleration the same way the mover
+    /// does, because raw frame-to-frame deltas off an interpolated transform are noise.
+    /// </summary>
+    [DefaultExecutionOrder(-50)] // before ProceduralRig (100): fresh numbers, same frame
+    public sealed class RemoteLocomotionSource : MonoBehaviour, ILocomotionSource
+    {
+        [SerializeField] private CharacterController controller;
+
+        /// <summary>Matches PlayerZombieMover's own smoothing so a remote body reads like a local one.</summary>
+        [SerializeField] private float accelerationSmoothing = 0.08f;
+
+        /// <summary>Below this the body is treated as standing still; kills interpolation jitter.</summary>
+        [SerializeField] private float speedDeadZone = 0.05f;
+
+        [SerializeField] private float groundProbe = 0.35f;
+        [SerializeField] private LayerMask groundMask = ~0;
+
+        /// <summary>Copied from the owner's mover so the rig's wrongness profile matches. See design/12.</summary>
+        [SerializeField, Range(0f, 1f)] private float wrongness = 1f;
+
+        [SerializeField] private float takeoffSpeed = 3f;
+        [SerializeField] private float terminalSpeed = -13f;
+
+        private Vector3 previousPosition;
+        private Vector3 velocity;
+        private Vector3 previousVelocity;
+        private Vector3 smoothedAcceleration;
+        private float previousYaw;
+        private float yawRate;
+        private bool grounded = true;
+        private Vector3 groundNormal = Vector3.up;
+
+        public Vector3 WorldVelocity => velocity;
+        public Vector3 Acceleration => smoothedAcceleration;
+        public float VerticalSpeed => velocity.y;
+        public bool IsGrounded => grounded;
+        public Vector3 GroundNormal => groundNormal;
+
+        public Vector3 GroundPoint => controller != null
+            ? CapsuleGround.Point(
+                transform.position, controller.center,
+                controller.height, controller.radius, controller.skinWidth)
+            : transform.position;
+
+        // A remote body's landings are not events we can see without sending them, and a fake one
+        // fired off a velocity sign flip squats on every interpolation hiccup. Report none.
+        // ponytail: no landing squat on remote bodies. Send a one-shot RPC if it ever reads wrong.
+        public float LandingImpact => 0f;
+        public void ConsumeLandingImpact() { }
+
+        public Vector3 Facing => transform.forward;
+        public float YawRate => yawRate;
+        public float Wrongness => wrongness;
+        public float TakeoffSpeed => takeoffSpeed;
+        public float TerminalSpeed => terminalSpeed;
+
+        /// <summary>Called by <see cref="NetPlayer"/> so the remote gait matches the owner's tuning.</summary>
+        public void Configure(float wrongnessValue, float takeoff, float terminal)
+        {
+            wrongness = wrongnessValue;
+            takeoffSpeed = takeoff;
+            terminalSpeed = terminal;
+        }
+
+        private void Awake()
+        {
+            if (controller == null) controller = GetComponent<CharacterController>();
+        }
+
+        private void OnEnable()
+        {
+            // Re-arming matters: this component is switched on the frame the object spawns, and a
+            // stale previousPosition from the prefab origin reads as a 20 m/s teleport.
+            previousPosition = transform.position;
+            previousYaw = transform.eulerAngles.y;
+            velocity = Vector3.zero;
+            previousVelocity = Vector3.zero;
+            smoothedAcceleration = Vector3.zero;
+            yawRate = 0f;
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+
+            Vector3 position = transform.position;
+            Vector3 raw = (position - previousPosition) / dt;
+            previousPosition = position;
+            if (raw.sqrMagnitude < speedDeadZone * speedDeadZone) raw = Vector3.zero;
+            velocity = raw;
+
+            Vector3 acceleration = (velocity - previousVelocity) / dt;
+            previousVelocity = velocity;
+            smoothedAcceleration = Vector3.Lerp(
+                smoothedAcceleration, acceleration,
+                accelerationSmoothing <= 0f ? 1f : Mathf.Clamp01(dt / accelerationSmoothing));
+
+            float yaw = transform.eulerAngles.y;
+            yawRate = Mathf.DeltaAngle(previousYaw, yaw) * Mathf.Deg2Rad / dt;
+            previousYaw = yaw;
+
+            Probe();
+        }
+
+        private void Probe()
+        {
+            Vector3 from = GroundPoint + Vector3.up * groundProbe;
+            if (Physics.Raycast(from, Vector3.down, out RaycastHit hit, groundProbe * 2f,
+                    groundMask, QueryTriggerInteraction.Ignore))
+            {
+                grounded = true;
+                groundNormal = hit.normal;
+                return;
+            }
+
+            grounded = false;
+            groundNormal = Vector3.up;
+        }
+    }
+}

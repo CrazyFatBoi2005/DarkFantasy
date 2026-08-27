@@ -444,6 +444,19 @@ namespace DarkFantasy.Locomotion
         public int LastCallbackFrame { get; private set; } = -1;
         public int LastActiveFrame { get; private set; } = -1;
 
+        /// <summary>
+        /// Swaps what drives the rig at runtime. Exists for the netcode: a body this machine does
+        /// not own has its <see cref="PlayerZombieMover"/> switched off and a
+        /// <c>RemoteLocomotionSource</c> put in its place — see <c>NetPlayer</c>. Writing the
+        /// serialized field alone would not take, because the interface reference is resolved once
+        /// in Awake and every frame afterwards reads the cache.
+        /// </summary>
+        public void SetSource(MonoBehaviour behaviour)
+        {
+            sourceBehaviour = behaviour;
+            source = behaviour as ILocomotionSource;
+        }
+
         private void Awake()
         {
             source = sourceBehaviour as ILocomotionSource;
