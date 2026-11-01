@@ -1,0 +1,270 @@
+using System.Collections.Generic;
+using System.Reflection;
+using DarkFantasy.Characters;
+using DarkFantasy.Items;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTests
+{
+    public class ThrowTests
+    {
+        private readonly List<GameObject> objects = new List<GameObject>();
+        private readonly Vector3 origin = new Vector3(7000f, 7000f, 7000f);
+        private ItemHands hands;
+        private HeldItem item;
+        private Rigidbody body;
+        private HeroStats stats;
+        private Transform socket;
+
+        private static void Set(object owner, string name, object value) => owner.GetType()
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(owner, value);
+        private static object Get(object owner, string name) => owner.GetType()
+            .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
+        private static void Call(object owner, string name) => owner.GetType()
+            .GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(owner, null);
+
+        private GameObject Make(string name, Vector3 offset)
+        {
+            var obj = new GameObject(name);
+            obj.transform.position = origin + offset;
+            objects.Add(obj);
+            return obj;
+        }
+
+        [SetUp]
+        public void Setup()
+        {
+            var player = Make("Throw tester", Vector3.zero);
+            player.SetActive(false);
+            stats = player.AddComponent<HeroStats>();
+            socket = Make("Socket", Vector3.zero).transform;
+            socket.SetParent(player.transform);
+            Camera eye = Make("Eye", Vector3.zero).AddComponent<Camera>();
+            eye.transform.SetParent(player.transform);
+            hands = player.AddComponent<ItemHands>();
+            Set(hands, "rightSocket", socket);
+            Set(hands, "lens", eye);
+            Set(hands, "heroStats", stats);
+            Set(hands, "reachSeconds", 0f);
+            var prop = Make("Throwable", Vector3.forward);
+            prop.AddComponent<BoxCollider>().size = Vector3.one * .1f;
+            body = prop.AddComponent<Rigidbody>();
+            body.useGravity = true;
+            body.linearDamping = 0f;
+            item = prop.AddComponent<HeldItem>();
+            player.SetActive(true);
+            Physics.SyncTransforms();
+            Assert.That(hands.TryTake(), Is.True);
+        }
+
+        [TearDown]
+        public void Cleanup()
+        {
+            // Destroy the prop first so it can restore ignored collisions while the owner exists.
+            if (item != null) Object.DestroyImmediate(item.gameObject);
+            foreach (var obj in objects) if (obj != null) Object.DestroyImmediate(obj);
+            objects.Clear();
+        }
+
+        [TestCase(0f, 0f)]
+        [TestCase(.4f, .5f)]
+        [TestCase(.8f, 1f)]
+        [TestCase(1.2f, .5f)]
+        [TestCase(1.6f, 0f)]
+        [TestCase(2.4f, 1f)]
+        public void PowerWaveHasExpectedPhase(float seconds, float expected) =>
+            Assert.That(ThrowMath.PowerFraction(seconds, 1.6f), Is.EqualTo(expected).Within(.0001f));
+
+        [Test]
+        public void WaveStaysWithinNormalisedRange()
+        {
+            for (int i = 0; i < 10000; i++)
+                Assert.That(ThrowMath.PowerFraction(i * .013f, 1.6f), Is.InRange(0f, 1f));
+        }
+
+        [Test]
+        public void StrengthScalesPreviewAndReleasedVelocity()
+        {
+            stats.StrengthMultiplier = 2f;
+            Assert.That(hands.MaximumThrowSpeed, Is.EqualTo(12f));
+            Assert.That(hands.TryGetThrowLaunch(.75f, out ThrowLaunch launch), Is.True);
+            Assert.That(launch.Velocity.magnitude, Is.EqualTo(9f).Within(.001f));
+            Call(hands, "BeginPress");
+            Assert.That(hands.TryGetThrowLaunch(ThrowMath.PowerFraction(.8f, 1.6f), out launch), Is.True);
+            Set(hands, "releaseItem", item);
+            Set(hands, "releaseHoldSeconds", .8f);
+            Call(hands, "ResolveRelease");
+            Assert.That((body.linearVelocity - launch.Velocity).magnitude, Is.LessThan(.001f));
+            Assert.That(body.isKinematic, Is.False);
+            Assert.That(hands.Held, Is.Null);
+            Assert.That(hands.IsChargingThrow, Is.False);
+        }
+
+        [Test]
+        public void NegativeStrengthCannotThrowBackwards()
+        {
+            stats.StrengthMultiplier = -5f;
+            Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
+            Assert.That(launch.Velocity, Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void PreviewStartsAtActualCentreOfMass()
+        {
+            body.centerOfMass = new Vector3(.03f, .02f, 0f);
+            Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
+            Assert.That(launch.Origin, Is.EqualTo(body.worldCenterOfMass));
+            Assert.That(launch.Radius, Is.GreaterThanOrEqualTo(.086f));
+        }
+
+        [Test]
+        public void ZeroPowerStillFallsUnderGravity()
+        {
+            hands.TryGetThrowLaunch(0f, out ThrowLaunch launch);
+            var trace = new ThrowTrajectory();
+            ThrowImpact result = trace.Trace(launch, hands.transform, item.transform, .02f, 1f);
+            Assert.That(result.HasHit, Is.False);
+            Assert.That(trace.Points[result.PointCount - 1].y, Is.LessThan(launch.Origin.y - 4f));
+        }
+
+        [Test]
+        public void StopsAtFirstWallAndReportsContactSurface()
+        {
+            Make("Near wall", Vector3.forward).AddComponent<BoxCollider>().size = new Vector3(4f, 4f, .1f);
+            Make("Far wall", Vector3.forward * 2f).AddComponent<BoxCollider>().size = new Vector3(4f, 4f, .1f);
+            Physics.SyncTransforms();
+            var trace = new ThrowTrajectory();
+            var launch = new ThrowLaunch(origin, Vector3.forward * 6f, Vector3.zero, 0f, .1f);
+            ThrowImpact hit = trace.Trace(launch, hands.transform, item.transform, .02f, 1f);
+            Assert.That(hit.HasHit, Is.True);
+            Assert.That(hit.Point.z - origin.z, Is.EqualTo(.95f).Within(.02f));
+            Assert.That(trace.Points[hit.PointCount - 1].z - origin.z, Is.EqualTo(.85f).Within(.02f));
+            Assert.That(Vector3.Dot(hit.Normal, Vector3.back), Is.GreaterThan(.99f));
+        }
+
+        [Test]
+        public void DetectsInitialOverlap()
+        {
+            Make("Overlapping wall", Vector3.zero).AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            var trace = new ThrowTrajectory();
+            ThrowImpact hit = trace.Trace(new ThrowLaunch(origin, Vector3.forward, Vector3.zero, 0f, .1f),
+                hands.transform, item.transform, .02f, 1f);
+            Assert.That(hit.HasHit, Is.True);
+            Assert.That(hit.PointCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void IgnoresTriggersAndOwner()
+        {
+            var ownerCollider = Make("Owner collider", Vector3.zero);
+            ownerCollider.transform.SetParent(hands.transform);
+            ownerCollider.AddComponent<SphereCollider>();
+            var trigger = Make("Trigger", Vector3.forward).AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            Physics.SyncTransforms();
+            var trace = new ThrowTrajectory();
+            ThrowImpact hit = trace.Trace(new ThrowLaunch(origin, Vector3.forward * 4f, Vector3.zero, 0f, .1f),
+                hands.transform, item.transform, .02f, 1f);
+            Assert.That(hit.HasHit, Is.False);
+            Assert.That(trace.Points[hit.PointCount - 1].z - origin.z, Is.GreaterThan(3.9f));
+        }
+
+        [Test]
+        public void TraceIsBoundedEvenForHugeHorizon()
+        {
+            var trace = new ThrowTrajectory();
+            ThrowImpact hit = trace.Trace(new ThrowLaunch(origin, Vector3.forward, Vector3.zero, 0f, .1f),
+                hands.transform, item.transform, .02f, 1000f);
+            Assert.That(hit.PointCount, Is.EqualTo(ThrowTrajectory.MaxSegments + 1));
+        }
+
+        [Test]
+        public void CancellationKeepsItemInHand()
+        {
+            Call(hands, "BeginPress");
+            Assert.That(hands.IsChargingThrow, Is.True);
+            Call(hands, "CancelCharge");
+            Assert.That(hands.IsChargingThrow, Is.False);
+            Assert.That(hands.Held, Is.SameAs(item));
+            Assert.That(item.IsHeld, Is.True);
+        }
+
+        [TestCase(.1f, 0f)]
+        [TestCase(.8f, 6f)]
+        public void ReleaseDistinguishesTapAndHold(float seconds, float expectedSpeed)
+        {
+            Call(hands, "BeginPress");
+            Set(hands, "releaseItem", item);
+            Set(hands, "releaseHoldSeconds", seconds);
+            Call(hands, "ResolveRelease");
+            Assert.That(hands.Held, Is.Null);
+            Assert.That(body.linearVelocity.magnitude, Is.EqualTo(expectedSpeed).Within(.001f));
+        }
+
+        [Test]
+        public void StartingEmptyDoesNotThrowItemAcquiredDuringPress()
+        {
+            hands.Place();
+            Call(hands, "BeginPress");
+            item.AttachTo(socket);
+            Set(hands, "held", item);
+            Set(hands, "releaseHoldSeconds", .8f);
+            Call(hands, "ResolveRelease");
+            Assert.That(hands.Held, Is.SameAs(item));
+        }
+
+        [Test]
+        public void OwnerCollisionIsRestoredAfterLeavingBody()
+        {
+            // Re-attach with the owner collider present so the guard can cache its pairs.
+            hands.Place();
+            var owner = hands.gameObject.AddComponent<SphereCollider>();
+            owner.radius = .4f;
+            item.AttachTo(socket);
+            Set(hands, "held", item);
+            var collider = item.GetComponent<Collider>();
+            hands.Throw();
+            Assert.That(Physics.GetIgnoreCollision(collider, owner), Is.True);
+            item.transform.position = origin + Vector3.forward * 2f;
+            Physics.SyncTransforms();
+            Call(item, "FixedUpdate");
+            Assert.That(Physics.GetIgnoreCollision(collider, owner), Is.False);
+        }
+
+        [Test]
+        public void WarmTrajectoryTraceDoesNotAllocateManagedMemory()
+        {
+            var trace = new ThrowTrajectory();
+            var launch = new ThrowLaunch(origin, Vector3.forward * 6f, Physics.gravity, .1f, .1f);
+            for (int i = 0; i < 10; i++) trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 100; i++) trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(allocated, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void RenderResourcesAreSharedAndReleased()
+        {
+            Material material = Resources.Load<Material>("ThrowPreview");
+            Assert.That(material, Is.Not.Null);
+            Assert.That(material.shader.name, Is.EqualTo("DarkFantasy/ThrowPreview"));
+            Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
+            var preview = new ThrowPreview(hands.transform, 0);
+            preview.Trajectory.Points[0] = origin;
+            preview.Trajectory.Points[1] = origin + Vector3.forward;
+            preview.Show(new ThrowImpact(2, true, origin + Vector3.forward, Vector3.back));
+            Assert.That(preview.IsVisible, Is.True);
+            var renderers = hands.GetComponentsInChildren<LineRenderer>();
+            Assert.That(renderers.Length, Is.EqualTo(2));
+            foreach (var renderer in renderers) Assert.That(renderer.sharedMaterial, Is.SameAs(material));
+            preview.Hide();
+            Assert.That(preview.IsVisible, Is.False);
+            preview.Dispose();
+            Assert.That(hands.GetComponentsInChildren<LineRenderer>(true), Is.Empty);
+        }
+    }
+}

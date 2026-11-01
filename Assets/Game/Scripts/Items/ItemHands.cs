@@ -1,3 +1,4 @@
+using DarkFantasy.Characters;
 using DarkFantasy.Locomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,6 +17,7 @@ namespace DarkFantasy.Items
     /// project has no InputActions asset, and introducing one for a single key would mean an asset,
     /// a generated wrapper and a binding to keep in sync with the movement that is polled anyway.
     /// </summary>
+    [DefaultExecutionOrder(175)]
     [DisallowMultipleComponent]
     public sealed class ItemHands : MonoBehaviour
     {
@@ -71,7 +73,16 @@ namespace DarkFantasy.Items
         [SerializeField] private float throwHoldSeconds = 0.35f;
 
         [Tooltip("Launch speed of a thrown item, m/s.")]
-        [SerializeField] private float throwSpeed = 6f;
+        [Min(0f)] [SerializeField] private float throwSpeed = 6f;
+
+        [Tooltip("Time for a full low-high-low throw power cycle.")]
+        [Min(.05f)] [SerializeField] private float throwPeriod = 1.6f;
+
+        [Tooltip("Per-hero strength. Defaults to a HeroStats component on this player.")]
+        [SerializeField] private HeroStats heroStats;
+
+        [Tooltip("Prediction horizon in seconds; at most 64 swept segments.")]
+        [Range(.1f, 3.8f)] [SerializeField] private float trajectorySeconds = 3f;
 
         private RaycastHit[] hitBuffer = new RaycastHit[32];
         private HeldItem focusedItem;
@@ -81,6 +92,21 @@ namespace DarkFantasy.Items
         private Transform carryForearm;
         private HeldItem held;
         private float pressedAt = -1f;
+        private HeldItem pressedItem;
+        private bool pressStartedWithItem;
+        private ThrowPreview throwPreview;
+        private float nextPreviewAt;
+        private bool releasePending;
+        private float releaseHoldSeconds;
+        private HeldItem releaseItem;
+
+        public float MaximumThrowSpeed => Mathf.Max(0f, throwSpeed)
+            * (heroStats != null ? heroStats.StrengthMultiplier : 1f);
+
+        public float CurrentThrowPower => pressedAt >= 0f
+            ? ThrowMath.PowerFraction(Time.time - pressedAt, throwPeriod) : 0f;
+
+        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held;
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
@@ -93,6 +119,9 @@ namespace DarkFantasy.Items
 
         private void Awake()
         {
+            if (heroStats == null) heroStats = GetComponent<HeroStats>();
+            if (heroStats == null) heroStats = gameObject.AddComponent<HeroStats>();
+
             if (rig == null)
             {
                 rig = GetComponentInChildren<ProceduralRig>();
@@ -141,50 +170,66 @@ namespace DarkFantasy.Items
         private void Update()
         {
             TickReach();
-
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null || Cursor.lockState != CursorLockMode.Locked)
+            if (keyboard == null || !CanShowCursor() || Time.timeScale <= 0f)
             {
-                pressedAt = -1f;
+                CancelCharge();
                 return;
             }
 
             var key = keyboard[takeKey];
-            if (key == null)
+            if (key == null) { CancelCharge(); return; }
+            if (pressedAt >= 0f && pressStartedWithItem && !IsChargingThrow) CancelCharge();
+            if (key.wasPressedThisFrame) BeginPress();
+            if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
+                // Resolve after the rig and head camera have updated, using this frame's pose.
+                releaseHoldSeconds = Time.time - pressedAt;
+                releaseItem = pressedItem;
+                releasePending = true;
+            }
+            else if (!key.isPressed && pressedAt >= 0f) CancelCharge();
+        }
+
+        private void BeginPress()
+        {
+            CancelCharge();
+            pressedAt = Time.time;
+            pressedItem = held;
+            pressStartedWithItem = held != null;
+            nextPreviewAt = 0f;
+        }
+
+        private void ResolveRelease()
+        {
+            HeldItem itemAtPress = releaseItem;
+            float seconds = releaseHoldSeconds;
+            bool sameItem = itemAtPress != null && itemAtPress == held;
+            CancelCharge();
+            if (itemAtPress == null)
+            {
+                if (held == null) TryTake();
                 return;
             }
+            if (!sameItem) return;
+            if (HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
+                ThrowWithPower(ThrowMath.PowerFraction(seconds, throwPeriod));
+            else Place();
+        }
 
-            if (key.wasPressedThisFrame)
-            {
-                pressedAt = Time.unscaledTime;
-            }
-
-            if (!key.wasReleasedThisFrame || pressedAt < 0f)
-            {
-                return;
-            }
-
-            float heldSeconds = Time.unscaledTime - pressedAt;
+        private void CancelCharge()
+        {
             pressedAt = -1f;
+            pressedItem = null;
+            pressStartedWithItem = false;
+            releasePending = false;
+            releaseItem = null;
+            throwPreview?.Hide();
+        }
 
-            if (held == null)
-            {
-                TryTake();
-                return;
-            }
-
-            // Only the DROP half of the key reads the press length. Taking is a tap either way:
-            // holding the key down while looking at a lamp and then throwing it before ever having
-            // it would read as the game eating the input.
-            if (HeldItemMath.VerbForHold(heldSeconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
-            {
-                Throw();
-            }
-            else
-            {
-                Place();
-            }
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) CancelCharge();
         }
 
         /// <summary>
@@ -271,7 +316,24 @@ namespace DarkFantasy.Items
         public bool Place() => Drop(Vector3.zero);
 
         /// <summary>Launch the held item along the eye's aim.</summary>
-        public bool Throw() => Drop(lens != null ? lens.transform.forward * throwSpeed : Vector3.zero);
+        public bool Throw() => ThrowWithPower(IsChargingThrow ? CurrentThrowPower : 1f);
+
+        public bool TryGetThrowLaunch(float powerFraction, out ThrowLaunch launch)
+        {
+            if (held == null || lens == null)
+            {
+                launch = default;
+                return false;
+            }
+            return held.TryGetThrowLaunch(lens.transform.forward
+                * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed), out launch);
+        }
+
+        private bool ThrowWithPower(float powerFraction)
+        {
+            if (!TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
+            return Drop(launch.Velocity);
+        }
 
         private bool Drop(Vector3 launchVelocity)
         {
@@ -280,6 +342,7 @@ namespace DarkFantasy.Items
                 return false;
             }
 
+            CancelCharge();
             held.Release(launchVelocity);
             held = null;
             StanceEmpty();
@@ -324,7 +387,26 @@ namespace DarkFantasy.Items
 
         private void LateUpdate()
         {
+            if (!CanShowCursor() || Time.timeScale <= 0f
+                || (pressStartedWithItem && !IsChargingThrow)) CancelCharge();
+            if (releasePending) ResolveRelease();
             focusedItem = CanShowCursor() ? GetPickupTarget() : null;
+            if (!IsChargingThrow)
+            {
+                throwPreview?.Hide();
+                return;
+            }
+            if (Time.time < nextPreviewAt) return;
+            nextPreviewAt = Time.time + 1f / 30f;
+            if (!TryGetThrowLaunch(CurrentThrowPower, out ThrowLaunch launch))
+            {
+                throwPreview?.Hide();
+                return;
+            }
+            if (throwPreview == null) throwPreview = new ThrowPreview(transform, lens.gameObject.layer);
+            ThrowImpact impact = throwPreview.Trajectory.Trace(launch, transform, held.transform,
+                Time.fixedDeltaTime, trajectorySeconds);
+            throwPreview.Show(impact);
         }
 
         private bool CanShowCursor() => lens != null && lens.isActiveAndEnabled
@@ -341,12 +423,13 @@ namespace DarkFantasy.Items
         private void OnDisable()
         {
             focusedItem = null;
-            pressedAt = -1f;
+            CancelCharge();
         }
 
         private void OnDestroy()
         {
             handCursor?.Dispose();
+            throwPreview?.Dispose();
         }
 
         /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkFantasy.Items
@@ -39,6 +40,17 @@ namespace DarkFantasy.Items
         private Rigidbody body;
         private Collider[] colliders;
         private bool physicsCached;
+        private bool[] colliderEnabled;
+        private Bounds localThrowBounds;
+        private bool hasIgnoredOwnerCollisions;
+        private readonly List<OwnerCollision> ownerCollisions = new List<OwnerCollision>();
+
+        private struct OwnerCollision
+        {
+            public Collider Item;
+            public Collider Owner;
+            public bool TemporarilyIgnored;
+        }
 
         public Transform Grip => grip != null ? grip : transform;
 
@@ -72,6 +84,8 @@ namespace DarkFantasy.Items
             }
 
             CachePhysics();
+            RestoreOwnerCollisions();
+            CacheOwnerCollisions(socket);
 
             if (body != null)
             {
@@ -120,6 +134,10 @@ namespace DarkFantasy.Items
             {
                 body.isKinematic = false;
                 body.linearVelocity = launchVelocity;
+                body.angularVelocity = Vector3.zero;
+                // Fast throws must not tunnel through the thin walls the preview detects.
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                IgnoreOwnerUntilSeparated();
             }
 
             IsHeld = false;
@@ -134,8 +152,129 @@ namespace DarkFantasy.Items
 
             body = GetComponentInChildren<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
+            colliderEnabled = new bool[colliders.Length];
+            bool hasBounds = false;
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider collider = colliders[i];
+                colliderEnabled[i] = collider.enabled;
+                if (!collider.enabled || collider.isTrigger) continue;
+                Bounds bounds;
+                if (collider is BoxCollider box) bounds = new Bounds(box.center, box.size);
+                else if (collider is SphereCollider sphere)
+                    bounds = new Bounds(sphere.center, Vector3.one * (2f * sphere.radius));
+                else if (collider is CapsuleCollider capsule)
+                {
+                    Vector3 size = Vector3.one * (2f * capsule.radius);
+                    size[capsule.direction] = Mathf.Max(capsule.height, 2f * capsule.radius);
+                    bounds = new Bounds(capsule.center, size);
+                }
+                else if (collider is MeshCollider mesh && mesh.sharedMesh != null)
+                    bounds = mesh.sharedMesh.bounds;
+                else continue;
+
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 sign = new Vector3((corner & 1) == 0 ? -1f : 1f,
+                        (corner & 2) == 0 ? -1f : 1f, (corner & 4) == 0 ? -1f : 1f);
+                    Vector3 point = transform.InverseTransformPoint(collider.transform.TransformPoint(
+                        bounds.center + Vector3.Scale(bounds.extents, sign)));
+                    if (!hasBounds) { localThrowBounds = new Bounds(point, Vector3.zero); hasBounds = true; }
+                    else localThrowBounds.Encapsulate(point);
+                }
+            }
+            if (!hasBounds) localThrowBounds = new Bounds(Vector3.zero, Vector3.one * .1f);
             physicsCached = true;
         }
+
+        /// <summary>State shared by preview and release. The sphere encloses all authored colliders.</summary>
+        public bool TryGetThrowLaunch(Vector3 velocity, out ThrowLaunch launch)
+        {
+            CachePhysics();
+            if (body == null)
+            {
+                launch = default;
+                return false;
+            }
+            Vector3 origin = body.worldCenterOfMass;
+            Vector3 scale = transform.lossyScale;
+            scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            float radius = Vector3.Scale(localThrowBounds.extents, scale).magnitude
+                + Vector3.Distance(origin, transform.TransformPoint(localThrowBounds.center));
+            velocity = Vector3.ClampMagnitude(velocity, body.maxLinearVelocity);
+            launch = new ThrowLaunch(origin, velocity, body.useGravity ? Physics.gravity : Vector3.zero,
+                body.linearDamping, radius);
+            return true;
+        }
+
+        private void CacheOwnerCollisions(Transform socket)
+        {
+            ownerCollisions.Clear();
+            ItemHands hands = socket.GetComponentInParent<ItemHands>();
+            if (hands == null) return;
+            Collider[] owners = hands.GetComponentsInChildren<Collider>(true);
+            foreach (Collider mine in colliders)
+            foreach (Collider other in owners)
+            {
+                if (mine == null || other == null || mine.isTrigger || other.isTrigger
+                    || other.transform.IsChildOf(transform)) continue;
+                ownerCollisions.Add(new OwnerCollision { Item = mine, Owner = other });
+            }
+        }
+
+        private void IgnoreOwnerUntilSeparated()
+        {
+            for (int i = 0; i < ownerCollisions.Count; i++)
+            {
+                OwnerCollision pair = ownerCollisions[i];
+                if (pair.Item == null || pair.Owner == null || !pair.Item.enabled || !pair.Owner.enabled
+                    || Physics.GetIgnoreCollision(pair.Item, pair.Owner)) continue;
+                Physics.IgnoreCollision(pair.Item, pair.Owner, true);
+                pair.TemporarilyIgnored = true;
+                hasIgnoredOwnerCollisions = true;
+                ownerCollisions[i] = pair;
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!hasIgnoredOwnerCollisions) return;
+            hasIgnoredOwnerCollisions = false;
+            for (int i = 0; i < ownerCollisions.Count; i++)
+            {
+                OwnerCollision pair = ownerCollisions[i];
+                if (!pair.TemporarilyIgnored) continue;
+                if (pair.Item != null && pair.Owner != null && pair.Item.enabled && pair.Owner.enabled
+                    && pair.Item.bounds.Intersects(pair.Owner.bounds))
+                {
+                    hasIgnoredOwnerCollisions = true;
+                    continue;
+                }
+                RestorePair(ref pair);
+                ownerCollisions[i] = pair;
+            }
+        }
+
+        private static void RestorePair(ref OwnerCollision pair)
+        {
+            if (pair.TemporarilyIgnored && pair.Item != null && pair.Owner != null)
+                Physics.IgnoreCollision(pair.Item, pair.Owner, false);
+            pair.TemporarilyIgnored = false;
+        }
+
+        private void RestoreOwnerCollisions()
+        {
+            hasIgnoredOwnerCollisions = false;
+            for (int i = 0; i < ownerCollisions.Count; i++)
+            {
+                OwnerCollision pair = ownerCollisions[i];
+                RestorePair(ref pair);
+                ownerCollisions[i] = pair;
+            }
+        }
+
+        private void OnDisable() => RestoreOwnerCollisions();
+        private void OnDestroy() => RestoreOwnerCollisions();
 
         private void SetCollidersEnabled(bool value)
         {
@@ -144,12 +283,9 @@ namespace DarkFantasy.Items
                 return;
             }
 
-            foreach (Collider target in colliders)
+            for (int i = 0; i < colliders.Length; i++)
             {
-                if (target != null)
-                {
-                    target.enabled = value;
-                }
+                if (colliders[i] != null) colliders[i].enabled = value && colliderEnabled[i];
             }
         }
     }

@@ -1,0 +1,134 @@
+using System.IO;
+using AsciiRenderer;
+using DarkFantasy.EditorTools;
+using DarkFantasy.Items;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace DarkFantasy.EditorTests
+{
+    public class ThrowRenderTests
+    {
+        [Test]
+        public void PreviewUsesCommonAsciiRendererAndRespectsSceneDepth()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("This test needs a graphics device; run Unity without -nographics.");
+            var root = new GameObject("Throw render validation");
+            GameObject ascii = null;
+            Material surface = null;
+            ThrowPreview preview = null;
+            RenderTexture target = null;
+            Texture2D readback = null;
+            RenderTexture previous = RenderTexture.active;
+            try
+            {
+                Vector3 origin = new Vector3(7000f, 7000f, 7000f);
+                var cameraObject = new GameObject("Camera", typeof(Camera));
+                cameraObject.transform.SetParent(root.transform);
+                Camera camera = cameraObject.GetComponent<Camera>();
+                camera.transform.position = origin + new Vector3(6f, 4f, -5f);
+                camera.transform.LookAt(origin + new Vector3(0f, 1f, 2.5f));
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.01f, .01f, .01f);
+                camera.enabled = false;
+                camera.nearClipPlane = .05f;
+                camera.farClipPlane = 50f;
+                var additional = camera.GetUniversalAdditionalCameraData();
+                additional.renderPostProcessing = true;
+                additional.requiresDepthTexture = true;
+                var lightObject = new GameObject("Light", typeof(Light));
+                lightObject.transform.SetParent(root.transform);
+                lightObject.GetComponent<Light>().type = LightType.Directional;
+                Shader unlit = AssetDatabase.LoadAssetAtPath<Shader>(
+                    "Packages/com.unity.render-pipelines.universal/Shaders/Unlit.shader");
+                Assert.That(unlit, Is.Not.Null);
+                surface = new Material(unlit);
+                surface.SetColor("_BaseColor", new Color(.055f, .055f, .055f));
+                MakeCube(root.transform, origin + new Vector3(0f, -.1f, 4f), new Vector3(12f, .2f, 14f), surface);
+                MakeCube(root.transform, origin + new Vector3(0f, 1.5f, 5f), new Vector3(4f, 3f, .2f), surface);
+                Physics.SyncTransforms();
+                preview = new ThrowPreview(root.transform, 0);
+                ThrowImpact hit = preview.Trajectory.Trace(new ThrowLaunch(origin + Vector3.up,
+                    new Vector3(0f, 3f, 8f), Physics.gravity, 0f, .1f), null, null, .02f, 3f);
+                Assert.That(hit.HasHit, Is.True);
+                preview.Show(hit);
+                target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+                target.Create();
+                readback = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                camera.targetTexture = target;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AsciiRendererPrefab.PrefabPath);
+                ascii = Object.Instantiate(prefab);
+                var controller = ascii.GetComponent<AsciiRuntimeController>();
+                controller.enabled = false;
+                Color32[] raw = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-raw.png");
+                Assert.That(CountColour(raw, true), Is.GreaterThan(50), "Trajectory must be visibly green.");
+                Assert.That(CountColour(raw, false), Is.GreaterThan(50), "Contact marker must be visibly orange.");
+                controller.enabled = true;
+                Assert.That(controller.Apply(), Is.True);
+                Color32[] filtered = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-ascii.png");
+                int changed = 0;
+                for (int i = 0; i < raw.Length; i++) if (!raw[i].Equals(filtered[i])) changed++;
+                Assert.That(changed, Is.GreaterThan(1000), "Common ASCII pass must process the scene.");
+                Assert.That(CountColour(filtered, true), Is.GreaterThan(10));
+                Assert.That(CountColour(filtered, false), Is.GreaterThan(10));
+
+                controller.enabled = false;
+                GameObject blocker = MakeCube(root.transform, camera.transform.position + camera.transform.forward * 1.5f,
+                    new Vector3(20f, 20f, .1f), surface);
+                blocker.transform.rotation = camera.transform.rotation;
+                Color32[] blocked = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-occluded.png");
+                Assert.That(CountColour(blocked, true), Is.EqualTo(0));
+                Assert.That(CountColour(blocked, false), Is.EqualTo(0));
+                Assert.That(ShaderUtil.ShaderHasError(Resources.Load<Material>("ThrowPreview").shader), Is.False);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                preview?.Dispose();
+                if (ascii != null) Object.DestroyImmediate(ascii);
+                Object.DestroyImmediate(root);
+                if (target != null) { target.Release(); Object.DestroyImmediate(target); }
+                if (readback != null) Object.DestroyImmediate(readback);
+                if (surface != null) Object.DestroyImmediate(surface);
+            }
+        }
+
+        private static GameObject MakeCube(Transform parent, Vector3 position, Vector3 scale, Material material)
+        {
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.transform.SetParent(parent);
+            cube.transform.position = position;
+            cube.transform.localScale = scale;
+            cube.GetComponent<Renderer>().sharedMaterial = material;
+            return cube;
+        }
+
+        private static Color32[] Capture(Camera camera, RenderTexture target, Texture2D readback, string path)
+        {
+            var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+            Assert.That(RenderPipeline.SupportsRenderRequest(camera, request), Is.True);
+            RenderPipeline.SubmitRenderRequest(camera, request);
+            RenderTexture.active = target;
+            readback.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            readback.Apply();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path, readback.EncodeToPNG());
+            return readback.GetPixels32();
+        }
+
+        private static int CountColour(Color32[] pixels, bool green)
+        {
+            int count = 0;
+            foreach (Color32 c in pixels)
+            {
+                if (green ? c.g > c.r * 1.05f && c.g > c.b * 1.1f && c.g > 60
+                    : c.r > c.g * 1.5f && c.r > c.b * 2f && c.r > 60) count++;
+            }
+            return count;
+        }
+    }
+}
