@@ -1,0 +1,10 @@
+# Decisions
+
+## 2026-11-01 - PC interface scope
+User confirmed the teacher waived mobile UI for a PC game. Build keyboard/mouse menus; adapt layout uniformly across viewport sizes. Do not introduce mobile gameplay controls just for the coursework.
+
+## 2026-11-01 - Begin menu implementation
+User explicitly authorized drawing with GPT Image 2 and starting menus/adaptive layout. Native Unity controls remain separate from generated background art so scaling, interaction and localization can evolve independently. The necromancer-room composition is provisional art direction derived from existing hub implementation, pending original GD recovery.
+
+## 2026-11-01 - Preserve existing playtest interfaces
+The existing IMGUI lobby remains available in direct-entry gameplay/test scenes. The new fullscreen menu suppresses that panel only while open in Lobby. The in-round HUD is unchanged; original GD is needed before a broader HUD redesign.

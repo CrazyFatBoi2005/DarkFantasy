@@ -49,7 +49,7 @@ namespace DarkFantasy.Net
 
         void OnGUI()
         {
-            if (!visible) return;
+            if (!visible || DarkFantasy.UI.AdaptiveMainMenu.IsOpen) return;
 
             var lobby = LobbyState.Instance;
             if (lobby == null || NetworkManager.Singleton == null) return;

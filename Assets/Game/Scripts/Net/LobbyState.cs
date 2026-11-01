@@ -73,6 +73,7 @@ namespace DarkFantasy.Net
             DontDestroyOnLoad(go);
             go.AddComponent<LobbyState>();
             go.AddComponent<LobbyHud>();
+            go.AddComponent<DarkFantasy.UI.AdaptiveMainMenu>();
             // Round status and the host's start button ride along: bootstrapping them here is the
             // one place that already survives a scene load, so no game scene has to remember them.
             go.AddComponent<RoundHud>();

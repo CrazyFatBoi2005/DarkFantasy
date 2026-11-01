@@ -1,0 +1,1 @@
+PASS: runtime bootstrap, settings/controls/quit navigation, Direct host, ready, scene choice, Start -> Maze, menu hides, disconnect. Voice disabled in this test. Relay and remote peers not tested.

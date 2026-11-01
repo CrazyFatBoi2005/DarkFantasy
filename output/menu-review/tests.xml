@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.0322654">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="195" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.032265" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1222" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="146" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.025400" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="70462" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1223" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="146" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.023159" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1225" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="143" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.021621" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1214" name="ResponsiveMenuTests" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.019525" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1219" name="CompositionStaysInsideSafeAreaWithUniformScale" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.010537" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1215" name="CompositionStaysInsideSafeAreaWithUniformScale(1600.0f,900.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1600.0f,900.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="723235684" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.006633" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1216" name="CompositionStaysInsideSafeAreaWithUniformScale(1100.0f,900.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1100.0f,900.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1226732893" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.000084" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1217" name="CompositionStaysInsideSafeAreaWithUniformScale(900.0f,1600.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(900.0f,1600.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="733866568" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.000040" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1218" name="CompositionStaysInsideSafeAreaWithUniformScale(3440.0f,1440.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(3440.0f,1440.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="899191675" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.000048" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1221" name="InvalidScreenDoesNotProduceInfiniteAnchors" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.InvalidScreenDoesNotProduceInfiniteAnchors" methodname="InvalidScreenDoesNotProduceInfiniteAnchors" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1915581721" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.003764" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1220" name="NotchAndSystemInsetsBecomeCorrectAnchors" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.NotchAndSystemInsetsBecomeCorrectAnchors" methodname="NotchAndSystemInsetsBecomeCorrectAnchors" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1952889530" result="Passed" start-time="2026-11-01 14:42:04Z" end-time="2026-11-01 14:42:04Z" duration="0.000286" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
