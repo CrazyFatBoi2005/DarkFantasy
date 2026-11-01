@@ -73,7 +73,9 @@ namespace DarkFantasy.Items
         [Tooltip("Launch speed of a thrown item, m/s.")]
         [SerializeField] private float throwSpeed = 6f;
 
-        private static readonly RaycastHit[] HitBuffer = new RaycastHit[8];
+        private RaycastHit[] hitBuffer = new RaycastHit[32];
+        private HeldItem focusedItem;
+        private ItemHandCursor handCursor;
 
         private Transform carryShoulder;
         private Transform carryForearm;
@@ -141,8 +143,9 @@ namespace DarkFantasy.Items
             TickReach();
 
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
+            if (keyboard == null || Cursor.lockState != CursorLockMode.Locked)
             {
+                pressedAt = -1f;
                 return;
             }
 
@@ -195,18 +198,9 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            HeldItem target = FindReachable();
+            HeldItem target = GetPickupTarget();
             if (target == null)
             {
-                return false;
-            }
-
-            if (target.HandCount > 1)
-            {
-                // B4 slice 2. Refused out loud rather than crammed into one fist: a two-handed
-                // prop hanging off a single wrist reads as a bug, and the player would learn a
-                // wrong rule about what this body can do.
-                Debug.Log($"ItemHands: '{target.name}' needs two hands — left socket is B4 slice 2.", target);
                 return false;
             }
 
@@ -292,42 +286,67 @@ namespace DarkFantasy.Items
             return true;
         }
 
-        private HeldItem FindReachable()
+        /// <summary>The same eligible target used by the pickup action and hand cursor.</summary>
+        public HeldItem GetPickupTarget()
         {
+            if (held != null || reachingFor != null || rightSocket == null || lens == null)
+            {
+                return null;
+            }
+
             Transform eye = lens.transform;
-            int count = Physics.SphereCastNonAlloc(
-                eye.position, castRadius, eye.forward, HitBuffer, Reach(), ~0, QueryTriggerInteraction.Ignore);
+            int count;
+            // NonAlloc results are unordered. Never choose from a truncated set of hits.
+            while (true)
+            {
+                count = Physics.SphereCastNonAlloc(eye.position, castRadius, eye.forward,
+                    hitBuffer, Reach(), ~0, QueryTriggerInteraction.Ignore);
+                if (count < hitBuffer.Length) break;
+                System.Array.Resize(ref hitBuffer, hitBuffer.Length * 2);
+            }
 
-            HeldItem best = null;
+            RaycastHit nearest = default;
             float bestDistance = float.MaxValue;
-
             for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = HitBuffer[i];
-                if (hit.collider == null || hit.distance >= bestDistance)
-                {
-                    continue;
-                }
-
-                // Our own capsule and ragdoll bones sit right where the cast starts. Skipping the
-                // whole hierarchy is cheaper and more honest than a physics layer: a layer would
-                // have to be assigned to every prop in every scene before anything was grabbable.
-                if (hit.collider.transform.IsChildOf(transform))
-                {
-                    continue;
-                }
-
-                var item = hit.collider.GetComponentInParent<HeldItem>();
-                if (item == null || item.IsHeld)
-                {
-                    continue;
-                }
-
-                best = item;
+                RaycastHit hit = hitBuffer[i];
+                if (hit.collider == null || hit.distance >= bestDistance
+                    || hit.collider.transform.IsChildOf(transform)) continue;
+                nearest = hit;
                 bestDistance = hit.distance;
             }
 
-            return best;
+            // A wall or an unavailable prop blocks selection of anything behind it.
+            HeldItem item = nearest.collider != null
+                ? nearest.collider.GetComponentInParent<HeldItem>() : null;
+            return item != null && !item.IsHeld && item.HandCount == 1 ? item : null;
+        }
+
+        private void LateUpdate()
+        {
+            focusedItem = CanShowCursor() ? GetPickupTarget() : null;
+        }
+
+        private bool CanShowCursor() => lens != null && lens.isActiveAndEnabled
+            && lens.targetTexture == null && Cursor.lockState == CursorLockMode.Locked;
+
+        private void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || focusedItem == null
+                || focusedItem.IsHeld || held != null || reachingFor != null || !CanShowCursor()) return;
+            if (handCursor == null) handCursor = new ItemHandCursor();
+            handCursor.Draw(lens.pixelRect);
+        }
+
+        private void OnDisable()
+        {
+            focusedItem = null;
+            pressedAt = -1f;
+        }
+
+        private void OnDestroy()
+        {
+            handCursor?.Dispose();
         }
 
         /// <summary>
