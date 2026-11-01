@@ -14,8 +14,10 @@
 - [x] Add `ThrowPreview.cs`, `ThrowPreview.shader` and `Resources/ThrowPreview.mat`: world-space line/contact ring, depth testing, shared material referenced through Resources so it survives player shader stripping.
 - [x] Add `ThrowTests.cs` and `ThrowPhysicsTests.cs`; run with existing item tests in Unity batch EditMode. Verify waveform, strength, launch agreement, collision detection, cancellation, owner restoration, physics-step accuracy, bounded points, lifecycle and zero hot-path managed allocation.
 - [x] Add `ThrowRenderTests.cs`; run on Metal without `-nographics`. Verify line/marker visibility before/after the real common ASCII pass and complete occlusion by a blocking wall. Save frames under `Library/ThrowValidation`.
-- [ ] Integrate commits into the original checkout and preserve unrelated package/project settings changes.
+- [x] Integrate commits into the original checkout and preserve unrelated package/project settings changes.
 
 ## Validation
 
 35 focused item/throw tests passed, including an isolated Play Mode physics simulation and 100 warmed prediction calls with 0 managed bytes allocated. The separate Metal rendering test passed: common ASCII processing changes the frame while retaining both colours, and a foreground wall removes both preview colours. No runtime performance claim is made for GPU milliseconds; the preview uses two LineRenderers and updates its prediction at most 30 Hz while charging.
+
+Implementation integrated into the original checkout as `7a974b0` (spec) and `4ef8c80` (feature). Existing package/project-settings changes and the newly added user AGENTS.md were preserved. GPU diagnostic PNGs copied to `output/throw-trajectory/` in the original checkout.
