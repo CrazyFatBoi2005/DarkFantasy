@@ -21,7 +21,7 @@ namespace DarkFantasy.Locomotion
     /// experience for a game about being dead.
     ///
     /// K/R remain local debug death/recovery controls. Stone knockdowns automatically start
-    /// the existing recovery blend after their gameplay timer.
+    /// the authored recovery animation after their gameplay timer.
     /// </summary>
     public class ZombieRagdoll : MonoBehaviour
     {
@@ -39,8 +39,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private Camera eyeCamera;
         [SerializeField] private ZombieHeadCamera eye;
 
-        [Tooltip("Seconds the corpse spends gathering itself from the ragdoll pose back into the stance when it rises.")]
-        [SerializeField] private float standUpSeconds = 0.9f;
+        private ZombieRecovery recovery;
 
         public bool Dead { get; private set; }
         public bool KnockedDown { get; private set; }
@@ -57,6 +56,8 @@ namespace DarkFantasy.Locomotion
 
         private void Awake()
         {
+            recovery = GetComponent<ZombieRecovery>();
+            if (recovery == null) recovery = gameObject.AddComponent<ZombieRecovery>();
             hands = GetComponent<ItemHands>();
             headLook = GetComponent<HeadYawLook>();
             RefreshHeadZone();
@@ -230,8 +231,7 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>
         /// The corpse gets up: physics off, capsule planted on the floor under the pelvis, and
-        /// the body BLENDS from wherever the ragdoll left it back into the living pose over
-        /// <see cref="standUpSeconds"/> — a zombie gathering itself off the ground — before the
+        /// an authored get-up clip carries the body from the floor into its stance before the
         /// procedural gait takes over. The planner notices its feet are stale on its own (the
         /// drift check) and replants; nothing here needs to tell it.
         /// </summary>
@@ -247,103 +247,31 @@ namespace DarkFantasy.Locomotion
 
         private System.Collections.IEnumerator RiseRoutine()
         {
-            rising = true;
-
-            // Freeze the physics where it lies and find the floor under the pelvis: the capsule
-            // teleports there, so the body rises where it fell, not where it died.
             Vector3 pelvis = physicsBones.Count > 0 && physicsBones[0] != null
-                ? physicsBones[0].position
-                : transform.position;
+                ? physicsBones[0].position : transform.position;
+            if (recovery == null) recovery = gameObject.AddComponent<ZombieRecovery>();
+            if (!recovery.TryFindPlacement(pelvis, capsule, out Vector3 placement))
+            {
+                // Stay physical if a ceiling or surrounding wall makes standing impossible.
+                recoverAt = Time.time + .5f;
+                yield break;
+            }
+            rising = true;
             foreach (Rigidbody bone in physicsBones)
             {
-                if (bone != null)
-                {
-                    bone.isKinematic = true;
-                    foreach (Collider collider in bone.GetComponents<Collider>())
-                    {
-                        collider.enabled = false;
-                    }
-                }
+                if (bone == null) continue;
+                bone.isKinematic = true;
+                foreach (Collider collider in bone.GetComponents<Collider>()) collider.enabled = false;
             }
-
             physicsRoot.SetActive(false);
+            if (snapshotBones != null && snapshotBones.Length > 0)
+                yield return recovery.Play(GetComponentInChildren<Animator>(), head, eyeCamera, eye,
+                    snapshotBones, snapshotPositions, snapshotRotations, placement);
+            else transform.position = placement;
 
-            float floorY = transform.position.y;
-            if (Physics.Raycast(pelvis + Vector3.up, Vector3.down, out RaycastHit floor, 4f))
-            {
-                floorY = floor.point.y;
-            }
-
-            transform.position = new Vector3(pelvis.x, floorY + 0.02f, pelvis.z);
-
-            // The gather: from the corpse's current locals to the captured living pose. The
-            // world already sees the body pinned to the standing capsule, so the blend reads as
-            // the zombie pulling itself together and up.
-            int count = snapshotBones != null ? snapshotBones.Length : 0;
-            var fromPositions = new Vector3[count];
-            var fromRotations = new Quaternion[count];
-            for (int i = 0; i < count; i++)
-            {
-                if (snapshotBones[i] == null)
-                {
-                    continue;
-                }
-
-                fromPositions[i] = snapshotBones[i].localPosition;
-                fromRotations[i] = snapshotBones[i].localRotation;
-            }
-
-            // The camera rises WITH the gathering body, from its corpse pose to exactly where
-            // the live eye will mount — the twenty-second play test asked for this instead of
-            // the lens waking up at the top after the body already stood. The destination is
-            // asked of the camera itself each frame (same trim, same look math), so when
-            // ZombieHeadCamera re-enables at the end its first frame agrees to the millimetre.
-            Vector3 cameraFromPosition = eyeCamera != null
-                ? eyeCamera.transform.position
-                : Vector3.zero;
-            Quaternion cameraFromRotation = eyeCamera != null
-                ? eyeCamera.transform.rotation
-                : Quaternion.identity;
-
-            float duration = Mathf.Max(standUpSeconds, 0.05f);
-            for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
-            {
-                float eased = t * t * (3f - 2f * t);
-                for (int i = 0; i < count; i++)
-                {
-                    if (snapshotBones[i] == null)
-                    {
-                        continue;
-                    }
-
-                    snapshotBones[i].localPosition =
-                        Vector3.Lerp(fromPositions[i], snapshotPositions[i], eased);
-                    snapshotBones[i].localRotation =
-                        Quaternion.Slerp(fromRotations[i], snapshotRotations[i], eased);
-                }
-
-                if (eyeCamera != null && eye != null
-                    && eye.TryGetStandingEyePose(out Vector3 eyeTo, out Quaternion eyeToRot))
-                {
-                    eyeCamera.transform.SetPositionAndRotation(
-                        Vector3.Lerp(cameraFromPosition, eyeTo, eased),
-                        Quaternion.Slerp(cameraFromRotation, eyeToRot, eased));
-                }
-
-                yield return null;
-            }
-
-            for (int i = 0; i < count; i++)
-            {
-                if (snapshotBones[i] == null)
-                {
-                    continue;
-                }
-
-                snapshotBones[i].localPosition = snapshotPositions[i];
-                snapshotBones[i].localRotation = snapshotRotations[i];
-            }
-
+            // An obstacle can move into the get-up area during the animation. Do not
+            // awaken a controller penetrating that obstacle; finish when its space is clear.
+            while (restoreCapsule && !recovery.CanStandAt(transform.position, capsule)) yield return null;
             if (capsule != null) capsule.enabled = restoreCapsule;
             if (rig != null) rig.enabled = restoreRig;
             NetPlayer net = GetComponent<NetPlayer>();

@@ -5,7 +5,7 @@ Open **DarkFantasy_Test** and restart Play Mode. Two stones, **Practice_Stone_1*
 1. Tap **E** to place the starting torch and free the hand.
 2. Aim at a stone and tap **E** to pick it up.
 3. Hold **E**, aim using the existing trajectory and release to throw.
-4. A head hit triggers ragdoll; a body hit only pushes. The target begins getting up after 3 gameplay seconds, followed by the existing 0.9-second rise blend.
+4. A head hit triggers ragdoll; a body hit only pushes. The target begins getting up after 3 gameplay seconds, followed by an approximately three-second authored get-up with a smoothed head-follow camera.
 
 The reusable item is `Assets/Game/Prefabs/Item_Stone.prefab`. **Dark Fantasy → Build Stone Knockdown Test** rebuilds its assets and adds missing practice objects without moving existing ones. The target uses grounded autopilot with zero movement input, so it does not respond to the player's keys. Its camera and audio listener are inactive. The ordinary camera-relative 12 m/s/sinusoidal throw system is unchanged.
 
@@ -29,3 +29,11 @@ The real-scene test waits against gameplay Time.time; EditMode coroutine WaitFor
 Network code compiled but was not tested in a two-client session. Projectile flight remains local, impact events are server-routed and skull poses are simulated independently on replicas. Do not treat this prototype as authoritative anti-cheat or late-join ragdoll synchronisation.
 
 Trajectory sweeps refresh physics transforms before querying, including moved Rigidbody objects and CharacterControllers. Current positions are tested; future obstacle movement is not predicted. All 31 trajectory tests passed, including dynamic/character position regressions and allocation checks.
+
+## Head-impact gameplay test
+
+DarkFantasy_Test also contains **Stone_Cannon_Test**. Press Esc to free the cursor and click **Выстрелить мне в голову** in the test panel. The cursor returns to gameplay and the cannon fires one physical stone at the current head position. Keep still for a repeatable hit; moving targets can dodge. Obstructions prevent the shot with a status message. A head hit adds quiet fading ringing and horizontal whole-view glitch bands; body hits stay push-only. Ordinary E throws now launch 15 degrees above the view, shared by prediction and release.
+
+The menu **Dark Fantasy → Build Head Impact Gameplay Test** rebuilds missing test setup and wires recovery clips. Future automatic cannon fire based on radius and visibility is an accepted game rule, outside this single-shot testing slice.
+
+Latest head-impact validation: 79 distinct cases passed across the full GPU suite and the final affected cannon rerun. Cannon scene test confirmed two real head impacts, positive local FX, complete cleanup and controls restored after both rises; rolling spent stones preserve their slots while allowing another shot. Source and runtime recovery frame sequences were independently reviewed. Audio was not auditioned and two-client multiplayer remains untested.

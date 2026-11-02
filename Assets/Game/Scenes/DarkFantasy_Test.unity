@@ -10327,6 +10327,7 @@ GameObject:
   - component: {fileID: 1192294873}
   - component: {fileID: 1192294874}
   - component: {fileID: 1192294875}
+  - component: {fileID: 1192294876}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -10657,7 +10658,6 @@ MonoBehaviour:
   head: {fileID: 66181759}
   eyeCamera: {fileID: 1128340236}
   eye: {fileID: 1128340237}
-  standUpSeconds: 0.9
 --- !u!114 &1192294873
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10719,6 +10719,23 @@ MonoBehaviour:
   heroStats: {fileID: 0}
   trajectorySeconds: 3
   throwCameraOffset: {x: 0.18, y: -0.12, z: 0.45}
+  throwElevationDegrees: 15
+--- !u!114 &1192294876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192294866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58c473d05f8f4324b12cc2a43d626a8c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.ZombieRecovery
+  clips:
+  - {fileID: -203655887218126122, guid: 3ffb3291063b181468303de30c64a1cc, type: 3}
+  - {fileID: -203655887218126122, guid: b747ac1139351974f95fff58efebe8ca, type: 3}
+  duration: 3
 --- !u!1 &1218116761
 GameObject:
   m_ObjectHideFlags: 0
@@ -12112,6 +12129,71 @@ Transform:
   - {fileID: 2068303832}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1534860146
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.8905338
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.4490232
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.639331
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.76798284
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.64047045
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 559262679198204489, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889559233120984410, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_Name
+      value: Stone_Cannon_Test
+      objectReference: {fileID: 0}
+    - target: {fileID: 4703223051433313815, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.3490232
+      objectReference: {fileID: 0}
+    - target: {fileID: 4703223051433313815, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.77451164
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2204b34eb549c4a38b5c86a08c20974c, type: 3}
 --- !u!1 &1547416441
 GameObject:
   m_ObjectHideFlags: 0
@@ -16773,6 +16855,7 @@ MonoBehaviour:
   heroStats: {fileID: 0}
   trajectorySeconds: 3
   throwCameraOffset: {x: 0.18, y: -0.12, z: 0.45}
+  throwElevationDegrees: 15
 --- !u!114 &4504292234152025465
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17503,7 +17586,6 @@ MonoBehaviour:
   head: {fileID: 4882376990290545746}
   eyeCamera: {fileID: 3839842276095651529}
   eye: {fileID: 3340310325272185346}
-  standUpSeconds: 0.9
 --- !u!1 &6871677609085232618
 GameObject:
   m_ObjectHideFlags: 0
@@ -17630,6 +17712,7 @@ GameObject:
   - component: {fileID: 4499559280835286789}
   - component: {fileID: 4225483997310772032}
   - component: {fileID: 8270058437367562153}
+  - component: {fileID: 8270058437367562154}
   m_Layer: 0
   m_Name: Stone_Target_Zombie
   m_TagString: Untagged
@@ -18069,6 +18152,22 @@ MonoBehaviour:
   headImpulseFactor: 0.35
   knockdownSeconds: 3
   idlePracticeTarget: 1
+--- !u!114 &8270058437367562154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7204814143352522552}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58c473d05f8f4324b12cc2a43d626a8c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.ZombieRecovery
+  clips:
+  - {fileID: -203655887218126122, guid: 3ffb3291063b181468303de30c64a1cc, type: 3}
+  - {fileID: -203655887218126122, guid: b747ac1139351974f95fff58efebe8ca, type: 3}
+  duration: 3
 --- !u!137 &8297569593658400114
 SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
@@ -18379,3 +18478,4 @@ SceneRoots:
   - {fileID: 997815174}
   - {fileID: 2060754159}
   - {fileID: 4908689705744784666}
+  - {fileID: 1534860146}

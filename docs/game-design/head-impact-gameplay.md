@@ -1,0 +1,19 @@
+# Head impact: recovery, sensory feedback and cannon
+
+Accepted 2026-11-02 in conversation.
+
+## Player experience and rules
+A head hit temporarily disorients the affected player: physical fall, quiet fading tinnitus and whole-view horizontal screen tears, brightness flicker and band shifts. The disturbance fades; body hits remain push-only. It is local to the victim and does not disturb an observer of an NPC hit. Hits while down do not restart the recovery timer.
+
+The body stays down for three gameplay seconds, then rises with visible support and transfer of weight through an authored Humanoid get-up animation. Target rise time is approximately three seconds (shortest source clip is 3.1 seconds). Camera follows the animated head, showing floor/hands/body rising, with smoothing. Recovery must preserve pose continuity and restore prior input/ownership states.
+
+Ordinary manual throws launch 15 degrees upward from the camera's current look. Prediction and release use the same launch, preserving the existing camera-relative release point and strength-modulated maximum speed.
+
+## Cannon: accepted future behavior and current slice
+Future game cannons repeatedly fire while players are within radius and visible. Current test slice only needs a visible fixed cannon and one-click real projectile aimed at the local player's head. Physical obstacles can block the shot and moving players can dodge. No synthetic damage call or projectile teleport is allowed. Bounded projectile reuse must preserve stones currently held by players.
+
+## Feedback trade-offs
+Reuse the common ASCII rendering pass to avoid a second full-screen render. The image may tear while the testing OnGUI controls remain readable. Sound is deliberately quiet and decays; it respects ordinary mute/volume and never changes global listener settings. All numeric effect envelopes and rise playback speeds remain playtest hypotheses.
+
+## Validation
+Implementation and test evidence are recorded in the feature handoff after integration. Multiplayer remains unverified until a two-client test is actually performed.

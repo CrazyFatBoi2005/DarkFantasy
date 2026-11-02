@@ -42,6 +42,11 @@ namespace DarkFantasy.EditorTests
                 stoneObject.GetComponent<Rigidbody>().useGravity = false;
                 CursorLockMode originalCursor = Cursor.lockState;
                 success &= driver.Autopilot && driver.enabled && !hands.enabled;
+                var skeleton = target.GetComponentInChildren<Animator>();
+                var trackedBones = new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm,
+                    HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg };
+                var lengths = new float[trackedBones.Length];
+                for (int i = 0; i < lengths.Length; i++) lengths[i] = skeleton.GetBoneTransform(trackedBones[i]).localPosition.magnitude;
                 for (int cycle = 0; cycle < 2; cycle++)
                 {
                     ragdoll.GetHeadSphere(out Vector3 centre, out _);
@@ -66,8 +71,33 @@ namespace DarkFantasy.EditorTests
                     while (Time.time < stillDownAt) yield return null;
                     success &= ragdoll.Dead;
                     receiver.ApplyStoneHit(Vector3.forward * 12f, true);
-                    deadline = Time.time + 1.6f;
-                    while (ragdoll.Dead && Time.time < deadline) yield return null;
+                    deadline = Time.time + 4.5f;
+                    int recoveryFrame = 0;
+                    float nextCapture = Time.time;
+                    float maximumLengthError = 0f;
+                    while (ragdoll.Dead && Time.time < deadline)
+                    {
+                        if (ragdoll.Rising)
+                        {
+                            for (int i = 0; i < lengths.Length; i++)
+                                maximumLengthError = Mathf.Max(maximumLengthError,
+                                    Mathf.Abs(skeleton.GetBoneTransform(trackedBones[i]).localPosition.magnitude - lengths[i]));
+                            if (cycle == 0 && Time.time >= nextCapture && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                            {
+                                Camera view = Camera.main;
+                                Vector3 oldPosition = view.transform.position;
+                                Quaternion oldRotation = view.transform.rotation;
+                                view.transform.position = target.transform.position + new Vector3(3f, 1.5f, -3f);
+                                view.transform.LookAt(target.transform.position + Vector3.up * .8f);
+                                Capture(view, $"Library/RecoveryValidation/external-{recoveryFrame++}.png");
+                                view.transform.SetPositionAndRotation(oldPosition, oldRotation);
+                                nextCapture = Time.time + .6f;
+                            }
+                        }
+                        yield return null;
+                    }
+                    report.AppendLine($"recovery clip={target.GetComponent<ZombieRecovery>().LastClipName} maximumLocalBoneLengthError={maximumLengthError}");
+                    success &= maximumLengthError < .0001f;
                     bool recovered = !ragdoll.Dead && !ragdoll.KnockedDown && driver.enabled
                         && driver.Autopilot && !hands.enabled && ragdoll.HeadHitCollider.enabled;
                     report.AppendLine($"cycle={cycle} recovered={recovered} position={target.transform.position} dead={ragdoll.Dead} rising={ragdoll.Rising} knocked={ragdoll.KnockedDown} driver={driver.enabled} auto={driver.Autopilot} hands={hands.enabled} headZone={ragdoll.HeadHitCollider.enabled} ragdollEnabled={ragdoll.enabled} time={Time.time} recoverAt={typeof(ZombieRagdoll).GetField("recoverAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(ragdoll)}");
@@ -102,8 +132,18 @@ namespace DarkFantasy.EditorTests
                     bool hadDriver = playerDriver.enabled;
                     bool began = playerRagdoll.KnockDown(Vector3.forward * 2f, 3f);
                     success &= began && !playerHands.enabled && !playerDriver.enabled;
-                    float deadline = Time.time + 4.6f;
-                    while (playerRagdoll.Dead && Time.time < deadline) yield return null;
+                    float deadline = Time.time + 7.5f;
+                    int eyeFrame = 0;
+                    float nextEyeCapture = Time.time + 3f;
+                    while (playerRagdoll.Dead && Time.time < deadline)
+                    {
+                        if (playerRagdoll.Rising && Time.time >= nextEyeCapture && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                        {
+                            Capture(Camera.main, $"Library/RecoveryValidation/first-person-{eyeFrame++}.png");
+                            nextEyeCapture = Time.time + .6f;
+                        }
+                        yield return null;
+                    }
                     bool restored = !playerRagdoll.Dead && playerHands.enabled == hadHands
                         && playerDriver.enabled == hadDriver;
                     report.AppendLine($"local player control restored={restored}");

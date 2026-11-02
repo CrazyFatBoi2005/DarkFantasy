@@ -105,6 +105,20 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ElevatedThrowKeepsCameraOriginAndReleaseMatchesPrediction()
+        {
+            Set(hands, "throwElevationDegrees", 0f);
+            Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch direct), Is.True);
+            Set(hands, "throwElevationDegrees", 15f);
+            Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch elevated), Is.True);
+            Assert.That(Vector3.Distance(direct.Origin, elevated.Origin), Is.LessThan(.0001f));
+            Assert.That(Vector3.Angle(direct.Velocity, elevated.Velocity), Is.EqualTo(15f).Within(.01f));
+            Assert.That(elevated.Velocity.y, Is.GreaterThan(direct.Velocity.y));
+            Assert.That(hands.Throw(), Is.True);
+            Assert.That(Vector3.Distance(item.GetComponent<Rigidbody>().linearVelocity, elevated.Velocity), Is.LessThan(.001f));
+        }
+
+        [Test]
         public void ActiveViewOverridesStaleAssignedCameraAndFollowsPitch()
         {
             Camera stale = (Camera)Get(hands, "lens");
@@ -121,7 +135,9 @@ namespace DarkFantasy.EditorTests
                     view.transform.rotation = Quaternion.Euler(pitch, 35f, 0f);
                     Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
                     Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
-                    Assert.That(Vector3.Dot(launch.Velocity.normalized, ray.direction), Is.GreaterThan(.999f));
+                    Vector3 expected = Quaternion.AngleAxis(-15f, view.cameraToWorldMatrix.MultiplyVector(Vector3.right).normalized) * ray.direction;
+                    Assert.That(Vector3.Dot(launch.Velocity.normalized, expected), Is.GreaterThan(.999f));
+                    Assert.That(Vector3.Angle(launch.Velocity, ray.direction), Is.EqualTo(15f).Within(.01f));
                     var trace = new ThrowTrajectory();
                     ThrowImpact impact = trace.Trace(launch, hands.transform, item.transform, .02f, .12f);
                     Assert.That(impact.HasHit, Is.False);

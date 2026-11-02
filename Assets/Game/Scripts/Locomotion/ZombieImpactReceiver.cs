@@ -1,4 +1,5 @@
 using DarkFantasy.Net;
+using DarkFantasy.Feedback;
 using UnityEngine;
 
 namespace DarkFantasy.Locomotion
@@ -61,6 +62,7 @@ namespace DarkFantasy.Locomotion
                 {
                     pushVelocity = Vector3.zero;
                     pendingPush = Vector3.zero;
+                    HeadImpactFeedback.PlayForLocalPlayer(gameObject);
                 }
             }
             else if (net == null || !net.IsSpawned || net.IsOwner)

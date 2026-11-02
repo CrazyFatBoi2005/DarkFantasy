@@ -1,0 +1,19 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+namespace DarkFantasy.EditorTools
+{
+    public static class HeadImpactGameplaySetup
+    {
+        [MenuItem("Dark Fantasy/Build Head Impact Gameplay Test")]
+        public static void Build()
+        {
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+            StoneItemSetup.Build();
+            ZombieRecoverySetup.ConfigureRecoveryForTests();
+            StoneCannonSetup.Build();
+            EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            AssetDatabase.SaveAssets();
+        }
+    }
+}

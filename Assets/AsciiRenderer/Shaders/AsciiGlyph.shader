@@ -33,6 +33,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _UnknownColor("Unknown Glyph Color", Color) = (1,1,1,1)
         _UnknownDensity("Unknown Fill Density", Float) = 1
         _GlyphGutter("Atlas Gutter Fraction", Float) = 0
+        [HideInInspector] _HeadImpact("Head Impact (strength, elapsed)", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -124,6 +125,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float4 _UnknownColor;
                 float _UnknownDensity;
                 float _GlyphGutter;
+                float4 _HeadImpact;
             CBUFFER_END
 
             // Written by UnknownMaskFeature: alpha flags an object nobody has identified, rg carry
@@ -186,6 +188,21 @@ Shader "Hidden/AsciiRenderer/Glyph"
                     float2 targetSize = max(_ScaledScreenParams.xy, 1.0);
                 #endif
                 float2 destinationUV = input.positionCS.xy / targetSize;
+                float impactBrightness = 1.0;
+                // Uniform zero bypass keeps the normal renderer identical. Displace both source
+                // cells and glyph coverage in this pass: tears split the whole image, not an overlay.
+                if (_HeadImpact.x > 0.0)
+                {
+                    float tick = floor(_HeadImpact.y * 13.0);
+                    float band = floor(destinationUV.y * 23.0);
+                    float hash = CellHash(float2(band, tick));
+                    float tear = step(0.64, hash);
+                    float shift = (hash - 0.5) * 0.13 * tear * _HeadImpact.x;
+                    destinationUV.x = saturate(destinationUV.x + shift);
+                    float dimBand = step(0.88, CellHash(float2(band + 19.0, tick)));
+                    float flicker = CellHash(float2(tick, 7.0));
+                    impactBrightness = 1.0 - _HeadImpact.x * (0.12 + 0.20 * flicker + 0.27 * dimBand);
+                }
                 float rows = max(1.0, round(
                     _Columns * (targetSize.y / targetSize.x) * _GlyphAspectRatio));
                 float2 grid = float2(_Columns, rows);
@@ -426,7 +443,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float3 backdrop = lerp(source.rgb, _BackgroundColor.rgb, backgroundOpacity);
                 float3 composite = lerp(backdrop, glyphRgb, coverage);
                 float alpha = max(coverage, backgroundOpacity * _BackgroundColor.a);
-                return half4(composite, alpha);
+                return half4(composite * impactBrightness, alpha);
             }
             ENDHLSL
         }

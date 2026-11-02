@@ -87,6 +87,9 @@ namespace DarkFantasy.Items
         [Tooltip("Throw origin in camera axes: right, up, forward. Shared by preview and release.")]
         [SerializeField] private Vector3 throwCameraOffset = new Vector3(.18f, -.12f, .45f);
 
+        [Tooltip("Upward pitch added to the camera look for both prediction and launch.")]
+        [Range(0f, 45f)] [SerializeField] private float throwElevationDegrees = 15f;
+
         private readonly ThrowTrajectory throwTrajectory = new ThrowTrajectory();
         private RaycastHit[] hitBuffer = new RaycastHit[32];
         private HeldItem focusedItem;
@@ -347,7 +350,9 @@ namespace DarkFantasy.Items
             // The viewport ray follows the actual view/projection, including custom camera
             // matrices and lens shift; a stored Transform.forward can describe an old view.
             Vector3 direction = view.ViewportPointToRay(new Vector3(.5f, .5f)).direction;
-            if (!held.TryGetThrowLaunch(direction * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed),
+            Vector3 cameraRight = view.cameraToWorldMatrix.MultiplyVector(Vector3.right).normalized;
+            Vector3 launchDirection = Quaternion.AngleAxis(-throwElevationDegrees, cameraRight) * direction;
+            if (!held.TryGetThrowLaunch(launchDirection * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed),
                 out ThrowLaunch physical))
             {
                 launch = default;

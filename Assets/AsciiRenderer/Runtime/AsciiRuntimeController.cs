@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -12,6 +13,11 @@ namespace AsciiRenderer
         private const string LocalContrastKeyword = "_ASCII_LOCAL_CONTRAST";
         private const string MissingDependencyMessage =
             "ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.";
+
+        private static readonly int HeadImpactId = Shader.PropertyToID("_HeadImpact");
+        private Camera headImpactCamera;
+        private Vector4 headImpact;
+        private bool renderingSubscribed;
 
         private static readonly int GlyphAtlasId = Shader.PropertyToID("_GlyphAtlas");
         private static readonly int EffectEnabledId = Shader.PropertyToID("_EffectEnabled");
@@ -60,8 +66,46 @@ namespace AsciiRenderer
         public Material Material => ownedMaterial;
         public AsciiSettings Settings => settings;
 
+        /// <summary>Transient effect is bound to one camera, never to the material template.</summary>
+        public void SetHeadImpact(Camera camera, float intensity, float elapsed)
+        {
+            if (!isActiveAndEnabled) return;
+            headImpactCamera = camera;
+            headImpact = new Vector4(Mathf.Clamp01(intensity), Mathf.Max(0f, elapsed), 0f, 0f);
+            SubscribeRendering();
+        }
+
+        public void ClearHeadImpact(Camera camera)
+        {
+            if (headImpactCamera != camera) return;
+            headImpactCamera = null;
+            headImpact = Vector4.zero;
+            if (ownedMaterial != null) ownedMaterial.SetVector(HeadImpactId, Vector4.zero);
+        }
+
+        private void SubscribeRendering()
+        {
+            if (renderingSubscribed) return;
+            RenderPipelineManager.beginCameraRendering += BeginCameraRendering;
+            RenderPipelineManager.endCameraRendering += EndCameraRendering;
+            renderingSubscribed = true;
+        }
+
+        private void BeginCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (ownedMaterial != null)
+                ownedMaterial.SetVector(HeadImpactId,
+                    camera == headImpactCamera ? headImpact : Vector4.zero);
+        }
+
+        private void EndCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (ownedMaterial != null) ownedMaterial.SetVector(HeadImpactId, Vector4.zero);
+        }
+
         private void OnEnable()
         {
+            SubscribeRendering();
             // Auto-apply only when fully wired. A half-configured component (fresh AddComponent,
             // tests) must stay silent here; the explicit Apply() still reports what is missing.
             if (rendererFeature == null || materialTemplate == null || glyphAtlas == null)
@@ -82,6 +126,11 @@ namespace AsciiRenderer
 
         private void OnDisable()
         {
+            RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
+            RenderPipelineManager.endCameraRendering -= EndCameraRendering;
+            renderingSubscribed = false;
+            headImpactCamera = null;
+            headImpact = Vector4.zero;
 #if UNITY_EDITOR
             CancelScheduledApply();
 #endif
@@ -90,6 +139,9 @@ namespace AsciiRenderer
 
         private void OnDestroy()
         {
+            RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
+            RenderPipelineManager.endCameraRendering -= EndCameraRendering;
+            renderingSubscribed = false;
 #if UNITY_EDITOR
             CancelScheduledApply();
 #endif
@@ -125,6 +177,7 @@ namespace AsciiRenderer
             // Runtime URP fullscreen passes source from _BlitTexture. The alternate keyword is
             // reserved for one-shot Graphics.Blit processing and must not leak into scene use.
             ownedMaterial.DisableKeyword(MainTextureKeyword);
+            ownedMaterial.SetVector(HeadImpactId, Vector4.zero);
             ownedMaterial.SetFloat(EffectEnabledId, settings.enabled ? 1f : 0f);
             ownedMaterial.SetTexture(GlyphAtlasId, glyphAtlas);
             ownedMaterial.SetFloat(ColumnsId, settings.columns);

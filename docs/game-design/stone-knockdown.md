@@ -1,6 +1,6 @@
 # Stone impacts — accepted November 2, 2026
 
-The user approved a small throwable stone: a head hit causes temporary knockdown into the existing ragdoll; a body hit pushes the standing character in the throw direction without ragdoll. Automatic recovery starts after 3 gameplay seconds and uses the existing approximately 0.9-second stand-up blend. No health, permanent death or perk system is introduced.
+The user approved a small throwable stone: a head hit causes temporary knockdown into the existing ragdoll; a body hit pushes the standing character in the throw direction without ragdoll. Automatic recovery starts after 3 gameplay seconds and uses an approximately three-second animated stand-up with a smoothed head-follow camera. No health, permanent death or perk system is introduced.
 
 ## Player experience and rules
 
@@ -19,3 +19,5 @@ DarkFantasy_Test contains two pickup stones and Stone_Target_Zombie, an idle off
 Spawned NetPlayers route impact reports through the server and broadcast accepted target effects. This is an impact-event bridge over the project's existing local projectiles, not a server-authoritative projectile simulation or per-bone replication system. Two-client end-to-end testing was not performed in this slice.
 
 See [setup, controls and validation](../stone-knockdown.md) and [the approved specification](../superpowers/specs/2026-11-02-stone-knockdown.md).
+
+Updated recovery, local sensory feedback, elevated manual throws and the cannon testing slice are accepted in [Head-impact gameplay](head-impact-gameplay.md).
