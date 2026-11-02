@@ -296,7 +296,7 @@ namespace DarkFantasy.Locomotion
         /// into a sprung snap-back.</param>
         public void Tick(
             float deltaTime, BoneSpring[] springs, Vector3 acceleration, float weight, bool advance,
-            float stridePhase = 0f, float gaitAmount = 0f, float airborneLift = 0f)
+            float stridePhase = 0f, float gaitAmount = 0f, float airborneLift = 0f, bool additivePose = false)
         {
             if (springs == null || springs.Length == 0)
             {
@@ -362,7 +362,7 @@ namespace DarkFantasy.Locomotion
                 // clamped. RestOffsetDegrees and the airborne pose join after the clamp on
                 // purpose — see their docs: a carry pose and a flight pose are not responses,
                 // and the response swings around them.
-                Quaternion sprung = baseRotation[i]
+                Quaternion sprung = (additivePose ? bone.localRotation : baseRotation[i])
                     * Quaternion.AngleAxis(
                         springs[i].RestOffsetDegrees + poseShiftAngle[i] + airAngle[i] + pumped,
                         axis);
@@ -387,7 +387,7 @@ namespace DarkFantasy.Locomotion
                     // untouched output and blending from the rest pose instead keeps a partial
                     // weight meaning the same thing with and without an Animator.
                     Quaternion incoming = bone.localRotation;
-                    if (hasWritten && Mathf.Abs(Quaternion.Dot(incoming, lastWritten[i])) > SameRotationDot)
+                    if (!additivePose && hasWritten && Mathf.Abs(Quaternion.Dot(incoming, lastWritten[i])) > SameRotationDot)
                     {
                         incoming = baseRotation[i];
                     }

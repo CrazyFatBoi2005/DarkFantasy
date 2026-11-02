@@ -19,6 +19,13 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private MonoBehaviour sourceBehaviour;   // must implement ILocomotionSource
         [SerializeField] private LayerMask groundMask = ~0;
 
+        [Header("Authored locomotion base")]
+        [SerializeField] private AnimationClip walkingClip;
+        [SerializeField] private AnimationClip runningClip;
+        private HybridLocomotionPose locomotionPose;
+        private PlayerZombieMover authoredMover;
+        public float AuthoredLocomotionWeight => locomotionPose != null ? locomotionPose.Weight : 0f;
+
         [Header("Factors, never lengths")]
         [SerializeField] private float strideFactor = 0.7f;
         [SerializeField] private float arcFactor = 0.12f;
@@ -543,6 +550,7 @@ namespace DarkFantasy.Locomotion
         private void Awake()
         {
             source = sourceBehaviour as ILocomotionSource;
+            authoredMover = GetComponent<PlayerZombieMover>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (skin == null) skin = GetComponentInChildren<SkinnedMeshRenderer>();
 
@@ -1007,13 +1015,33 @@ namespace DarkFantasy.Locomotion
             // solve released once per cell kicks them all at 12 Hz — the eighth play test's
             // "туловище, голова и руки дергаются". torsoSmoothing 0 collapses the tween to the
             // held value exactly.
+            bool authored = !samplingRecoveryIdle && !suppressed
+                && walkingClip != null && runningClip != null && animator.isHuman;
+            if (authored)
+            {
+                if (locomotionPose == null)
+                    locomotionPose = new HybridLocomotionPose(animator, walkingClip, runningClip,
+                        recoveryRestBones, recoveryRestPositions, recoveryRestRotations);
+                Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
+                float walkSpeed = authoredMover != null ? authoredMover.WalkSpeed : strideLength * 2f;
+                float runSpeed = authoredMover != null ? authoredMover.SprintSpeed : strideLength * 4f;
+                locomotionPose.Apply(dt, tick, planner.AuthoredGaitPhase, swingDuty, travel.magnitude,
+                    walkSpeed, runSpeed, source.IsGrounded && !planner.Hanging,
+                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f);
+            }
+            else if (locomotionPose != null)
+            {
+                locomotionPose.Dispose();
+                locomotionPose = null;
+            }
+            float authoredWeight = authored ? locomotionPose.Weight : 0f;
             float torsoT = TorsoTweenT();
             ApplyHips(
                 facing, bodyOffPlant,
                 HipsSolver.Result.Tween(tweenFromHips, heldHips, torsoT),
-                Mathf.Lerp(tweenFromSway, heldSway, torsoT));
-            ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing);
-            ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing);
+                Mathf.Lerp(tweenFromSway, heldSway, torsoT), authored);
+            ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing, authoredWeight, planner.Left);
+            ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing, authoredWeight, planner.Right);
 
             // Airborne the springs are driven by vertical VELOCITY, not by the flight's constant
             // gravity: the arms must run against the torso — down hard at take-off, neutral at
@@ -1035,7 +1063,7 @@ namespace DarkFantasy.Locomotion
             // it for free (the pump is keyed to stride phase, which is distance).
             float gaitAmount = source.IsGrounded
                 ? Mathf.Min(speedNow / Mathf.Max(pumpSpeedReference, 0.1f), 1.6f)
-                  * Mathf.Max(gaitPumpScale, 0f)
+                  * Mathf.Max(gaitPumpScale, 0f) * (1f - authoredWeight)
                 : 0f;
 
             // `true`, not `tick`: the springs integrate every frame. Draining the bank only on
@@ -1091,7 +1119,7 @@ namespace DarkFantasy.Locomotion
             chain.Tick(
                 dt, springs,
                 AirPose.SpringDrive(source.Acceleration) + fling,
-                bodyWeight, true, stridePhase, gaitAmount, airborneLift);
+                bodyWeight, true, stridePhase, gaitAmount, airborneLift, authored);
             if (!samplingRecoveryIdle)
             {
                 bool stationary = source.IsGrounded && !planner.Hanging
@@ -1145,7 +1173,7 @@ namespace DarkFantasy.Locomotion
         /// the feet from the plane they are actually standing on. See
         /// <see cref="FootPlanner.PlantGround"/>.</param>
         private void ApplyHips(
-            Vector3 facing, float bodyOffPlant, HipsSolver.Result shown, float shownSway)
+            Vector3 facing, float bodyOffPlant, HipsSolver.Result shown, float shownSway, bool authoredBase = false)
         {
             if (ZoneWeight.Silences(legWeight))
             {
@@ -1167,7 +1195,7 @@ namespace DarkFantasy.Locomotion
             // mask the incoming pose is the Animator's and is the legitimate other end of the
             // blend; overwriting it with the bind pose would be the clip being destroyed by the
             // back door.
-            if (hipsWritten
+            if (!authoredBase && hipsWritten
                 && ZoneWeight.IsOwnOutput(hipsBone.localPosition, hipsLastLocalPosition)
                 && ZoneWeight.IsOwnOutput(hipsBone.localRotation, hipsLastLocalRotation))
             {
@@ -1213,7 +1241,8 @@ namespace DarkFantasy.Locomotion
         /// blend independent of the parent: writing the parent's blended rotation first moves the
         /// children in world, but their locals — the things being blended — do not move with it.
         /// </summary>
-        private void ApplyLeg(ref LegBones leg, Vector3 footTarget, Vector3 footNormal, Vector3 facing)
+        private void ApplyLeg(ref LegBones leg, Vector3 footTarget, Vector3 footNormal, Vector3 facing,
+            float authoredWeight = 0f, FootPlanner.Foot plannedFoot = default)
         {
             if (!leg.IsBound || ZoneWeight.Silences(legWeight))
             {
@@ -1246,8 +1275,14 @@ namespace DarkFantasy.Locomotion
             // rather than by failing. See ReachEnvelope for what the residues are.
             footTarget = ReachEnvelope.Clamp(leg.Upper.position, footTarget, metrics.ReachLimit);
 
+            Quaternion authoredFootRotation = leg.Foot.rotation;
+            Vector3 kneePole = Vector3.ProjectOnPlane(leg.Lower.position - leg.Upper.position,
+                leg.Foot.position - leg.Upper.position);
+            // Authored knee direction survives IK, while the planter still owns contact and reach.
+            Vector3 bend = kneePole.sqrMagnitude > .00001f && Vector3.Dot(kneePole.normalized, facing) > .2f
+                ? Vector3.Slerp(facing, kneePole.normalized, authoredWeight) : facing;
             Vector3 mid, end;
-            TwoBoneIk.Solve(leg.Upper.position, metrics.Thigh, metrics.Shin, footTarget, facing, out mid, out end);
+            TwoBoneIk.Solve(leg.Upper.position, metrics.Thigh, metrics.Shin, footTarget, bend, out mid, out end);
 
             leg.Upper.rotation =
                 Quaternion.FromToRotation(leg.Lower.position - leg.Upper.position, mid - leg.Upper.position)
@@ -1278,6 +1313,11 @@ namespace DarkFantasy.Locomotion
                     * leg.Foot.rotation;
             }
 
+            // Preserve authored toe roll in mid-swing; exact surface alignment at lift-off/landing.
+            float toeRoll = plannedFoot.Swinging
+                ? Mathf.Sin(Mathf.Clamp01(plannedFoot.SwingProgress) * Mathf.PI) * authoredWeight : 0f;
+            leg.Foot.rotation = Quaternion.Slerp(leg.Foot.rotation, authoredFootRotation, toeRoll);
+
             // Unconditionally, with no `if (legWeight < 1f)` around it. ZoneWeight.Blend already
             // short-circuits full weight to exactly the solved rotation, so the guard bought
             // nothing and cost the one thing that matters here: it was an untested branch in the
@@ -1291,6 +1331,12 @@ namespace DarkFantasy.Locomotion
             leg.LowerLast = leg.Lower.localRotation;
             leg.FootLast = leg.Foot.localRotation;
             leg.Written = true;
+        }
+
+        private void OnDisable()
+        {
+            locomotionPose?.Dispose();
+            locomotionPose = null;
         }
 
         private void OnDrawGizmos()

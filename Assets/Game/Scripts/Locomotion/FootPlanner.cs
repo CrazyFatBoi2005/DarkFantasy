@@ -43,6 +43,7 @@ namespace DarkFantasy.Locomotion
         private Foot right;
         private float strideAccum;
         private bool nextIsLeft = true;
+        private bool lastStepWasLeft;
         private int stepIndex;
         private bool stepped;
 
@@ -95,6 +96,9 @@ namespace DarkFantasy.Locomotion
         public Foot Right => right;
         public float StrideAccum => strideAccum;
         public int StepIndex => stepIndex;
+        /// <summary>Preserves actual foot identity after emergency replants repeat the same side.</summary>
+        public float AuthoredGaitPhase => Mathf.Repeat(GaitPhase
+            + (((stepIndex & 1) != 0) == lastStepWasLeft ? 0f : .5f), 1f);
 
         /// <summary>
         /// Whether the feet are hanging from the body instead of standing on the world. The
@@ -219,6 +223,7 @@ namespace DarkFantasy.Locomotion
             strideAccum = 0f;
             nextIsLeft = true;
             stepIndex = 0;
+            lastStepWasLeft = false;
             stepped = false;
             hanging = false;
             stalePlantSeconds = 0f;
@@ -1105,6 +1110,7 @@ namespace DarkFantasy.Locomotion
             }
 
             nextIsLeft = !forLeft;
+            lastStepWasLeft = forLeft;
             stepIndex++;
         }
 

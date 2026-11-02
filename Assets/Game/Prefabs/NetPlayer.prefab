@@ -2497,6 +2497,8 @@ MonoBehaviour:
   animator: {fileID: 519904032624328002}
   skin: {fileID: 8297569593536501991}
   sourceBehaviour: {fileID: 8270058439393671741}
+  walkingClip: {fileID: -623603649343465320, guid: 6521a5760fb9458e87178831b7f51a7f, type: 3}
+  runningClip: {fileID: -623603649343465320, guid: 9cb8b28c11794784aa70832bfa520b28, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295

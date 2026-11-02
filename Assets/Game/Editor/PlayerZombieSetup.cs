@@ -195,6 +195,8 @@ namespace DarkFantasy.EditorTools
             SetRef(rigSo, "animator", animator);
             SetRef(rigSo, "skin", skin);
             SetRef(rigSo, "sourceBehaviour", mover);
+            SetRef(rigSo, "walkingClip", MeshyLocomotionSetup.LoadClip("Walking"));
+            SetRef(rigSo, "runningClip", MeshyLocomotionSetup.LoadClip("Running"));
             SerializedProperty mask = rigSo.FindProperty("groundMask");
             if (mask != null)
             {

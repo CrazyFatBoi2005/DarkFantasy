@@ -10432,6 +10432,8 @@ MonoBehaviour:
   animator: {fileID: 66181752}
   skin: {fileID: 66181766}
   sourceBehaviour: {fileID: 1192294871}
+  walkingClip: {fileID: -623603649343465320, guid: 6521a5760fb9458e87178831b7f51a7f, type: 3}
+  runningClip: {fileID: -623603649343465320, guid: 9cb8b28c11794784aa70832bfa520b28, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -11939,6 +11941,8 @@ MonoBehaviour:
   animator: {fileID: 2068303837}
   skin: {fileID: 2068303836}
   sourceBehaviour: {fileID: 1499684537}
+  walkingClip: {fileID: -623603649343465320, guid: 6521a5760fb9458e87178831b7f51a7f, type: 3}
+  runningClip: {fileID: -623603649343465320, guid: 9cb8b28c11794784aa70832bfa520b28, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -15642,6 +15646,8 @@ MonoBehaviour:
   animator: {fileID: 519904034356312279}
   skin: {fileID: 8297569593658400114}
   sourceBehaviour: {fileID: 8270058437367562152}
+  walkingClip: {fileID: -623603649343465320, guid: 6521a5760fb9458e87178831b7f51a7f, type: 3}
+  runningClip: {fileID: -623603649343465320, guid: 9cb8b28c11794784aa70832bfa520b28, type: 3}
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
