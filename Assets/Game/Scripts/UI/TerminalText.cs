@@ -10,11 +10,12 @@ namespace DarkFantasy.UI
         public const int WrongAttempts = 5;
         const string Candidates = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&?ЖЯФЦШ";
         [Header("Typing")]
-        [SerializeField, Tooltip("Seconds each wrong/correct glyph remains visible; five wrong glyphs precede the correct one.")]
-        private float glyphInterval = 0.012f;
+        [SerializeField, Tooltip("Target time for the entire menu to finish revealing, independent of frame rate.")]
+        private float revealDuration = 2.5f;
         [SerializeField, Tooltip("Show editable input immediately while the user is typing.")]
         private bool editableValue;
-        float nextStepAt;
+        float startedAt;
+        int revealSteps;
         int currentStep;
 #if UNITY_EDITOR
         public int ReviewStep { get; set; } = -1;
@@ -23,12 +24,23 @@ namespace DarkFantasy.UI
         public bool IsRevealing => revealing;
         public bool EditableValue { get => editableValue; set => editableValue = value; }
 
-        public void Replay()
+        public void Replay() => Replay(revealDuration, VisibleGlyphCount(m_Text));
+
+        public void Replay(float duration, int menuGlyphCount)
         {
+            revealDuration = Mathf.Max(0.01f, duration);
+            revealSteps = CompletionStep(menuGlyphCount);
+            startedAt = Time.unscaledTime;
             currentStep = 0;
-            nextStepAt = Time.unscaledTime + Mathf.Max(0.001f, glyphInterval);
             revealing = true;
             SetVerticesDirty();
+        }
+
+        public static int CompletionStep(int glyphCount) => Mathf.Max(0, glyphCount - 1 + WrongAttempts);
+
+        public static int StepAtTime(float elapsed, float duration, int glyphCount)
+        {
+            return Mathf.FloorToInt(Mathf.Max(0f, elapsed) / Mathf.Max(0.01f, duration) * CompletionStep(glyphCount));
         }
 
         protected override void OnEnable()
@@ -47,11 +59,11 @@ namespace DarkFantasy.UI
                 SetVerticesDirty();
                 return;
             }
-            if (Time.unscaledTime < nextStepAt) return;
-            // At most one attempt per frame: a hitch must not skip the five visible wrong glyphs.
-            nextStepAt = Time.unscaledTime + Mathf.Max(0.001f, glyphInterval);
-            currentStep++;
-            if (currentStep >= VisibleGlyphCount(m_Text) * (WrongAttempts + 1)) revealing = false;
+            float elapsed = Time.unscaledTime - startedAt;
+            int step = Mathf.FloorToInt(Mathf.Max(0f, elapsed) / revealDuration * revealSteps);
+            if (elapsed >= revealDuration) revealing = false;
+            if (step == currentStep && revealing) return;
+            currentStep = step;
             SetVerticesDirty();
         }
 
@@ -90,16 +102,16 @@ namespace DarkFantasy.UI
         {
             if (string.IsNullOrEmpty(source)) return source ?? "";
             step = Mathf.Max(0, step);
-            int resolved = step / (WrongAttempts + 1);
-            int attempt = step % (WrongAttempts + 1);
+
             var result = new StringBuilder(source.Length);
             int index = 0;
             foreach (char target in source)
             {
                 if (char.IsWhiteSpace(target)) { result.Append(target); continue; }
-                if (index < resolved || (index == resolved && attempt == WrongAttempts)) result.Append(target);
-                else if (index > resolved) result.Append(' ');
-                else result.Append(WrongGlyph(target, index, attempt, seed));
+                int age = step - index;
+                if (age >= WrongAttempts) result.Append(target);
+                else if (age < 0) result.Append(' ');
+                else result.Append(WrongGlyph(target, index, age, seed));
                 index++;
             }
             return result.ToString();

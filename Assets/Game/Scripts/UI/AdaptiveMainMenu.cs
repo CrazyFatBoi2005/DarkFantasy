@@ -218,7 +218,10 @@ namespace DarkFantasy.UI
         void ReplayText()
         {
             if (canvas == null) return;
-            foreach (var label in canvas.GetComponentsInChildren<TerminalText>()) label.Replay();
+            var labels = canvas.GetComponentsInChildren<TerminalText>();
+            int longest = 0;
+            foreach (var label in labels) longest = Mathf.Max(longest, TerminalText.VisibleGlyphCount(label.text));
+            foreach (var label in labels) label.Replay(2.5f, longest);
         }
 
         static void SizeButton(Button button, Vector2 position, float width)

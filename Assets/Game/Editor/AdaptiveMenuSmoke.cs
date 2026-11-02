@@ -26,7 +26,7 @@ namespace DarkFantasy.EditorTools
             AdaptiveMenuReview.CaptureAll();
             AdaptiveMenuReview.CaptureReveal();
             EditorSceneManager.OpenScene("Assets/Game/Scenes/Lobby.unity");
-            SessionState.SetInt(Key, 0);
+            SessionState.SetInt(Key, 5);
             SessionState.SetFloat(Key + "deadline", (float)EditorApplication.timeSinceStartup + 90f);
             EditorApplication.isPlaying = true;
         }
@@ -46,6 +46,17 @@ namespace DarkFantasy.EditorTools
                 if (voice != null) voice.enabled = false;
                 switch (step)
                 {
+                    case 5:
+                        if (!AdaptiveMainMenu.IsOpen) return;
+                        SessionState.SetFloat(Key + "revealEnd", Time.unscaledTime + 2.65f);
+                        SessionState.SetInt(Key, 6);
+                        break;
+                    case 6:
+                        if (Time.unscaledTime < SessionState.GetFloat(Key + "revealEnd", 0f)) return;
+                        foreach (var label in menu.MenuCanvas.GetComponentsInChildren<TerminalText>())
+                            Require(!label.IsRevealing, "Entire menu finishes within 2.65 seconds");
+                        SessionState.SetInt(Key, 0);
+                        break;
                     case 0:
                         if (!AdaptiveMainMenu.IsOpen) return;
                         foreach (var label in menu.MenuCanvas.GetComponentsInChildren<TerminalText>())

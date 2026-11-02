@@ -24,13 +24,30 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void NextGlyphStartsOnlyAfterPreviousGlyphResolves()
+        public void NextGlyphStartsWhilePreviousGlyphIsStillScrambling()
         {
-            Assert.That(TerminalText.Frame("AB", 4, 1)[1], Is.EqualTo(' '));
-            Assert.That(TerminalText.Frame("AB", 5, 1), Is.EqualTo("A "));
-            Assert.That(TerminalText.Frame("AB", 6, 1)[0], Is.EqualTo('A'));
-            Assert.That(TerminalText.Frame("AB", 6, 1)[1], Is.Not.EqualTo('B'));
-            Assert.That(TerminalText.Frame("AB", 11, 1), Is.EqualTo("AB"));
+            string first = TerminalText.Frame("ABC", 0, 1);
+            Assert.That(first.Substring(1), Is.EqualTo("  "));
+            string second = TerminalText.Frame("ABC", 1, 1);
+            Assert.That(second[0], Is.Not.EqualTo('A'));
+            Assert.That(second[1], Is.Not.EqualTo('B'));
+            Assert.That(second[1], Is.Not.EqualTo(' '));
+            Assert.That(second[2], Is.EqualTo(' '));
+            Assert.That(TerminalText.Frame("AB", 5, 1)[0], Is.EqualTo('A'));
+            Assert.That(TerminalText.Frame("AB", 5, 1)[1], Is.Not.EqualTo('B'));
+            Assert.That(TerminalText.Frame("AB", 6, 1), Is.EqualTo("AB"));
+        }
+
+        [TestCase("ПОДКЛЮЧЕНИЕ")]
+        [TestCase("JOIN ROOM")]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ")]
+        public void EveryLengthFinishesWithinTwoAndHalfSeconds(string source)
+        {
+            int count = TerminalText.VisibleGlyphCount(source);
+            int step = TerminalText.StepAtTime(2.5f, 2.5f, count);
+            Assert.That(TerminalText.Frame(source, step, 99), Is.EqualTo(source));
+            int before = TerminalText.StepAtTime(2.4f, 2.5f, count);
+            Assert.That(TerminalText.Frame(source, before, 99), Is.Not.EqualTo(source));
         }
 
         [Test]

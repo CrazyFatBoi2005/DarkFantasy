@@ -114,7 +114,7 @@ namespace DarkFantasy.EditorTools
         public static void CaptureReveal()
         {
             PrepareFont();
-            string output = Path.GetFullPath("output/menu-review/reveal-frames");
+            string output = Path.GetFullPath("output/menu-review/parallel-reveal-frames");
             Directory.CreateDirectory(output);
             var scene = EditorSceneManager.NewPreviewScene();
             try
@@ -145,15 +145,16 @@ namespace DarkFantasy.EditorTools
                 Canvas.ForceUpdateCanvases();
                 menu.Layout.Apply(new Vector2(1280, 720), new Rect(0, 0, 1280, 720));
                 var labels = canvas.GetComponentsInChildren<TerminalText>();
-                int frames = 60;
-                foreach (var label in labels) frames = Mathf.Max(frames, TerminalText.VisibleGlyphCount(label.text) * 6 + 30);
+                const int frames = 180;
+                int longest = 0;
+                foreach (var label in labels) longest = Mathf.Max(longest, TerminalText.VisibleGlyphCount(label.text));
                 var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
                 var previous = RenderTexture.active;
                 try
                 {
                     for (int step = 0; step < frames; step++)
                     {
-                        foreach (var label in labels) { label.ReviewStep = step; label.SetVerticesDirty(); }
+                        foreach (var label in labels) { label.ReviewStep = TerminalText.StepAtTime(step / 60f, 2.5f, longest); label.SetVerticesDirty(); }
                         Canvas.ForceUpdateCanvases();
                         camera.Render();
                         RenderTexture.active = target;
@@ -170,7 +171,7 @@ namespace DarkFantasy.EditorTools
                     target.Release();
                     Object.DestroyImmediate(target);
                 }
-                Debug.Log($"[TerminalReveal] {frames} frames captured at one attempt per 60Hz frame.");
+                Debug.Log($"[TerminalReveal] {frames} frames captured: parallel reveal completes at 2.5 seconds, 60fps.");
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
