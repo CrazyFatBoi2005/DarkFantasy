@@ -15,3 +15,5 @@ This index records decisions supported by the current project and the item/throw
 - [Menu implementation and validation](../ui/adaptive-menu.md).
 - [Canonical design archive](../../design/README.md): restored design documents, including the vertical PortalFloor hub.
 - [Portal session specification](../superpowers/specs/2026-11-02-portal-session-design.md).
+
+- [Fixed-canvas ASCII density review](ascii-density-review.md): approved direction; 160/240/320 candidates await selection; runtime integration pending.
