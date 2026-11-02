@@ -1,0 +1,15 @@
+# Thrown stone: head knockdown and body push
+
+Approved: add a small one-handed stone using the current E pickup/throw controls. A thrown head hit knocks a zombie into the existing ragdoll; a body hit only pushes the standing player along the throw direction. After 3 gameplay seconds the knocked-down zombie starts the existing stand-up blend. No health/death/progression system is added.
+
+Only explicit HeldItem throw release arms the stone. Placement, carrying, resting contact and self contact do not cause impacts. Use pre-solver velocity so collision response cannot erase impact strength. Consume the flight on the first non-owner solid collision; one throw cannot repeatedly trigger knockdown. Minimum launch/impact speeds and push multipliers are inspector tuning hypotheses. Add a living head sphere matching the authored physical skull so shots above the controller capsule can hit a real head collider; disable that sphere during ragdoll/rising. Head contacts are classified from that zone and the current head sphere, not by object-name matching.
+
+Reuse ZombieRagdoll.Enter/StandUp, add a temporary-knockdown timer and a bounded velocity impulse across its physics bones. Preserve enabled states of mover, rig, camera, hands and head-look; disable input/throwing while down and restore only previously enabled controls. Remote/disabled cameras must never change the local cursor or re-enable remote input. Debug K death remains manual and does not gain an auto-recovery timer. Repeated hits while down do not reset the timer.
+
+Body push is a separate decaying external velocity applied through CharacterController.Move, so movement collision remains intact and user walking does not instantly erase the push. Clamp its speed and project onto the ground plane; no teleport or upward launch for body hits. Receiver exists on ragdoll characters automatically, including disabled-mover practice targets.
+
+For spawned NetPlayers, route impact notifications through the server and broadcast the accepted result; body displacement runs only on the owning client. Validate finite/bounded payload and contact near the target, and re-check requested head contacts. Existing projectiles remain local objects; this slice replicates impact events, not projectile flight or per-bone ragdoll simulation. Offline targets apply locally. Do not claim multiplayer end-to-end validation unless actually performed.
+
+Create a reusable stone prefab with a small faceted grey mesh, sphere collider, Rigidbody, HeldItem and stone impact behaviour. Add two pickup stones plus an idle, fully ragdoll-equipped practice zombie in DarkFantasy_Test via an idempotent editor setup. It must not read player input or own an active camera/audio listener. Preserve user changes in PortalFloor, GDD, decisions and packages/settings.
+
+Validate head/body distinction, armed-only and once-per-flight behaviour, speed dependence, owner exclusion, collision-driven detection, actual ragdoll activation and recovery, control/cursor restoration, repeated knockdowns and existing throw regressions. Run a real-scene test with the practice prefab, and retain the common scene/ASCII rendering.

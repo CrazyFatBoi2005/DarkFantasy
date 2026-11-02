@@ -37,6 +37,9 @@ namespace DarkFantasy.Items
                + "as well as the shoulder is just a second number — the pose channel is per bone.")]
         [SerializeField] private float forearmShiftDegrees;
 
+        public event System.Action PickedUp;
+        public event System.Action<ThrowLaunch, Transform> Launched;
+        private Transform holder;
         private Rigidbody body;
         private Collider[] colliders;
         private bool physicsCached;
@@ -84,6 +87,8 @@ namespace DarkFantasy.Items
             }
 
             CachePhysics();
+            ItemHands hands = socket.GetComponentInParent<ItemHands>();
+            holder = hands != null ? hands.transform : socket.root;
             RestoreOwnerCollisions();
             CacheOwnerCollisions(socket);
 
@@ -118,6 +123,7 @@ namespace DarkFantasy.Items
             transform.localRotation = localRotation;
 
             IsHeld = true;
+            PickedUp?.Invoke();
         }
 
         /// <summary>Release with the predicted COM origin and velocity.</summary>
@@ -134,6 +140,7 @@ namespace DarkFantasy.Items
                 body.position = body.transform.position;
                 body.rotation = body.transform.rotation;
             }
+            Launched?.Invoke(launch, holder);
         }
 
         /// <summary>

@@ -177,6 +177,37 @@ namespace DarkFantasy.Net
             if (had) body.enabled = true;
         }
 
+        /// <summary>Projectiles are currently local props; replicate accepted target impacts.</summary>
+        public void ReportStoneImpact(Vector3 velocity, Vector3 point, bool head)
+        {
+            if (!IsSpawned) return;
+            if (IsServer) AcceptStoneImpact(velocity, point, head);
+            else RequestStoneImpactRpc(velocity, point, head);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestStoneImpactRpc(Vector3 velocity, Vector3 point, bool head)
+            => AcceptStoneImpact(velocity, point, head);
+
+        private void AcceptStoneImpact(Vector3 velocity, Vector3 point, bool head)
+        {
+            if (!IsServer) return;
+            float speedSquared = velocity.sqrMagnitude;
+            float contactDistance = (point - transform.position).sqrMagnitude;
+            if (float.IsNaN(speedSquared) || float.IsInfinity(speedSquared) || speedSquared < 1f
+                || speedSquared > 10000f || float.IsNaN(contactDistance) || contactDistance > 25f) return;
+            var receiver = GetComponent<ZombieImpactReceiver>();
+            if (receiver == null || receiver.Ragdoll == null || receiver.Ragdoll.Dead) return;
+            ApplyStoneImpactRpc(velocity, head && receiver.IsHeadContact(point, .12f));
+        }
+
+        [Rpc(SendTo.Everyone)]
+        private void ApplyStoneImpactRpc(Vector3 velocity, bool head)
+        {
+            var receiver = GetComponent<ZombieImpactReceiver>();
+            if (receiver != null) receiver.ApplyStoneHit(velocity, head);
+        }
+
         // ---------------------------------------------------------------- ownership
 
         /// <summary>
@@ -277,7 +308,11 @@ namespace DarkFantasy.Net
             // Caught survivors stop moving but stay lit and visible — a body standing in the
             // corridor is the clearest signal the others get that the round is turning.
             bool frozen = value && !IsMonster;
-            if (IsOwner) SetEnabled(mover, !frozen);
+            if (IsOwner)
+            {
+                var ragdoll = GetComponent<ZombieRagdoll>();
+                SetEnabled(mover, !frozen && (ragdoll == null || !ragdoll.Dead));
+            }
             if (lantern != null) lantern.intensity = frozen
                 ? survivorLightIntensity * 0.25f
                 : (IsMonster ? monsterLightIntensity : survivorLightIntensity);

@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using DarkFantasy.Items;
+using DarkFantasy.Net;
 
 namespace DarkFantasy.Locomotion
 {
     /// <summary>
-    /// The death switch: procedural locomotion off, bone physics on.
+    /// Procedural locomotion off, bone physics on: debug death or temporary knockdown.
     ///
     /// The physics lives on a PARALLEL scale-1 skeleton (see <c>RagdollBuilder</c> — PhysX on
     /// this model's x100-scaled bones fired the first two corpses through the floor at
@@ -18,8 +20,8 @@ namespace DarkFantasy.Locomotion
     /// tumble — the player watches the floor arrive with their own dead eyes, which is the right
     /// experience for a game about being dead.
     ///
-    /// K is the test kill switch, alive only while the possessed mover is. Reviving is a scene
-    /// reload; corpses do not get better.
+    /// K/R remain local debug death/recovery controls. Stone knockdowns automatically start
+    /// the existing recovery blend after their gameplay timer.
     /// </summary>
     public class ZombieRagdoll : MonoBehaviour
     {
@@ -41,6 +43,88 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float standUpSeconds = 0.9f;
 
         public bool Dead { get; private set; }
+        public bool KnockedDown { get; private set; }
+        public bool Rising => rising;
+        public bool CanRagdoll => physicsRoot != null && physicsBones.Count > 0;
+        public Collider HeadHitCollider => livingHead;
+        private float recoverAt;
+        private SphereCollider livingHead;
+        private SphereCollider skullShape;
+        private ItemHands hands;
+        private HeadYawLook headLook;
+        private bool restoreMover, restoreRig, restoreEye, restoreCapsule, restoreHands, restoreHeadLook;
+        private bool ownsCursor;
+
+        private void Awake()
+        {
+            hands = GetComponent<ItemHands>();
+            headLook = GetComponent<HeadYawLook>();
+            RefreshHeadZone();
+            if (GetComponent<ZombieImpactReceiver>() == null) gameObject.AddComponent<ZombieImpactReceiver>();
+        }
+
+        public bool GetHeadSphere(out Vector3 centre, out float radius)
+        {
+            centre = default;
+            radius = 0f;
+            if (head == null) return false;
+            if (skullShape == null)
+            {
+                for (int i = 0; i < physicsBones.Count && i < visualBones.Count; i++)
+                    if (visualBones[i] == head && physicsBones[i] != null)
+                    {
+                        skullShape = physicsBones[i].GetComponent<SphereCollider>();
+                        physicsHead = physicsBones[i];
+                        break;
+                    }
+            }
+            if (skullShape != null)
+            {
+                Vector3 scale = skullShape.transform.lossyScale;
+                radius = skullShape.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+                centre = head.position + head.rotation * Vector3.Scale(skullShape.center, scale);
+            }
+            else
+            {
+                radius = .22f * Mathf.Abs(transform.lossyScale.y);
+                centre = head.position + head.up * radius;
+            }
+            return true;
+        }
+
+        public void RefreshHeadZone()
+        {
+            if (!GetHeadSphere(out Vector3 centre, out float radius)) return;
+            if (livingHead == null)
+            {
+                var zone = new GameObject("Head impact zone") { layer = gameObject.layer, hideFlags = HideFlags.DontSave };
+                zone.transform.SetParent(transform, false);
+                livingHead = zone.AddComponent<SphereCollider>();
+            }
+            // Keep physics away from the model's x100 bone scale and owner-only skull hiding.
+            livingHead.transform.SetPositionAndRotation(centre, head.rotation);
+            Vector3 scale = livingHead.transform.lossyScale;
+            livingHead.radius = radius / Mathf.Max(.001f, Mathf.Max(Mathf.Abs(scale.x), Mathf.Max(Mathf.Abs(scale.y), Mathf.Abs(scale.z))));
+            livingHead.enabled = !Dead;
+            // A controller and its animated child head are separate PhysX shapes. Without
+            // this exclusion the controller can block its own movement against its skull.
+            // Reapply after revival because disabling either collider clears ignore state.
+            if (!Dead && capsule != null && capsule.enabled && !Physics.GetIgnoreCollision(livingHead, capsule))
+                Physics.IgnoreCollision(livingHead, capsule, true);
+        }
+
+        public bool KnockDown(Vector3 velocityChange, float seconds = 3f)
+        {
+            if (!isActiveAndEnabled || Dead || !CanRagdoll) return false;
+            Enter();
+            if (!Dead) return false;
+            KnockedDown = true;
+            recoverAt = Time.time + Mathf.Max(.05f, seconds);
+            velocityChange = Vector3.ClampMagnitude(velocityChange, 6f);
+            foreach (Rigidbody bone in physicsBones)
+                if (bone != null && !bone.isKinematic) bone.linearVelocity += velocityChange;
+            return true;
+        }
 
         private Rigidbody physicsHead;
         private Vector3 cameraLocalPosition;
@@ -62,7 +146,18 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            restoreMover = mover != null && mover.enabled;
+            restoreRig = rig != null && rig.enabled;
+            restoreEye = eye != null && eye.enabled;
+            restoreCapsule = capsule != null && capsule.enabled;
+            restoreHands = hands != null && hands.enabled;
+            restoreHeadLook = headLook != null && headLook.enabled;
+            ownsCursor = eyeCamera != null && eyeCamera.isActiveAndEnabled;
             Dead = true;
+            KnockedDown = false;
+            if (livingHead != null) livingHead.enabled = false;
+            if (hands != null) hands.enabled = false;
+            if (headLook != null) headLook.enabled = false;
             CaptureLivingPose();
 
             Vector3 inherited = mover is ILocomotionSource source ? source.WorldVelocity : Vector3.zero;
@@ -126,8 +221,11 @@ namespace DarkFantasy.Locomotion
                 cameraLocalRotation = Quaternion.Inverse(skull.rotation) * eyeCamera.transform.rotation;
             }
 
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            if (ownsCursor)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
 
         /// <summary>
@@ -246,16 +344,25 @@ namespace DarkFantasy.Locomotion
                 snapshotBones[i].localRotation = snapshotRotations[i];
             }
 
-            if (capsule != null) capsule.enabled = true;
-            if (rig != null) rig.enabled = true;
-            if (mover != null) mover.enabled = true;
-            if (eye != null) eye.enabled = true;
+            if (capsule != null) capsule.enabled = restoreCapsule;
+            if (rig != null) rig.enabled = restoreRig;
+            NetPlayer net = GetComponent<NetPlayer>();
+            bool remote = net != null && net.IsSpawned && !net.IsOwner;
+            bool blocked = remote || (net != null && net.IsSpawned && net.Caught && !net.IsMonster);
+            if (mover != null) mover.enabled = restoreMover && !blocked;
+            if (eye != null) eye.enabled = restoreEye && !remote;
+            if (hands != null) hands.enabled = restoreHands && !remote;
+            if (headLook != null) headLook.enabled = restoreHeadLook && !remote;
 
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-
+            if (ownsCursor && !remote)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
             rising = false;
             Dead = false;
+            KnockedDown = false;
+            RefreshHeadZone();
         }
 
         private void CaptureLivingPose()
@@ -283,6 +390,8 @@ namespace DarkFantasy.Locomotion
 
         private void Update()
         {
+            if (KnockedDown && !rising && Time.time >= recoverAt) StandUp();
+            if (eyeCamera == null || !eyeCamera.isActiveAndEnabled) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -293,7 +402,7 @@ namespace DarkFantasy.Locomotion
             {
                 Enter();
             }
-            else if (Dead && !rising && keyboard.rKey.wasPressedThisFrame)
+            else if (Dead && !KnockedDown && !rising && ownsCursor && keyboard.rKey.wasPressedThisFrame)
             {
                 StandUp();
             }

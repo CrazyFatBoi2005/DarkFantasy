@@ -253,6 +253,28 @@ namespace DarkFantasy.EditorTests
             Assert.That(Vector3.Dot(hit.Normal, Vector3.back), Is.GreaterThan(.99f));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep(bool character)
+        {
+            GameObject obstacle = Make("Moving obstacle", Vector3.right * 10f);
+            if (character) obstacle.AddComponent<CharacterController>();
+            else
+            {
+                obstacle.AddComponent<BoxCollider>();
+                obstacle.AddComponent<Rigidbody>().useGravity = false;
+            }
+            Physics.SyncTransforms();
+            obstacle.transform.position = origin + Vector3.forward;
+            var trace = new ThrowTrajectory();
+            var launch = new ThrowLaunch(origin, Vector3.forward * 6f, Vector3.zero, 0f, .1f);
+            ThrowImpact hit = trace.Trace(launch, hands.transform, item.transform, .02f, 1f);
+            Assert.That(hit.HasHit, Is.True);
+            Assert.That(hit.Point.z - origin.z, Is.LessThan(1.1f));
+            obstacle.transform.position = origin + Vector3.right * 10f;
+            Assert.That(trace.Trace(launch, hands.transform, item.transform, .02f, 1f).HasHit, Is.False);
+        }
+
         [Test]
         public void DetectsInitialOverlap()
         {

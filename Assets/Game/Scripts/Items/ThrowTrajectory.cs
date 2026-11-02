@@ -70,6 +70,8 @@ namespace DarkFantasy.Items
         public ThrowImpact Trace(ThrowLaunch launch, Transform owner, Transform item,
             float fixedStep, float horizon, int layerMask = ~0)
         {
+            // Preview runs in LateUpdate: include objects and characters moved since physics.
+            Physics.SyncTransforms();
             Vector3 position = launch.Origin;
             Vector3 velocity = launch.Velocity;
             Points[0] = position;

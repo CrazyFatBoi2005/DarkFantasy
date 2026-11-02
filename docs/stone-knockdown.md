@@ -1,0 +1,31 @@
+# Stone knockdown prototype
+
+Open **DarkFantasy_Test** and restart Play Mode. Two stones, **Practice_Stone_1** and **Practice_Stone_2**, are placed close to the player's feet; **Stone_Target_Zombie** is about four metres forward from the spawn.
+
+1. Tap **E** to place the starting torch and free the hand.
+2. Aim at a stone and tap **E** to pick it up.
+3. Hold **E**, aim using the existing trajectory and release to throw.
+4. A head hit triggers ragdoll; a body hit only pushes. The target begins getting up after 3 gameplay seconds, followed by the existing 0.9-second rise blend.
+
+The reusable item is `Assets/Game/Prefabs/Item_Stone.prefab`. **Dark Fantasy → Build Stone Knockdown Test** rebuilds its assets and adds missing practice objects without moving existing ones. The target uses grounded autopilot with zero movement input, so it does not respond to the player's keys. Its camera and audio listener are inactive. The ordinary camera-relative 12 m/s/sinusoidal throw system is unchanged.
+
+## Tuning hypotheses
+
+- Stone radius 0.09 m, mass 0.8 kg; minimum arming/impact speed 1 m/s; maximum armed flight 5 s.
+- Body push: incoming planar velocity × 0.35, capped at 6 m/s, decelerating at 12 m/s².
+- Head: incoming velocity × 0.35, capped at 6 m/s across ragdoll bones; 3 s before recovery.
+- These defaults require gameplay balance testing. They are not an approved progression curve.
+
+The stone arms only through HeldItem's explicit throw event, caches pre-solver velocity, ignores its thrower and consumes the first other solid contact. Pickup disarms it. Head contacts use the living head collider/current skull sphere; body contacts use the normal controller collision. No hit points or death are added.
+
+## Implementation and validation
+
+`ThrownStone` owns flight qualification and collision handling. `ZombieImpactReceiver` owns head/body classification, controller push and practice autopilot. `ZombieRagdoll` owns living-head physics, temporary fall/recovery and control-state snapshots. `PlayerZombieMover` cursor changes are gated to a local active view. `NetPlayer` bounds/validates incoming impact reports and broadcasts accepted effects; body displacement occurs on the owning client.
+
+Validated with 56 focused tests (including real scene collisions, two knockdown/recovery cycles, once-per-throw rules, cursor preservation, restored local controls, body push and previous throw/movement regressions). Two Metal GPU tests also passed: the real-scene knockdown test was repeated with an ASCII screenshot and the shared trajectory renderer test passed. This corresponds to 57 distinct test cases; the real-scene case was run in both modes.
+
+The real-scene test waits against gameplay Time.time; EditMode coroutine WaitForSeconds does not provide the intended delay after EnterPlayMode. The controller push accumulates movement below CharacterController.minMoveDistance, which matters in very high-FPS batch runs as well as high-refresh gameplay.
+
+Network code compiled but was not tested in a two-client session. Projectile flight remains local, impact events are server-routed and skull poses are simulated independently on replicas. Do not treat this prototype as authoritative anti-cheat or late-join ragdoll synchronisation.
+
+Trajectory sweeps refresh physics transforms before querying, including moved Rigidbody objects and CharacterControllers. Current positions are tested; future obstacle movement is not predicted. All 31 trajectory tests passed, including dynamic/character position regressions and allocation checks.

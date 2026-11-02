@@ -186,16 +186,28 @@ namespace DarkFantasy.Locomotion
             previousYaw = transform.eulerAngles.y;
         }
 
+        private bool ownsCursor;
+
         private void OnEnable()
         {
+            Camera view = GetComponentInChildren<Camera>();
+            var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            ownsCursor = view != null && view.isActiveAndEnabled
+                && (net == null || !net.IsSpawned || net.IsOwner);
+            if (!ownsCursor) return;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
 
         private void OnDisable()
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            if (ownsCursor && (net == null || !net.IsSpawned || net.IsOwner))
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            ownsCursor = false;
         }
 
         private void Update()
