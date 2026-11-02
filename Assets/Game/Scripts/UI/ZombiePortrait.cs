@@ -66,7 +66,7 @@ namespace DarkFantasy.UI
         {
             language = code;
             if (caption == null) return;
-            caption.text = language == "ru" ? "> ТЕЛО / СЕАНС" : "> BODY / SESSION";
+            caption.text = language == "ru" ? "> ТЕЛО" : "> BODY";
             empty.text = source == null
                 ? (language == "ru" ? "Тело не обнаружено.\n\nОжидание подключения..." : "Body not detected.\n\nWaiting for connection...") : "";
         }
