@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using DarkFantasy.Locomotion;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace DarkFantasy.UI
+{
+    /// <summary>Copies only transforms and skin data; no player, physics or network scripts are cloned.</summary>
+    internal sealed class PortraitBodySnapshot : System.IDisposable
+    {
+        sealed class Skin
+        {
+            public SkinnedMeshRenderer source;
+            public SkinnedMeshRenderer proxy;
+            public Mesh mesh;
+            public Material[] materials;
+        }
+        readonly Transform source;
+        readonly GameObject root;
+        readonly Dictionary<Transform, Transform> bones = new Dictionary<Transform, Transform>();
+        readonly List<Skin> skins = new List<Skin>();
+        readonly HeadSelfHide selfHide;
+        public bool HasGeometry { get; private set; }
+        public Bounds Bounds { get; private set; }
+        public string Diagnostics
+        {
+            get
+            {
+                var text = new System.Text.StringBuilder("skins=" + skins.Count + " bounds=" + Bounds);
+                foreach (var skin in skins) text.Append(" vertices=").Append(skin.mesh.vertexCount).Append(" sourceBounds=").Append(skin.source != null ? skin.source.bounds.ToString() : "null").Append(" active=").Append(skin.source != null && skin.source.enabled && skin.source.gameObject.activeInHierarchy);
+                return text.ToString();
+            }
+        }
+
+        public PortraitBodySnapshot(Transform source, Shader shader)
+        {
+            this.source = source;
+            selfHide = source.GetComponent<HeadSelfHide>();
+            root = new GameObject("Menu portrait skeleton") { hideFlags = HideFlags.HideAndDontSave };
+            if (Application.isPlaying) Object.DontDestroyOnLoad(root);
+            bones[source] = root.transform;
+            CloneChildren(source, root.transform);
+            foreach (var renderer in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (renderer.sharedMesh == null) continue;
+                var proxy = bones[renderer.transform].gameObject.AddComponent<SkinnedMeshRenderer>();
+                proxy.enabled = false; // Only command-buffer meshes render, never the world scene.
+                proxy.sharedMesh = renderer.sharedMesh;
+                proxy.rootBone = Map(renderer.rootBone);
+                var mapped = new Transform[renderer.bones.Length];
+                for (int i = 0; i < mapped.Length; i++) mapped[i] = Map(renderer.bones[i]);
+                proxy.bones = mapped;
+                var originals = renderer.sharedMaterials;
+                var materials = new Material[renderer.sharedMesh.subMeshCount];
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var original = originals.Length > i ? originals[i] : null;
+                    var material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+                    material.SetFloat("_DepthTest", (float)(SystemInfo.usesReversedZBuffer
+                        ? UnityEngine.Rendering.CompareFunction.GreaterEqual
+                        : UnityEngine.Rendering.CompareFunction.LessEqual));
+                    if (original != null)
+                    {
+                        if (original.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", original.GetTexture("_BaseMap"));
+                        else if (original.HasProperty("_MainTex")) material.SetTexture("_BaseMap", original.GetTexture("_MainTex"));
+                        if (original.HasProperty("_BaseColor")) material.SetColor("_BaseColor", original.GetColor("_BaseColor"));
+                        else if (original.HasProperty("_Color")) material.SetColor("_BaseColor", original.GetColor("_Color"));
+                    }
+                    materials[i] = material;
+                }
+                skins.Add(new Skin { source = renderer, proxy = proxy, materials = materials,
+                    mesh = new Mesh { name = "Portrait pose", hideFlags = HideFlags.HideAndDontSave } });
+            }
+        }
+
+        Transform Map(Transform bone) => bone != null && bones.TryGetValue(bone, out var proxy) ? proxy : null;
+
+        void CloneChildren(Transform original, Transform parent)
+        {
+            foreach (Transform child in original)
+            {
+                var copy = new GameObject(child.name) { hideFlags = HideFlags.HideAndDontSave };
+                copy.transform.SetParent(parent, false);
+                bones[child] = copy.transform;
+                CloneChildren(child, copy.transform);
+            }
+        }
+
+        public void Sync()
+        {
+            if (source == null) return;
+            root.transform.localScale = source.lossyScale;
+            foreach (var pair in bones)
+            {
+                if (pair.Key == null || pair.Key == source) continue;
+                pair.Value.localPosition = pair.Key.localPosition;
+                pair.Value.localRotation = pair.Key.localRotation;
+                pair.Value.localScale = selfHide != null && pair.Key == selfHide.HeadBone
+                    ? selfHide.VisibleHeadScale : pair.Key.localScale;
+            }
+            HasGeometry = false;
+            var combined = new Bounds();
+            foreach (var skin in skins)
+            {
+                if (skin.source == null || !skin.source.enabled || !skin.source.gameObject.activeInHierarchy) continue;
+                skin.proxy.sharedMesh = skin.source.sharedMesh;
+                if (skin.proxy.sharedMesh == null) continue;
+                // Compensate the imported FBX renderer scale; the draw matrix applies it once.
+                skin.proxy.BakeMesh(skin.mesh, true);
+                skin.mesh.RecalculateBounds();
+                if (skin.mesh.vertexCount == 0) continue;
+                var local = skin.mesh.bounds;
+                var matrix = skin.proxy.localToWorldMatrix;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    var point = local.center + Vector3.Scale(local.extents, new Vector3(
+                        (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                    point = matrix.MultiplyPoint3x4(point);
+                    if (!HasGeometry) { combined = new Bounds(point, Vector3.zero); HasGeometry = true; }
+                    else combined.Encapsulate(point);
+                }
+            }
+            Bounds = combined;
+        }
+
+        public void Draw(CommandBuffer command, Matrix4x4 viewProjection)
+        {
+            foreach (var skin in skins)
+            {
+                if (skin.source == null || !skin.source.enabled || !skin.source.gameObject.activeInHierarchy || skin.mesh.vertexCount == 0) continue;
+                for (int submesh = 0; submesh < Mathf.Min(skin.materials.Length, skin.mesh.subMeshCount); submesh++)
+                {
+                    skin.materials[submesh].SetMatrix("_PortraitVP", viewProjection);
+                    skin.materials[submesh].SetMatrix("_PortraitObject", skin.proxy.localToWorldMatrix);
+                    command.DrawMesh(skin.mesh, skin.proxy.localToWorldMatrix, skin.materials[submesh], submesh, 0);
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            foreach (var skin in skins)
+            {
+                Destroy(skin.mesh);
+                foreach (var material in skin.materials) Destroy(material);
+            }
+            skins.Clear();
+            Destroy(root);
+        }
+        internal static void Destroy(Object value)
+        {
+            if (value == null) return;
+            if (Application.isPlaying) Object.Destroy(value); else Object.DestroyImmediate(value);
+        }
+    }
+}

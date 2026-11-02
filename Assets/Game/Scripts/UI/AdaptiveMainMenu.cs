@@ -24,6 +24,8 @@ namespace DarkFantasy.UI
         Text status;
         Text members;
         Text footer;
+        ZombiePortrait portrait;
+        public ZombiePortrait Portrait => portrait;
         string language;
         public string Language => language;
         public const string LanguagePreference = "DarkFantasy.Language";
@@ -39,6 +41,7 @@ namespace DarkFantasy.UI
         void UpdateChrome()
         {
             if (footer == null) return;
+            if (portrait != null) portrait.SetLanguage(language);
             var lobby = LobbyState.Instance;
             int count = lobby != null ? lobby.Members.Count : 0;
             bool online = lobby != null && lobby.IsConnected;
@@ -186,6 +189,9 @@ namespace DarkFantasy.UI
                 new Vector2(1320f, 36f), new Vector2(66f, -720f), MenuUi.Green);
             MenuUi.Label(frame, "Prompt", "", 22,
                 new Vector2(1320f, 36f), new Vector2(66f, -770f));
+            var portraitPanel = MenuUi.Rect("Player portrait", frame, new Vector2(490f, 620f), new Vector2(900f, -90f));
+            portrait = portraitPanel.gameObject.AddComponent<ZombiePortrait>();
+            portrait.Build();
             UpdateChrome();
             Show(Page.Main);
         }
@@ -193,6 +199,7 @@ namespace DarkFantasy.UI
         public void Show(Page next)
         {
             page = next;
+            if (portrait != null) portrait.gameObject.SetActive(page == Page.Main || page == Page.Room);
             if (body != null)
             {
                 body.gameObject.SetActive(false);
@@ -210,6 +217,19 @@ namespace DarkFantasy.UI
                 case Page.Settings: SettingsPage(); break;
                 case Page.Controls: ControlsPage(); break;
                 case Page.Quit: QuitPage(); break;
+            }
+            if (page == Page.Main)
+            {
+                foreach (var button in body.GetComponentsInChildren<Button>())
+                    SizeButton(button, button.GetComponent<RectTransform>().anchoredPosition, 760f);
+                body.Find("Boot log").GetComponent<RectTransform>().sizeDelta = new Vector2(760f, 160f);
+            }
+            if (page == Page.Room)
+            {
+                foreach (var button in body.GetComponentsInChildren<Button>())
+                    SizeButton(button, button.GetComponent<RectTransform>().anchoredPosition, 630f);
+                SizeButton(body.Find("Choose scene").GetComponent<Button>(), new Vector2(0f, -514f), 630f);
+                body.Find("Party members").GetComponent<RectTransform>().sizeDelta = new Vector2(760f, 180f);
             }
             if (!preview) SelectFirst();
             ReplayText();

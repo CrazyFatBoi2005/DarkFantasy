@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
@@ -110,6 +111,68 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        public static void CaptureLivePortrait(AdaptiveMainMenu menu)
+        {
+            string output = Path.GetFullPath("output/menu-review");
+            var cameraObject = new GameObject("Portrait UI capture", typeof(Camera));
+            var camera = cameraObject.GetComponent<Camera>();
+            camera.transform.position = new Vector3(10000f, 10000f, 10000f);
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = MenuUi.Background;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 10f;
+            var canvas = menu.MenuCanvas;
+            var mode = canvas.renderMode;
+            var previousCamera = canvas.worldCamera;
+            var previousDistance = canvas.planeDistance;
+            var previousTarget = RenderTexture.active;
+            // The live menu is an overlay after post-processing. This temporary camera must bypass
+            // world renderer features to capture the same clean UI, and restore them immediately.
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/SourceFiles/Settings/PC_Renderer.asset");
+            var features = renderer != null ? renderer.rendererFeatures : null;
+            var featureStates = new bool[features != null ? features.Count : 0];
+            for (int i = 0; i < featureStates.Length; i++)
+            {
+                featureStates[i] = features[i] != null && features[i].isActive;
+                if (features[i] != null) features[i].SetActive(false);
+            }
+            var target = new RenderTexture(1920, 1080, 24);
+            var pixels = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            try
+            {
+                target.Create();
+                camera.targetTexture = target;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                canvas.planeDistance = 1f;
+                Canvas.ForceUpdateCanvases();
+                menu.Layout.Apply(new Vector2(1920, 1080), new Rect(0, 0, 1920, 1080));
+                Canvas.ForceUpdateCanvases();
+                // Rendering can grow the dynamic font atlas for the small ASCII text.
+                // Rebuild every UI mesh against the final atlas before the recorded frame.
+                camera.Render();
+                foreach (var graphic in canvas.GetComponentsInChildren<Graphic>()) graphic.SetAllDirty();
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                pixels.Apply();
+                File.WriteAllBytes(Path.Combine(output, "live-zombie-portrait.png"), pixels.EncodeToPNG());
+            }
+            finally
+            {
+                for (int i = 0; i < featureStates.Length; i++)
+                    if (features[i] != null) features[i].SetActive(featureStates[i]);
+                canvas.renderMode = mode;
+                canvas.worldCamera = previousCamera;
+                canvas.planeDistance = previousDistance;
+                camera.targetTexture = null;
+                RenderTexture.active = previousTarget;
+                target.Release();
+                Object.Destroy(pixels); Object.Destroy(target); Object.Destroy(cameraObject);
+            }
+        }
+
         [MenuItem("Dark Fantasy/UI/Capture Terminal Reveal")]
         public static void CaptureReveal()
         {
@@ -194,6 +257,7 @@ namespace DarkFantasy.EditorTools
                 if (!MenuUi.Font.HasCharacter(letter)) throw new InvalidOperationException("Missing font glyph: " + letter);
             foreach (var label in canvas.GetComponentsInChildren<Text>())
             {
+                if (label.name == "ASCII body" && string.IsNullOrEmpty(label.text)) continue;
                 if (label.font != MenuUi.Font) throw new InvalidOperationException("Wrong font: " + label.name);
                 if (label.preferredHeight > label.rectTransform.rect.height + 1f)
                     throw new InvalidOperationException($"Text clips vertically: {label.name}: {label.preferredHeight} > {label.rectTransform.rect.height}");

@@ -89,6 +89,13 @@ namespace DarkFantasy.EditorTools
                         if (menu.MenuCanvas.GetComponentInChildren<Button>() == null) return;
                         var ready = Find(menu, "Ready");
                         if (ready == null) return;
+                        if (menu.Portrait.Source != NetPlayer.Local.transform || menu.Portrait.RevealAge < 2.65f) return;
+                        System.IO.File.WriteAllBytes("output/menu-review/portrait-raw.png", menu.Portrait.DebugCapture());
+                        Require(menu.Portrait.LastGlyphCount > 40, "Live body produces nonempty ASCII portrait: " + menu.Portrait.Diagnostics);
+                        Require(NetPlayer.All.Count == 1, "Portrait does not clone network players");
+                        var headHide = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.HeadSelfHide>();
+                        Require(headHide.HeadBone.localScale.sqrMagnitude < 0.001f, "Portrait preserves hidden source head");
+                        AdaptiveMenuReview.CaptureLivePortrait(menu);
                         Require(Cursor.lockState == CursorLockMode.None, "Menu retains pointer");
                         if (NetPlayer.Local != null)
                             Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().enabled, "Gameplay input blocked behind menu");
@@ -107,13 +114,14 @@ namespace DarkFantasy.EditorTools
                     case 3:
                         if (SceneManager.GetActiveScene().name != "Maze" || AdaptiveMainMenu.IsOpen) return;
                         Require(!menu.MenuCanvas.gameObject.activeSelf, "Menu hidden after game starts");
+                        Require(!menu.Portrait.HasVisualResources, "Portrait capture resources released when menu closes");
                         LobbyState.Disconnect();
                         string previousLanguage = SessionState.GetString(Key + "language", "");
                         if (string.IsNullOrEmpty(previousLanguage)) PlayerPrefs.DeleteKey(AdaptiveMainMenu.LanguagePreference);
                         else PlayerPrefs.SetString(AdaptiveMainMenu.LanguagePreference, previousLanguage);
                         PlayerPrefs.Save();
                         Directory.CreateDirectory("output/menu-review");
-                        File.WriteAllText("output/menu-review/integration.txt", "PASS: terminal runtime bootstrap, RU/EN switch and persistence, Cyrillic name and join-code retention, settings/controls/quit navigation, Direct host, cursor/input blocking, ready, scene choice, Start -> Maze, menu hides, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
+                        File.WriteAllText("output/menu-review/integration.txt", "PASS: terminal runtime bootstrap, RU/EN switch and persistence, Cyrillic name and join-code retention, settings/controls/quit navigation, Direct host, cursor/input blocking, ready, scene choice, live local zombie ASCII, no duplicate NetPlayer, original head hidden, Start -> Maze, menu hides and portrait resources release, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
                         SessionState.SetInt(Key, -1);
                         Debug.Log("[AdaptiveMenuSmoke] PASS");
                         EditorApplication.Exit(0);

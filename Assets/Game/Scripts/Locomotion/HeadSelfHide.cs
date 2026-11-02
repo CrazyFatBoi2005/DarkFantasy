@@ -28,6 +28,9 @@ namespace DarkFantasy.Locomotion
         private Transform head;
         private Vector3 restScale;
 
+        public Transform HeadBone => head;
+        public Vector3 VisibleHeadScale => restScale;
+
         private void Awake()
         {
             if (rigAnimator == null)

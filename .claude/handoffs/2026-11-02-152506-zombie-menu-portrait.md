@@ -1,0 +1,66 @@
+# Handoff: Live zombie ASCII menu portrait
+
+## Session Metadata
+- Created: 2026-11-02
+- Project: /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu
+- Branch: codex/adaptive-pc-menu
+
+## Handoff Chain
+Continues from [parallel reveal](2026-11-02-125110-parallel-terminal-reveal.md).
+
+## Current State Summary
+Added actual local session zombie as a live ASCII portrait on Main/Room, following the user's explicit choice. Menu keeps responsive fit, RU/EN and 2.5 second text reveal. Source network player is never cloned; rendering-only skeleton snapshot restores its hidden head locally. Runtime smoke and EditMode suite verified; visual screenshot captured from the live lobby.
+
+## Codebase Understanding
+## Architecture Overview
+ZombiePortrait captures baked proxy geometry via CommandBuffer at 72x40, 12Hz. A disabled camera supplies projection only. PortraitCapture shader has explicit object/viewprojection matrices and depth test selected for reversed Z. Grid uses real Departure Mono Text, independent of global terminal scramble budget.
+## Critical Files
+- Assets/Game/Scripts/UI/ZombiePortrait.cs: capture, glyph conversion, bind/release, localized panel.
+- Assets/Game/Scripts/UI/PortraitBodySnapshot.cs: rendering-only copied skeleton/materials, restored head, bounds and baked draw.
+- Assets/Game/Rendering/Resources/PortraitCapture.shader: isolated URP capture.
+- Assets/Game/Editor/AdaptiveMenuSmoke.cs: live source and lifecycle assertions.
+- docs/ui/adaptive-menu.md: evidence and operation.
+## Key Patterns Discovered
+BakeMesh(true) compensates imported FBX scale here; false plus transform made body 100 times oversized. Actual bounds ~1.82m versus source renderer ~1.92m. Dynamic font atlas can invalidate immediately captured meshes; screenshot helper renders once, dirties UI and renders again. Normal menu is Overlay after world ASCII, screenshot camera temporarily bypasses world features and restores them.
+
+## Work Completed
+## Tasks Finished
+- Added rendering-only source snapshot and readonly HeadSelfHide metadata.
+- Added live ASCII capture and 2.5 second row reveal.
+- Integrated portrait and narrowed Main/Room controls.
+- Verified 72 responsive captures and local Direct host through Maze, no duplicate player, source head still hidden and resource release.
+- EditMode 209 total: 205 passed, 2 preexisting Color-epsilon failures, 2 skipped. All 3 portrait tests pass.
+## Decisions Made
+Actual current NetPlayer only; offline menu honestly says waiting for body. No raster or faction images added. Projection faces model with slight slow orbit, waist-up framing. No scripts, animator, physics, networking or audio in proxy.
+
+## Pending Work
+## Immediate Next Steps
+1. Open this Herdr worktree in Unity and Lobby scene for visual iteration with user.
+2. Collect user feedback on portrait scale/contrast.
+3. Resume coursework deliverables separately when requested.
+## Blockers/Open Questions
+None for implemented portrait. Relay/remote peers and low-end hardware performance not exercised.
+## Deferred Items
+GDD PDF, assignment screenshots/HUD and English voiced 2–3 minute MP4 from original request remain separate unfinished deliverables. No user's voice can be invented.
+
+## Context for Resuming Agent
+## Important Context
+All edits belong in this existing Herdr worktree. Main checkout has unrelated changes. Never overwrite them. Branch prior tip 0a0b76f already pushed. User wants actual result shown after changes, speak Russian. Do not rebuild NetPlayer prefab from scratch. No image generation required for model capture.
+## Assumptions Made
+Current model uses SkinnedMeshRenderer; proxy materials are initialized on bind. Dynamic cosmetic material/blendshape changes are outside current feature.
+## Potential Gotchas
+Unity installed 6000.5.10f1 upgrades version/package files automatically: restore these worktree-only changes before commit. Existing project warnings include spring defaults, 2 AudioListeners, QuickSearch editor exception. Existing 2 test failures are AsciiRuntimeControllerTests exact Color comparisons. Do not fix unrelated issues.
+
+## Environment State
+## Tools/Services Used
+Unity batch via /Applications/Unity/Hub/Editor/6000.5.10f1/Unity.app/Contents/MacOS/Unity. Unity MCP had no instances. Herdr worktree requirement persists.
+## Active Processes
+No long-running service required for feature.
+## Environment Variables
+None added.
+
+## Related Resources
+- docs/superpowers/specs/2026-11-02-zombie-menu-portrait.md
+- docs/superpowers/plans/2026-11-02-zombie-menu-portrait.md
+- output/menu-review/portrait-editmode.xml
+- output/menu-review/integration.txt
