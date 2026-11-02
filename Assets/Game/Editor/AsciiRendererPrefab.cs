@@ -41,7 +41,8 @@ namespace DarkFantasy.EditorTools
         private const string UnknownPatternPath = "Assets/Game/Art/unknown-pattern.png";
 
         /// <summary>
-        /// Approved 2026-07-26, recovered verbatim from the committed test scene.
+        /// Tone/atlas settings recovered from the approved 2026-07-26 test scene.
+        /// Updated 2026-11-03: user selected B, 240 columns, 45% ASCII on a fixed 1080p canvas.
         ///
         /// The grid and the noise are compression decisions rather than taste: at CRF 23 the greybox
         /// scene costs 2285 kbps at 640 columns against 3773 at 800, and dither adds ~30% distortion
@@ -53,7 +54,10 @@ namespace DarkFantasy.EditorTools
         public static void ApplyApprovedSettings(SerializedObject controller)
         {
             SetFloat(controller, "settings.glyphAspectRatio", 0.58f);
-            SetInt(controller, "settings.columns", 640);
+            SetInt(controller, "settings.columns", 240);
+            SetBool(controller, "settings.fixedCanvas", true);
+            SetInt(controller, "settings.canvasHeight", 1080);
+            SetFloat(controller, "settings.styleStrength", 0.45f);
             SetFloat(controller, "settings.gamma", 0.6f);
             SetFloat(controller, "settings.lumaExposure", 8f);
             SetInt(controller, "settings.characterOffset", 0);
@@ -179,7 +183,7 @@ namespace DarkFantasy.EditorTools
                 AssetDatabase.SaveAssets();
                 Debug.Log(
                     $"[DarkFantasy] ASCII renderer prefab written to {PrefabPath}: "
-                    + $"{640} columns, alphabet {AsciiAtlasBuilder.GlyphCount} tiles "
+                    + $"{240} columns, alphabet {AsciiAtlasBuilder.GlyphCount} tiles "
                     + $"({AsciiAtlasBuilder.RampCount} ramp), edge 0.3, depth fade 42 m. "
                     + "Instantiate this instead of adding AsciiRuntimeController by hand — "
                     + "a fresh component carries field defaults, which is a different render.");

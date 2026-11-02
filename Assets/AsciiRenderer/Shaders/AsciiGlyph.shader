@@ -5,6 +5,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
         [HideInInspector] _MainTex("Graphics.Blit Source", 2D) = "white" {}
         _GlyphAtlas("Glyph Atlas", 2D) = "white" {}
         _EffectEnabled("Effect Enabled", Float) = 1
+        _StyleStrength("ASCII Strength", Range(0,1)) = 1
         _Columns("Columns", Float) = 64
         _GlyphAspectRatio("Glyph Width / Height", Float) = 0.58
         _Gamma("Luminance Gamma", Float) = 0.65
@@ -100,6 +101,7 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float4 _BackgroundColor;
                 float4 _GlyphColor;
                 float _EffectEnabled;
+                float _StyleStrength;
                 float _Columns;
                 float _GlyphAspectRatio;
                 float _Gamma;
@@ -443,7 +445,11 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float3 backdrop = lerp(source.rgb, _BackgroundColor.rgb, backgroundOpacity);
                 float3 composite = lerp(backdrop, glyphRgb, coverage);
                 float alpha = max(coverage, backgroundOpacity * _BackgroundColor.a);
-                return half4(composite * impactBrightness, alpha);
+                // Unknown hints conceal identity, so never blend the original albedo through them.
+                float strength = useCoarseCell ? 1.0 : saturate(_StyleStrength);
+                float2 detailUV = sourceUV + ddx(sourceUV) * (destinationUV.x * targetSize.x - input.positionCS.x);
+                float3 styled = lerp(SampleSource(detailUV).rgb, composite, strength);
+                return half4(styled * impactBrightness, lerp(1.0, alpha, strength));
             }
             ENDHLSL
         }

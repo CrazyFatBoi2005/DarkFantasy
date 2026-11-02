@@ -49,7 +49,10 @@ MonoBehaviour:
   glyphAtlas: {fileID: 2800000, guid: ea8f90baf880e36428032ded4313e08f, type: 3}
   settings:
     enabled: 1
-    columns: 640
+    fixedCanvas: 1
+    canvasHeight: 1080
+    styleStrength: 0.45
+    columns: 240
     glyphAspectRatio: 0.58
     gamma: 0.6
     lumaExposure: 8

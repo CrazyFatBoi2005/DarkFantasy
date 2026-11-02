@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Utils;
 
 namespace AsciiRenderer.Tests
 {
@@ -43,7 +44,7 @@ namespace AsciiRenderer.Tests
                 Assert.That(clone.GetFloat("_ColorGain"), Is.EqualTo(2f));
                 Assert.That(clone.GetFloat("_ColorLift"), Is.EqualTo(0.12f));
                 Assert.That(clone.GetColor("_BackgroundColor"), Is.EqualTo(
-                    new Color(0.0235f, 0.0627f, 0.0941f, 1f)));
+                    new Color(0.0235f, 0.0627f, 0.0941f, 1f)).Using(ColorEqualityComparer.Instance));
                 Assert.That(clone.IsKeywordEnabled("_SOURCE_MAIN_TEX"), Is.False);
                 Assert.That(clone.IsKeywordEnabled("_ASCII_LOCAL_CONTRAST"), Is.True);
             }
@@ -151,9 +152,9 @@ namespace AsciiRenderer.Tests
                 Assert.That(clone.GetFloat("_LocalContrastStrength"), Is.EqualTo(0.5f));
                 Assert.That(clone.GetFloat("_ColorGain"), Is.EqualTo(2.5f));
                 Assert.That(clone.GetFloat("_ColorLift"), Is.EqualTo(0.35f).Within(0.0001f));
-                Assert.That(clone.GetColor("_BackgroundColor"), Is.EqualTo(settings.backgroundColor));
+                Assert.That(clone.GetColor("_BackgroundColor"), Is.EqualTo(settings.backgroundColor).Using(ColorEqualityComparer.Instance));
                 Assert.That(clone.GetFloat("_PreserveSourceColor"), Is.EqualTo(0f));
-                Assert.That(clone.GetColor("_GlyphColor"), Is.EqualTo(settings.glyphColor));
+                Assert.That(clone.GetColor("_GlyphColor"), Is.EqualTo(settings.glyphColor).Using(ColorEqualityComparer.Instance));
                 Assert.That(clone.IsKeywordEnabled("_SOURCE_MAIN_TEX"), Is.False);
                 Assert.That(clone.IsKeywordEnabled("_ASCII_LOCAL_CONTRAST"), Is.True);
 

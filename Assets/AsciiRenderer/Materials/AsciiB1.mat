@@ -61,11 +61,13 @@ Material:
     - _QuestionBase: 0
     - _QuestionCount: 0
     - _RampCount: 10
+    - _StyleStrength: 1
     - _UnknownCellSizeOS: 0.25
     - _UnknownDensity: 1
     m_Colors:
     - _BackgroundColor: {r: 0.0235, g: 0.0627, b: 0.0941, a: 1}
     - _GlyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
+    - _HeadImpact: {r: 0, g: 0, b: 0, a: 0}
     - _UnknownColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
