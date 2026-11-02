@@ -79,7 +79,7 @@ namespace DarkFantasy.EditorTests
             float priorDelta=Time.captureDeltaTime;Time.captureDeltaTime=1f/60f;
             var player=GameObject.Find("Player");var animator=player.GetComponentInChildren<Animator>();
             var body=player.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s=>s.name=="ZombieBody");
-            var w=player.AddComponent<CharacterWardrobe>();w.ModelRoot=animator.transform;
+            var w=player.GetComponent<CharacterWardrobe>() ?? player.AddComponent<CharacterWardrobe>();w.ModelRoot=animator.transform;
             var item=AssetDatabase.LoadAssetAtPath<WardrobeItem>("Assets/Game/Art/WardrobeDemo/Shirt/TestShirt.asset");
             bool equipped=w.Equip(item);Assert.That(equipped,Is.True,w.LastError);
             var shirt=w.GetEquippedInstance("torso").GetComponentInChildren<SkinnedMeshRenderer>();

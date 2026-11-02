@@ -39,6 +39,12 @@ namespace DarkFantasy.EditorTools
                 return;
             }
 
+            if (GloomSproutSetup.Available)
+            {
+                GloomSproutSetup.ApplyToHost(player);
+                return;
+            }
+
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (model == null)
             {

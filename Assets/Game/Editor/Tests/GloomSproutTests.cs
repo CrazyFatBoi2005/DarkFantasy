@@ -1,0 +1,170 @@
+using System.Linq;
+using DarkFantasy.EditorTools;
+using DarkFantasy.Items;
+using DarkFantasy.Locomotion;
+using DarkFantasy.Wardrobe;
+using DarkFantasy.Teeth;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.Tests
+{
+    public sealed class GloomSproutTests
+    {
+        [Test]
+        public void NativeBaseKeepsTopologyWeightsAndHumanoid()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath);
+            Assert.That(prefab, Is.Not.Null);
+            var animator = prefab.GetComponent<Animator>();
+            Assert.That(animator.avatar.isValid && animator.avatar.isHuman, Is.True);
+            var skin = prefab.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Assert.That(skin.sharedMesh.triangles.Length / 3, Is.EqualTo(1544));
+            Assert.That(skin.sharedMesh.isReadable, Is.True);
+            Assert.That(skin.bones.Count(b => b.name.Contains("Hand")), Is.GreaterThan(20), "Native finger weights must not collapse to the old 19-bone rig.");
+            Assert.That(skin.sharedMaterials.Length, Is.EqualTo(1));
+            Assert.That(animator.runtimeAnimatorController, Is.Null);
+            Assert.That(animator.applyRootMotion, Is.False);
+        }
+
+        [Test]
+        public void SpawnPrefabUsesNewBaseAndSuppliedClips()
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.PlayerPath));
+            try
+            {
+                var animator = instance.GetComponentInChildren<Animator>(true);
+                var skin = animator.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                Assert.That(animator.gameObject.name, Is.EqualTo("GloomSprout"));
+                Assert.That(RigMetrics.Measure(animator, skin).IsValid, Is.True);
+                var rig = new SerializedObject(instance.GetComponent<ProceduralRig>());
+                Assert.That(rig.FindProperty("animator").objectReferenceValue, Is.EqualTo(animator));
+                Assert.That(rig.FindProperty("walkingClip").objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Walking")));
+                Assert.That(rig.FindProperty("runningClip").objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Running")));
+                var recovery = new SerializedObject(instance.GetComponent<ZombieRecovery>());
+                Assert.That(recovery.FindProperty("clips").arraySize, Is.EqualTo(2));
+                Assert.That(recovery.FindProperty("clips").GetArrayElementAtIndex(0).objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Stand_Up2")));
+                var hands = new SerializedObject(instance.GetComponent<ItemHands>());
+                var socket = hands.FindProperty("rightSocket").objectReferenceValue as Transform;
+                Assert.That(socket, Is.Not.Null);
+                Assert.That(socket.IsChildOf(animator.GetBoneTransform(HumanBodyBones.RightHand)), Is.True);
+                Assert.That(socket.lossyScale.x, Is.EqualTo(1f).Within(.001f));
+                Assert.That(instance.GetComponent<CharacterWardrobe>().ModelRoot, Is.EqualTo(animator.transform));
+                Assert.That(instance.GetComponent<ToothMouth>(), Is.Not.Null);
+                Assert.That(instance.GetComponentsInChildren<ToothSocket>(true).Length, Is.EqualTo(8));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void ReapplyingDoesNotDuplicateModelOrSocketsOrMoveHost()
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.PlayerPath));
+            try
+            {
+                instance.transform.position = new Vector3(8f, 2f, -3f);
+                var before = instance.transform.position;
+                GloomSproutSetup.ApplyToHost(instance);
+                GloomSproutSetup.ApplyToHost(instance);
+                Assert.That(instance.GetComponentsInChildren<Animator>(true).Length, Is.EqualTo(1));
+                Assert.That(instance.GetComponentsInChildren<Transform>(true).Count(t => t.name == "ItemSocket_R"), Is.EqualTo(1));
+                foreach (var group in instance.GetComponentsInChildren<WardrobeSocket>(true).GroupBy(s => s.SlotId))
+                    Assert.That(group.Count(), Is.EqualTo(1), group.Key);
+                Assert.That(Vector3.Distance(instance.transform.position, before), Is.LessThan(.001f));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void ReplacingOriginalRigPreservesUnmappedChestSpringTuning()
+        {
+            var host = new GameObject("Original rig replacement regression");
+            try
+            {
+                var original = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Models/zombie-rigged.fbx");
+                Assert.That(original, Is.Not.Null);
+                var model = Object.Instantiate(original, host.transform);
+                var oldAnimator = model.GetComponent<Animator>();
+                Assert.That(oldAnimator.GetBoneTransform(HumanBodyBones.Chest), Is.Null,
+                    "This fixture exercises a bone present in the hierarchy but missing from its humanoid mapping.");
+                var oldChest = ProceduralBenchSetup.FindBone(oldAnimator, HumanBodyBones.Chest);
+                Assert.That(oldChest, Is.Not.Null);
+                var rig = host.AddComponent<ProceduralRig>();
+                var before = new SerializedObject(rig);
+                before.FindProperty("animator").objectReferenceValue = oldAnimator;
+                before.FindProperty("skin").objectReferenceValue = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                ProceduralBenchSetup.WriteSprings(before, oldAnimator);
+                var springs = before.FindProperty("springs");
+                int tunedRows = 0;
+                for (int i = 0; i < springs.arraySize; i++)
+                {
+                    var entry = springs.GetArrayElementAtIndex(i);
+                    if (entry.FindPropertyRelative("Bone").objectReferenceValue != oldChest) continue;
+                    entry.FindPropertyRelative("Stiffness").floatValue = 173f;
+                    entry.FindPropertyRelative("RestOffsetDegrees").floatValue = 7.25f;
+                    tunedRows++;
+                }
+                Assert.That(tunedRows, Is.EqualTo(1));
+                before.ApplyModifiedPropertiesWithoutUndo();
+
+                GloomSproutSetup.ApplyToHost(host);
+
+                var chest = host.GetComponentInChildren<Animator>(true).GetBoneTransform(HumanBodyBones.Chest);
+                Assert.That(chest, Is.Not.Null);
+                springs = new SerializedObject(rig).FindProperty("springs");
+                int chestRows = 0;
+                for (int i = 0; i < springs.arraySize; i++)
+                {
+                    var entry = springs.GetArrayElementAtIndex(i);
+                    var bone = entry.FindPropertyRelative("Bone").objectReferenceValue;
+                    Assert.That(bone, Is.Not.Null, $"Spring {i} lost its bone during replacement.");
+                    if (bone != chest) continue;
+                    chestRows++;
+                    Assert.That(entry.FindPropertyRelative("Stiffness").floatValue, Is.EqualTo(173f));
+                    Assert.That(entry.FindPropertyRelative("RestOffsetDegrees").floatValue, Is.EqualTo(7.25f));
+                }
+                Assert.That(chestRows, Is.EqualTo(1), "Replacement must reuse the tuned spring rather than add a default duplicate.");
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [TestCase("Walking")]
+        [TestCase("Running")]
+        [TestCase("Stand_Up2")]
+        [TestCase("Stand_Up4")]
+        public void NativeClipsDeformSkinWithoutMovingHost(string name)
+        {
+            var host = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));
+            var baked = new Mesh(); var graph = PlayableGraph.Create("Gloom pose validation");
+            try
+            {
+                var animator = host.GetComponent<Animator>(); var skin = host.GetComponentInChildren<SkinnedMeshRenderer>();
+                var origin = host.transform.position;
+                var clip = GloomSproutMotionSetup.LoadClip(name);
+                Assert.That(clip != null && clip.isHumanMotion, Is.True);
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                var playable = AnimationClipPlayable.Create(graph, clip); playable.SetSpeed(0);
+                AnimationPlayableOutput.Create(graph, "Pose", animator).SetSourcePlayable(playable); graph.Play();
+                playable.SetTime(0); graph.Evaluate(0); skin.BakeMesh(baked); var first = baked.vertices;
+                float largest = 0f;
+                for (int sample = 1; sample <= 4; sample++)
+                {
+                    playable.SetTime(clip.length * sample / 5f); graph.Evaluate(0); skin.BakeMesh(baked);
+                    var vertices = baked.vertices;
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        Assert.That(float.IsNaN(vertices[i].sqrMagnitude) || float.IsInfinity(vertices[i].sqrMagnitude), Is.False);
+                        largest = Mathf.Max(largest, Vector3.Distance(first[i], vertices[i]));
+                    }
+                }
+                Assert.That(largest, Is.GreaterThan(.001f));
+                Assert.That(Vector3.Distance(host.transform.position, origin), Is.LessThan(.001f));
+            }
+            finally { graph.Destroy(); Object.DestroyImmediate(baked); Object.DestroyImmediate(host); }
+        }
+    }
+}

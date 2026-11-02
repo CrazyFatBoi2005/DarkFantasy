@@ -31,19 +31,23 @@ namespace DarkFantasy.EditorTools
 
         public static void BuildBatch()
         {
-            BuildShirtAssets(); BuildScene(); ValidateSavedDemo(); RenderPreview();
+            BuildShirtAssets(); BuildScene(); ValidateSavedDemo();
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) RenderPreview();
+            else Debug.Log("Skinned shirt assets and scene validated; preview requires a graphics device.");
         }
 
         public static void BuildShirtAssets()
         {
             Directory.CreateDirectory(Folder); AssetDatabase.Refresh();
-            var source = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Models/zombie-rigged.fbx"));
+            bool native = GloomSproutSetup.Available;
+            var source = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(native
+                ? GloomSproutSetup.BasePath : "Assets/Game/Art/Models/zombie-rigged.fbx"));
             try
             {
                 var sourceSkin = source.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                MeshyZombieSetup.ApplyVisual(sourceSkin);
+                if (!native) MeshyZombieSetup.ApplyVisual(sourceSkin);
                 var animator = source.GetComponent<Animator>();
-                var shirtMesh = CreateShirtMesh(sourceSkin, animator.GetBoneTransform(HumanBodyBones.Hips).position.y, out int[] palette);
+                var shirtMesh = CreateShirtMesh(sourceSkin, animator, out int[] palette);
                 var savedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
                 if (savedMesh == null) { savedMesh = shirtMesh; AssetDatabase.CreateAsset(savedMesh,MeshPath); }
                 else { EditorUtility.CopySerialized(shirtMesh,savedMesh); Object.DestroyImmediate(shirtMesh); }
@@ -83,15 +87,22 @@ namespace DarkFantasy.EditorTools
             finally { Object.DestroyImmediate(source); }
         }
 
-        private static Mesh CreateShirtMesh(SkinnedMeshRenderer source, float hipHeight, out int[] palette)
+        private static Mesh CreateShirtMesh(SkinnedMeshRenderer source, Animator animator, out int[] palette)
         {
             var mesh=source.sharedMesh; var vertices=mesh.vertices;var normals=mesh.normals;var uv=mesh.uv;var sourceWeights=mesh.boneWeights;
+            float hipHeight=animator.GetBoneTransform(HumanBodyBones.Hips).position.y;
+            var upperBody=new HashSet<Transform>();
+            foreach(var slot in new[]{HumanBodyBones.Hips,HumanBodyBones.Spine,HumanBodyBones.Chest,HumanBodyBones.UpperChest,
+                HumanBodyBones.LeftShoulder,HumanBodyBones.RightShoulder,HumanBodyBones.LeftUpperArm,HumanBodyBones.RightUpperArm,
+                HumanBodyBones.LeftLowerArm,HumanBodyBones.RightLowerArm})
+            {
+                var bone=ProceduralBenchSetup.FindBone(animator,slot);
+                if(bone!=null)upperBody.Add(bone);
+            }
             var allowed=new HashSet<int>();
             for(int i=0;i<source.bones.Length;i++)
             {
-                string n=source.bones[i].name;
-                if(n=="Hips" || n=="Spine" || n=="Chest" || n.EndsWith("Shoulder",StringComparison.Ordinal)
-                    || n.EndsWith("UpperArm",StringComparison.Ordinal) || n.EndsWith("LowerArm",StringComparison.Ordinal)) allowed.Add(i);
+                if(upperBody.Contains(source.bones[i])) allowed.Add(i);
             }
             bool Accepted(int index)
             {
@@ -135,7 +146,8 @@ namespace DarkFantasy.EditorTools
             foreach(var light in player.GetComponentsInChildren<Light>(true))light.enabled=false;
             var headHide=player.GetComponent<HeadSelfHide>();if(headHide!=null)headHide.enabled=false;
             var eye=player.GetComponentInChildren<ZombieHeadCamera>(true);if(eye!=null)eye.enabled=false;
-            var wardrobe=player.AddComponent<CharacterWardrobe>();wardrobe.ModelRoot=player.GetComponentInChildren<Animator>(true).transform;
+            var wardrobe=player.GetComponent<CharacterWardrobe>() ?? player.AddComponent<CharacterWardrobe>();
+            wardrobe.ModelRoot=player.GetComponentInChildren<Animator>(true).transform;
             var item=AssetDatabase.LoadAssetAtPath<WardrobeItem>(ItemPath);
             if(!wardrobe.Equip(item))throw new InvalidOperationException(wardrobe.LastError);
             var controls=new GameObject("Shirt demo controls").AddComponent<SkinnedWardrobeDemoController>();

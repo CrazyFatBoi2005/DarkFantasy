@@ -1,0 +1,15 @@
+Angry_Ground_Stomp: seconds=1.366667 fps=30.000 loop=False human=True triangles=1544 bones=52
+Running: seconds=0.633333 fps=30.000 loop=True human=True triangles=1544 bones=52
+Stand_Up2: seconds=3.066667 fps=30.000 loop=False human=True triangles=1544 bones=52
+Stand_Up4: seconds=1.666667 fps=30.000 loop=False human=True triangles=1544 bones=52
+Walking: seconds=1.033333 fps=30.000 loop=True human=True triangles=1544 bones=52
+Wave_for_Help_2: seconds=1.500000 fps=30.000 loop=False human=True triangles=1544 bones=52
+Zombie_Scream: seconds=2.800000 fps=30.000 loop=False human=True triangles=1544 bones=52
+baseball_pitching: seconds=3.966667 fps=30.000 loop=False human=True triangles=1544 bones=52
+mage_soell_cast_1: seconds=3.500000 fps=30.000 loop=False human=True triangles=1544 bones=52
+mage_soell_cast_2: seconds=3.000000 fps=30.000 loop=False human=True triangles=1544 bones=52
+mage_soell_cast_4: seconds=2.200000 fps=30.000 loop=False human=True triangles=1544 bones=52
+mage_soell_cast_5: seconds=11.366670 fps=30.000 loop=False human=True triangles=1544 bones=52
+mage_soell_cast_8: seconds=1.333333 fps=30.000 loop=False human=True triangles=1544 bones=52
+run_fast_10_inplace: seconds=0.800000 fps=30.000 loop=True human=True triangles=1544 bones=52
+run_fast_8_inplace: seconds=0.700000 fps=30.000 loop=True human=True triangles=1544 bones=52

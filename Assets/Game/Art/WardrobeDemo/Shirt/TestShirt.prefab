@@ -58,9 +58,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8641930835820196777}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0.0009943605, y: 0.024276027, z: 0.014532785}
-  m_LocalScale: {x: 100, y: 100, z: 100}
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3947435760209365843}
@@ -122,8 +122,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 0}
   m_AABB:
-    m_Center: {x: 0.00009991811, y: 0.0039741644, z: 0.0010670926}
-    m_Extent: {x: 0.007624789, y: 0.009416865, z: 0.004260835}
+    m_Center: {x: 0.032009184, y: 0.29458416, z: 0.11740412}
+    m_Extent: {x: 0.43426418, y: 0.9692321, z: 0.4607942}
   m_DirtyAABB: 0
 --- !u!114 &1278546421849384175
 MonoBehaviour:
@@ -139,11 +139,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.SkinnedWardrobeBinding
   Renderer: {fileID: 7866789509334079127}
   BoneNames:
-  - Hips
-  - Spine
-  - Chest
-  - RightUpperArm
-  - RightLowerArm
-  - LeftUpperArm
-  - LeftLowerArm
-  RootBoneName: Hips
+  - mixamorig:Hips
+  - mixamorig:Spine
+  - mixamorig:Spine1
+  - mixamorig:Spine2
+  - mixamorig:LeftShoulder
+  - mixamorig:LeftArm
+  - mixamorig:LeftForeArm
+  - mixamorig:RightShoulder
+  - mixamorig:RightArm
+  - mixamorig:RightForeArm
+  RootBoneName: mixamorig:Hips

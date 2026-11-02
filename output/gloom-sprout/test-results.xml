@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="8" result="Passed" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.1661455">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="352" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.166146" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1415" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-gloom-sprout-hybrid/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="296" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.154781" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="25614" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1416" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="296" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.151130" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1417" name="Tests" fullname="DarkFantasy.Tests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.138430" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1074" name="GloomSproutTests" fullname="DarkFantasy.Tests.GloomSproutTests" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.137503" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1075" name="NativeBaseKeepsTopologyWeightsAndHumanoid" fullname="DarkFantasy.Tests.GloomSproutTests.NativeBaseKeepsTopologyWeightsAndHumanoid" methodname="NativeBaseKeepsTopologyWeightsAndHumanoid" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="2017594506" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.020893" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1083" name="NativeClipsDeformSkinWithoutMovingHost" fullname="DarkFantasy.Tests.GloomSproutTests.NativeClipsDeformSkinWithoutMovingHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.048424" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1079" name="NativeClipsDeformSkinWithoutMovingHost(&quot;Walking&quot;)" fullname="DarkFantasy.Tests.GloomSproutTests.NativeClipsDeformSkinWithoutMovingHost(&quot;Walking&quot;)" methodname="NativeClipsDeformSkinWithoutMovingHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="267304845" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.015861" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1080" name="NativeClipsDeformSkinWithoutMovingHost(&quot;Running&quot;)" fullname="DarkFantasy.Tests.GloomSproutTests.NativeClipsDeformSkinWithoutMovingHost(&quot;Running&quot;)" methodname="NativeClipsDeformSkinWithoutMovingHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="1008655508" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.009379" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1081" name="NativeClipsDeformSkinWithoutMovingHost(&quot;Stand_Up2&quot;)" fullname="DarkFantasy.Tests.GloomSproutTests.NativeClipsDeformSkinWithoutMovingHost(&quot;Stand_Up2&quot;)" methodname="NativeClipsDeformSkinWithoutMovingHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="1968742308" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.011696" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1082" name="NativeClipsDeformSkinWithoutMovingHost(&quot;Stand_Up4&quot;)" fullname="DarkFantasy.Tests.GloomSproutTests.NativeClipsDeformSkinWithoutMovingHost(&quot;Stand_Up4&quot;)" methodname="NativeClipsDeformSkinWithoutMovingHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="722775047" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.009125" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1077" name="ReapplyingDoesNotDuplicateModelOrSocketsOrMoveHost" fullname="DarkFantasy.Tests.GloomSproutTests.ReapplyingDoesNotDuplicateModelOrSocketsOrMoveHost" methodname="ReapplyingDoesNotDuplicateModelOrSocketsOrMoveHost" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="674442190" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.043265" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1078" name="ReplacingOriginalRigPreservesUnmappedChestSpringTuning" fullname="DarkFantasy.Tests.GloomSproutTests.ReplacingOriginalRigPreservesUnmappedChestSpringTuning" methodname="ReplacingOriginalRigPreservesUnmappedChestSpringTuning" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="1893704216" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.012658" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1076" name="SpawnPrefabUsesNewBaseAndSuppliedClips" fullname="DarkFantasy.Tests.GloomSproutTests.SpawnPrefabUsesNewBaseAndSuppliedClips" methodname="SpawnPrefabUsesNewBaseAndSuppliedClips" classname="DarkFantasy.Tests.GloomSproutTests" runstate="Runnable" seed="343571244" result="Passed" start-time="2026-11-02 23:12:13Z" end-time="2026-11-02 23:12:13Z" duration="0.002797" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

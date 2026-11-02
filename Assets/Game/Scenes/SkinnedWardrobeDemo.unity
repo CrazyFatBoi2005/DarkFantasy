@@ -119,7 +119,436 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1001 &15126638
+--- !u!1 &660433828
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 660433830}
+  - component: {fileID: 660433829}
+  m_Layer: 0
+  m_Name: TestShirt
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &660433829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 660433828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33a36668fdab14bcf8d382a5a881b9cd, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeInstance
+--- !u!4 &660433830
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 660433828}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 863344171}
+  m_Father: {fileID: 1535439274}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &863344170
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 863344171}
+  - component: {fileID: 863344173}
+  - component: {fileID: 863344172}
+  m_Layer: 0
+  m_Name: Weighted shirt mesh
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &863344171
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863344170}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 660433830}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &863344172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863344170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22a9875e2533a4e988b3d773b52c7afa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.SkinnedWardrobeBinding
+  Renderer: {fileID: 863344173}
+  BoneNames:
+  - mixamorig:Hips
+  - mixamorig:Spine
+  - mixamorig:Spine1
+  - mixamorig:Spine2
+  - mixamorig:LeftShoulder
+  - mixamorig:LeftArm
+  - mixamorig:LeftForeArm
+  - mixamorig:RightShoulder
+  - mixamorig:RightArm
+  - mixamorig:RightForeArm
+  RootBoneName: mixamorig:Hips
+--- !u!137 &863344173
+SkinnedMeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 863344170}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 3
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 79c0dd5f5da07438387432544716c7bf, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 1
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: 4300000, guid: ed0e18810ce71476d9aed9d1f9495d25, type: 2}
+  m_Bones:
+  - {fileID: 1535439273}
+  - {fileID: 1535439272}
+  - {fileID: 1535439271}
+  - {fileID: 1535439270}
+  - {fileID: 1535439269}
+  - {fileID: 1535439268}
+  - {fileID: 1535439267}
+  - {fileID: 1535439266}
+  - {fileID: 1535439265}
+  - {fileID: 1535439264}
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 1535439273}
+  m_AABB:
+    m_Center: {x: 0.032009184, y: 0.29458416, z: 0.11740412}
+    m_Extent: {x: 0.43426418, y: 0.9692321, z: 0.4607942}
+  m_DirtyAABB: 0
+--- !u!1 &949237099
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 949237101}
+  - component: {fileID: 949237100}
+  m_Layer: 0
+  m_Name: Shirt demo controls
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &949237100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 949237099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bde403265b9284007b4dc2a0d2064656, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WardrobeDemo.SkinnedWardrobeDemoController
+  Player: {fileID: 1535439275}
+  Wardrobe: {fileID: 1535439263}
+  Shirt: {fileID: 11400000, guid: 859fcdd6474d84ca8a35d1c6f154d7cc, type: 2}
+--- !u!4 &949237101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 949237099}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1049969952
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1049969954}
+  - component: {fileID: 1049969953}
+  m_Layer: 0
+  m_Name: Shirt demo light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!108 &1049969953
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049969952}
+  m_Enabled: 1
+  serializedVersion: 13
+  m_Type: 1
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 1.4
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.802082
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!4 &1049969954
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049969952}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.3339129, y: -0.20338672, z: 0.07402671, w: 0.9174182}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1147151480
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1147151484}
+  - component: {fileID: 1147151483}
+  - component: {fileID: 1147151482}
+  - component: {fileID: 1147151481}
+  m_Layer: 0
+  m_Name: Shirt demo floor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!23 &1147151481
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147151480}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1147151482
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147151480}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &1147151483
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147151480}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &1147151484
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1147151480}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.1, z: 0}
+  m_LocalScale: {x: 8, y: 0.2, z: 8}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1535439262
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -179,6 +608,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+      propertyPath: savedEquipment.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+      propertyPath: savedEquipment.Array.data[0].Item
+      value:
+      objectReference: {fileID: 11400000, guid: 859fcdd6474d84ca8a35d1c6f154d7cc, type: 2}
+    - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+      propertyPath: savedEquipment.Array.data[0].SlotId
+      value: torso
+      objectReference: {fileID: 0}
+    - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+      propertyPath: savedEquipment.Array.data[0].Instance
+      value:
+      objectReference: {fileID: 660433828}
     - target: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: m_Name
       value: Skinned Wardrobe Player
@@ -194,502 +639,83 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
-    - targetCorrespondingSourceObject: {fileID: 3738520074864976396, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 3099842228042591229, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 465374071}
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 15126648}
+      addedObject: {fileID: 660433830}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
---- !u!4 &15126639 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 4718752076103360376, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126640 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7458000186975396422, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126641 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3316387235746084067, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126642 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8517002791588051236, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126643 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2482898445596156828, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126644 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 8090632473820324232, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126645 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 775555548015182441, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &15126646 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3738520074864976396, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &15126647 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
-  m_PrefabInstance: {fileID: 15126638}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &15126648
+--- !u!114 &1535439263 stripped
 MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 15126647}
+  m_GameObject: {fileID: 1535439275}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b77ce4bcca733419692b2a109e122a25, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.CharacterWardrobe
-  ModelRoot: {fileID: 15126646}
-  InitialItems: []
-  savedEquipment:
-  - SlotId: torso
-    Item: {fileID: 11400000, guid: 859fcdd6474d84ca8a35d1c6f154d7cc, type: 2}
-    Instance: {fileID: 465374069}
-  initialized: 1
---- !u!1 &168823108
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 168823110}
-  - component: {fileID: 168823109}
-  m_Layer: 0
-  m_Name: Shirt demo light
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!108 &168823109
-Light:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 168823108}
-  m_Enabled: 1
-  serializedVersion: 13
-  m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1.4
-  m_Range: 10
-  m_SpotAngle: 30
-  m_InnerSpotAngle: 21.802082
-  m_CookieSize2D: {x: 0.5, y: 0.5}
-  m_Shadows:
-    m_Type: 0
-    m_Resolution: -1
-    m_CustomResolution: -1
-    m_Strength: 1
-    m_Bias: 0.05
-    m_NormalBias: 0.4
-    m_NearPlane: 0.2
-    m_CullingMatrixOverride:
-      e00: 1
-      e01: 0
-      e02: 0
-      e03: 0
-      e10: 0
-      e11: 1
-      e12: 0
-      e13: 0
-      e20: 0
-      e21: 0
-      e22: 1
-      e23: 0
-      e30: 0
-      e31: 0
-      e32: 0
-      e33: 1
-    m_UseCullingMatrixOverride: 0
-  m_Cookie: {fileID: 0}
-  m_DrawHalo: 0
-  m_Flare: {fileID: 0}
-  m_RenderMode: 0
-  m_CullingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_RenderingLayerMask: 1
-  m_Lightmapping: 4
-  m_LightShadowCasterMode: 0
-  m_AreaSize: {x: 1, y: 1}
-  m_BounceIntensity: 1
-  m_ColorTemperature: 6570
-  m_UseColorTemperature: 0
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
-  m_UseBoundingSphereOverride: 0
-  m_UseViewFrustumForShadowCasterCull: 1
-  m_ForceVisible: 0
-  m_ShapeRadius: 0.025
-  m_ShadowAngle: 0
-  m_LightUnit: 1
-  m_LuxAtDistance: 1
-  m_EnableSpotReflector: 1
---- !u!4 &168823110
+--- !u!4 &1535439264 stripped
 Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 2483440874964349773, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 168823108}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0.3339129, y: -0.20338672, z: 0.07402671, w: 0.9174182}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &300776303
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 300776304}
-  - component: {fileID: 300776306}
-  - component: {fileID: 300776305}
-  m_Layer: 0
-  m_Name: Weighted shirt mesh
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &300776304
+--- !u!4 &1535439265 stripped
 Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 4980249551366295834, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 300776303}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0.0009943605, y: 0.024276027, z: 0.014532785}
-  m_LocalScale: {x: 100, y: 100, z: 100}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 465374071}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &300776305
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 300776303}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 22a9875e2533a4e988b3d773b52c7afa, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.SkinnedWardrobeBinding
-  Renderer: {fileID: 300776306}
-  BoneNames:
-  - Hips
-  - Spine
-  - Chest
-  - RightUpperArm
-  - RightLowerArm
-  - LeftUpperArm
-  - LeftLowerArm
-  RootBoneName: Hips
---- !u!137 &300776306
-SkinnedMeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 300776303}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 3
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 79c0dd5f5da07438387432544716c7bf, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  serializedVersion: 2
-  m_Quality: 0
-  m_UpdateWhenOffscreen: 1
-  m_SkinnedMotionVectors: 1
-  m_Mesh: {fileID: 4300000, guid: ed0e18810ce71476d9aed9d1f9495d25, type: 2}
-  m_Bones:
-  - {fileID: 15126645}
-  - {fileID: 15126644}
-  - {fileID: 15126643}
-  - {fileID: 15126642}
-  - {fileID: 15126641}
-  - {fileID: 15126640}
-  - {fileID: 15126639}
-  m_BlendShapeWeights: []
-  m_RootBone: {fileID: 15126645}
-  m_AABB:
-    m_Center: {x: 0.00009991811, y: 0.0039741644, z: 0.0010670926}
-    m_Extent: {x: 0.007624789, y: 0.009416865, z: 0.004260835}
-  m_DirtyAABB: 0
---- !u!1 &457743755
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 457743757}
-  - component: {fileID: 457743756}
-  m_Layer: 0
-  m_Name: Shirt demo controls
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &457743756
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 457743755}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bde403265b9284007b4dc2a0d2064656, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WardrobeDemo.SkinnedWardrobeDemoController
-  Player: {fileID: 15126647}
-  Wardrobe: {fileID: 15126648}
-  Shirt: {fileID: 11400000, guid: 859fcdd6474d84ca8a35d1c6f154d7cc, type: 2}
---- !u!4 &457743757
+--- !u!4 &1535439266 stripped
 Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 5079735889251862523, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 457743755}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &465374069
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 465374071}
-  - component: {fileID: 465374070}
-  m_Layer: 0
-  m_Name: TestShirt
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &465374070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 465374069}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 33a36668fdab14bcf8d382a5a881b9cd, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeInstance
---- !u!4 &465374071
+--- !u!4 &1535439267 stripped
 Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 7841532598068105682, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 465374069}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 300776304}
-  m_Father: {fileID: 15126646}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &756764134
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 756764138}
-  - component: {fileID: 756764137}
-  - component: {fileID: 756764136}
-  - component: {fileID: 756764135}
-  m_Layer: 0
-  m_Name: Shirt demo floor
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!23 &756764135
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 756764134}
-  m_Enabled: 1
-  m_CastShadows: 1
-  m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 1
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &756764136
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 756764134}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!33 &756764137
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 756764134}
-  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!4 &756764138
+--- !u!4 &1535439268 stripped
 Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+  m_CorrespondingSourceObject: {fileID: 7485315853424583480, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 756764134}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.1, z: 0}
-  m_LocalScale: {x: 8, y: 0.2, z: 8}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &909559911
+--- !u!4 &1535439269 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5629934341150013800, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1535439270 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5562353730013398205, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1535439271 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1321124151841987334, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1535439272 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3365741269642065226, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1535439273 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2481361684713523010, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1535439274 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3099842228042591229, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1535439275 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+  m_PrefabInstance: {fileID: 1535439262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &2133598034
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -697,8 +723,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 909559913}
-  - component: {fileID: 909559912}
+  - component: {fileID: 2133598036}
+  - component: {fileID: 2133598035}
   m_Layer: 0
   m_Name: Shirt demo camera
   m_TagString: MainCamera
@@ -706,13 +732,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &909559912
+--- !u!20 &2133598035
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 909559911}
+  m_GameObject: {fileID: 2133598034}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -757,13 +783,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &909559913
+--- !u!4 &2133598036
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 909559911}
+  m_GameObject: {fileID: 2133598034}
   serializedVersion: 2
   m_LocalRotation: {x: -0.017088478, y: 0.9684497, z: -0.06931203, w: -0.23876561}
   m_LocalPosition: {x: 2.1, y: 1.6, z: 4}
@@ -776,8 +802,8 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 15126638}
-  - {fileID: 457743757}
-  - {fileID: 756764138}
-  - {fileID: 168823110}
-  - {fileID: 909559913}
+  - {fileID: 1535439262}
+  - {fileID: 949237101}
+  - {fileID: 1147151484}
+  - {fileID: 1049969954}
+  - {fileID: 2133598036}

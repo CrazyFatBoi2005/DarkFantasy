@@ -1,0 +1,106 @@
+# Handoff: Gloom Sprout base, collectible teeth and class kit proposals
+
+## Session Metadata
+- Created: 2026-11-03
+- Project: /Users/1nternetdirector/Unity/DarkFantasy
+- Implementation branch: codex/gloom-sprout-hybrid (Herdr worktree)
+- Duration: substantial model import, integration and parallel asset/design work.
+
+## Current State Summary
+
+Imported supplied native Gloom Sprout skeleton/15 clips, connected shared base to NetPlayer and DarkFantasy_Test with existing authored/procedural locomotion. Added collectible tooth prefabs and authoritative random free-slot installation. Four accessory boards and per-item fitting/triangle/texture budgets are proposals for user approval. See canonical integration document for animation responsibilities. Source model is1544 triangles, not the latest1000-triangle future-generation target. No paid Meshy generation ran.
+
+## Codebase Understanding
+
+## Architecture Overview
+
+Keep native Humanoid avatar and skin weights, including fingers. Editor integration remaps old humanoid references and fallback Chest by name, transfers grip/wardrobe socket identities, preserves tuning and floor placement, rebuilds parallel ragdoll. Existing ProceduralRig/HybridLocomotionPose controls clips plus IK/procedural offsets; root motion off. Teeth occupy server-written bitmask slots and render common20-triangle instances under head/jaw. CharacterWardrobe now supports rigid and prepared skinned attachments from concurrent implementation.
+
+## Critical Files
+
+| File | Purpose |
+|---|---|
+| Assets/Game/Editor/GloomSproutSetup.cs | Build shared base, migrate prefab/scenes |
+| Assets/Game/Editor/GloomSproutMotionSetup.cs | Native source import/clip setup |
+| Assets/Game/Editor/ToothSetup.cs | Generate mesh/prefabs, author mouth sockets |
+| Assets/Game/Scripts/Teeth/ToothMouth.cs | Authority, pickup validation, stable rewards/state |
+| Assets/Game/Scripts/Items/ItemHands.cs | Narrow E tooth auto-install hook |
+| docs/game-design/wardrobe-class-kits-proposal.md | Approval-ready accessory specification |
+
+## Key Patterns Discovered
+
+Original avatar lacks mapped Chest although hierarchy has one; use ProceduralBenchSetup.FindBone during migration. Do not replace native fingers with old19bone avatar. Native source pivot at soles differs from old waist pivot. Wardrobe IDs case-sensitive; only real authored slots count.
+
+## Work Completed
+
+## Tasks Finished
+
+- Imported15 byte-identical sourceFBXs with native valid Humanoid mappings.
+- Built default1544-triangle base and wired walk/run/get-up clips; source appearance renders in output/gloom-sprout.
+- Migrated default player and test rigs, added six wardrobe slots and configurable8 tooth slots.
+- Built shared20-triangle tooth, world pickup prefab and installed visual prefab; E installs random free slot, full mouth leaves reward, server checks ownership/range/LOS/grant duplication.
+- Prepared four class kit boards plus per-item budgets and texture-only variations, still proposals.
+- Wrote optional Tooth Mafia sources; no NPC economy or extraction gameplay implemented.
+
+## Decisions Made
+
+| Decision | Rationale/status |
+|---|---|
+| Shared supplied base as default player | User authorized; no unrequested decimation |
+| Real simple teeth, invisible sockets | User authorized; avoid visible slot holes |
+| Prototype4+4 positions, configurable | Implementation hypothesis, final count unresolved |
+| Keep existing hybrid controller | Already accepted movement model |
+| Clothing/Mafia concepts remain proposals | User requested agreement before costume production |
+
+## Pending Work
+
+## Immediate Next Steps
+
+1. User reviews four accessory boards and chooses forms/palettes. Do not create paid clothing models before requested.
+2. User visually checks new model movement, mouth fitting, pickup and head visibility in game. Editor checks do not establish gameplay feel.
+3. If Mafia contract proposal approved, design one finite shared objective with varied placement; no mandatory class-specific job.
+
+## Blockers/Open Questions
+
+Final tooth count/placement and accessory shapes need visual feedback. No two-client tooth test performed. World teeth are stationary kinematic collectibles; not throwables. No save system automatically calls CaptureState/RestoreState yet. No level tooth population created.
+
+## Deferred Items
+
+NPC rewards, extraction scenes, tooth bonuses/economy, inventory-to-dentist installation, class ability bindings and costumes await design decisions. All15clips imported, only walking/running/get-up assigned.
+
+## Context for Resuming Agent
+
+## Important Context
+
+Main checkout has concurrent dirty PortalFloor, HeldItem, package/settings, design docs and untracked visual research from other chats. Preserve all. Root integration does not save dirty PortalFloor; Apply To Loaded Scene menu marks active scene dirty for explicit review. Branches must use Herdr. Main received new skinned wardrobe and fixed ASCII canvas during task; these were merged before final verification. Clothing illustrations are concepts, not measured meshes or Tripo-ready production models.
+
+## Assumptions Made
+
+Mouth layout offset (.0,.14,.42)*HeadSize is provisional; slots can be repositioned without visible gums. Budget targets about2.0–2.1k triangles include1544 base andcommonleftshoe, exclude teeth/carrieditems. No stats assumed.
+
+## Potential Gotchas
+
+Preserve oldChest spring tuning when regenerating. Rebuilding sockets removes hand-tuned placement; ordinary ConfigurePlayer retains it. Reward IDs must not use recyclable NetworkObjectId; server-spawn GUID or persistent authoredID used. Teeth local to head inherit owner's HeadSelfHide. Garment skin binding needs fitted mesh, bone names and bindposes; it is not automatic shape fitting.
+
+## Validation
+
+Unity6000.5 isolated batch import and NGO postprocessing completed. Eight GloomSprout EditMode tests passed including replacement regression, native weights, clip deformation, default spawn and idempotence. Teeth worker independently passed12 tooth and8 existing hand-target tests. Combined post-merge24 pure tooth/hand/wardrobe tests passed; report is recorded in output/gloom-sprout/teeth-wardrobe-results.xml. An initial broad filter also selected a physical RenderTexture test, which failed under -nographics with RenderTexture.Create failed; record retained. No physical rendering/gameplay or two-client network validation claimed.
+
+## Environment State
+
+## Tools/Services Used
+
+Unity6000.5.10f1 batch mode in isolated Herdr worktree; Blender5.2.2 offline FBX audit/render. Primary live Unity Library not used for batch runs. No environment secrets required. No paid model generation.
+
+## Active Processes
+
+Existing skinned shirt generator now uses current native base and actual humanoid transforms, with old source fallback. BuildBatch successfully reauthored shirt mesh/prefab and scene; validation10 shared bones/154tris. Optional preview skipped with Null graphics; previous screenshots unchanged. No ongoing task server required after final checks; Herdr manages checkouts.
+
+## Related Resources
+
+- docs/game-design/gloom-sprout-integration.md
+- docs/collectible-teeth.md
+- docs/game-design/tooth-mafia-proposals.md
+- docs/game-design/wardrobe-class-kits-proposal.md
+- output/wardrobe-class-kits/README.md
+- output/gloom-sprout/README.md
