@@ -2875,8 +2875,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.ZombieRecovery
   clips:
-  - {fileID: -203655887218126122, guid: 3ffb3291063b181468303de30c64a1cc, type: 3}
-  - {fileID: -203655887218126122, guid: b747ac1139351974f95fff58efebe8ca, type: 3}
+  - {fileID: -623603649343465320, guid: b78d02549a9845f789b233a8be924709, type: 3}
+  - {fileID: -623603649343465320, guid: c498025fb74e4e18ae72b2f99bdd451d, type: 3}
   duration: 3
 --- !u!1 &7760948607244926566
 GameObject:

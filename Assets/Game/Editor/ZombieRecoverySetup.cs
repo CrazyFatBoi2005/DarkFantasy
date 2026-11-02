@@ -13,17 +13,50 @@ namespace DarkFantasy.EditorTools
 {
     public static class ZombieRecoverySetup
     {
-        private static AnimationClip[] LoadClips() => new[] { "zombie stand up", "zombie stand up (2)", "zombie stand up (3)" }
-            .SelectMany(name => AssetDatabase.LoadAllAssetsAtPath("Assets/Game/Art/Animations/Mixamo/" + name + ".fbx"))
+        private static AnimationClip[] LoadClips() => new[] { "Stand_Up1", "push_up_to_idle" }
+            .SelectMany(name => AssetDatabase.LoadAllAssetsAtPath("Assets/Game/Art/Animations/MeshyZombie/Separated/" + name + ".fbx"))
             .OfType<AnimationClip>().Where(clip => !clip.name.StartsWith("__preview__")).ToArray();
+
+        public static void ValidateMeshyImports()
+        {
+            ConfigureMeshySkeletons();
+            var clips = LoadClips();
+            if (clips.Length != 2 || clips.Any(c => !c.isHumanMotion))
+                throw new System.InvalidOperationException("Meshy recovery requires two humanoid clips.");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
+            var serialized = new SerializedObject(prefab.GetComponent<ZombieRecovery>());
+            var refs = serialized.FindProperty("clips");
+            if (refs.arraySize != 2) throw new System.InvalidOperationException("Recovery clips not assigned.");
+            for (int i = 0; i < refs.arraySize; i++)
+                if (!clips.Contains(refs.GetArrayElementAtIndex(i).objectReferenceValue as AnimationClip))
+                    throw new System.InvalidOperationException("Recovery clip reference did not resolve.");
+            Debug.Log("MESHY_RECOVERY_IMPORT_OK: " + string.Join(", ", clips.Select(c => c.name + " " + c.length + "s")));
+        }
+
+        [MenuItem("Dark Fantasy/Meshy Zombie/Configure Separate Animation Imports")]
+        public static void ConfigureMeshySkeletons()
+        {
+            const string folder = "Assets/Game/Art/Animations/MeshyZombie/Separated";
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                var human = importer.humanDescription;
+                // Skinned exports add SmartRigArmature; use their actual rest hierarchy.
+                human.skeleton = model.GetComponentsInChildren<Transform>(true)
+                    .Select(t => new SkeletonBone { name = t.name, position = t.localPosition,
+                        rotation = t.localRotation, scale = t.localScale }).ToArray();
+                importer.humanDescription = human;
+                importer.SaveAndReimport();
+            }
+        }
 
         private static void Wire(GameObject host, AnimationClip[] clips)
         {
             var recovery = host.GetComponent<ZombieRecovery>();
             if (recovery == null) recovery = host.AddComponent<ZombieRecovery>();
-            // Third clip walks the pelvis backwards almost a metre; the first two
-            // cover prone/supine without that root-motion discontinuity.
-            clips = clips.Where(clip => clip.name != "Zombie_Stand_Up_3").ToArray();
+            // Both Meshy get-up clips are selected at runtime by the fallen pelvis pose.
             var serialized = new SerializedObject(recovery);
             var array = serialized.FindProperty("clips");
             array.arraySize = clips.Length;
@@ -37,7 +70,7 @@ namespace DarkFantasy.EditorTools
         public static void ConfigureRecoveryForTests()
         {
             AnimationClip[] clips = LoadClips();
-            if (clips.Length != 3) throw new System.InvalidOperationException("Expected three imported get-up clips.");
+            if (clips.Length != 2) throw new System.InvalidOperationException("Expected both Meshy get-up clips.");
             const string prefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
             GameObject prefab = PrefabUtility.LoadPrefabContents(prefabPath);
             try { Wire(prefab, clips); PrefabUtility.SaveAsPrefabAsset(prefab, prefabPath); }
