@@ -179,9 +179,15 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool drawGizmos = true;
 
         private ILocomotionSource source;
-        private Transform[] recoveryRestBones;
-        private Vector3[] recoveryRestPositions;
-        private Quaternion[] recoveryRestRotations;
+        [SerializeField, HideInInspector] private bool hasStandingPlants;
+        private bool samplingRecoveryIdle;
+        private float stationarySeconds;
+        [SerializeField, HideInInspector] private Vector3 standingLeftOffset, standingRightOffset, standingPlaneOffset;
+        [SerializeField, HideInInspector] private Vector3 standingLeftNormal, standingRightNormal;
+        [SerializeField, HideInInspector] private float standingPlantBias;
+        [SerializeField, HideInInspector] private Transform[] recoveryRestBones;
+        [SerializeField, HideInInspector] private Vector3[] recoveryRestPositions;
+        [SerializeField, HideInInspector] private Quaternion[] recoveryRestRotations;
 
         private sealed class StandingSource : ILocomotionSource
         {
@@ -206,6 +212,10 @@ namespace DarkFantasy.Locomotion
         /// <summary>Use this rig's current idle solver, never a clip's obsolete idle or a walking snapshot.</summary>
         public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations)
         {
+            // The rig can be disabled during a script reload. Rebuild its interface/probe
+            // here as well as LateUpdate; otherwise recovery silently keeps the old snapshot.
+            if (source == null) source = sourceBehaviour as ILocomotionSource;
+            if (probe == null) probe = ProbeGround;
             if (source == null || recoveryRestBones == null || !metrics.IsValid) return false;
             for (int i = 0; i < recoveryRestBones.Length; i++)
             {
@@ -215,8 +225,16 @@ namespace DarkFantasy.Locomotion
             ILocomotionSource live = source;
             Vector3 ground = live.GroundPoint;
             source = new StandingSource { Original = live, Ground = ground, Forward = transform.forward };
-            planner.Reset(ground, transform.forward, Vector3.up,
-                StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
+            // Fresh idle uses the authored standing stance, not the last walking plant bias.
+            planner.PlantBias = hasStandingPlants ? standingPlantBias : plantBias;
+            float interval = StridePhase.StepInterval(metrics.Scaled(strideFactor));
+            if (hasStandingPlants)
+                planner.RestoreStandingPlants(ground, transform.forward, interval, metrics,
+                    ground + transform.rotation * standingLeftOffset,
+                    ground + transform.rotation * standingRightOffset,
+                    transform.rotation * standingLeftNormal, transform.rotation * standingRightNormal,
+                    transform.rotation * standingPlaneOffset);
+            else planner.Reset(ground, transform.forward, Vector3.up, interval, metrics);
             hips.Reset();
             chain.ResetMotion();
             clock = new PoseClock(poseFps);
@@ -230,6 +248,7 @@ namespace DarkFantasy.Locomotion
             sinceHipsSolve = 0f;
             wasGroundedForAirPose = true;
             lastAirborneVerticalSpeed = 0f;
+            samplingRecoveryIdle = true;
             try
             {
                 LateUpdate();
@@ -239,7 +258,7 @@ namespace DarkFantasy.Locomotion
                     rotations[i] = bones[i].localRotation;
                 }
             }
-            finally { source = live; }
+            finally { source = live; samplingRecoveryIdle = false; }
             return true;
         }
 
@@ -1073,6 +1092,25 @@ namespace DarkFantasy.Locomotion
                 dt, springs,
                 AirPose.SpringDrive(source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift);
+            if (!samplingRecoveryIdle)
+            {
+                bool stationary = source.IsGrounded && !planner.Hanging
+                    && Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).sqrMagnitude < .0009f
+                    && Mathf.Abs(source.YawRate) < .03f && !planner.Left.Swinging && !planner.Right.Swinging;
+                stationarySeconds = stationary ? stationarySeconds + Time.deltaTime : 0f;
+                if (stationarySeconds >= .35f)
+                {
+                    Quaternion inverse = Quaternion.Inverse(transform.rotation);
+                    standingLeftOffset = inverse * (planner.Left.Position - source.GroundPoint);
+                    standingRightOffset = inverse * (planner.Right.Position - source.GroundPoint);
+                    standingPlaneOffset = inverse * (planner.PlantGround - source.GroundPoint);
+                    standingLeftNormal = inverse * planner.Left.Normal;
+                    standingRightNormal = inverse * planner.Right.Normal;
+                    standingPlantBias = planner.PlantBias;
+                    hasStandingPlants = true;
+                }
+            }
+
         }
 
         /// <summary>

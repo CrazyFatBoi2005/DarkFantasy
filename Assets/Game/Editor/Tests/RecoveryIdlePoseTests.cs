@@ -63,6 +63,9 @@ namespace DarkFantasy.EditorTests
                 Transform target = animator.GetBoneTransform(bone);
                 if (target != null) target.localRotation *= Quaternion.Euler(45f, 65f, 25f);
             }
+            // A disabled rig must also recover its nonserialized interface after a domain reload.
+            Set(rig, "source", null);
+            Set(rig, "probe", null);
             sampled &= rig.SampleRecoveryIdle(bones, secondPositions, secondRotations);
             float maximumAngle = 0f;
             for (int i = 0; i < bones.Length; i++) maximumAngle = Mathf.Max(maximumAngle,

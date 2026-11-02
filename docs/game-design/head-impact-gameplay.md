@@ -33,3 +33,7 @@ User reports occasional visible head hits without knockdown. Current stone consu
 ### Reproduced first-contact failure fixed
 
 GPU scene diagnostics reproduced an earlier speculative contact with the cannon stand consuming a throw before a real character contact. Flying stones now use sphere-supported sweep CCD (ContinuousDynamic); pickup and pool relocation restore the kinematic-compatible mode. The anatomical head/contact-sphere classification is unchanged. The controller-overlap/top-down case remains a plausible independent limitation, not an exact reproduction of the user's shot. Readonly ThrownStone diagnostics identify the first collider, head classification and whether an impact was reported.
+
+### Standing pose regression correction
+
+The previous deterministic idle-sampler test was insufficient: it compared the helper with itself. User feedback led to a real before/after standing comparison. Recovery now preserves settled standing foot placement and avoids a false landing on controller re-enable; it also clears stale movement/yaw sensor history while preserving gaze. The controller's root placement is derived from its ground-point offset rather than a universal25mm lift. Script-reload caches are preserved and disabled-rig source references restored before sampling. This changes the get-up handoff, not the accepted down timer or current standing style.

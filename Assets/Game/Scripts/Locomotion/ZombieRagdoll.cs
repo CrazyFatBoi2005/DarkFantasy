@@ -279,7 +279,14 @@ namespace DarkFantasy.Locomotion
                 yield return null;
             }
             if (mover is PlayerZombieMover recoveredMover) recoveredMover.EndRecoveryLook();
-            if (capsule != null) capsule.enabled = restoreCapsule;
+            if (capsule != null)
+            {
+                capsule.enabled = restoreCapsule;
+                // Re-enabled controllers report airborne until their next Move. Establish
+                // contact before the rig can seed a false landing/crouched foot stance.
+                if (restoreCapsule) capsule.Move(Vector3.down * Mathf.Max(.03f, capsule.skinWidth + .01f));
+            }
+            if (mover is PlayerZombieMover reseededMover) reseededMover.ResetMotionAfterRecovery();
             if (rig != null) rig.enabled = restoreRig;
             NetPlayer net = GetComponent<NetPlayer>();
             bool remote = net != null && net.IsSpawned && !net.IsOwner;

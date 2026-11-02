@@ -235,6 +235,18 @@ namespace DarkFantasy.Locomotion
             plantGround = PlantPlane(hipsGround, up, metrics);
         }
 
+        /// <summary>Resume a settled stance at its new ground point without starting another landing.</summary>
+        public void RestoreStandingPlants(Vector3 ground, Vector3 facing, float interval, RigMetrics metrics,
+            Vector3 leftPosition, Vector3 rightPosition, Vector3 leftNormal, Vector3 rightNormal, Vector3 planeOffset)
+        {
+            Reset(ground, facing, Vector3.up, interval, metrics);
+            left.Position = leftPosition;
+            left.Normal = leftNormal;
+            right.Position = rightPosition;
+            right.Normal = rightNormal;
+            plantGround = ground + planeOffset;
+        }
+
         /// <summary>
         /// The two rest ankles for the gait phase the planner is currently in: the foot due to step
         /// next sits <see cref="strideAccum"/> behind the hips, the other one a step interval ahead

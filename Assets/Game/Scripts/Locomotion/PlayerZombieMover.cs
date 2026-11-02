@@ -231,6 +231,21 @@ namespace DarkFantasy.Locomotion
             previousYaw = transform.eulerAngles.y;
         }
 
+        private bool resetRecoverySensors;
+        public void ResetMotionAfterRecovery()
+        {
+            horizontal = Vector3.zero;
+            vertical = controller != null && controller.isGrounded
+                ? TerminalSpeed * Mathf.Clamp01(groundStickFactor) : 0f;
+            smoothedAcceleration = Vector3.zero;
+            yawRate = 0f;
+            previousYaw = transform.eulerAngles.y;
+            previousVelocity = WorldVelocity;
+            wasGrounded = controller != null && controller.isGrounded;
+            landingImpact = 0f;
+            resetRecoverySensors = true;
+        }
+
         private bool ownsCursor;
 
         private void OnEnable()
@@ -363,13 +378,14 @@ namespace DarkFantasy.Locomotion
 
             // Smoothed for the same reason as the bench: raw per-frame differences of a
             // CharacterController velocity spike on every step edge and slam the springs.
-            Vector3 raw = (velocity - previousVelocity) / dt;
+            Vector3 raw = resetRecoverySensors ? Vector3.zero : (velocity - previousVelocity) / dt;
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, raw, 1f - Mathf.Exp(-dt / 0.05f));
             previousVelocity = velocity;
 
             float yaw = transform.eulerAngles.y;
-            yawRate = Mathf.DeltaAngle(previousYaw, yaw) * Mathf.Deg2Rad / dt;
+            yawRate = resetRecoverySensors ? 0f : Mathf.DeltaAngle(previousYaw, yaw) * Mathf.Deg2Rad / dt;
             previousYaw = yaw;
+            resetRecoverySensors = false;
 
             bool groundedNow = controller.isGrounded;
             if (groundedNow && !wasGrounded)

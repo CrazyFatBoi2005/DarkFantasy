@@ -42,7 +42,10 @@ namespace DarkFantasy.Locomotion
                         || floors[i].normal.y < .65f || floors[i].point.y > pelvis.y + .25f
                         || floors[i].distance >= nearest) continue;
                     nearest = floors[i].distance;
-                    found = floors[i].point + Vector3.up * .025f;
+                    Vector3 groundOffset = capsule != null
+                        ? CapsuleGround.Point(Vector3.zero, capsule.center, capsule.height, capsule.radius, capsule.skinWidth)
+                        : Vector3.zero;
+                    found = floors[i].point - groundOffset + Vector3.up * .002f;
                     valid = true;
                 }
                 if (!valid || count == floors.Length) continue;

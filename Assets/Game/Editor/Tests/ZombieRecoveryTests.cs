@@ -48,7 +48,7 @@ namespace DarkFantasy.EditorTests
                 Assert.That(recovery.TryFindPlacement(origin + Vector3.up * .4f, controller, out _), Is.False);
                 ceiling.SetActive(false);
                 Assert.That(recovery.TryFindPlacement(origin + Vector3.up * .4f, controller, out Vector3 position), Is.True);
-                Assert.That(position.y, Is.EqualTo(origin.y + .025f).Within(.001f));
+                Assert.That(position.y, Is.EqualTo(origin.y - controller.skinWidth + .002f).Within(.001f));
             }
             finally
             {
