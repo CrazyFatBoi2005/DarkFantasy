@@ -14,6 +14,55 @@ namespace DarkFantasy.EditorTests
 {
     public class MeshyZombieTests
     {
+        [System.Serializable] private class SourceSkin { public Vector3[] vertices; public SourceWeights[] weights; }
+        [System.Serializable] private class SourceWeights { public string[] names; public float[] values; }
+
+        [Test]
+        public void RaisedShoulderPlateCannotFollowTheHiddenSkull()
+        {
+            var data = JsonUtility.FromJson<SourceSkin>(System.IO.File.ReadAllText(
+                MeshyZombieSetup.Folder + "/MeshyZombie_Source.json"));
+            int checkedVertices = 0;
+            for (int i = 0; i < data.vertices.Length; i++)
+            {
+                var p = data.vertices[i];
+                if (p.z >= .24f || p.z < .16f || Mathf.Abs(p.x) <= .20f) continue;
+                checkedVertices++;
+                Assert.That(data.weights[i].names, Does.Not.Contain("Head"), $"Shoulder vertex {i}");
+                Assert.That(data.weights[i].names, Does.Not.Contain("Neck"), $"Shoulder vertex {i}");
+            }
+            Assert.That(checkedVertices, Is.GreaterThan(5));
+        }
+
+        [Test]
+        public void HidingTheHeadLeavesOutboardShoulderVerticesInPlace()
+        {
+            var original = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Models/zombie-rigged.fbx");
+            var root = Object.Instantiate(original);
+            var baked = new Mesh();
+            try
+            {
+                var skin = root.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                MeshyZombieSetup.ApplyVisual(skin);
+                var head = root.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Head);
+                skin.BakeMesh(baked, true); var before = baked.vertices;
+                head.localScale = Vector3.zero;
+                skin.BakeMesh(baked, true); var after = baked.vertices;
+                int checkedVertices = 0;
+                for (int i = 0; i < before.Length; i++)
+                {
+                    var world = skin.transform.TransformPoint(before[i]);
+                    if (Mathf.Abs(world.x - head.position.x) <= .20f ||
+                        world.y > head.position.y + .035f || world.y < head.position.y - .035f) continue;
+                    checkedVertices++;
+                    Assert.That(Vector3.Distance(world, skin.transform.TransformPoint(after[i])),
+                        Is.LessThan(.001f), $"Head hiding pulls shoulder vertex {i}");
+                }
+                Assert.That(checkedVertices, Is.GreaterThan(5));
+            }
+            finally { Object.DestroyImmediate(baked); Object.DestroyImmediate(root); }
+        }
+
         [Test]
         public void PreparedMeshHasCompleteUvsNormalizedWeightsAndTheOriginalSkeleton()
         {

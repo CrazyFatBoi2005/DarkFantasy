@@ -45,7 +45,9 @@ def segdist(p,a,b):
 for g in bone_names:o.vertex_groups.new(name=g)
 for i,(sp,fp) in enumerate(zip(source,fitted)):
  x,y,z=sp;p=Vector(fp);side='Left' if x>=0 else 'Right'
- if z>=.155:w={'Head':1.0}
+ # The raised shoulder plate overlaps the neck's height band, but is not skull geometry.
+ if .132<z<.178 and abs(x)>.085:w={side+'UpperArm':1.0}
+ elif z>=.155:w={'Head':1.0}
  elif z<-.24:
   if z<-.397:w={side+'Foot':1.0}
   elif z<-.380:

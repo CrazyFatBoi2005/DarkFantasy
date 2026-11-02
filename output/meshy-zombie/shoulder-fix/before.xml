@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.0365758">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="267" result="Failed" site="Child" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.036576" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1311" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-meshy-skin-fix/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="218" result="Failed" site="Child" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.032785" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="72904" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1312" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="218" result="Failed" site="Child" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.032227" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1314" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="215" result="Failed" site="Child" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.031499" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1116" name="MeshyZombieTests" fullname="DarkFantasy.EditorTests.MeshyZombieTests" classname="DarkFantasy.EditorTests.MeshyZombieTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.027548" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1118" name="HidingTheHeadLeavesOutboardShoulderVerticesInPlace" fullname="DarkFantasy.EditorTests.MeshyZombieTests.HidingTheHeadLeavesOutboardShoulderVerticesInPlace" methodname="HidingTheHeadLeavesOutboardShoulderVerticesInPlace" classname="DarkFantasy.EditorTests.MeshyZombieTests" runstate="Runnable" seed="2097288375" result="Failed" start-time="2026-11-02 17:52:12Z" end-time="2026-11-02 17:52:12Z" duration="0.019276" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Head hiding pulls shoulder vertex 649
+  Expected: less than 0.00100000005f
+  But was:  0.0272855442f
+]]></message>
+                <stack-trace><![CDATA[at DarkFantasy.EditorTests.MeshyZombieTests.HidingTheHeadLeavesOutboardShoulderVerticesInPlace () [0x000d8] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-meshy-skin-fix/Assets/Game/Editor/Tests/MeshyZombieTests.cs:58
+]]></stack-trace>
+              </failure>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
