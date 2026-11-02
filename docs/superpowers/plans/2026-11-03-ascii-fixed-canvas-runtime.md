@@ -11,6 +11,6 @@
 - [x] Add resolution invariance and camera-target lifecycle tests; extend shader bypass orientation check.
 - [x] Run scoped renderer suite, standalone resolution captures, motion pass and disable/re-enable checks.
 - [x] Inspect captures and publish local review video/report.
-- [ ] Integrate verified changes into main checkout, preserving unrelated edits, and update handoff.
+- [x] Integrate verified changes into main checkout, preserving unrelated edits, and update handoff.
 
 Reproduce: AsciiCanvasValidation.Build builds PortalFloor-only development app. Launch with -asciiSmoke and ASCII_SMOKE_OUTPUT directory to write requested/actual screen sizes, fixed target sizes, target hashes, native UI screenshots, 60 motion frames and lifecycle checks. This diagnostic path is opt-in. Main gameplay boot does not execute it.

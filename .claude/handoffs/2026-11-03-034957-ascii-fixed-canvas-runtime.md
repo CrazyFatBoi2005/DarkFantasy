@@ -39,3 +39,11 @@ Initial smoke needed a synthetic camera because standalone PortalFloor has no ac
 
 ## Environment State
 Unity6000.5.10f1, Metal, batch builds with burst-disable-compilation. Standalone diagnostic is development-only opt-in -asciiSmoke; normal game does not run it. Runtime frame/report artifacts copied to main output/ascii-runtime for access from the regular project. Keep branch until integration is confirmed.
+
+## Final Integration Outcome
+
+Integrated into procedural-locomotion via Herdr branch; newer skinned-wardrobe commit6a5c744 was merged into the branch first, then main fast-forwarded to c17f0f8. Backup of main tracked overlay: /tmp/darkfantasy-ascii-integration-backup with hash manifest. Unrelated tracked file hashes preserved. Main richer README restored with ASCII links; accepted B appended to its GDD/decisions. Those original user edits remain uncommitted. Artifacts copied to main output/ascii-runtime. Final scoped renderer suite after diagnostic source move/build-helper fix:60/60.
+
+Main Unity initially reloaded scene before new fields finished compiling, temporarily showing default fixedCanvas=false/styleStrength1. After compilation, reopening DarkFantasy_Test from File/Open Recent restored disk values; inspector visibly confirmed fixedCanvas=true, height1080, strength0.45, columns240. Started Play again and visibly confirmed moderate rendering and native UI in main project at GameView2560×1440. Main is left in Play for user review. This is editor deserialization ordering, not a saved preset drift; do not save the intermediate default settings.
+
+Immediate next action: user assesses the running B preset. No required integration work remains. Handoff validated92/100 with no secret findings.
