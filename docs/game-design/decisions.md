@@ -11,3 +11,7 @@ The user requested holding E to preview a throw, releasing to throw, sinusoidal 
 Rationale: oscillation makes release timing part of aiming. Preview communicates the immediate result so the difficulty comes from timing rather than hidden force. Strength sets the maximum range without replacing the timing mechanic. Bounded reusable buffers and render objects keep the preview cost limited to active aiming.
 
 The initial phase, 1.6-second period, 3-second forecast and current numeric defaults are provisional tuning choices. Physical verification and rendering tests establish implementation behaviour; they do not establish player difficulty or balance.
+
+## 2026-11-02 — weak-throw correction
+
+The user clarified that the path follows an upward gaze, but the item falls too quickly. The real test-scene launch direction was verified at upward, level and downward pitches; it already matches the camera. Raise provisional base maximum speed from 6 to 12 m/s in ItemHands, the scene player and NetPlayer prefab. Preserve the normalised power cycle, per-hero multiplier and gravity. This targets the weak physical arc without changing aiming controls. Twelve m/s is a tuning hypothesis, not validated balance.

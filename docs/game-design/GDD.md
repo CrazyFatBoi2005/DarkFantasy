@@ -20,4 +20,4 @@ Trajectory and contact marker are depth-tested world geometry and follow the com
 
 ## Provisional tuning
 
-Current defaults: base speed 6 m/s (preserves the existing field), cycle 1.6 s, tap threshold 0.35 s, strength multiplier 1, preview horizon 3 s. These are implementation defaults and playtest hypotheses, not validated balance targets.
+Current defaults: base speed 12 m/s (November 2 tuning correction after weak-throw feedback), cycle 1.6 s, tap threshold 0.35 s, strength multiplier 1, preview horizon 3 s. These are implementation defaults and playtest hypotheses, not validated balance targets.

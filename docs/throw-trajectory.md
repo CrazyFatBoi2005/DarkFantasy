@@ -8,7 +8,7 @@ The green line predicts the path of the item's centre of mass; an orange ring an
 
 On the player's **ItemHands** component:
 
-- **Throw Speed**: base maximum launch speed, default 6 m/s. Existing scene values are preserved.
+- **Throw Speed**: base maximum launch speed, default 12 m/s. The test-scene player and network-player prefab use this value.
 - **Throw Period**: full weak–strong–weak cycle, default 1.6 s. Maximum is reached 0.8 s after pressing E.
 - **Throw Hold Seconds**: tap/throw threshold, default 0.35 s.
 - **Trajectory Seconds**: preview horizon, default 3 s, additionally capped at 64 swept segments.
@@ -29,3 +29,5 @@ Preview and release use the same launch description (velocity, actual hand-space
 Prediction runs only for an enabled local player during charging and at most 30 times per gameplay second. Arrays, two LineRenderers and their shared material are reused. The trace makes at most 64 swept queries plus one overlap query per update; it terminates conservatively if a 64-entry query buffer fills. It integrates using the current fixed physics timestep, up to three steps per swept segment. Render objects are released with ItemHands.
 
 Tests cover waveform/strength, first contact and initial overlap, trigger/self exclusion, taps/holds/cancellation, owner collision restoration, physics integration, bounded work, allocation behaviour, shared render resources and cleanup. The graphics test verifies the actual URP/ASCII result and wall occlusion; its diagnostic PNGs are written to `Library/ThrowValidation` when run with a graphics device.
+
+November 2 tuning correction: the previous 6 m/s maximum produced a weak arc from the low hand position. Maximum speed is now 12 m/s, retaining the exact 0–1 wave and strength multiplier. Near a wave minimum the throw will still be weak by design. The new value remains a playtest hypothesis.

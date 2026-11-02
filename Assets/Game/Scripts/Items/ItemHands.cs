@@ -73,7 +73,7 @@ namespace DarkFantasy.Items
         [SerializeField] private float throwHoldSeconds = 0.35f;
 
         [Tooltip("Launch speed of a thrown item, m/s.")]
-        [Min(0f)] [SerializeField] private float throwSpeed = 6f;
+        [Min(0f)] [SerializeField] private float throwSpeed = 12f;
 
         [Tooltip("Time for a full low-high-low throw power cycle.")]
         [Min(.05f)] [SerializeField] private float throwPeriod = 1.6f;
