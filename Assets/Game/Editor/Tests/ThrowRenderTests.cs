@@ -84,7 +84,8 @@ namespace DarkFantasy.EditorTests
                 controller.enabled = false;
                 Color32[] raw = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-raw.png");
                 Assert.That(CountColour(raw, true), Is.GreaterThan(50), "Trajectory must be visibly green.");
-                Assert.That(CountColour(raw, false), Is.GreaterThan(50), "Contact marker must be visibly orange.");
+                // The compact marker intentionally covers fewer pixels than the original debug ring.
+                Assert.That(CountColour(raw, false), Is.GreaterThan(20), "Compact contact marker must remain visibly orange.");
                 controller.enabled = true;
                 Assert.That(controller.Apply(), Is.True);
                 Color32[] filtered = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-ascii.png");

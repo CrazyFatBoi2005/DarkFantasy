@@ -19,8 +19,11 @@ namespace DarkFantasy.Items
             root = new GameObject("Throw preview") { hideFlags = HideFlags.DontSave, layer = layer };
             root.transform.SetParent(owner, false);
             Material material = Resources.Load<Material>("ThrowPreview");
-            path = MakeLine("Trajectory", material, new Color(.8f, .95f, .7f), .045f);
-            impact = MakeLine("First collision", material, new Color(1f, .3f, .08f), .035f);
+            path = MakeLine("Trajectory", material, new Color(.8f, .95f, .7f), .014f);
+            // Taper the nearby end so perspective does not turn it into a broad ribbon.
+            path.widthCurve = new AnimationCurve(new Keyframe(0f, .4f),
+                new Keyframe(.25f, 1f), new Keyframe(1f, 1f));
+            impact = MakeLine("First collision", material, new Color(1f, .3f, .08f), .012f);
             root.SetActive(false);
         }
 
@@ -58,10 +61,10 @@ namespace DarkFantasy.Items
             for (int i = 0; i <= 16; i++)
             {
                 float angle = i * (2f * Mathf.PI / 16f);
-                marker[i] = centre + .14f * (Mathf.Cos(angle) * tangent + Mathf.Sin(angle) * bitangent);
+                marker[i] = centre + .09f * (Mathf.Cos(angle) * tangent + Mathf.Sin(angle) * bitangent);
             }
             marker[17] = centre;
-            marker[18] = centre + normal * .25f;
+            marker[18] = centre + normal * .12f;
             impact.positionCount = marker.Length;
             impact.SetPositions(marker);
         }
