@@ -117,6 +117,19 @@ namespace DarkFantasy.Items
 
         public bool HasFreeHand => held == null;
 
+        // A scene/prefab can retain an older camera reference after possession switches.
+        // Read the active rendered view first; the explicit lens remains the fallback for
+        // untagged cameras and scripted tests. NetPlayer disables remote players' cameras.
+        private Camera ViewCamera
+        {
+            get
+            {
+                Camera view = Camera.main;
+                return view != null && view.isActiveAndEnabled && view.targetTexture == null
+                    && view.transform.IsChildOf(transform) ? view : lens;
+            }
+        }
+
         private void Awake()
         {
             if (heroStats == null) heroStats = GetComponent<HeroStats>();
@@ -238,7 +251,7 @@ namespace DarkFantasy.Items
         /// </summary>
         public bool TryTake()
         {
-            if (held != null || reachingFor != null || rightSocket == null || lens == null)
+            if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
                 return false;
             }
@@ -304,12 +317,13 @@ namespace DarkFantasy.Items
 
         private bool StillWithinReach(HeldItem item)
         {
-            if (item == null || lens == null)
+            Camera view = ViewCamera;
+            if (item == null || view == null)
             {
                 return false;
             }
 
-            return Vector3.Distance(lens.transform.position, item.transform.position) <= Reach();
+            return Vector3.Distance(view.transform.position, item.transform.position) <= Reach();
         }
 
         /// <summary>Set the held item down where the hand is.</summary>
@@ -320,12 +334,16 @@ namespace DarkFantasy.Items
 
         public bool TryGetThrowLaunch(float powerFraction, out ThrowLaunch launch)
         {
-            if (held == null || lens == null)
+            Camera view = ViewCamera;
+            if (held == null || view == null)
             {
                 launch = default;
                 return false;
             }
-            return held.TryGetThrowLaunch(lens.transform.forward
+            // The viewport ray follows the actual view/projection, including custom camera
+            // matrices and lens shift; a stored Transform.forward can describe an old view.
+            Vector3 direction = view.ViewportPointToRay(new Vector3(.5f, .5f)).direction;
+            return held.TryGetThrowLaunch(direction
                 * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed), out launch);
         }
 
@@ -352,12 +370,12 @@ namespace DarkFantasy.Items
         /// <summary>The same eligible target used by the pickup action and hand cursor.</summary>
         public HeldItem GetPickupTarget()
         {
-            if (held != null || reachingFor != null || rightSocket == null || lens == null)
+            if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
                 return null;
             }
 
-            Transform eye = lens.transform;
+            Transform eye = ViewCamera.transform;
             int count;
             // NonAlloc results are unordered. Never choose from a truncated set of hits.
             while (true)
@@ -403,21 +421,25 @@ namespace DarkFantasy.Items
                 throwPreview?.Hide();
                 return;
             }
-            if (throwPreview == null) throwPreview = new ThrowPreview(transform, lens.gameObject.layer);
+            if (throwPreview == null) throwPreview = new ThrowPreview(transform, ViewCamera.gameObject.layer);
             ThrowImpact impact = throwPreview.Trajectory.Trace(launch, transform, held.transform,
                 Time.fixedDeltaTime, trajectorySeconds);
             throwPreview.Show(impact);
         }
 
-        private bool CanShowCursor() => lens != null && lens.isActiveAndEnabled
-            && lens.targetTexture == null && Cursor.lockState == CursorLockMode.Locked;
+        private bool CanShowCursor()
+        {
+            Camera view = ViewCamera;
+            return view != null && view.isActiveAndEnabled && view.targetTexture == null
+                && Cursor.lockState == CursorLockMode.Locked;
+        }
 
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || focusedItem == null
                 || focusedItem.IsHeld || held != null || reachingFor != null || !CanShowCursor()) return;
             if (handCursor == null) handCursor = new ItemHandCursor();
-            handCursor.Draw(lens.pixelRect);
+            handCursor.Draw(ViewCamera.pixelRect);
         }
 
         private void OnDisable()
