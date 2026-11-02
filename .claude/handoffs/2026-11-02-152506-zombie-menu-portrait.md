@@ -70,3 +70,6 @@ User found initial silhouette unreadable and requested visible animation. Enlarg
 
 ## Framing correction
 User reported clipping. PortraitBodySnapshot now tracks baked vertices influenced by the head; HeadBounds updates after procedural pose. Camera fits projected 8-corner head bounds with 18% padding, including width/depth, rather than fixed 40%-body crop. Cell aspect corrected to .65. Runtime smoke and 48-frame clip re-captured; head stays inside panel on examined phases.
+
+## Latest user correction — ASCII drawing, overrides previous architecture
+User supplied PvZ image and rejected a generated raster; wants an authored ASCII zombie standing in menu. Replaced conversion with 36-line character Drawing in ZombiePortrait.cs, full body, colored face/jacket/trousers, sway and blink at 12Hz. Visible offline too. No camera, snapshot or GPU readback; deleted PortraitBodySnapshot and PortraitCapture shader. NetPlayer binding retained only as session association. New tests validate animation/height/reveal, output/menu-review/miniature-tests.xml; video docs/ui/zombie-miniature.mp4. Generated raster was not integrated. Old portrait-motion clip is historical.
