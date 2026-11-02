@@ -103,6 +103,36 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ActiveViewOverridesStaleAssignedCameraAndFollowsPitch()
+        {
+            Camera stale = (Camera)Get(hands, "lens");
+            stale.transform.rotation = Quaternion.Euler(65f, 0f, 0f);
+            Camera view = Make("Active view", Vector3.zero).AddComponent<Camera>();
+            view.transform.SetParent(hands.transform);
+            view.tag = "MainCamera";
+            Camera previousMain = Camera.main;
+            if (previousMain != null && previousMain != view) previousMain.enabled = false;
+            try
+            {
+                foreach (float pitch in new[] { -60f, 0f, 60f })
+                {
+                    view.transform.rotation = Quaternion.Euler(pitch, 35f, 0f);
+                    Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
+                    Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f));
+                    Assert.That(Vector3.Dot(launch.Velocity.normalized, ray.direction), Is.GreaterThan(.999f));
+                    var trace = new ThrowTrajectory();
+                    ThrowImpact impact = trace.Trace(launch, hands.transform, item.transform, .02f, .12f);
+                    Assert.That(impact.HasHit, Is.False);
+                    if (pitch < 0f) Assert.That(trace.Points[1].y, Is.GreaterThan(launch.Origin.y));
+                }
+            }
+            finally
+            {
+                if (previousMain != null && previousMain != view) previousMain.enabled = true;
+            }
+        }
+
+        [Test]
         public void NegativeStrengthCannotThrowBackwards()
         {
             stats.StrengthMultiplier = -5f;

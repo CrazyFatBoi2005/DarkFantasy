@@ -18,6 +18,8 @@ Fresh handoff; no predecessor. Includes the already completed hand-cursor contex
 
 ## Current State Summary
 
+**November 2 camera-aim correction:** The user corrected their initial diagnostic reply: the trajectory did not rotate with the view; this is not a request to increase power. A provisional speed increase was committed only in a Herdr workspace and reverted there before integration. Production base speed remains 6 m/s. ItemHands now selects the active local MainCamera, falls back to the authored Lens, and reads a centre viewport ray for throw direction rather than a potentially stale saved camera transform. The hand cursor/reach also use the same view. A regression with a stale downward-pointing Lens and a moving active local camera failed before the change and passes for upward/level/downward views afterward; all 36 focused item/throw tests passed. Other players' MainCameras are excluded by hierarchy. This reproduces and fixes the stale-camera case; the user's interactive symptom still needs in-scene confirmation after refresh. Preserve the user's PortalFloor.unity edits.
+
 The user approved holding E to preview, releasing to throw, normalised sinusoidal power, hero-strength-dependent maximum power, and world-space rendering through the existing ASCII pipeline. These features are implemented and integrated into the user's checkout. Thirty-five focused item/throw tests passed; a separate Metal GPU rendering test also passed. The user-facing final report remains to be sent after saving this context. No further implementation is required for the approved slice. Open difficulty/balance questions require playtesting, not more unrequested code.
 
 ## Codebase Understanding
@@ -82,7 +84,7 @@ Unrelated workspace differences must be preserved. The primary checkout already 
 
 ## Immediate Next Steps
 
-1. Send the user the completion report: hold/release E, waveform/strength, common renderer, 36 passing checks, and tuning documentation.
+1. Report the November 2 camera-source correction and 36 passing focused checks. Base power and waveform remain unchanged. If the user still sees a fixed preview, inspect the active rendered camera/tag/hierarchy in their live scene rather than changing power.
 2. If the user wants tuning, playtest cycle timing and long-item contact feedback using docs/throw-trajectory.md. Do not reimplement the completed slice.
 3. For a later character system task, recover the full earlier GDD before defining progression or perk formulae.
 
