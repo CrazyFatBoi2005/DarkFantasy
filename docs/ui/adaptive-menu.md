@@ -73,3 +73,6 @@ Name/code поля, RU/EN, отмена подключения, Relay/Direct и 
 Невыбранная иллюстрация теперь нейтрально-серая (UI-шейдер MenuArtFocus, saturation 0), размер 0.55 относительно исходной рамки. Выбранная — цветная, масштаб 1.035; переход плавный. Подпись невыбранного варианта тоже серая. Наведение переключает единый фокус, поэтому две картинки не остаются активными одновременно. При редактировании имени/кода сохраняется последний выбор. Изображение роли в комнате не уменьшается.
 
 Сетка и области нажатия прежние. 72 адаптивных рендера и runtime smoke прошли. Новые 4 теста состояний прошли; весь EditMode: 223 total, 219 passed, 2 прежних Color-epsilon fail, 2 skipped (menu-focus-editmode.xml). Визуально и по RGB проверена настоящая десатурация. Видео: host-join-focus.mp4; снимок: screenshots/host-join-focus.png.
+
+### Uniform pixel grid
+HOST/JOIN now sample the approved original transparent PNGs on a fixed 160-row square grid in MenuArtFocus.shader. Alpha is thresholded per cell for stepped silhouettes. This replaces the generated pseudo-pixel treatment without altering original assets. Focus size, saturation and movement remain active. Runtime smoke and 72 size/language captures passed; preview: host-join-pixel-grid.mp4.
