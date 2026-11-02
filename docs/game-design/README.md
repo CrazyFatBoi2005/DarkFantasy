@@ -16,4 +16,6 @@ This index records decisions supported by the current project and the item/throw
 - [Canonical design archive](../../design/README.md): restored design documents, including the vertical PortalFloor hub.
 - [Portal session specification](../superpowers/specs/2026-11-02-portal-session-design.md).
 
-- [Fixed-canvas ASCII density review](ascii-density-review.md): approved direction; 160/240/320 candidates await selection; runtime integration pending.
+- [Fixed-canvas ASCII density review](ascii-density-review.md): approved direction; user selected B (240 columns); see runtime notes.
+
+- [Fixed-canvas ASCII runtime](ascii-runtime.md): accepted B, fixed 1080-height world canvas and native-resolution UI.

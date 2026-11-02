@@ -9,6 +9,10 @@ namespace AsciiRenderer
         public const int GlyphCount = 10;
 
         public bool enabled = true;
+        [Tooltip("Render the world on a fixed-height canvas; interface remains at display resolution.")]
+        public bool fixedCanvas;
+        [Range(360, 2160)] public int canvasHeight = 1080;
+        [Range(0f, 1f)] public float styleStrength = 1f;
         // Upper bound follows the widest common display: one glyph cell per pixel column.
         [Range(16, 1920)] public int columns = 64;
         [Min(0.01f)] public float glyphAspectRatio = 0.58f;
@@ -66,6 +70,8 @@ namespace AsciiRenderer
             if (!IsFinite(blackPoint)) blackPoint = 0f;
             if (!IsFinite(blackKnee)) blackKnee = 0.05f;
 
+            canvasHeight = Mathf.Clamp(canvasHeight, 360, 2160);
+            styleStrength = IsFinite(styleStrength) ? Mathf.Clamp01(styleStrength) : 1f;
             columns = Mathf.Clamp(columns, 16, 1920);
             glyphAspectRatio = glyphAspectRatio <= 0f ? 0.58f : glyphAspectRatio;
             gamma = Mathf.Clamp(gamma, 0.05f, 4f);

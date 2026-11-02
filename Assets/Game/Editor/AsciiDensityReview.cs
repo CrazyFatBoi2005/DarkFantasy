@@ -28,6 +28,8 @@ namespace DarkFantasy.EditorTools
             if (controller == null) controller = AsciiRendererPrefab.EnsureInScene().GetComponent<AsciiRuntimeController>();
             controller.Apply();
             var settings = controller.Settings;
+            settings.styleStrength = 1f;
+            settings.fixedCanvas = false;
             var original = new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);
             var ascii = new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);
             var mixed = new RenderTexture(1920,1080,0,RenderTextureFormat.ARGB32);

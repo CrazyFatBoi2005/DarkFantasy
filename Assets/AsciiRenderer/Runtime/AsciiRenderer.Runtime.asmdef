@@ -1,7 +1,7 @@
 {
   "name": "AsciiRenderer.Runtime",
   "rootNamespace": "AsciiRenderer",
-  "references": ["Unity.RenderPipelines.Universal.Runtime"],
+  "references": ["Unity.RenderPipelines.Universal.Runtime", "Unity.ugui"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

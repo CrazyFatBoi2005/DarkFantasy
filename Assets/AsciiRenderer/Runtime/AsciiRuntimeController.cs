@@ -55,6 +55,7 @@ namespace AsciiRenderer
         [SerializeField] private Texture2D glyphAtlas;
         [SerializeField] private AsciiSettings settings = new();
 
+        private AsciiFixedCanvas fixedCanvas;
         private Material ownedMaterial;
         private Material ownedMaterialTemplate;
         private FullScreenPassRendererFeature assignedRendererFeature;
@@ -94,8 +95,14 @@ namespace AsciiRenderer
         private void BeginCameraRendering(ScriptableRenderContext context, Camera camera)
         {
             if (ownedMaterial != null)
-                ownedMaterial.SetVector(HeadImpactId,
-                    camera == headImpactCamera ? headImpact : Vector4.zero);
+            {
+                bool presentation = fixedCanvas != null && fixedCanvas.IsPresentation(camera);
+                ownedMaterial.SetFloat(EffectEnabledId, settings.enabled && !presentation ? 1f : 0f);
+                ownedMaterial.SetFloat(ColumnsId, fixedCanvas != null && fixedCanvas.IsWorld(camera)
+                    ? settings.columns * (fixedCanvas.Texture.width / (settings.canvasHeight * (16f / 9f)))
+                    : settings.columns);
+                ownedMaterial.SetVector(HeadImpactId, camera == headImpactCamera ? headImpact : Vector4.zero);
+            }
         }
 
         private void EndCameraRendering(ScriptableRenderContext context, Camera camera)
@@ -116,6 +123,18 @@ namespace AsciiRenderer
             Apply();
         }
 
+        private void LateUpdate()
+        {
+            if (!Application.isPlaying) return;
+            if (settings.fixedCanvas && ownedMaterial != null)
+            {
+                if (fixedCanvas == null) fixedCanvas = gameObject.AddComponent<AsciiFixedCanvas>();
+                fixedCanvas.Configure(this);
+                fixedCanvas.Tick();
+            }
+            else if (fixedCanvas != null) fixedCanvas.Release();
+        }
+
         private void OnValidate()
         {
             settings?.Validate();
@@ -126,6 +145,7 @@ namespace AsciiRenderer
 
         private void OnDisable()
         {
+            if (fixedCanvas != null) fixedCanvas.Release();
             RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
             RenderPipelineManager.endCameraRendering -= EndCameraRendering;
             renderingSubscribed = false;
@@ -180,6 +200,7 @@ namespace AsciiRenderer
             ownedMaterial.SetVector(HeadImpactId, Vector4.zero);
             ownedMaterial.SetFloat(EffectEnabledId, settings.enabled ? 1f : 0f);
             ownedMaterial.SetTexture(GlyphAtlasId, glyphAtlas);
+            ownedMaterial.SetFloat("_StyleStrength", settings.styleStrength);
             ownedMaterial.SetFloat(ColumnsId, settings.columns);
             ownedMaterial.SetFloat(GlyphAspectRatioId, settings.glyphAspectRatio);
             ownedMaterial.SetFloat(GammaId, settings.gamma);

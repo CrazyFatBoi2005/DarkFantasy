@@ -37,8 +37,9 @@ namespace AsciiRenderer.Tests
             }
         }
 
-        [Test]
-        public void GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation(bool zeroStyleStrength)
         {
             var shader = Shader.Find("Hidden/AsciiRenderer/Glyph");
             Assert.That(shader, Is.Not.Null);
@@ -75,7 +76,8 @@ namespace AsciiRenderer.Tests
                 Assert.That(target.Create(), Is.True);
 
                 material.EnableKeyword("_SOURCE_MAIN_TEX");
-                material.SetFloat("_EffectEnabled", 0f);
+                material.SetFloat("_EffectEnabled", zeroStyleStrength ? 1f : 0f);
+                material.SetFloat("_StyleStrength", zeroStyleStrength ? 0f : 1f);
                 Graphics.Blit(source, target, material);
 
                 RenderTexture.active = target;

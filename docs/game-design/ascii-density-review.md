@@ -9,3 +9,7 @@ Review only: PortalFloor, camera (8,1.7,0), facing left, FOV 70, target 1920×10
 Limitations: this is an editor-only fixed-target prototype, not runtime fixed-canvas integration. Static images do not validate movement, unknown-object hints, other aspect ratios, downsampling, UI isolation or performance. Target dimensions and 45% strength are hypotheses. Physical monitor differences cannot be eliminated by a render target.
 
 Next: obtain density choice, then implement the owned runtime target and presentation pass, preserve UI and unknown '?' readability, and validate identical views at 720p/1080p/1440p/4K plus camera motion.
+
+## Selection, 2026-11-03
+
+User selected B (240 columns) and authorized runtime integration and resolution/motion checks. See [runtime settings and architecture](ascii-runtime.md). Earlier recommendations above describe the comparison stage.
