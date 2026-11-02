@@ -232,7 +232,7 @@ namespace DarkFantasy.Locomotion
             }
             else if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame)
+                if (keyboard.escapeKey.wasPressedThisFrame && DarkFantasy.Net.NetPlayer.Local == null)
                 {
                     Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                         ? CursorLockMode.None

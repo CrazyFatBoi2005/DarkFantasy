@@ -72,6 +72,7 @@ namespace DarkFantasy.Net
             var go = new GameObject(nameof(LobbyState));
             DontDestroyOnLoad(go);
             go.AddComponent<LobbyState>();
+            go.AddComponent<PortalSessionFlow>();
             go.AddComponent<LobbyHud>();
             go.AddComponent<DarkFantasy.UI.AdaptiveMainMenu>();
             // Round status and the host's start button ride along: bootstrapping them here is the
@@ -221,7 +222,7 @@ namespace DarkFantasy.Net
 
         public void SetLocalReady(bool ready)
         {
-            if (nm == null || !nm.IsListening) return;
+            if (nm == null || !nm.IsListening || SceneManager.GetActiveScene().name == PortalSessionFlow.HubScene) return;
 
             if (nm.IsServer)
             {
@@ -233,19 +234,16 @@ namespace DarkFantasy.Net
             SendToServer(MsgReady, writer => writer.WriteValueSafe(ready), sizeof(bool));
         }
 
-        /// <summary>Host only. Flips the lobby to started and loads <see cref="gameScene"/> if one is set.</summary>
+        /// <summary>Host only. Commits a completed physical gathering to the expedition scene.</summary>
         public void StartGame()
         {
             if (nm == null || !nm.IsServer || Started) return;
-
+            var portal = HubPortal.Instance;
+            if (portal == null || !portal.CanDepart || PortalSessionFlow.Instance == null) return;
+            if (!PortalSessionFlow.Instance.Depart()) return;
             Started = true;
             Broadcast();
             GameStarted?.Invoke();
-
-            if (!string.IsNullOrEmpty(gameScene))
-            {
-                nm.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
-            }
         }
 
         // ---------------------------------------------------------------- messaging

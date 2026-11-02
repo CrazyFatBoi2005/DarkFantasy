@@ -71,7 +71,7 @@ namespace DarkFantasy.EditorTools
             Debug.Log(
                 "[Minigames] Ready.\n"
                 + "  Lobby is scene 0 — build and run it, F1 toggles the lobby panel.\n"
-                + "  Host picks Maze or Playground, everyone readies up, host presses Start.\n"
+                + "  Host/Join enters PortalFloor; gather inside the portal to start Maze.\n"
                 + "  F2 voice settings, F3 round status.");
         }
 
@@ -553,12 +553,13 @@ namespace DarkFantasy.EditorTools
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(LobbyScenePath, true),
+                new EditorBuildSettingsScene("Assets/Game/Scenes/PortalFloor.unity", true),
                 new EditorBuildSettingsScene(MazeScenePath, true),
                 new EditorBuildSettingsScene(PlaygroundScenePath, true),
                 new EditorBuildSettingsScene(SourceScenePath, true),
             };
 
-            Debug.Log("[Minigames] Build settings: Lobby, Maze, Playground, DarkFantasy_Test.");
+            Debug.Log("[Minigames] Build settings: Lobby, PortalFloor, Maze, Playground, DarkFantasy_Test.");
         }
     }
 }

@@ -59,7 +59,9 @@ namespace DarkFantasy.UI
             ru.text = language == "ru" ? "[RU]" : " ru ";
             en.text = language == "en" ? "[EN]" : " en ";
         }
-        Button hostButton, joinButton, readyButton, startButton, backButton;
+        Button hostButton, joinButton, backButton;
+        bool sessionMenu;
+        string lastScene = "";
         Page page;
         bool relay = true;
         string playerName = "Player";
@@ -81,9 +83,22 @@ namespace DarkFantasy.UI
         void Update()
         {
             if (preview) return;
-            bool visible = NetworkManager.Singleton != null &&
-                SceneManager.GetActiveScene().name == "Lobby" &&
-                (LobbyState.Instance == null || !LobbyState.Instance.Started);
+            string activeScene = SceneManager.GetActiveScene().name;
+            if (lastScene != activeScene)
+            {
+                if (sessionMenu) SetSessionMenu(false);
+                lastScene = activeScene;
+            }
+            bool inLobby = activeScene == "Lobby";
+            var keyboard = Keyboard.current;
+            if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
+                keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                if (sessionMenu && page == Page.Settings) Show(Page.Room);
+                else SetSessionMenu(!sessionMenu);
+            }
+            if (inLobby) sessionMenu = false;
+            bool visible = NetworkManager.Singleton != null && (inLobby || sessionMenu);
             if (canvas == null && visible) Build();
             IsOpen = visible;
             BlockGameplayInput(visible);
@@ -126,8 +141,7 @@ namespace DarkFantasy.UI
                 connecting = false;
                 connectionMessage = "Connection timed out. Check the address and try again.";
             }
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Main && page != Page.Room)
+            if (inLobby && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Main && page != Page.Room)
             {
                 if (page == Page.Play) CancelConnection();
                 else Show(Page.Main);
@@ -217,7 +231,7 @@ namespace DarkFantasy.UI
                 else DestroyImmediate(body.gameObject);
             }
             status = members = null;
-            hostButton = joinButton = readyButton = startButton = backButton = null;
+            hostButton = joinButton = backButton = null;
             body = MenuUi.Rect("Page " + page, frame, new Vector2(1320f, 620f), new Vector2(66f, -90f));
             switch (page)
             {
@@ -238,9 +252,9 @@ namespace DarkFantasy.UI
             {
                 foreach (var button in body.GetComponentsInChildren<Button>())
                     SizeButton(button, button.GetComponent<RectTransform>().anchoredPosition, 630f);
-                SizeButton(body.Find("Choose scene").GetComponent<Button>(), new Vector2(0f, -514f), 630f);
                 body.Find("Party members").GetComponent<RectTransform>().sizeDelta = new Vector2(760f, 180f);
             }
+            if (page == Page.Room && LobbyState.Instance != null) UpdateSession(LobbyState.Instance);
             if (!preview) SelectFirst();
             ReplayText();
         }
@@ -393,27 +407,30 @@ namespace DarkFantasy.UI
             AddCharacterArt(roleArt, hosting ? "Host" : "Join", new Vector2(230f, -220f), new Vector2(420f, 430f), roleArt.gameObject);
             MenuUi.Label(roleArt, "Role", hosting ? "HOST" : "JOIN", 33, new Vector2(460f, 44f),
                 new Vector2(0f, -463f), MenuUi.Gold).alignment = TextAnchor.MiddleCenter;
-            Heading("> party", T("ЛОББИ", "LOBBY"), T("Отметь готовность. Хост выбирает место вылазки.", "Ready up. The host chooses your destination."));
-            members = MenuUi.Label(body, "Party members", T("Ожидание игроков...", "Waiting for players..."), 22,
-                new Vector2(1320f, 180f), new Vector2(0f, -140f));
-            status = MenuUi.Label(body, "Room code", "", 22, new Vector2(1320f, 40f), new Vector2(0f, -325f), MenuUi.Gold);
-            var copy = MenuUi.Button(body, "Copy code", T("КОПИРОВАТЬ КОД", "COPY ROOM CODE"), -370f, () => GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode);
-            SizeButton(copy, new Vector2(0f, -370f), 630f);
-            readyButton = MenuUi.Button(body, "Ready", T("ГОТОВ", "READY"), -418f, () =>
+            Heading("> party", T("КОМАНДА", "PARTY"), T("Соберитесь у портала, чтобы начать вылазку.", "Gather inside the portal to begin the expedition."));
+            members = MenuUi.Label(body, "Party members", "", 22,
+                new Vector2(760f, 180f), new Vector2(0f, -140f));
+            status = MenuUi.Label(body, "Room code", "", 22, new Vector2(760f, 40f), new Vector2(0f, -325f), MenuUi.Gold);
+            MenuUi.Button(body, "Copy code", T("КОПИРОВАТЬ КОД", "COPY ROOM CODE"), -370f,
+                () => GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode);
+            MenuUi.Button(body, "Resume", T("ВЕРНУТЬСЯ В ИГРУ", "RESUME"), -418f, () => SetSessionMenu(false));
+            MenuUi.Button(body, "Settings", T("НАСТРОЙКИ", "SETTINGS"), -466f, () => Show(Page.Settings));
+            MenuUi.Button(body, "Disconnect", T("<  ПОКИНУТЬ КОМНАТУ", "<  LEAVE ROOM"), -560f,
+                () => { sessionMenu = false; LobbyState.Disconnect(); });
+        }
+
+        public void SetSessionMenu(bool open)
+        {
+            sessionMenu = open;
+            if (open) { if (canvas == null) Build(); Show(Page.Room); }
+            else
             {
-                var lobby = LobbyState.Instance;
-                if (lobby != null) lobby.SetLocalReady(!lobby.LocalReady);
-            });
-            SizeButton(readyButton, new Vector2(0f, -418f), 630f);
-            startButton = MenuUi.Button(body, "Start game", T("НАЧАТЬ", "START GAME"), -466f, () => LobbyState.Instance?.StartGame());
-            SizeButton(startButton, new Vector2(0f, -466f), 630f);
-            MenuUi.Button(body, "Disconnect", T("<  ПОКИНУТЬ КОМНАТУ", "<  LEAVE ROOM"), -560f, () => { LobbyState.Disconnect(); Show(Page.Play); });
-            var destination = MenuUi.Button(body, "Choose scene", T("МЕСТО: ЛАБИРИНТ  >", "DESTINATION: MAZE  >"), -370f, () =>
-            {
-                var lobby = LobbyState.Instance;
-                if (lobby != null && lobby.IsHost) lobby.gameScene = lobby.gameScene == "Maze" ? "Playground" : "Maze";
-            });
-            SizeButton(destination, new Vector2(700f, -370f), 620f);
+                IsOpen = false;
+                BlockGameplayInput(false);
+                if (canvas != null) canvas.gameObject.SetActive(false);
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
         }
 
         void SettingsPage()
@@ -453,7 +470,7 @@ namespace DarkFantasy.UI
             MenuUi.Label(body, "Adaptive note", T("Масштаб интерфейса подстраивается под окно.\nЯзык: [RU] [EN] в правом верхнем углу.",
                 "The interface scales with your window.\nLanguage: [RU] [EN] at the top right."), 22,
                 new Vector2(1320f, 90f), new Vector2(0f, -430f), MenuUi.Muted);
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); Show(Page.Main); });
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); Show(sessionMenu ? Page.Room : Page.Main); });
         }
 
         void ControlsPage()
@@ -511,25 +528,23 @@ namespace DarkFantasy.UI
             {
                 var member = lobby.Members[i];
                 // Disable rich text on externally supplied player names.
-                text.Append(member.Ready ? "+  " : "-  ").Append(member.Name).AppendLine(member.Ready ? T("  / ГОТОВ", "  / READY") : T("  / ОЖИДАНИЕ", "  / WAITING"));
+                text.Append(">  ").AppendLine(member.Name);
             }
             members.supportRichText = false;
             members.text = text.ToString();
             status.text = string.IsNullOrEmpty(RelayLauncher.JoinCode) ? T("Прямое соединение", "Direct connection") : T("КОД КОМНАТЫ   ", "ROOM CODE   ") + RoomPrivacy.Display(RelayLauncher.JoinCode, RoomPrivacy.Enabled);
-            readyButton.GetComponentInChildren<Text>().text = lobby.LocalReady ? T("ГОТОВ  /  отменить", "READY  /  cancel") : T("ГОТОВ", "READY UP");
-            startButton.gameObject.SetActive(lobby.IsHost);
-            startButton.interactable = lobby.EveryoneReady && !lobby.Started;
-            var sceneButton = body.Find("Choose scene").GetComponent<Button>();
-            sceneButton.interactable = lobby.IsHost;
-            sceneButton.GetComponentInChildren<Text>().text = T("МЕСТО: ", "DESTINATION: ") + (lobby.gameScene == "Playground" ? T("ПОЛИГОН", "PLAYGROUND") : T("ЛАБИРИНТ", "MAZE")) + "  >";
             body.Find("Copy code").GetComponent<Button>().interactable = !string.IsNullOrEmpty(RelayLauncher.JoinCode);
         }
 
         void SelectFirst()
         {
             if (EventSystem.current == null || body == null) return;
-            var first = body.GetComponentInChildren<Selectable>();
-            if (first != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
+            foreach (var candidate in body.GetComponentsInChildren<Selectable>())
+            {
+                if (!candidate.IsInteractable()) continue;
+                EventSystem.current.SetSelectedGameObject(candidate.gameObject);
+                break;
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

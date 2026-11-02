@@ -114,3 +114,17 @@ Batch and the live editor cannot hold the project lock at the same time — clos
 ## Design docs
 
 `design/` is the designer's notebook, code never goes there. Status lives in the filename: no suffix = not started, `.wip` = in progress, `.done` = shipped. Concept A (devils) vs B (zombies) is still **open** — do not assume one.
+
+## Portal session flow (2026-11-02)
+
+Lobby HOST/JOIN now automatically enters `PortalFloor`. Physical readiness is server-owned by
+`HubPortal` / `PortalGathering`: all connected and scene-synchronised bodies in the volume for 3s.
+`PortalSessionFlow` handles load completion, rejects joins once departure commits, starts the Maze
+test round, and returns disconnected peers to a fresh Lobby. Escape opens the adaptive session page.
+The old Ready/Start/scene-choice menu no longer controls this path. Maze remains a testbed, not campaign content.
+Use `Dark Fantasy/Install Portal Session` to attach gameplay to the existing PortalFloor without rebuilding it.
+`PortalFloorBuilder` invokes the same installer. Build settings include PortalFloor after Lobby.
+230 EditMode tests: 226 pass, the same 2 known Color epsilon failures, 2 skipped.
+`AdaptiveMenuSmoke.Run` verifies full solo entry/portal/cancel/Maze/shutdown/rehost.
+`PortalProofBuild.Build` + the explicit development-only `-portal-proof host|client <result-path>` probe
+verify two local processes (Direct port 17877), no voice/Relay. Results under output/menu-review/portal-*.

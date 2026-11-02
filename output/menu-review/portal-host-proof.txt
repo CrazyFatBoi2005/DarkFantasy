@@ -1,0 +1,1 @@
+PASS: two peers synchronized, missing body blocked portal, remote exit cancelled timer, both loaded Maze and roles initialized, host shutdown returned to Lobby.
