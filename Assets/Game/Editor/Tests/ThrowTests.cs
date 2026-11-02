@@ -48,8 +48,6 @@ namespace DarkFantasy.EditorTests
             Set(hands, "lens", eye);
             Set(hands, "heroStats", stats);
             Set(hands, "reachSeconds", 0f);
-            // Keep arithmetic fixtures independent of provisional gameplay tuning.
-            Set(hands, "throwSpeed", 6f);
             var prop = Make("Throwable", Vector3.forward);
             prop.AddComponent<BoxCollider>().size = Vector3.one * .1f;
             body = prop.AddComponent<Rigidbody>();

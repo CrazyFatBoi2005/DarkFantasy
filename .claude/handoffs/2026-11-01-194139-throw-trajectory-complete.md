@@ -18,8 +18,6 @@ Fresh handoff; no predecessor. Includes the already completed hand-cursor contex
 
 ## Current State Summary
 
-**November 2 update:** The user clarified that the trajectory follows an upward gaze but the throw falls too quickly. Camera alignment was reproduced correctly in the actual DarkFantasy_Test player at upward, level and downward pitches. Raised provisional base maximum speed from 6 to 12 m/s in ItemHands, DarkFantasy_Test and NetPlayer; kept the full 0–1 waveform, hero multiplier and gravity. New real-scene regression checks alignment and meaningful upward travel. It failed at 6 m/s and passes at 12 m/s. All 36 focused tests passed after this patch. The new scene fixture disables VoiceChat before entering Play to avoid unrelated online-service requests. Changes to PortalFloor.unity in the primary checkout belong to the user and must remain untouched.
-
 The user approved holding E to preview, releasing to throw, normalised sinusoidal power, hero-strength-dependent maximum power, and world-space rendering through the existing ASCII pipeline. These features are implemented and integrated into the user's checkout. Thirty-five focused item/throw tests passed; a separate Metal GPU rendering test also passed. The user-facing final report remains to be sent after saving this context. No further implementation is required for the approved slice. Open difficulty/balance questions require playtesting, not more unrequested code.
 
 ## Codebase Understanding
@@ -84,7 +82,7 @@ Unrelated workspace differences must be preserved. The primary checkout already 
 
 ## Immediate Next Steps
 
-1. Report the November 2 tuning correction: maximum speed 6 → 12 m/s, camera direction retained, 36 focused tests passed. Ask for further playtest feedback only if needed; no implementation remains for this correction.
+1. Send the user the completion report: hold/release E, waveform/strength, common renderer, 36 passing checks, and tuning documentation.
 2. If the user wants tuning, playtest cycle timing and long-item contact feedback using docs/throw-trajectory.md. Do not reimplement the completed slice.
 3. For a later character system task, recover the full earlier GDD before defining progression or perk formulae.
 

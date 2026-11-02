@@ -2735,7 +2735,7 @@ MonoBehaviour:
   castRadius: 0.15
   takeKey: 19
   throwHoldSeconds: 0.35
-  throwSpeed: 12
+  throwSpeed: 6
 --- !u!114 &2799183127634463469
 MonoBehaviour:
   m_ObjectHideFlags: 0
