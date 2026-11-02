@@ -236,7 +236,7 @@ namespace DarkFantasy.EditorTools
             catch (Exception e) { Debug.LogException(e); throw; }
         }
 
-        private static void RenderPreview(GameObject root, SkinnedMeshRenderer skin)
+        public static void RenderPreview(GameObject root, SkinnedMeshRenderer skin, string filename = "unity-preview.png")
         {
 
             root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
@@ -257,7 +257,7 @@ namespace DarkFantasy.EditorTools
             var target = new RenderTexture(800,900,24); cameraComponent.targetTexture = target;
             cameraComponent.Render(); RenderTexture.active = target;
             var image = new Texture2D(800,900,TextureFormat.RGB24,false); image.ReadPixels(new Rect(0,0,800,900),0,0); image.Apply();
-            File.WriteAllBytes("output/meshy-zombie/unity-preview.png",image.EncodeToPNG());
+            File.WriteAllBytes("output/meshy-zombie/" + filename,image.EncodeToPNG());
             RenderTexture.active = null; cameraComponent.targetTexture = null;
             Object.DestroyImmediate(image); Object.DestroyImmediate(target);
             Object.DestroyImmediate(cameraObject); Object.DestroyImmediate(lightObject);

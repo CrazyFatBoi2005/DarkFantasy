@@ -29,3 +29,15 @@ Focused EditMode run: **100 passed, zero failed, two pre-existing ignored tests*
 After rebasing onto the concurrent live-standing recovery fix, all six selected visual/recovery tests passed again; see `output/meshy-zombie/rebased-test-results.xml`.
 
 No multiplayer two-client session, standalone player build, or FPS benchmark was performed. The weights are an initial fitted rig; extreme arm poses and costume intersections still deserve human playtesting. Geometry cost alone is not an FPS guarantee. No class mechanics, input bindings or gameplay balance were changed.
+
+## Additional supplied rig and motion
+
+Imported `Meshy_AI_Goblin_Squire_biped_Animation_all_without_skin.fbx` into `Assets/Game/Art/Animations/MeshyZombie/Meshy_Biped_All.fbx`. It contains a 28-bone Mixamo-style skeleton and one take, **without a mesh or skin weights**. It therefore supplies motion/retargeting data rather than replacement weights for the finished body.
+
+The take spans 529 frames / 17.633 seconds at 30 fps, but substantial motion exists only in its first approximately 0.6 seconds. Preserve `Meshy_Biped_All` as the raw take and expose `Meshy_Biped_Motion` (frames 1–20, 0.633 seconds, nonlooping) as the useful trimmed clip. Source activity was sampled across all 530 Blender frames, not inferred from its filename. Audit and reports are in `output/meshy-zombie/motion/`.
+
+`MeshyZombieMotionSetup.ImportAndValidate` configures humanoid import. A Play Mode test retargets the trimmed clip onto the original game avatar and verifies movement of the new skinned mesh. The preview test does not assign a runtime controller or replace procedural walking. More detailed action selection/looping requires deciding where this single short motion belongs. Extreme imported poses expose remaining sleeve intersections; the initial fitted weights are not a claim of final hand-authored deformation quality. Footwear, belt and wrist cuffs received a rigid-weight pass after previewing this motion.
+
+The Meshy plugin installed in the primary checkout declares a global `RenderPipeline` enum. Unity render requests in PlanarMirror and associated tests must use the fully qualified `UnityEngine.Rendering.RenderPipeline` name; the concurrent primary-checkout fix is preserved. Do not edit or remove the plugin to solve this collision.
+
+The final four Meshy asset/recovery/retarget checks pass with the rigid-accessory weight pass. The open desktop editor could not receive its final interactive check because macOS became locked. Assets are delivered on disk; after unlocking allow Unity to compile/refresh. If it retains an older unsaved scene in memory, use `Dark Fantasy/Meshy Zombie/Build And Integrate` to update those renderers while preserving the scene edits.

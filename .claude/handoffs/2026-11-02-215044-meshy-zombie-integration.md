@@ -43,3 +43,9 @@ Primary checkout had unrelated edits to PortalFloor, package manifests, ProjectV
 ## Blockers and Open Questions
 
 No asset integration blocker. Dedicated FPS profiling and multiplayer visual verification remain unperformed. Human inspection may reveal clothing intersections in poses not covered by automatic recovery tests. No new gameplay decisions are requested or implied.
+
+## Additional Rig And Motion Delivery
+
+User subsequently supplied a biped FBX with 28 Mixamo-style bones, no mesh/weights, and one 17.633-second take. Full-frame Blender audit found substantive movement only near the start. Imported raw take plus trimmed frames 1–20 as Meshy_Biped_Motion (0.633 seconds). Humanoid import and actual Play Mode retargeting onto the existing game avatar pass; runtime controllers and procedural gait remain unchanged. Footwear, belt and cuffs got rigid weights based on motion previews. Updated source mesh, Blender/FBX, validation reports and motion previews are delivered together. See canonical integration doc for paths and limitations.
+
+The primary checkout acquired concurrent commit 891e2f9 solving the Meshy plugin global RenderPipeline enum collision, including three related test files. Preserve it when rebasing; our equivalent PlanarMirror-only commit is redundant. Latest assets are prepared in the same Herdr worktree for final merge. Mac became locked during native editor inspection; do not claim the main desktop window was finally verified. After unlock, refresh/compile; for an older unsaved scene use the Build And Integrate menu without discarding unrelated edits. Automated Play Mode validation ran in the independent worktree.

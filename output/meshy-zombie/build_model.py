@@ -47,9 +47,9 @@ for i,(sp,fp) in enumerate(zip(source,fitted)):
  x,y,z=sp;p=Vector(fp);side='Left' if x>=0 else 'Right'
  if z>=.155:w={'Head':1.0}
  elif z<-.24:
-  if z<-.419:w={side+'Foot':1.0}
-  elif z<-.403:
-   t=(z+.419)/.016;w={side+'Foot':1-t,side+'LowerLeg':t}
+  if z<-.397:w={side+'Foot':1.0}
+  elif z<-.380:
+   t=(z+.397)/.017;w={side+'Foot':1-t,side+'LowerLeg':t}
   elif z<-.329:w={side+'LowerLeg':1.0}
   elif z<-.292:
    t=(z+.329)/.037;w={side+'LowerLeg':1-t,side+'UpperLeg':t}
@@ -58,6 +58,7 @@ for i,(sp,fp) in enumerate(zip(source,fitted)):
   ns=[side+'UpperArm',side+'LowerArm',side+'Hand']
   ds=np.array([segdist(p,*bones[n]) for n in ns]);j=np.argsort(ds)[:2];vals=1/(ds[j]+.008)**4;vals/=vals.sum();w={ns[k]:float(a) for k,a in zip(j,vals)}
   if z>.075 and x>.08:w={side+'UpperArm':1.0}
+ elif -.12<z<-.066 and abs(x)<.135:w={'Hips':1.0}
  elif z>.132:
   t=min(1,(z-.132)/.023);w={'Neck':1-t,'Head':t}
  elif z>.005:
@@ -65,6 +66,7 @@ for i,(sp,fp) in enumerate(zip(source,fitted)):
  elif z>-.11:
   t=(z+.11)/.115;w={'Hips':1-t,'Spine':t}
  else:w={'Hips':1.0}
+ if .205<abs(x)<.262 and -.15<z<-.075:w={side+'LowerArm':1.0}
  w={k:v for k,v in w.items() if v>1e-5};total=sum(w.values());w={k:v/total for k,v in w.items()}
  for name,value in w.items():o.vertex_groups[name].add([i],value,'REPLACE')
  weights.append(w)

@@ -1,3 +1,5 @@
+using UnityEngine.Playables;
+using UnityEngine.Animations;
 using System.Collections;
 using System.Linq;
 using DarkFantasy.EditorTools;
@@ -45,6 +47,49 @@ namespace DarkFantasy.EditorTests
             Assert.That(skin.sharedMaterial, Is.EqualTo(AssetDatabase.LoadAssetAtPath<Material>(MeshyZombieSetup.MaterialPath)));
             Assert.That(skin.bones.Select(b => b.name), Is.EqualTo(source.bones.Select(b => b.name)));
             Assert.That(player.GetComponentInChildren<Animator>(true).avatar.isValid, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SuppliedHumanoidMotionRetargetsToPreparedMesh()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            var original = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Models/zombie-rigged.fbx");
+            var target = Object.Instantiate(original); target.name = "MeshyMotionTarget";
+            MeshyZombieSetup.ApplyVisual(target.GetComponentInChildren<SkinnedMeshRenderer>(true));
+            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
+            yield return null;
+            target = GameObject.Find("MeshyMotionTarget");
+            var animator = target.GetComponent<Animator>();
+            var skin = target.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var clip = AssetDatabase.LoadAllAssetsAtPath(MeshyZombieMotionSetup.MotionPath)
+                .OfType<AnimationClip>().First(c => c.name == "Meshy_Biped_Motion");
+            animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            var graph = UnityEngine.Playables.PlayableGraph.Create("Meshy motion validation");
+            graph.SetTimeUpdateMode(UnityEngine.Playables.DirectorUpdateMode.Manual);
+            var playable = UnityEngine.Animations.AnimationClipPlayable.Create(graph, clip);
+            var output = UnityEngine.Animations.AnimationPlayableOutput.Create(graph, "Motion", animator);
+            output.SetSourcePlayable(playable); graph.Play();
+            var baked = new Mesh(); Vector3[] initial = null; float maxMotion = 0f;
+            System.IO.Directory.CreateDirectory("output/meshy-zombie/motion");
+            for (int i = 0; i < 8; i++)
+            {
+                float time = clip.length * i / 8f;
+                playable.SetTime(time); graph.Evaluate(0f);
+                yield return null;
+                skin.BakeMesh(baked, true); var vertices = baked.vertices;
+                if (initial == null) initial = vertices;
+                else for (int j = 0; j < vertices.Length; j++)
+                    maxMotion = Mathf.Max(maxMotion, Vector3.Distance(initial[j],vertices[j]));
+                MeshyZombieSetup.RenderPreview(target,skin,$"motion/frame-{i}-{time:F2}s.png");
+            }
+            System.IO.File.WriteAllText("output/meshy-zombie/motion/retarget-validation.txt",
+                $"humanMotion={clip.isHumanMotion} duration={clip.length} localMeshDisplacement={maxMotion}");
+            graph.Destroy(); Object.Destroy(baked);
+            bool moved = maxMotion > .0001f;
+            yield return new ExitPlayMode();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            Assert.That(moved, Is.True, "Retargeted humanoid clip must deform the new mesh.");
         }
 
         [UnityTest]

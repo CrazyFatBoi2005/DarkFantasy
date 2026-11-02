@@ -1,0 +1,11 @@
+Source avatar valid: True
+Source humanoid: True
+Clip: Meshy_Biped_Motion
+Human motion: True
+Duration: 0.633s
+Frame rate: 30
+Curve bindings: 130
+First curves: RootT.x, RootT.y, RootT.z, RootQ.x, RootQ.y, RootQ.z, RootQ.w, LeftFootT.x, LeftFootT.y, LeftFootT.z, LeftFootQ.x, LeftFootQ.y
+Raw take retained: Meshy_Biped_All
+Trimmed useful frames: 1..20
+Runtime controllers changed: false
