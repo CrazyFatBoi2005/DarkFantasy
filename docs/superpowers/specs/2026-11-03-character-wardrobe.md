@@ -1,0 +1,5 @@
+# Character wardrobe
+
+Approved user scope: model-independent attachment points, equipping/replacing/removing clothes and test trinkets before the final base exists. One occupied item per string slot ID. Model-specific WardrobeSocket transforms define placement; definitions hold prefab and fit offsets. Any hierarchy may supply sockets, humanoid or generic. Rebinding preserves equipment transactionally; missing/duplicate sockets reject changes without deleting the working outfit. Accessories follow bone transforms including owner head shrinking. Rigid attachments only; deforming garments require separate skinning. No invented stats, inventory, class abilities, teeth rewards or network replication. Supply separate demo scene, persistent item prefabs/definitions and a generic mannequin to prove portability.
+
+Acceptance: same-slot replacement leaves one visible item, failed equip preserves old outfit, removal cleans up, rebind moves outfit to another model, duplicate/missing anchors fail safely, scaled bones keep authored accessory sizing, headwear follows head hiding. Existing gameplay scenes remain unchanged.
