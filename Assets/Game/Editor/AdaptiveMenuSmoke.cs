@@ -80,6 +80,35 @@ namespace DarkFantasy.EditorTools
                         target.text = "ABC123";
                         Click(menu, "Language ru");
                         Require(FindInput(menu, "Connection target").text == "ABC123", "Join code survives language switch");
+                        bool previousPrivacy = RoomPrivacy.Enabled;
+                        try
+                        {
+                            RoomPrivacy.Enabled = true;
+                            menu.SetLanguage("en", false);
+                            var hiddenTarget = FindInput(menu, "Connection target");
+                            hiddenTarget.ForceLabelUpdate();
+                            Require(hiddenTarget.text == "ABC123" && hiddenTarget.contentType == InputField.ContentType.Password,
+                                "Streamer mode keeps usable code behind password input");
+                            Require(!hiddenTarget.textComponent.text.Contains("ABC123"), "Input label cannot reveal room code");
+                            Require(menu.MenuCanvas.transform.Find("Safe area/Design frame 1460x820/Streamer privacy") != null,
+                                "Privacy control available before hosting");
+                            var reviewLabels = menu.MenuCanvas.GetComponentsInChildren<TerminalText>();
+                            try
+                            {
+                                foreach (var label in reviewLabels) { label.ReviewStep = int.MaxValue; label.SetVerticesDirty(); }
+                                AdaptiveMenuReview.CaptureLivePortrait(menu, "streamer-join.png");
+
+                            }
+                            finally
+                            {
+                                foreach (var label in reviewLabels) { label.ReviewStep = -1; label.SetVerticesDirty(); }
+                            }
+                        }
+                        finally
+                        {
+                            RoomPrivacy.Enabled = previousPrivacy;
+                            menu.SetLanguage("ru", false);
+                        }
                         Click(menu, "Transport");
                         Click(menu, "Host room");
                         SessionState.SetInt(Key, 1);
@@ -89,6 +118,13 @@ namespace DarkFantasy.EditorTools
                         if (menu.MenuCanvas.GetComponentInChildren<Button>() == null) return;
                         var ready = Find(menu, "Ready");
                         if (ready == null) return;
+                        foreach (var roomLabel in menu.MenuCanvas.GetComponentsInChildren<TerminalText>())
+                            if (roomLabel.IsRevealing) return;
+                        AdaptiveMenuReview.CaptureLivePortrait(menu, "room-current.png");
+                        menu.Show(AdaptiveMainMenu.Page.Main);
+                        SessionState.SetInt(Key, 7);
+                        break;
+                    case 7:
                         if (menu.Portrait.Source != NetPlayer.Local.transform || menu.Portrait.RevealAge < 2.65f) return;
                         Require(menu.Portrait.LastGlyphCount > 40, "Animated player portrait is nonempty: " + menu.Portrait.Diagnostics);
                         Require(NetPlayer.All.Count == 1, "Portrait does not clone network players");
@@ -105,7 +141,8 @@ namespace DarkFantasy.EditorTools
                         Require(Cursor.lockState == CursorLockMode.None, "Menu retains pointer");
                         if (NetPlayer.Local != null)
                             Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().enabled, "Gameplay input blocked behind menu");
-                        ready.onClick.Invoke();
+                        menu.Show(AdaptiveMainMenu.Page.Room);
+                        Find(menu, "Ready").onClick.Invoke();
                         SessionState.SetInt(Key, 2);
                         break;
                     case 2:
@@ -120,6 +157,8 @@ namespace DarkFantasy.EditorTools
                     case 3:
                         if (SceneManager.GetActiveScene().name != "Maze" || AdaptiveMainMenu.IsOpen) return;
                         Require(!menu.MenuCanvas.gameObject.activeSelf, "Menu hidden after game starts");
+                        Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().DebugOverlayVisible,
+                            "Network gameplay has no movement telemetry window by default");
                         Require(!menu.Portrait.HasVisualResources, "Portrait capture resources released when menu closes");
                         LobbyState.Disconnect();
                         string previousLanguage = SessionState.GetString(Key + "language", "");
@@ -127,7 +166,7 @@ namespace DarkFantasy.EditorTools
                         else PlayerPrefs.SetString(AdaptiveMainMenu.LanguagePreference, previousLanguage);
                         PlayerPrefs.Save();
                         Directory.CreateDirectory("output/menu-review");
-                        File.WriteAllText("output/menu-review/integration.txt", "PASS: terminal runtime bootstrap, RU/EN switch and persistence, Cyrillic name and join-code retention, settings/controls/quit navigation, Direct host, cursor/input blocking, ready, scene choice, dim animated player portrait, no duplicate NetPlayer, original head hidden, Start -> Maze, menu hides and portrait resources release, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
+                        File.WriteAllText("output/menu-review/integration.txt", "PASS: terminal runtime bootstrap, RU/EN switch and persistence, Cyrillic name and join-code retention, settings/controls/quit navigation, Direct host, cursor/input blocking, ready, scene choice, streamer password input and retained code, dim animated player portrait, no duplicate NetPlayer, original head hidden, Start -> Maze, menu hides and portrait resources release, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
                         SessionState.SetInt(Key, -1);
                         Debug.Log("[AdaptiveMenuSmoke] PASS");
                         EditorApplication.Exit(0);

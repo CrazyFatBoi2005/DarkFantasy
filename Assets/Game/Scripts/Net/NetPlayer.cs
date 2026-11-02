@@ -108,7 +108,12 @@ namespace DarkFantasy.Net
 
         public override void OnNetworkSpawn()
         {
-            if (IsOwner) Local = this;
+            if (IsOwner)
+            {
+                Local = this;
+                // Inspector telemetry belongs to the standalone movement lab, not the player HUD.
+                if (mover != null) mover.HideDebugOverlay();
+            }
             if (!All.Contains(this)) All.Add(this);
 
             ApplyOwnership();

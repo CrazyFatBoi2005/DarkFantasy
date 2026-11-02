@@ -51,6 +51,9 @@ namespace DarkFantasy.UI
                 T("голос ", "voice ") + (voice ? T("подключён", "connected") : T("выкл", "off"));
             var hint = frame.Find("Prompt").GetComponent<Text>();
             hint.text = T("> _     СТРЕЛКИ: ВЫБОР   ENTER: ВОЙТИ   ESC: НАЗАД", "> _     ARROWS: SELECT   ENTER: OPEN   ESC: BACK");
+            var privacy = frame.Find("Streamer privacy").GetComponentInChildren<Text>();
+            privacy.text = RoomPrivacy.Enabled ? T("КОД СКРЫТ", "CODE HIDDEN") : T("КОД ВИДЕН", "CODE VISIBLE");
+            privacy.color = RoomPrivacy.Enabled ? MenuUi.Gold : MenuUi.Muted;
             var ru = frame.Find("Language ru").GetComponentInChildren<Text>();
             var en = frame.Find("Language en").GetComponentInChildren<Text>();
             ru.text = language == "ru" ? "[RU]" : " ru ";
@@ -181,6 +184,13 @@ namespace DarkFantasy.UI
             MenuUi.Panel(frame, "Border right", new Vector2(1f, 820f), new Vector2(1459f, 0f), border);
             MenuUi.Label(frame, "Edition", "DARKFANTASY  v" + Application.version, 22,
                 new Vector2(1000f, 36f), new Vector2(66f, -28f));
+            var privacy = MenuUi.Button(frame, "Streamer privacy", "", -24f, () =>
+            {
+                RoomPrivacy.Enabled = !RoomPrivacy.Enabled;
+                UpdateChrome();
+                Show(page);
+            });
+            SizeButton(privacy, new Vector2(900f, -24f), 220f);
             var ru = MenuUi.Button(frame, "Language ru", "[RU]", -24f, () => SetLanguage("ru", !preview));
             SizeButton(ru, new Vector2(1190f, -24f), 90f);
             var en = MenuUi.Button(frame, "Language en", "[EN]", -24f, () => SetLanguage("en", !preview));
@@ -283,8 +293,14 @@ namespace DarkFantasy.UI
             }, T("имя игрока", "player name"));
             MenuUi.Button(body, "Transport", T("СОЕДИНЕНИЕ: ", "CONNECTION: ") + (relay ? "Relay  >" : "Direct IP  >"), -225f,
                 () => { if (!RelayLauncher.Busy && !connecting) { relay = !relay; Show(Page.Play); } });
-            MenuUi.Input(body, "Connection target", relay ? joinCode : address, -290f,
+            var connectionInput = MenuUi.Input(body, "Connection target", relay ? joinCode : address, -290f,
                 value => { if (relay) joinCode = value; else address = value; }, T(relay ? "код комнаты" : "адрес хоста", relay ? "room code" : "host address"));
+            if (relay && RoomPrivacy.Enabled)
+            {
+                connectionInput.contentType = InputField.ContentType.Password;
+                connectionInput.asteriskChar = '*';
+                connectionInput.ForceLabelUpdate();
+            }
             hostButton = MenuUi.Button(body, "Host room", T("1  СОЗДАТЬ КОМНАТУ", "1  HOST ROOM"), -382f, () => Connect(true));
             joinButton = MenuUi.Button(body, "Join room", T("2  ВОЙТИ", "2  JOIN ROOM"), -430f, () => Connect(false));
             status = MenuUi.Label(body, "Connection status", "", 22, new Vector2(1320f, 62f), new Vector2(0f, -487f), MenuUi.Gold);
@@ -353,7 +369,7 @@ namespace DarkFantasy.UI
 
         void SettingsPage()
         {
-            Heading("> settings", T("НАСТРОЙКИ", "SETTINGS"), T("Звук и экран.", "Sound and display."));
+            Heading("> settings", T("НАСТРОЙКИ", "SETTINGS"), T("Звук, экран и приватность.", "Sound, display and privacy."));
             MenuUi.Label(body, "Volume label", T("ГРОМКОСТЬ", "MASTER VOLUME"), 22, new Vector2(1320f, 30f), new Vector2(0f, -150f));
             var track = MenuUi.Panel(body, "Volume", new Vector2(600f, 33f), new Vector2(0f, -200f), new Color(0.15f, 0.12f, 0.07f));
             track.raycastTarget = true;
@@ -380,9 +396,14 @@ namespace DarkFantasy.UI
             System.Func<string> label = () => T("ПОЛНЫЙ ЭКРАН: ", "FULLSCREEN: ") + (fullscreenValue ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
             fullscreen.GetComponentInChildren<Text>().text = label();
             fullscreen.onClick.AddListener(() => fullscreen.GetComponentInChildren<Text>().text = label());
+            var streamer = MenuUi.Button(body, "Streamer mode", "", -350f, () => RoomPrivacy.Enabled = !RoomPrivacy.Enabled);
+            System.Func<string> streamerLabel = () => T("РЕЖИМ СТРИМЕРА: ", "STREAMER MODE: ") +
+                (RoomPrivacy.Enabled ? T("ВКЛ", "ON") : T("ВЫКЛ", "OFF"));
+            streamer.GetComponentInChildren<Text>().text = streamerLabel();
+            streamer.onClick.AddListener(() => streamer.GetComponentInChildren<Text>().text = streamerLabel());
             MenuUi.Label(body, "Adaptive note", T("Масштаб интерфейса подстраивается под окно.\nЯзык: [RU] [EN] в правом верхнем углу.",
                 "The interface scales with your window.\nLanguage: [RU] [EN] at the top right."), 22,
-                new Vector2(1320f, 90f), new Vector2(0f, -370f), MenuUi.Muted);
+                new Vector2(1320f, 90f), new Vector2(0f, -430f), MenuUi.Muted);
             MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); Show(Page.Main); });
         }
 
@@ -445,7 +466,7 @@ namespace DarkFantasy.UI
             }
             members.supportRichText = false;
             members.text = text.ToString();
-            status.text = string.IsNullOrEmpty(RelayLauncher.JoinCode) ? T("Прямое соединение", "Direct connection") : T("КОД КОМНАТЫ   ", "ROOM CODE   ") + RelayLauncher.JoinCode;
+            status.text = string.IsNullOrEmpty(RelayLauncher.JoinCode) ? T("Прямое соединение", "Direct connection") : T("КОД КОМНАТЫ   ", "ROOM CODE   ") + RoomPrivacy.Display(RelayLauncher.JoinCode, RoomPrivacy.Enabled);
             readyButton.GetComponentInChildren<Text>().text = lobby.LocalReady ? T("ГОТОВ  /  отменить", "READY  /  cancel") : T("ГОТОВ", "READY UP");
             startButton.gameObject.SetActive(lobby.IsHost);
             startButton.interactable = lobby.EveryoneReady && !lobby.Started;

@@ -78,6 +78,9 @@ namespace DarkFantasy.Locomotion
         [Header("Debug")]
         [SerializeField] private bool showDebugOverlay = true;
 
+        public bool DebugOverlayVisible => showDebugOverlay;
+        public void HideDebugOverlay() => showDebugOverlay = false;
+
         private CharacterController controller;
 
         // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —

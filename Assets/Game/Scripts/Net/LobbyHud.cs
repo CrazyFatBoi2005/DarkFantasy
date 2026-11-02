@@ -36,7 +36,7 @@ namespace DarkFantasy.Net
         int mode;
         string address = "127.0.0.1";
         string joinCode = "";
-        bool visible = true;
+        bool visible;
 
         bool IsRelay => mode == 0;
 
@@ -88,7 +88,7 @@ namespace DarkFantasy.Net
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label("Code", GUILayout.Width(58f));
-            joinCode = GUILayout.TextField(joinCode);
+            joinCode = RoomPrivacy.Enabled ? GUILayout.PasswordField(joinCode, '*') : GUILayout.TextField(joinCode);
             GUILayout.EndHorizontal();
 
             GUI.enabled = !RelayLauncher.Busy;
@@ -98,7 +98,7 @@ namespace DarkFantasy.Net
 
             if (!string.IsNullOrEmpty(RelayLauncher.Status))
             {
-                GUILayout.Label(RelayLauncher.Status);
+                GUILayout.Label(RoomPrivacy.Redact(RelayLauncher.Status, RoomPrivacy.Enabled, RelayLauncher.JoinCode, joinCode));
             }
         }
 
@@ -120,7 +120,7 @@ namespace DarkFantasy.Net
             if (!string.IsNullOrEmpty(RelayLauncher.JoinCode))
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label($"Code  {RelayLauncher.JoinCode}");
+                GUILayout.Label("Code  " + RoomPrivacy.Display(RelayLauncher.JoinCode, RoomPrivacy.Enabled));
                 if (GUILayout.Button("Copy", GUILayout.Width(50f)))
                 {
                     GUIUtility.systemCopyBuffer = RelayLauncher.JoinCode;
