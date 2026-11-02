@@ -42,6 +42,7 @@ namespace DarkFantasy.EditorTools
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             temporary.AddComponent<HeldItem>();
             temporary.AddComponent<ThrownStone>();
+            temporary.AddComponent<StoneImpactAudio>().ConfigureSource();
             PrefabUtility.SaveAsPrefabAsset(temporary, PrefabPath);
             Object.DestroyImmediate(temporary);
 

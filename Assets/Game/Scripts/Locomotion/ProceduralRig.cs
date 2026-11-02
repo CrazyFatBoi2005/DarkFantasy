@@ -179,6 +179,70 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool drawGizmos = true;
 
         private ILocomotionSource source;
+        private Transform[] recoveryRestBones;
+        private Vector3[] recoveryRestPositions;
+        private Quaternion[] recoveryRestRotations;
+
+        private sealed class StandingSource : ILocomotionSource
+        {
+            public ILocomotionSource Original;
+            public Vector3 Ground;
+            public Vector3 Forward;
+            public Vector3 WorldVelocity => Vector3.zero;
+            public Vector3 Acceleration => Vector3.zero;
+            public float VerticalSpeed => 0f;
+            public bool IsGrounded => true;
+            public Vector3 GroundNormal => Vector3.up;
+            public Vector3 GroundPoint => Ground;
+            public float LandingImpact => 0f;
+            public void ConsumeLandingImpact() { }
+            public Vector3 Facing => Forward;
+            public float YawRate => 0f;
+            public float Wrongness => Original.Wrongness;
+            public float TakeoffSpeed => Original.TakeoffSpeed;
+            public float TerminalSpeed => Original.TerminalSpeed;
+        }
+
+        /// <summary>Use this rig's current idle solver, never a clip's obsolete idle or a walking snapshot.</summary>
+        public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations)
+        {
+            if (source == null || recoveryRestBones == null || !metrics.IsValid) return false;
+            for (int i = 0; i < recoveryRestBones.Length; i++)
+            {
+                recoveryRestBones[i].localPosition = recoveryRestPositions[i];
+                recoveryRestBones[i].localRotation = recoveryRestRotations[i];
+            }
+            ILocomotionSource live = source;
+            Vector3 ground = live.GroundPoint;
+            source = new StandingSource { Original = live, Ground = ground, Forward = transform.forward };
+            planner.Reset(ground, transform.forward, Vector3.up,
+                StridePhase.StepInterval(metrics.Scaled(strideFactor)), metrics);
+            hips.Reset();
+            chain.ResetMotion();
+            clock = new PoseClock(poseFps);
+            hipsWritten = false;
+            leftLeg.Written = rightLeg.Written = false;
+            torsoTweenSeeded = false;
+            previousGround = heldGround = ground;
+            heldLeftFoot = planner.Left.Position;
+            heldRightFoot = planner.Right.Position;
+            heldLeftNormal = heldRightNormal = Vector3.up;
+            sinceHipsSolve = 0f;
+            wasGroundedForAirPose = true;
+            lastAirborneVerticalSpeed = 0f;
+            try
+            {
+                LateUpdate();
+                for (int i = 0; i < bones.Length; i++)
+                {
+                    positions[i] = bones[i].localPosition;
+                    rotations[i] = bones[i].localRotation;
+                }
+            }
+            finally { source = live; }
+            return true;
+        }
+
         private readonly FootPlanner planner = new FootPlanner();
         private readonly HipsSolver hips = new HipsSolver();
         private readonly SpringChain chain = new SpringChain();
@@ -463,6 +527,14 @@ namespace DarkFantasy.Locomotion
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (skin == null) skin = GetComponentInChildren<SkinnedMeshRenderer>();
 
+            recoveryRestBones = animator.GetComponentsInChildren<Transform>(true);
+            recoveryRestPositions = new Vector3[recoveryRestBones.Length];
+            recoveryRestRotations = new Quaternion[recoveryRestBones.Length];
+            for (int i = 0; i < recoveryRestBones.Length; i++)
+            {
+                recoveryRestPositions[i] = recoveryRestBones[i].localPosition;
+                recoveryRestRotations[i] = recoveryRestBones[i].localRotation;
+            }
             metrics = RigMetrics.Measure(animator, skin);
             clock = new PoseClock(poseFps);
             clockFps = poseFps;

@@ -37,3 +37,9 @@ DarkFantasy_Test also contains **Stone_Cannon_Test**. Press Esc to free the curs
 The menu **Dark Fantasy → Build Head Impact Gameplay Test** rebuilds missing test setup and wires recovery clips. Future automatic cannon fire based on radius and visibility is an accepted game rule, outside this single-shot testing slice.
 
 Latest head-impact validation: 79 distinct cases passed across the full GPU suite and the final affected cannon rerun. Cannon scene test confirmed two real head impacts, positive local FX, complete cleanup and controls restored after both rises; rolling spent stones preserve their slots while allowing another shot. Source and runtime recovery frame sequences were independently reviewed. Audio was not auditioned and two-client multiplayer remains untested.
+
+## Stone contact audio and idle correction (2026-11-02)
+
+StoneImpactAudio emits a short spatial clack from the stone itself on solid impacts, including unthrown drops and rebounds. Volume follows normal relative contact speed; small contacts and rapid chatter are filtered. Pickup/relaunch resets the voice; ordinary listener volume and pause are respected. The current clack is synthesized and has not been subjectively auditioned.
+
+Recovery now samples its destination from the current ProceduralRig stationary solver at the landing position and facing, rather than returning to a pre-impact walking/clip snapshot. Feet/planner and spring motion reset to that destination. HeadYawLook recognizes its own last output instead of accumulating gaze rotation every frame; recovery clips' head/neck deviation from neutral is bounded. Fifteen latest distinct focused tests pass, including real dropped-stone contact, repeated head hits/recovery and deterministic idle despite a deliberately corrupted incoming pose. GPU external/first-person frame sequences were captured and external frames inspected.

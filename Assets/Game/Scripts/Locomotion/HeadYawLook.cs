@@ -35,6 +35,9 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float maxVisualPitch = 40f;
 
         private Transform head;
+        private Quaternion baseLocalRotation;
+        private Quaternion lastWritten;
+        private bool hasWritten;
 
         private void Awake()
         {
@@ -61,6 +64,10 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            Quaternion incoming = head.localRotation;
+            if (!hasWritten || Quaternion.Angle(incoming, lastWritten) >= .05f)
+                baseLocalRotation = incoming;
+            head.localRotation = baseLocalRotation;
             float yaw = Mathf.Clamp(mover.LookYaw, -maxVisualYaw, maxVisualYaw);
             float pitch = Mathf.Clamp(
                 mover.LookPitch * Mathf.Clamp01(pitchScale), -maxVisualPitch, maxVisualPitch);
@@ -72,6 +79,8 @@ namespace DarkFantasy.Locomotion
             head.rotation = Quaternion.AngleAxis(pitch, gazeRight)
                             * Quaternion.AngleAxis(yaw, Vector3.up)
                             * head.rotation;
+            lastWritten = head.localRotation;
+            hasWritten = true;
         }
     }
 }

@@ -17,3 +17,7 @@ Reuse the common ASCII rendering pass to avoid a second full-screen render. The 
 
 ## Validation
 Implementation and test evidence are recorded in the feature handoff after integration. Multiplayer remains unverified until a two-client test is actually performed.
+
+## Accepted follow-up: contact sound and current idle
+
+On 2026-11-02 the user requested that the stone itself emit sound on collisions, and that recovery finish in the current standing-still pose rather than an obsolete idle. Spatial impact volume depends on normal contact speed with light-contact filtering. Recovery uses the live procedural idle solver; clip head turns are limited and gaze offsets must never accumulate. Audio timbre and thresholds remain tuning defaults.

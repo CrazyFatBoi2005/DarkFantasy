@@ -93,6 +93,7 @@ namespace DarkFantasy.Locomotion
             bool oldRootMotion = animator != null && animator.applyRootMotion;
             AnimatorCullingMode oldCulling = animator != null ? animator.cullingMode : AnimatorCullingMode.AlwaysAnimate;
             ZombieRagdoll ragdoll = GetComponent<ZombieRagdoll>();
+            Transform neck = animated ? animator.GetBoneTransform(HumanBodyBones.Neck) : null;
             Transform hips = animated ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
             Transform leftFoot = animated ? animator.GetBoneTransform(HumanBodyBones.LeftFoot) : null;
             Transform rightFoot = animated ? animator.GetBoneTransform(HumanBodyBones.RightFoot) : null;
@@ -141,6 +142,9 @@ namespace DarkFantasy.Locomotion
             }
             // Rebase the root without moving a single visible bone in world space.
             transform.SetPositionAndRotation(rootPosition, chosenRotation);
+            // Generate the destination at the actual landing position AND heading, so the
+            // live planter resumes from these feet rather than the pre-fall walking targets.
+            GetComponent<ProceduralRig>()?.SampleRecoveryIdle(bones, standingPositions, standingRotations);
             for (int i = 0; i < count; i++) bones[i].SetPositionAndRotation(fromWorldPositions[i], fromWorldRotations[i]);
             if (camera != null) camera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
             for (int i = 0; i < count; i++)
@@ -178,6 +182,10 @@ namespace DarkFantasy.Locomotion
                 {
                     finalPositions[i] = animated ? bones[i].localPosition : standingPositions[i];
                     finalRotations[i] = animated ? bones[i].localRotation : standingRotations[i];
+                    // Imported get-up head turns must not twist this differently-proportioned neck.
+                    if (bones[i] == head || bones[i] == neck)
+                        finalRotations[i] = Quaternion.RotateTowards(standingRotations[i], finalRotations[i],
+                            bones[i] == head ? 30f : 20f);
                     bool translates = bones[i] == hips || (animator != null && bones[i] == animator.transform);
                     Vector3 targetPosition = bones[i] == hips ? finalPositions[i] : standingPositions[i];
                     bones[i].localPosition = translates
