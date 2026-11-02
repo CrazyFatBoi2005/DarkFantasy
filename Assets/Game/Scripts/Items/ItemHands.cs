@@ -1,4 +1,5 @@
 using DarkFantasy.Characters;
+using DarkFantasy.Teeth;
 using DarkFantasy.Locomotion;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -269,6 +270,10 @@ namespace DarkFantasy.Items
                 return false;
             }
 
+            // Teeth share the ordinary E target and cursor, but install directly into the mouth.
+            var tooth = target.GetComponent<ToothPickup>();
+            if (tooth != null) return tooth.Collect(GetComponent<ToothMouth>());
+
             if (reachSeconds <= 0f)
             {
                 Adopt(target);
@@ -431,7 +436,9 @@ namespace DarkFantasy.Items
             // A wall or an unavailable prop blocks selection of anything behind it.
             HeldItem item = nearest.collider != null
                 ? nearest.collider.GetComponentInParent<HeldItem>() : null;
-            return item != null && !item.IsHeld && item.HandCount == 1 ? item : null;
+            if (item == null || item.IsHeld || item.HandCount != 1) return null;
+            var tooth = item.GetComponent<ToothPickup>();
+            return tooth == null || tooth.CanCollect(GetComponent<ToothMouth>()) ? item : null;
         }
 
         private void LateUpdate()
