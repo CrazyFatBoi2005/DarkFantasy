@@ -86,7 +86,7 @@ namespace DarkFantasy.UI
             }
         }
 
-        public void Sync()
+        public void Sync(float time)
         {
             if (source == null) return;
             root.transform.localScale = source.lossyScale;
@@ -98,6 +98,12 @@ namespace DarkFantasy.UI
                 pair.Value.localScale = selfHide != null && pair.Key == selfHide.HeadBone
                     ? selfHide.VisibleHeadScale : pair.Key.localScale;
             }
+            // Animate only the presentation skeleton: the network body and its hidden head stay intact.
+            var head = selfHide != null ? Map(selfHide.HeadBone) : null;
+            if (head != null)
+                head.localRotation *= Quaternion.Euler(Mathf.Sin(time * 1.7f) * 5f,
+                    Mathf.Sin(time * 0.85f) * 13f, Mathf.Sin(time * 1.1f) * 5f);
+            root.transform.localPosition = Vector3.up * (Mathf.Sin(time * 1.8f) * 0.018f);
             HasGeometry = false;
             var combined = new Bounds();
             foreach (var skin in skins)

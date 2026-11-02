@@ -11,8 +11,8 @@ namespace DarkFantasy.UI
     public sealed class ZombiePortrait : MonoBehaviour
     {
         const int Columns = 72;
-        const int Rows = 40;
-        const string Ramp = " .:-=+*#%@";
+        const int Rows = 52;
+        const string Ramp = " .,:;irsXA253hMHGS#9B&@";
         [Header("Portrait")]
         [SerializeField, Range(4f, 20f), Tooltip("Pose capture rate while the menu is visible.")]
         private float capturesPerSecond = 12f;
@@ -49,6 +49,7 @@ namespace DarkFantasy.UI
             grid = holder.gameObject.AddComponent<Text>();
             grid.font = MenuUi.Font;
             grid.fontSize = 11;
+            grid.lineSpacing = 0.76f;
             grid.color = MenuUi.Ivory;
             grid.supportRichText = false;
             grid.raycastTarget = false;
@@ -109,19 +110,24 @@ namespace DarkFantasy.UI
             Capture(1f);
         }
 
-        void Capture(float reveal)
+        #if UNITY_EDITOR
+        public void CaptureReviewFrame(float time) => Capture(1f, time);
+#endif
+
+        void Capture(float reveal, float phase = -1f)
         {
             if (snapshot == null || captureCamera == null) return;
-            snapshot.Sync();
+            float motionTime = phase >= 0f ? phase : Time.unscaledTime;
+            snapshot.Sync(motionTime);
             if (!snapshot.HasGeometry) { grid.text = ""; LastGlyphCount = 0; return; }
             var bounds = snapshot.Bounds;
             // A waist-up view keeps the face readable at terminal-cell resolution.
-            float height = Mathf.Max(0.1f, bounds.size.y * 0.62f);
-            var center = new Vector3(bounds.center.x, bounds.max.y - height * 0.44f, bounds.center.z);
+            float height = Mathf.Max(0.1f, bounds.size.y * 0.40f);
+            var center = new Vector3(bounds.center.x, bounds.max.y - height * 0.42f, bounds.center.z);
             captureCamera.aspect = Columns * 0.55f / Rows;
             captureCamera.orthographicSize = height * 0.58f;
             captureCamera.farClipPlane = Mathf.Max(100f, bounds.size.y * 8f);
-            float angle = Mathf.PI + (preview ? 0.15f : 0.15f + Mathf.Sin(Time.unscaledTime * 0.35f) * 0.1f);
+            float angle = Mathf.PI + (preview ? 0.15f : 0.15f + Mathf.Sin(motionTime * 0.9f) * 0.32f);
             captureCamera.transform.position = center + new Vector3(Mathf.Sin(angle), 0.05f, Mathf.Cos(angle)) * Mathf.Max(2f, bounds.size.y * 2f);
             captureCamera.transform.LookAt(center);
             command.Clear();
@@ -157,7 +163,7 @@ namespace DarkFantasy.UI
         {
             if (pixel.a < 32) return ' ';
             float luma = (pixel.r * 0.299f + pixel.g * 0.587f + pixel.b * 0.114f) / 255f;
-            float tone = Mathf.Pow(Mathf.Clamp01(luma * 1.6f), 0.65f);
+            float tone = Mathf.Pow(Mathf.Clamp01(luma * 2.4f), 0.60f);
             return Ramp[Mathf.Clamp(Mathf.RoundToInt(tone * (Ramp.Length - 1)), 1, Ramp.Length - 1)];
         }
 

@@ -95,7 +95,14 @@ namespace DarkFantasy.EditorTools
                         Require(NetPlayer.All.Count == 1, "Portrait does not clone network players");
                         var headHide = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.HeadSelfHide>();
                         Require(headHide.HeadBone.localScale.sqrMagnitude < 0.001f, "Portrait preserves hidden source head");
+                        menu.Portrait.CaptureReviewFrame(0f);
                         AdaptiveMenuReview.CaptureLivePortrait(menu);
+                        System.IO.Directory.CreateDirectory("output/menu-review/portrait-motion");
+                        for (int frame = 0; frame < 48; frame++)
+                        {
+                            menu.Portrait.CaptureReviewFrame(frame / 12f);
+                            AdaptiveMenuReview.CaptureLivePortrait(menu, $"portrait-motion/{frame:D3}.png", 960, 540);
+                        }
                         Require(Cursor.lockState == CursorLockMode.None, "Menu retains pointer");
                         if (NetPlayer.Local != null)
                             Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().enabled, "Gameplay input blocked behind menu");

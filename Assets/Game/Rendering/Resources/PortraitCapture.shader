@@ -41,7 +41,7 @@ Shader "Hidden/DarkFantasy/PortraitCapture"
                 clip(albedo.a - 0.15);
                 float key = saturate(dot(normalize(input.normalWS), normalize(float3(-0.6,0.7,-1))));
                 float rim = pow(1 - abs(normalize(input.normalWS).z), 2) * 0.15;
-                return half4(albedo.rgb * (0.3 + key * 1.2) + rim, 1);
+                return half4(albedo.rgb * (0.65 + key * 1.6) + rim, 1);
             }
             ENDHLSL
         }

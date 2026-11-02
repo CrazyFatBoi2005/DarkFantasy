@@ -111,7 +111,7 @@ namespace DarkFantasy.EditorTools
             }
         }
 
-        public static void CaptureLivePortrait(AdaptiveMainMenu menu)
+        public static void CaptureLivePortrait(AdaptiveMainMenu menu, string filename = "live-zombie-portrait.png", int width = 1920, int height = 1080)
         {
             string output = Path.GetFullPath("output/menu-review");
             var cameraObject = new GameObject("Portrait UI capture", typeof(Camera));
@@ -136,8 +136,8 @@ namespace DarkFantasy.EditorTools
                 featureStates[i] = features[i] != null && features[i].isActive;
                 if (features[i] != null) features[i].SetActive(false);
             }
-            var target = new RenderTexture(1920, 1080, 24);
-            var pixels = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+            var target = new RenderTexture(width, height, 24);
+            var pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
             try
             {
                 target.Create();
@@ -146,7 +146,7 @@ namespace DarkFantasy.EditorTools
                 canvas.worldCamera = camera;
                 canvas.planeDistance = 1f;
                 Canvas.ForceUpdateCanvases();
-                menu.Layout.Apply(new Vector2(1920, 1080), new Rect(0, 0, 1920, 1080));
+                menu.Layout.Apply(new Vector2(width, height), new Rect(0, 0, width, height));
                 Canvas.ForceUpdateCanvases();
                 // Rendering can grow the dynamic font atlas for the small ASCII text.
                 // Rebuild every UI mesh against the final atlas before the recorded frame.
@@ -155,9 +155,9 @@ namespace DarkFantasy.EditorTools
                 Canvas.ForceUpdateCanvases();
                 camera.Render();
                 RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
+                pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
                 pixels.Apply();
-                File.WriteAllBytes(Path.Combine(output, "live-zombie-portrait.png"), pixels.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(output, filename), pixels.EncodeToPNG());
             }
             finally
             {

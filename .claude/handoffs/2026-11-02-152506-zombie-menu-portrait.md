@@ -13,7 +13,7 @@ Added actual local session zombie as a live ASCII portrait on Main/Room, followi
 
 ## Codebase Understanding
 ## Architecture Overview
-ZombiePortrait captures baked proxy geometry via CommandBuffer at 72x40, 12Hz. A disabled camera supplies projection only. PortraitCapture shader has explicit object/viewprojection matrices and depth test selected for reversed Z. Grid uses real Departure Mono Text, independent of global terminal scramble budget.
+ZombiePortrait captures baked proxy geometry via CommandBuffer at 72x52, 12Hz. A disabled camera supplies projection only. PortraitCapture shader has explicit object/viewprojection matrices and depth test selected for reversed Z. Grid uses real Departure Mono Text, independent of global terminal scramble budget.
 ## Critical Files
 - Assets/Game/Scripts/UI/ZombiePortrait.cs: capture, glyph conversion, bind/release, localized panel.
 - Assets/Game/Scripts/UI/PortraitBodySnapshot.cs: rendering-only copied skeleton/materials, restored head, bounds and baked draw.
@@ -64,3 +64,6 @@ None added.
 - docs/superpowers/plans/2026-11-02-zombie-menu-portrait.md
 - output/menu-review/portrait-editmode.xml
 - output/menu-review/integration.txt
+
+## User feedback follow-up
+User found initial silhouette unreadable and requested visible animation. Enlarged head framing, denser rows and richer glyph ramp/lighting. Proxy head now has independent nod/turn/sway, camera orbit increased; source untouched. 48 deterministic frames at 12Hz encode docs/ui/zombie-portrait-motion.mp4. Smoke re-passed, all 3 updated glyph tests passed.

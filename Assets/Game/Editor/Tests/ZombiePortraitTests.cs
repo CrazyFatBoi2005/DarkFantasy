@@ -20,7 +20,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void BrighterSurfaceUsesDenserGlyphs()
         {
-            const string ramp = " .:-=+*#%@";
+            const string ramp = " .,:;irsXA253hMHGS#9B&@";
             int previous = 0;
             for (int value = 0; value <= 255; value++)
             {
