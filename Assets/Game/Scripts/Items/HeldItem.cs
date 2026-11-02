@@ -132,6 +132,11 @@ namespace DarkFantasy.Items
 
             if (body != null)
             {
+                // The animated hand moves Transform while physics auto-sync is off. Commit
+                // the release pose before making the body dynamic, or PhysX resumes at its
+                // stale pose (which can be below the floor).
+                body.position = body.transform.position;
+                body.rotation = body.transform.rotation;
                 body.isKinematic = false;
                 body.linearVelocity = launchVelocity;
                 body.angularVelocity = Vector3.zero;
@@ -153,12 +158,17 @@ namespace DarkFantasy.Items
             body = GetComponentInChildren<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
             colliderEnabled = new bool[colliders.Length];
+            // TorchItemSetup.ParkPhysics authors starting held items as kinematic with all
+            // colliders disabled. That state is temporary, not an authored collision mask.
+            bool parked = body != null && body.isKinematic && colliders.Length > 0;
+            for (int i = 0; i < colliders.Length; i++)
+                if (colliders[i].enabled) parked = false;
             bool hasBounds = false;
             for (int i = 0; i < colliders.Length; i++)
             {
                 Collider collider = colliders[i];
-                colliderEnabled[i] = collider.enabled;
-                if (!collider.enabled || collider.isTrigger) continue;
+                colliderEnabled[i] = collider.enabled || parked;
+                if (!colliderEnabled[i] || collider.isTrigger) continue;
                 Bounds bounds;
                 if (collider is BoxCollider box) bounds = new Bounds(box.center, box.size);
                 else if (collider is SphereCollider sphere)
@@ -196,7 +206,8 @@ namespace DarkFantasy.Items
                 launch = default;
                 return false;
             }
-            Vector3 origin = body.worldCenterOfMass;
+            // worldCenterOfMass reflects the last physics sync, not the current animated hand.
+            Vector3 origin = body.transform.TransformPoint(body.centerOfMass);
             Vector3 scale = transform.lossyScale;
             scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
             float radius = Vector3.Scale(localThrowBounds.extents, scale).magnitude

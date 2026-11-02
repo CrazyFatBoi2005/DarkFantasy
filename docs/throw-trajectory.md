@@ -22,7 +22,7 @@ The instantaneous launch speed is:
 maxSpeed * (sin(2 * pi * holdSeconds / period - pi/2) + 1) / 2
 ```
 
-Preview and release use the same launch description (velocity, actual hand-space COM, gravity and damping). Physics sweeps use a conservative sphere enclosing the item's authored colliders. Release resets angular velocity and uses speculative continuous collision detection; owner collisions resume once the item has cleared the owner. Authored disabled colliders remain disabled.
+Preview and release use the same launch description (velocity, actual hand-space COM, gravity and damping). Physics sweeps use a conservative sphere enclosing the item's authored colliders. Release resets angular velocity and uses speculative continuous collision detection; owner collisions resume once the item has cleared the owner. Authored disabled colliders remain disabled, except for the all-disabled kinematic state used by TorchItemSetup.ParkPhysics for items starting in hand; their collisions are restored on release.
 
 ## Cost and verification
 
@@ -31,3 +31,5 @@ Prediction runs only for an enabled local player during charging and at most 30 
 Tests cover waveform/strength, first contact and initial overlap, trigger/self exclusion, taps/holds/cancellation, owner collision restoration, physics integration, bounded work, allocation behaviour, shared render resources and cleanup. The graphics test verifies the actual URP/ASCII result and wall occlusion; its diagnostic PNGs are written to `Library/ThrowValidation` when run with a graphics device.
 
 Aim uses the centre viewport ray of the active MainCamera belonging to this player; the configured Lens is a fallback. This keeps throws and preview aligned when possession replaces a saved camera reference, including camera projection/lens shift. Cameras owned by another player are not selected.
+
+Release commits the animated Rigidbody transform to its physics pose before switching to dynamic motion. Preview COM is transformed from the current hand pose instead of reading the previous physics tick. This is required with auto-sync disabled and prevents stale-position launches or below-floor resumption.

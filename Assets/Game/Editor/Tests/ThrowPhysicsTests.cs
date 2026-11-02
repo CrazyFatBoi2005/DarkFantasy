@@ -10,6 +10,47 @@ namespace DarkFantasy.EditorTests
     public class ThrowPhysicsTests
     {
         [UnityTest]
+        public IEnumerator ParkedLampLeavesCurrentHandUpwardAndLandsAboveFloor()
+        {
+            yield return new EnterPlayMode();
+            Scene scene = SceneManager.CreateScene("Parked lamp physics", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            var cameraObject = new GameObject("Test camera", typeof(Camera));
+            var lightObject = new GameObject("Test light", typeof(Light));
+            SceneManager.MoveGameObjectToScene(cameraObject, scene);
+            SceneManager.MoveGameObjectToScene(lightObject, scene);
+            lightObject.GetComponent<Light>().type = LightType.Directional;
+            var floor = new GameObject("Floor", typeof(BoxCollider));
+            SceneManager.MoveGameObjectToScene(floor, scene);
+            floor.transform.position = new Vector3(0f, -.1f, 0f);
+            floor.GetComponent<BoxCollider>().size = new Vector3(100f, .2f, 100f);
+            var hand = new GameObject("Moving hand");
+            SceneManager.MoveGameObjectToScene(hand, scene);
+            hand.transform.position = Vector3.up * 2f;
+            var prop = new GameObject("Parked lamp", typeof(BoxCollider), typeof(Rigidbody));
+            SceneManager.MoveGameObjectToScene(prop, scene);
+            var body = prop.GetComponent<Rigidbody>();
+            var collider = prop.GetComponent<BoxCollider>();
+            collider.size = Vector3.one * .2f;
+            collider.enabled = false;
+            body.isKinematic = true;
+            body.position = Vector3.down * 4f;
+            var item = prop.AddComponent<HeldItem>();
+            item.AttachTo(hand.transform);
+            hand.transform.position += Vector3.forward;
+            item.Release(new Vector3(0f, 6f, 8f));
+            PhysicsScene physics = scene.GetPhysicsScene();
+            physics.Simulate(.02f);
+            bool wentUp = body.position.y > 2f && body.linearVelocity.y > 5f;
+            for (int i = 0; i < 300; i++) physics.Simulate(.02f);
+            bool landed = collider.enabled && collider.bounds.min.y >= -.03f && body.position.y < .3f;
+            string result = $"wentUp={wentUp}, landed={landed}, body={body.position}, bounds={collider.bounds}";
+            yield return SceneManager.UnloadSceneAsync(scene);
+            yield return new ExitPlayMode();
+            Assert.That(wentUp, Is.True, result);
+            Assert.That(landed, Is.True, result);
+        }
+
+        [UnityTest]
         public IEnumerator PredictionAgreesWithIsolatedPhysicsSimulation()
         {
             yield return new EnterPlayMode();

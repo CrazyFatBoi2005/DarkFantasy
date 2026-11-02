@@ -133,6 +133,36 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void StartingParkedItemRegainsCollisionOnRelease()
+        {
+            var prop = Make("Parked lamp", Vector3.forward);
+            var collider = prop.AddComponent<BoxCollider>();
+            collider.enabled = false;
+            var rigidbody = prop.AddComponent<Rigidbody>();
+            rigidbody.isKinematic = true;
+            var parked = prop.AddComponent<HeldItem>();
+            parked.AttachTo(socket);
+            parked.Release(Vector3.forward * 6f);
+            Assert.That(collider.enabled, Is.True, "ParkPhysics disables colliders only while carried.");
+            Assert.That(rigidbody.isKinematic, Is.False);
+        }
+
+        [Test]
+        public void LaunchOriginFollowsMovedHandWithoutPhysicsSync()
+        {
+            bool previous = Physics.autoSyncTransforms;
+            Physics.autoSyncTransforms = false;
+            try
+            {
+                socket.position += Vector3.up * 2f;
+                hands.TryGetThrowLaunch(1f, out ThrowLaunch launch);
+                Vector3 actualCentre = body.transform.TransformPoint(body.centerOfMass);
+                Assert.That((launch.Origin - actualCentre).magnitude, Is.LessThan(.001f));
+            }
+            finally { Physics.autoSyncTransforms = previous; }
+        }
+
+        [Test]
         public void NegativeStrengthCannotThrowBackwards()
         {
             stats.StrengthMultiplier = -5f;
@@ -145,7 +175,7 @@ namespace DarkFantasy.EditorTests
         {
             body.centerOfMass = new Vector3(.03f, .02f, 0f);
             Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
-            Assert.That(launch.Origin, Is.EqualTo(body.worldCenterOfMass));
+            Assert.That(launch.Origin, Is.EqualTo(body.transform.TransformPoint(body.centerOfMass)));
             Assert.That(launch.Radius, Is.GreaterThanOrEqualTo(.086f));
         }
 
