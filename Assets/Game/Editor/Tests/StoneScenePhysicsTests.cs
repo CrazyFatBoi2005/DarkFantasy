@@ -50,6 +50,10 @@ namespace DarkFantasy.EditorTests
                 for (int cycle = 0; cycle < 2; cycle++)
                 {
                     ragdoll.GetHeadSphere(out Vector3 centre, out _);
+                    // A real subsequent throw starts from a kinematic held stone. Do not
+                    // carry speculative-CCD history across this fixture's teleport.
+                    stoneObject.GetComponent<Rigidbody>().collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                    stoneObject.GetComponent<Rigidbody>().isKinematic = true;
                     item.Release(new ThrowLaunch(centre - Vector3.forward * 1.2f,
                         Vector3.forward * 12f, Vector3.zero, 0f, .09f));
                     float deadline = Time.time + 1f;
@@ -108,13 +112,43 @@ namespace DarkFantasy.EditorTests
                 {
                     Vector3 before = target.transform.position;
                     Vector3 torso = before + Vector3.up * .6f;
-                    item.Release(new ThrowLaunch(torso - Vector3.forward * 1.2f,
-                        Vector3.forward * 12f, Vector3.zero, 0f, .09f));
+                    // Ragdoll landings move the target near props. Choose a genuinely clear
+                    // body shot rather than accidentally testing an intervening prop collision.
+                    Physics.SyncTransforms();
+                    Vector3 bodyDirection = Vector3.forward;
+                    bool clearBodyShot = false;
+                    foreach (Vector3 direction in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+                    {
+                        Vector3 start = torso - direction * 1.2f;
+                        if (!Physics.SphereCast(start, .09f, direction, out RaycastHit hit, 1.3f,
+                            ~0, QueryTriggerInteraction.Ignore) || !hit.collider.transform.IsChildOf(target.transform)) continue;
+                        bool pushBlocked = false;
+                        foreach (RaycastHit obstruction in Physics.SphereCastAll(torso, .36f, direction, .45f,
+                            ~0, QueryTriggerInteraction.Ignore))
+                        {
+                            if (obstruction.collider.transform.IsChildOf(target.transform)
+                                || obstruction.collider.transform.IsChildOf(stoneObject.transform)) continue;
+                            pushBlocked = true;
+                            break;
+                        }
+                        if (pushBlocked) continue;
+                        bodyDirection = direction;
+                        clearBodyShot = true;
+                        break;
+                    }
+                    success &= clearBodyShot;
+                    var bodyProbe = stoneObject.AddComponent<CannonFlightProbe>();
+                    stoneObject.GetComponent<Rigidbody>().collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                    stoneObject.GetComponent<Rigidbody>().isKinematic = true;
+                    item.Release(new ThrowLaunch(torso - bodyDirection * 1.2f,
+                        bodyDirection * 12f, Vector3.zero, 0f, .09f));
+                    var thrownDiagnostic = stoneObject.GetComponent<ThrownStone>();
+                    report.AppendLine($"body launch direction={bodyDirection} armed={thrownDiagnostic.Armed} enabled={thrownDiagnostic.enabled} held={item.IsHeld} actualVelocity={stoneObject.GetComponent<Rigidbody>().linearVelocity}");
                     float deadline = Time.time + 1f;
                     while ((target.transform.position - before).sqrMagnitude < .0025f && Time.time < deadline)
                         yield return null;
                     bool pushed = Vector3.ProjectOnPlane(target.transform.position - before, Vector3.up).magnitude > .04f;
-                    report.AppendLine($"body collision pushed={pushed} displacement={target.transform.position - before} ragdoll={ragdoll.Dead} armed={stoneObject.GetComponent<ThrownStone>().Armed} push={receiver.PushVelocity} stone={stoneObject.transform.position} impactVelocity={stoneObject.GetComponent<ThrownStone>().LastImpactVelocity}");
+                    report.AppendLine($"body collision pushed={pushed} displacement={target.transform.position - before} ragdoll={ragdoll.Dead} armed={stoneObject.GetComponent<ThrownStone>().Armed} push={receiver.PushVelocity} stone={stoneObject.transform.position} impactVelocity={stoneObject.GetComponent<ThrownStone>().LastImpactVelocity} firstImpact={thrownDiagnostic.LastImpactCollider} reported={thrownDiagnostic.LastImpactReported} classifiedHead={thrownDiagnostic.LastImpactWasHead} clearPath={clearBodyShot} collision={bodyProbe.Contact}");
                     success &= pushed && !ragdoll.Dead;
                     Vector3 diagnosticStart = target.transform.position;
                     receiver.ApplyStoneHit(Vector3.forward * 12f, false);

@@ -21,3 +21,15 @@ Implementation and test evidence are recorded in the feature handoff after integ
 ## Accepted follow-up: contact sound and current idle
 
 On 2026-11-02 the user requested that the stone itself emit sound on collisions, and that recovery finish in the current standing-still pose rather than an obsolete idle. Spatial impact volume depends on normal contact speed with light-contact filtering. Recovery uses the live procedural idle solver; clip head turns are limited and gaze offsets must never accumulate. Audio timbre and thresholds remain tuning defaults.
+
+## Accepted follow-up: look control during get-up
+
+On 2026-11-02 the user requested head/look input from the start of the get-up animation, while retaining the no-input knockdown phase. Recovery now enables only local gaze input, not locomotion or item use. Camera world heading is preserved when the animation changes body heading; the local player's gaze replaces the clip's unrelated head turn. Chosen yaw/pitch survive the final handoff. NPC/remote bodies do not poll local input.
+
+## Open issue: anatomical head hit versus controller capsule
+
+User reports occasional visible head hits without knockdown. Current stone consumes its first solid contact, classifies a direct living-head collider hit or contact inside the current skull sphere plus0.1m tolerance, and rejects already-down or low-speed/unarmed hits. The locomotion capsule overlaps and extends above the skull sphere, so incoming top-down contacts can hit capsule outside that tolerance first. Geometry/code inspection identifies this as a plausible failure path; the user's exact shot has not been reproduced. Hit-zone redesign or controller-aware classification remains unresolved and was not silently changed in the look-control patch.
+
+### Reproduced first-contact failure fixed
+
+GPU scene diagnostics reproduced an earlier speculative contact with the cannon stand consuming a throw before a real character contact. Flying stones now use sphere-supported sweep CCD (ContinuousDynamic); pickup and pool relocation restore the kinematic-compatible mode. The anatomical head/contact-sphere classification is unchanged. The controller-overlap/top-down case remains a plausible independent limitation, not an exact reproduction of the user's shot. Readonly ThrownStone diagnostics identify the first collider, head classification and whether an impact was reported.

@@ -73,7 +73,7 @@ namespace DarkFantasy.Locomotion
 
         public IEnumerator Play(Animator animator, Transform head, Camera camera, ZombieHeadCamera eye,
             Transform[] bones, Vector3[] standingPositions, Quaternion[] standingRotations,
-            Vector3 rootPosition)
+            Vector3 rootPosition, bool allowPlayerLook = false)
         {
             Vector3 cameraPosition = camera != null ? camera.transform.position : Vector3.zero;
             Quaternion cameraRotation = camera != null ? camera.transform.rotation : Quaternion.identity;
@@ -152,6 +152,10 @@ namespace DarkFantasy.Locomotion
                 fromPositions[i] = bones[i].localPosition;
                 fromRotations[i] = bones[i].localRotation;
             }
+            var lookMover = GetComponent<PlayerZombieMover>();
+            var visibleLook = GetComponent<HeadYawLook>();
+            if (allowPlayerLook && camera != null && lookMover != null)
+                lookMover.BeginRecoveryLook(cameraRotation);
             Vector3 cameraVelocity = Vector3.zero;
             // Rotation-only mount ignores the model's import scale and owner skull hiding.
             Vector3 headMount = head != null ? Quaternion.Inverse(head.rotation) * (cameraPosition - head.position) : Vector3.zero;
@@ -182,6 +186,10 @@ namespace DarkFantasy.Locomotion
                 {
                     finalPositions[i] = animated ? bones[i].localPosition : standingPositions[i];
                     finalRotations[i] = animated ? bones[i].localRotation : standingRotations[i];
+                    // The local player owns head aim as soon as get-up starts; do not add
+                    // the clip's unrelated head turn underneath the player's chosen gaze.
+                    if (bones[i] == head && lookMover != null && lookMover.RecoveryLookActive)
+                        finalRotations[i] = standingRotations[i];
                     // Imported get-up head turns must not twist this differently-proportioned neck.
                     if (bones[i] == head || bones[i] == neck)
                         finalRotations[i] = Quaternion.RotateTowards(standingRotations[i], finalRotations[i],
@@ -193,10 +201,12 @@ namespace DarkFantasy.Locomotion
                         : FixedLengthBlend(fromPositions[i], targetPosition, blendIn);
                     bones[i].localRotation = Quaternion.Slerp(Quaternion.Slerp(fromRotations[i], finalRotations[i], blendIn), standingRotations[i], blendOut);
                 }
+                if (lookMover != null && lookMover.RecoveryLookActive) visibleLook?.ApplyRecoveryGaze();
                 if (camera != null && head != null)
                 {
                     Vector3 target = head.position + head.rotation * headMount;
-                    Quaternion rotation = head.rotation * headCameraRotation;
+                    Quaternion rotation = lookMover != null && lookMover.RecoveryLookActive
+                        ? lookMover.RecoveryViewRotation : head.rotation * headCameraRotation;
                     if (eye != null && blendOut > 0f && eye.TryGetStandingEyePose(out Vector3 standingEye, out Quaternion standingRotation))
                     {
                         target = Vector3.Lerp(target, standingEye, blendOut);
@@ -221,6 +231,8 @@ namespace DarkFantasy.Locomotion
                 // assignment is sub-millimetre rather than a last-frame camera teleport.
                 for (float tail = 0f; tail < .3f; tail += Time.deltaTime)
                 {
+                    eye.TryGetStandingEyePose(out finalEye, out finalEyeRotation);
+                    if (lookMover != null && lookMover.RecoveryLookActive) visibleLook?.ApplyRecoveryGaze();
                     cameraPosition = Vector3.SmoothDamp(cameraPosition, finalEye, ref cameraVelocity, .035f);
                     cameraRotation = Quaternion.Slerp(cameraRotation, finalEyeRotation, 1f - Mathf.Exp(-Time.deltaTime / .035f));
                     camera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
@@ -255,7 +267,11 @@ namespace DarkFantasy.Locomotion
                 activeAnimator = null;
             }
         }
-        private void OnDisable() => CleanupGraph();
+        private void OnDisable()
+        {
+            CleanupGraph();
+            GetComponent<PlayerZombieMover>()?.EndRecoveryLook();
+        }
         private void OnDestroy() => CleanupGraph();
     }
 }

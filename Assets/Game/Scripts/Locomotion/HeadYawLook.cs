@@ -57,6 +57,11 @@ namespace DarkFantasy.Locomotion
             }
         }
 
+        public void ApplyRecoveryGaze()
+        {
+            if (mover != null && mover.RecoveryLookActive) ApplyGaze();
+        }
+
         private void LateUpdate()
         {
             if (mover == null || head == null || !mover.isActiveAndEnabled)
@@ -64,6 +69,12 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            ApplyGaze();
+        }
+
+        private void ApplyGaze()
+        {
+            if (head == null) return;
             Quaternion incoming = head.localRotation;
             if (!hasWritten || Quaternion.Angle(incoming, lastWritten) >= .05f)
                 baseLocalRotation = incoming;

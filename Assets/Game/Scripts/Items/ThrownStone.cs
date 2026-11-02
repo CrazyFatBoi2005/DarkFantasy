@@ -16,6 +16,9 @@ namespace DarkFantasy.Items
         private float expiresAt;
         public bool Armed { get; private set; }
         public Vector3 LastImpactVelocity { get; private set; }
+        public Collider LastImpactCollider { get; private set; }
+        public bool LastImpactWasHead { get; private set; }
+        public bool LastImpactReported { get; private set; }
 
         private void OnEnable()
         {
@@ -33,8 +36,13 @@ namespace DarkFantasy.Items
 
         private void Arm(ThrowLaunch launch, Transform owner)
         {
+            LastImpactCollider = null;
+            LastImpactWasHead = LastImpactReported = false;
             thrower = owner;
             incomingVelocity = launch.Velocity;
+            // Sphere stones can use sweep CCD. Speculative contacts can otherwise consume
+            // the throw on nearby geometry before any real impact reaches the character.
+            if (body != null && !body.isKinematic) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             Armed = launch.Velocity.sqrMagnitude >= minimumImpactSpeed * minimumImpactSpeed;
             expiresAt = Time.time + flightSeconds;
         }
@@ -60,11 +68,14 @@ namespace DarkFantasy.Items
             if (!Armed || collider == null) return false;
             if (thrower != null && collider.transform.IsChildOf(thrower)) return false;
             LastImpactVelocity = incomingVelocity;
+            LastImpactCollider = collider;
             Armed = false;
             ZombieImpactReceiver target = collider.GetComponentInParent<ZombieImpactReceiver>();
             if (target == null || target.Ragdoll == null || target.Ragdoll.Dead
                 || incomingVelocity.sqrMagnitude < minimumImpactSpeed * minimumImpactSpeed) return false;
             bool head = collider == target.Ragdoll.HeadHitCollider || target.IsHeadContact(point, .1f);
+            LastImpactWasHead = head;
+            LastImpactReported = true;
             target.ReceiveStoneHit(incomingVelocity, point, head);
             return true;
         }

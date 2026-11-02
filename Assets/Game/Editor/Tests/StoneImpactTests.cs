@@ -91,6 +91,16 @@ namespace DarkFantasy.EditorTests
             prop.transform.position, Vector3.forward * speed, Physics.gravity, 0f, .09f));
 
         [Test]
+        public void StoneUsesSweepCcdInFlightAndSafeModeWhenPickedUpAgain()
+        {
+            held.Release(new ThrowLaunch(origin + Vector3.back * 2f, Vector3.forward * 12f, Vector3.zero, 0f, .09f));
+            Assert.That(prop.GetComponent<Rigidbody>().collisionDetectionMode, Is.EqualTo(CollisionDetectionMode.ContinuousDynamic));
+            held.AttachTo(hand);
+            Assert.That(prop.GetComponent<Rigidbody>().isKinematic, Is.True);
+            Assert.That(prop.GetComponent<Rigidbody>().collisionDetectionMode, Is.EqualTo(CollisionDetectionMode.ContinuousSpeculative));
+        }
+
+        [Test]
         public void UnthrownOrPlacedStoneCannotCauseImpact()
         {
             Assert.That(stone.TryImpact(capsule, origin + Vector3.up), Is.False);

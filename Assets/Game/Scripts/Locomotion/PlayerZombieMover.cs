@@ -122,6 +122,51 @@ namespace DarkFantasy.Locomotion
         /// other players see where this zombie is looking before the body commits.</summary>
         public float LookYaw => lookYaw;
 
+        public bool RecoveryLookActive { get; private set; }
+        public Quaternion RecoveryViewRotation => Quaternion.Euler(pitch, transform.eulerAngles.y + lookYaw, 0f);
+
+        public void BeginRecoveryLook(Quaternion worldView)
+        {
+            Camera view = GetComponentInChildren<Camera>();
+            var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            if (Autopilot || view == null || !view.isActiveAndEnabled
+                || (net != null && net.IsSpawned && !net.IsOwner)) return;
+            lookYaw = Mathf.DeltaAngle(transform.eulerAngles.y, worldView.eulerAngles.y);
+            pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, worldView.eulerAngles.x), -pitchLimit, pitchLimit);
+            lookVelocity = lookAcceleration = Vector2.zero;
+            RecoveryLookActive = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        public void TickRecoveryLook(float deltaTime = -1f)
+        {
+            float dt = deltaTime >= 0f ? deltaTime : Time.deltaTime;
+            if (!RecoveryLookActive || dt <= 0f) return;
+            var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            if (net != null && net.IsSpawned && !net.IsOwner) { EndRecoveryLook(); return; }
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
+                    ? CursorLockMode.None : CursorLockMode.Locked;
+                Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+            }
+            Look(Mouse.current, Mathf.Min(dt, 1f / 30f));
+        }
+
+        public void ApplyRecoveryLookDelta(Vector2 mouseDelta, float deltaTime)
+        {
+            if (RecoveryLookActive && deltaTime > 0f)
+                IntegrateLook(mouseDelta, Mathf.Min(deltaTime, 1f / 30f));
+        }
+
+        public void EndRecoveryLook()
+        {
+            RecoveryLookActive = false;
+            lookVelocity = lookAcceleration = Vector2.zero;
+        }
+
+
         /// <summary>
         /// Scripted input, replacing the devices while set — the bench's self-verification
         /// contract, kept on the player so the possessed body can still be driven and measured
@@ -359,11 +404,13 @@ namespace DarkFantasy.Locomotion
         private void Look(Mouse mouse, float dt)
         {
             bool accepting = mouse != null && Cursor.lockState == CursorLockMode.Locked;
+            IntegrateLook(accepting ? mouse.delta.ReadValue() : Vector2.zero, dt);
+        }
 
-            // Eased velocity, same shape as FirstPersonController: soft start, short glide.
-            Vector2 targetVelocity = accepting
-                ? (mouse.delta.ReadValue() * lookSensitivity) / dt
-                : Vector2.zero;
+        private void IntegrateLook(Vector2 mouseDelta, float dt)
+        {
+            // Shared by normal and recovery input, including the same sensitivity and easing.
+            Vector2 targetVelocity = (mouseDelta * lookSensitivity) / dt;
 
             float smoothing = targetVelocity.sqrMagnitude > lookVelocity.sqrMagnitude
                 ? lookResponseTime

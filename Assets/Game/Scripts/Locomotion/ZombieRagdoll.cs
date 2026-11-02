@@ -147,6 +147,7 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            if (mover is PlayerZombieMover enteringMover) enteringMover.EndRecoveryLook();
             restoreMover = mover != null && mover.enabled;
             restoreRig = rig != null && rig.enabled;
             restoreEye = eye != null && eye.enabled;
@@ -266,12 +267,18 @@ namespace DarkFantasy.Locomotion
             physicsRoot.SetActive(false);
             if (snapshotBones != null && snapshotBones.Length > 0)
                 yield return recovery.Play(GetComponentInChildren<Animator>(), head, eyeCamera, eye,
-                    snapshotBones, snapshotPositions, snapshotRotations, placement);
+                    snapshotBones, snapshotPositions, snapshotRotations, placement, ownsCursor && restoreMover);
             else transform.position = placement;
 
             // An obstacle can move into the get-up area during the animation. Do not
             // awaken a controller penetrating that obstacle; finish when its space is clear.
-            while (restoreCapsule && !recovery.CanStandAt(transform.position, capsule)) yield return null;
+            while (restoreCapsule && !recovery.CanStandAt(transform.position, capsule))
+            {
+                if (mover is PlayerZombieMover waitingMover && waitingMover.RecoveryLookActive && eyeCamera != null)
+                    eyeCamera.transform.rotation = waitingMover.RecoveryViewRotation;
+                yield return null;
+            }
+            if (mover is PlayerZombieMover recoveredMover) recoveredMover.EndRecoveryLook();
             if (capsule != null) capsule.enabled = restoreCapsule;
             if (rig != null) rig.enabled = restoreRig;
             NetPlayer net = GetComponent<NetPlayer>();
@@ -319,6 +326,7 @@ namespace DarkFantasy.Locomotion
         private void Update()
         {
             if (KnockedDown && !rising && Time.time >= recoverAt) StandUp();
+            if (rising && mover is PlayerZombieMover risingMover) risingMover.TickRecoveryLook();
             if (eyeCamera == null || !eyeCamera.isActiveAndEnabled) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)

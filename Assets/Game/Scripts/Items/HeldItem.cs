@@ -98,6 +98,7 @@ namespace DarkFantasy.Items
                 // them first only earns "Setting linear velocity of a kinematic body is not
                 // supported" twice per pick-up for an item that was ALREADY parked kinematic in
                 // the scene, which is how anything starting in a hand is authored.
+                body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 body.isKinematic = true;
             }
 

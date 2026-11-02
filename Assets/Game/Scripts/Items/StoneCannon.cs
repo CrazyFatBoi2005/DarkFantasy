@@ -100,6 +100,7 @@ namespace DarkFantasy.Items
             if (shot == null) return Fail("Нет свободного камня — отпусти подобранные камни");
             // Reuse is a teleport, not a swept physical movement from an old resting spot.
             // Release restores the dynamic body at the fresh muzzle pose before applying velocity.
+            shot.Body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             shot.Body.isKinematic = true;
             shot.Item.gameObject.SetActive(true);
             shot.Item.transform.SetPositionAndRotation(launch.Origin, Quaternion.identity);
