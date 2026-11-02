@@ -60,3 +60,11 @@ ZombiePortrait, PortraitBodySnapshot и PortraitCapture.shader снова явл
 Набор мультяшных 2D HOST/JOIN с глифами был показан и отвергнут пользователем: изображения и компонент их движения удалены из активного кода/Resources. Прежняя компоновка и выбранный приглушённый портрет восстановлены. Новое направление проверяется одной отдельной low-poly пробой по двум референсам пользователя: docs/ui/studies/lowpoly-host-2026-11-02. Она не подключена к меню.
 
 Проверка текущего прохода: 72 реальных RU/EN рендера и Direct host → Maze → disconnect прошли. Smoke проверяет маскированный InputField при сохранённом исходном коде и скрытую телеметрию локального сетевого игрока. EditMode: 219 total, 215 passed, 2 прежних Color-epsilon fail, 2 skipped; все 10 privacy cases прошли. XML: output/menu-review/streamer-final-editmode.xml. Первый прогон редактора упал в native Burst compiler; повторные тесты и smoke запускались с --burst-disable-compilation без изменения настройки проекта. Relay allocation/удалённые клиенты в smoke не запускались.
+
+## Подключённый low-poly HOST/JOIN v1
+
+После утверждения прозрачных PNG в Play подключены две рабочие иллюстрированные кнопки HOST/JOIN. HOST — лысый зомби с короной на сиденье; JOIN — три лысых зомби без корон. Это одобренные low-poly изображения, а не отвергнутые мультяшные наклейки. MenuCharacterArt даёт небольшое покачивание, наклон, рост и подсветку при мыши/клавиатурном фокусе; когда подключение заблокировано, изображение тускнеет. Двигается целый PNG, а не отдельные конечности или лицо. В Room показывается изображение роли хозяина/клиента, в Main сохранён прежний приглушённый 3D→ASCII-портрет.
+
+Name/code поля, RU/EN, отмена подключения, Relay/Direct и streamer mode сохранены. Реальные кнопки вызывают прежние сетевые действия. Подготовлена 4-секундная запись активной картинки HOST, затем JOIN: host-join-v1.mp4. Снимки: screenshots/host-join-v1.png и room-host-v1.png. Runtime smoke и 72 варианта RU/EN прошли. Сетевая готовность у портала/общий ESC ещё не реализованы.
+
+Импорт иллюстраций через TextureImporter: исходные NPOT-пропорции, альфа-края, Clamp, без mipmaps/сжатия. PNG не изменены. Последний EditMode: 219 total / 215 pass / 2 прежних Color-epsilon fail / 2 skipped; XML output/menu-review/lowpoly-menu-editmode.xml.

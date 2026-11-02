@@ -239,8 +239,28 @@ namespace DarkFantasy.EditorTools
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
+        static void PrepareMenuArt()
+        {
+            foreach (string name in new[] { "Host", "Join" })
+            {
+                var importer = AssetImporter.GetAtPath("Assets/Game/Art/UI/Resources/MenuArt/" + name + ".png") as TextureImporter;
+                if (importer == null) continue;
+                if (importer.npotScale == TextureImporterNPOTScale.None && importer.alphaIsTransparency &&
+                    !importer.mipmapEnabled && importer.textureCompression == TextureImporterCompression.Uncompressed) continue;
+                // UI art must retain the supplied PNG proportions and clean transparent edges.
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+        }
+
         static void PrepareFont()
         {
+            PrepareMenuArt();
             const string path = "Assets/Game/Art/Fonts/Resources/Fonts/DepartureMono-Regular.otf";
             var importer = AssetImporter.GetAtPath(path) as TrueTypeFontImporter;
             if (importer == null) throw new InvalidOperationException("Departure Mono importer missing.");

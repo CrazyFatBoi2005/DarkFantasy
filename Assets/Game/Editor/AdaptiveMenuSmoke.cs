@@ -97,6 +97,15 @@ namespace DarkFantasy.EditorTools
                             {
                                 foreach (var label in reviewLabels) { label.ReviewStep = int.MaxValue; label.SetVerticesDirty(); }
                                 AdaptiveMenuReview.CaptureLivePortrait(menu, "streamer-join.png");
+                                Directory.CreateDirectory("output/menu-review/lowpoly-choice-motion");
+                                for (int artFrame = 0; artFrame < 48; artFrame++)
+                                {
+                                    string activeChoice = artFrame < 24 ? "Host room" : "Join room";
+                                    UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(Find(menu, activeChoice).gameObject);
+                                    foreach (var character in menu.MenuCanvas.GetComponentsInChildren<MenuCharacterArt>())
+                                        character.RenderReviewFrame(artFrame / 12f, character.name == activeChoice);
+                                    AdaptiveMenuReview.CaptureLivePortrait(menu, $"lowpoly-choice-motion/{artFrame:D3}.png", 960, 540);
+                                }
 
                             }
                             finally

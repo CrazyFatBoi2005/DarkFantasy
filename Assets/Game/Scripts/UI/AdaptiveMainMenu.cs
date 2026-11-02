@@ -209,7 +209,7 @@ namespace DarkFantasy.UI
         public void Show(Page next)
         {
             page = next;
-            if (portrait != null) portrait.gameObject.SetActive(page == Page.Main || page == Page.Room);
+            if (portrait != null) portrait.gameObject.SetActive(page == Page.Main);
             if (body != null)
             {
                 body.gameObject.SetActive(false);
@@ -285,26 +285,70 @@ namespace DarkFantasy.UI
 
         void PlayPage()
         {
-            Heading("> session", T("ПОДКЛЮЧЕНИЕ", "CONNECTION"), T("Создай комнату или введи код друга.", "Host a room or enter a friend's code."));
-            MenuUi.Input(body, "Player name", playerName, -140f, value =>
+            Heading("> party", T("СОБЕРИ КОМПАНИЮ", "GATHER YOUR PARTY"), "");
+            hostButton = IllustratedChoice("Host room", "HOST", "Host", new Vector2(0f, -110f), () => Connect(true));
+            joinButton = IllustratedChoice("Join room", "JOIN", "Join", new Vector2(710f, -110f), () => Connect(false));
+            var nameInput = MenuUi.Input(body, "Player name", playerName, -455f, value =>
             {
                 playerName = value;
                 if (LobbyState.Instance != null) LobbyState.Instance.localName = value;
-            }, T("имя игрока", "player name"));
-            MenuUi.Button(body, "Transport", T("СОЕДИНЕНИЕ: ", "CONNECTION: ") + (relay ? "Relay  >" : "Direct IP  >"), -225f,
-                () => { if (!RelayLauncher.Busy && !connecting) { relay = !relay; Show(Page.Play); } });
-            var connectionInput = MenuUi.Input(body, "Connection target", relay ? joinCode : address, -290f,
+            }, T("твоё имя", "your name"));
+            PlaceInput(nameInput, 0f, -485f, 610f);
+            var connectionInput = MenuUi.Input(body, "Connection target", relay ? joinCode : address, -455f,
                 value => { if (relay) joinCode = value; else address = value; }, T(relay ? "код комнаты" : "адрес хоста", relay ? "room code" : "host address"));
+            PlaceInput(connectionInput, 710f, -485f, 610f);
             if (relay && RoomPrivacy.Enabled)
             {
                 connectionInput.contentType = InputField.ContentType.Password;
                 connectionInput.asteriskChar = '*';
                 connectionInput.ForceLabelUpdate();
             }
-            hostButton = MenuUi.Button(body, "Host room", T("1  СОЗДАТЬ КОМНАТУ", "1  HOST ROOM"), -382f, () => Connect(true));
-            joinButton = MenuUi.Button(body, "Join room", T("2  ВОЙТИ", "2  JOIN ROOM"), -430f, () => Connect(false));
-            status = MenuUi.Label(body, "Connection status", "", 22, new Vector2(1320f, 62f), new Vector2(0f, -487f), MenuUi.Gold);
+            status = MenuUi.Label(body, "Connection status", "", 18, new Vector2(1320f, 28f), new Vector2(0f, -530f), MenuUi.Gold);
             backButton = MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, CancelConnection);
+            SizeButton(backButton, new Vector2(0f, -560f), 610f);
+            var transport = MenuUi.Button(body, "Transport", relay ? "ONLINE  >" : "DIRECT / TEST  >", -560f,
+                () => { if (!RelayLauncher.Busy && !connecting) { relay = !relay; Show(Page.Play); } });
+            SizeButton(transport, new Vector2(710f, -560f), 610f);
+        }
+
+        static void PlaceInput(InputField input, float x, float y, float width)
+        {
+            var rect = input.GetComponent<RectTransform>();
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(width, 36f);
+            input.textComponent.rectTransform.sizeDelta = new Vector2(width - 32f, 36f);
+            var label = rect.parent.Find(input.name + " label").GetComponent<RectTransform>();
+            label.anchoredPosition = new Vector2(x, y + 30f);
+            label.sizeDelta = new Vector2(width, 28f);
+        }
+
+        Button IllustratedChoice(string name, string title, string asset, Vector2 position, UnityEngine.Events.UnityAction action)
+        {
+            var button = MenuUi.Button(body, name, title, position.y, action);
+            var rect = button.GetComponent<RectTransform>();
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(610f, 335f);
+            button.transition = Selectable.Transition.None;
+            var label = button.GetComponentInChildren<Text>();
+            label.fontSize = 33;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.rectTransform.anchoredPosition = new Vector2(0f, -293f);
+            label.rectTransform.sizeDelta = new Vector2(610f, 42f);
+            AddCharacterArt(rect, asset, new Vector2(305f, -145f), new Vector2(530f, 290f), button.gameObject);
+            return button;
+        }
+
+        static void AddCharacterArt(Transform parent, string asset, Vector2 center, Vector2 bounds, GameObject motionHost)
+        {
+            var texture = Resources.Load<Texture2D>("MenuArt/" + asset);
+            if (texture == null) { Debug.LogError("Menu character missing: " + asset); return; }
+            float fit = Mathf.Min(bounds.x / texture.width, bounds.y / texture.height);
+            var rect = MenuUi.Rect("Character " + asset, parent, new Vector2(texture.width, texture.height) * fit, center);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            var image = rect.gameObject.AddComponent<RawImage>();
+            image.texture = texture;
+            image.raycastTarget = motionHost.GetComponent<Button>() == null;
+            motionHost.AddComponent<MenuCharacterArt>().Bind(image);
         }
 
         void CancelConnection()
@@ -344,6 +388,11 @@ namespace DarkFantasy.UI
 
         void RoomPage()
         {
+            bool hosting = LobbyState.Instance == null || LobbyState.Instance.IsHost;
+            var roleArt = MenuUi.Rect("Room character", body, new Vector2(460f, 510f), new Vector2(850f, -70f));
+            AddCharacterArt(roleArt, hosting ? "Host" : "Join", new Vector2(230f, -220f), new Vector2(420f, 430f), roleArt.gameObject);
+            MenuUi.Label(roleArt, "Role", hosting ? "HOST" : "JOIN", 33, new Vector2(460f, 44f),
+                new Vector2(0f, -463f), MenuUi.Gold).alignment = TextAnchor.MiddleCenter;
             Heading("> party", T("ЛОББИ", "LOBBY"), T("Отметь готовность. Хост выбирает место вылазки.", "Ready up. The host chooses your destination."));
             members = MenuUi.Label(body, "Party members", T("Ожидание игроков...", "Waiting for players..."), 22,
                 new Vector2(1320f, 180f), new Vector2(0f, -140f));
