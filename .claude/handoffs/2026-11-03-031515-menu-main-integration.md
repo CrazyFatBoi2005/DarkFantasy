@@ -31,10 +31,13 @@ All local tracked changes and the untracked AGENTS.md were backed up to /tmp/dar
 ## Decisions Made
 Use the existing procedural-locomotion branch as the user's main project branch, not an unrelated Git main branch. Merge code in a Herdr integration worktree, then fast-forward the main checkout and restore the user's scoped local overlay. Do not rebuild the tuned player prefab or reset local item/design work. The new menu remains on Lobby; WardrobeDemo is a separate demo scene.
 
+## Final Integration Outcome
+Merge c49b749 was fast-forwarded into the main procedural-locomotion checkout. The original scoped local overlay was restored and hash/content-checked: HeldItem unchanged, all three design documents retain their original content plus the menu section, local PortalFloor preview body remains, and the current AGENTS.md is preserved. The live main Unity window was switched from WardrobeDemo to Lobby, Play was started, and the actual terminal main page and illustrated HOST/JOIN page were visibly confirmed through computer-use. Main Unity is left running on HOST/JOIN for the user to test.
+
 ## Immediate Next Steps
-1. Finish the integration merge commit, fast-forward procedural-locomotion while preserving scoped local changes, and push that branch.
-2. Open Lobby in the main Unity window and verify the terminal menu visibly appears.
-3. Update this handoff with final application/push outcome, then remove the temporary integration worktree through Herdr after merge and push.
+1. Push procedural-locomotion and remove the temporary integration worktree after confirming the remote update.
+2. Continue game UI work from the main project, using a new Herdr worktree for branch edits. Start Lobby for the menu; WardrobeDemo remains an independent demo.
+3. Final HUD, campaign/NPC hub content and coursework export/video remain outstanding.
 
 ## Blockers/Open Questions
 No merge blocker. Four existing baseline test failures remain and are outside this integration. Relay/Vivox were not retested; local session smoke uses Direct and disables voice. Campaign content, final HUD and coursework export/video remain pending.
