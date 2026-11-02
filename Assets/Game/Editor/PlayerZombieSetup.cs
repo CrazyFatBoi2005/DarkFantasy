@@ -114,6 +114,7 @@ namespace DarkFantasy.EditorTools
 
             var animator = rig.GetComponent<Animator>();
             var skin = rig.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            MeshyZombieSetup.ApplyVisual(skin);
             RigMetrics metrics = animator != null && skin != null
                 ? RigMetrics.Measure(animator, skin)
                 : default;

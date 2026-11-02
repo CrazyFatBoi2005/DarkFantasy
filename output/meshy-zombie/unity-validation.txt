@@ -1,0 +1,11 @@
+Avatar valid: True
+Humanoid: True
+Vertices: 4485
+Triangles: 5208
+Materials: 1
+Bones: 19
+Height: 1.8109
+LegLength: 0.5189
+HeadSize: 0.6907
+Head pose vertex displacement: 0.002317
+Material: MeshyZombie Shader: Universal Render Pipeline/Lit Texture: MeshyZombie_Albedo UV0: (0.45, 0.41) UV range: 2.7E-05..0.99692
