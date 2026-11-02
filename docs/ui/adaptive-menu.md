@@ -1,37 +1,33 @@
-# Adaptive PC menu
+# Адаптивное меню-терминал
 
-## Use
-Open this Herdr branch in Unity, open `Assets/Game/Scenes/Lobby.unity`, and press Play. The menu is created beside LobbyState at runtime; it requires no manual prefab wiring. The default build scene remains Lobby.
+## Запуск
+Открой рабочую копию ветки `codex/adaptive-pc-menu` в Unity, затем `Assets/Game/Scenes/Lobby.unity` и Play. Меню создаётся рядом с LobbyState. Для отдельного просмотра доступен **Dark Fantasy > UI > Open Menu Preview**. Сетевой сценарий проверяется через Lobby.
 
-For an isolated artwork/UI preview use **Dark Fantasy > UI > Open Menu Preview**. This adds a preview scene and leaves the current scene intact. Preview navigation is interactive when an EventSystem is present; use Lobby Play mode for the real network flow.
+## Утверждённый вид
+[Исходный референс](../../design/concepts/fonts-terminal-menu.png), левый вариант. [Текущий дизайн](../../design/26-terminal-menu.wip.md). Departure Mono 1.500 из [официального релиза](https://github.com/rektdeckard/departure-mono/releases/tag/v1.500), SIL OFL находится рядом с шрифтом в Assets/Game/Art/Fonts/. Импорт HintedRaster, point-фильтрация атласа и pixel-perfect Canvas сохраняют пиксельный характер шрифта.
 
-## Implementation
-- `Assets/Game/Scripts/UI/AdaptiveMainMenu.cs`: main/play/room/settings/controls/quit pages and existing lobby actions.
-- `Assets/Game/Scripts/UI/MenuUi.cs`: native uGUI controls and Input System EventSystem creation.
-- `Assets/Game/Scripts/UI/ResponsiveMenuLayout.cs`: safe-area anchors and uniform design-frame fit.
-- CanvasScaler: Scale With Screen Size, reference 1600x900, Expand. Centered composition: 1460x820, 20-unit minimum safe-area padding.
-- Background: cover fit with original aspect ratio. Changing viewport proportions can crop the art; controls are never stretched.
-- Startup attaches the new component in LobbyState. LobbyHud suppresses its IMGUI panel while the new menu is open. Other playtest scenes and RoundHud retain their existing behavior. While the fullscreen menu is open, the local player mover and item-hand input are disabled and their previous enabled states are restored when it closes. The cursor remains free for UI interaction.
+Тёплый почти чёрный фон, костяной текст, охристое выделение строки, зелёные статусы игроков/сети/голоса. Главное меню, подключение, лобби, настройки, управление и выход переведены на RU/EN. Язык выбирается на каждой странице и сохраняется между запусками; поля подключения и имя при смене языка не теряются. Команды в строках boot/session — оформление; командного интерпретатора нет.
 
-## Review
+## Вёрстка и поведение
+CanvasScaler: Scale With Screen Size, 1600x900, Expand. Дизайн-фрейм 1460x820 центрируется в safe area и равномерно уменьшается при необходимости. Размеры шрифта 22/33; текст и кнопки не растягиваются независимо по осям.
 
-Verified on Unity 6000.5.10f1: six geometry tests passed; all 36 page/aspect captures passed selectable-bounds validation. The local runtime smoke covers startup/navigation, Direct hosting, readiness, scene switching, Maze transition and disconnect. See generated result files for the latest execution. Existing prototype warnings about rig spring tuning and duplicate audio listeners, and an editor QuickSearch indexing exception were observed; they do not originate in menu code and are not treated as a clean whole-project console.
-**Dark Fantasy > UI > Capture Responsive Menu Review** generates real Unity uGUI renders for all six pages at 1280x720, 1920x1080, 1280x1024, 1920x1200, 2560x1080 and 1080x1920. It verifies active Selectable bounds. Outputs are in `output/menu-review/`. These are UI review captures, not fake multiplayer session evidence.
+- AdaptiveMainMenu.cs: страницы, RU/EN, состояния сеанса, сохранение предпочтений.
+- MenuUi.cs: настоящая гарнитура, примитивы uGUI, Input System EventSystem.
+- TerminalMenuButton.cs: одинаковое выделение при наведении и выборе клавиатурой.
+- ResponsiveMenuLayout.cs: safe-area anchors и равномерный fit.
 
-Geometry tests are `DarkFantasy.EditorTests.ResponsiveMenuTests`. Batch integration entry point: `DarkFantasy.EditorTools.AdaptiveMenuSmoke.Run`; it disables voice for its local network test and never calls Relay. Check `output/menu-review/integration.txt` for the actual result.
+Управление персонажем и предметами блокируется, пока полноэкранное меню открыто. Прежние enabled-состояния восстанавливаются при закрытии. Сетевые действия используют LobbyState/RelayLauncher. Старый IMGUI остаётся для прямого входа в тестовые сцены; HUD игры не переделан.
 
-## Art provenance
-Asset: `Assets/Game/Resources/UI/necromancer-menu-v1.png`.
-Generated with the built-in `image_gen` tool on 2026-11-01. User requested GPT Image 2; the built-in tool exposes no model selector or model-version receipt, so a separately pinned API model is not claimed. The full prompt is retained in [menu-art-prompt.md](menu-art-prompt.md).
+## Проверки
+Capture Responsive Menu Review создаёт 72 реальных рендера: RU/EN, шесть страниц, шесть размеров (1280x720, 1920x1080, 1280x1024, 1920x1200, 2560x1080, 1080x1920). Проверяются границы элементов, переполнение текста и кириллические/латинские глифы реального шрифта. Результат: output/menu-review/validation.txt.
 
-## Validation results
+AdaptiveMenuSmoke.Run проверяет запуск, переключение/сохранение RU/EN, сохранение имени «Ёжик» и кода комнаты, страницы настроек/управления/выхода, Direct host, блокировку ввода и курсор, готовность, выбор сцены, переход в Maze и отключение. Голос в этом тесте отключён, Relay/удалённые клиенты не проверяются. Результат: output/menu-review/integration.txt.
 
-- Six focused geometry tests passed (output/menu-review/tests.xml).
-- 36 rendered page/aspect combinations passed viewport bounds validation (output/menu-review/validation.txt).
-- Final local runtime smoke passed, including menu cursor and local mover-block assertions (output/menu-review/integration.txt).
-- Spec and focused code review approved after fixing Relay pending-handshake state.
-- Full screenshot evidence: [1920x1080](screenshots/main-1920x1080.png) and [2560x1080](screenshots/main-2560x1080.png).
-- Validation used the installed Unity 6000.5.10f1 and its local package upgrades; automatic metadata changes were restored afterwards so this branch does not change the project engine/package pins.
+Проверки выполняются на установленной Unity 6000.5.10f1. Версия проекта и изменения пакетов, автоматически внесённые редактором, не входят в изменение меню. В проекте остаются исходные предупреждения о риге/двух AudioListener и исключение редакторного QuickSearch; это не утверждение о чистой консоли всего проекта.
 
-## Limits
-Original UI design documents have not been recovered. This is a working first iteration, not a claim of matching the missing GD. Remote Relay multiplayer needs live service configuration and another peer to validate. No GDD PDF or voiced video has been produced by this menu implementation. The gameplay HUD is still the existing debug HUD.
+Полный EditMode прогон: 195 тестов, 191 прошёл, 2 пропущены, 2 исходных отказа сравнения Color в AsciiRuntimeControllerTests (те же, что перечислены в AGENTS.md). Новых отказов нет. XML: output/menu-review/terminal-editmode.xml.
+
+Скриншоты: [RU 1920x1080](screenshots/main-ru-1920x1080.png), [EN 2560x1080](screenshots/main-en-2560x1080.png), [подключение RU 1280x720](screenshots/play-ru-1280x720.png).
+
+## История
+Первый иллюстрированный вариант от 2026-11-01 заменён по восстановленным GD. Его фон сохранён в docs/ui/archive/; он не включается в активные игровые Resources. Промпт остаётся в menu-art-prompt.md как история происхождения архивного изображения.

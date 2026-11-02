@@ -1,4 +1,6 @@
-# Menu background generation prompt
+# Menu background generation prompt (archived)
+
+Archived on 2026-11-02 after the terminal-menu redesign. The image is now docs/ui/archive/necromancer-menu-v1.png and is not used in the active game UI.
 
 Built-in image generation, non-transparent background, new image with no reference inputs.
 

@@ -47,6 +47,10 @@ namespace DarkFantasy.EditorTools
                 {
                     case 0:
                         if (!AdaptiveMainMenu.IsOpen) return;
+                        string originalLanguage = PlayerPrefs.GetString(AdaptiveMainMenu.LanguagePreference, "");
+                        SessionState.SetString(Key + "language", originalLanguage);
+                        Click(menu, "Language ru");
+                        Require(menu.Language == "ru" && PlayerPrefs.GetString(AdaptiveMainMenu.LanguagePreference) == "ru", "Russian language preference");
                         Click(menu, "Settings");
                         Require(menu.MenuCanvas.transform.Find("Safe area/Design frame 1460x820/Page Settings") != null, "Settings page");
                         Click(menu, "Back");
@@ -55,6 +59,13 @@ namespace DarkFantasy.EditorTools
                         Click(menu, "Quit");
                         Click(menu, "Cancel quit");
                         Click(menu, "Play");
+                        menu.MenuCanvas.GetComponentInChildren<InputField>().text = "Ёжик";
+                        Click(menu, "Language en");
+                        Require(menu.Language == "en" && menu.MenuCanvas.GetComponentInChildren<InputField>().text == "Ёжик", "Name survives language switch");
+                        var target = FindInput(menu, "Connection target");
+                        target.text = "ABC123";
+                        Click(menu, "Language ru");
+                        Require(FindInput(menu, "Connection target").text == "ABC123", "Join code survives language switch");
                         Click(menu, "Transport");
                         Click(menu, "Host room");
                         SessionState.SetInt(Key, 1);
@@ -83,8 +94,12 @@ namespace DarkFantasy.EditorTools
                         if (SceneManager.GetActiveScene().name != "Maze" || AdaptiveMainMenu.IsOpen) return;
                         Require(!menu.MenuCanvas.gameObject.activeSelf, "Menu hidden after game starts");
                         LobbyState.Disconnect();
+                        string previousLanguage = SessionState.GetString(Key + "language", "");
+                        if (string.IsNullOrEmpty(previousLanguage)) PlayerPrefs.DeleteKey(AdaptiveMainMenu.LanguagePreference);
+                        else PlayerPrefs.SetString(AdaptiveMainMenu.LanguagePreference, previousLanguage);
+                        PlayerPrefs.Save();
                         Directory.CreateDirectory("output/menu-review");
-                        File.WriteAllText("output/menu-review/integration.txt", "PASS: runtime bootstrap, settings/controls/quit navigation, Direct host, ready, scene choice, Start -> Maze, menu hides, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
+                        File.WriteAllText("output/menu-review/integration.txt", "PASS: terminal runtime bootstrap, RU/EN switch and persistence, Cyrillic name and join-code retention, settings/controls/quit navigation, Direct host, cursor/input blocking, ready, scene choice, Start -> Maze, menu hides, disconnect. Voice disabled in this test. Relay and remote peers not tested.\n");
                         SessionState.SetInt(Key, -1);
                         Debug.Log("[AdaptiveMenuSmoke] PASS");
                         EditorApplication.Exit(0);
@@ -99,6 +114,13 @@ namespace DarkFantasy.EditorTools
                 Debug.LogException(error);
                 EditorApplication.Exit(1);
             }
+        }
+
+        static InputField FindInput(AdaptiveMainMenu menu, string name)
+        {
+            foreach (var input in menu.MenuCanvas.GetComponentsInChildren<InputField>())
+                if (input.name == name) return input;
+            throw new InvalidOperationException("Missing input " + name);
         }
 
         static Button Find(AdaptiveMainMenu menu, string name)

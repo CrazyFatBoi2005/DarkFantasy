@@ -8,3 +8,6 @@ User explicitly authorized drawing with GPT Image 2 and starting menus/adaptive 
 
 ## 2026-11-01 - Preserve existing playtest interfaces
 The existing IMGUI lobby remains available in direct-entry gameplay/test scenes. The new fullscreen menu suppresses that panel only while open in Lobby. The in-round HUD is unchanged; original GD is needed before a broader HUD redesign.
+
+## 2026-11-02 - Меню-терминал утверждено
+Пользователь явно выбрал терминальный референс с Departure Mono и потребовал сохранить адаптивность и RU/EN. Активное меню теперь нативное текстовое; прежняя иллюстрация выведена из игровых ресурсов в архив документации. Переключение языка сохраняет введённые значения и не меняет сетевой сеанс. Команды и «врущий» интерфейс не добавлялись. Исходные GD восстановлены из ветки docs/game-documentation и объединены с веткой меню.

@@ -11,5 +11,7 @@
 - [Procedural locomotion](../superpowers/plans/2026-07-27-procedural-locomotion.md)
 - [Procedural locomotion part two](../superpowers/plans/2026-07-27-procedural-locomotion-part2.md)
 
-## Original design archive: not recovered
-The technical plans explicitly locate the original markdown design archive at `C:\unity\darkFantasy\design\`, outside the original Windows repository (`C:\unity\darkFantasy\DarkFantasy`). References include `11-animations.md`, `12-procedural-locomotion.wip.md`, design/15 (necromancer's house), and `25-voice-chat.md`. The current Mac checkout, linked worktrees and Git history do not contain this archive. Searches of common local folders, iCloud and connected Notion/Drive did not locate it. This does not establish that it has been lost; obtain the original Windows directory or another backup before claiming fidelity to its UI specification.
+## Исходный архив найден
+Коммит `7b78ba2` из `origin/docs/game-documentation` добавил полный архив. Он объединён с веткой меню 2026-11-02. Основной индекс: [design/README.md](../../design/README.md); меню: [26](../../design/26-terminal-menu.wip.md), шрифты: [27](../../design/27-fonts.md).
+
+Новые решения: [утверждённая терминальная версия](../superpowers/specs/2026-11-02-terminal-menu-design.md). Прежняя запись об отсутствии архива описывала состояние до получения этой ветки и больше не актуальна.

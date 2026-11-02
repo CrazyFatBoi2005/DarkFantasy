@@ -1,17 +1,14 @@
-# DarkFantasy - verified design notes
+# DarkFantasy - индекс принятого дизайна
 
-This is a continuity note based on verified implementation and current user decisions. It is not a replacement for the missing original GDD or the final course-submission PDF.
+Канонический архив восстановлен в коммите 7b78ba2 и объединён с веткой меню. Основной источник: [design/README.md](../../design/README.md). Этот файл — краткая навигация и актуальные решения, не замена исходным GD и не готовый PDF для курса.
 
-## Accepted platform and interface requirements
-On 2026-11-01 the user confirmed with the teacher that a PC game does not require mobile controls. The user requested generated menu artwork and implementation of menus that preserve their composition across resolutions and aspect ratios. The original UI design requirements still need to be recovered from the external GD archive.
+## Игра и прототип
+Авторская кооперативная кампания про мертвецов среди живых, с социальным стелсом и ненадёжным восприятием. Уточнения жанра и структуры: [22](../../design/22-content-structure.md), ядро: [20](../../design/20-core-mechanic.md). Сетевые Maze/Playground служат техническими мини-играми для проверки движения, камеры и голоса; это не финальная кампания.
 
-## Verified prototype state
-Unity PC first-person zombie prototype. Existing systems include procedural locomotion, held items, ragdoll death/recovery, ASCII rendering, voice integration, and network lobby/playtest scenes. Maze is explicitly described in its source as a small monster-versus-survivors test environment, not the full intended game. Do not describe it as the final game genre or core loop without the original GDD.
+## Интерфейс
+2026-11-01 пользователь подтвердил с преподавателем, что для ПК-игры не нужны мобильные элементы управления. 2026-11-02 пользователь утвердил меню-терминал по референсу с Departure Mono, адаптивностью и RU/EN. Реализация и открытые вопросы: [26](../../design/26-terminal-menu.wip.md), типографика: [27](../../design/27-fonts.md), проверка: [меню](../ui/adaptive-menu.md).
 
-## Menu implementation
-A native uGUI main menu is bootstrapped in Lobby. Pages: main, connection, party room, settings, controls, quit confirmation. Connection actions use the existing Direct IP / Relay services. Main-menu art is a provisional generated view of the necromancer's room. Text and controls are native Unity elements; the art does not contain baked-in buttons. See the implementation document for validation and limitations.
+У меню нативные текстовые страницы: главный экран, подключение, лобби, настройки, управление и выход. Переключение языка сохраняет поля и сеанс; состояние игроков/сети/голоса выводится текстом. Старый иллюстрированный фон убран из активных игровых ресурсов. «Врущий» интерфейс, командный интерпретатор и терминальный HUD не утверждались этим изменением.
 
-## Open information needed for course deliverables
-- Original game's genre, core loop, levels and intended UI specification.
-- Team members and assigned roles.
-- The user's English voice recording for the required 2-3 minute MP4.
+## Для сдачи курса остаётся
+Собрать английский GDD PDF по восстановленным исходным документам, уточнить участников и роли. Для 2-3 минутного MP4 требуется английская озвучка пользователя. Эти материалы не созданы в рамках переделки меню.

@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
@@ -16,6 +17,7 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/UI/Open Menu Preview")]
         public static void OpenPreview()
         {
+            PrepareFont();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             scene.name = "Adaptive Menu Preview";
             var host = new GameObject("Adaptive Menu Preview");
@@ -34,11 +36,14 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/UI/Capture Responsive Menu Review")]
         public static void CaptureAll()
         {
+            PrepareFont();
             string output = Path.GetFullPath("output/menu-review");
             Directory.CreateDirectory(output);
             var scene = EditorSceneManager.NewPreviewScene();
             var host = new GameObject("Menu Review");
             SceneManager.MoveGameObjectToScene(host, scene);
+            var events = new GameObject("Review EventSystem", typeof(EventSystem));
+            SceneManager.MoveGameObjectToScene(events, scene);
             var menu = host.AddComponent<AdaptiveMainMenu>();
             menu.Build(true);
             var cameraObject = new GameObject("Review Camera", typeof(Camera));
@@ -61,9 +66,14 @@ namespace DarkFantasy.EditorTools
             {
                 foreach (var size in sizes)
                 {
+                    foreach (string language in new[] { "ru", "en" })
                     foreach (AdaptiveMainMenu.Page page in Enum.GetValues(typeof(AdaptiveMainMenu.Page)))
                     {
+                        menu.SetLanguage(language, false);
                         menu.Show(page);
+                        var pageRoot = canvas.transform.Find("Safe area/Design frame 1460x820/Page " + page);
+                        var first = pageRoot.GetComponentInChildren<Button>();
+                        if (first != null) events.GetComponent<EventSystem>().SetSelectedGameObject(first.gameObject);
                         var target = new RenderTexture(size.x, size.y, 24);
                         target.Create();
                         camera.targetTexture = target;
@@ -73,12 +83,13 @@ namespace DarkFantasy.EditorTools
                         Canvas.ForceUpdateCanvases();
                         camera.Render();
                         ValidateBounds(canvas, camera, size);
+                        ValidateText(canvas);
                         var previous = RenderTexture.active;
                         RenderTexture.active = target;
                         var image = new Texture2D(size.x, size.y, TextureFormat.RGB24, false);
                         image.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0);
                         image.Apply();
-                        File.WriteAllBytes(Path.Combine(output, $"{page.ToString().ToLowerInvariant()}-{size.x}x{size.y}.png"), image.EncodeToPNG());
+                        File.WriteAllBytes(Path.Combine(output, $"{page.ToString().ToLowerInvariant()}-{language}-{size.x}x{size.y}.png"), image.EncodeToPNG());
                         RenderTexture.active = previous;
                         camera.targetTexture = null;
                         target.Release();
@@ -88,7 +99,7 @@ namespace DarkFantasy.EditorTools
                     }
                 }
                 File.WriteAllText(Path.Combine(output, "validation.txt"),
-                    $"PASS: {captures} real Unity uGUI renders; every active selectable remained within the viewport.\n" +
+                    $"PASS: {captures} real Unity terminal renders in RU/EN; selectable bounds, text overflow and Departure Mono glyph coverage checked.\n" +
                     "Sizes: 1280x720, 1920x1080, 1280x1024, 1920x1200, 2560x1080, 1080x1920.\n" +
                     "Static review pages are not evidence of a live multiplayer connection.\n");
                 Debug.Log($"[AdaptiveMenuReview] PASS: {captures} captures in {output}");
@@ -96,6 +107,32 @@ namespace DarkFantasy.EditorTools
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        static void PrepareFont()
+        {
+            const string path = "Assets/Game/Art/Fonts/Resources/Fonts/DepartureMono-Regular.otf";
+            var importer = AssetImporter.GetAtPath(path) as TrueTypeFontImporter;
+            if (importer == null) throw new InvalidOperationException("Departure Mono importer missing.");
+            if (importer.fontRenderingMode == FontRenderingMode.HintedRaster && importer.fontSize == 22) return;
+            importer.fontRenderingMode = FontRenderingMode.HintedRaster;
+            importer.fontSize = 22;
+            importer.SaveAndReimport();
+        }
+
+        static void ValidateText(Canvas canvas)
+        {
+            const string alphabet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+            foreach (char letter in alphabet)
+                if (!MenuUi.Font.HasCharacter(letter)) throw new InvalidOperationException("Missing font glyph: " + letter);
+            foreach (var label in canvas.GetComponentsInChildren<Text>())
+            {
+                if (label.font != MenuUi.Font) throw new InvalidOperationException("Wrong font: " + label.name);
+                if (label.preferredHeight > label.rectTransform.rect.height + 1f)
+                    throw new InvalidOperationException($"Text clips vertically: {label.name}: {label.preferredHeight} > {label.rectTransform.rect.height}");
+                if (label.preferredWidth > label.rectTransform.rect.width + 1f && label.name != "Party members")
+                    throw new InvalidOperationException($"Text clips horizontally: {label.name}: {label.preferredWidth} > {label.rectTransform.rect.width}");
             }
         }
 
