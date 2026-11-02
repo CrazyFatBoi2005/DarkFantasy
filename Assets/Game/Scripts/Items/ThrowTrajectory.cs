@@ -32,6 +32,41 @@ namespace DarkFantasy.Items
             || (item != null && (collider.transform.IsChildOf(item)
                 || Physics.GetIgnoreLayerCollision(item.gameObject.layer, collider.gameObject.layer)));
 
+        /// <summary>Find a clear origin connected to the camera eye, never through a wall.</summary>
+        public bool TryFindOrigin(Vector3 eye, Vector3 desired, float radius, Transform owner,
+            Transform item, out Vector3 origin, int layerMask = ~0)
+        {
+            origin = eye;
+            radius = Mathf.Max(.01f, radius);
+            if (!Fits(eye, radius, owner, item, layerMask)) return false;
+            Vector3 delta = desired - eye;
+            float distance = delta.magnitude;
+            if (distance > 1e-6f)
+            {
+                int count = Physics.SphereCastNonAlloc(eye, radius, delta / distance, hits,
+                    distance, layerMask, QueryTriggerInteraction.Ignore);
+                if (count == hits.Length) return false;
+                float travel = distance;
+                for (int i = 0; i < count; i++)
+                {
+                    if (!Ignore(hits[i].collider, owner, item))
+                        travel = Mathf.Min(travel, Mathf.Max(0f, hits[i].distance - .015f));
+                }
+                origin = eye + delta / distance * travel;
+            }
+            return Fits(origin, radius, owner, item, layerMask);
+        }
+
+        private bool Fits(Vector3 point, float radius, Transform owner, Transform item, int layerMask)
+        {
+            int count = Physics.OverlapSphereNonAlloc(point, radius, overlaps, layerMask,
+                QueryTriggerInteraction.Ignore);
+            if (count == overlaps.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (!Ignore(overlaps[i], owner, item)) return false;
+            return true;
+        }
+
         public ThrowImpact Trace(ThrowLaunch launch, Transform owner, Transform item,
             float fixedStep, float horizon, int layerMask = ~0)
         {

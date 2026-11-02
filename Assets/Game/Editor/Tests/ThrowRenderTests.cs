@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using AsciiRenderer;
 using DarkFantasy.EditorTools;
 using DarkFantasy.Items;
@@ -51,9 +52,26 @@ namespace DarkFantasy.EditorTests
                 MakeCube(root.transform, origin + new Vector3(0f, -.1f, 4f), new Vector3(12f, .2f, 14f), surface);
                 MakeCube(root.transform, origin + new Vector3(0f, 1.5f, 5f), new Vector3(4f, 3f, .2f), surface);
                 Physics.SyncTransforms();
-                preview = new ThrowPreview(root.transform, 0);
-                ThrowImpact hit = preview.Trajectory.Trace(new ThrowLaunch(origin + Vector3.up,
-                    new Vector3(0f, 3f, 8f), Physics.gravity, 0f, .1f), null, null, .02f, 3f);
+                // Keep the held item deliberately behind the view. Only the approved camera
+                // origin should be visible, and the actual release must match that origin.
+                var player = new GameObject("Camera throw player");
+                player.transform.SetParent(root.transform);
+                camera.transform.SetParent(player.transform, true);
+                var socket = new GameObject("Offscreen hand");
+                socket.transform.SetParent(player.transform);
+                socket.transform.position = camera.transform.position - camera.transform.forward * 3f;
+                var prop = new GameObject("Held prop", typeof(BoxCollider), typeof(Rigidbody), typeof(HeldItem));
+                prop.transform.SetParent(root.transform);
+                prop.GetComponent<BoxCollider>().size = Vector3.one * .2f;
+                var item = prop.GetComponent<HeldItem>();
+                var hands = player.AddComponent<ItemHands>();
+                typeof(ItemHands).GetField("lens", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(hands, camera);
+                typeof(ItemHands).GetField("rightSocket", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(hands, socket.transform);
+                item.AttachTo(socket.transform);
+                typeof(ItemHands).GetField("held", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(hands, item);
+                Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
+                preview = new ThrowPreview(player.transform, 0);
+                ThrowImpact hit = preview.Trajectory.Trace(launch, player.transform, item.transform, .02f, 3f);
                 Assert.That(hit.HasHit, Is.True);
                 preview.Show(hit);
                 target = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
@@ -76,8 +94,16 @@ namespace DarkFantasy.EditorTests
                 Assert.That(CountColour(filtered, true), Is.GreaterThan(10));
                 Assert.That(CountColour(filtered, false), Is.GreaterThan(10));
 
+                // Rendering can update projection state. Release revalidates against the
+                // current camera rather than retaining a pre-render snapshot.
+                Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch releaseState), Is.True);
+                Assert.That(hands.Throw(), Is.True);
+                Rigidbody releasedBody = prop.GetComponent<Rigidbody>();
+                Assert.That(Vector3.Distance(releasedBody.transform.TransformPoint(releasedBody.centerOfMass),
+                    releaseState.Origin), Is.LessThan(.002f));
                 controller.enabled = false;
-                GameObject blocker = MakeCube(root.transform, camera.transform.position + camera.transform.forward * 1.5f,
+                // The new line starts 0.45 m from the eye; the occluder must be closer.
+                GameObject blocker = MakeCube(root.transform, camera.transform.position + camera.transform.forward * .15f,
                     new Vector3(20f, 20f, .1f), surface);
                 blocker.transform.rotation = camera.transform.rotation;
                 Color32[] blocked = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-occluded.png");

@@ -48,6 +48,8 @@ namespace DarkFantasy.EditorTests
             Set(hands, "lens", eye);
             Set(hands, "heroStats", stats);
             Set(hands, "reachSeconds", 0f);
+            // Numerical fixture independent of the 12 m/s gameplay default.
+            Set(hands, "throwSpeed", 6f);
             var prop = Make("Throwable", Vector3.forward);
             prop.AddComponent<BoxCollider>().size = Vector3.one * .1f;
             body = prop.AddComponent<Rigidbody>();
@@ -155,7 +157,7 @@ namespace DarkFantasy.EditorTests
             try
             {
                 socket.position += Vector3.up * 2f;
-                hands.TryGetThrowLaunch(1f, out ThrowLaunch launch);
+                item.TryGetThrowLaunch(Vector3.forward * 6f, out ThrowLaunch launch);
                 Vector3 actualCentre = body.transform.TransformPoint(body.centerOfMass);
                 Assert.That((launch.Origin - actualCentre).magnitude, Is.LessThan(.001f));
             }
@@ -171,12 +173,59 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void PreviewStartsAtActualCentreOfMass()
+        public void PreviewAndReleaseShareVisibleCameraOrigin()
         {
             body.centerOfMass = new Vector3(.03f, .02f, 0f);
+            Camera camera = (Camera)Get(hands, "lens");
+            camera.transform.rotation = Quaternion.Euler(-35f, 40f, 0f);
             Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
-            Assert.That(launch.Origin, Is.EqualTo(body.transform.TransformPoint(body.centerOfMass)));
-            Assert.That(launch.Radius, Is.GreaterThanOrEqualTo(.086f));
+            Vector3 local = camera.transform.InverseTransformPoint(launch.Origin);
+            Assert.That(local.x, Is.EqualTo(.18f).Within(.002f));
+            Assert.That(local.y, Is.EqualTo(-.12f).Within(.002f));
+            Assert.That(local.z, Is.GreaterThan(camera.nearClipPlane));
+            Assert.That(hands.Throw(), Is.True);
+            Vector3 actual = body.transform.TransformPoint(body.centerOfMass);
+            Assert.That((actual - launch.Origin).magnitude, Is.LessThan(.002f));
+            Assert.That((body.linearVelocity - launch.Velocity).magnitude, Is.LessThan(.001f));
+        }
+
+        [Test]
+        public void NewPlayerMaximumSpeedIsTwelve()
+        {
+            var player = Make("New hero", Vector3.zero);
+            player.SetActive(false);
+            Assert.That(player.AddComponent<ItemHands>().MaximumThrowSpeed, Is.EqualTo(12f));
+        }
+
+        [Test]
+        public void CameraOffsetCannotTeleportItemThroughThinWall()
+        {
+            Make("Thin wall", Vector3.forward * .25f).AddComponent<BoxCollider>().size = new Vector3(4f, 4f, .02f);
+            Physics.SyncTransforms();
+            Assert.That(hands.TryGetThrowLaunch(1f, out ThrowLaunch launch), Is.True);
+            Assert.That(launch.Origin.z + launch.Radius, Is.LessThan(origin.z + .24f));
+            Assert.That(hands.Throw(), Is.True);
+            Assert.That((body.transform.TransformPoint(body.centerOfMass) - launch.Origin).magnitude, Is.LessThan(.002f));
+        }
+
+        [Test]
+        public void BlockedEyeRefusesThrowAndKeepsItemHeld()
+        {
+            Assert.That(hands.TryGetThrowLaunch(1f, out _), Is.True);
+            Make("Overlapping wall", Vector3.zero).AddComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            Assert.That(hands.TryGetThrowLaunch(1f, out _), Is.False);
+            Assert.That(hands.Throw(), Is.False);
+            Assert.That(hands.Held, Is.SameAs(item));
+            Assert.That(item.IsHeld, Is.True);
+        }
+
+        [Test]
+        public void PlacingStillUsesHandPosition()
+        {
+            Vector3 before = item.transform.position;
+            Assert.That(hands.Place(), Is.True);
+            Assert.That((item.transform.position - before).magnitude, Is.LessThan(.001f));
         }
 
         [Test]
@@ -299,9 +348,17 @@ namespace DarkFantasy.EditorTests
         {
             var trace = new ThrowTrajectory();
             var launch = new ThrowLaunch(origin, Vector3.forward * 6f, Physics.gravity, .1f, .1f);
-            for (int i = 0; i < 10; i++) trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+            for (int i = 0; i < 10; i++)
+            {
+                trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+                hands.TryGetThrowLaunch(1f, out _);
+            }
             long before = System.GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++) trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+            for (int i = 0; i < 100; i++)
+            {
+                trace.Trace(launch, hands.transform, item.transform, .02f, 3f);
+                hands.TryGetThrowLaunch(1f, out _);
+            }
             long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.That(allocated, Is.EqualTo(0));
         }

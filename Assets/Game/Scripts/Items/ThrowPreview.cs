@@ -10,11 +10,12 @@ namespace DarkFantasy.Items
         private readonly LineRenderer path;
         private readonly LineRenderer impact;
         private readonly Vector3[] marker = new Vector3[19];
-        public readonly ThrowTrajectory Trajectory = new ThrowTrajectory();
+        public readonly ThrowTrajectory Trajectory;
         public bool IsVisible => root != null && root.activeSelf;
 
-        public ThrowPreview(Transform owner, int layer)
+        public ThrowPreview(Transform owner, int layer, ThrowTrajectory trajectory = null)
         {
+            Trajectory = trajectory ?? new ThrowTrajectory();
             root = new GameObject("Throw preview") { hideFlags = HideFlags.DontSave, layer = layer };
             root.transform.SetParent(owner, false);
             Material material = Resources.Load<Material>("ThrowPreview");

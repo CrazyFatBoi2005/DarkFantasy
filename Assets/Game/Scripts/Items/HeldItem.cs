@@ -120,6 +120,22 @@ namespace DarkFantasy.Items
             IsHeld = true;
         }
 
+        /// <summary>Release with the predicted COM origin and velocity.</summary>
+        public void Release(ThrowLaunch launch)
+        {
+            CachePhysics();
+            // Re-enabling authored shapes can recompute automatic COM. Relocate only after
+            // the normal release has restored collisions and made the body dynamic.
+            Release(launch.Velocity);
+            if (body != null)
+            {
+                Vector3 centre = body.transform.TransformPoint(body.centerOfMass);
+                transform.position += launch.Origin - centre;
+                body.position = body.transform.position;
+                body.rotation = body.transform.rotation;
+            }
+        }
+
         /// <summary>
         /// Leave the hand at the item's current world pose. <paramref name="launchVelocity"/> of
         /// zero is the "put it down" verb — it still falls, it just is not thrown.

@@ -73,7 +73,7 @@ namespace DarkFantasy.Items
         [SerializeField] private float throwHoldSeconds = 0.35f;
 
         [Tooltip("Launch speed of a thrown item, m/s.")]
-        [Min(0f)] [SerializeField] private float throwSpeed = 6f;
+        [Min(0f)] [SerializeField] private float throwSpeed = 12f;
 
         [Tooltip("Time for a full low-high-low throw power cycle.")]
         [Min(.05f)] [SerializeField] private float throwPeriod = 1.6f;
@@ -84,6 +84,10 @@ namespace DarkFantasy.Items
         [Tooltip("Prediction horizon in seconds; at most 64 swept segments.")]
         [Range(.1f, 3.8f)] [SerializeField] private float trajectorySeconds = 3f;
 
+        [Tooltip("Throw origin in camera axes: right, up, forward. Shared by preview and release.")]
+        [SerializeField] private Vector3 throwCameraOffset = new Vector3(.18f, -.12f, .45f);
+
+        private readonly ThrowTrajectory throwTrajectory = new ThrowTrajectory();
         private RaycastHit[] hitBuffer = new RaycastHit[32];
         private HeldItem focusedItem;
         private ItemHandCursor handCursor;
@@ -343,14 +347,36 @@ namespace DarkFantasy.Items
             // The viewport ray follows the actual view/projection, including custom camera
             // matrices and lens shift; a stored Transform.forward can describe an old view.
             Vector3 direction = view.ViewportPointToRay(new Vector3(.5f, .5f)).direction;
-            return held.TryGetThrowLaunch(direction
-                * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed), out launch);
+            if (!held.TryGetThrowLaunch(direction * (Mathf.Clamp01(powerFraction) * MaximumThrowSpeed),
+                out ThrowLaunch physical))
+            {
+                launch = default;
+                return false;
+            }
+            Matrix4x4 cameraToWorld = view.cameraToWorldMatrix;
+            Vector3 eye = cameraToWorld.MultiplyPoint(Vector3.zero);
+            Vector3 right = cameraToWorld.MultiplyVector(Vector3.right).normalized;
+            Vector3 up = cameraToWorld.MultiplyVector(Vector3.up).normalized;
+            float forward = Mathf.Max(throwCameraOffset.z, physical.Radius + view.nearClipPlane + .03f);
+            Vector3 desired = eye + right * throwCameraOffset.x + up * throwCameraOffset.y + direction * forward;
+            if (!throwTrajectory.TryFindOrigin(eye, desired, physical.Radius, transform,
+                held.transform, out Vector3 origin))
+            {
+                launch = default;
+                return false;
+            }
+            launch = new ThrowLaunch(origin, physical.Velocity, physical.Gravity, physical.Damping, physical.Radius);
+            return true;
         }
 
         private bool ThrowWithPower(float powerFraction)
         {
             if (!TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
-            return Drop(launch.Velocity);
+            CancelCharge();
+            held.Release(launch);
+            held = null;
+            StanceEmpty();
+            return true;
         }
 
         private bool Drop(Vector3 launchVelocity)
@@ -421,7 +447,7 @@ namespace DarkFantasy.Items
                 throwPreview?.Hide();
                 return;
             }
-            if (throwPreview == null) throwPreview = new ThrowPreview(transform, ViewCamera.gameObject.layer);
+            if (throwPreview == null) throwPreview = new ThrowPreview(transform, ViewCamera.gameObject.layer, throwTrajectory);
             ThrowImpact impact = throwPreview.Trajectory.Trace(launch, transform, held.transform,
                 Time.fixedDeltaTime, trajectorySeconds);
             throwPreview.Show(impact);

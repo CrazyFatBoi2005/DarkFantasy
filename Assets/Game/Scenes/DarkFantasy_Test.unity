@@ -10654,7 +10654,7 @@ MonoBehaviour:
   emptyForearmShiftDegrees: 0
   takeKey: 19
   throwHoldSeconds: 0.35
-  throwSpeed: 6
+  throwSpeed: 12
 --- !u!1 &1218116761
 GameObject:
   m_ObjectHideFlags: 0

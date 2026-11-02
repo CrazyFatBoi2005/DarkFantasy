@@ -37,10 +37,12 @@ namespace DarkFantasy.EditorTests
             var item = prop.AddComponent<HeldItem>();
             item.AttachTo(hand.transform);
             hand.transform.position += Vector3.forward;
-            item.Release(new Vector3(0f, 6f, 8f));
+            Vector3 launchOrigin = new Vector3(1f, 2f, 1f);
+            item.Release(new ThrowLaunch(launchOrigin, new Vector3(0f, 6f, 8f), Physics.gravity, 0f, .18f));
             PhysicsScene physics = scene.GetPhysicsScene();
             physics.Simulate(.02f);
-            bool wentUp = body.position.y > 2f && body.linearVelocity.y > 5f;
+            bool wentUp = body.position.y > 2f && body.linearVelocity.y > 5f
+                && Mathf.Abs(body.position.x - launchOrigin.x) < .01f;
             for (int i = 0; i < 300; i++) physics.Simulate(.02f);
             bool landed = collider.enabled && collider.bounds.min.y >= -.03f && body.position.y < .3f;
             string result = $"wentUp={wentUp}, landed={landed}, body={body.position}, bounds={collider.bounds}";
