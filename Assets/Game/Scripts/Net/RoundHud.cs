@@ -17,7 +17,7 @@ namespace DarkFantasy.Net
         const float DesignHeight = 900f;
         const float Width = 300f;
 
-        bool visible = true;
+        bool visible;
 
         void Update()
         {

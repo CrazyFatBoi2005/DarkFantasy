@@ -78,6 +78,9 @@ namespace DarkFantasy.Locomotion
         [Header("Debug")]
         [SerializeField] private bool showDebugOverlay = true;
 
+        public bool DebugOverlayVisible => showDebugOverlay;
+        public void HideDebugOverlay() => showDebugOverlay = false;
+
         private CharacterController controller;
 
         // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —
@@ -301,7 +304,7 @@ namespace DarkFantasy.Locomotion
             }
             else if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame)
+                if (keyboard.escapeKey.wasPressedThisFrame && DarkFantasy.Net.NetPlayer.Local == null)
                 {
                     Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                         ? CursorLockMode.None

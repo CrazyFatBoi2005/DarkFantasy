@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Passed" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 11:02:53Z" end-time="2026-11-02 11:02:54Z" duration="0.0247647">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="209" result="Passed" start-time="2026-11-02 11:02:53Z" end-time="2026-11-02 11:02:54Z" duration="0.024765" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1240" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="160" result="Passed" start-time="2026-11-02 11:02:53Z" end-time="2026-11-02 11:02:54Z" duration="0.018747" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="8626" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1241" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="160" result="Passed" start-time="2026-11-02 11:02:53Z" end-time="2026-11-02 11:02:54Z" duration="0.016818" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1243" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="157" result="Passed" start-time="2026-11-02 11:02:53Z" end-time="2026-11-02 11:02:54Z" duration="0.014571" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1236" name="ZombiePortraitTests" fullname="DarkFantasy.EditorTests.ZombiePortraitTests" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 11:02:54Z" end-time="2026-11-02 11:02:54Z" duration="0.011813" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1238" name="FramesKeepSameHeight" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.FramesKeepSameHeight" methodname="FramesKeepSameHeight" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="1039447156" result="Passed" start-time="2026-11-02 11:02:54Z" end-time="2026-11-02 11:02:54Z" duration="0.005181" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1237" name="IdleAnimationChangesPoseAndBlinks" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.IdleAnimationChangesPoseAndBlinks" methodname="IdleAnimationChangesPoseAndBlinks" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="719450440" result="Passed" start-time="2026-11-02 11:02:54Z" end-time="2026-11-02 11:02:54Z" duration="0.000884" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1239" name="RevealCompletesWithoutChangingFinishedDrawing" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.RevealCompletesWithoutChangingFinishedDrawing" methodname="RevealCompletesWithoutChangingFinishedDrawing" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="418057543" result="Passed" start-time="2026-11-02 11:02:54Z" end-time="2026-11-02 11:02:54Z" duration="0.000098" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DarkFantasy — задачи</title>
+<style>
+  :root{
+    --bg:#0a0807; --panel:#171310; --line:#2a2320;
+    --txt:#c9bfa3; --dim:#7a7060; --white:#f0e8d0;
+    --todo:#4a3a2c; --wip:#d98a3c; --done:#9de86b; --blocked:#e8323c;
+    --p0:#e8323c; --p1:#d98a3c; --p2:#7a7060; --p3:#4a3a2c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--txt);
+    font:14px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;
+    padding:24px 20px 60px;
+  }
+  h1{font-size:18px;margin:0 0 4px;color:var(--white);letter-spacing:.05em}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:18px}
+  .bar{height:6px;background:var(--panel);border:1px solid var(--line);margin:14px 0 6px;display:flex}
+  .bar i{display:block;height:100%}
+  .bar .d{background:var(--done)} .bar .w{background:var(--wip)}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--dim);flex-wrap:wrap;margin-bottom:20px}
+  .legend b{color:var(--txt);font-weight:400}
+
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:22px}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);color:var(--dim);
+    padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;
+  }
+  .chip:hover{color:var(--txt)}
+  .chip.on{border-color:var(--txt);color:var(--white)}
+
+  .track{margin-bottom:26px}
+  .track h2{
+    font-size:12px;letter-spacing:.15em;color:var(--dim);
+    margin:0 0 8px;font-weight:400;border-bottom:1px solid var(--line);padding-bottom:6px
+  }
+  .row{
+    display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;
+    padding:9px 10px;border:1px solid transparent;border-left:2px solid var(--line);
+    margin-bottom:3px;background:var(--panel);
+  }
+  .row:hover{border-color:var(--line);border-left-color:var(--txt)}
+  .row.done{opacity:.45}
+  .row.done .name{text-decoration:line-through}
+  .id{color:var(--dim);font-size:12px}
+  .name{color:var(--txt);text-decoration:none;display:block}
+  .name:hover{color:var(--white)}
+  .why{color:var(--dim);font-size:12px;margin-top:2px}
+  .meta{color:var(--dim);font-size:11px;margin-top:4px;display:flex;gap:10px;flex-wrap:wrap}
+  .lock{color:var(--blocked)}
+  .prio{font-size:11px;padding:1px 5px;border:1px solid currentColor}
+  .P0{color:var(--p0)} .P1{color:var(--p1)} .P2{color:var(--p2)} .P3{color:var(--p3)}
+  .st{
+    background:transparent;border:1px solid currentColor;font:inherit;font-size:11px;
+    padding:2px 8px;cursor:pointer;min-width:82px;text-align:center
+  }
+  .st.todo{color:var(--dim)} .st.wip{color:var(--wip)}
+  .st.done{color:var(--done)} .st.blocked{color:var(--blocked)}
+
+  footer{margin-top:30px;border-top:1px solid var(--line);padding-top:14px;
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+  footer button{background:var(--panel);border:1px solid var(--line);color:var(--dim);
+    font:inherit;font-size:12px;padding:4px 10px;cursor:pointer}
+  footer button:hover{color:var(--txt)}
+  textarea{width:100%;height:120px;margin-top:10px;background:var(--panel);color:var(--txt);
+    border:1px solid var(--line);font:inherit;font-size:11px;padding:8px;display:none}
+</style>
+</head>
+<body>
+
+<h1>DarkFantasy — механики</h1>
+<div class="sub">Бэклог из <a href="../README.md" style="color:var(--dim)">design/</a>. Статус хранится в localStorage этого браузера. Клик по названию — открыть задачу.</div>
+
+<div class="bar"><i class="d" id="barD"></i><i class="w" id="barW"></i></div>
+<div class="legend">
+  <span><b id="cDone">0</b> готово</span>
+  <span><b id="cWip">0</b> в работе</span>
+  <span><b id="cTodo">0</b> не начато</span>
+  <span><b id="cBlk">0</b> заблокировано</span>
+  <span id="nextUp"></span>
+</div>
+
+<div class="filters" id="filters"></div>
+<div id="board"></div>
+
+<footer>
+  <button onclick="cycleAll()">Сбросить статусы</button>
+  <button onclick="toggleIO()">Экспорт / импорт</button>
+  <span>P0 — без этого игры нет. Порядок: N1 → C1 → C2 → C3.</span>
+</footer>
+<textarea id="io" spellcheck="false"></textarea>
+
+<script>
+const TASKS = [
+ {id:"C1", f:"C1-text-corruption.md",     t:"CORE",   p:"P0", d:[],              n:"Порча текста, разная у каждого игрока",  w:"Ядро. Один свиток — разные прочтения, отсюда спор."},
+ {id:"C2", f:"C2-item-understanding.md",  t:"CORE",   p:"P0", d:[],              n:"Понимание предметов",                    w:"Непонятый предмет не блокируется, а используется неправильно."},
+ {id:"C3", f:"C3-vertical-slice.md",      t:"CORE",   p:"P0", d:["C1","C2","N1"],n:"Вертикальный срез",                      w:"Свиток + дверь + ключ. Точка решения по проекту."},
+ {id:"C4", f:"C4-d20-checks.md",          t:"CORE",   p:"P1", d:["R1"],          n:"Проверки d20",                           w:"Провал возвращает уверенный неверный ответ."},
+ {id:"C5", f:"C5-xp-for-understanding.md",t:"CORE",   p:"P1", d:["C2"],          n:"Опыт за понимание, не за добычу",        w:"Опыт за сундуки воюет с кор-механикой."},
+
+ {id:"B1", f:"B1-limb-loss.md",           t:"BODY",   p:"P1", d:[],              n:"Потеря конечностей как модель урона",    w:"Полоски здоровья нет. Отнимаются возможности."},
+ {id:"B2", f:"B2-limb-reattach.md",       t:"BODY",   p:"P2", d:["B1"],          n:"Приставление и обмен конечностями",      w:"Чужая рука работает хуже. Собрать одного из двоих."},
+ {id:"B3", f:"B3-body-abilities.md",      t:"BODY",   p:"P2", d:["B1","C5"],     n:"Способности из тела",                    w:"Способность даёт новый глагол, а не силу."},
+ {id:"B4", f:"B4-items-in-hands.md",      t:"BODY",   p:"P2", d:[],              n:"Предметы в руках",                       w:"Хват знает предмет, не сокет. Весов нет — число рук."},
+ {id:"B5", f:"B5-limbs-as-items.md",      t:"BODY",   p:"P3", d:["B1","B4"],     n:"Конечность как предмет в руках",         w:"Упирается в объём анимаций переноса. Сначала обдумать."},
+ {id:"B6", f:"B6-viewmodel-hands.md",     t:"BODY",   p:"P2", d:["B4"],          n:"Руки и предмет в кадре: накладка",       w:"Позой руки недостижимо: глаз на 0.59 м выше плеча. Нужен меш руки."},
+
+ {id:"R1", f:"R1-stats.md",               t:"RPG",    p:"P1", d:[],              n:"Статы и масштаб 1-4 игрока",             w:"Интеллект управляет порчей восприятия."},
+ {id:"R2", f:"R2-quest-routes.md",        t:"RPG",    p:"P2", d:["R1"],          n:"Маршруты квеста под статы",              w:"Единица производства — маршрут, а не квест."},
+
+ {id:"W1", f:"W1-pictograms.md",          t:"WORLD",  p:"P2", d:[],              n:"Пиктограммы и признак доверия",          w:"Свежая краска — свой. Выцарапано — врёт."},
+ {id:"W2", f:"W2-lying-signs.md",         t:"WORLD",  p:"P2", d:["W1"],          n:"Лгущие таблички и ловушки",              w:"Мир использует вашу же азбуку против вас."},
+ {id:"W3", f:"W3-light.md",               t:"WORLD",  p:"P2", d:[],              n:"Свет распределённый и недостаточный",    w:"Один сильный фонарь делает троих свитой."},
+ {id:"W4", f:"W4-creatures.md",           t:"WORLD",  p:"P2", d:[],              n:"Существа: небоевые стат-блоки",          w:"3-4 глагола. Поведение выучиваемо, размещение случайно."},
+ {id:"W5", f:"W5-player-mimic.md",        t:"WORLD",  p:"P3", d:["W4","N1"],     n:"Мимик, притворяющийся игроком",          w:"Работает потому, что речь дефицитна."},
+ {id:"W6", f:"W6-suspicion.md",           t:"WORLD",  p:"P2", d:["B1"],          n:"Подозрение через дискретные события",    w:"Пороговые триггеры вместо социального AI."},
+
+ {id:"H1", f:"H1-hub.md",                 t:"HUB",    p:"P2", d:[],              n:"Хаб: башня некроманта",                  w:"Портал, яма, стол сшивания, умные НПС."},
+ {id:"H2", f:"H2-door-and-scrolls.md",    t:"HUB",    p:"P1", d:["C1"],          n:"Дверь хозяина: свитки и голос",          w:"Ни модели, ни рига. Выдача квеста запускает кор-цикл."},
+ {id:"H3", f:"H3-teeth-economy.md",       t:"HUB",    p:"P2", d:["H1","C2"],     n:"Зубы: валюта, лавка, долг, казино",      w:"Тело — здоровье, значит тело и кошелёк."},
+ {id:"H4", f:"H4-save-and-replay.md",     t:"HUB",    p:"P3", d:["H1","R1"],     n:"Сохранение и повтор квеста",             w:"Повтор даёт бесплатный респек — иначе билд не проверить."},
+
+ {id:"N1", f:"N1-networking.md",          t:"NET",    p:"P0", d:[],              n:"Сеть на 2-4 игрока",                     w:"У каждого клиента своя картина мира. Порча — локально."},
+
+ {id:"RN1",f:"RN1-cell-importance.md",    t:"RENDER", p:"P2", d:[],              n:"Буфер важности для мелких объектов",     w:"Делать до постройки интерьеров, а не после."},
+ {id:"RN2",f:"RN2-directional-edges.md",  t:"RENDER", p:"P3", d:[],              n:"Направленные глифы на рёбрах",           w:"Главный апгрейд качества картинки."},
+ {id:"RN3",f:"RN3-palette-to-code.md",    t:"RENDER", p:"P3", d:[],              n:"Палитра и типы опасности в код",         w:"Убрать cyan. Max насыщенности по ячейке."},
+];
+
+const TRACKS = ["CORE","NET","BODY","RPG","WORLD","HUB","RENDER"];
+const ORDER = ["todo","wip","done","blocked"];
+const LABEL = {todo:"не начато", wip:"в работе", done:"готово", blocked:"блок"};
+const KEY = "df-tasks-v1";
+
+let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+let filter = {track:null, prio:null};
+
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const st = id => state[id] || "todo";
+
+function cycle(id){
+  state[id] = ORDER[(ORDER.indexOf(st(id)) + 1) % ORDER.length];
+  save(); render();
+}
+function cycleAll(){
+  if(!confirm("Сбросить все статусы?")) return;
+  state = {}; save(); render();
+}
+function toggleIO(){
+  const io = document.getElementById("io");
+  const open = io.style.display === "block";
+  io.style.display = open ? "none" : "block";
+  if(!open){
+    io.value = JSON.stringify(state);
+    io.onchange = () => { try{ state = JSON.parse(io.value); save(); render(); }catch(e){ alert("Не JSON"); } };
+  }
+}
+function setFilter(kind, val){
+  filter[kind] = filter[kind] === val ? null : val;
+  render();
+}
+
+function renderFilters(){
+  const f = document.getElementById("filters");
+  f.innerHTML = "";
+  const add = (label, kind, val) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (filter[kind] === val ? " on" : "");
+    b.textContent = label;
+    b.onclick = () => setFilter(kind, val);
+    f.appendChild(b);
+  };
+  TRACKS.forEach(t => add(t, "track", t));
+  ["P0","P1","P2","P3"].forEach(p => add(p, "prio", p));
+}
+
+function render(){
+  renderFilters();
+
+  const counts = {todo:0, wip:0, done:0, blocked:0};
+  TASKS.forEach(t => counts[st(t.id)]++);
+  const total = TASKS.length;
+  document.getElementById("cDone").textContent = counts.done;
+  document.getElementById("cWip").textContent = counts.wip;
+  document.getElementById("cTodo").textContent = counts.todo;
+  document.getElementById("cBlk").textContent = counts.blocked;
+  document.getElementById("barD").style.width = (counts.done / total * 100) + "%";
+  document.getElementById("barW").style.width = (counts.wip / total * 100) + "%";
+
+  const ready = TASKS.filter(t =>
+    st(t.id) === "todo" && t.d.every(d => st(d) === "done")
+  ).sort((a,b) => a.p.localeCompare(b.p));
+  document.getElementById("nextUp").innerHTML = ready.length
+    ? "→ можно брать: <b>" + ready.slice(0,3).map(t => t.id).join(", ") + "</b>"
+    : "";
+
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  TRACKS.forEach(track => {
+    const list = TASKS.filter(t =>
+      t.t === track &&
+      (!filter.track || filter.track === track) &&
+      (!filter.prio  || filter.prio  === t.p)
+    );
+    if(!list.length) return;
+
+    const sec = document.createElement("section");
+    sec.className = "track";
+    sec.innerHTML = "<h2>" + track + "</h2>";
+
+    list.forEach(t => {
+      const blockers = t.d.filter(d => st(d) !== "done");
+      const row = document.createElement("div");
+      row.className = "row" + (st(t.id) === "done" ? " done" : "");
+
+      const left = document.createElement("div");
+      left.innerHTML = '<span class="id">' + t.id + '</span>';
+
+      const mid = document.createElement("div");
+      mid.innerHTML =
+        '<a class="name" href="' + t.f + '">' + t.n + '</a>' +
+        '<div class="why">' + t.w + '</div>' +
+        '<div class="meta">' +
+          '<span class="prio ' + t.p + '">' + t.p + '</span>' +
+          (t.d.length
+            ? '<span' + (blockers.length ? ' class="lock"' : '') + '>зависит: ' + t.d.join(", ") +
+              (blockers.length ? ' (ждёт ' + blockers.join(", ") + ')' : ' ✓') + '</span>'
+            : '') +
+        '</div>';
+
+      const btn = document.createElement("button");
+      btn.className = "st " + st(t.id);
+      btn.textContent = LABEL[st(t.id)];
+      btn.onclick = () => cycle(t.id);
+
+      row.append(left, mid, btn);
+      sec.appendChild(row);
+    });
+    board.appendChild(sec);
+  });
+}
+
+render();
+</script>
+</body>
+</html>

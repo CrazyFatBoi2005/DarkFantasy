@@ -1,0 +1,22 @@
+# DarkFantasy — game design and continuity
+
+## Mandatory skill routing
+
+- For every game-design question, discussion, proposal, review, or task, read and apply `game-design-theory` before answering. This includes concept, core loop, combat, enemies, encounters, levels, progression, rewards, economy, difficulty, balance, player motivation, narrative gameplay, and game UX. Apply it to questions even when no code changes are requested.
+- Skill location: `/Users/1nternetdirector/.agents/skills/game-design-theory/SKILL.md`. Reuse its contents within a chat after the first read. If unavailable, locate the installed skill; report if missing rather than claiming it was applied.
+- Use the relevant parts of the skill: intended player experience → mechanics → resulting player behavior; meaningful choices and trade-offs; feedback and rewards; difficulty and progression. Scale the explanation to the question; do not force every framework into every answer.
+- Base recommendations on established project decisions. Clearly distinguish accepted decisions, proposals, assumptions, and unresolved questions. Treat numerical balance values as hypotheses until validated by playtests.
+- For new concepts or substantial mechanic changes, also use the installed `brainstorming` skill. Ask focused questions only when the answer materially affects the design; reuse answers already present in project context.
+- Pure implementation, editor setup, or technical debugging only needs game-design review when it changes player-facing behavior or requires a design decision.
+
+## Project context across chats
+
+- Use `session-handoff` for saving and restoring context. Read `/Users/1nternetdirector/.agents/skills/session-handoff/SKILL.md` before doing so; resolve its scripts and references relative to that skill directory and run scripts with this project as the working directory.
+- At the start of each new chat, check `.claude/handoffs/` for a relevant handoff. If one exists, follow the skill's RESUME workflow: check staleness, read the latest relevant document, follow necessary predecessor links, and verify its assumptions against the current task and workspace. The user's current request takes priority over old next steps.
+- Before game-design work, read `docs/game-design/README.md` if it exists, then the relevant design documents it links. Do not invent prior project decisions when no design documents exist.
+- Keep durable design knowledge in `docs/game-design/`: `README.md` as a short index, `GDD.md` for the current accepted design, and `decisions.md` for dated decisions with rationale. Create these when substantive design content first exists. Store open questions and proposals separately from accepted design.
+- After significant design decisions, implementation milestones, or before a requested pause/context transfer, update the relevant design documents and create or update a handoff using the skill's CREATE workflow. This project instruction authorizes routine context maintenance without a separate confirmation. Do not create a new handoff for every trivial reply.
+- Handoffs must capture the current goal, work completed, accepted decisions and rationale, unresolved questions, relevant files, validation performed, and concrete next steps. Validate them with the skill's validator and satisfy its quality requirements. Preserve unrelated existing changes and record relevant workspace differences accurately.
+- Persist facts and decisions supported by the conversation or verified project state. Do not treat suggestions as approved design, claim unperformed tests, or store credentials. Keep documents concise and link to canonical material instead of duplicating it.
+
+These project rules supplement inherited instructions, including CodeGraph and Herdr requirements.

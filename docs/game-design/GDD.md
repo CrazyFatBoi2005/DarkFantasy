@@ -21,3 +21,7 @@ Trajectory and contact marker are depth-tested world geometry and follow the com
 ## Provisional tuning
 
 Current defaults: base speed 6 m/s (preserves the existing field), cycle 1.6 s, tap threshold 0.35 s, strength multiplier 1, preview horizon 3 s. These are implementation defaults and playtest hypotheses, not validated balance targets.
+
+## Menu and hub implementation — 2026-11-03 integration
+
+The approved terminal menu uses Departure Mono, Russian/English, adaptive layout and animated pixelated HOST/JOIN illustrations. Unselected choices are smaller and grayscale. Streamer mode masks the room code while retaining copy functionality. HOST/JOIN connects into PortalFloor; all connected players must gather physically inside its portal for three continuous seconds. Leaving resets the countdown. Escape opens the session/settings menu. The current destination is the Maze testbed, not campaign content. Canonical source: design/15-hub.md and newer design/24-hub-floors.md; implementation and verification: docs/ui/adaptive-menu.md. This section does not replace the item, character or narrative decisions above.

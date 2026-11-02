@@ -105,3 +105,8 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# Regenerable character-concept study intermediates
+/output/zombie-concept/
+
+/output/tavern-study-frames/

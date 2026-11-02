@@ -96,6 +96,7 @@ Packages/packages-lock.json linguist-generated
 *.skp                   lfs
 *.stl                   lfs
 *.ztl                   lfs
+design/concepts/*.glb   lfs
 
 # Audio
 *.aif                   lfs

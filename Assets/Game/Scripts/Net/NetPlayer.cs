@@ -108,7 +108,20 @@ namespace DarkFantasy.Net
 
         public override void OnNetworkSpawn()
         {
-            if (IsOwner) Local = this;
+            // A designer may keep a standalone preview body in PortalFloor. NGO also
+            // spawns scene objects: that body must never compete with session players.
+            if (NetworkObject.IsSceneObject == true && !NetworkObject.IsPlayerObject &&
+                gameObject.scene.name == PortalSessionFlow.HubScene)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
+            if (IsOwner)
+            {
+                Local = this;
+                // Inspector telemetry belongs to the standalone movement lab, not the player HUD.
+                if (mover != null) mover.HideDebugOverlay();
+            }
             if (!All.Contains(this)) All.Add(this);
 
             ApplyOwnership();

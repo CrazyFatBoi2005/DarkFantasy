@@ -73,6 +73,7 @@ namespace DarkFantasy.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            PortalSessionSetup.Install();
             Debug.Log($"[DarkFantasy] PortalFloor scene built at {ScenePath}");
         }
 

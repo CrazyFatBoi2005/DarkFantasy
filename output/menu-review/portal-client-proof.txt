@@ -1,0 +1,1 @@
+PASS: client synchronized into host hub, saw both bodies and portal progress, entered running Maze, recovered to Lobby on host disconnect.

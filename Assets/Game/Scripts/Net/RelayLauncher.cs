@@ -30,7 +30,12 @@ namespace DarkFantasy.Net
         public static string JoinCode { get; private set; } = "";
 
         /// <summary>Last thing that happened, for the HUD. Also carries the failure text.</summary>
-        public static string Status { get; private set; } = "";
+        static string status = "";
+        public static string Status
+        {
+            get => RoomPrivacy.Enabled ? RoomPrivacy.SafeStatus(status) : status;
+            private set => status = value;
+        }
 
         public static bool Busy { get; private set; }
 
@@ -64,7 +69,7 @@ namespace DarkFantasy.Net
                     endpoint.Secure);
 
                 NetworkManager.Singleton.StartHost();
-                Status = $"hosting — {JoinCode}";
+                Status = "hosting";
             }
             catch (Exception e)
             {
@@ -102,7 +107,7 @@ namespace DarkFantasy.Net
 
                 NetworkManager.Singleton.StartClient();
                 JoinCode = joinCode;
-                Status = $"joined {joinCode}";
+                Status = "joined";
             }
             catch (Exception e)
             {
@@ -184,10 +189,11 @@ namespace DarkFantasy.Net
             // raw exception text does not say where to fix it.
             Status = e is ServicesInitializationException
                 ? "UGS not linked: Project Settings ▸ Services"
-                : e.Message;
+                : RoomPrivacy.Enabled ? "connection failed" : e.Message;
 
             JoinCode = "";
-            Debug.LogException(e);
+            if (RoomPrivacy.Enabled) Debug.LogError("[Relay] Connection failed (streamer mode).");
+            else Debug.LogException(e);
         }
     }
 }

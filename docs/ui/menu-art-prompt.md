@@ -1,0 +1,7 @@
+# Menu background generation prompt (archived)
+
+Archived on 2026-11-02 after the terminal-menu redesign. The image is now docs/ui/archive/necromancer-menu-v1.png and is not used in the active game UI.
+
+Built-in image generation, non-transparent background, new image with no reference inputs.
+
+Use case: stylized-concept. Asset type: production background artwork for a Unity PC game main menu, DarkFantasy. Wide landscape 16:9 composition. A low-poly, grim but slightly absurd necromancer's stone room, referencing a retro PS1 fantasy game: chunky rough stone wall and floor, a wooden worktable with old books and candles, a muted violet portal recessed in the far wall, a dim green glow from a small pit, warm candle light. Empty room, no characters. Palette charcoal, weathered stone, old bone, muted amber, tiny violet and green accents. Strong carefully composed silhouette and controlled dithered pixel texture; tactile low-resolution 3D art, not photorealistic and not a glossy cinematic painting. Composition must leave the LEFT 42 percent as quiet dark stone and shadow, with the architectural focal point and table to the RIGHT, allowing live menu typography on the left. Keep key subjects in the central 70 percent so the background can be cropped at other aspect ratios. No interface elements, NO text, no lettering, no logos, no borders, no watermark. The deliverable is only the background artwork, usable behind real responsive Unity controls.

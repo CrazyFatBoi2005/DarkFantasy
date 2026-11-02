@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="8" result="Passed" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.0555461">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="203" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.055546" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1232" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.050010" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="88026" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1233" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.048587" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1235" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="151" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.046841" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1222" name="TerminalTextTests" fullname="DarkFantasy.EditorTests.TerminalTextTests" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.044933" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1227" name="FiveWrongGlyphsThenCorrectGlyph" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.008143" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1223" name="FiveWrongGlyphsThenCorrectGlyph(&quot;A&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;A&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1082194009" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.005444" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1224" name="FiveWrongGlyphsThenCorrectGlyph(&quot;Я&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;Я&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="561495404" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000089" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1225" name="FiveWrongGlyphsThenCorrectGlyph(&quot;Ё&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;Ё&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="968960878" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000037" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1226" name="FiveWrongGlyphsThenCorrectGlyph(&quot;?&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;?&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1684096186" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000038" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1228" name="NextGlyphStartsOnlyAfterPreviousGlyphResolves" fullname="DarkFantasy.EditorTests.TerminalTextTests.NextGlyphStartsOnlyAfterPreviousGlyphResolves" methodname="NextGlyphStartsOnlyAfterPreviousGlyphResolves" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1362552946" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000210" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1231" name="RenderingKeepsSourceTextAndLayoutIntact" fullname="DarkFantasy.EditorTests.TerminalTextTests.RenderingKeepsSourceTextAndLayoutIntact" methodname="RenderingKeepsSourceTextAndLayoutIntact" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1192747895" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.031605" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1230" name="ScramblingDoesNotConsumeGameplayRandomState" fullname="DarkFantasy.EditorTests.TerminalTextTests.ScramblingDoesNotConsumeGameplayRandomState" methodname="ScramblingDoesNotConsumeGameplayRandomState" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1703699391" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000718" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1229" name="WhitespaceAndBothLanguagesRemainExactWhenComplete" fullname="DarkFantasy.EditorTests.TerminalTextTests.WhitespaceAndBothLanguagesRemainExactWhenComplete" methodname="WhitespaceAndBothLanguagesRemainExactWhenComplete" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="389961094" result="Passed" start-time="2026-11-02 07:25:13Z" end-time="2026-11-02 07:25:13Z" duration="0.000349" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

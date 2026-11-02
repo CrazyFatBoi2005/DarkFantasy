@@ -9,3 +9,9 @@ This index records decisions supported by the current project and the item/throw
 - [Approved throw specification](../superpowers/specs/2026-11-01-throw-trajectory-design.md).
 
 - [Camera-relative throw origin](camera-throw-origin.md): November 2 approved update; shared visible launch point and base speed 12 m/s supersede the earlier throw defaults.
+
+## Menu and physical hub
+
+- [Menu implementation and validation](../ui/adaptive-menu.md).
+- [Canonical design archive](../../design/README.md): restored design documents, including the vertical PortalFloor hub.
+- [Portal session specification](../superpowers/specs/2026-11-02-portal-session-design.md).

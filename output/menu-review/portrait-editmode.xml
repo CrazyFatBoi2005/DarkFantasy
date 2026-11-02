@@ -1,0 +1,1443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="209" result="Failed(Child)" total="209" passed="205" failed="2" inconclusive="0" skipped="2" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.2242097">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="209" result="Failed" site="Child" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.224210" total="209" passed="205" failed="2" inconclusive="0" skipped="2" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1061" name="AsciiRenderer.Tests.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Library/ScriptAssemblies/AsciiRenderer.Tests.dll" runstate="Runnable" testcasecount="49" result="Failed" site="Child" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.107093" total="49" passed="47" failed="2" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="99854" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1062" name="AsciiRenderer" fullname="AsciiRenderer" runstate="Runnable" testcasecount="49" result="Failed" site="Child" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.106138" total="49" passed="47" failed="2" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1063" name="Tests" fullname="AsciiRenderer.Tests" runstate="Runnable" testcasecount="49" result="Failed" site="Child" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.105910" total="49" passed="47" failed="2" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1001" name="AsciiImageProcessorTests" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.070653" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1023" name="GetRequiredArgument_RejectsMalformedArguments" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.009911" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1018" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="249586498" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.006028" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="954219946" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000380" asserts="0">
+                <properties>
+                  <property name="childIndex" value="2" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1020" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="240560342" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000209" asserts="0">
+                <properties>
+                  <property name="childIndex" value="3" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1021" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1778015684" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000219" asserts="0">
+                <properties>
+                  <property name="childIndex" value="4" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1022" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1545256926" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000224" asserts="0">
+                <properties>
+                  <property name="childIndex" value="5" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1017" name="GetRequiredArgument_ReturnsValue" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_ReturnsValue" methodname="GetRequiredArgument_ReturnsValue" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="843793248" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.001725" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1015" name="Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" methodname="Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1221465989" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.021607" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1016" name="Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" methodname="Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="405078240" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.015509" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="Process_MalformedImageRestoresActiveTargetAndWritesNothing" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_MalformedImageRestoresActiveTargetAndWritesNothing" methodname="Process_MalformedImageRestoresActiveTargetAndWritesNothing" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="905812257" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.002094" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" methodname="Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1447152731" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.005154" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1008" name="ValidatePaths_CreatesOutputDirectory" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_CreatesOutputDirectory" methodname="ValidatePaths_CreatesOutputDirectory" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="385836730" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000856" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1002" name="ValidatePaths_RejectsMissingInput" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsMissingInput" methodname="ValidatePaths_RejectsMissingInput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1729788938" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000291" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1012" name="ValidatePaths_RejectsNonPngOutput" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.002749" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1009" name="ValidatePaths_RejectsNonPngOutput(&quot;output.jpg&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output.jpg&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="2122451464" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000755" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1010" name="ValidatePaths_RejectsNonPngOutput(&quot;output.jpeg&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output.jpeg&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="195797211" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000504" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1011" name="ValidatePaths_RejectsNonPngOutput(&quot;output&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1370593649" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000564" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1003" name="ValidatePaths_RejectsOverwriteCaseInsensitively" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsOverwriteCaseInsensitively" methodname="ValidatePaths_RejectsOverwriteCaseInsensitively" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1334918860" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000613" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1007" name="ValidatePaths_RejectsUnsupportedInputExtension" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.001985" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1004" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.gif&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.gif&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="72528364" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000547" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.webp&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.webp&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1547698139" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000503" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1970481634" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.000397" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1024" name="AsciiRuntimeControllerTests" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" testcasecount="15" result="Failed" site="Child" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.022859" total="15" passed="13" failed="2" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1030" name="Apply_AssetBackedTemplateRemainsUnchanged" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_AssetBackedTemplateRemainsUnchanged" methodname="Apply_AssetBackedTemplateRemainsUnchanged" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="603124657" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.005131" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1033" name="Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" methodname="Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="701379263" result="Passed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:39Z" duration="0.001392" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" methodname="Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="547753267" result="Failed" start-time="2026-11-02 10:23:39Z" end-time="2026-11-02 10:23:40Z" duration="0.002092" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Expected: RGBA(0.024, 0.063, 0.094, 1.000)
+  But was:  RGBA(0.024, 0.063, 0.094, 1.000)
+]]></message>
+                <stack-trace><![CDATA[at AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits () [0x00182] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Assets/AsciiRenderer/Tests/EditMode/AsciiRuntimeControllerTests.cs:45
+]]></stack-trace>
+              </failure>
+            </test-case>
+            <test-case id="1026" name="Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" methodname="Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1782970358" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.003011" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1034" name="Apply_MissingDependencyPreservesForeignMaterial" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_MissingDependencyPreservesForeignMaterial" methodname="Apply_MissingDependencyPreservesForeignMaterial" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="498122548" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001051" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1029" name="Apply_RecoversAfterDependenciesBecomeValid" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_RecoversAfterDependenciesBecomeValid" methodname="Apply_RecoversAfterDependenciesBecomeValid" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1547532876" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001021" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1032" name="Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" methodname="Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1436817326" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000930" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1031" name="Apply_TwoControllersOwnIsolatedClones" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_TwoControllersOwnIsolatedClones" methodname="Apply_TwoControllersOwnIsolatedClones" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="267487996" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000597" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1028" name="Apply_ValidatesAndAppliesClampedSettings" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_ValidatesAndAppliesClampedSettings" methodname="Apply_ValidatesAndAppliesClampedSettings" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="257457725" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000685" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" methodname="Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1732403117" result="Failed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000960" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Expected: RGBA(0.100, 0.200, 0.300, 0.400)
+  But was:  RGBA(0.100, 0.200, 0.300, 0.400)
+]]></message>
+                <stack-trace><![CDATA[at AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant () [0x002cb] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Assets/AsciiRenderer/Tests/EditMode/AsciiRuntimeControllerTests.cs:154
+]]></stack-trace>
+              </failure>
+            </test-case>
+            <test-case id="1039" name="OnDestroy_ClearsFeatureAndDestroysOwnedClone" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnDestroy_ClearsFeatureAndDestroysOwnedClone" methodname="OnDestroy_ClearsFeatureAndDestroysOwnedClone" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="327605153" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000917" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1038" name="OnDisable_ClearsFeatureAndDestroysOwnedClone" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnDisable_ClearsFeatureAndDestroysOwnedClone" methodname="OnDisable_ClearsFeatureAndDestroysOwnedClone" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="811481373" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000599" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1036" name="OnValidate_AtlasRemovalSchedulesSafeBypass" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_AtlasRemovalSchedulesSafeBypass" methodname="OnValidate_AtlasRemovalSchedulesSafeBypass" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="975995882" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001056" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1035" name="OnValidate_CoalescesValidatedSettingsIntoMaterialApply" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_CoalescesValidatedSettingsIntoMaterialApply" methodname="OnValidate_CoalescesValidatedSettingsIntoMaterialApply" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1365834180" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000524" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1037" name="OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" methodname="OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1853537097" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000497" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1040" name="AsciiSettingsTests" fullname="AsciiRenderer.Tests.AsciiSettingsTests" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.005125" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1056" name="CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" methodname="CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1720400438" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000328" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1055" name="CalculateGlyphIndex_RespectsMinimumAndMaximum" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000584" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1053" name="CalculateGlyphIndex_RespectsMinimumAndMaximum(0.0f,1)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum(0.0f,1)" methodname="CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1600731915" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000151" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1054" name="CalculateGlyphIndex_RespectsMinimumAndMaximum(1.0f,9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum(1.0f,9)" methodname="CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1537015938" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000134" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1048" name="CalculateRows_InvalidDimension_ReportsCorrectParameter" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001049" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1046" name="CalculateRows_InvalidDimension_ReportsCorrectParameter(0,100,&quot;width&quot;)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter(0,100,&quot;width&quot;)" methodname="CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1370620480" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000347" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1047" name="CalculateRows_InvalidDimension_ReportsCorrectParameter(100,0,&quot;height&quot;)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter(100,0,&quot;height&quot;)" methodname="CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="985776623" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000105" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1045" name="CalculateRows_UsesSourceAndGlyphAspect" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000664" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1043" name="CalculateRows_UsesSourceAndGlyphAspect(96,736,1308,0.58f,99)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect(96,736,1308,0.58f,99)" methodname="CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1770268016" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000149" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1044" name="CalculateRows_UsesSourceAndGlyphAspect(96,3840,2160,0.58f,31)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect(96,3840,2160,0.58f,31)" methodname="CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1708644947" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000032" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1041" name="Defaults_AreVisibleB1" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Defaults_AreVisibleB1" methodname="Defaults_AreVisibleB1" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="191972191" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000268" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1052" name="Validate_ClampsFiniteValuesToDocumentedBounds" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000668" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1050" name="Validate_ClampsFiniteValuesToDocumentedBounds(-1,-1.0f,-10,16,0.05f,-9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds(-1,-1.0f,-10,16,0.05f,-9)" methodname="Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="703937575" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1051" name="Validate_ClampsFiniteValuesToDocumentedBounds(9999,9.0f,10,1920,4.0f,9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds(9999,9.0f,10,1920,4.0f,9)" methodname="Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="2133543885" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000057" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1042" name="Validate_ClampsUnsafeValues" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsUnsafeValues" methodname="Validate_ClampsUnsafeValues" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="540355339" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000135" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1049" name="Validate_ReplacesNonFiniteValuesWithSafeDefaults" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ReplacesNonFiniteValuesWithSafeDefaults" methodname="Validate_ReplacesNonFiniteValuesWithSafeDefaults" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="840064414" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000099" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1057" name="AsciiShaderTests" fullname="AsciiRenderer.Tests.AsciiShaderTests" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.006322" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1060" name="GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" methodname="GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="1310788199" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002640" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1059" name="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" methodname="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="2096317300" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002367" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1058" name="Shader_ExposesRequiredProperties" fullname="AsciiRenderer.Tests.AsciiShaderTests.Shader_ExposesRequiredProperties" methodname="Shader_ExposesRequiredProperties" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="1535427464" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000771" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1240" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-adaptive-pc-menu/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="160" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.113413" total="160" passed="158" failed="0" inconclusive="0" skipped="2" asserts="0">
+      <properties>
+        <property name="_PID" value="99854" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <reason>
+        <message><![CDATA[One or more child tests were ignored]]></message>
+      </reason>
+      <test-suite type="TestSuite" id="1241" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="160" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.113058" total="160" passed="158" failed="0" inconclusive="0" skipped="2" asserts="0">
+        <properties />
+        <reason>
+          <message><![CDATA[One or more child tests were ignored]]></message>
+        </reason>
+        <test-suite type="TestSuite" id="1243" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="157" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.108866" total="157" passed="155" failed="0" inconclusive="0" skipped="2" asserts="0">
+          <properties />
+          <reason>
+            <message><![CDATA[One or more child tests were ignored]]></message>
+          </reason>
+          <test-suite type="TestFixture" id="1068" name="AsciiRendererPrefabTests" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.004718" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1070" name="Prefab_CarriesEveryAssetItCannotRenderWithout" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_CarriesEveryAssetItCannotRenderWithout" methodname="Prefab_CarriesEveryAssetItCannotRenderWithout" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="350057271" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001758" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1071" name="Prefab_IsNotJustTheComponentDefaults" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_IsNotJustTheComponentDefaults" methodname="Prefab_IsNotJustTheComponentDefaults" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="2131313059" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000423" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1069" name="Prefab_MatchesTheApprovedTablePropertyForProperty" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_MatchesTheApprovedTablePropertyForProperty" methodname="Prefab_MatchesTheApprovedTablePropertyForProperty" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="282887299" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001997" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1072" name="HeldItemMathTests" fullname="DarkFantasy.EditorTests.HeldItemMathTests" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002448" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1075" name="GripAtOrigin_IsIdentity" fullname="DarkFantasy.EditorTests.HeldItemMathTests.GripAtOrigin_IsIdentity" methodname="GripAtOrigin_IsIdentity" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="1684795417" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000487" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1073" name="GripLandsOnSocketOrigin" fullname="DarkFantasy.EditorTests.HeldItemMathTests.GripLandsOnSocketOrigin" methodname="GripLandsOnSocketOrigin" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="33917666" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000647" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1076" name="HoldLengthPicksTheVerb" fullname="DarkFantasy.EditorTests.HeldItemMathTests.HoldLengthPicksTheVerb" methodname="HoldLengthPicksTheVerb" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="731533603" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000155" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1074" name="ScaleOnlyMovesTheOffset" fullname="DarkFantasy.EditorTests.HeldItemMathTests.ScaleOnlyMovesTheOffset" methodname="ScaleOnlyMovesTheOffset" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="777780404" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000166" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1077" name="ItemHandsTargetTests" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.006266" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1080" name="BeyondReachIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.BeyondReachIsNotSelectable" methodname="BeyondReachIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="213945639" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002041" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1078" name="CursorTargetIsTheItemActuallyPickedUp" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.CursorTargetIsTheItemActuallyPickedUp" methodname="CursorTargetIsTheItemActuallyPickedUp" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1842955009" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001221" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1082" name="HeldItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.HeldItemIsNotSelectable" methodname="HeldItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="464685042" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000174" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1083" name="MissingSocketIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.MissingSocketIsNotSelectable" methodname="MissingSocketIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1324847408" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000148" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1085" name="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" methodname="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="49048922" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001119" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1084" name="ReachAnimationHidesTarget" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.ReachAnimationHidesTarget" methodname="ReachAnimationHidesTarget" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1761979329" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000265" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1081" name="TwoHandedItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.TwoHandedItemIsNotSelectable" methodname="TwoHandedItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="226818080" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000153" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1079" name="WallBlocksItem" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.WallBlocksItem" methodname="WallBlocksItem" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="305796858" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000186" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1086" name="KnowledgeRegistryTests" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002538" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1089" name="LateSpawnArrivesWithCurrentState" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.LateSpawnArrivesWithCurrentState" methodname="LateSpawnArrivesWithCurrentState" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="2080313912" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000569" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1092" name="MarkingKnownTwiceDoesNotRepublish" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.MarkingKnownTwiceDoesNotRepublish" methodname="MarkingKnownTwiceDoesNotRepublish" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="1869037405" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000116" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1088" name="MarkingKnownUpdatesEveryInstanceOfThatItem" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.MarkingKnownUpdatesEveryInstanceOfThatItem" methodname="MarkingKnownUpdatesEveryInstanceOfThatItem" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="1190553125" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000122" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1091" name="ReplaceAllAppliesServerStateInBothDirections" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.ReplaceAllAppliesServerStateInBothDirections" methodname="ReplaceAllAppliesServerStateInBothDirections" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="1482999821" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000383" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1093" name="ResetReturnsWorldToFullyUnknown" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.ResetReturnsWorldToFullyUnknown" methodname="ResetReturnsWorldToFullyUnknown" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="2083862477" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000121" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1094" name="SeparateRegistriesDoNotShareState" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.SeparateRegistriesDoNotShareState" methodname="SeparateRegistriesDoNotShareState" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="71429947" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000077" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1087" name="UnknownByDefault" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.UnknownByDefault" methodname="UnknownByDefault" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="78292038" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000082" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1090" name="UnregisteredSubscriberStopsReceivingUpdates" fullname="DarkFantasy.EditorTests.KnowledgeRegistryTests.UnregisteredSubscriberStopsReceivingUpdates" methodname="UnregisteredSubscriberStopsReceivingUpdates" classname="DarkFantasy.EditorTests.KnowledgeRegistryTests" runstate="Runnable" seed="1848780399" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000099" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1095" name="LobbyProtocolTests" fullname="DarkFantasy.EditorTests.LobbyProtocolTests" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002749" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1099" name="ClampName_TrimsOverlongNamesAndFallsBackOnBlanks" fullname="DarkFantasy.EditorTests.LobbyProtocolTests.ClampName_TrimsOverlongNamesAndFallsBackOnBlanks" methodname="ClampName_TrimsOverlongNamesAndFallsBackOnBlanks" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" seed="1206980348" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000149" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1098" name="MaxPayloadBytes_FitsClampedNamesAtFullLength" fullname="DarkFantasy.EditorTests.LobbyProtocolTests.MaxPayloadBytes_FitsClampedNamesAtFullLength" methodname="MaxPayloadBytes_FitsClampedNamesAtFullLength" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" seed="541096452" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001623" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1100" name="Roundtrip_ClampsNamesLongerThanTheCap" fullname="DarkFantasy.EditorTests.LobbyProtocolTests.Roundtrip_ClampsNamesLongerThanTheCap" methodname="Roundtrip_ClampsNamesLongerThanTheCap" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" seed="1551164048" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000110" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1097" name="Roundtrip_EmptyLobbyIsLegal" fullname="DarkFantasy.EditorTests.LobbyProtocolTests.Roundtrip_EmptyLobbyIsLegal" methodname="Roundtrip_EmptyLobbyIsLegal" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" seed="1410209601" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000069" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1096" name="Roundtrip_PreservesEveryMemberAndTheStartedFlag" fullname="DarkFantasy.EditorTests.LobbyProtocolTests.Roundtrip_PreservesEveryMemberAndTheStartedFlag" methodname="Roundtrip_PreservesEveryMemberAndTheStartedFlag" classname="DarkFantasy.EditorTests.LobbyProtocolTests" runstate="Runnable" seed="2077262903" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000145" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1101" name="MazeTests" fullname="DarkFantasy.EditorTests.MazeTests" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.003318" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1107" name="Carve_IsDeterministic" fullname="DarkFantasy.EditorTests.MazeTests.Carve_IsDeterministic" methodname="Carve_IsDeterministic" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="942956585" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001187" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1108" name="Carve_OpensTheExitOnTheOuterEdge" fullname="DarkFantasy.EditorTests.MazeTests.Carve_OpensTheExitOnTheOuterEdge" methodname="Carve_OpensTheExitOnTheOuterEdge" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="417660536" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000119" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1106" name="Carve_ReachesEveryCell" fullname="DarkFantasy.EditorTests.MazeTests.Carve_ReachesEveryCell" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001024" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1102" name="Carve_ReachesEveryCell(2)" fullname="DarkFantasy.EditorTests.MazeTests.Carve_ReachesEveryCell(2)" methodname="Carve_ReachesEveryCell" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="1504176580" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000452" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1103" name="Carve_ReachesEveryCell(5)" fullname="DarkFantasy.EditorTests.MazeTests.Carve_ReachesEveryCell(5)" methodname="Carve_ReachesEveryCell" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="1953421086" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000036" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1104" name="Carve_ReachesEveryCell(9)" fullname="DarkFantasy.EditorTests.MazeTests.Carve_ReachesEveryCell(9)" methodname="Carve_ReachesEveryCell" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="122560119" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000038" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1105" name="Carve_ReachesEveryCell(16)" fullname="DarkFantasy.EditorTests.MazeTests.Carve_ReachesEveryCell(16)" methodname="Carve_ReachesEveryCell" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="1813090144" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000090" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1109" name="Segments_CoverEveryStandingWall" fullname="DarkFantasy.EditorTests.MazeTests.Segments_CoverEveryStandingWall" methodname="Segments_CoverEveryStandingWall" classname="DarkFantasy.EditorTests.MazeTests" runstate="Runnable" seed="323143471" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000360" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1110" name="MovementSpeedTests" fullname="DarkFantasy.EditorTests.MovementSpeedTests" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000771" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1114" name="AirSpeedCap_NeverDropsBelowWalkSpeed" fullname="DarkFantasy.EditorTests.MovementSpeedTests.AirSpeedCap_NeverDropsBelowWalkSpeed" methodname="AirSpeedCap_NeverDropsBelowWalkSpeed" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="152036296" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000090" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1111" name="Grounded_ShiftPicksSprintSpeed" fullname="DarkFantasy.EditorTests.MovementSpeedTests.Grounded_ShiftPicksSprintSpeed" methodname="Grounded_ShiftPicksSprintSpeed" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="866817827" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000077" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1112" name="SprintJump_KeepsMomentumWithoutHoldingShift" fullname="DarkFantasy.EditorTests.MovementSpeedTests.SprintJump_KeepsMomentumWithoutHoldingShift" methodname="SprintJump_KeepsMomentumWithoutHoldingShift" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="1197783744" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000062" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1113" name="WalkJump_ShiftInAirAddsNothing" fullname="DarkFantasy.EditorTests.MovementSpeedTests.WalkJump_ShiftInAirAddsNothing" methodname="WalkJump_ShiftInAirAddsNothing" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="902923512" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000046" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1115" name="ProceduralLocomotionTests" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" testcasecount="98" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.048105" total="98" passed="96" failed="0" inconclusive="0" skipped="2" asserts="0">
+            <properties />
+            <reason>
+              <message><![CDATA[One or more child tests were ignored]]></message>
+            </reason>
+            <test-case id="1179" name="Airborne_TheRigRidesTheBodyInsteadOfHangingFromTheTakeOffFloor" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.Airborne_TheRigRidesTheBodyInsteadOfHangingFromTheTakeOffFloor" methodname="Airborne_TheRigRidesTheBodyInsteadOfHangingFromTheTakeOffFloor" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2124469595" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.004209" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1163" name="AirPose_FootLiftTucksOnTheRiseAndIsGoneByTheFall" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.AirPose_FootLiftTucksOnTheRiseAndIsGoneByTheFall" methodname="AirPose_FootLiftTucksOnTheRiseAndIsGoneByTheFall" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1031938441" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000166" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1162" name="AirPose_ReachDividesTwoNegativesWithoutAMinus" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.AirPose_ReachDividesTwoNegativesWithoutAMinus" methodname="AirPose_ReachDividesTwoNegativesWithoutAMinus" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1208526714" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000108" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1164" name="AirPose_SpringDriveKeepsOnlyTheHorizontalAcceleration" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.AirPose_SpringDriveKeepsOnlyTheHorizontalAcceleration" methodname="AirPose_SpringDriveKeepsOnlyTheHorizontalAcceleration" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="45460028" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000114" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1181" name="CapsuleGround_ComesFromTheColliderAndNotFromWhereTheModelWasParked" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.CapsuleGround_ComesFromTheColliderAndNotFromWhereTheModelWasParked" methodname="CapsuleGround_ComesFromTheColliderAndNotFromWhereTheModelWasParked" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1620666786" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000584" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1167" name="FootPlanner_ABiasedPlantLandsCloserUnderTheBodyThanItTrails" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_ABiasedPlantLandsCloserUnderTheBodyThanItTrails" methodname="FootPlanner_ABiasedPlantLandsCloserUnderTheBodyThanItTrails" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="286448890" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000725" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1169" name="FootPlanner_ACrossMarginHoldsTheTrailingFootPastTheCrossing" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_ACrossMarginHoldsTheTrailingFootPastTheCrossing" methodname="FootPlanner_ACrossMarginHoldsTheTrailingFootPastTheCrossing" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="944029840" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000759" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1205" name="FootPlanner_AGiveUpPlantAtALipStaysUnderItsOwnHip" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_AGiveUpPlantAtALipStaysUnderItsOwnHip" methodname="FootPlanner_AGiveUpPlantAtALipStaysUnderItsOwnHip" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="521418155" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000551" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1201" name="FootPlanner_AnOrdinaryCurbUnderTheBodyRePlantsTheFeetInsteadOfDraggingThePelvis" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_AnOrdinaryCurbUnderTheBodyRePlantsTheFeetInsteadOfDraggingThePelvis" methodname="FootPlanner_AnOrdinaryCurbUnderTheBodyRePlantsTheFeetInsteadOfDraggingThePelvis" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1189088785" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000778" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1177" name="FootPlanner_AOneFrameContactDropoutDoesNotThrowAwayThePlantedFeet" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_AOneFrameContactDropoutDoesNotThrowAwayThePlantedFeet" methodname="FootPlanner_AOneFrameContactDropoutDoesNotThrowAwayThePlantedFeet" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="181579853" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000494" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1210" name="FootPlanner_APlantHeldThroughADropoutStillLetsThePelvisFollowTheBody" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_APlantHeldThroughADropoutStillLetsThePelvisFollowTheBody" methodname="FootPlanner_APlantHeldThroughADropoutStillLetsThePelvisFollowTheBody" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1997552315" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000586" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1200" name="FootPlanner_AStepUpUnderTheBodyRePlantsTheFeetInsteadOfLeavingThemBelowIt" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_AStepUpUnderTheBodyRePlantsTheFeetInsteadOfLeavingThemBelowIt" methodname="FootPlanner_AStepUpUnderTheBodyRePlantsTheFeetInsteadOfLeavingThemBelowIt" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="878839912" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000518" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1174" name="FootPlanner_ASwingRendersAFixedNumberOfPosesAtAnyCadence" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_ASwingRendersAFixedNumberOfPosesAtAnyCadence" methodname="FootPlanner_ASwingRendersAFixedNumberOfPosesAtAnyCadence" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="823385098" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000658" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1202" name="FootPlanner_ClimbingASteepRampDoesNotReTriggerStepsOffTheGait" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_ClimbingASteepRampDoesNotReTriggerStepsOffTheGait" methodname="FootPlanner_ClimbingASteepRampDoesNotReTriggerStepsOffTheGait" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Ignored" seed="441530344" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000067" asserts="0">
+              <properties>
+                <property name="_SKIPREASON" value="Slope cluster, known open — same parking as HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope above. The probed Reset stance (the fix for feet sinking into ramp geometry) changed what the discontinuity branch plants on a slope, and this test asserted the old flat-planted cycle. Re-enable with the slope rework." />
+              </properties>
+              <reason>
+                <message><![CDATA[Slope cluster, known open — same parking as HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope above. The probed Reset stance (the fix for feet sinking into ramp geometry) changed what the discontinuity branch plants on a slope, and this test asserted the old flat-planted cycle. Re-enable with the slope rework.]]></message>
+              </reason>
+            </test-case>
+            <test-case id="1173" name="FootPlanner_HoldingATurnReplantsTheFeetInsteadOfWindingThemUp" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_HoldingATurnReplantsTheFeetInsteadOfWindingThemUp" methodname="FootPlanner_HoldingATurnReplantsTheFeetInsteadOfWindingThemUp" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1781912130" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000826" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1203" name="FootPlanner_NeverCommitsToAStepDownThePelvisCannotFollow" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_NeverCommitsToAStepDownThePelvisCannotFollow" methodname="FootPlanner_NeverCommitsToAStepDownThePelvisCannotFollow" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1522733078" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001938" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1206" name="FootPlanner_ProbesFromAboveTheBenchRisersInsteadOfFromInsideThem" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_ProbesFromAboveTheBenchRisersInsteadOfFromInsideThem" methodname="FootPlanner_ProbesFromAboveTheBenchRisersInsteadOfFromInsideThem" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="584278255" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000521" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1171" name="FootPlanner_StoppingShortGathersTheFeetInsteadOfLeavingThemLedAhead" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_StoppingShortGathersTheFeetInsteadOfLeavingThemLedAhead" methodname="FootPlanner_StoppingShortGathersTheFeetInsteadOfLeavingThemLedAhead" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="903540802" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000585" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1178" name="FootPlanner_TheContactGraceDoesNotSwallowTheStartOfARealJump" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TheContactGraceDoesNotSwallowTheStartOfARealJump" methodname="FootPlanner_TheContactGraceDoesNotSwallowTheStartOfARealJump" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2026922475" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000317" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1170" name="FootPlanner_TheCrossingRuleHoldsWalkingBackwardsToo" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TheCrossingRuleHoldsWalkingBackwardsToo" methodname="FootPlanner_TheCrossingRuleHoldsWalkingBackwardsToo" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1871765470" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000810" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1211" name="FootPlanner_TheFrameContactReturnsInsideTheGraceIsNotAPelvisStep" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TheFrameContactReturnsInsideTheGraceIsNotAPelvisStep" methodname="FootPlanner_TheFrameContactReturnsInsideTheGraceIsNotAPelvisStep" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1135932768" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000418" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1172" name="FootPlanner_TheStanceIsCentredBecauseThePlantLeadsTheBody" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TheStanceIsCentredBecauseThePlantLeadsTheBody" methodname="FootPlanner_TheStanceIsCentredBecauseThePlantLeadsTheBody" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1655129380" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000539" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1168" name="FootPlanner_TheTrailingFootWaitsUntilTheTorsoCrossesTheSupport" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TheTrailingFootWaitsUntilTheTorsoCrossesTheSupport" methodname="FootPlanner_TheTrailingFootWaitsUntilTheTorsoCrossesTheSupport" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="338284477" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000721" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1176" name="FootPlanner_TouchdownRePlantsBothFeetOnTheFloorInsteadOfTheAirTheyHungIn" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_TouchdownRePlantsBothFeetOnTheFloorInsteadOfTheAirTheyHungIn" methodname="FootPlanner_TouchdownRePlantsBothFeetOnTheFloorInsteadOfTheAirTheyHungIn" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="606196390" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000467" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1175" name="FootPlanner_WalkingBackwardsPlantsBehindTheBodyNotInFrontOfIt" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootPlanner_WalkingBackwardsPlantsBehindTheBodyNotInFrontOfIt" methodname="FootPlanner_WalkingBackwardsPlantsBehindTheBodyNotInFrontOfIt" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="975314933" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000456" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1144" name="FootTarget_GivesUpAfterThreeAttemptsAndFallsBackUnderTheHips" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootTarget_GivesUpAfterThreeAttemptsAndFallsBackUnderTheHips" methodname="FootTarget_GivesUpAfterThreeAttemptsAndFallsBackUnderTheHips" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="77724582" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000168" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1142" name="FootTarget_OnASlopeLiftsAlongTheSurfaceNormalNotWorldUp" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootTarget_OnASlopeLiftsAlongTheSurfaceNormalNotWorldUp" methodname="FootTarget_OnASlopeLiftsAlongTheSurfaceNormalNotWorldUp" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="654346619" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000381" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1141" name="FootTarget_OnFlatGroundTakesTheFirstProbeAndLiftsByAnkleHeight" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootTarget_OnFlatGroundTakesTheFirstProbeAndLiftsByAnkleHeight" methodname="FootTarget_OnFlatGroundTakesTheFirstProbeAndLiftsByAnkleHeight" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1269029194" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000105" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1145" name="FootTarget_RejectsGroundSteeperThanTheSlopeLimit" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootTarget_RejectsGroundSteeperThanTheSlopeLimit" methodname="FootTarget_RejectsGroundSteeperThanTheSlopeLimit" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="802155801" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000126" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1143" name="FootTarget_ShortensTowardTheBodyWhenTheGroundRunsOut" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.FootTarget_ShortensTowardTheBodyWhenTheGroundRunsOut" methodname="FootTarget_ShortensTowardTheBodyWhenTheGroundRunsOut" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="819494729" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000351" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1151" name="HipsHeight_DescentIsClamped" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsHeight_DescentIsClamped" methodname="HipsHeight_DescentIsClamped" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1329642610" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000073" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1150" name="HipsHeight_FollowsTheLowerFoot" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsHeight_FollowsTheLowerFoot" methodname="HipsHeight_FollowsTheLowerFoot" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="7965338" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000072" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1209" name="HipsSolver_ALandingSquatSurvivesThePoseCellItLandedIn" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_ALandingSquatSurvivesThePoseCellItLandedIn" methodname="HipsSolver_ALandingSquatSurvivesThePoseCellItLandedIn" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1099849939" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000170" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1157" name="HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses" methodname="HipsSolver_BobRidesTheStepFrequencyAndOnlyEverCompresses" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="752875648" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000570" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1159" name="HipsSolver_DescentLimitIsTheCallersFactorNotABuriedConstant" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_DescentLimitIsTheCallersFactorNotABuriedConstant" methodname="HipsSolver_DescentLimitIsTheCallersFactorNotABuriedConstant" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1054919230" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000105" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1196" name="HipsSolver_FoldFloorSurvivesThePoseCellTheSolveIsHeldFor" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_FoldFloorSurvivesThePoseCellTheSolveIsHeldFor" methodname="HipsSolver_FoldFloorSurvivesThePoseCellTheSolveIsHeldFor" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1393761285" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001947" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1158" name="HipsSolver_FootHeightsAreAnklesAndTheOffsetIsNotCountedTwice" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_FootHeightsAreAnklesAndTheOffsetIsNotCountedTwice" methodname="HipsSolver_FootHeightsAreAnklesAndTheOffsetIsNotCountedTwice" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1688128793" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000125" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1199" name="HipsSolver_HoldingATurnCostsOnlyTheReachTheTwistActuallySpends" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_HoldingATurnCostsOnlyTheReachTheTwistActuallySpends" methodname="HipsSolver_HoldingATurnCostsOnlyTheReachTheTwistActuallySpends" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="555870141" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000555" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1152" name="HipsSolver_PelvisNeverRisesPastWhatTheLegCanSpan" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_PelvisNeverRisesPastWhatTheLegCanSpan" methodname="HipsSolver_PelvisNeverRisesPastWhatTheLegCanSpan" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="153931531" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000296" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1153" name="HipsSolver_PelvisPaysForTheHipJointsItsOwnRotationSwings" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_PelvisPaysForTheHipJointsItsOwnRotationSwings" methodname="HipsSolver_PelvisPaysForTheHipJointsItsOwnRotationSwings" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="836920768" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000421" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1156" name="HipsSolver_ResultTweenIsExactAtTheEndsLinearBetweenAndClamped" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_ResultTweenIsExactAtTheEndsLinearBetweenAndClamped" methodname="HipsSolver_ResultTweenIsExactAtTheEndsLinearBetweenAndClamped" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1214838653" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000281" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1161" name="HipsSolver_TimeConstantsRunOffElapsedTimeNotTheRenderFrame" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_TimeConstantsRunOffElapsedTimeNotTheRenderFrame" methodname="HipsSolver_TimeConstantsRunOffElapsedTimeNotTheRenderFrame" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1102442738" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000119" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1194" name="HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope" methodname="HipsSolver_WalkingASlopeKeepsEveryFootInsideTheReachEnvelope" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Ignored" seed="1810057178" result="Skipped" label="Ignored" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000002" asserts="0">
+              <properties>
+                <property name="_SKIPREASON" value="Slope cluster, known open: the planner cannot hold ramps past ~20 degrees (see plan part2, 'Open, found while measuring'). This test's invariant was phase-fragile — the plant-bias and crossing-gate work shifted the gait phase and its 0-degree case now trips by 1.4 cm pre-clamp while an exact replica of the same loop on the same build passes with margin. Parked with the cluster rather than papered over with a tolerance; re-enable with the slope rework." />
+              </properties>
+              <reason>
+                <message><![CDATA[Slope cluster, known open: the planner cannot hold ramps past ~20 degrees (see plan part2, 'Open, found while measuring'). This test's invariant was phase-fragile — the plant-bias and crossing-gate work shifted the gait phase and its 0-degree case now trips by 1.4 cm pre-clamp while an exact replica of the same loop on the same build passes with margin. Parked with the cluster rather than papered over with a tolerance; re-enable with the slope rework.]]></message>
+              </reason>
+            </test-case>
+            <test-case id="1195" name="HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit" methodname="HipsSolver_WalkingASlopeKeepsEveryFootOutsideTheFoldLimit" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="227018234" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001686" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1160" name="HipsSolver_YawLagStartsFromTheFacingAndStaysBounded" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.HipsSolver_YawLagStartsFromTheFacingAndStaysBounded" methodname="HipsSolver_YawLagStartsFromTheFacingAndStaysBounded" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1361745844" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000174" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1154" name="PlayerZombieMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PlayerZombieMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude" methodname="PlayerZombieMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="186146686" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000254" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1193" name="PoseClock_ForcedTickIsHarmlessWithQuantisationOff" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_ForcedTickIsHarmlessWithQuantisationOff" methodname="PoseClock_ForcedTickIsHarmlessWithQuantisationOff" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="229895706" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000095" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1192" name="PoseClock_ForcedTickKeepsTheGridPhase" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_ForcedTickKeepsTheGridPhase" methodname="PoseClock_ForcedTickKeepsTheGridPhase" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="21456387" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000067" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1191" name="PoseClock_ForcedTickSamplesOffTheGrid" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_ForcedTickSamplesOffTheGrid" methodname="PoseClock_ForcedTickSamplesOffTheGrid" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="232875051" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000052" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1188" name="PoseClock_HoldsWithinAStepAndAdvancesAcrossOne" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_HoldsWithinAStepAndAdvancesAcrossOne" methodname="PoseClock_HoldsWithinAStepAndAdvancesAcrossOne" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1330904994" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000081" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1190" name="PoseClock_SkippingSeveralStepsStillTicksExactlyOnce" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_SkippingSeveralStepsStillTicksExactlyOnce" methodname="PoseClock_SkippingSeveralStepsStillTicksExactlyOnce" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="723803214" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000046" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1189" name="PoseClock_ZeroFpsTicksEveryFrame" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.PoseClock_ZeroFpsTicksEveryFrame" methodname="PoseClock_ZeroFpsTicksEveryFrame" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="785278310" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000052" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1204" name="ReachEnvelope_PullsAnOutOfRangeTargetOntoTheLimitAndLeavesTheRestAlone" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.ReachEnvelope_PullsAnOutOfRangeTargetOntoTheLimitAndLeavesTheRestAlone" methodname="ReachEnvelope_PullsAnOutOfRangeTargetOntoTheLimitAndLeavesTheRestAlone" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="817124049" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000357" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1180" name="RestStance_PutsBothFeetUnderTheBodyAndMovesThemWithIt" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RestStance_PutsBothFeetUnderTheBodyAndMovesThemWithIt" methodname="RestStance_PutsBothFeetUnderTheBodyAndMovesThemWithIt" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1369391278" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000260" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1121" name="RigMetrics_FactorsScaleWithTheRig" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_FactorsScaleWithTheRig" methodname="RigMetrics_FactorsScaleWithTheRig" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1065295950" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000073" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1120" name="RigMetrics_HipsHeightForReachClampsInsteadOfGoingNaN" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_HipsHeightForReachClampsInsteadOfGoingNaN" methodname="RigMetrics_HipsHeightForReachClampsInsteadOfGoingNaN" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="833885421" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000066" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1119" name="RigMetrics_HipsHeightForReachKeepsAStridingFootInsideTheChainForTheWholeStance" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_HipsHeightForReachKeepsAStridingFootInsideTheChainForTheWholeStance" methodname="RigMetrics_HipsHeightForReachKeepsAStridingFootInsideTheChainForTheWholeStance" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="108291437" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000151" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1118" name="RigMetrics_HipToJointDropReconcilesHipHeightWithTheChain" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_HipToJointDropReconcilesHipHeightWithTheChain" methodname="RigMetrics_HipToJointDropReconcilesHipHeightWithTheChain" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1461396835" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000089" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1116" name="RigMetrics_LegChainIsThighPlusShin" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_LegChainIsThighPlusShin" methodname="RigMetrics_LegChainIsThighPlusShin" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1471742343" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000051" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1117" name="RigMetrics_ReachLimitComesFromTheChainNotTheHipHeight" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.RigMetrics_ReachLimitComesFromTheChainNotTheHipHeight" methodname="RigMetrics_ReachLimitComesFromTheChainNotTheHipHeight" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1824080146" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000073" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1197" name="SlopeBudget_CapsTheRampAtWhatTheLegCanActuallyStandOn" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SlopeBudget_CapsTheRampAtWhatTheLegCanActuallyStandOn" methodname="SlopeBudget_CapsTheRampAtWhatTheLegCanActuallyStandOn" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="482722773" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000639" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1198" name="SlopeBudget_DescentBudgetStaysInsideTheFoldEndItIsSpentAgainst" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SlopeBudget_DescentBudgetStaysInsideTheFoldEndItIsSpentAgainst" methodname="SlopeBudget_DescentBudgetStaysInsideTheFoldEndItIsSpentAgainst" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1712564408" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000335" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1165" name="SpringChain_AirborneLiftPressesRisingRaisesFallingAndLandsWithMomentum" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_AirborneLiftPressesRisingRaisesFallingAndLandsWithMomentum" methodname="SpringChain_AirborneLiftPressesRisingRaisesFallingAndLandsWithMomentum" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1273543306" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001590" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1208" name="SpringChain_ALeverAlongTheBoneIsReportedRatherThanQuietlyAccepted" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_ALeverAlongTheBoneIsReportedRatherThanQuietlyAccepted" methodname="SpringChain_ALeverAlongTheBoneIsReportedRatherThanQuietlyAccepted" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="685038537" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000987" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[SpringChain: spring 0 (LeftUpperArm) is dead to the vertical — in the bind pose its swing axis (1, 0, 0) and lever (0, -1, 0) give a gain of 0 on the vertical component of ILocomotionSource.Acceleration, so it will not react to take-off or landing. Tilt the declared SwingLever off the bone line, about the swing axis, or design/12's whole jump ("руки падают сами") produces nothing.
+]]></output>
+            </test-case>
+            <test-case id="1212" name="SpringChain_FlippingTheAxisOfATypedLeverChangesNothingAtAll" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_FlippingTheAxisOfATypedLeverChangesNothingAtAll" methodname="SpringChain_FlippingTheAxisOfATypedLeverChangesNothingAtAll" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1433990719" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000506" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1166" name="SpringChain_PoseShiftCarriesTheArmSpringilyAndSurvivesResetMotion" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_PoseShiftCarriesTheArmSpringilyAndSurvivesResetMotion" methodname="SpringChain_PoseShiftCarriesTheArmSpringilyAndSurvivesResetMotion" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="478621252" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000545" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1155" name="SpringChain_RestOffsetEscapesTheClampSoACarryPoseSurvivesASmallMaxDegrees" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_RestOffsetEscapesTheClampSoACarryPoseSurvivesASmallMaxDegrees" methodname="SpringChain_RestOffsetEscapesTheClampSoACarryPoseSurvivesASmallMaxDegrees" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="758711047" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000218" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1213" name="SpringChain_TheDerivedLeverLogNamesTheFlipThatWorksOnATypedLever" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_TheDerivedLeverLogNamesTheFlipThatWorksOnATypedLever" methodname="SpringChain_TheDerivedLeverLogNamesTheFlipThatWorksOnATypedLever" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2008681700" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001023" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, -1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, -0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, -1) of the printed lever — giving (0, -0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+]]></output>
+            </test-case>
+            <test-case id="1207" name="SpringChain_TheTakeOffSwingsTheArmEvenThoughNobodyTypedALever" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SpringChain_TheTakeOffSwingsTheArmEvenThoughNobodyTypedALever" methodname="SpringChain_TheTakeOffSwingsTheArmEvenThoughNobodyTypedALever" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="884249259" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000813" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, -1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, -0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, -1) of the printed lever — giving (0, -0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, -1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, -0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, -1) of the printed lever — giving (0, -0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+]]></output>
+            </test-case>
+            <test-case id="1146" name="StepArc_EndsLandExactlyOnStartAndTarget" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StepArc_EndsLandExactlyOnStartAndTarget" methodname="StepArc_EndsLandExactlyOnStartAndTarget" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1127206966" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000158" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1147" name="StepArc_LiftsTheFootByTheFullArcHeightAtMidSwing" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StepArc_LiftsTheFootByTheFullArcHeightAtMidSwing" methodname="StepArc_LiftsTheFootByTheFullArcHeightAtMidSwing" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1972813263" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000148" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1149" name="StepArc_NeverDipsBelowTheGroundLine" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StepArc_NeverDipsBelowTheGroundLine" methodname="StepArc_NeverDipsBelowTheGroundLine" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2067017884" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000152" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1148" name="StepArc_RisesToMidSwingThenFallsWithNoSecondHump" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StepArc_RisesToMidSwingThenFallsWithNoSecondHump" methodname="StepArc_RisesToMidSwingThenFallsWithNoSecondHump" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1758671272" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000157" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1122" name="StridePhase_AStepIsHalfAStrideSoEachFootHoldsForExactlyOne" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_AStepIsHalfAStrideSoEachFootHoldsForExactlyOne" methodname="StridePhase_AStepIsHalfAStrideSoEachFootHoldsForExactlyOne" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="822396679" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000090" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1124" name="StridePhase_CarriesTheRemainder" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_CarriesTheRemainder" methodname="StridePhase_CarriesTheRemainder" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1256247893" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000065" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1125" name="StridePhase_OneHugeFrameFiresOneStepAndBanksNoBacklog" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_OneHugeFrameFiresOneStepAndBanksNoBacklog" methodname="StridePhase_OneHugeFrameFiresOneStepAndBanksNoBacklog" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="359800346" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000100" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1128" name="StridePhase_StepDistanceCarriesTheYawTermTheAccumulatorIsFedWith" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_StepDistanceCarriesTheYawTermTheAccumulatorIsFedWith" methodname="StridePhase_StepDistanceCarriesTheYawTermTheAccumulatorIsFedWith" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1277679389" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000092" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1123" name="StridePhase_TriggersExactlyAtTheStepInterval" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_TriggersExactlyAtTheStepInterval" methodname="StridePhase_TriggersExactlyAtTheStepInterval" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2133328713" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000080" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1126" name="StridePhase_TurningInPlaceStillSteps" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_TurningInPlaceStillSteps" methodname="StridePhase_TurningInPlaceStillSteps" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2032396559" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000067" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1127" name="StridePhase_ZeroStepIntervalNeverSteps" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.StridePhase_ZeroStepIntervalNeverSteps" methodname="StridePhase_ZeroStepIntervalNeverSteps" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="715695705" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000065" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1131" name="SwingTiming_DutyAboveOneOpensTheFlightPhase" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SwingTiming_DutyAboveOneOpensTheFlightPhase" methodname="SwingTiming_DutyAboveOneOpensTheFlightPhase" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="796431437" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000096" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1133" name="SwingTiming_JitterIsSymmetricAndBounded" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SwingTiming_JitterIsSymmetricAndBounded" methodname="SwingTiming_JitterIsSymmetricAndBounded" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2089360503" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000142" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1132" name="SwingTiming_StandingStillClampsInsteadOfDividingByZero" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SwingTiming_StandingStillClampsInsteadOfDividingByZero" methodname="SwingTiming_StandingStillClampsInsteadOfDividingByZero" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1749994200" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000199" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1129" name="SwingTiming_SwingAlwaysFinishesBeforeThatSameFootIsDueAgain" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SwingTiming_SwingAlwaysFinishesBeforeThatSameFootIsDueAgain" methodname="SwingTiming_SwingAlwaysFinishesBeforeThatSameFootIsDueAgain" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1099082832" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.004181" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1130" name="SwingTiming_TurningOnTheSpotShortensTheSwingLikeTravellingDoes" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.SwingTiming_TurningOnTheSpotShortensTheSwingLikeTravellingDoes" methodname="SwingTiming_TurningOnTheSpotShortensTheSwingLikeTravellingDoes" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="116224871" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000154" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1140" name="TwoBoneIk_BendDirectionParallelToTheLegDoesNotProduceNaN" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_BendDirectionParallelToTheLegDoesNotProduceNaN" methodname="TwoBoneIk_BendDirectionParallelToTheLegDoesNotProduceNaN" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1111473598" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000349" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1139" name="TwoBoneIk_DegenerateTargetProducesNoNaN" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_DegenerateTargetProducesNoNaN" methodname="TwoBoneIk_DegenerateTargetProducesNoNaN" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="587404556" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000101" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1138" name="TwoBoneIk_FlippingThePoleMirrorsTheKneeAndLeavesTheAnkleAlone" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_FlippingThePoleMirrorsTheKneeAndLeavesTheAnkleAlone" methodname="TwoBoneIk_FlippingThePoleMirrorsTheKneeAndLeavesTheAnkleAlone" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="552621757" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000121" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1137" name="TwoBoneIk_KneeComesOutOnTheSideOfThePole" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_KneeComesOutOnTheSideOfThePole" methodname="TwoBoneIk_KneeComesOutOnTheSideOfThePole" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="2087006935" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000113" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1134" name="TwoBoneIk_ReachableTargetIsHitExactly" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_ReachableTargetIsHitExactly" methodname="TwoBoneIk_ReachableTargetIsHitExactly" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1197594325" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000147" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1136" name="TwoBoneIk_TargetInsideTheFoldedLengthStopsInsteadOfTurningTheLegInsideOut" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_TargetInsideTheFoldedLengthStopsInsteadOfTurningTheLegInsideOut" methodname="TwoBoneIk_TargetInsideTheFoldedLengthStopsInsteadOfTurningTheLegInsideOut" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1990005347" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000163" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1135" name="TwoBoneIk_UnreachableTargetStraightensInsteadOfStretching" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.TwoBoneIk_UnreachableTargetStraightensInsteadOfStretching" methodname="TwoBoneIk_UnreachableTargetStraightensInsteadOfStretching" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="883068654" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000101" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1186" name="Wrongness_AtOneOneFootDragsAndTheSidesDiverge" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.Wrongness_AtOneOneFootDragsAndTheSidesDiverge" methodname="Wrongness_AtOneOneFootDragsAndTheSidesDiverge" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="735033931" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000068" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1185" name="Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral" methodname="Wrongness_AtZeroTheTwoSidesAreIdenticalAndExactlyNeutral" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="168833611" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000141" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1187" name="Wrongness_IsClampedOutsideZeroToOne" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.Wrongness_IsClampedOutsideZeroToOne" methodname="Wrongness_IsClampedOutsideZeroToOne" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1869336923" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000067" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1182" name="ZoneWeight_PartialWeightBlendsInsteadOfRunningAtFullStrength" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.ZoneWeight_PartialWeightBlendsInsteadOfRunningAtFullStrength" methodname="ZoneWeight_PartialWeightBlendsInsteadOfRunningAtFullStrength" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1674069819" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000234" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1183" name="ZoneWeight_PartialWeightDoesNotCreepToFullOverFrames" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.ZoneWeight_PartialWeightDoesNotCreepToFullOverFrames" methodname="ZoneWeight_PartialWeightDoesNotCreepToFullOverFrames" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1250404889" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000130" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1184" name="ZoneWeight_SilenceThresholdIsSharedByEveryZone" fullname="DarkFantasy.EditorTests.ProceduralLocomotionTests.ZoneWeight_SilenceThresholdIsSharedByEveryZone" methodname="ZoneWeight_SilenceThresholdIsSharedByEveryZone" classname="DarkFantasy.EditorTests.ProceduralLocomotionTests" runstate="Runnable" seed="1455600471" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000080" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1214" name="ResponsiveMenuTests" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002180" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1219" name="CompositionStaysInsideSafeAreaWithUniformScale" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000720" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1215" name="CompositionStaysInsideSafeAreaWithUniformScale(1600.0f,900.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1600.0f,900.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1517037530" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000253" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1216" name="CompositionStaysInsideSafeAreaWithUniformScale(1100.0f,900.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(1100.0f,900.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1877289234" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000032" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1217" name="CompositionStaysInsideSafeAreaWithUniformScale(900.0f,1600.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(900.0f,1600.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="340111990" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000028" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1218" name="CompositionStaysInsideSafeAreaWithUniformScale(3440.0f,1440.0f)" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.CompositionStaysInsideSafeAreaWithUniformScale(3440.0f,1440.0f)" methodname="CompositionStaysInsideSafeAreaWithUniformScale" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="312473356" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000031" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1221" name="InvalidScreenDoesNotProduceInfiniteAnchors" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.InvalidScreenDoesNotProduceInfiniteAnchors" methodname="InvalidScreenDoesNotProduceInfiniteAnchors" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="2134539730" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000437" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1220" name="NotchAndSystemInsetsBecomeCorrectAnchors" fullname="DarkFantasy.EditorTests.ResponsiveMenuTests.NotchAndSystemInsetsBecomeCorrectAnchors" methodname="NotchAndSystemInsetsBecomeCorrectAnchors" classname="DarkFantasy.EditorTests.ResponsiveMenuTests" runstate="Runnable" seed="1265246082" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000120" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1222" name="TerminalTextTests" fullname="DarkFantasy.EditorTests.TerminalTextTests" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.032285" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1232" name="EveryLengthFinishesWithinTwoAndHalfSeconds" fullname="DarkFantasy.EditorTests.TerminalTextTests.EveryLengthFinishesWithinTwoAndHalfSeconds" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000805" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1229" name="EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;ПОДКЛЮЧЕНИЕ&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;ПОДКЛЮЧЕНИЕ&quot;)" methodname="EveryLengthFinishesWithinTwoAndHalfSeconds" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="895170496" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000384" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1230" name="EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;JOIN ROOM&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;JOIN ROOM&quot;)" methodname="EveryLengthFinishesWithinTwoAndHalfSeconds" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="134772791" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000035" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1231" name="EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.EveryLengthFinishesWithinTwoAndHalfSeconds(&quot;ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;)" methodname="EveryLengthFinishesWithinTwoAndHalfSeconds" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="292876638" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000027" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1227" name="FiveWrongGlyphsThenCorrectGlyph" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000822" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1223" name="FiveWrongGlyphsThenCorrectGlyph(&quot;A&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;A&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1336406777" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000267" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1224" name="FiveWrongGlyphsThenCorrectGlyph(&quot;Я&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;Я&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="266204921" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000051" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1225" name="FiveWrongGlyphsThenCorrectGlyph(&quot;Ё&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;Ё&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1378234234" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000034" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1226" name="FiveWrongGlyphsThenCorrectGlyph(&quot;?&quot;)" fullname="DarkFantasy.EditorTests.TerminalTextTests.FiveWrongGlyphsThenCorrectGlyph(&quot;?&quot;)" methodname="FiveWrongGlyphsThenCorrectGlyph" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="2084506549" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000039" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1228" name="NextGlyphStartsWhilePreviousGlyphIsStillScrambling" fullname="DarkFantasy.EditorTests.TerminalTextTests.NextGlyphStartsWhilePreviousGlyphIsStillScrambling" methodname="NextGlyphStartsWhilePreviousGlyphIsStillScrambling" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="1440254544" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000261" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1235" name="RenderingKeepsSourceTextAndLayoutIntact" fullname="DarkFantasy.EditorTests.TerminalTextTests.RenderingKeepsSourceTextAndLayoutIntact" methodname="RenderingKeepsSourceTextAndLayoutIntact" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="262707238" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.029173" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1234" name="ScramblingDoesNotConsumeGameplayRandomState" fullname="DarkFantasy.EditorTests.TerminalTextTests.ScramblingDoesNotConsumeGameplayRandomState" methodname="ScramblingDoesNotConsumeGameplayRandomState" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="509176655" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000251" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1233" name="WhitespaceAndBothLanguagesRemainExactWhenComplete" fullname="DarkFantasy.EditorTests.TerminalTextTests.WhitespaceAndBothLanguagesRemainExactWhenComplete" methodname="WhitespaceAndBothLanguagesRemainExactWhenComplete" classname="DarkFantasy.EditorTests.TerminalTextTests" runstate="Runnable" seed="2043740453" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000292" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1236" name="ZombiePortraitTests" fullname="DarkFantasy.EditorTests.ZombiePortraitTests" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.002162" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1239" name="BrighterSurfaceUsesDenserGlyphs" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.BrighterSurfaceUsesDenserGlyphs" methodname="BrighterSurfaceUsesDenserGlyphs" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="645618354" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000411" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1238" name="ShadowedBodyRemainsDistinctFromEmptyBackground" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.ShadowedBodyRemainsDistinctFromEmptyBackground" methodname="ShadowedBodyRemainsDistinctFromEmptyBackground" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="348686752" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000084" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1237" name="TransparentPixelsStayEmptyEvenIfRgbContainsColor" fullname="DarkFantasy.EditorTests.ZombiePortraitTests.TransparentPixelsStayEmptyEvenIfRgbContainsColor" methodname="TransparentPixelsStayEmptyEvenIfRgbContainsColor" classname="DarkFantasy.EditorTests.ZombiePortraitTests" runstate="Runnable" seed="1218525236" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000047" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+        <test-suite type="TestSuite" id="1242" name="Tests" fullname="DarkFantasy.Tests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.003969" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1064" name="ZombieVoiceFilterTests" fullname="DarkFantasy.Tests.ZombieVoiceFilterTests" classname="DarkFantasy.Tests.ZombieVoiceFilterTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.003733" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1066" name="Process_FullRingOnDc_ModulatesAndStaysBounded" fullname="DarkFantasy.Tests.ZombieVoiceFilterTests.Process_FullRingOnDc_ModulatesAndStaysBounded" methodname="Process_FullRingOnDc_ModulatesAndStaysBounded" classname="DarkFantasy.Tests.ZombieVoiceFilterTests" runstate="Runnable" seed="1195428784" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000428" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="Process_ReturnedPhase_ContinuesAcrossBuffers" fullname="DarkFantasy.Tests.ZombieVoiceFilterTests.Process_ReturnedPhase_ContinuesAcrossBuffers" methodname="Process_ReturnedPhase_ContinuesAcrossBuffers" classname="DarkFantasy.Tests.ZombieVoiceFilterTests" runstate="Runnable" seed="1249368523" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.001968" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1065" name="Process_ZeroMixZeroDrive_IsExactBypass" fullname="DarkFantasy.Tests.ZombieVoiceFilterTests.Process_ZeroMixZeroDrive_IsExactBypass" methodname="Process_ZeroMixZeroDrive_IsExactBypass" classname="DarkFantasy.Tests.ZombieVoiceFilterTests" runstate="Runnable" seed="1556754958" result="Passed" start-time="2026-11-02 10:23:40Z" end-time="2026-11-02 10:23:40Z" duration="0.000920" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
