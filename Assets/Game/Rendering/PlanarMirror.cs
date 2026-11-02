@@ -113,10 +113,10 @@ namespace DarkFantasy.Rendering
                 destination = target,
             };
 
-            if (!RenderPipeline.SupportsRenderRequest(reflectionCamera, request)) return;
+            if (!UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(reflectionCamera, request)) return;
 
             GL.invertCulling = true;
-            RenderPipeline.SubmitRenderRequest(reflectionCamera, request);
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(reflectionCamera, request);
             GL.invertCulling = false;
 
             block.Clear();

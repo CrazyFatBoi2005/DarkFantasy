@@ -152,8 +152,8 @@ namespace DarkFantasy.EditorTests
                 target.Create();
                 camera.targetTexture = target;
                 var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
-                if (!RenderPipeline.SupportsRenderRequest(camera, request)) return;
-                RenderPipeline.SubmitRenderRequest(camera, request);
+                if (!UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(camera, request)) return;
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
                 RenderTexture.active = target;
                 readback.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
                 readback.Apply();

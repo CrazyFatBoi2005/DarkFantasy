@@ -137,8 +137,8 @@ namespace DarkFantasy.EditorTests
         private static Color32[] Capture(Camera camera, RenderTexture target, Texture2D readback, string path)
         {
             var request = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
-            Assert.That(RenderPipeline.SupportsRenderRequest(camera, request), Is.True);
-            RenderPipeline.SubmitRenderRequest(camera, request);
+            Assert.That(UnityEngine.Rendering.RenderPipeline.SupportsRenderRequest(camera, request), Is.True);
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera, request);
             RenderTexture.active = target;
             readback.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
             readback.Apply();
