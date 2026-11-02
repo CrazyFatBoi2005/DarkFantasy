@@ -5,7 +5,7 @@ using UnityEngine;
 namespace DarkFantasy.Wardrobe
 {
     /// <summary>
-    /// Owns one rigid accessory per named slot. Model sockets define placement; no skeleton
+    /// Owns one rigid or skinned item per named slot. Model sockets define rigid placement; no skeleton
     /// transforms, skin weights or animations are modified by equipping an accessory.
     /// </summary>
     [DisallowMultipleComponent]
@@ -73,10 +73,10 @@ namespace DarkFantasy.Wardrobe
         {
             EnsureLoaded();
             if (!ValidateItem(item)) return false;
-            if (!TryFindSocket(ModelRoot, item.SlotId, out Transform socket)) return false;
+            if (!TryFindParent(ModelRoot, item, out Transform socket)) return false;
 
             GameObject replacement;
-            if (!TryCreate(item, socket, out replacement)) return false;
+            if (!TryCreate(item, socket, ModelRoot, out replacement)) return false;
 
             if (equipped.TryGetValue(item.SlotId, out Equipped previous))
                 RemoveInstance(previous.Instance);
@@ -123,14 +123,14 @@ namespace DarkFantasy.Wardrobe
                 if (!ValidateItem(pair.Value.Item)) return false;
                 if (!string.Equals(pair.Key, pair.Value.Item.SlotId, StringComparison.Ordinal))
                     return Reject($"Equipped item '{pair.Value.Item.name}' changed its slot ID; unequip it first.");
-                if (!TryFindSocket(newModelRoot, pair.Key, out Transform socket)) return false;
+                if (!TryFindParent(newModelRoot, pair.Value.Item, out Transform socket)) return false;
                 sockets.Add(pair.Key, socket);
             }
 
             var replacements = new Dictionary<string, Equipped>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, Equipped> pair in equipped)
             {
-                if (!TryCreate(pair.Value.Item, sockets[pair.Key], out GameObject instance))
+                if (!TryCreate(pair.Value.Item, sockets[pair.Key], newModelRoot, out GameObject instance))
                 {
                     foreach (Equipped staged in replacements.Values) RemoveInstance(staged.Instance);
                     return false;
@@ -158,6 +158,14 @@ namespace DarkFantasy.Wardrobe
                 ? entry.Instance : null;
         }
 
+        private bool TryFindParent(Transform root, WardrobeItem item, out Transform parent)
+        {
+            parent = null;
+            if (root == null) return Reject("A model root is required.");
+            if (item.AttachmentMode == WardrobeAttachmentMode.Skinned) { parent = root; return true; }
+            return TryFindSocket(root, item.SlotId, out parent);
+        }
+
         private bool TryFindSocket(Transform root, string slotId, out Transform target)
         {
             target = null;
@@ -165,7 +173,7 @@ namespace DarkFantasy.Wardrobe
             foreach (WardrobeSocket socket in root.GetComponentsInChildren<WardrobeSocket>(true))
             {
                 // An accessory may itself expose sockets, but those are not base-model slots.
-                if (IsInsideEquippedAccessory(socket.transform)) continue;
+                if (IsInsideEquippedAccessory(socket.transform) || socket.GetComponentInParent<WardrobeInstance>(true) != null) continue;
                 if (!string.Equals(socket.SlotId, slotId, StringComparison.Ordinal)) continue;
                 if (target != null) return Reject($"Model has duplicate sockets for slot '{slotId}'.");
                 target = socket.transform;
@@ -184,6 +192,8 @@ namespace DarkFantasy.Wardrobe
         {
             if (item == null) return Reject("An item definition is required.");
             if (string.IsNullOrWhiteSpace(item.SlotId)) return Reject("The item needs a slot ID.");
+            if (item.AttachmentMode != WardrobeAttachmentMode.Rigid && item.AttachmentMode != WardrobeAttachmentMode.Skinned)
+                return Reject("Unknown wardrobe attachment mode.");
             if (item.Prefab == null) return Reject($"Item '{item.name}' has no prefab.");
             if (!Finite(item.LocalPosition) || !Finite(item.LocalEulerAngles) || !Finite(item.LocalScale))
                 return Reject($"Item '{item.name}' has a non-finite placement.");
@@ -193,7 +203,7 @@ namespace DarkFantasy.Wardrobe
             return true;
         }
 
-        private bool TryCreate(WardrobeItem item, Transform socket, out GameObject instance)
+        private bool TryCreate(WardrobeItem item, Transform socket, Transform modelRoot, out GameObject instance)
         {
             instance = null;
             var staging = new GameObject("Wardrobe staging");
@@ -203,10 +213,15 @@ namespace DarkFantasy.Wardrobe
                 instance = Instantiate(item.Prefab, staging.transform, false);
                 instance.SetActive(false);
                 instance.name = item.Prefab.name;
+                if (instance.GetComponent<WardrobeInstance>() == null) instance.AddComponent<WardrobeInstance>();
                 instance.transform.SetParent(socket, false);
                 instance.transform.localPosition = item.LocalPosition;
                 instance.transform.localRotation = Quaternion.Euler(item.LocalEulerAngles);
                 instance.transform.localScale = item.LocalScale;
+                if (item.AttachmentMode == WardrobeAttachmentMode.Skinned && !BindGarment(instance, modelRoot))
+                {
+                    RemoveInstance(instance); instance = null; return false;
+                }
                 return true;
             }
             catch (Exception exception)
@@ -216,6 +231,29 @@ namespace DarkFantasy.Wardrobe
                 return Reject($"Cannot create item '{item.name}': {exception.Message}");
             }
             finally { RemoveInstance(staging); }
+        }
+
+        private bool BindGarment(GameObject instance, Transform modelRoot)
+        {
+            var bindings = instance.GetComponentsInChildren<SkinnedWardrobeBinding>(true);
+            var renderers = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (bindings.Length == 0 || renderers.Length == 0)
+                return Reject("A skinned garment needs a binding for every skinned renderer.");
+            var covered = new HashSet<SkinnedMeshRenderer>();
+            var excluded = new List<Transform>();
+            foreach (Equipped entry in equipped.Values)
+                if (entry.Instance != null) excluded.Add(entry.Instance.transform);
+            excluded.Add(instance.transform);
+            foreach (SkinnedWardrobeBinding binding in bindings)
+            {
+                var renderer = binding.Renderer != null ? binding.Renderer : binding.GetComponent<SkinnedMeshRenderer>();
+                if (renderer == null || !renderer.transform.IsChildOf(instance.transform) || !covered.Add(renderer))
+                    return Reject("Each garment renderer must have exactly one binding inside its prefab.");
+                if (!binding.Bind(modelRoot, excluded, out string error)) return Reject(error);
+            }
+            foreach (SkinnedMeshRenderer renderer in renderers)
+                if (!covered.Contains(renderer)) return Reject("A garment renderer has no skin binding.");
+            return true;
         }
 
         private bool Reject(string reason)

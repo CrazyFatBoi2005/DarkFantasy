@@ -1,0 +1,4 @@
+Shared bones: 7
+Vertices: 1751
+Triangles: 1859
+No skull/leg influences: true
