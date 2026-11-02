@@ -28,7 +28,7 @@ Reuse existing skeleton to retain locomotion, camera and ragdoll behavior. Keep 
 
 ## Validation Performed
 
-Blender import and three-angle texture inspection. Unity 6000.5.10f1 imports a valid humanoid avatar, 19 bones, 4,485 UV-split vertices and 5,208 triangles with one material. Height 1.8109 m, leg length 0.5189 m and head size 0.6907 m. Rendered actual normal Unity pipeline including ASCII effect. Focused tests: 100 passed, zero failed, two pre-existing ignored slope tests. Live test confirms new visual, owner head hiding, knockdown, finite bounds and recovery; existing locomotion and recovery-look checks also passed. No two-client multiplayer session, standalone build or FPS benchmark.
+Blender import and three-angle texture inspection. Unity 6000.5.10f1 imports a valid humanoid avatar, 19 bones, 4,485 UV-split vertices and 5,208 triangles with one material. Height 1.8109 m, leg length 0.5189 m and head size 0.6907 m. Rendered actual normal Unity pipeline including ASCII effect. Focused tests: 100 passed, zero failed, two pre-existing ignored slope tests. Live test confirms new visual, owner head hiding, knockdown, finite bounds and recovery; existing locomotion and recovery-look checks also passed. Rebased onto the concurrent live-standing recovery fix and reran six selected visual/recovery tests: all passed. No two-client multiplayer session, standalone build or FPS benchmark.
 
 ## Immediate Next Steps
 

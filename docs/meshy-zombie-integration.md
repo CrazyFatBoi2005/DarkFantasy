@@ -26,4 +26,6 @@ Unity 6000.5.10f1: valid humanoid avatar, 19 bones, one material, measured heigh
 
 Focused EditMode run: **100 passed, zero failed, two pre-existing ignored tests**. Includes new mesh integrity/bone-order checks and a Play Mode transition test verifying the new visual, owner head hiding, knockdown, finite renderer bounds, successful recovery and retained material. Also covers procedural locomotion math and existing recovery-look behavior. Reports: `output/meshy-zombie/test-results.xml`, `unity-validation.txt`, `play-validation.txt`.
 
+After rebasing onto the concurrent live-standing recovery fix, all six selected visual/recovery tests passed again; see `output/meshy-zombie/rebased-test-results.xml`.
+
 No multiplayer two-client session, standalone player build, or FPS benchmark was performed. The weights are an initial fitted rig; extreme arm poses and costume intersections still deserve human playtesting. Geometry cost alone is not an FPS guarantee. No class mechanics, input bindings or gameplay balance were changed.
