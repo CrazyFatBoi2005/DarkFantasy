@@ -12,6 +12,9 @@ namespace DarkFantasy.Items
         [SerializeField, Range(0f, 1f)] private float maximumVolume = .65f;
         [SerializeField, Min(.01f)] private float contactCooldown = .075f;
         private static AudioClip sharedClack;
+        private static bool generatedClack;
+        private Rigidbody body;
+        private Vector3 incomingVelocity;
         private HeldItem item;
         private AudioSource source;
         private float nextContactAt = float.NegativeInfinity;
@@ -25,8 +28,9 @@ namespace DarkFantasy.Items
             source.loop = false;
             source.spatialBlend = 1f;
             source.rolloffMode = AudioRolloffMode.Logarithmic;
-            source.minDistance = .8f;
-            source.maxDistance = 18f;
+            source.minDistance = 2.5f;
+            source.maxDistance = 24f;
+            source.clip = GetClack();
             source.dopplerLevel = .2f;
             source.ignoreListenerVolume = false;
             source.ignoreListenerPause = false;
@@ -36,6 +40,8 @@ namespace DarkFantasy.Items
         {
             ConfigureSource();
             item = GetComponent<HeldItem>();
+            body = GetComponent<Rigidbody>();
+            incomingVelocity = body != null ? body.linearVelocity : Vector3.zero;
             item.PickedUp += ResetContact;
             item.Launched += OnLaunch;
             nextContactAt = float.NegativeInfinity;
@@ -47,7 +53,16 @@ namespace DarkFantasy.Items
             ResetContact();
         }
 
-        private void OnLaunch(ThrowLaunch launch, Transform owner) => ResetContact();
+        private void OnLaunch(ThrowLaunch launch, Transform owner)
+        {
+            ResetContact();
+            incomingVelocity = launch.Velocity;
+        }
+
+        private void FixedUpdate()
+        {
+            if (body != null && !body.isKinematic) incomingVelocity = body.linearVelocity;
+        }
 
         private void ResetContact()
         {
@@ -60,8 +75,16 @@ namespace DarkFantasy.Items
         {
             float strongest = 0f;
             Vector3 relative = collision.relativeVelocity;
+            Vector3 cachedRelative = incomingVelocity - (collision.rigidbody != null
+                ? collision.rigidbody.linearVelocity : Vector3.zero);
             for (int i = 0; i < collision.contactCount; i++)
-                strongest = Mathf.Max(strongest, NormalImpactSpeed(relative, collision.GetContact(i).normal));
+            {
+                Vector3 normal = collision.GetContact(i).normal;
+                strongest = Mathf.Max(strongest, Mathf.Max(NormalImpactSpeed(relative, normal),
+                    NormalImpactSpeed(cachedRelative, normal)));
+            }
+            // A head collider can be disabled by knockdown earlier in this same callback batch.
+            if (collision.contactCount == 0) strongest = Mathf.Max(relative.magnitude, cachedRelative.magnitude);
             PlayImpact(strongest, Time.time);
         }
 
@@ -91,6 +114,9 @@ namespace DarkFantasy.Items
         private static AudioClip GetClack()
         {
             if (sharedClack != null) return sharedClack;
+            sharedClack = Resources.Load<AudioClip>("Audio/StoneImpact");
+            if (sharedClack != null) { generatedClack = false; return sharedClack; }
+            generatedClack = true;
             const int rate = 24000;
             var samples = new float[rate * 14 / 100];
             uint seed = 724319u;
@@ -116,8 +142,9 @@ namespace DarkFantasy.Items
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetSharedClip()
         {
-            if (sharedClack != null) DestroyImmediate(sharedClack);
+            if (generatedClack && sharedClack != null) DestroyImmediate(sharedClack);
             sharedClack = null;
+            generatedClack = false;
         }
     }
 }
