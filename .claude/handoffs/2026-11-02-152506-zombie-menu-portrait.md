@@ -82,3 +82,6 @@ User rejected generic ASCII and requested: take our zombie and its proportions, 
 
 ## Tavern study — latest user-approved experiment
 After rejecting portrait redraw too, user agreed to try our recommended standalone tavern scene. Created docs/ui/studies/tavern-2026-11-02: hand-authored 82x40 text layers, zombie at table, mug, flame, rain window, chair, barrel and bottle shelf; sway/blink/leg/fire animations. Six-second MP4, HTML with pause/frame selection and reduced-motion, PNG and literal text. Runtime menu unchanged. All 48 frames pass ASCII/grid bounds checks; PNG visually inspected. HTML controls exercised via Node DOM mock. CUA browser security blocked file protocol; no browser workaround attempted, show MP4 instead. Spec review approved. User has not yet evaluated resulting scene.
+
+## Latest choice — restore old motion portrait with reduced brightness
+User explicitly chose docs/ui/zombie-portrait-motion.mp4 and requested it less bright. Restored runtime ZombiePortrait/PortraitBodySnapshot/shader and glyph tests from cd7ad59, preserving framing/animation. Added serialized portraitOpacity=.45 affecting only body grid alpha; menu labels remain normal. Offline waiting state returns. All later artwork studies remain separate; do not re-integrate them. Current evidence will be docs/ui/zombie-portrait-dim.mp4 and live-zombie-portrait-dim.png.
