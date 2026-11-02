@@ -68,3 +68,8 @@ ZombiePortrait, PortraitBodySnapshot и PortraitCapture.shader снова явл
 Name/code поля, RU/EN, отмена подключения, Relay/Direct и streamer mode сохранены. Реальные кнопки вызывают прежние сетевые действия. Подготовлена 4-секундная запись активной картинки HOST, затем JOIN: host-join-v1.mp4. Снимки: screenshots/host-join-v1.png и room-host-v1.png. Runtime smoke и 72 варианта RU/EN прошли. Сетевая готовность у портала/общий ESC ещё не реализованы.
 
 Импорт иллюстраций через TextureImporter: исходные NPOT-пропорции, альфа-края, Clamp, без mipmaps/сжатия. PNG не изменены. Последний EditMode: 219 total / 215 pass / 2 прежних Color-epsilon fail / 2 skipped; XML output/menu-review/lowpoly-menu-editmode.xml.
+
+## Акцент на выбранном варианте
+Невыбранная иллюстрация теперь нейтрально-серая (UI-шейдер MenuArtFocus, saturation 0), размер 0.55 относительно исходной рамки. Выбранная — цветная, масштаб 1.035; переход плавный. Подпись невыбранного варианта тоже серая. Наведение переключает единый фокус, поэтому две картинки не остаются активными одновременно. При редактировании имени/кода сохраняется последний выбор. Изображение роли в комнате не уменьшается.
+
+Сетка и области нажатия прежние. 72 адаптивных рендера и runtime smoke прошли. Новые 4 теста состояний прошли; весь EditMode: 223 total, 219 passed, 2 прежних Color-epsilon fail, 2 skipped (menu-focus-editmode.xml). Визуально и по RGB проверена настоящая десатурация. Видео: host-join-focus.mp4; снимок: screenshots/host-join-focus.png.

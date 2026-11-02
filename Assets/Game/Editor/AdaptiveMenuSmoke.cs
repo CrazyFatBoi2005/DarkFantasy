@@ -96,6 +96,8 @@ namespace DarkFantasy.EditorTools
                             try
                             {
                                 foreach (var label in reviewLabels) { label.ReviewStep = int.MaxValue; label.SetVerticesDirty(); }
+                                foreach (var character in menu.MenuCanvas.GetComponentsInChildren<MenuCharacterArt>())
+                                    character.RenderReviewFrame(0f, character.name == "Host room", true);
                                 AdaptiveMenuReview.CaptureLivePortrait(menu, "streamer-join.png");
                                 Directory.CreateDirectory("output/menu-review/lowpoly-choice-motion");
                                 for (int artFrame = 0; artFrame < 48; artFrame++)
