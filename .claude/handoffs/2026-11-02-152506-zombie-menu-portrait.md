@@ -73,3 +73,6 @@ User reported clipping. PortraitBodySnapshot now tracks baked vertices influence
 
 ## Latest user correction — ASCII drawing, overrides previous architecture
 User supplied PvZ image and rejected a generated raster; wants an authored ASCII zombie standing in menu. Replaced conversion with 36-line character Drawing in ZombiePortrait.cs, full body, colored face/jacket/trousers, sway and blink at 12Hz. Visible offline too. No camera, snapshot or GPU readback; deleted PortraitBodySnapshot and PortraitCapture shader. NetPlayer binding retained only as session association. New tests validate animation/height/reveal, output/menu-review/miniature-tests.xml; video docs/ui/zombie-miniature.mp4. Generated raster was not integrated. Old portrait-motion clip is historical.
+
+## Detailed miniature follow-up
+User requested more detail and PvZ-like proportions while preserving animation. Drawing now 45 rows with larger head, orbital contours, teeth/jaw, sparse shading, patched/torn jacket and heavy boots. Font14/lineSpacing.66 passes 550-high bound; .70 initially overflowed and was corrected. Blink row7, head boundary17/body33. 72 captures and smoke re-passed; tests and previews updated.

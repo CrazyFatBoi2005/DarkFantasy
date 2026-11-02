@@ -24,44 +24,54 @@ namespace DarkFantasy.UI
         public bool HasVisualResources => grid != null && grid.text.Length > 0;
         public float RevealAge => Time.unscaledTime - revealedAt;
 
+        // Contours and sparse hatching are authored deliberately to preserve facial features.
         static readonly string[] Drawing =
         {
-            @"          \  |  /",
-            @"        .-''-.",
-            @"       /   _    _  ",
-            @"      /  .' '. .' '.\",
-            @"      | (  o )(  O )|",
-            @"      |  '._.' '._.'|",
-            @"      |      ..     |",
-            @"      |    .____.   /",
-            @"      |   /|  | \ /",
-            @"      \  | '  ' |/",
-            @"       \  \___/ /",
-            @"        '-.___.-'._",
-            @"          / /|  /  '-.",
-            @"         / / | / /    ",
-            @"        / /  |/ /      ",
-            @"       / /  /\/   /\   |",
-            @"      / /  /==/   |  |  |",
-            @"     / /  /==/    |  |  |",
-            @"    / /  /==/     |  |  |",
-            @"   /_/  /==/      |  |  |",
-            @"   | | /__/  /\   |__|__|",
-            @"   | | /  \/  \_/   | |",
-            @"  /  | |         |   |  ",
-            @" / / | |   /|    |   | \ ",
-            @" | | / |  / |    |   \ | |",
-            @"  ' '  | /  | /\ |    ' ' ",
-            @"       |/   |/  \|",
-            @"       |    |    |",
-            @"       |    |    |",
-            @"       | /\ |    /",
-            @"       |/  \|   /",
-            @"        |  |   /",
-            @"        |  |  |",
-            @"     .--'  |  |___",
-            @"   .'______|__    '-.",
-            @"   '--------' '------'",
+            "            \\   |    /",
+            "         \\   \\  |  _/   ,",
+            "          .--'--'------._",
+            "       .-'   __     __   `-.",
+            "      /   .-'  `---'  `-. :\\",
+            "     /  _/   ___    ___  \\:;\\",
+            "    |  /  .-'   `..'   `-. :|",
+            "    | |  (  @  )(  o  )  |:;|",
+            "    |  \\  `.__.'  `.__.' /:;|",
+            "    | : `--.    ..   .--':;/",
+            "    | :;   |   (  )  |  :/",
+            "    |  :   .--------.  :/",
+            "    |    _/[_]  [_]  \\ /",
+            "    \\   /  .   .  .  |/",
+            "     \\  |  |___|  |  /",
+            "      \\  \\__[___]_/ /",
+            "       `-._______.-'._",
+            "          /::/|  /:::`-.",
+            "         /::/ | /::/::: `-.",
+            "        /::/  |/::/:::::;:;\\",
+            "       /::/  /\\/::/:: .--. :|",
+            "      /::/  /==/::/:::| XX|:|",
+            "     /::/  /==/::/::::`--'::|",
+            "    /::/  /==/::/:::::|::|::|",
+            "   /::/  /==/::/:: o :|::|::|",
+            "  /__/  /__/::/:::::: |::|::|",
+            "  |::| /  /::/:: /\\:::|__|__|",
+            "  |__|/__/::/___/  \\_/  |::|",
+            "  /  | /\\::/    /|      |__|",
+            " / / |/  \\/    / |     /   \\",
+            " | | /|  :|   /  |    / /| |",
+            " | |/ | ::|  |   |    | || |",
+            "  ` ' | ::|  | : |    ` ' `",
+            "      |: /\\  |:: |",
+            "      |:/  \\ |:: /",
+            "      |/    \\|: /",
+            "       | :|  | /",
+            "       |::|  |/",
+            "       |__|  /\\",
+            "       |  |  ||",
+            "    .--'  |  ||___",
+            "  .' .---.| /:::::`-.",
+            " /__/:::::|/:: ___:::\\",
+            " |:::_____|___/   `-._\\",
+            " `--'========'========'",
         };
 
         public void Build()
@@ -72,8 +82,8 @@ namespace DarkFantasy.UI
             var holder = MenuUi.Rect("ASCII body", rect, new Vector2(450f, 550f), new Vector2(30f, -65f));
             grid = holder.gameObject.AddComponent<Text>();
             grid.font = MenuUi.Font;
-            grid.fontSize = 16;
-            grid.lineSpacing = 0.75f;
+            grid.fontSize = 14;
+            grid.lineSpacing = 0.66f;
             grid.color = MenuUi.Ivory;
             grid.supportRichText = true;
             grid.raycastTarget = false;
@@ -134,9 +144,9 @@ namespace DarkFantasy.UI
             for (int row = 0; row < Drawing.Length; row++)
             {
                 string line = Drawing[row];
-                if (row == 4 && blink) line = line.Replace('o', '-').Replace('O', '-');
-                int shift = row < 12 ? headShift : (row < 26 ? Mathf.RoundToInt(Mathf.Sin(time * 1.7f - 0.6f)) : 0);
-                string color = row < 12 ? "B7C49A" : row < 26 ? "B8A17B" : "8A9B9C";
+                if (row == 7 && blink) line = line.Replace('o', '-').Replace('O', '-').Replace('@', '-');
+                int shift = row < 17 ? headShift : (row < 33 ? Mathf.RoundToInt(Mathf.Sin(time * 1.7f - 0.6f)) : 0);
+                string color = row < 17 ? "B7C49A" : row < 33 ? "B8A17B" : "8A9B9C";
                 result.Append("<color=#").Append(color).Append('>');
                 result.Append(' ', 3 + shift);
                 for (int col = 0; col < line.Length; col++)
