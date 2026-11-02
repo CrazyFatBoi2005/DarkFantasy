@@ -121,15 +121,23 @@ namespace DarkFantasy.UI
             snapshot.Sync(motionTime);
             if (!snapshot.HasGeometry) { grid.text = ""; LastGlyphCount = 0; return; }
             var bounds = snapshot.Bounds;
-            // A waist-up view keeps the face readable at terminal-cell resolution.
-            float height = Mathf.Max(0.1f, bounds.size.y * 0.40f);
-            var center = new Vector3(bounds.center.x, bounds.max.y - height * 0.42f, bounds.center.z);
-            captureCamera.aspect = Columns * 0.55f / Rows;
-            captureCamera.orthographicSize = height * 0.58f;
+            // Fit the animated head's projected bounds, including its depth during turns.
+            var subject = snapshot.HeadBounds;
+            var center = subject.center;
+            captureCamera.aspect = Columns * 0.65f / Rows;
             captureCamera.farClipPlane = Mathf.Max(100f, bounds.size.y * 8f);
             float angle = Mathf.PI + (preview ? 0.15f : 0.15f + Mathf.Sin(motionTime * 0.9f) * 0.32f);
             captureCamera.transform.position = center + new Vector3(Mathf.Sin(angle), 0.05f, Mathf.Cos(angle)) * Mathf.Max(2f, bounds.size.y * 2f);
             captureCamera.transform.LookAt(center);
+            float fit = 0.05f;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                var point = subject.center + Vector3.Scale(subject.extents, new Vector3(
+                    (corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
+                var projected = captureCamera.transform.InverseTransformPoint(point);
+                fit = Mathf.Max(fit, Mathf.Abs(projected.y), Mathf.Abs(projected.x) / captureCamera.aspect);
+            }
+            captureCamera.orthographicSize = fit * 1.18f;
             command.Clear();
             command.SetRenderTarget(target);
             command.SetViewport(new Rect(0, 0, Columns, Rows));

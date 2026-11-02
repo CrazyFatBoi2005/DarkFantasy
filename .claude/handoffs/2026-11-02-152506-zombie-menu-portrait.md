@@ -67,3 +67,6 @@ None added.
 
 ## User feedback follow-up
 User found initial silhouette unreadable and requested visible animation. Enlarged head framing, denser rows and richer glyph ramp/lighting. Proxy head now has independent nod/turn/sway, camera orbit increased; source untouched. 48 deterministic frames at 12Hz encode docs/ui/zombie-portrait-motion.mp4. Smoke re-passed, all 3 updated glyph tests passed.
+
+## Framing correction
+User reported clipping. PortraitBodySnapshot now tracks baked vertices influenced by the head; HeadBounds updates after procedural pose. Camera fits projected 8-corner head bounds with 18% padding, including width/depth, rather than fixed 40%-body crop. Cell aspect corrected to .65. Runtime smoke and 48-frame clip re-captured; head stays inside panel on examined phases.

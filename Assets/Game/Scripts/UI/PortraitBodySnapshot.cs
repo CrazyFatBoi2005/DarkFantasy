@@ -14,6 +14,7 @@ namespace DarkFantasy.UI
             public SkinnedMeshRenderer proxy;
             public Mesh mesh;
             public Material[] materials;
+            public int[] headVertices;
         }
         readonly Transform source;
         readonly GameObject root;
@@ -22,6 +23,7 @@ namespace DarkFantasy.UI
         readonly HeadSelfHide selfHide;
         public bool HasGeometry { get; private set; }
         public Bounds Bounds { get; private set; }
+        public Bounds HeadBounds { get; private set; }
         public string Diagnostics
         {
             get
@@ -68,7 +70,20 @@ namespace DarkFantasy.UI
                     }
                     materials[i] = material;
                 }
-                skins.Add(new Skin { source = renderer, proxy = proxy, materials = materials,
+                var headVertices = new List<int>();
+                var weights = renderer.sharedMesh.boneWeights;
+                bool HeadWeight(int index) => selfHide != null && index < renderer.bones.Length &&
+                    renderer.bones[index] != null && (renderer.bones[index] == selfHide.HeadBone || renderer.bones[index].IsChildOf(selfHide.HeadBone));
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    var weight = weights[i];
+                    float influence = (HeadWeight(weight.boneIndex0) ? weight.weight0 : 0f) +
+                        (HeadWeight(weight.boneIndex1) ? weight.weight1 : 0f) +
+                        (HeadWeight(weight.boneIndex2) ? weight.weight2 : 0f) +
+                        (HeadWeight(weight.boneIndex3) ? weight.weight3 : 0f);
+                    if (influence > 0.2f) headVertices.Add(i);
+                }
+                skins.Add(new Skin { source = renderer, proxy = proxy, materials = materials, headVertices = headVertices.ToArray(),
                     mesh = new Mesh { name = "Portrait pose", hideFlags = HideFlags.HideAndDontSave } });
             }
         }
@@ -106,6 +121,8 @@ namespace DarkFantasy.UI
             root.transform.localPosition = Vector3.up * (Mathf.Sin(time * 1.8f) * 0.018f);
             HasGeometry = false;
             var combined = new Bounds();
+            var headBounds = new Bounds();
+            bool hasHead = false;
             foreach (var skin in skins)
             {
                 if (skin.source == null || !skin.source.enabled || !skin.source.gameObject.activeInHierarchy) continue;
@@ -117,6 +134,14 @@ namespace DarkFantasy.UI
                 if (skin.mesh.vertexCount == 0) continue;
                 var local = skin.mesh.bounds;
                 var matrix = skin.proxy.localToWorldMatrix;
+                var vertices = skin.mesh.vertices;
+                foreach (int index in skin.headVertices)
+                {
+                    if (index >= vertices.Length) continue;
+                    var point = matrix.MultiplyPoint3x4(vertices[index]);
+                    if (!hasHead) { headBounds = new Bounds(point, Vector3.zero); hasHead = true; }
+                    else headBounds.Encapsulate(point);
+                }
                 for (int corner = 0; corner < 8; corner++)
                 {
                     var point = local.center + Vector3.Scale(local.extents, new Vector3(
@@ -127,6 +152,7 @@ namespace DarkFantasy.UI
                 }
             }
             Bounds = combined;
+            HeadBounds = hasHead ? headBounds : combined;
         }
 
         public void Draw(CommandBuffer command, Matrix4x4 viewProjection)
