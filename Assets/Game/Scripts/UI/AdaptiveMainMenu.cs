@@ -90,6 +90,7 @@ namespace DarkFantasy.UI
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
                 SelectFirst();
+                ReplayText();
                 wasVisible = true;
             }
             Cursor.lockState = CursorLockMode.None;
@@ -211,6 +212,13 @@ namespace DarkFantasy.UI
                 case Page.Quit: QuitPage(); break;
             }
             if (!preview) SelectFirst();
+            ReplayText();
+        }
+
+        void ReplayText()
+        {
+            if (canvas == null) return;
+            foreach (var label in canvas.GetComponentsInChildren<TerminalText>()) label.Replay();
         }
 
         static void SizeButton(Button button, Vector2 position, float width)

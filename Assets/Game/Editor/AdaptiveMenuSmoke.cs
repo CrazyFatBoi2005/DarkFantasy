@@ -24,6 +24,7 @@ namespace DarkFantasy.EditorTools
         {
             if (!Application.isBatchMode) throw new InvalidOperationException("Run this check in batch mode.");
             AdaptiveMenuReview.CaptureAll();
+            AdaptiveMenuReview.CaptureReveal();
             EditorSceneManager.OpenScene("Assets/Game/Scenes/Lobby.unity");
             SessionState.SetInt(Key, 0);
             SessionState.SetFloat(Key + "deadline", (float)EditorApplication.timeSinceStartup + 90f);
@@ -47,6 +48,8 @@ namespace DarkFantasy.EditorTools
                 {
                     case 0:
                         if (!AdaptiveMainMenu.IsOpen) return;
+                        foreach (var label in menu.MenuCanvas.GetComponentsInChildren<TerminalText>())
+                            Require(label.text != null, "Logical text survives animated rendering");
                         string originalLanguage = PlayerPrefs.GetString(AdaptiveMainMenu.LanguagePreference, "");
                         SessionState.SetString(Key + "language", originalLanguage);
                         Click(menu, "Language ru");

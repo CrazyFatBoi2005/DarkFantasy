@@ -110,6 +110,71 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        [MenuItem("Dark Fantasy/UI/Capture Terminal Reveal")]
+        public static void CaptureReveal()
+        {
+            PrepareFont();
+            string output = Path.GetFullPath("output/menu-review/reveal-frames");
+            Directory.CreateDirectory(output);
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var host = new GameObject("Reveal Review");
+                SceneManager.MoveGameObjectToScene(host, scene);
+                var menu = host.AddComponent<AdaptiveMainMenu>();
+                menu.Build(true);
+                menu.SetLanguage("ru", false);
+                var events = new GameObject("Reveal EventSystem", typeof(EventSystem));
+                SceneManager.MoveGameObjectToScene(events, scene);
+                events.GetComponent<EventSystem>().SetSelectedGameObject(menu.MenuCanvas.transform.Find("Safe area/Design frame 1460x820/Page Main/Play").gameObject);
+                var cameraObject = new GameObject("Reveal Camera", typeof(Camera));
+                SceneManager.MoveGameObjectToScene(cameraObject, scene);
+                var camera = cameraObject.GetComponent<Camera>();
+                camera.scene = scene;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = MenuUi.Background;
+                camera.nearClipPlane = 0.1f;
+                camera.farClipPlane = 100f;
+                var target = new RenderTexture(1280, 720, 24);
+                target.Create();
+                camera.targetTexture = target;
+                var canvas = menu.MenuCanvas;
+                canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                canvas.worldCamera = camera;
+                canvas.planeDistance = 1f;
+                Canvas.ForceUpdateCanvases();
+                menu.Layout.Apply(new Vector2(1280, 720), new Rect(0, 0, 1280, 720));
+                var labels = canvas.GetComponentsInChildren<TerminalText>();
+                int frames = 60;
+                foreach (var label in labels) frames = Mathf.Max(frames, TerminalText.VisibleGlyphCount(label.text) * 6 + 30);
+                var pixels = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                var previous = RenderTexture.active;
+                try
+                {
+                    for (int step = 0; step < frames; step++)
+                    {
+                        foreach (var label in labels) { label.ReviewStep = step; label.SetVerticesDirty(); }
+                        Canvas.ForceUpdateCanvases();
+                        camera.Render();
+                        RenderTexture.active = target;
+                        pixels.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                        pixels.Apply();
+                        File.WriteAllBytes(Path.Combine(output, $"frame-{step:D4}.png"), pixels.EncodeToPNG());
+                    }
+                }
+                finally
+                {
+                    RenderTexture.active = previous;
+                    camera.targetTexture = null;
+                    Object.DestroyImmediate(pixels);
+                    target.Release();
+                    Object.DestroyImmediate(target);
+                }
+                Debug.Log($"[TerminalReveal] {frames} frames captured at one attempt per 60Hz frame.");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
         static void PrepareFont()
         {
             const string path = "Assets/Game/Art/Fonts/Resources/Fonts/DepartureMono-Regular.otf";

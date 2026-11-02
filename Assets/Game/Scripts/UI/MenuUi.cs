@@ -86,8 +86,9 @@ namespace DarkFantasy.UI
         public static Text Label(Transform parent, string name, string value, int fontSize,
             Vector2 size, Vector2 position, Color? color = null)
         {
-            var text = Rect(name, parent, size, position).gameObject.AddComponent<Text>();
+            var text = Rect(name, parent, size, position).gameObject.AddComponent<TerminalText>();
             text.font = Font;
+            text.supportRichText = false;
             text.text = value;
             text.fontSize = fontSize;
             text.color = color ?? Ivory;
@@ -129,6 +130,7 @@ namespace DarkFantasy.UI
             var text = Label(image.transform, "Value", "", 22, new Vector2(868f, 36f), new Vector2(16f, 0f));
             text.alignment = TextAnchor.MiddleLeft;
             text.supportRichText = false;
+            ((TerminalText)text).EditableValue = true;
             input.textComponent = text;
             input.characterLimit = 64;
             input.text = initial;
