@@ -104,3 +104,7 @@ Existing skinned shirt generator now uses current native base and actual humanoi
 - docs/game-design/wardrobe-class-kits-proposal.md
 - output/wardrobe-class-kits/README.md
 - output/gloom-sprout/README.md
+
+## Final Integration
+
+Feature commit da0766f was fast-forwarded into primary procedural-locomotion. Existing dirty scene/item/package/settings changes preserved. Main GDD, decisions and README received bounded appended context without committing unrelated existing edits. Handoff validation98/100 with no secrets. All32 focused checks passed; current native shirt asset generation validated, rendering remains manual. No push performed.

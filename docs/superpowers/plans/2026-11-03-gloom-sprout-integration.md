@@ -16,7 +16,7 @@
 - [x] Add focused editor checks for valid Humanoid, source topology/material, native skin bone retention, default prefab source, finite rig metrics, referenced clips, grip and wardrobe socket remapping, and idempotent integration. Sample representative clips on an isolated prefab without running gameplay; verify root does not drift and source weights deform finite geometry.
 - [x] Run isolated Unity import and focused checks in Herdr checkout, not live primary Library. Preserve incidental Unity settings/package changes outside feature commit. Manual gameplay remains with user.
 - [x] Integrate authorized teeth worker changes and call ToothSetup.ConfigurePlayer after model binding. Tooth art/slots independent from visible gum holes; prototype count configurable.
-- [ ] Commit feature files only, then integrate into primary checkout without overwriting concurrent dirty scene/item/settings changes. Update canonical docs and validated handoff with precise verification limits.
+- [x] Commit feature files only, then integrate into primary checkout without overwriting concurrent dirty scene/item/settings changes. Update canonical docs and validated handoff with precise verification limits.
 
 ## Coordination
 
