@@ -5,17 +5,22 @@ namespace DarkFantasy.Locomotion
     /// <summary>Movement lab: fixed world-space lane, independent facing turns after every pass.</summary>
     [DefaultExecutionOrder(-60)]
     [RequireComponent(typeof(CharacterController), typeof(ProceduralRig))]
-    public sealed class PlatformPatrol : MonoBehaviour, ILocomotionSource
+    public sealed class PlatformPatrol : MonoBehaviour, ILocomotionSource, ILocomotionSpeeds
     {
         [SerializeField] private Vector3 pointA;
         [SerializeField] private Vector3 pointB;
         [SerializeField, Min(.1f)] private float walkCadence = 2.6f;
+        [SerializeField, Min(.1f)] private float runCadence = 4.5f;
         [SerializeField, Min(1f)] private float turnDegreesPerSecond = 150f;
         private CharacterController body;
         private ProceduralRig rig;
         private ZombieRagdoll ragdoll;
         private Vector3 velocity, acceleration;
-        private float vertical, yawRate;
+        private float vertical, yawRate, movementSpeed;
+        private int completedPasses;
+        private float StrideLength => rig != null && rig.Metrics.IsValid ? rig.Metrics.Scaled(.7f) : .36f;
+        public float WalkSpeed => StrideLength * walkCadence;
+        public float SprintSpeed => StrideLength * Mathf.Max(walkCadence + .1f, runCadence);
         private Quaternion turnTarget;
         private bool goingToB = true, turning;
         public Vector3 WorldVelocity => velocity;
@@ -67,14 +72,23 @@ namespace DarkFantasy.Locomotion
             }
             else if (delta.magnitude <= .025f)
             {
+                completedPasses++;
+                movementSpeed = 0f;
                 goingToB = !goingToB;
                 turning = true;
                 turnTarget = Quaternion.AngleAxis(90f, Vector3.up) * transform.rotation;
             }
             else
             {
-                float stride = rig.Metrics.IsValid ? rig.Metrics.Scaled(.7f) : .36f;
-                movement = delta.normalized * Mathf.Min(delta.magnitude, stride * walkCadence * dt);
+                Vector3 lane = Vector3.ProjectOnPlane(pointB - pointA, Vector3.up);
+                float progress = lane.sqrMagnitude > .001f
+                    ? Vector3.Dot(Vector3.ProjectOnPlane(before - pointA, Vector3.up), lane) / lane.sqrMagnitude : 0f;
+                if (!goingToB) progress = 1f - progress;
+                // Both gaits in EVERY facing: alternating whole passes would reserve forward passes for walking.
+                bool running = ((completedPasses & 1) == 0) == (progress >= .5f);
+                float desiredSpeed = running ? SprintSpeed : WalkSpeed;
+                movementSpeed = Mathf.MoveTowards(movementSpeed, desiredSpeed, StrideLength * 12f * dt);
+                movement = delta.normalized * Mathf.Min(delta.magnitude, movementSpeed * dt);
             }
             vertical = body.isGrounded ? -.5f : Mathf.Max(TerminalSpeed, vertical - 14f * dt);
             body.Move(movement + Vector3.up * (vertical * dt));

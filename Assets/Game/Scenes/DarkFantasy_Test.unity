@@ -21365,6 +21365,7 @@ MonoBehaviour:
   pointA: {x: -13, y: 1.02, z: -10}
   pointB: {x: -13, y: 1.02, z: 2}
   walkCadence: 2.6
+  runCadence: 4.5
   turnDegreesPerSecond: 150
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

@@ -1025,6 +1025,11 @@ namespace DarkFantasy.Locomotion
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
                 float walkSpeed = authoredMover != null ? authoredMover.WalkSpeed : strideLength * 2f;
                 float runSpeed = authoredMover != null ? authoredMover.SprintSpeed : strideLength * 4f;
+                if (source is ILocomotionSpeeds speedProfile)
+                {
+                    walkSpeed = speedProfile.WalkSpeed;
+                    runSpeed = speedProfile.SprintSpeed;
+                }
                 locomotionPose.Apply(dt, tick, planner.AuthoredGaitPhase, swingDuty, travel.magnitude,
                     walkSpeed, runSpeed, source.IsGrounded && !planner.Hanging,
                     travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f);

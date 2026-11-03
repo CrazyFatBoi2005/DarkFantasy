@@ -2,6 +2,13 @@ using UnityEngine;
 
 namespace DarkFantasy.Locomotion
 {
+    /// <summary>Optional speed references for blending authored locomotion on scripted sources.</summary>
+    public interface ILocomotionSpeeds
+    {
+        float WalkSpeed { get; }
+        float SprintSpeed { get; }
+    }
+
     /// <summary>
     /// Everything the procedural rig is allowed to know about whatever is moving the character.
     ///
