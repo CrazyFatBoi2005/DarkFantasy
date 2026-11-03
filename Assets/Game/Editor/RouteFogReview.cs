@@ -59,7 +59,7 @@ namespace DarkFantasy.EditorTools
         {
             FogController.ApplyForCamera(camera,true);
             if(path.EndsWith("route-00.png") || path.EndsWith("portal-background-fog.png")) Debug.Log("ROUTE_REVIEW_GLOBAL "+Shader.GetGlobalVector("_DFWorldFogParams"));
-            RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
             var active=RenderTexture.active;RenderTexture.active=target;pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);pixels.Apply();RenderTexture.active=active;
             File.WriteAllBytes(path,pixels.EncodeToPNG());
         }

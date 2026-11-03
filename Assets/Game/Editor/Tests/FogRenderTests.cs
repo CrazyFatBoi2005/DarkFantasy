@@ -118,7 +118,7 @@ namespace DarkFantasy.EditorTests
         private static Color32[] Capture(Camera camera,RenderTexture target,Texture2D pixels,string name)
         {
             FogController.ApplyForCamera(camera,true);
-            RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
+            UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest{destination=target});
             RenderTexture.active=target;pixels.ReadPixels(new Rect(0,0,target.width,target.height),0,0);pixels.Apply();
             Directory.CreateDirectory("output/route-fog");File.WriteAllBytes("output/route-fog/"+name+".png",pixels.EncodeToPNG());return pixels.GetPixels32();
         }
