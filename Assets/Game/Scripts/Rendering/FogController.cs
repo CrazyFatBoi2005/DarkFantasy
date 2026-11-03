@@ -9,7 +9,9 @@ namespace DarkFantasy.Rendering
     [ExecuteAlways, DisallowMultipleComponent, AddComponentMenu("Dark Fantasy/Rendering/Fog Controller")]
     public sealed class FogController : MonoBehaviour
     {
+        [Header("Background fog")]
         [SerializeField] private FogState background = FogState.Default;
+        [Header("View and smoothing")]
         [SerializeField, Min(0f), Tooltip("Seconds to smooth route handoffs and sudden movement. Zero follows position immediately.")] private float smoothingTime = .2f;
         [SerializeField, Tooltip("Optional camera restriction. Empty applies independently to every gameplay camera.")] private Camera targetCamera;
         [SerializeField, Tooltip("Optional player position for the selected camera. Empty uses each camera position.")] private Transform observer;

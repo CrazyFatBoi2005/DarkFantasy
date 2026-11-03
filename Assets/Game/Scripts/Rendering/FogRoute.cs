@@ -7,11 +7,13 @@ namespace DarkFantasy.Rendering
     public sealed class FogRoute : MonoBehaviour
     {
         internal static readonly List<FogRoute> Active = new();
+        [Header("Route and activation")]
         [SerializeField, Tooltip("Higher priority wins inside overlapping route corridors.")] private int priority;
         [SerializeField, Min(.1f), Tooltip("Distance from the path within which progress updates. Outside it the last state is retained.")] private float corridorRadius = 3f;
         [SerializeField, Range(4,64)] private int samplesPerSpan = 16;
         [SerializeField, Tooltip("Local scene points: A, optional bends, B. These do not carry fog settings.")]
         private Vector3[] points = { Vector3.zero, Vector3.forward * 10f };
+        [Header("Fog transition")]
         [SerializeField] private FogState from = FogState.Default;
         [SerializeField] private FogState to = new FogState(.98f,new Color(.28f,.31f,.38f),1f,8f,10f);
         [SerializeField, Tooltip("Fog interpolation over normalized distance along the entire path.")]
