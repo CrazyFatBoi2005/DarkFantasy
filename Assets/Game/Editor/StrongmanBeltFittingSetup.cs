@@ -194,8 +194,18 @@ namespace DarkFantasy.EditorTools
         public static void Capture(Camera camera,string path)
         {
             var rt=new RenderTexture(1000,1000,24);var previous=RenderTexture.active;var previousTarget=camera.targetTexture;var image=new Texture2D(1000,1000,TextureFormat.RGB24,false);
+            // Fitting screenshots need visible cloth/strap boundaries; restore all global effects afterwards.
+            var pipeline = new SerializedObject(UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline);
+            var renderers = pipeline.FindProperty("m_RendererDataList");
+            var effects = new List<UnityEngine.Rendering.Universal.ScriptableRendererFeature>();
+            for (int i=0;i<renderers.arraySize;i++)
+            {
+                var data=(UnityEngine.Rendering.Universal.ScriptableRendererData)renderers.GetArrayElementAtIndex(i).objectReferenceValue;
+                foreach(var feature in data.rendererFeatures)
+                    if(feature.isActive && (feature.name.Contains("ASCII") || feature.name.Contains("Unknown") || feature.name.Contains("Fog"))) {effects.Add(feature);feature.SetActive(false);}
+            }
             try {camera.targetTexture=rt;for(int i=0;i<3;i++){camera.Render();GL.Flush();}RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,1000,1000),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());}
-            finally {RenderTexture.active=previous;camera.targetTexture=previousTarget;Object.DestroyImmediate(image);Object.DestroyImmediate(rt);}
+            finally {foreach(var effect in effects)effect.SetActive(true);RenderTexture.active=previous;camera.targetTexture=previousTarget;Object.DestroyImmediate(image);Object.DestroyImmediate(rt);}
         }
     }
 }
