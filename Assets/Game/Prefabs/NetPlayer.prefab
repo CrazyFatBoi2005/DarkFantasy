@@ -2278,7 +2278,7 @@ MonoBehaviour:
     SwingLever: {x: 0, y: 0, z: 0}
   legWeight: 1
   bodyWeight: 1
-  poseFps: 18
+  poseFps: 0
   drawGizmos: 1
   hasStandingPlants: 0
   standingLeftOffset: {x: 0, y: 0, z: 0}
