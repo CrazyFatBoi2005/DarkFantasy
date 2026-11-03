@@ -16,7 +16,7 @@ def color(p):
  grain=(((math.floor(x*130)*73856093)^(math.floor(y*130)*19349663)^(math.floor(z*130)*83492791))&255)/255-.5
  noise=grain*.055
  # Metal follows raised clasp geometry, keeping the recessed strap dark.
- metal=(-.045<x<.112 and y>.402)
+ metal=(-.108<x<.112 and y>.425)
  stud=(-.155<x<-.125 and y>.439)
  if metal or stud:
   worn=((math.floor(x*65)+math.floor(z*65)*17)%13)<3
