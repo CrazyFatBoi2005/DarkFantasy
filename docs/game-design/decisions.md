@@ -15,3 +15,7 @@ The initial phase, 1.6-second period, 3-second forecast and current numeric defa
 ## 2026-11-02 — terminal menu and physical party gathering
 
 The user approved the terminal menu, adaptive RU/EN layout, animated zombie art for HOST/JOIN, muted/shrunk inactive choices and streamer code masking. The user chose connection room → physical hub → readiness through the shared portal. The prototype uses PortalFloor and a cancellable three-second gathering timer, with the existing Maze as a test destination. These UI/session changes are integrated alongside the existing item and locomotion work; see docs/ui/adaptive-menu.md for implementation limits and validation.
+
+## 2026-11-04 — Fixed equipment prototype and deferred crafting
+
+Accepted: retain six direct stat modifiers (STR/DEX/CON/INT/WIS/CHA), without manual progression; initial class numbers are playtest settings. Implement fixed typed equipment slots now. Free placement (including multiple hats and gloves worn on head/feet) and stitching same-type items are ideas explicitly deferred, not approved mechanics to implement now. See [deferred ideas](equipment-experiments-deferred.md) and [prototype rules and usage](item-mechanics-lab.md). Prototype effect combinations remain tunable; no production lobby/network or physics tuning is implied.

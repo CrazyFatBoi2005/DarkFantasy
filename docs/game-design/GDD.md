@@ -25,3 +25,7 @@ Current defaults: base speed 6 m/s (preserves the existing field), cycle 1.6 s, 
 ## Menu and hub implementation — 2026-11-03 integration
 
 The approved terminal menu uses Departure Mono, Russian/English, adaptive layout and animated pixelated HOST/JOIN illustrations. Unselected choices are smaller and grayscale. Streamer mode masks the room code while retaining copy functionality. HOST/JOIN connects into PortalFloor; all connected players must gather physically inside its portal for three continuous seconds. Leaving resets the countdown. Escape opens the session/settings menu. The current destination is the Maze testbed, not campaign content. Canonical source: design/15-hub.md and newer design/24-hub-floors.md; implementation and verification: docs/ui/adaptive-menu.md. This section does not replace the item, character or narrative decisions above.
+
+## 2026-11-04 — Fixed equipment prototype and deferred crafting
+
+Accepted: retain six direct stat modifiers (STR/DEX/CON/INT/WIS/CHA), without manual progression; initial class numbers are playtest settings. Implement fixed typed equipment slots now. Free placement (including multiple hats and gloves worn on head/feet) and stitching same-type items are ideas explicitly deferred, not approved mechanics to implement now. See [deferred ideas](equipment-experiments-deferred.md) and [prototype rules and usage](item-mechanics-lab.md). Prototype effect combinations remain tunable; no production lobby/network or physics tuning is implied.

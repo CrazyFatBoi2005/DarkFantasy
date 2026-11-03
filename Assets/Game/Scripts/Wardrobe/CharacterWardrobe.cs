@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using DarkFantasy.Equipment;
 
 namespace DarkFantasy.Wardrobe
 {
@@ -50,7 +51,7 @@ namespace DarkFantasy.Wardrobe
             loaded = true;
             equipped.Clear();
             foreach (Equipped entry in savedEquipment)
-                if (entry != null && !string.IsNullOrWhiteSpace(entry.SlotId)) equipped[entry.SlotId] = entry;
+                if (entry != null && !string.IsNullOrWhiteSpace(entry.SlotId)) equipped[EquipmentRules.CanonicalSlot(entry.SlotId)] = entry;
         }
 
         public void OnBeforeSerialize() { }
@@ -78,9 +79,9 @@ namespace DarkFantasy.Wardrobe
             GameObject replacement;
             if (!TryCreate(item, socket, ModelRoot, out replacement)) return false;
 
-            if (equipped.TryGetValue(item.SlotId, out Equipped previous))
+            if (equipped.TryGetValue(EquipmentRules.CanonicalSlot(item.SlotId), out Equipped previous))
                 RemoveInstance(previous.Instance);
-            equipped[item.SlotId] = new Equipped { SlotId = item.SlotId, Item = item, Instance = replacement };
+            equipped[EquipmentRules.CanonicalSlot(item.SlotId)] = new Equipped { SlotId = item.SlotId, Item = item, Instance = replacement };
             SaveEquipment();
             replacement.SetActive(item.Prefab.activeSelf);
             LastError = string.Empty;
@@ -91,6 +92,7 @@ namespace DarkFantasy.Wardrobe
         {
             EnsureLoaded();
             if (string.IsNullOrWhiteSpace(slotId)) return Reject("A slot ID is required.");
+            slotId = EquipmentRules.CanonicalSlot(slotId);
             if (!equipped.TryGetValue(slotId, out Equipped entry))
                 return Reject($"Nothing is equipped in slot '{slotId}'.");
             equipped.Remove(slotId);
@@ -121,7 +123,7 @@ namespace DarkFantasy.Wardrobe
             foreach (KeyValuePair<string, Equipped> pair in equipped)
             {
                 if (!ValidateItem(pair.Value.Item)) return false;
-                if (!string.Equals(pair.Key, pair.Value.Item.SlotId, StringComparison.Ordinal))
+                if (!string.Equals(pair.Key, EquipmentRules.CanonicalSlot(pair.Value.Item.SlotId), StringComparison.Ordinal))
                     return Reject($"Equipped item '{pair.Value.Item.name}' changed its slot ID; unequip it first.");
                 if (!TryFindParent(newModelRoot, pair.Value.Item, out Transform socket)) return false;
                 sockets.Add(pair.Key, socket);
@@ -154,8 +156,19 @@ namespace DarkFantasy.Wardrobe
         public GameObject GetEquippedInstance(string slotId)
         {
             EnsureLoaded();
-            return slotId != null && equipped.TryGetValue(slotId, out Equipped entry)
+            return slotId != null && equipped.TryGetValue(EquipmentRules.CanonicalSlot(slotId), out Equipped entry)
                 ? entry.Instance : null;
+        }
+
+        public IReadOnlyList<WardrobeItem> GetEquippedItems()
+        {
+            EnsureLoaded();
+            var keys = new List<string>(equipped.Keys);
+            keys.Sort(StringComparer.Ordinal);
+            var result = new List<WardrobeItem>();
+            foreach (string key in keys)
+                if (equipped[key].Item != null) result.Add(equipped[key].Item);
+            return result.AsReadOnly();
         }
 
         private bool TryFindParent(Transform root, WardrobeItem item, out Transform parent)
@@ -192,6 +205,8 @@ namespace DarkFantasy.Wardrobe
         {
             if (item == null) return Reject("An item definition is required.");
             if (string.IsNullOrWhiteSpace(item.SlotId)) return Reject("The item needs a slot ID.");
+            if (!EquipmentRules.IsCompatible(item.SlotId, item.ItemType))
+                return Reject($"Item type '{item.ItemType}' does not fit fixed slot '{item.SlotId}'.");
             if (item.AttachmentMode != WardrobeAttachmentMode.Rigid && item.AttachmentMode != WardrobeAttachmentMode.Skinned)
                 return Reject("Unknown wardrobe attachment mode.");
             if (item.Prefab == null) return Reject($"Item '{item.name}' has no prefab.");

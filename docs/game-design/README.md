@@ -19,3 +19,6 @@ This index records decisions supported by the current project and the item/throw
 - [Fixed-canvas ASCII density review](ascii-density-review.md): approved direction; user selected B (240 columns); see runtime notes.
 
 - [Fixed-canvas ASCII runtime](ascii-runtime.md): accepted B, fixed 1080-height world canvas and native-resolution UI.
+
+- [Характеристики и фиксированная экипировка](item-mechanics-lab.md): правила, сцена и редактирование предметов.
+- [Отложено: свободное размещение и сшивание](equipment-experiments-deferred.md): идеи пользователя, пока без реализации.

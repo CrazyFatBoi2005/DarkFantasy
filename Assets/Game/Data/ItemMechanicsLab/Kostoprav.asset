@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bd60a44e981247f0b20c86233ac8c31, type: 3}
+  m_Name: Kostoprav
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.ClassDefinition
+  displayName: "\u041A\u043E\u0441\u0442\u043E\u043F\u0440\u0430\u0432"
+  modifiers:
+    strength: 1
+    dexterity: 0
+    constitution: 3
+    intelligence: 0
+    wisdom: 2
+    charisma: 0
