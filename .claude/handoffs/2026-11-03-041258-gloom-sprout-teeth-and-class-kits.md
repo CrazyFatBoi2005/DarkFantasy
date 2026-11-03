@@ -158,3 +158,7 @@ Belt repair finalchecks:8/8passed (existing6+actualwallclearance+sourceUV/triang
 ## 2026-11-04: user requests concept-first belt redesign
 
 User rejects iterativecurrentbelt and requestsconceptartfirst, thennewMeshygenerationandlocaltexture. Generated3proposedvariants A/B/C withbuilt-inimagegen usingbarezombiefrontreference; savedoutput/belt-redesign-v2/concepts-ABC.png. A recommendedthinleather+flatpouch+tinysachet; Bclothsash+1pouch; Cthinleather+2smallflatpouches. Showwornscale+matchingisolatedopen-Cunfastenedbelt. Awaituserchoicebeforecleanmaster+paidMeshy. No runtime/sourcebeltchanges, no paidMeshygeneration. docs/game-design/belt-redesign-proposal.md canonicalproposal. Previousmanualbeltisprototype, notacceptedfinalform.
+
+## 2026-11-04: IMPORTANT class correction — Strongman belt
+
+UserlikesdirectionA butquestionsunmotivatedenvelopepouch; currentbeltisforSTRONGMAN, notRogue. PreviousABCboardincorrectlyfollowedRogueidentity. Donotimplementinventedpouchinventory. Referencewebresearchdone: DiabloIVBarbarian (IgorSidportfolio+tribeslineup), IronBull officialBioWarecharacterkit/PDF, BardinSlayer officialFatshark+artistteamportfolio, OgorMawtribes officialWarhammer. Canonical docs/game-design/strongman-belt-reference-review.md recordslinks, acceptedclarification andunapproveddirection: wornleathersupport/workbelt, broadback/narrowfront, simpleironbuckle, fewrivets, no pouch/coinbag; no inventedstats. Sharedbodyunchanged. NeednextconceptspecificallyStrongman beforeMeshy. No paidgeneration/runtimechanges.
