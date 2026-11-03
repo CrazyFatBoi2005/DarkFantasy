@@ -13,11 +13,13 @@ namespace AsciiRenderer
         public bool fixedCanvas;
         [Range(360, 2160)] public int canvasHeight = 1080;
         [Range(0f, 1f)] public float styleStrength = 1f;
-        [Tooltip("Cold distance haze after ASCII. Unknown hints retain their original readability.")]
+        [Tooltip("Cold distance haze after ASCII. World hints attenuate without revealing original albedo.")]
         [Range(0f, 1f)] public float coldFogStrength;
+        [Tooltip("Depth-aware softening after ASCII, in fixed-canvas pixels. Zero disables diffusion.")]
+        [Range(0f,16f)] public float coldFogSoftness = 8f;
         [Min(0f)] public float coldFogStart = 2f;
-        [Min(0.01f)] public float coldFogEnd = 18f;
-        public Color coldFogColor = new Color(0.42f, 0.47f, 0.58f, 1f);
+        [Min(0.01f)] public float coldFogEnd = 14f;
+        public Color coldFogColor = new Color(0.28f, 0.31f, 0.38f, 1f);
         // Upper bound follows the widest common display: one glyph cell per pixel column.
         [Range(16, 1920)] public int columns = 64;
         [Min(0.01f)] public float glyphAspectRatio = 0.58f;
@@ -75,11 +77,12 @@ namespace AsciiRenderer
             if (!IsFinite(blackPoint)) blackPoint = 0f;
             if (!IsFinite(blackKnee)) blackKnee = 0.05f;
 
+            coldFogSoftness = IsFinite(coldFogSoftness) ? Mathf.Clamp(coldFogSoftness,0f,16f) : 8f;
             coldFogStrength = IsFinite(coldFogStrength) ? Mathf.Clamp01(coldFogStrength) : 0f;
             coldFogStart = IsFinite(coldFogStart) ? Mathf.Max(0f, coldFogStart) : 2f;
-            coldFogEnd = IsFinite(coldFogEnd) ? Mathf.Max(coldFogStart + 0.01f, coldFogEnd) : coldFogStart + 16f;
+            coldFogEnd = IsFinite(coldFogEnd) ? Mathf.Max(coldFogStart + 0.01f, coldFogEnd) : coldFogStart + 12f;
             if (!IsFinite(coldFogColor.r) || !IsFinite(coldFogColor.g) || !IsFinite(coldFogColor.b))
-                coldFogColor = new Color(0.42f, 0.47f, 0.58f, 1f);
+                coldFogColor = new Color(0.28f, 0.31f, 0.38f, 1f);
             canvasHeight = Mathf.Clamp(canvasHeight, 360, 2160);
             styleStrength = IsFinite(styleStrength) ? Mathf.Clamp01(styleStrength) : 1f;
             columns = Mathf.Clamp(columns, 16, 1920);

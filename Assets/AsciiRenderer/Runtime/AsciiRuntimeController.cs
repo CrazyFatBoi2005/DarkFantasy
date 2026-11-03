@@ -97,6 +97,10 @@ namespace AsciiRenderer
             if (ownedMaterial != null)
             {
                 bool presentation = fixedCanvas != null && fixedCanvas.IsPresentation(camera);
+                Shader.SetGlobalVector("_DFColdFogParams",new Vector4(
+                    settings.enabled && !presentation ? settings.coldFogStrength : 0f,
+                    settings.coldFogStart,settings.coldFogEnd,settings.coldFogSoftness));
+                Shader.SetGlobalVector("_DFColdFogImpact",camera==headImpactCamera ? headImpact : Vector4.zero);
                 ownedMaterial.SetFloat(EffectEnabledId, settings.enabled && !presentation ? 1f : 0f);
                 ownedMaterial.SetFloat(ColumnsId, fixedCanvas != null && fixedCanvas.IsWorld(camera)
                     ? settings.columns * (fixedCanvas.Texture.width / (settings.canvasHeight * (16f / 9f)))
@@ -145,6 +149,8 @@ namespace AsciiRenderer
 
         private void OnDisable()
         {
+            Shader.SetGlobalVector("_DFColdFogParams",Vector4.zero);
+            Shader.SetGlobalVector("_DFColdFogImpact",Vector4.zero);
             if (fixedCanvas != null) fixedCanvas.Release();
             RenderPipelineManager.beginCameraRendering -= BeginCameraRendering;
             RenderPipelineManager.endCameraRendering -= EndCameraRendering;
@@ -204,7 +210,8 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat("_ColdFogStrength", settings.coldFogStrength);
             ownedMaterial.SetFloat("_ColdFogStart", settings.coldFogStart);
             ownedMaterial.SetFloat("_ColdFogEnd", settings.coldFogEnd);
-            ownedMaterial.SetColor("_ColdFogColor", settings.coldFogColor.linear);
+            // Unity handles Color properties; an extra .linear would darken fog twice.
+            ownedMaterial.SetColor("_ColdFogColor", settings.coldFogColor);
             ownedMaterial.SetFloat(ColumnsId, settings.columns);
             ownedMaterial.SetFloat(GlyphAspectRatioId, settings.glyphAspectRatio);
             ownedMaterial.SetFloat(GammaId, settings.gamma);

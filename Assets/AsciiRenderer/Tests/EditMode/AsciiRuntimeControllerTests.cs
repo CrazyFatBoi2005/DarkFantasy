@@ -152,6 +152,7 @@ namespace AsciiRenderer.Tests
                 Assert.That(clone.GetFloat("_LocalContrastStrength"), Is.EqualTo(0.5f));
                 Assert.That(clone.GetFloat("_ColorGain"), Is.EqualTo(2.5f));
                 Assert.That(clone.GetFloat("_ColorLift"), Is.EqualTo(0.35f).Within(0.0001f));
+                Assert.That(clone.GetColor("_ColdFogColor"), Is.EqualTo(settings.coldFogColor).Using(ColorEqualityComparer.Instance));
                 Assert.That(clone.GetColor("_BackgroundColor"), Is.EqualTo(settings.backgroundColor).Using(ColorEqualityComparer.Instance));
                 Assert.That(clone.GetFloat("_PreserveSourceColor"), Is.EqualTo(0f));
                 Assert.That(clone.GetColor("_GlyphColor"), Is.EqualTo(settings.glyphColor).Using(ColorEqualityComparer.Instance));

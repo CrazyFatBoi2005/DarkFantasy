@@ -211,6 +211,7 @@ namespace DarkFantasy.EditorTools
             feature.bindDepthStencilAttachment = false;
             feature.passMaterial = material;
             feature.SetActive(true);
+            ColdFogDiffusionSetup.EnsureInstalled();
 
             EditorUtility.SetDirty(feature);
             EditorUtility.SetDirty(rendererData);

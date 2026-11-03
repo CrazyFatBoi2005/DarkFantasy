@@ -9,8 +9,9 @@ namespace AsciiRenderer.Tests
         [Test]
         public void ColdFog_RecoversFromNonFiniteAndReversedDistances()
         {
-            var settings=new AsciiSettings {coldFogStrength=float.NaN,coldFogStart=float.PositiveInfinity,coldFogEnd=-8};
+            var settings=new AsciiSettings {coldFogSoftness=float.NaN,coldFogStrength=float.NaN,coldFogStart=float.PositiveInfinity,coldFogEnd=-8};
             settings.Validate();
+            Assert.That(settings.coldFogSoftness,Is.EqualTo(8f));
             Assert.That(settings.coldFogStrength,Is.EqualTo(0));
             Assert.That(settings.coldFogStart,Is.EqualTo(2));
             Assert.That(settings.coldFogEnd,Is.GreaterThan(settings.coldFogStart));

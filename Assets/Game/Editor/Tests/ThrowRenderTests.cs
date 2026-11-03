@@ -81,6 +81,8 @@ namespace DarkFantasy.EditorTests
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AsciiRendererPrefab.PrefabPath);
                 ascii = Object.Instantiate(prefab);
                 var controller = ascii.GetComponent<AsciiRuntimeController>();
+                // Isolate common ASCII/depth testing from separately validated distance fog.
+                controller.Settings.coldFogStrength = 0f;
                 controller.enabled = false;
                 Color32[] raw = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-raw.png");
                 Assert.That(CountColour(raw, true), Is.GreaterThan(50), "Trajectory must be visibly green.");
