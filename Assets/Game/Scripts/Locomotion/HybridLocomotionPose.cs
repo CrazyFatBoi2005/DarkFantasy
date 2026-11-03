@@ -24,7 +24,8 @@ namespace DarkFantasy.Locomotion
         public float RunBlend { get; private set; }
 
         public HybridLocomotionPose(Animator animator, AnimationClip walking, AnimationClip running,
-            Transform[] bones, Vector3[] positions, Quaternion[] rotations)
+            Transform[] bones, Vector3[] positions, Quaternion[] rotations,
+            SpringChain.BoneSpring[] additiveSprings = null)
         {
             this.animator = animator;
             hierarchy = bones;
@@ -42,6 +43,14 @@ namespace DarkFantasy.Locomotion
                 int index = Array.IndexOf(bones, bone);
                 if (bone != null && index >= 0) humanBones[index] = true;
             }
+            // Springs can drive real skeleton bones omitted from the humanoid avatar (legacy Chest).
+            // They also need a clean base, including at idle, before additive composition each frame.
+            if (additiveSprings != null)
+                foreach (var spring in additiveSprings)
+                {
+                    int index = Array.IndexOf(bones, spring.Bone);
+                    if (spring.Bone != null && index >= 0) humanBones[index] = true;
+                }
             previousRootMotion = animator.applyRootMotion;
             previousCulling = animator.cullingMode;
             animator.applyRootMotion = false;

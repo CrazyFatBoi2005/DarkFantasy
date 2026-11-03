@@ -16,6 +16,44 @@ namespace DarkFantasy.Tests
     public sealed class GloomSproutTests
     {
         [Test]
+        public void UnmappedAdditiveSpringCannotAccumulateRotationAtIdle()
+        {
+            var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));
+            try
+            {
+                var animator = model.GetComponent<Animator>();
+                var extra = new GameObject("Unmapped spring regression").transform;
+                extra.SetParent(animator.transform, false);
+                extra.localRotation = Quaternion.Euler(0f, 23f, 0f);
+                Quaternion initial = extra.localRotation;
+                var bones = animator.GetComponentsInChildren<Transform>(true);
+                var positions = bones.Select(b => b.localPosition).ToArray();
+                var rotations = bones.Select(b => b.localRotation).ToArray();
+                var springs = new[] { new SpringChain.BoneSpring {
+                    Bone = extra, SwingAxis = Vector3.up, RestOffsetDegrees = 15f,
+                    Stiffness = 60f, Damping = 12f, MaxDegrees = 25f } };
+                var chain = new SpringChain();
+                chain.Bind(springs);
+                Vector3 rootPosition = model.transform.position;
+                Quaternion rootRotation = model.transform.rotation;
+                using (var pose = new HybridLocomotionPose(animator,
+                    GloomSproutMotionSetup.LoadClip("Walking"), GloomSproutMotionSetup.LoadClip("Running"),
+                    bones, positions, rotations, springs))
+                {
+                    for (int frame = 0; frame < 120; frame++)
+                    {
+                        pose.Apply(1f / 60f, frame % 5 == 0, 0f, .7f, 0f, 1f, 2f, true, 0f);
+                        chain.Tick(1f / 60f, springs, Vector3.zero, 1f, true, additivePose: true);
+                        Assert.That(Quaternion.Angle(initial, extra.localRotation), Is.EqualTo(15f).Within(.01f));
+                    }
+                }
+                Assert.That(Vector3.Distance(rootPosition, model.transform.position), Is.LessThan(.0001f));
+                Assert.That(Quaternion.Angle(rootRotation, model.transform.rotation), Is.LessThan(.01f));
+            }
+            finally { Object.DestroyImmediate(model); }
+        }
+
+        [Test]
         public void NativeBaseKeepsTopologyWeightsAndHumanoid()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath);

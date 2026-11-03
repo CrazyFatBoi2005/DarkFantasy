@@ -1021,7 +1021,7 @@ namespace DarkFantasy.Locomotion
             {
                 if (locomotionPose == null)
                     locomotionPose = new HybridLocomotionPose(animator, walkingClip, runningClip,
-                        recoveryRestBones, recoveryRestPositions, recoveryRestRotations);
+                        recoveryRestBones, recoveryRestPositions, recoveryRestRotations, springs);
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
                 float walkSpeed = authoredMover != null ? authoredMover.WalkSpeed : strideLength * 2f;
                 float runSpeed = authoredMover != null ? authoredMover.SprintSpeed : strideLength * 4f;

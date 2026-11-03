@@ -20,6 +20,10 @@ namespace DarkFantasy.Locomotion
     [RequireComponent(typeof(CharacterController))]
     public class DebugMover : MonoBehaviour, ILocomotionSource
     {
+        [Header("Test controls")]
+        [Tooltip("Opt in only for the dedicated keyboard test bench. NPCs must not read player input.")]
+        [SerializeField] private bool acceptKeyboardInput;
+
         [Header("Rig source")]
         [Tooltip("Same model the ProceduralRig drives. Used to size speed off the rig.")]
         [SerializeField] private Animator rigAnimator;
@@ -182,7 +186,7 @@ namespace DarkFantasy.Locomotion
                 jumpPressed = AutoJump;
                 AutoJump = false;
             }
-            else if (keyboard != null)
+            else if (acceptKeyboardInput && keyboard != null)
             {
                 if (keyboard.wKey.isPressed) forward += 1f;
                 if (keyboard.sKey.isPressed) forward -= 1f;
