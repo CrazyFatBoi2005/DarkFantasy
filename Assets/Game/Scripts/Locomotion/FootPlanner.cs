@@ -1419,7 +1419,9 @@ namespace DarkFantasy.Locomotion
             // so the toe ploughs along the slope instead of clearing it.
             Vector3 liftAxis = Vector3.Slerp(foot.SwingFromNormal, foot.SwingToNormal, held);
 
-            foot.Position = StepArc.Sample(foot.SwingFrom, foot.SwingTo, arcHeight, liftAxis, held);
+            foot.Position = ContinuousSwing
+                ? StepArc.SampleSmooth(foot.SwingFrom, foot.SwingTo, arcHeight, liftAxis, held)
+                : StepArc.Sample(foot.SwingFrom, foot.SwingTo, arcHeight, liftAxis, held);
             foot.Normal = liftAxis;
             return true;
         }

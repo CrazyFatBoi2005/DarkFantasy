@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
         private PlayerZombieMover authoredMover;
-        [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .055f;
+        [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
         [SerializeField, Range(0f, 40f)] private float armSpreadDegrees = 18f;
         private ArmPoseClearance leftArmClearance, rightArmClearance;
         private Transform leftUpperArm, rightUpperArm;

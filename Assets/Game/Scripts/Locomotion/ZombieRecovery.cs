@@ -105,6 +105,25 @@ namespace DarkFantasy.Locomotion
             Vector3 pelvisBefore = hips != null ? hips.position : transform.position;
             Quaternion hipsBeforeRotation = hips != null ? hips.rotation : transform.rotation;
             Vector3 bodyBefore = head != null ? head.position - pelvisBefore : transform.forward;
+            var lookMover = GetComponent<PlayerZombieMover>();
+            Quaternion modelRestRotation = animator != null ? animator.transform.localRotation : Quaternion.identity;
+            Vector3 modelForward = animator != null ? animator.transform.forward : transform.forward;
+            if (animated && GetComponent<ProceduralRig>() is ProceduralRig referenceRig)
+            {
+                // Compare the clip end with the real neutral BODY, not a bone/import axis.
+                referenceRig.SampleRecoveryIdle(bones, standingPositions, standingRotations);
+                modelRestRotation = animator.transform.localRotation;
+                Transform referenceChest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? neck ?? head;
+                Transform referenceLeft = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                Transform referenceRight = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                if (referenceChest != null && referenceLeft != null && referenceRight != null)
+                    modelForward = Vector3.Cross(referenceRight.position - referenceLeft.position,
+                        referenceChest.position - hips.position);
+                for (int i = 0; i < count; i++)
+                    bones[i].SetPositionAndRotation(fromWorldPositions[i], fromWorldRotations[i]);
+            }
+            float endYaw = 0f;
+            bool compensateHeading = animated && animator.transform.parent == transform;
             Quaternion originalRootRotation = transform.rotation;
             Quaternion chosenRotation = originalRootRotation;
             AnimationClip chosen = null;
@@ -140,9 +159,28 @@ namespace DarkFantasy.Locomotion
                     playable.SetSpeed(0d);
                     output.SetSourcePlayable(playable);
                     LastClipName = chosen.name;
+                    // A native get-up may finish facing sideways. Preserve that heading through the idle handoff.
+                    playable.SetTime(chosen.length);
+                    graph.Evaluate(0f);
+                    Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? neck ?? head;
+                    Transform leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                    Transform rightArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    if (chest != null && leftArm != null && rightArm != null)
+                        endYaw = EndHeadingOffset(modelForward, rightArm.position - leftArm.position,
+                            chest.position - hips.position);
                 }
                 else animated = false;
             }
+            Quaternion clipRootRotation = chosenRotation;
+            if (animated && compensateHeading)
+            {
+                bool playerView = allowPlayerLook && lookMover != null && !lookMover.Autopilot && camera != null;
+                chosenRotation = playerView
+                    ? Quaternion.Euler(0f, cameraRotation.eulerAngles.y, 0f)
+                    : Quaternion.AngleAxis(endYaw, Vector3.up) * clipRootRotation;
+            }
+            Quaternion startModelRotation = Quaternion.Inverse(chosenRotation) * clipRootRotation * modelRestRotation;
+            Quaternion endModelRotation = Quaternion.AngleAxis(-endYaw, Vector3.up) * modelRestRotation;
             // Rebase the root without moving a single visible bone in world space.
             transform.SetPositionAndRotation(rootPosition, chosenRotation);
             // Generate the destination at the actual landing position AND heading, so the
@@ -155,7 +193,6 @@ namespace DarkFantasy.Locomotion
                 fromPositions[i] = bones[i].localPosition;
                 fromRotations[i] = bones[i].localRotation;
             }
-            var lookMover = GetComponent<PlayerZombieMover>();
             var visibleLook = GetComponent<HeadYawLook>();
             if (allowPlayerLook && camera != null && lookMover != null)
                 lookMover.BeginRecoveryLook(cameraRotation);
@@ -176,6 +213,11 @@ namespace DarkFantasy.Locomotion
                     double clipTime = Mathf.Clamp01((elapsed - gather) / (seconds - gather - settle)) * activeLength;
                     playable.SetTime(clipTime);
                     graph.Evaluate(0f);
+                    if (compensateHeading)
+                    {
+                        float turn = Smooth01((float)(clipTime / Mathf.Max(activeLength, .001f)) / .45f);
+                        animator.transform.localRotation = Quaternion.Slerp(startModelRotation, endModelRotation, turn);
+                    }
                     // Retargeted Mixamo clips assume their own model origin; this project's
                     // model is lifted inside the controller. Ground the lowest support rather
                     // than letting that authored offset levitate the entire get-up animation.
@@ -244,6 +286,14 @@ namespace DarkFantasy.Locomotion
                 }
                 camera.transform.SetPositionAndRotation(finalEye, finalEyeRotation);
             }
+        }
+
+        public static float EndHeadingOffset(Vector3 modelForward, Vector3 shoulderAcross, Vector3 torsoUp)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(Vector3.Cross(shoulderAcross, torsoUp), Vector3.up);
+            Vector3 reference = Vector3.ProjectOnPlane(modelForward, Vector3.up);
+            return forward.sqrMagnitude > .00001f && reference.sqrMagnitude > .00001f
+                ? Vector3.SignedAngle(reference, forward, Vector3.up) : 0f;
         }
 
         public static Quaternion RecoveryYaw(Vector3 clipBody, Vector3 fallenBody)

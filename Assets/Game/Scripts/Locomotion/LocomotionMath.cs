@@ -267,6 +267,15 @@ namespace DarkFantasy.Locomotion
     /// <summary>Path a swinging foot travels between two plants.</summary>
     public static class StepArc
     {
+        /// <summary>Continuous curve with zero velocity and acceleration at both contacts.</summary>
+        public static Vector3 SampleSmooth(Vector3 from, Vector3 to, float arcHeight, Vector3 up, float progress)
+        {
+            float p = Mathf.Clamp01(progress);
+            float eased = p * p * p * (10f + p * (-15f + 6f * p));
+            float bell = p * (1f - p);
+            return Vector3.Lerp(from, to, eased) + up * (arcHeight * 64f * bell * bell * bell);
+        }
+
         /// <summary>
         /// Smoothstep along the ground plus a half-sine lift. Progress 0 and 1 land exactly on
         /// the endpoints, so the foot never pops at plant or lift-off.
