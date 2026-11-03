@@ -15,6 +15,6 @@ MonoBehaviour:
   SlotId: head
   AttachmentMode: 0
   Prefab: {fileID: 1868922021420646555, guid: d5352056f55d542ef860031862b67f3c, type: 3}
-  LocalPosition: {x: -0.0009230933, y: 0.19293398, z: 0.023178022}
-  LocalEulerAngles: {x: 354.4526, y: 1.7892371, z: 359.58524}
-  LocalScale: {x: 1.1664362, y: 1.1664362, z: 1.166436}
+  LocalPosition: {x: 0.0032618116, y: 0.2251054, z: 0.025359098}
+  LocalEulerAngles: {x: 356.65326, y: 359.40448, z: 359.40448}
+  LocalScale: {x: 1.1664366, y: 1.1664363, z: 1.1664364}

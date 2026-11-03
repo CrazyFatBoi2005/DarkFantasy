@@ -59,10 +59,18 @@ namespace DarkFantasy.WardrobeDemo
             FittingCamera.transform.position = target + new Vector3(2f, .35f, 4f);
             FittingCamera.transform.LookAt(target);
         }
+        public void SetFeetView(bool side)
+        {
+            if (FittingCamera == null) return;
+            var target = new Vector3(0, .14f, 0);
+            FittingCamera.orthographicSize = .34f;
+            FittingCamera.transform.position = target + (side ? new Vector3(4f, .08f, 0) : new Vector3(0, .08f, 4f));
+            FittingCamera.transform.LookAt(target);
+        }
         void Update() { if (rotating) Turn(30f * Time.deltaTime); }
         void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(12, 12, 360, 360), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12, 12, 360, 410), GUI.skin.box);
             GUILayout.Label("Примерочная — Gloom Sprout");
             if (GUILayout.Button("Шляпа: надеть / снять")) ToggleHat();
             if (GUILayout.Button("Пара ботинок: надеть / снять")) ToggleBoots();
@@ -79,6 +87,10 @@ namespace DarkFantasy.WardrobeDemo
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Весь персонаж")) SetHeadView(false);
             if (GUILayout.Button("Крупно голова")) SetHeadView(true);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Обувь спереди")) SetFeetView(false);
+            if (GUILayout.Button("Обувь сбоку")) SetFeetView(true);
             GUILayout.EndHorizontal();
             GUILayout.Space(8); GUILayout.Label(status);
             GUILayout.Label("Это примерка предметов разных классов, не готовый классовый комплект.");

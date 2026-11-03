@@ -54,8 +54,6 @@ namespace DarkFantasy.EditorTools
             var wardrobe = actor.AddComponent<CharacterWardrobe>(); wardrobe.ModelRoot = model.transform;
             for (int i = 0; i < SlotIds.Length; i++) CreateSocket(animator, SlotIds[i], SlotBones[i], metrics);
             var head = WeightedBounds(skin, animator, HumanBodyBones.Head);
-            var left = WeightedBounds(skin, animator, HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes);
-            var right = WeightedBounds(skin, animator, HumanBodyBones.RightFoot, HumanBodyBones.RightToes);
             float beltY = animator.GetBoneTransform(HumanBodyBones.Hips).position.y + metrics.Height * .07f;
             var trunk = TrunkSection(skin, animator, beltY, metrics.Height * .05f);
             var items = new WardrobeItem[4];
@@ -66,6 +64,7 @@ namespace DarkFantasy.EditorTools
                 var bounds = LocalBounds(prefab);
                 var socket = model.GetComponentsInChildren<WardrobeSocket>().Single(s => s.SlotId == SlotIds[i]).transform;
                 Vector3 scale, target;
+                Quaternion rotation = Quaternion.identity;
                 if (i == 0)
                 {
                     float uniform = Mathf.Max(head.size.x * 1.35f / bounds.size.x, head.size.z * 1.2f / bounds.size.z);
@@ -74,12 +73,27 @@ namespace DarkFantasy.EditorTools
                 }
                 else if (i < 3)
                 {
-                    var foot = i == 1 ? left : right;
-                    scale = new Vector3(foot.size.x * 1.18f / bounds.size.x,
-                        Mathf.Max(foot.size.y * 1.35f, metrics.Height * .105f) / bounds.size.y,
-                        foot.size.z * 1.16f / bounds.size.z);
-                    target = new Vector3(foot.center.x - bounds.center.x * scale.x,
-                        foot.min.y - .005f - bounds.min.y * scale.y, foot.center.z - bounds.center.z * scale.z);
+                    bool isLeft = i == 1;
+                    var ankle = animator.GetBoneTransform(isLeft ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                    rotation = FootFrame(animator, isLeft) * Quaternion.FromToRotation(BootForward(prefab), Vector3.forward);
+                    var footPoints = WeightedPoints(skin, animator,
+                        isLeft ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot,
+                        isLeft ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+                    var local = footPoints.Select(p => Quaternion.Inverse(rotation) * (p - ankle.position)).ToArray();
+                    var foot = new Bounds(local[0], Vector3.zero);
+                    foreach (var p in local) foot.Encapsulate(p);
+                    var cuff = BootCuffCenter(prefab);
+                    // Centre the shaft on the ankle; size heel and toe room around that axis independently.
+                    const float margin = .008f;
+                    scale = new Vector3(
+                        Mathf.Max((foot.max.x + margin) / (bounds.max.x - cuff.x),
+                            (-foot.min.x + margin) / (cuff.x - bounds.min.x)) * 1.22f,
+                        Mathf.Max(foot.size.y * 1.65f, metrics.Height * .135f) / bounds.size.y,
+                        Mathf.Max((foot.max.z + margin) / (bounds.max.z - cuff.z),
+                            (-foot.min.z + margin) / (cuff.z - bounds.min.z)) * 1.12f);
+                    var offset = new Vector3(-cuff.x * scale.x,
+                        foot.min.y - .012f - bounds.min.y * scale.y, -cuff.z * scale.z);
+                    target = ankle.position + rotation * offset;
                 }
                 else
                 {
@@ -90,7 +104,7 @@ namespace DarkFantasy.EditorTools
                     scale = new Vector3(rx / BeltHoleRadii.x, metrics.Height * .10f / bounds.size.y, rz / BeltHoleRadii.y);
                     target = new Vector3(trunk.center.x, beltY, trunk.center.z) - Vector3.Scale(BeltHoleCenter, scale);
                 }
-                items[i] = MakeItem(ItemNames[i], SlotIds[i], prefab, socket, target, scale);
+                items[i] = MakeItem(ItemNames[i], SlotIds[i], prefab, socket, target, scale, rotation);
                 if (!wardrobe.Equip(items[i])) throw new InvalidOperationException(wardrobe.LastError);
             }
             var panel = new GameObject("Class accessory fitting controls").AddComponent<ClassAccessoriesDemoController>();
@@ -161,14 +175,14 @@ namespace DarkFantasy.EditorTools
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, ItemsFolder + "/" + name + ".prefab");
             Object.DestroyImmediate(root); return prefab;
         }
-        static WardrobeItem MakeItem(string name, string slot, GameObject prefab, Transform socket, Vector3 position, Vector3 worldScale)
+        static WardrobeItem MakeItem(string name, string slot, GameObject prefab, Transform socket, Vector3 position, Vector3 worldScale, Quaternion worldRotation)
         {
             string path = ItemsFolder + "/" + name + ".asset";
             var item = AssetDatabase.LoadAssetAtPath<WardrobeItem>(path);
             if (item == null) { item = ScriptableObject.CreateInstance<WardrobeItem>(); AssetDatabase.CreateAsset(item, path); }
             item.name = name; item.SlotId = slot; item.Prefab = prefab; item.AttachmentMode = WardrobeAttachmentMode.Rigid;
             item.LocalPosition = socket.InverseTransformPoint(position);
-            item.LocalEulerAngles = Quaternion.Inverse(socket.rotation).eulerAngles;
+            item.LocalEulerAngles = (Quaternion.Inverse(socket.rotation) * worldRotation).eulerAngles;
             item.LocalScale = Divide(worldScale, socket.lossyScale); EditorUtility.SetDirty(item); return item;
         }
         static void CreateSocket(Animator animator, string id, HumanBodyBones boneId, RigMetrics metrics)
@@ -184,10 +198,48 @@ namespace DarkFantasy.EditorTools
             if (points.Length == 0) throw new InvalidOperationException("Accessory has no mesh vertices.");
             var bounds = new Bounds(points[0], Vector3.zero); foreach (var p in points) bounds.Encapsulate(p); return bounds;
         }
-        public static Bounds WeightedBounds(SkinnedMeshRenderer skin, Animator animator, params HumanBodyBones[] ids)
+        public static Quaternion FootFrame(Animator animator, bool left)
+        {
+            var ankle = animator.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+            var toe = animator.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            var skin = animator.GetComponentInChildren<SkinnedMeshRenderer>();
+            var points = WeightedPoints(skin, animator, left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot,
+                left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            var centre = points.Aggregate(Vector3.zero, (sum, p) => sum + p) / points.Count;
+            var up = animator.transform.up;
+            var forward = Vector3.ProjectOnPlane(toe.position - ankle.position, up).normalized;
+            // Imported toe-joint axes can face toward the heel; use the actual foot mesh to disambiguate.
+            if (Vector3.Dot(forward, Vector3.ProjectOnPlane(centre - ankle.position, up)) < 0) forward = -forward;
+            return Quaternion.LookRotation(forward, up);
+        }
+        public static Vector3 BootForward(GameObject prefab)
+        {
+            var bounds = LocalBounds(prefab);
+            var cuff = BootCuffCenter(prefab);
+            // The source FBX's distal toe can be -Z after axis conversion. The shaft identifies its heel side.
+            return bounds.center.z > cuff.z ? Vector3.forward : Vector3.back;
+        }
+
+        public static Vector3 BootCuffCenter(GameObject prefab)
+        {
+            var bounds = LocalBounds(prefab);
+            var upper = prefab.GetComponentsInChildren<MeshFilter>(true)
+                .SelectMany(f => f.sharedMesh.vertices.Select(v => prefab.transform.InverseTransformPoint(f.transform.TransformPoint(v))))
+                .Where(v => v.y > bounds.max.y - bounds.size.y * .13f).ToArray();
+            var cuff = new Bounds(upper[0], Vector3.zero);
+            foreach (var p in upper) cuff.Encapsulate(p);
+            return cuff.center;
+        }
+        static Vector3[] RenderedVertices(SkinnedMeshRenderer skin)
+        {
+            var baked = new Mesh();
+            try { skin.BakeMesh(baked); return baked.vertices; }
+            finally { Object.DestroyImmediate(baked); }
+        }
+        public static List<Vector3> WeightedPoints(SkinnedMeshRenderer skin, Animator animator, params HumanBodyBones[] ids)
         {
             var selected = new HashSet<Transform>(ids.Select(animator.GetBoneTransform).Where(t => t != null));
-            var mesh = skin.sharedMesh; var vertices = mesh.vertices; var weights = mesh.boneWeights; var points = new List<Vector3>();
+            var vertices = RenderedVertices(skin); var weights = skin.sharedMesh.boneWeights; var points = new List<Vector3>();
             for (int i = 0; i < vertices.Length; i++)
             {
                 var w = weights[i]; float sum = 0;
@@ -198,13 +250,18 @@ namespace DarkFantasy.EditorTools
                 if (sum > .35f) points.Add(skin.transform.TransformPoint(vertices[i]));
             }
             if (points.Count == 0) throw new InvalidOperationException("Native anatomy has no selected weighted vertices.");
+            return points;
+        }
+        public static Bounds WeightedBounds(SkinnedMeshRenderer skin, Animator animator, params HumanBodyBones[] ids)
+        {
+            var points = WeightedPoints(skin, animator, ids);
             var result = new Bounds(points[0], Vector3.zero); foreach (var p in points) result.Encapsulate(p); return result;
         }
         internal static List<Vector3> TrunkPoints(SkinnedMeshRenderer skin, Animator animator, float y, float halfHeight)
         {
             var bones = new HashSet<Transform>(new[] { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest }
                 .Select(animator.GetBoneTransform).Where(t => t != null));
-            var mesh = skin.sharedMesh; var vertices = mesh.vertices; var weights = mesh.boneWeights;
+            var mesh = skin.sharedMesh; var vertices = RenderedVertices(skin); var weights = mesh.boneWeights;
             var points = vertices.Select(v => skin.transform.TransformPoint(v)).ToArray();
             bool[] trunk = weights.Select(w => (bones.Contains(skin.bones[w.boneIndex0]) ? w.weight0 : 0) + (bones.Contains(skin.bones[w.boneIndex1]) ? w.weight1 : 0) +
                 (bones.Contains(skin.bones[w.boneIndex2]) ? w.weight2 : 0) + (bones.Contains(skin.bones[w.boneIndex3]) ? w.weight3 : 0) > .35f).ToArray();
@@ -256,9 +313,13 @@ namespace DarkFantasy.EditorTools
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Debug.Log("Fitting preview needs a graphics device."); return; }
             EditorSceneManager.OpenScene(ScenePath); var panel = Object.FindAnyObjectByType<ClassAccessoriesDemoController>();
             Directory.CreateDirectory("output/wardrobe-class-kits/accessory-fitting");
-            foreach (bool head in new[] { false, true })
+            foreach (string view in new[] { "full", "head", "feet-front", "feet-side" })
             {
-                panel.SetHeadView(head); var camera = panel.FittingCamera;
+                panel.SetHeadView(view == "head"); var camera = panel.FittingCamera;
+                if (view.StartsWith("feet"))
+                {
+                    panel.SetFeetView(view == "feet-side");
+                }
                 var rt = new RenderTexture(1000, 1000, 24); var previous = RenderTexture.active;
                 var image = new Texture2D(1000, 1000, TextureFormat.RGB24, false);
                 try
@@ -269,7 +330,7 @@ namespace DarkFantasy.EditorTools
                     for (int warmup = 0; warmup < 3; warmup++) { camera.Render(); GL.Flush(); }
                     RenderTexture.active = rt;
                     image.ReadPixels(new Rect(0, 0, 1000, 1000), 0, 0); image.Apply();
-                    File.WriteAllBytes("output/wardrobe-class-kits/accessory-fitting/" + (head ? "head" : "full") + ".png", image.EncodeToPNG());
+                    File.WriteAllBytes("output/wardrobe-class-kits/accessory-fitting/" + view + ".png", image.EncodeToPNG());
                 }
                 finally { RenderTexture.active = previous; camera.targetTexture = null; Object.DestroyImmediate(image); Object.DestroyImmediate(rt); }
             }

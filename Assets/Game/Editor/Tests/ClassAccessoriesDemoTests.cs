@@ -67,6 +67,73 @@ namespace DarkFantasy.EditorTests
                 Assert.That(boot.min.z, Is.LessThanOrEqualTo(foot.min.z)); Assert.That(boot.max.z, Is.GreaterThanOrEqualTo(foot.max.z));
             }
         }
+        [Test] public void ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes()
+        {
+            var panel = Open(); var animator = panel.Wardrobe.ModelRoot.GetComponent<Animator>();
+            foreach (bool left in new[] { true, false })
+            {
+                var ankle = animator.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                var toe = animator.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+                var item = left ? panel.LeftBoot : panel.RightBoot;
+                var boot = panel.Wardrobe.GetEquippedInstance(item.SlotId).transform;
+                Assert.That(Vector3.Dot(boot.TransformDirection(ClassAccessoriesDemoSetup.BootForward(item.Prefab)),
+                    ClassAccessoriesDemoSetup.FootFrame(animator, left) * Vector3.forward), Is.GreaterThan(.999f),
+                    "Each shoe must point along its own ankle-to-toe direction.");
+                var cuff = ClassAccessoriesDemoSetup.BootCuffCenter(item.Prefab);
+                var shaftAxis = boot.TransformPoint(new Vector3(cuff.x, 0, cuff.z));
+                Assert.That(Vector3.ProjectOnPlane(shaftAxis - ankle.position, boot.up).magnitude, Is.LessThan(.003f),
+                    "The ankle must enter the shaft, not the centre of the entire shoe bounds.");
+                var before = ankle.localRotation;
+                var beforeAnkleWorld = ankle.rotation;
+                var beforeBootWorld = boot.rotation;
+                try
+                {
+                    ankle.localRotation = before * Quaternion.Euler(12, 7, 0);
+                    var expected = ankle.rotation * Quaternion.Inverse(beforeAnkleWorld) * beforeBootWorld;
+                    Assert.That(Quaternion.Angle(boot.rotation, expected), Is.LessThan(.01f));
+                }
+                finally { ankle.localRotation = before; }
+            }
+        }
+        [Test] public void ShoeShellCoversFootVerticesBelowEachAnkle()
+        {
+            var panel = Open(); var animator = panel.Wardrobe.ModelRoot.GetComponent<Animator>();
+            var skin = animator.GetComponentInChildren<SkinnedMeshRenderer>();
+            foreach (bool left in new[] { true, false })
+            {
+                var ankle = animator.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                var boot = panel.Wardrobe.GetEquippedInstance(left ? "left-foot" : "right-foot");
+                var points = ClassAccessoriesDemoSetup.WeightedPoints(skin, animator,
+                    left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot, left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes)
+                    .Where(p => p.y < ankle.position.y - .005f).ToArray();
+                Assert.That(points.Length, Is.GreaterThan(5));
+                foreach (var point in points)
+                    Assert.That(InsideShell(boot, point), Is.True, $"{boot.name}: visible foot vertex protrudes at {point}");
+            }
+        }
+        static bool InsideShell(GameObject root, Vector3 worldPoint)
+        {
+            var ray = new Ray(root.transform.InverseTransformPoint(worldPoint), new Vector3(1f, .013f, .007f).normalized);
+            var hits = new System.Collections.Generic.List<float>();
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var vertices = filter.sharedMesh.vertices.Select(v => root.transform.InverseTransformPoint(filter.transform.TransformPoint(v))).ToArray();
+                var triangles = filter.sharedMesh.triangles;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = vertices[triangles[i]]; var edge1 = vertices[triangles[i + 1]] - a; var edge2 = vertices[triangles[i + 2]] - a;
+                    var h = Vector3.Cross(ray.direction, edge2); float det = Vector3.Dot(edge1, h);
+                    if (Mathf.Abs(det) < 1e-7f) continue;
+                    var offset = ray.origin - a; float u = Vector3.Dot(offset, h) / det;
+                    if (u < 0 || u > 1) continue;
+                    var q = Vector3.Cross(offset, edge1); float v = Vector3.Dot(ray.direction, q) / det;
+                    if (v < 0 || u + v > 1) continue;
+                    float distance = Vector3.Dot(edge2, q) / det;
+                    if (distance > .00001f && !hits.Any(t => Mathf.Abs(t - distance) < .00001f)) hits.Add(distance);
+                }
+            }
+            return hits.Count % 2 == 1;
+        }
         [Test] public void BeltOpeningClearsMeasuredTunicBand()
         {
             var panel = Open(); var animator = panel.Wardrobe.ModelRoot.GetComponent<Animator>();

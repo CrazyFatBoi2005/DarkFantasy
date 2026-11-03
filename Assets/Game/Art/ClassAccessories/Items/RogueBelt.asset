@@ -15,6 +15,6 @@ MonoBehaviour:
   SlotId: waist
   AttachmentMode: 0
   Prefab: {fileID: 399683584306487869, guid: d7465351a8c594b9a92c53868c89d9a6, type: 3}
-  LocalPosition: {x: 0.0042983047, y: 0.12028585, z: 0.046029586}
-  LocalEulerAngles: {x: 2.4534094, y: 358.71936, z: 357.60657}
-  LocalScale: {x: 0.67084867, y: 0.56956905, z: 0.58730906}
+  LocalPosition: {x: 0.00079191406, y: 0.11629557, z: 0.046716794}
+  LocalEulerAngles: {x: 3.608297, y: 356.67426, z: 356.67426}
+  LocalScale: {x: 0.7413069, y: 0.5543944, z: 0.60897964}
