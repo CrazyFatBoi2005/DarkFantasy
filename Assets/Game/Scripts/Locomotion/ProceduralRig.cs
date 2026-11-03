@@ -24,6 +24,10 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
         private PlayerZombieMover authoredMover;
+        [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .055f;
+        [SerializeField, Range(0f, 40f)] private float armSpreadDegrees = 18f;
+        private ArmPoseClearance leftArmClearance, rightArmClearance;
+        private Transform leftUpperArm, rightUpperArm;
         public float AuthoredLocomotionWeight => locomotionPose != null ? locomotionPose.Weight : 0f;
 
         [Header("Factors, never lengths")]
@@ -782,6 +786,18 @@ namespace DarkFantasy.Locomotion
                 tweenFromSway = heldSway;
             }
 
+            if (leftArmClearance == null && animator.isHuman)
+            {
+                leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                rightUpperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                leftArmClearance = new ArmPoseClearance(leftUpperArm,
+                    animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), animator.GetBoneTransform(HumanBodyBones.LeftHand));
+                rightArmClearance = new ArmPoseClearance(rightUpperArm,
+                    animator.GetBoneTransform(HumanBodyBones.RightLowerArm), animator.GetBoneTransform(HumanBodyBones.RightHand));
+            }
+            leftArmClearance?.RestoreOwnOutput();
+            rightArmClearance?.RestoreOwnOutput();
+
             Vector3 ground = GroundPoint();
             Vector3 facing = source.Facing.sqrMagnitude > 1e-6f ? source.Facing.normalized : transform.forward;
 
@@ -1032,7 +1048,7 @@ namespace DarkFantasy.Locomotion
                 }
                 locomotionPose.Apply(dt, tick, planner.AuthoredGaitPhase, swingDuty, travel.magnitude,
                     walkSpeed, runSpeed, source.IsGrounded && !planner.Hanging,
-                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f);
+                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f, authoredBodySmoothTime);
             }
             else if (locomotionPose != null)
             {
@@ -1058,7 +1074,7 @@ namespace DarkFantasy.Locomotion
             // GaitSwingDegrees, faded in with speed so a standing body goes still. Springs alone
             // cannot do this — a steady walk carries almost no acceleration, which is why the
             // upper body read as dead next to the legs.
-            float stridePhase = ((planner.StepIndex & 1) + planner.GaitPhase) * 0.5f;
+            float stridePhase = planner.GaitPhase;
             float speedNow = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude;
 
             // Normalised against a real speed, not the stride, and NOT saturated at 1: the old
@@ -1125,6 +1141,24 @@ namespace DarkFantasy.Locomotion
                 dt, springs,
                 AirPose.SpringDrive(source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift, authored);
+            if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
+                && leftUpperArm != null && rightUpperArm != null)
+            {
+                Vector3 centre = (leftUpperArm.position + rightUpperArm.position) * .5f;
+                Vector3 across = (rightUpperArm.position - leftUpperArm.position).normalized;
+                Vector3 up = Vector3.ProjectOnPlane(centre - hipsBone.position, across).normalized;
+                Vector3 forward = Vector3.Cross(across, up).normalized;
+                float halfWidth = Vector3.Distance(leftUpperArm.position, rightUpperArm.position) * .5f;
+                leftArmClearance.Apply(-across, up, forward, hipsBone.position, centre, halfWidth,
+                    armSpreadDegrees, dt, samplingRecoveryIdle, bodyWeight);
+                rightArmClearance.Apply(across, up, forward, hipsBone.position, centre, halfWidth,
+                    armSpreadDegrees, dt, samplingRecoveryIdle, bodyWeight);
+            }
+            else
+            {
+                leftArmClearance?.Reset();
+                rightArmClearance?.Reset();
+            }
             if (!samplingRecoveryIdle)
             {
                 bool stationary = source.IsGrounded && !planner.Hanging
@@ -1342,6 +1376,8 @@ namespace DarkFantasy.Locomotion
         {
             locomotionPose?.Dispose();
             locomotionPose = null;
+            leftArmClearance?.Reset();
+            rightArmClearance?.Reset();
         }
 
         private void OnDrawGizmos()

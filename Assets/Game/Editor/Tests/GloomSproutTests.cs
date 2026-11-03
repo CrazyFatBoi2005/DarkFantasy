@@ -16,6 +16,41 @@ namespace DarkFantasy.Tests
     public sealed class GloomSproutTests
     {
         [Test]
+        public void ArmClearanceSeparatesHandWithoutStretchOrAccumulation()
+        {
+            var root = new GameObject("Arm clearance regression");
+            try
+            {
+                var upper = new GameObject("Upper").transform;
+                var elbow = new GameObject("Elbow").transform;
+                var hand = new GameObject("Hand").transform;
+                upper.SetParent(root.transform, false); upper.localPosition = new Vector3(-.2f, 1f, 0f);
+                elbow.SetParent(upper, false); elbow.localPosition = new Vector3(0f, -.3f, 0f);
+                hand.SetParent(elbow, false); hand.localPosition = new Vector3(.2f, -.25f, 0f);
+                float firstLength = Vector3.Distance(upper.position, elbow.position);
+                float secondLength = Vector3.Distance(elbow.position, hand.position);
+                var correction = new ArmPoseClearance(upper, elbow, hand);
+                for (int frame = 0; frame < 240; frame++)
+                {
+                    correction.RestoreOwnOutput();
+                    Assert.That(Quaternion.Angle(upper.localRotation, Quaternion.identity), Is.LessThan(.01f));
+                    correction.Apply(Vector3.left, Vector3.up, Vector3.forward, new Vector3(0f, .5f, 0f),
+                        Vector3.up, .2f, 18f, 1f / 60f, false);
+                }
+                Assert.That(hand.position.x, Is.LessThan(-.205f));
+                Assert.That(Quaternion.Angle(upper.localRotation, Quaternion.identity), Is.LessThan(40f));
+                Assert.That(Vector3.Distance(upper.position, elbow.position), Is.EqualTo(firstLength).Within(.0001f));
+                Assert.That(Vector3.Distance(elbow.position, hand.position), Is.EqualTo(secondLength).Within(.0001f));
+                correction.RestoreOwnOutput();
+                correction.Apply(Vector3.left, Vector3.up, Vector3.forward, new Vector3(0f, .5f, 0f),
+                    Vector3.up, .2f, 18f, 1f / 60f, true, .01f);
+                Assert.That(Quaternion.Angle(upper.localRotation, Quaternion.identity), Is.LessThan(.4f),
+                    "The entire correction, including hand avoidance, must obey a partial body mask.");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void StandUpUsesSharedBindPoseAndStartsProneThenEndsUpright()
         {
             var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));

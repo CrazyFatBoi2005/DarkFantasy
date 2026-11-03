@@ -11,8 +11,8 @@ namespace DarkFantasy.Locomotion
         private readonly Animator animator;
         private readonly Transform[] hierarchy;
         private readonly Vector3[] restPositions, savedPositions, savedScales;
-        private readonly Quaternion[] restRotations, savedRotations, sampledRotations;
-        private readonly bool[] humanBones;
+        private readonly Quaternion[] restRotations, savedRotations, sampledRotations, shownRotations;
+        private readonly bool[] humanBones, smoothBones;
         private readonly PlayableGraph graph;
         private readonly AnimationMixerPlayable mixer;
         private readonly AnimationClipPlayable walk, run;
@@ -37,11 +37,21 @@ namespace DarkFantasy.Locomotion
             savedRotations = new Quaternion[count];
             sampledRotations = new Quaternion[count];
             humanBones = new bool[count];
+            smoothBones = new bool[count];
+            shownRotations = (Quaternion[])rotations.Clone();
             for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
             {
                 Transform bone = animator.GetBoneTransform((HumanBodyBones)i);
                 int index = Array.IndexOf(bones, bone);
-                if (bone != null && index >= 0) humanBones[index] = true;
+                if (bone != null && index >= 0)
+                {
+                    humanBones[index] = true;
+                    var slot = (HumanBodyBones)i;
+                    smoothBones[index] = slot != HumanBodyBones.LeftUpperLeg && slot != HumanBodyBones.RightUpperLeg
+                        && slot != HumanBodyBones.LeftLowerLeg && slot != HumanBodyBones.RightLowerLeg
+                        && slot != HumanBodyBones.LeftFoot && slot != HumanBodyBones.RightFoot
+                        && slot != HumanBodyBones.LeftToes && slot != HumanBodyBones.RightToes;
+                }
             }
             // Springs can drive real skeleton bones omitted from the humanoid avatar (legacy Chest).
             // They also need a clean base, including at idle, before additive composition each frame.
@@ -49,7 +59,11 @@ namespace DarkFantasy.Locomotion
                 foreach (var spring in additiveSprings)
                 {
                     int index = Array.IndexOf(bones, spring.Bone);
-                    if (spring.Bone != null && index >= 0) humanBones[index] = true;
+                    if (spring.Bone != null && index >= 0)
+                    {
+                        if (!humanBones[index]) smoothBones[index] = true;
+                        humanBones[index] = true;
+                    }
                 }
             previousRootMotion = animator.applyRootMotion;
             previousCulling = animator.cullingMode;
@@ -94,7 +108,7 @@ namespace DarkFantasy.Locomotion
         }
 
         public void Apply(float deltaTime, bool poseTick, float phase, float swingDuty,
-            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount)
+            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .055f)
         {
             // Forward clips have no authored side/back steps; retain the proven procedural gait there.
             float desired = grounded ? Mathf.InverseLerp(.03f, .25f, speed)
@@ -121,11 +135,17 @@ namespace DarkFantasy.Locomotion
                 RestorePose();
                 sampled = true;
             }
+            float bodyBlend = bodySmoothTime > 0f
+                ? 1f - Mathf.Exp(-Mathf.Max(deltaTime, 0f) / bodySmoothTime) : 1f;
             // Reapply a clean cached base EVERY frame; springs and IK never feed back into it.
             for (int i = 0; i < hierarchy.Length; i++)
                 if (humanBones[i])
                 {
-                    hierarchy[i].localRotation = Quaternion.Slerp(restRotations[i], sampled ? sampledRotations[i] : restRotations[i], Weight);
+                    Quaternion target = Quaternion.Slerp(restRotations[i], sampled ? sampledRotations[i] : restRotations[i], Weight);
+                    float blend = smoothBones[i] ? bodyBlend : 1f;
+                    // Filter our OWN clean base, never yesterday's spring/IK/carry result.
+                    shownRotations[i] = Quaternion.Slerp(shownRotations[i], target, blend);
+                    hierarchy[i].localRotation = shownRotations[i];
                     // IK/hips wrote positions last frame; never accumulate their lateral sway.
                     hierarchy[i].localPosition = restPositions[i];
                 }

@@ -2177,6 +2177,8 @@ MonoBehaviour:
     m_Bits: 4294967295
   walkingClip: {fileID: -1610863427237328480, guid: de57df72357a459fafc98b08e82122f1, type: 3}
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
+  authoredBodySmoothTime: 0.055
+  armSpreadDegrees: 18
   strideFactor: 0.85
   arcFactor: 0.12
   swingDuty: 0.7
