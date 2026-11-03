@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
         private Vector3 momentumAcceleration;
-        private float runningLean, turningLag, armMomentum;
+        private float runningLean, turningLag, armMomentum, shoulderSwing;
 
         private PlayerZombieMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
@@ -1165,6 +1165,30 @@ namespace DarkFantasy.Locomotion
                     ? Vector3.up * source.Acceleration.y + momentumAcceleration * 2.4f
                     : source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift, authored);
+            // Use actual foot separation, not GaitPhase: support delays may hold that phase
+            // at whole/half cycles, where a sine pump is exactly zero. This also works sideways
+            // and backwards while the forward-only source clips are faded out.
+            Vector3 armTravel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
+            float footCounterSwing = armTravel.sqrMagnitude > .0001f
+                ? Mathf.Clamp(Vector3.Dot(planner.Left.Position - planner.Right.Position,
+                    armTravel.normalized) / Mathf.Max(strideLength * .5f, .01f), -1f, 1f) : 0f;
+            // Reverse the fore/aft counter-swing when retreating; strafes retain a modest
+            // fore/aft arm rhythm rather than forcing a hand through the torso sideways.
+            if (Vector3.Dot(armTravel, facing) < -.1f) footCounterSwing = -footCounterSwing;
+            float shoulderTarget = authored && source.IsGrounded
+                ? footCounterSwing * Mathf.Lerp(10f, 28f, locomotionPose.RunBlend)
+                    * Mathf.Clamp01(speedNow / Mathf.Max(strideLength, .1f))
+                    * (1f - authoredWeight * .5f) : 0f;
+            shoulderSwing = Mathf.Lerp(shoulderSwing, shoulderTarget, 1f - Mathf.Exp(-dt / .07f));
+            if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
+            {
+                if (leftUpperArm != null)
+                    leftUpperArm.rotation = Quaternion.AngleAxis(shoulderSwing * bodyWeight, right)
+                        * leftUpperArm.rotation;
+                if (rightUpperArm != null)
+                    rightUpperArm.rotation = Quaternion.AngleAxis(-shoulderSwing * bodyWeight, right)
+                        * rightUpperArm.rotation;
+            }
             // Rotate the upper torso around the travel-right axis, leaving pelvis/foot IK grounded.
             if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
             {
@@ -1414,7 +1438,7 @@ namespace DarkFantasy.Locomotion
             locomotionPose?.Dispose();
             locomotionPose = null;
             momentumAcceleration = Vector3.zero;
-            runningLean = turningLag = armMomentum = 0f;
+            runningLean = turningLag = armMomentum = shoulderSwing = 0f;
             leftArmClearance?.Reset();
             rightArmClearance?.Reset();
         }
