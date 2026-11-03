@@ -38,3 +38,7 @@ Standalone macOS development app completed actual720p,1080p,1440p,4K and2560×10
 
 ## Blockers/Open Questions
 No implementation blocker. Subjective density remains adjustable;14m is a tuning choice. Restart Play/reload scene to pick up new feature/parameters if the main editor was already running. No fresh main-editor live state is claimed by standalone/editor-batch validation.
+
+## Final Integration Outcome
+
+Main procedural-locomotion fast-forwarded to2d99356, retaining newer user clothing work already in the branch base. Every pre-existing tracked local edit hash-checked unchanged before routine design additions; manifest /tmp/fog-visibility-loss-preservation.json. Main README/GDD/decisions received the current visibility rule without committing existing user content. Review images, control comparison, validation JSON,63-test report and standalone motion/resolution artifacts copied to main output/fog-visibility-loss. No required integration work remains. Next action is user assessment, with Play restart/reload if necessary to load the new pass and parameters.

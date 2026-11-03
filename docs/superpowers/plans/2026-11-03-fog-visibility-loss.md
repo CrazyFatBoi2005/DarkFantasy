@@ -8,4 +8,4 @@
 - [x] Verify pass with a probe and diffusion-on/off captures.
 - [x] Compare equal-distance12m character and near-face detail with edge-response checks.
 - [x] Run63 renderer tests and standalone resolution/motion/lifecycle checks.
-- [ ] Integrate while preserving main local scene/item/package/design changes; copy review artifacts.
+- [x] Integrate while preserving main local scene/item/package/design changes; copy review artifacts.
