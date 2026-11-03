@@ -35,3 +35,9 @@ Added validated coldFog settings to runtime controller/shader and prefab/table/p
 
 ## Blockers/Open Questions
 No implementation blocker. User may request further artistic adjustments after reviewing before/after. Numeric values are tuning choices; physical monitor brightness and small temporal shading variations remain outside fixed-canvas guarantees.
+
+## Final Integration Outcome
+
+Main procedural-locomotion fast-forwarded to4fccf19. PortalFloor local overlay was temporarily stashed alone, then restored cleanly. Normalized git diff for that overlay is exactly the same before/after; all other tracked local files hash-checked unchanged before routine design-document additions. Backup /tmp/darkfantasy-cold-fog-integration-backup includes original files, hash manifest and scene patch. Scoped stash removed only after successful restoration. Main README/GDD/decisions have accepted cold-fog notes appended without committing existing user content. Gallery, before/after,61-test report and standalone runtime/video copied to main output/cold-fog-lighting.
+
+Main UI was first idle on ClassAccessoriesDemo, then the user changed to DarkFantasy_Test. Latest screenshot showed the test scene idle; a later inspector check returned noWindowsAvailable. No further app control was forced. Fresh main-editor compilation was not claimed; compilation/rendering are proven in the isolated batch editor and standalone player. All source assets are integrated and ready on disk. No required task work remains; next action is user visual review/retuning if requested.
