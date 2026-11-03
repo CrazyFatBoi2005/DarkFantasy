@@ -33,3 +33,7 @@ Unity editor GPU renders at1920×1080 completed without C# or shader errors. Dep
 
 ## Blockers/Open Questions
 No technical blocker. Final subjective approval of stronger haze remains with user. Physical monitor brightness/color and small temporal shading variations are not normalized by fixed canvas.
+
+## Final Integration Outcome
+
+Main procedural-locomotion fast-forwarded to f76b4c6. Every pre-existing tracked local edit hash-checked unchanged. Review images, fog-off/depth diagnostics, numerical validation and61-test report copied to main output/visible-distance-fog. No required integration work remains. Next step is user assessment of the stronger world haze, with a Play restart/reload if the editor was already running the preceding preset.
