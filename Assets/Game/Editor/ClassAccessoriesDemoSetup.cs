@@ -104,6 +104,7 @@ namespace DarkFantasy.EditorTools
                     scale = new Vector3(rx / BeltHoleRadii.x, metrics.Height * .065f / bounds.size.y, rz / BeltHoleRadii.y);
                     target = new Vector3(trunk.center.x, beltY, trunk.center.z) - Vector3.Scale(BeltHoleCenter, scale);
                 }
+                if (i == 3) prefab = ConformBelt(prefab, skin, animator, beltY, metrics.Height * .015f, trunk.center, target, scale);
                 items[i] = MakeItem(ItemNames[i], SlotIds[i], prefab, socket, target, scale, rotation);
                 if (!wardrobe.Equip(items[i])) throw new InvalidOperationException(wardrobe.LastError);
             }
@@ -155,6 +156,7 @@ namespace DarkFantasy.EditorTools
                 importer.sRGBTexture = true; importer.filterMode = FilterMode.Point; importer.maxTextureSize = 256;
                 importer.textureCompression = TextureImporterCompression.Uncompressed; importer.mipmapEnabled = false;
                 importer.wrapMode = TextureWrapMode.Clamp; importer.SaveAndReimport();
+                AssetDatabase.ImportAsset(ArtFolder + "/" + name + "_Albedo_256.png", ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             }
         }
         static Material MakeMaterial(string name)
@@ -174,6 +176,90 @@ namespace DarkFantasy.EditorTools
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true)) renderer.sharedMaterial = material;
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, ItemsFolder + "/" + name + ".prefab");
             Object.DestroyImmediate(root); return prefab;
+        }
+        static GameObject ConformBelt(GameObject prefab, SkinnedMeshRenderer skin, Animator animator,
+            float beltY, float halfHeight, Vector3 centre, Vector3 target, Vector3 scale)
+        {
+            var profiles = new Dictionary<int, List<Vector2>>();
+            string path = AssetDatabase.GetAssetPath(prefab);
+            var editable = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                int index = 0;
+                foreach (var filter in editable.GetComponentsInChildren<MeshFilter>())
+                {
+                    var mesh = Object.Instantiate(filter.sharedMesh);
+                    var points = mesh.vertices.Select(v => editable.transform.InverseTransformPoint(filter.transform.TransformPoint(v))).ToArray();
+                    // The ring is conformed continuously; each pouch and buckle moves rigidly toward its attachment.
+                    int Group(Vector3 p) => Mathf.Abs(Mathf.Abs(p.y) - .035f) < .001f ? 0 : Mathf.Abs(p.x) > .08f ? (p.x < 0 ? 1 : 2) : 3;
+                    var offsets = new Dictionary<int, Vector3>();
+                    Vector3 Shift(Vector3 local)
+                    {
+                        var world = target + Vector3.Scale(local, scale);
+                        var delta = new Vector2(world.x - centre.x, world.z - centre.z);
+                        var direction = delta.normalized;
+                        float inner = 1f / Mathf.Sqrt(Mathf.Pow(direction.x / (scale.x * BeltHoleRadii.x), 2)
+                            + Mathf.Pow(direction.y / (scale.z * BeltHoleRadii.y), 2));
+                        float level = Group(local) == 0 ? world.y : beltY;
+                        int profileKey = Mathf.RoundToInt(level * 10000f);
+                        if (!profiles.TryGetValue(profileKey, out var profile))
+                        {
+                            var section = TrunkPoints(skin, animator, level, .0008f);
+                            profile = ConvexHull(section.Select(p => new Vector2(p.x - centre.x, p.z - centre.z)).ToList());
+                            profiles.Add(profileKey, profile);
+                        }
+                        float desired = HullRadius(profile, direction) + .012f;
+                        return new Vector3(direction.x, 0, direction.y) * (desired - inner + (Group(local) == 3 ? .020f : 0f));
+                    }
+                    foreach (int group in new[] { 1, 2, 3 })
+                    {
+                        var set = points.Where(p => Group(p) == group).ToArray();
+                        var box = new Bounds(set[0], Vector3.zero); foreach (var p in set) box.Encapsulate(p);
+                        offsets[group] = Shift(box.center);
+                    }
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        int group = Group(points[i]);
+                        var world = target + Vector3.Scale(points[i], scale) + (group == 0 ? Shift(points[i]) : offsets[group]);
+                        var local = Divide(world - target, scale);
+                        points[i] = filter.transform.InverseTransformPoint(editable.transform.TransformPoint(local));
+                    }
+                    mesh.vertices = points; mesh.RecalculateBounds(); mesh.RecalculateNormals();
+                    string meshPath = ItemsFolder + "/RogueBelt_Fitted" + index++ + ".asset";
+                    var saved = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+                    if (saved == null) { saved = mesh; AssetDatabase.CreateAsset(saved, meshPath); }
+                    else { EditorUtility.CopySerialized(mesh, saved); Object.DestroyImmediate(mesh); }
+                    filter.sharedMesh = saved; EditorUtility.SetDirty(saved);
+                }
+                PrefabUtility.SaveAsPrefabAsset(editable, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(editable); }
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
+        static List<Vector2> ConvexHull(List<Vector2> points)
+        {
+            var sorted = points.Distinct().OrderBy(p => p.x).ThenBy(p => p.y).ToArray();
+            float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            var hull = new List<Vector2>();
+            foreach (var p in sorted) { while (hull.Count >= 2 && Cross(hull[hull.Count - 2], hull[hull.Count - 1], p) <= 0) hull.RemoveAt(hull.Count - 1); hull.Add(p); }
+            int lower = hull.Count;
+            foreach (var p in sorted.Reverse().Skip(1)) { while (hull.Count > lower && Cross(hull[hull.Count - 2], hull[hull.Count - 1], p) <= 0) hull.RemoveAt(hull.Count - 1); hull.Add(p); }
+            hull.RemoveAt(hull.Count - 1); return hull;
+        }
+        static float HullRadius(List<Vector2> hull, Vector2 direction)
+        {
+            float distance = 0;
+            for (int i = 0; i < hull.Count; i++)
+            {
+                var a = hull[i]; var edge = hull[(i + 1) % hull.Count] - a;
+                float det = direction.x * edge.y - direction.y * edge.x;
+                if (Mathf.Abs(det) < .000001f) continue;
+                float t = (a.x * edge.y - a.y * edge.x) / det;
+                float u = (a.x * direction.y - a.y * direction.x) / det;
+                if (t > 0 && u >= 0 && u <= 1) distance = Mathf.Max(distance, t);
+            }
+            if (distance <= 0) throw new InvalidOperationException("Cannot fit belt to native waist contour.");
+            return distance;
         }
         static WardrobeItem MakeItem(string name, string slot, GameObject prefab, Transform socket, Vector3 position, Vector3 worldScale, Quaternion worldRotation)
         {
@@ -313,19 +399,20 @@ namespace DarkFantasy.EditorTools
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Debug.Log("Fitting preview needs a graphics device."); return; }
             EditorSceneManager.OpenScene(ScenePath); var panel = Object.FindAnyObjectByType<ClassAccessoriesDemoController>();
             Directory.CreateDirectory("output/wardrobe-class-kits/accessory-fitting");
-            foreach (string view in new[] { "full", "head", "feet-front", "feet-side", "waist" })
+            foreach (string view in new[] { "full", "head", "feet-front", "feet-side", "waist", "waist-side", "waist-back" })
             {
                 panel.SetHeadView(view == "head"); var camera = panel.FittingCamera;
                 if (view.StartsWith("feet"))
                 {
                     panel.SetFeetView(view == "feet-side");
                 }
-                if (view == "waist")
+                if (view.StartsWith("waist"))
                 {
                     var belt = panel.Wardrobe.GetEquippedInstance("waist").GetComponentsInChildren<Renderer>();
                     var bounds = belt[0].bounds; foreach (var r in belt.Skip(1)) bounds.Encapsulate(r.bounds);
                     camera.orthographicSize = .29f;
-                    camera.transform.position = bounds.center + new Vector3(1.8f, .4f, 4f);
+                    camera.transform.position = bounds.center + (view == "waist-side" ? new Vector3(4f, .2f, 0)
+                        : view == "waist-back" ? new Vector3(0, .2f, -4f) : new Vector3(1.8f, .4f, 4f));
                     camera.transform.LookAt(bounds.center);
                 }
                 var rt = new RenderTexture(1000, 1000, 24); var previous = RenderTexture.active;

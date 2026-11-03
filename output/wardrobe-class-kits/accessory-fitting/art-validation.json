@@ -35,12 +35,12 @@
     },
     {
       "name": "RogueBelt",
-      "triangles": 165,
-      "vertices": 91,
+      "triangles": 184,
+      "vertices": 96,
       "dimensions": [
-        0.8916020393371582,
-        0.9511719942092896,
-        0.30664098262786865
+        0.6200000047683716,
+        0.6831525564193726,
+        0.14800000190734863
       ],
       "uv_layers": 1
     }
@@ -51,5 +51,6 @@
     0.315
   ],
   "additional_meshy_credits": 0,
-  "shoe_front": "Blender -Y / Unity +Z"
+  "shoe_front": "Blender -Y / Unity +Z",
+  "belt_rebuilt_as_thin_strap": true
 }

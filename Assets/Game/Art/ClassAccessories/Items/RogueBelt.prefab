@@ -84,6 +84,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value:
       objectReference: {fileID: 2100000, guid: d464e43792f604add8d137eb73636cc6, type: 2}
+    - target: {fileID: -5754084199372789682, guid: cc67d145d257643068dcba3c528afb49, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 6312a9bcb75134f1a9bda22762391064, type: 2}
     - target: {fileID: 919132149155446097, guid: cc67d145d257643068dcba3c528afb49, type: 3}
       propertyPath: m_Name
       value: RogueBelt

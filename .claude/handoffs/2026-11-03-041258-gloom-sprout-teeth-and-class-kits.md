@@ -146,3 +146,11 @@ Scene organization integrated into primary after merging concurrent6774ea3 locom
 ## Belt size adjustment after user visual feedback
 
 User foundbeltoversized. ClassAccessoriesDemoSetup nowmeasuresnarrowwaistband halfheight.015bodyHeight instead.05, padding6mminstead14, usesellipsefactor maxrho/.94 toclear10sidedhole, belt+pouchheight.065bodyHeight instead.10. RogueBelt worldscales .7413/.5544/.6090 -> .6348/.3604/.5603 (~14%width,35%height,8%depthreduction). No sourcegeometry/UV/texturechange. ActualUnityfull+waistpreviews inspected; all6existingfittingchecks passed. Baselinebeforefullsavedforcomparison. MainuserdirtyPortalFloor,SkinnedWardrobeDemo,HeldItem/settings/docs mustremainuntouched.
+
+## Final belt geometry repair supersedes scale-only fixes
+
+Useragainreportedbeltwrong; agreed rootcausewasmalformedthickgeneratedringandfloatingpouches. Authorednewthin16segment openstrap+buckleframe+attachedpouches184tris withnew256atlas. rebuild_belt.py reproducible; prepare_accessories delegatesbeltstage. OldsourceR04 unchanged, noMeshycredits. UnityConformBelt createspersistentRogueBelt_Fitted0.asset byconvexwaistprofile atactualtop/bottomheights; sourceUV+triangleorder preserved, bags/buckle translatedrigidly, smallbuckleforwardclearance. Meshusesbody'sfixedsharedproportions, no skinnedclothruntime.
+
+Physicaltestfoundoldbounds-onlyapproach missedfloatingwall/skinpenetration; nowraytriangleactualinnerwalltestedagainsttunicpoints, UV/topologypreservationtestadded. InitialnewatlasappearedscrambledinUnitybecauseofstaleimport; ForceUpdate|ForceSynchronousImportfixedverifiedwaisttextures. ActualUnityfront/side/backrendersinspected; noanimation/networkclaim. Preserveallconcurrentdirtymainscenes/items/settings/docs. UsermustreopenTests/ClassAccessoriesDemotoloadupdatedprefab+fittedmesh.
+
+Belt repair finalchecks:8/8passed (existing6+actualwallclearance+sourceUV/trianglepreservation). Source184tris, fittedmesh samecount. ValidatedGPUwaistfront/side/back; finalbuckleforwardoffsetclearslower-edgeclothnotch. ForceSynchronousImportnecessaryafterUVrebake. No livegameplay/networkvalidation.

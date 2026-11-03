@@ -1,0 +1,27 @@
+{
+  "assets": [
+    {
+      "name": "RogueBelt",
+      "triangles": 184,
+      "vertices": 96,
+      "dimensions": [
+        0.6200000047683716,
+        0.6831525564193726,
+        0.14800000190734863
+      ],
+      "uv_layers": 1
+    }
+  ],
+  "hole_preserved": true,
+  "inner_radii": [
+    0.295,
+    0.315
+  ],
+  "outer_radii": [
+    0.31,
+    0.33
+  ],
+  "pouches_touch_band": true,
+  "credits": 0,
+  "reason": "thin strap replaces thick floating generated ring"
+}

@@ -1,53 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.6659852">
-  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="363" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.665985" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="8" result="Passed" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.9838986">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="365" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.983899" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="EditMode" />
     </properties>
-    <test-suite type="Assembly" id="1428" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-gloom-sprout-hybrid/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="307" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.658958" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1430" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-gloom-sprout-hybrid/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="309" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.980503" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="50775" />
+        <property name="_PID" value="65054" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="EditMode" />
         <property name="EditorOnly" value="True" />
       </properties>
-      <test-suite type="TestSuite" id="1429" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="307" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.658345" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestSuite" id="1431" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="309" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.980287" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-suite type="TestSuite" id="1431" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="293" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.657713" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <test-suite type="TestSuite" id="1433" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="295" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.980016" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <test-suite type="TestFixture" id="1095" name="ClassAccessoriesDemoTests" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:54Z" duration="2.649659" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <test-suite type="TestFixture" id="1095" name="ClassAccessoriesDemoTests" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:46Z" duration="1.976910" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <test-case id="1101" name="BeltOpeningClearsMeasuredTunicBand" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.BeltOpeningClearsMeasuredTunicBand" methodname="BeltOpeningClearsMeasuredTunicBand" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="586470515" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:52Z" duration="0.593030" asserts="0">
+            <test-case id="1101" name="BeltOpeningClearsMeasuredTunicBand" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.BeltOpeningClearsMeasuredTunicBand" methodname="BeltOpeningClearsMeasuredTunicBand" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1847059587" result="Passed" start-time="2026-11-03 17:23:44Z" end-time="2026-11-03 17:23:45Z" duration="0.363759" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1097" name="ControlsEquipClearAndReplaceWithoutDuplicates" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ControlsEquipClearAndReplaceWithoutDuplicates" methodname="ControlsEquipClearAndReplaceWithoutDuplicates" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="914689405" result="Passed" start-time="2026-11-03 16:01:52Z" end-time="2026-11-03 16:01:53Z" duration="0.404184" asserts="0">
+            <test-case id="1097" name="ControlsEquipClearAndReplaceWithoutDuplicates" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ControlsEquipClearAndReplaceWithoutDuplicates" methodname="ControlsEquipClearAndReplaceWithoutDuplicates" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="525067374" result="Passed" start-time="2026-11-03 17:23:45Z" end-time="2026-11-03 17:23:45Z" duration="0.267183" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1098" name="HatKeepsFaceClearAndBootsEncloseWeightedFeet" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.HatKeepsFaceClearAndBootsEncloseWeightedFeet" methodname="HatKeepsFaceClearAndBootsEncloseWeightedFeet" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1413289689" result="Passed" start-time="2026-11-03 16:01:53Z" end-time="2026-11-03 16:01:53Z" duration="0.416121" asserts="0">
+            <test-case id="1102" name="FittedBeltPreservesThePaintedSourceUvLayout" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.FittedBeltPreservesThePaintedSourceUvLayout" methodname="FittedBeltPreservesThePaintedSourceUvLayout" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="776787798" result="Passed" start-time="2026-11-03 17:23:45Z" end-time="2026-11-03 17:23:45Z" duration="0.003234" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1096" name="SavedNativeFittingSceneHasFourIndependentTexturedItems" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.SavedNativeFittingSceneHasFourIndependentTexturedItems" methodname="SavedNativeFittingSceneHasFourIndependentTexturedItems" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1953472877" result="Passed" start-time="2026-11-03 16:01:53Z" end-time="2026-11-03 16:01:54Z" duration="0.425284" asserts="0">
+            <test-case id="1098" name="HatKeepsFaceClearAndBootsEncloseWeightedFeet" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.HatKeepsFaceClearAndBootsEncloseWeightedFeet" methodname="HatKeepsFaceClearAndBootsEncloseWeightedFeet" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="172852347" result="Passed" start-time="2026-11-03 17:23:45Z" end-time="2026-11-03 17:23:45Z" duration="0.279403" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1100" name="ShoeShellCoversFootVerticesBelowEachAnkle" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeShellCoversFootVerticesBelowEachAnkle" methodname="ShoeShellCoversFootVerticesBelowEachAnkle" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="70483487" result="Passed" start-time="2026-11-03 16:01:54Z" end-time="2026-11-03 16:01:54Z" duration="0.416998" asserts="0">
+            <test-case id="1103" name="RealBeltInnerWallStaysCloseToTheTunic" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.RealBeltInnerWallStaysCloseToTheTunic" methodname="RealBeltInnerWallStaysCloseToTheTunic" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="2039114459" result="Passed" start-time="2026-11-03 17:23:45Z" end-time="2026-11-03 17:23:46Z" duration="0.272227" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
             </test-case>
-            <test-case id="1099" name="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" methodname="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="571944640" result="Passed" start-time="2026-11-03 16:01:54Z" end-time="2026-11-03 16:01:54Z" duration="0.383732" asserts="0">
+            <test-case id="1096" name="SavedNativeFittingSceneHasFourIndependentTexturedItems" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.SavedNativeFittingSceneHasFourIndependentTexturedItems" methodname="SavedNativeFittingSceneHasFourIndependentTexturedItems" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1800940692" result="Passed" start-time="2026-11-03 17:23:46Z" end-time="2026-11-03 17:23:46Z" duration="0.261241" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1100" name="ShoeShellCoversFootVerticesBelowEachAnkle" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeShellCoversFootVerticesBelowEachAnkle" methodname="ShoeShellCoversFootVerticesBelowEachAnkle" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="411591826" result="Passed" start-time="2026-11-03 17:23:46Z" end-time="2026-11-03 17:23:46Z" duration="0.268798" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1099" name="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" methodname="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1714006197" result="Passed" start-time="2026-11-03 17:23:46Z" end-time="2026-11-03 17:23:46Z" duration="0.255277" asserts="0">
               <properties>
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />

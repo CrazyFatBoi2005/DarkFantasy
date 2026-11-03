@@ -146,8 +146,54 @@ namespace DarkFantasy.EditorTests
             {
                 var local = instance.transform.InverseTransformPoint(p) - new Vector3(0, 0, -.06f);
                 float radius = Mathf.Sqrt(Mathf.Pow(local.x / .295f, 2) + Mathf.Pow(local.z / .315f, 2));
-                Assert.That(radius, Is.LessThan(.952f), "Tunic cross-section must fit inside the ten-sided authored belt hole.");
+                Assert.That(radius, Is.LessThan(.952f), "Tunic cross-section must fit inside the authored belt hole.");
             }
+        }
+        [Test] public void FittedBeltPreservesThePaintedSourceUvLayout()
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(ClassAccessoriesDemoSetup.ArtFolder + "/RogueBelt.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
+            var fitted = AssetDatabase.LoadAssetAtPath<GameObject>(ClassAccessoriesDemoSetup.ItemsFolder + "/RogueBelt.prefab").GetComponentInChildren<MeshFilter>().sharedMesh;
+            CollectionAssert.AreEqual(source.uv, fitted.uv, "Conforming the leather band must preserve its painted UVs.");
+            CollectionAssert.AreEqual(source.triangles, fitted.triangles);
+        }
+        [Test] public void RealBeltInnerWallStaysCloseToTheTunic()
+        {
+            var panel = Open(); var animator = panel.Wardrobe.ModelRoot.GetComponent<Animator>();
+            var skin = animator.GetComponentInChildren<SkinnedMeshRenderer>();
+            var metrics = DarkFantasy.Locomotion.RigMetrics.Measure(animator, skin);
+            float y = animator.GetBoneTransform(HumanBodyBones.Hips).position.y + metrics.Height * .07f;
+            var points = ClassAccessoriesDemoSetup.TrunkPoints(skin, animator, y, metrics.Height * .015f);
+            var bounds = new Bounds(points[0], Vector3.zero); foreach (var p in points) bounds.Encapsulate(p);
+            var belt = panel.Wardrobe.GetEquippedInstance("waist");
+            foreach (var point in points)
+            {
+                var origin = new Vector3(bounds.center.x, point.y, bounds.center.z);
+                var delta = point - origin; float hit = FirstWall(belt, new Ray(origin, delta.normalized));
+                Assert.That(hit, Is.Not.EqualTo(float.PositiveInfinity), "The belt must form a continuous enclosing band.");
+                Assert.That(hit - delta.magnitude, Is.InRange(-.001f, .025f), "Real strap wall must clear the cloth without floating far away.");
+            }
+        }
+        static float FirstWall(GameObject root, Ray ray)
+        {
+            float nearest = float.PositiveInfinity;
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+            {
+                var vertices = filter.sharedMesh.vertices.Select(v => filter.transform.TransformPoint(v)).ToArray();
+                var triangles = filter.sharedMesh.triangles;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = vertices[triangles[i]]; var e1 = vertices[triangles[i + 1]] - a; var e2 = vertices[triangles[i + 2]] - a;
+                    var h = Vector3.Cross(ray.direction, e2); float det = Vector3.Dot(e1, h);
+                    if (Mathf.Abs(det) < 1e-8f) continue;
+                    var offset = ray.origin - a; float u = Vector3.Dot(offset, h) / det;
+                    if (u < 0 || u > 1) continue;
+                    var q = Vector3.Cross(offset, e1); float v = Vector3.Dot(ray.direction, q) / det;
+                    if (v < 0 || u + v > 1) continue;
+                    float t = Vector3.Dot(e2, q) / det;
+                    if (t > 0) nearest = Mathf.Min(nearest, t);
+                }
+            }
+            return nearest;
         }
         static Bounds WorldBounds(GameObject root)
         {

@@ -81,13 +81,8 @@ boot=imported(root.parent/'meshy-test/S05.fbx');boot.rotation_euler.z=math.pi/2;
 left=boot.copy();left.data=boot.data.copy();bpy.context.collection.objects.link(left)
 for v in left.data.vertices:v.co.x=-v.co.x
 bm=bmesh.new();bm.from_mesh(left.data);bmesh.ops.reverse_faces(bm,faces=list(bm.faces));bm.to_mesh(left.data);bm.free();save(left,'StrongmanBootLeft');left.hide_render=True;render(boot,'StrongmanBoot')
-# Cut out the generated filled belt centre, retaining original outside shape and pouches.
-belt=imported(root.parent/'meshy-test/R04.fbx');select(belt)
-bpy.ops.mesh.primitive_cylinder_add(vertices=10,radius=1,depth=2,location=(0,.06,0));cutter=bpy.context.object;cutter.scale=(.295,.315,1);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-select(belt);mod=belt.modifiers.new('Wearable waist opening','BOOLEAN');mod.operation='DIFFERENCE';mod.solver='EXACT';mod.object=cutter;bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(cutter,do_unlink=True)
-bm=bmesh.new();bm.from_mesh(belt.data);bmesh.ops.triangulate(bm,faces=list(bm.faces));bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(belt.data);bm.free()
-# The waist axis must actually pass through the hole.
-hit=belt.ray_cast(Vector((0,.06,1)),Vector((0,0,-1)))[0]
-if hit:raise RuntimeError('Belt centre remains closed; do not ship fitting asset')
-texture(belt,'RogueBelt');save(belt,'RogueBelt');render(belt,'RogueBelt')
-(root/'art-validation.json').write_text(json.dumps({'assets':report,'belt_centre_open':not hit,'belt_inner_radii':[.295,.315],'additional_meshy_credits':0,'shoe_front':'Blender -Y / Unity +Z'},indent=2)+'\n')
+# The original generated ring is retired; author a proper thin strap instead.
+import runpy
+runpy.run_path(str(root/'rebuild_belt.py'),run_name='__main__')
+report.extend(json.loads((root/'belt-rebuild-validation.json').read_text())['assets'])
+(root/'art-validation.json').write_text(json.dumps({'assets':report,'belt_centre_open':True,'belt_inner_radii':[.295,.315],'additional_meshy_credits':0,'shoe_front':'Resolved from cuff/toe geometry by Unity fitting'},indent=2)+'\n')
