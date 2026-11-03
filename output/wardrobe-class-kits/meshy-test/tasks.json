@@ -1,0 +1,33 @@
+{
+  "model": "meshy-t2.5",
+  "should_texture": false,
+  "approved_total_credits": 15,
+  "consumed_credits": 15,
+  "format": "fbx",
+  "tasks": [
+    {
+      "id": "S05",
+      "task_id": "01a1a102-e8fc-71a4-b4b8-16a3f7cf89a9",
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "target_triangles": 120,
+      "local_file": "S05.fbx"
+    },
+    {
+      "id": "M01",
+      "task_id": "01a1a102-f169-72b4-97d2-bf116e106d1d",
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "target_triangles": 160,
+      "local_file": "M01.fbx"
+    },
+    {
+      "id": "R04",
+      "task_id": "01a1a102-fa7d-731c-938c-83654e5f18d0",
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "target_triangles": 100,
+      "local_file": "R04.fbx"
+    }
+  ]
+}

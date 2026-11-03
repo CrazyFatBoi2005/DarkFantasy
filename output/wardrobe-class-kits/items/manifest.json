@@ -1,5 +1,5 @@
 {
-  "status": "references_prepared_not_submitted",
+  "status": "three_test_models_succeeded",
   "model": "meshy-t2.5",
   "model_type": "smart-topology",
   "topology": "triangle",
@@ -309,5 +309,6 @@
       "meshy_target_polycount": 112,
       "note": "Single shoe design for BOTH feet; mirror the finished mesh for opposite foot."
     }
-  ]
+  ],
+  "test_results": "../meshy-test/tasks.json"
 }
