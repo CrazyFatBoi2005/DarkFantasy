@@ -25,7 +25,7 @@ MonoBehaviour:
   effects: []
   SlotId: head
   AttachmentMode: 0
-  Prefab: {fileID: 8626407131280665598, guid: dd5928da11d324a009d9d7a57cad296e, type: 3}
-  LocalPosition: {x: 0, y: 0, z: 0}
-  LocalEulerAngles: {x: 0, y: 0, z: 0}
-  LocalScale: {x: 0.45, y: 0.09, z: 0.45}
+  Prefab: {fileID: 1868922021420646555, guid: d5352056f55d542ef860031862b67f3c, type: 3}
+  LocalPosition: {x: 0.0032618116, y: 0.2251054, z: 0.025359098}
+  LocalEulerAngles: {x: 356.65326, y: 359.40448, z: 359.40448}
+  LocalScale: {x: 1.1664366, y: 1.1664363, z: 1.1664364}

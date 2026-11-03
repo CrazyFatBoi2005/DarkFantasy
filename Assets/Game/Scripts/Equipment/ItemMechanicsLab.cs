@@ -14,7 +14,7 @@ namespace DarkFantasy.Equipment
         private int selectedPlayer, statIndex = 3, contextIndex = 1;
         private int firstDie = 10, secondDie = 15;
         private Vector2 scroll;
-        private string message = "Выберите класс и экипировку. Каждый манекен независим.";
+        private string message = "Выберите класс и экипировку. Каждый персонаж независим.";
         private readonly List<string> breakdown = new List<string>();
         private static readonly string[] StatLabels = { "Сила", "Ловкость", "Телосложение", "Интеллект", "Мудрость", "Харизма" };
         private static readonly string[] ContextLabels = { "Общая", "Чтение", "Опознание", "Наблюдение", "Общение" };

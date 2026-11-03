@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c865a0a6b8e14265b6bbcb6120b53be, type: 3}
+  m_Name: ScribeBelt
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeItem
+  displayName: "\u041F\u043E\u044F\u0441 \u043F\u0438\u0441\u0430\u0440\u044F: \u043F\u0440\u0435\u0438\u043C\u0443\u0449\u0435\u0441\u0442\u0432\u043E
+    \u0447\u0442\u0435\u043D\u0438\u044F"
+  itemType: 5
+  modifiers:
+    strength: 0
+    dexterity: 0
+    constitution: 0
+    intelligence: 0
+    wisdom: 0
+    charisma: 0
+  effects:
+  - {fileID: 11400000, guid: c1db2fe4bd1844828b86e2ae3e7e153f, type: 2}
+  SlotId: waist
+  AttachmentMode: 0
+  Prefab: {fileID: 399683584306487869, guid: d7465351a8c594b9a92c53868c89d9a6, type: 3}
+  LocalPosition: {x: 0.0012358474, y: 0.11606239, z: 0.049867567}
+  LocalEulerAngles: {x: 3.608297, y: 356.67426, z: 356.67426}
+  LocalScale: {x: 0.6348444, y: 0.74662167, z: 0.5602861}

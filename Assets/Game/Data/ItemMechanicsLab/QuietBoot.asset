@@ -25,7 +25,7 @@ MonoBehaviour:
   effects: []
   SlotId: right-foot
   AttachmentMode: 0
-  Prefab: {fileID: 6104432968096848538, guid: d741288394fc74e32bba53c3f299b360, type: 3}
-  LocalPosition: {x: 0, y: 0, z: 0}
-  LocalEulerAngles: {x: 0, y: 0, z: 0}
-  LocalScale: {x: 0.18, y: 0.18, z: 0.25}
+  Prefab: {fileID: 7472242222238758844, guid: d73808467dcf34e54b794efcccfe0161, type: 3}
+  LocalPosition: {x: 0.029232504, y: 0.059545513, z: -0.018064488}
+  LocalEulerAngles: {x: 298.38565, y: 148.0951, z: 179.99986}
+  LocalScale: {x: 0.38135198, y: 0.40275604, z: 0.31445664}

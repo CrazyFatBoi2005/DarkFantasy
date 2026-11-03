@@ -41,3 +41,9 @@ Main checkout had unrelated modified scenes, HeldItem, packages, ProjectVersion,
 
 ## Related Resources
 Main project /Users/1nternetdirector/Unity/DarkFantasy. Worktree /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-item-mechanics-lab. Screenshot output/item-mechanics-lab/play-final.png exists in main project. Built-in UnityMCP endpoint showed no instances; live local MCP at localhost port 8080 worked, discovered through existing helper. Temporary helper /tmp/item-lab-mcp.py uses an initialized session; rediscover if expired, never store credentials in handoffs.
+
+## Follow-up: real models and architecture assessment
+
+User asks whether the implementation is production-ready/optimized and requires real models. Answer: reusable tested prototype, not production-ready; visual wardrobe owns equipment, no server/inventory persistence, repeated list/sort/wrapper/HashSet allocations remain unprofiled. No blanket architecture/performance guarantee. Replaced greybox bodies with actual GloomSprout prefab; copied existing fitted appearances from MageHat, StrongmanBootLeft, StrongmanBoot and RogueBelt. Six selectable property variants use these four model sources; advantage now on new ScribeBelt, unsupported glove/coat examples excluded from UI but old data retained unused. No source model/material modified, no paid generation.
+
+New editor helper Assets/Game/Editor/ItemMechanicsLabVisuals.cs upgrades the existing lab or supplies fresh builds; preserves class/stat settings and uses bone sockets matching fitting tools. Camera now views the actual front of the models. Verified 20/20 EquipmentMechanicsTests (job fc16195030814e1ab518f567802de66d), 12 successful runtime equip operations, real skeleton has 52 bones, screenshot output/item-mechanics-lab/real-models.png inspected. Scene remains open outside Play. Head/body/hand primitive children removed from scene. Generated asset and scene changes mirrored back to Herdr branch.

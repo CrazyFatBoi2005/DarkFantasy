@@ -19,3 +19,7 @@ The user approved the terminal menu, adaptive RU/EN layout, animated zombie art 
 ## 2026-11-04 — Fixed equipment prototype and deferred crafting
 
 Accepted: retain six direct stat modifiers (STR/DEX/CON/INT/WIS/CHA), without manual progression; initial class numbers are playtest settings. Implement fixed typed equipment slots now. Free placement (including multiple hats and gloves worn on head/feet) and stitching same-type items are ideas explicitly deferred, not approved mechanics to implement now. See [deferred ideas](equipment-experiments-deferred.md) and [prototype rules and usage](item-mechanics-lab.md). Prototype effect combinations remain tunable; no production lobby/network or physics tuning is implied.
+
+## 2026-11-04 — Use real models in mechanics experiments
+
+User requires real project models instead of placeholders. ItemMechanicsLab now uses Gloom Sprout and existing fitted hat, boots and belt. Missing glove/garment art is excluded from its selectable catalog; do not silently generate paid assets. Architecture is an extensible tested prototype, not claimed production-ready or performance-profiled.
