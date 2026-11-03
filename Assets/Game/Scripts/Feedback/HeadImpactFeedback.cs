@@ -31,8 +31,7 @@ namespace DarkFantasy.Feedback
             // Allocate only on accepted impact, never during an effect frame or rendering.
             foreach (Camera candidate in player.GetComponentsInChildren<Camera>(true))
             {
-                if (!candidate.isActiveAndEnabled || candidate.targetTexture != null
-                    || candidate.cameraType != CameraType.Game) continue;
+                if (!AsciiFixedCanvas.IsGameplayView(candidate)) continue;
                 camera = candidate;
                 return true;
             }

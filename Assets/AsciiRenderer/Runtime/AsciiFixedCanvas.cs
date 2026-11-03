@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -8,6 +9,16 @@ namespace AsciiRenderer
     [DisallowMultipleComponent]
     public sealed class AsciiFixedCanvas : MonoBehaviour
     {
+        private static readonly Dictionary<Camera, RenderTexture> worldTargets = new();
+
+        /// <summary>A world view remains a gameplay camera when the fixed canvas presents it.</summary>
+        public static bool IsGameplayView(Camera camera)
+        {
+            if (camera == null || !camera.isActiveAndEnabled || camera.cameraType != CameraType.Game) return false;
+            return camera.targetTexture == null || worldTargets.TryGetValue(camera, out var target)
+                && target != null && camera.targetTexture == target;
+        }
+
         AsciiRuntimeController controller;
         Camera world;
         Camera presentation;
@@ -53,6 +64,7 @@ namespace AsciiRenderer
                 if (!texture.Create()) { Release(); return; }
                 world.allowDynamicResolution = false;
                 world.targetTexture = texture;
+                worldTargets[world] = texture;
 
                 var presenterObject = new GameObject("ASCII Display Camera") { hideFlags = HideFlags.DontSave };
                 presenterObject.transform.SetParent(transform, false);
@@ -84,6 +96,7 @@ namespace AsciiRenderer
 
         public void Release()
         {
+            if (!ReferenceEquals(world, null)) worldTargets.Remove(world);
             if (world != null)
             {
                 if (world.targetTexture == texture) world.targetTexture = null;

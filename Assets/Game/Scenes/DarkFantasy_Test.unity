@@ -20202,6 +20202,1170 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!1 &6700000000000000000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000001}
+  - component: {fileID: 6700000000000000002}
+  m_Layer: 0
+  m_Name: Lower_00
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000000}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.048441477, y: 0.01541988, z: -0.0028592302, w: 0.9987029}
+  m_LocalPosition: {x: -0.091444544, y: 0.10580662, z: 0.28396425}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000022}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000003
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000004}
+  - component: {fileID: 6700000000000000005}
+  m_Layer: 0
+  m_Name: Lower_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000004
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000003}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.048441477, y: 0.01541988, z: -0.0028592302, w: 0.9987029}
+  m_LocalPosition: {x: -0.023996757, y: 0.106134534, z: 0.29027188}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000022}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000006
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000007}
+  - component: {fileID: 6700000000000000008}
+  m_Layer: 0
+  m_Name: Lower_02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000007
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000006}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.048441477, y: 0.01541988, z: -0.0028592302, w: 0.9987029}
+  m_LocalPosition: {x: 0.043188963, y: 0.10565035, z: 0.2882202}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000022}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000006}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000009
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000010}
+  - component: {fileID: 6700000000000000011}
+  m_Layer: 0
+  m_Name: Wardrobe_right-hand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000010
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000009}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1.0000002, y: 1.0000001, z: 1.0000004}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232056}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000009}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: right-hand
+--- !u!1 &6700000000000000012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000013}
+  - component: {fileID: 6700000000000000014}
+  m_Layer: 0
+  m_Name: Wardrobe_waist
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000012}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232051}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: waist
+--- !u!1 &6700000000000000015
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000016}
+  - component: {fileID: 6700000000000000017}
+  m_Layer: 0
+  m_Name: Upper_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000016
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000015}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.015419883, y: 0.048441496, z: 0.9987029, w: 0.0028591843}
+  m_LocalPosition: {x: -0.023799341, y: 0.15272763, z: 0.28573826}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000060}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000018
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000019}
+  - component: {fileID: 6700000000000000020}
+  m_Layer: 0
+  m_Name: Lower_03
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000019
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000018}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.048441477, y: 0.01541988, z: -0.0028592302, w: 0.9987029}
+  m_LocalPosition: {x: 0.110114515, y: 0.104353674, z: 0.27780905}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000022}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000018}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000021
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000022}
+  m_Layer: 0
+  m_Name: ToothSockets_Lower
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000022
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000021}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6700000000000000001}
+  - {fileID: 6700000000000000004}
+  - {fileID: 6700000000000000007}
+  - {fileID: 6700000000000000019}
+  m_Father: {fileID: 6700000000000000032}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6700000000000000023
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000027}
+  - component: {fileID: 6700000000000000026}
+  - component: {fileID: 6700000000000000025}
+  - component: {fileID: 6700000000000000024}
+  - component: {fileID: 6700000000000000030}
+  - component: {fileID: 6700000000000000029}
+  - component: {fileID: 6700000000000000028}
+  - component: {fileID: 6700000000000000065}
+  m_Layer: 0
+  m_Name: Patrol_Zombie_90deg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &6700000000000000024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c37922640f518244fb057e479612f09e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.ProceduralRig
+  animator: {fileID: 6700000000000000038}
+  skin: {fileID: 6700000000000000035}
+  sourceBehaviour: {fileID: 6700000000000000065}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  walkingClip: {fileID: -1610863427237328480, guid: de57df72357a459fafc98b08e82122f1, type: 3}
+  runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
+  strideFactor: 0.75
+  arcFactor: 0.12
+  swingDuty: 0.7
+  swingCeiling: 0.6
+  plantBias: 0.3
+  crossMarginFactor: 0.2
+  backwardPlantBias: 0.45
+  backwardCrossMarginFactor: 0.05
+  backwardStrideFactor: 0.6
+  airTuckFactor: 0.15
+  airTuckBackFactor: -0.25
+  airSplitFactor: 0.1
+  airPoseSpeedReference: 9
+  forwardPlantAheadMetres: 0.1
+  backwardPlantAheadMetres: 0.12
+  gaitPumpScale: 1
+  yawFlingFactor: 1.2
+  pumpSpeedReference: 2.2
+  torsoSmoothing: 1
+  bobScale: 0.25
+  maxSlopeDegrees: 55
+  probeHeightFactor: 0.5
+  maxDropFactor: 1
+  contactGraceFactor: 0.12
+  leanPerAcceleration: 1.2
+  maxLeanDegrees: 14
+  yawLagTime: 0.12
+  maxYawLagDegrees: 25
+  squatFactorPerImpact: 0.02
+  squatRecoveryTime: 0.25
+  hipsDescentFactor: 0.4
+  springs:
+  - Bone: {fileID: 6700000000000000037}
+    Stiffness: 90
+    Damping: 17
+    DegreesPerAcceleration: 1.6
+    MaxDegrees: 45
+    SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 11
+    GaitPhaseOffset: 0
+    GaitFrequency: 1
+    RestOffsetDegrees: 0
+    AirbornePressDegrees: 15
+    AirborneRaiseDegrees: -130
+    SwingLever: {x: 0, y: 0, z: 0}
+  - Bone: {fileID: 6700000000000000036}
+    Stiffness: 90
+    Damping: 17
+    DegreesPerAcceleration: 1.6
+    MaxDegrees: 45
+    SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 11
+    GaitPhaseOffset: 0.5
+    GaitFrequency: 1
+    RestOffsetDegrees: 0
+    AirbornePressDegrees: 50
+    AirborneRaiseDegrees: -55
+    SwingLever: {x: 0, y: 0, z: 0}
+  - Bone: {fileID: 6700000000000000032}
+    Stiffness: 55
+    Damping: 13
+    DegreesPerAcceleration: 1.6
+    MaxDegrees: 25
+    SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 3.5
+    GaitPhaseOffset: 0.25
+    GaitFrequency: 2
+    RestOffsetDegrees: 0
+    AirbornePressDegrees: 0
+    AirborneRaiseDegrees: 0
+    SwingLever: {x: 0, y: 0, z: 0}
+  - Bone: {fileID: 6700000000000000033}
+    Stiffness: 120
+    Damping: 20
+    DegreesPerAcceleration: 0.8
+    MaxDegrees: 12
+    SwingAxis: {x: 1, y: 0, z: 0}
+    GaitSwingDegrees: 3.5
+    GaitPhaseOffset: 0.25
+    GaitFrequency: 1
+    RestOffsetDegrees: 0
+    AirbornePressDegrees: 6
+    AirborneRaiseDegrees: -6
+    SwingLever: {x: 0, y: 0, z: 0}
+  legWeight: 1
+  bodyWeight: 1
+  poseFps: 12
+  drawGizmos: 1
+  hasStandingPlants: 0
+  standingLeftOffset: {x: 0, y: 0, z: 0}
+  standingRightOffset: {x: 0, y: 0, z: 0}
+  standingPlaneOffset: {x: 0, y: 0, z: 0}
+  standingLeftNormal: {x: 0, y: 0, z: 0}
+  standingRightNormal: {x: 0, y: 0, z: 0}
+  standingPlantBias: 0
+  recoveryRestBones: []
+  recoveryRestPositions: []
+  recoveryRestRotations: []
+  metrics:
+    Height: 0
+    LegLength: 0
+    Thigh: 0
+    Shin: 0
+    StanceWidth: 0
+    AnkleHeight: 0
+    RootToSole: 0
+    ArmLength: 0
+    HeadSize: 0
+    TorsoLength: 0
+    HipToJointDrop: 0
+  hipsBone: {fileID: 0}
+  leftLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  rightLeg:
+    Upper: {fileID: 0}
+    Lower: {fileID: 0}
+    Foot: {fileID: 0}
+    SoleAxis: {x: 0, y: 0, z: 0}
+    ToeAxis: {x: 0, y: 0, z: 0}
+    UpperRest: {x: 0, y: 0, z: 0, w: 0}
+    LowerRest: {x: 0, y: 0, z: 0, w: 0}
+    FootRest: {x: 0, y: 0, z: 0, w: 0}
+    UpperLast: {x: 0, y: 0, z: 0, w: 0}
+    LowerLast: {x: 0, y: 0, z: 0, w: 0}
+    FootLast: {x: 0, y: 0, z: 0, w: 0}
+    Written: 0
+  hipsRestLocalPosition: {x: 0, y: 0, z: 0}
+  hipsRestLocalRotation: {x: 0, y: 0, z: 0, w: 1}
+--- !u!114 &6700000000000000025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5a0f7ceeb2229b4197f81d6653a17e6, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.DebugMover
+  rigAnimator: {fileID: 6700000000000000038}
+  rigSkin: {fileID: 6700000000000000035}
+  strideFactor: 0.75
+  walkStridesPerSecond: 2.8
+  sprintStridesPerSecond: 4.6
+  backwardSpeedFactor: 0.7
+  accelerationFactor: 6
+  turnSpeed: 220
+  jumpHeightFactor: 0.6
+  gravity: -14
+  terminalVelocityFactor: -13
+  groundStickFactor: 0.05
+  wrongness: 0
+--- !u!143 &6700000000000000026
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 1.746532
+  m_Radius: 0.36010313
+  m_SlopeLimit: 45
+  m_StepOffset: 0.18168996
+  m_SkinWidth: 0.02
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0.853266, z: 0}
+--- !u!4 &6700000000000000027
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -13, y: 1.02, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6700000000000000034}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000028
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253ab505e0fc34d4cbc62789baf71513, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothMouth
+  ShowTopMostFoldoutHeaderGroup: 1
+  installedToothPrefab: {fileID: 1572848895222657538, guid: 7ecabb0c2e7a04a31a64fd1b4b17668c, type: 3}
+  slots:
+  - {fileID: 6700000000000000002}
+  - {fileID: 6700000000000000005}
+  - {fileID: 6700000000000000008}
+  - {fileID: 6700000000000000020}
+  - {fileID: 6700000000000000058}
+  - {fileID: 6700000000000000017}
+  - {fileID: 6700000000000000041}
+  - {fileID: 6700000000000000062}
+  pickupDistance: 3
+--- !u!114 &6700000000000000029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17d2156ef07e1488395eaca653a8b2a0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothMouthLayout
+  prototypeTeethPerRow: 4
+  mouthOffset: {x: 0, y: 0.14, z: 0.42}
+  rowWidth: 0.28
+  rowGap: 0.065
+  toothSize: 0.065
+  arcDepth: 0.035
+--- !u!114 &6700000000000000030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b77ce4bcca733419692b2a109e122a25, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.CharacterWardrobe
+  ModelRoot: {fileID: 6700000000000000034}
+  InitialItems: []
+  savedEquipment: []
+  initialized: 1
+--- !u!1001 &6700000000000000031
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 6700000000000000027}
+    m_Modifications:
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.026081562
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7787557226584052085, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      propertyPath: m_Name
+      value: GloomSprout
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 7681090672586337196, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000013}
+    - targetCorrespondingSourceObject: {fileID: 6517306011866061874, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000043}
+    - targetCorrespondingSourceObject: {fileID: 8270284408352659101, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000048}
+    - targetCorrespondingSourceObject: {fileID: 2201108642066771733, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000051}
+    - targetCorrespondingSourceObject: {fileID: 2466850866338753618, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000054}
+    - targetCorrespondingSourceObject: {fileID: 2466850866338753618, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000060}
+    - targetCorrespondingSourceObject: {fileID: 2466850866338753618, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000022}
+    - targetCorrespondingSourceObject: {fileID: 7715884738205438607, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000046}
+    - targetCorrespondingSourceObject: {fileID: 7715884738205438607, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6700000000000000010}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+--- !u!4 &6700000000000000032 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2466850866338753618, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6700000000000000033 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6530981841836799976, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6700000000000000034 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7202377436446951187, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &6700000000000000035 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8069910057843778362, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6700000000000000036 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1002684922620739060, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6700000000000000037 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3392909365428522966, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &6700000000000000038 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 2768746278521452435, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 6700000000000000031}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &6700000000000000039
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000040}
+  - component: {fileID: 6700000000000000041}
+  m_Layer: 0
+  m_Name: Upper_02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000040
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000039}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.015419883, y: 0.048441496, z: 0.9987029, w: 0.0028591843}
+  m_LocalPosition: {x: 0.043386385, y: 0.15224338, z: 0.28368655}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000060}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000042
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000043}
+  - component: {fileID: 6700000000000000044}
+  m_Layer: 0
+  m_Name: Wardrobe_left-foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000043
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000042}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.99999833, y: 0.9999988, z: 0.9999974}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232055}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: left-foot
+--- !u!1 &6700000000000000045
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000046}
+  m_Layer: 0
+  m_Name: ItemSocket_R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000046
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000045}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -0.032533154, z: 0}
+  m_LocalScale: {x: 1.0000002, y: 1.0000001, z: 1.0000004}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232056}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6700000000000000047
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000048}
+  - component: {fileID: 6700000000000000049}
+  m_Layer: 0
+  m_Name: Wardrobe_right-foot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000048
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000047}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.9999999, y: 0.99999917, z: 0.9999989}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232054}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: right-foot
+--- !u!1 &6700000000000000050
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000051}
+  - component: {fileID: 6700000000000000052}
+  m_Layer: 0
+  m_Name: Wardrobe_left-hand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000051
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000050}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.99999964, y: 0.9999993, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1536232058}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000052
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: left-hand
+--- !u!1 &6700000000000000053
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000054}
+  - component: {fileID: 6700000000000000055}
+  m_Layer: 0
+  m_Name: Wardrobe_head
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000054
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000053}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.003037049, y: 0.7168141, z: -0.069748424}
+  m_LocalScale: {x: 1.0000004, y: 1, z: 1.0000004}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000032}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000055
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: head
+--- !u!1 &6700000000000000056
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000057}
+  - component: {fileID: 6700000000000000058}
+  m_Layer: 0
+  m_Name: Upper_00
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000057
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000056}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.015419883, y: 0.048441496, z: 0.9987029, w: 0.0028591843}
+  m_LocalPosition: {x: -0.09124715, y: 0.15239963, z: 0.2794306}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000060}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000056}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!1 &6700000000000000059
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000060}
+  m_Layer: 0
+  m_Name: ToothSockets_Upper
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6700000000000000060
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000059}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6700000000000000057}
+  - {fileID: 6700000000000000016}
+  - {fileID: 6700000000000000040}
+  - {fileID: 6700000000000000063}
+  m_Father: {fileID: 6700000000000000032}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6700000000000000061
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6700000000000000063}
+  - component: {fileID: 6700000000000000062}
+  m_Layer: 0
+  m_Name: Upper_03
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &6700000000000000062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98ce5d3b930cf44048535ecae0c028e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Teeth.ToothSocket
+--- !u!4 &6700000000000000063
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000061}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.015419883, y: 0.048441496, z: 0.9987029, w: 0.0028591843}
+  m_LocalPosition: {x: 0.11031193, y: 0.15094666, z: 0.2732754}
+  m_LocalScale: {x: 0.04681342, y: 0.046813406, z: 0.04681342}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6700000000000000060}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6700000000000000065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6700000000000000023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b1ec8e233674fd8b4c7fa2eda4bde31, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.PlatformPatrol
+  pointA: {x: -13, y: 1.02, z: -10}
+  pointB: {x: -13, y: 1.02, z: 2}
+  walkCadence: 2.6
+  turnDegreesPerSecond: 150
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -20230,3 +21394,4 @@ SceneRoots:
   - {fileID: 2060754159}
   - {fileID: 4908689705744784666}
   - {fileID: 1534860146}
+  - {fileID: 6700000000000000027}

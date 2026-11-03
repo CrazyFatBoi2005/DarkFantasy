@@ -35,8 +35,7 @@ namespace DarkFantasy.Items
         private static bool IsLocalCamera(Camera camera, out ZombieRagdoll target)
         {
             target = null;
-            if (camera == null || !camera.isActiveAndEnabled || camera.targetTexture != null
-                || camera.cameraType != CameraType.Game) return false;
+            if (!AsciiRenderer.AsciiFixedCanvas.IsGameplayView(camera)) return false;
             target = camera.GetComponentInParent<ZombieRagdoll>();
             if (target == null) return false;
             NetPlayer net = target.GetComponent<NetPlayer>();
@@ -71,8 +70,10 @@ namespace DarkFantasy.Items
         {
             if (pool == null) Awake();
             LastTarget = target;
-            if (target == null || target.Dead || target.Rising || !target.CanRagdoll
-                || !target.GetHeadSphere(out Vector3 head, out _)) return Fail("Игрок ещё не готов к выстрелу");
+            if (target == null) return Fail("Не найдена камера локального игрока");
+            if (target.Dead || target.Rising) return Fail("Игрок ещё не встал после падения");
+            if (!target.CanRagdoll || !target.GetHeadSphere(out Vector3 head, out _))
+                return Fail("Не настроены голова или рэгдолл игрока");
             if (stonePrefab == null || muzzle == null) return Fail("Пушка не настроена");
             // A test shot ends at its first collision. A rolling spent stone still occupies
             // its pool slot, but must not block the next shot after the player recovers.

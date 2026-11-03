@@ -133,7 +133,7 @@ namespace DarkFantasy.Items
             get
             {
                 Camera view = Camera.main;
-                return view != null && view.isActiveAndEnabled && view.targetTexture == null
+                return AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                     && view.transform.IsChildOf(transform) ? view : lens;
             }
         }
@@ -468,7 +468,7 @@ namespace DarkFantasy.Items
         private bool CanShowCursor()
         {
             Camera view = ViewCamera;
-            return view != null && view.isActiveAndEnabled && view.targetTexture == null
+            return AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
         }
 
