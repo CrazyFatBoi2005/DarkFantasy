@@ -468,7 +468,7 @@ namespace DarkFantasy.EditorTools
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = ambient ?? new Color(0.05f, 0.05f, 0.08f);
-            RenderSettings.fog = true;
+            RenderSettings.fog = false; // Common ASCII camera pass owns cold depth fog.
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.04f, 0.04f, 0.06f);
             RenderSettings.fogDensity = fogDensity;

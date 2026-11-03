@@ -165,6 +165,7 @@ namespace DarkFantasy.EditorTools
             fpcSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.MarkSceneDirty(scene);
+            ColdFogLighting.Apply(false);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
 
@@ -286,6 +287,8 @@ namespace DarkFantasy.EditorTools
             }
 
             RenderSettings.ambientLight = soot;
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "DarkFantasy_Test")
+                ColdFogLighting.Apply(false);
             RenderSettings.fogColor = voidBlack;
 
             AsciiAtlasBuilder.Rebuild(AsciiAtlasBuilder.CharacterSet.Alphanumeric);

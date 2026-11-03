@@ -6,6 +6,10 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _GlyphAtlas("Glyph Atlas", 2D) = "white" {}
         _EffectEnabled("Effect Enabled", Float) = 1
         _StyleStrength("ASCII Strength", Range(0,1)) = 1
+        _ColdFogStrength("Cold Fog Strength", Range(0,1)) = 0
+        _ColdFogStart("Cold Fog Start (m)", Float) = 5
+        _ColdFogEnd("Cold Fog End (m)", Float) = 30
+        _ColdFogColor("Cold Fog Color (linear)", Color) = (0.045,0.039,0.095,1)
         _Columns("Columns", Float) = 64
         _GlyphAspectRatio("Glyph Width / Height", Float) = 0.58
         _Gamma("Luminance Gamma", Float) = 0.65
@@ -102,6 +106,10 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float4 _GlyphColor;
                 float _EffectEnabled;
                 float _StyleStrength;
+                float _ColdFogStrength;
+                float _ColdFogStart;
+                float _ColdFogEnd;
+                float4 _ColdFogColor;
                 float _Columns;
                 float _GlyphAspectRatio;
                 float _Gamma;
@@ -449,6 +457,14 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float strength = useCoarseCell ? 1.0 : saturate(_StyleStrength);
                 float2 detailUV = sourceUV + ddx(sourceUV) * (destinationUV.x * targetSize.x - input.positionCS.x);
                 float3 styled = lerp(SampleSource(detailUV).rgb, composite, strength);
+                // Fog follows per-pixel scene depth rather than glyph-cell depth, preserving silhouettes.
+                // The transformed UV keeps scene detail, fog and head-impact tears aligned.
+                if (!useCoarseCell && _ColdFogStrength > 0.0)
+                {
+                    float fogDepth = SceneEyeDepth(detailUV);
+                    float fog = smoothstep(_ColdFogStart, max(_ColdFogStart + 0.01, _ColdFogEnd), fogDepth);
+                    styled = lerp(styled, _ColdFogColor.rgb, fog * saturate(_ColdFogStrength));
+                }
                 return half4(styled * impactBrightness, lerp(1.0, alpha, strength));
             }
             ENDHLSL

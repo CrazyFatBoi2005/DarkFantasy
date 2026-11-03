@@ -44,6 +44,9 @@ Material:
     - _CharacterOffset: 0
     - _ColorGain: 2
     - _ColorLift: 0.12
+    - _ColdFogStrength: 0
+    - _ColdFogStart: 5
+    - _ColdFogEnd: 30
     - _Columns: 64
     - _DepthFadeDistance: 0
     - _DitherStrength: 0
@@ -66,6 +69,7 @@ Material:
     - _UnknownDensity: 1
     m_Colors:
     - _BackgroundColor: {r: 0.0235, g: 0.0627, b: 0.0941, a: 1}
+    - _ColdFogColor: {r: 0.045, g: 0.039, b: 0.095, a: 1}
     - _GlyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
     - _HeadImpact: {r: 0, g: 0, b: 0, a: 0}
     - _UnknownColor: {r: 1, g: 1, b: 1, a: 1}

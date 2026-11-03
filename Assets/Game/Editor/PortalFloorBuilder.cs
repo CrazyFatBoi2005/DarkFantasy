@@ -71,6 +71,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.fog = false;
             RenderSettings.skybox = null;
 
+            ColdFogLighting.Apply(true);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             PortalSessionSetup.Install();

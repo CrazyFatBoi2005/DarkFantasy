@@ -201,6 +201,10 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat(EffectEnabledId, settings.enabled ? 1f : 0f);
             ownedMaterial.SetTexture(GlyphAtlasId, glyphAtlas);
             ownedMaterial.SetFloat("_StyleStrength", settings.styleStrength);
+            ownedMaterial.SetFloat("_ColdFogStrength", settings.coldFogStrength);
+            ownedMaterial.SetFloat("_ColdFogStart", settings.coldFogStart);
+            ownedMaterial.SetFloat("_ColdFogEnd", settings.coldFogEnd);
+            ownedMaterial.SetColor("_ColdFogColor", settings.coldFogColor.linear);
             ownedMaterial.SetFloat(ColumnsId, settings.columns);
             ownedMaterial.SetFloat(GlyphAspectRatioId, settings.glyphAspectRatio);
             ownedMaterial.SetFloat(GammaId, settings.gamma);
