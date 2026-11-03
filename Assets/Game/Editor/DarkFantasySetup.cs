@@ -619,13 +619,15 @@ namespace DarkFantasy.EditorTools
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+                material = new Material(Shader.Find("DarkFantasy/Fog Ember"));
                 AssetDatabase.CreateAsset(material, materialPath);
             }
 
-            material.SetFloat("_Surface", 1f);   // Transparent
-            material.SetFloat("_Blend", 1f);     // Additive
-            material.SetFloat("_ZWrite", 0f);
+            material.shader = Shader.Find("DarkFantasy/Fog Ember");
+            /* Legacy URP property setup retained for material migration. */
+            if (material.HasProperty("_Surface")) material.SetFloat("_Surface", 1f);   // Transparent
+            if (material.HasProperty("_Blend")) material.SetFloat("_Blend", 1f);     // Additive
+            if (material.HasProperty("_ZWrite")) material.SetFloat("_ZWrite", 0f);
             material.SetColor("_BaseColor", Color.white);
             material.SetTexture("_BaseMap", sprite);
             material.mainTexture = sprite;

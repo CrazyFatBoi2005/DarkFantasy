@@ -76,6 +76,16 @@ namespace DarkFantasy
                 var shot=ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(output,$"motion-{i:D3}.png"),shot.EncodeToPNG()); Destroy(shot);
             }
+            var fog=FindAnyObjectByType<DarkFantasy.Rendering.FogController>();
+            if(fog==null || !fog.TryGetState(camera,out var fogState)) throw new Exception("Fog did not render the world camera");
+            report += "worldFogDensity="+fogState.Density+"\n";
+            fog.enabled=false;DarkFantasy.Rendering.FogController.ApplyForCamera(camera,true);
+            if(Shader.GetGlobalFloat("_DFWorldFogActive")!=0) throw new Exception("Disabled fog remained active");
+            report += "fogDisableClears=true\n";
+            fog.enabled=true;
+            for(int i=0;i<3;i++) yield return new WaitForEndOfFrame();
+            if(!fog.TryGetState(camera,out _)) throw new Exception("Fog did not recover after reenable");
+            report += "fogReenableRecovers=true\n";
             // Disable/re-enable must restore the camera and recover without a stale target.
             var controller=FindFirstObjectByType<AsciiRuntimeController>();
             controller.enabled=false; yield return new WaitForEndOfFrame();

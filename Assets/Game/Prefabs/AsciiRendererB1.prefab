@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2228966069119424209}
   - component: {fileID: 3206589161918023929}
+  - component: {fileID: 3789526970361561559}
   m_Layer: 0
   m_Name: AsciiRendererB1
   m_TagString: Untagged
@@ -85,3 +86,24 @@ MonoBehaviour:
     unknownColor: {r: 1, g: 1, b: 1, a: 1}
     unknownDensity: 1
     glyphGutter: 0.1
+--- !u!114 &3789526970361561559
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7054995685678685032}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d873d8b295bb4e8f804bcb116ff9bcd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.FogController
+  background:
+    density: 0.98
+    color: {r: 0.28, g: 0.31, b: 0.38, a: 1}
+    startDistance: 2
+    endDistance: 14
+    softness: 8
+  smoothingTime: 0.2
+  targetCamera: {fileID: 0}
+  observer: {fileID: 0}

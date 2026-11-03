@@ -25,6 +25,7 @@ namespace DarkFantasy.EditorTests
             RenderTexture target = null;
             Texture2D readback = null;
             RenderTexture previous = RenderTexture.active;
+            FullScreenPassRendererFeature asciiFeature = null;
             try
             {
                 Vector3 origin = new Vector3(7000f, 7000f, 7000f);
@@ -83,12 +84,16 @@ namespace DarkFantasy.EditorTests
                 var controller = ascii.GetComponent<AsciiRuntimeController>();
                 // Isolate common ASCII/depth testing from separately validated distance fog.
                 controller.Settings.coldFogStrength = 0f;
+                ascii.GetComponent<DarkFantasy.Rendering.FogController>().enabled = false;
                 controller.enabled = false;
+                asciiFeature = (FullScreenPassRendererFeature)new SerializedObject(controller).FindProperty("rendererFeature").objectReferenceValue;
+                asciiFeature.SetActive(false);
                 Color32[] raw = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-raw.png");
                 Assert.That(CountColour(raw, true), Is.GreaterThan(50), "Trajectory must be visibly green.");
                 // The compact marker intentionally covers fewer pixels than the original debug ring.
                 Assert.That(CountColour(raw, false), Is.GreaterThan(20), "Compact contact marker must remain visibly orange.");
                 controller.enabled = true;
+                asciiFeature.SetActive(true);
                 Assert.That(controller.Apply(), Is.True);
                 Color32[] filtered = Capture(camera, target, readback, "Library/ThrowValidation/throw-preview-ascii.png");
                 int changed = 0;
@@ -105,6 +110,7 @@ namespace DarkFantasy.EditorTests
                 Assert.That(Vector3.Distance(releasedBody.transform.TransformPoint(releasedBody.centerOfMass),
                     releaseState.Origin), Is.LessThan(.002f));
                 controller.enabled = false;
+                asciiFeature.SetActive(false);
                 // The new line starts 0.45 m from the eye; the occluder must be closer.
                 GameObject blocker = MakeCube(root.transform, camera.transform.position + camera.transform.forward * .15f,
                     new Vector3(20f, 20f, .1f), surface);
@@ -117,6 +123,7 @@ namespace DarkFantasy.EditorTests
             finally
             {
                 RenderTexture.active = previous;
+                if(asciiFeature != null) asciiFeature.SetActive(true);
                 preview?.Dispose();
                 if (ascii != null) Object.DestroyImmediate(ascii);
                 Object.DestroyImmediate(root);

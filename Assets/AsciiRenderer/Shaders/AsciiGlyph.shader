@@ -64,6 +64,9 @@ Shader "Hidden/AsciiRenderer/Glyph"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareNormalsTexture.hlsl"
 
+            float _DFWorldFogActive;
+            float4 _DFWorldFogParams;
+            float4 _DFWorldFogColor;
             TEXTURE2D(_GlyphAtlas);
             SAMPLER(sampler_GlyphAtlas);
             TEXTURE2D(_MainTex);
@@ -459,6 +462,19 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 float3 styled = lerp(SampleSource(detailUV).rgb, composite, strength);
                 // Fog follows per-pixel scene depth rather than glyph-cell depth, preserving silhouettes.
                 // The transformed UV keeps scene detail, fog and head-impact tears aligned.
+                if (_DFWorldFogActive > .5)
+                {
+                    float rawDepth = SampleSceneDepth(detailUV);
+                    #if !UNITY_REVERSED_Z
+                        rawDepth = lerp(UNITY_NEAR_CLIP_VALUE, 1, rawDepth);
+                    #endif
+                    float d = distance(ComputeWorldSpacePosition(detailUV, rawDepth, UNITY_MATRIX_I_VP), _WorldSpaceCameraPos);
+                    float fog = smoothstep(_DFWorldFogParams.y, max(_DFWorldFogParams.y+.01,_DFWorldFogParams.z),d)*_DFWorldFogParams.x;
+                    // Fog is already in the source. Fade generated glyph contrast, not
+                    // transparent emission: a nearby ember must survive even over sky depth.
+                    styled = useCoarseCell ? lerp(styled,_DFWorldFogColor.rgb,fog)
+                        : lerp(styled,SampleSource(detailUV).rgb,fog);
+                }
                 if (_ColdFogStrength > 0.0)
                 {
                     float fogDepth = SceneEyeDepth(detailUV);

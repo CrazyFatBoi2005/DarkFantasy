@@ -34,6 +34,7 @@ namespace DarkFantasy.Items
             var line = obj.AddComponent<LineRenderer>();
             line.sharedMaterial = material;
             line.useWorldSpace = true;
+            line.generateLightingData = true;
             line.startColor = line.endColor = color;
             line.widthMultiplier = width;
             line.numCapVertices = 2;

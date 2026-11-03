@@ -164,6 +164,7 @@ namespace DarkFantasy.EditorTools
             try
             {
                 var controller = temporary.AddComponent<AsciiRuntimeController>();
+                temporary.AddComponent<DarkFantasy.Rendering.FogController>();
                 var serialized = new SerializedObject(controller);
                 if (!ApplyReferences(serialized))
                 {

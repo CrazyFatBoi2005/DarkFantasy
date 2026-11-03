@@ -9,6 +9,8 @@ namespace AsciiRenderer
 {
     public sealed class AsciiRuntimeController : MonoBehaviour
     {
+        public static bool FogManagedExternally { get; set; }
+
         private const string MainTextureKeyword = "_SOURCE_MAIN_TEX";
         private const string LocalContrastKeyword = "_ASCII_LOCAL_CONTRAST";
         private const string MissingDependencyMessage =
@@ -98,9 +100,10 @@ namespace AsciiRenderer
             {
                 bool presentation = fixedCanvas != null && fixedCanvas.IsPresentation(camera);
                 Shader.SetGlobalVector("_DFColdFogParams",new Vector4(
-                    settings.enabled && !presentation ? settings.coldFogStrength : 0f,
+                    settings.enabled && !presentation && !FogManagedExternally ? settings.coldFogStrength : 0f,
                     settings.coldFogStart,settings.coldFogEnd,settings.coldFogSoftness));
                 Shader.SetGlobalVector("_DFColdFogImpact",camera==headImpactCamera ? headImpact : Vector4.zero);
+                ownedMaterial.SetFloat("_ColdFogStrength", FogManagedExternally ? 0f : settings.coldFogStrength);
                 ownedMaterial.SetFloat(EffectEnabledId, settings.enabled && !presentation ? 1f : 0f);
                 ownedMaterial.SetFloat(ColumnsId, fixedCanvas != null && fixedCanvas.IsWorld(camera)
                     ? settings.columns * (fixedCanvas.Texture.width / (settings.canvasHeight * (16f / 9f)))
@@ -207,7 +210,7 @@ namespace AsciiRenderer
             ownedMaterial.SetFloat(EffectEnabledId, settings.enabled ? 1f : 0f);
             ownedMaterial.SetTexture(GlyphAtlasId, glyphAtlas);
             ownedMaterial.SetFloat("_StyleStrength", settings.styleStrength);
-            ownedMaterial.SetFloat("_ColdFogStrength", settings.coldFogStrength);
+            ownedMaterial.SetFloat("_ColdFogStrength", FogManagedExternally ? 0f : settings.coldFogStrength);
             ownedMaterial.SetFloat("_ColdFogStart", settings.coldFogStart);
             ownedMaterial.SetFloat("_ColdFogEnd", settings.coldFogEnd);
             // Unity handles Color properties; an extra .linear would darken fog twice.
