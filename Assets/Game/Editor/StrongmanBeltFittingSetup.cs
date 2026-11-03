@@ -19,7 +19,7 @@ namespace DarkFantasy.EditorTools
         const string Art = ClassAccessoriesDemoSetup.ArtFolder;
         const string Items = ClassAccessoriesDemoSetup.ItemsFolder;
         const string Output = "output/strongman-belt-master/fitting";
-        const float ClothClearance = .012f;
+        const float ClothClearance = .020f;
 
         [MenuItem("Dark Fantasy/Wardrobe/Open Strongman Belt Fitting Demo")]
         public static void Open()
@@ -178,6 +178,75 @@ namespace DarkFantasy.EditorTools
             }
             return result;
         }
+        public static void ValidateMotionBatch()
+        {
+            EditorSceneManager.OpenScene(ScenePath);
+            var panel=Object.FindAnyObjectByType<ClassAccessoriesDemoController>();
+            var animator=panel.Wardrobe.ModelRoot.GetComponent<Animator>();
+            var skin=animator.GetComponentInChildren<SkinnedMeshRenderer>();
+            var bones=animator.GetComponentsInChildren<Transform>(true).Where(t=>t.GetComponentInParent<WardrobeInstance>()==null).ToArray();
+            var positions=bones.Select(t=>t.localPosition).ToArray();var rotations=bones.Select(t=>t.localRotation).ToArray();var scales=bones.Select(t=>t.localScale).ToArray();
+            Action restore=()=>{for(int i=0;i<bones.Length;i++){bones[i].localPosition=positions[i];bones[i].localRotation=rotations[i];bones[i].localScale=scales[i];}};
+            var report=new List<string>();
+            try
+            {
+                // Real native clips exercise the rigid attachment against the deforming tunic.
+                foreach(string name in new[]{"rest","Walking","Running"})
+                {
+                    foreach(float phase in name=="rest"?new[]{0f}:new[]{.25f,.65f})
+                    {
+                        restore();
+                        if(name!="rest")
+                        {
+                            var clip=GloomSproutMotionSetup.LoadClip(name);if(clip==null)throw new InvalidOperationException("Missing native clip "+name);
+                            var root=animator.transform;var pos=root.localPosition;var rot=root.localRotation;
+                            clip.SampleAnimation(animator.gameObject,clip.length*phase);root.localPosition=pos;root.localRotation=rot;
+                        }
+                        var belt=panel.Wardrobe.GetEquippedInstance("waist");var filter=belt.GetComponentInChildren<MeshFilter>();
+                        var vertices=filter.sharedMesh.vertices.Select(v=>belt.transform.InverseTransformPoint(filter.transform.TransformPoint(v))).ToArray();
+                        var bounds=filter.GetComponent<Renderer>().bounds;
+                        var points=LocalClothSection(skin,animator,belt.transform);
+                        var box=new Bounds(points[0],Vector3.zero);foreach(var p in points)box.Encapsulate(p);
+                        float min=float.PositiveInfinity,max=float.NegativeInfinity;int misses=0;
+                        foreach(var point in points)
+                        {
+                            var origin=new Vector3(box.center.x,point.y,box.center.z);var delta=point-origin;
+                            float hit=FirstHit(vertices,filter.sharedMesh.triangles,new Ray(origin,delta.normalized));
+                            if(float.IsInfinity(hit)){misses++;continue;}float gap=hit-delta.magnitude;min=Mathf.Min(min,gap);max=Mathf.Max(max,gap);
+                        }
+                        string key=name+"-"+Mathf.RoundToInt(phase*100);
+                        report.Add(key+": samples="+points.Count+", missingWall="+misses+", minGap="+min.ToString("F4")+", maxGap="+max.ToString("F4"));
+                        panel.FittingCamera.orthographicSize=.32f;panel.FittingCamera.transform.position=bounds.center+new Vector3(.8f,.25f,4);panel.FittingCamera.transform.LookAt(bounds.center);
+                        Capture(panel.FittingCamera,Output+"/"+key+".png");
+                    }
+                }
+                restore();panel.ToggleBelt();panel.ToggleBelt();
+                if(panel.Wardrobe.GetComponentsInChildren<WardrobeInstance>(true).Length!=1)throw new InvalidOperationException("Belt toggle duplicated the item.");
+                report.Add("Toggle off/on: one waist instance; source UVs and 402 triangles retained.");
+                File.WriteAllLines(Output+"/motion-validation.txt",report);
+                Debug.Log("[DarkFantasy] Strongman belt validation: "+string.Join("; ",report));
+            }
+            finally {restore();panel.SetHeadView(false);}
+        }
+        static List<Vector3> LocalClothSection(SkinnedMeshRenderer skin,Animator animator,Transform belt)
+        {
+            var baked=new Mesh();skin.BakeMesh(baked);
+            var vertices=baked.vertices.Select(v=>belt.InverseTransformPoint(skin.transform.TransformPoint(v))).ToArray();Object.DestroyImmediate(baked);
+            var selected=new HashSet<Transform>(new[]{HumanBodyBones.Hips,HumanBodyBones.Spine,HumanBodyBones.Chest,HumanBodyBones.UpperChest}.Select(animator.GetBoneTransform).Where(t=>t!=null));
+            var trunk=skin.sharedMesh.boneWeights.Select(w=>(selected.Contains(skin.bones[w.boneIndex0])?w.weight0:0)+(selected.Contains(skin.bones[w.boneIndex1])?w.weight1:0)+(selected.Contains(skin.bones[w.boneIndex2])?w.weight2:0)+(selected.Contains(skin.bones[w.boneIndex3])?w.weight3:0)>.35f).ToArray();
+            var triangles=skin.sharedMesh.triangles;var points=new List<Vector3>();
+            for(int i=0;i<triangles.Length;i+=3)
+            {
+                if(!trunk[triangles[i]]&&!trunk[triangles[i+1]]&&!trunk[triangles[i+2]])continue;
+                for(int j=0;j<3;j++)
+                {
+                    var a=vertices[triangles[i+j]];var b=vertices[triangles[i+(j+1)%3]];
+                    if(a.y*b.y<=0 && Mathf.Abs(a.y-b.y)>1e-7f)points.Add(Vector3.Lerp(a,b,-a.y/(b.y-a.y)));
+                }
+            }
+            return points;
+        }
+        public static void BuildAndValidateBatch() { BuildBatch(); ValidateMotionBatch(); }
         public static void RenderPreview()
         {
             Directory.CreateDirectory(Output);

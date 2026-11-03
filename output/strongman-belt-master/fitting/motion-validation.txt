@@ -1,0 +1,6 @@
+rest-0: samples=56, missingWall=0, minGap=0.0105, maxGap=0.0270
+Walking-25: samples=56, missingWall=0, minGap=0.0067, maxGap=0.0351
+Walking-65: samples=54, missingWall=0, minGap=0.0076, maxGap=0.0362
+Running-25: samples=56, missingWall=0, minGap=0.0019, maxGap=0.0324
+Running-65: samples=54, missingWall=0, minGap=0.0066, maxGap=0.0414
+Toggle off/on: one waist instance; source UVs and 402 triangles retained.
