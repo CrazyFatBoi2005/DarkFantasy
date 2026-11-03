@@ -1,0 +1,55 @@
+{
+  "assets": [
+    {
+      "name": "MageHat",
+      "triangles": 164,
+      "vertices": 84,
+      "dimensions": [
+        0.9257810115814209,
+        0.9614260196685791,
+        0.6704109907150269
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "StrongmanBoot",
+      "triangles": 118,
+      "vertices": 63,
+      "dimensions": [
+        0.5170899629592896,
+        0.9692379832267761,
+        0.5698239803314209
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "StrongmanBootLeft",
+      "triangles": 118,
+      "vertices": 63,
+      "dimensions": [
+        0.5170899629592896,
+        0.9692379832267761,
+        0.5698239803314209
+      ],
+      "uv_layers": 1
+    },
+    {
+      "name": "RogueBelt",
+      "triangles": 165,
+      "vertices": 91,
+      "dimensions": [
+        0.8916020393371582,
+        0.9511719942092896,
+        0.30664098262786865
+      ],
+      "uv_layers": 1
+    }
+  ],
+  "belt_centre_open": true,
+  "belt_inner_radii": [
+    0.295,
+    0.315
+  ],
+  "additional_meshy_credits": 0,
+  "shoe_front": "Blender -Y / Unity +Z"
+}

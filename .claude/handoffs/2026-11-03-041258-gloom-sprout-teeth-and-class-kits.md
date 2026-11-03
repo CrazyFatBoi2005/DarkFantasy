@@ -122,3 +122,11 @@ User approved3 bare meshes for15credits. S05 task01a1a102-e8fc-71a4-b4b8-16a3f7c
 ## Mage hat local texturing study
 
 User requested texturing the generated hat ourselves from reference. output/wardrobe-class-kits/textured-mage-hat contains hand-authored256px pixel albedo, new UVs, texturedFBX+fbm, embeddedGLB, packedblend and actual model renders front/three-quarter/back. Original geometry164triangles preserved. Plumcloth/ochrepatch/goldcrossstitches painted, no new patch geometry, no Meshy/imagegen calls or credits. Script reproducible; validation.json records FBXroundtrip geometry/UV/texture resolution. Not fitted/equipped inUnity.
+
+## Textured accessory wardrobe fitting milestone
+
+User authorized fitting hat plus locally texturing shoe/belt and adding wardrobe try-on. New Assets/Game/Scenes/ClassAccessoriesDemo.unity and menuDarkFantasy/Wardrobe/OpenClassAccessoriesFittingDemo provide nativeGloomstand withtogglehat/bootpair/belt/all, clear,45degturn/autorotate andhead/fullcamera. FourWardrobeItemassets under Assets/Game/Art/ClassAccessories/Items. DefaultNetPlayer andoldwardrobedemos unchanged.
+
+Root authored256pxboot/beltalbedos, copiedapprovedhat, mirroredleftbootgeometry+winding. Originalbeltfilledcentre locallyboolean-cut open, preservingoutershape/pouches;165trisvs87. Hat164, boot118each; entiremixedtestoutfit565trisplusbase1544=2109. Script output/wardrobe-class-kits/accessory-fitting/prepare_accessories.py reproducible; art-validation.json verifiesUVs/trianglecounts/open-centre ray. ZeroadditionalMeshy/imagegencredits.
+
+UnityBuildBatch succeeded,4/4 ClassAccessoriesDemoTests passed (actualsavedscene, textures/UVs/anchors/positive scales, equipclear/repeatreplace, coarsehead/feet/tunicclearance). ActualUnityGPUCameraRender full.png/head.png visuallyinspected: correcttextures, eyesclear, shoepaircoversfeet, beltoutsidewaist. InitialfirstframeURPtextureupload artifact fixed by3warmuprenders beforecapture; headframing nowcombinedhead+hatbounds. No gameplay/ragdoll/networkrun. MainNPCpatrol/canvascommits through9553657 merged beforefeatureintegration; preserveotherdirtyPortalFloor/HeldItem/settings/designcontext. Docs docs/characters/class-accessories-fitting.md and wardrobe.mdupdated. Next:userPlayopensnewsceneandtriesbuttons/turntable; animationfitseparatefuturecheck.
