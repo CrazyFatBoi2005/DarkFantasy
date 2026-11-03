@@ -154,3 +154,7 @@ Useragainreportedbeltwrong; agreed rootcausewasmalformedthickgeneratedringandflo
 Physicaltestfoundoldbounds-onlyapproach missedfloatingwall/skinpenetration; nowraytriangleactualinnerwalltestedagainsttunicpoints, UV/topologypreservationtestadded. InitialnewatlasappearedscrambledinUnitybecauseofstaleimport; ForceUpdate|ForceSynchronousImportfixedverifiedwaisttextures. ActualUnityfront/side/backrendersinspected; noanimation/networkclaim. Preserveallconcurrentdirtymainscenes/items/settings/docs. UsermustreopenTests/ClassAccessoriesDemotoloadupdatedprefab+fittedmesh.
 
 Belt repair finalchecks:8/8passed (existing6+actualwallclearance+sourceUV/trianglepreservation). Source184tris, fittedmesh samecount. ValidatedGPUwaistfront/side/back; finalbuckleforwardoffsetclearslower-edgeclothnotch. ForceSynchronousImportnecessaryafterUVrebake. No livegameplay/networkvalidation.
+
+## 2026-11-04: user requests concept-first belt redesign
+
+User rejects iterativecurrentbelt and requestsconceptartfirst, thennewMeshygenerationandlocaltexture. Generated3proposedvariants A/B/C withbuilt-inimagegen usingbarezombiefrontreference; savedoutput/belt-redesign-v2/concepts-ABC.png. A recommendedthinleather+flatpouch+tinysachet; Bclothsash+1pouch; Cthinleather+2smallflatpouches. Showwornscale+matchingisolatedopen-Cunfastenedbelt. Awaituserchoicebeforecleanmaster+paidMeshy. No runtime/sourcebeltchanges, no paidMeshygeneration. docs/game-design/belt-redesign-proposal.md canonicalproposal. Previousmanualbeltisprototype, notacceptedfinalform.

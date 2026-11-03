@@ -1,0 +1,5 @@
+# Belt redesign concepts — 2026-11-04
+
+concepts-ABC.png: three proposed accessory designs with scale context on shared zombie and isolated unfastened construction views. A recommended (worn leather/flat pouch/tiny sachet), B cloth sash, C narrow leather/two compact flat pouches. Awaiting user choice; not approved models. Existing wardrobe mesh untouched. No new paid Meshy task submitted.
+
+Built-in image_gen used with reference output/gloom-sprout/front.png. Prompt: create a three-column A/B/C PSX game accessory comparison board, preserve shared bald toothless asymmetrical-eyed zombie/brown tunic/bare feet, show thin snug belt, soft flat small pouches, small simple buckle; A leather single flat hip envelope +tiny coin sachet, B moss-brown cloth sash +small pouch, C charcoal leather +two mismatched small flat envelopes. Bottom isolated matching open-C unfastened belt, visible thin edges/separated ends. Neutral background, no additional outfits/weapons, no thick hoop/tube/corset/floating boxes, labels A/B/C only. See docs/game-design/belt-redesign-proposal.md for proposals and next steps.
