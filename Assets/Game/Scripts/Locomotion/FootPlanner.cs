@@ -71,6 +71,10 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         public float CrossMargin { get; set; }
 
+        /// <summary>Direction blend supplied by the rig: side shuffle1, forward/back0.</summary>
+        public float LateralWeight { get; set; }
+        private int lateralDirection;
+
         /// <summary>
         /// Whether the feet are currently hung from the body rather than planted in the world. A
         /// latch, and it has to be one: once <see cref="Hang"/> has moved the feet under the body
@@ -224,6 +228,7 @@ namespace DarkFantasy.Locomotion
         {
             strideAccum = 0f;
             nextIsLeft = true;
+            lateralDirection = 0;
             stepIndex = 0;
             lastStepWasLeft = false;
             stepped = false;
@@ -698,6 +703,17 @@ namespace DarkFantasy.Locomotion
         {
             stepped = false;
 
+            Vector3 bodyRight = Vector3.Cross(up, facing).normalized;
+            float sideSpeed = Vector3.Dot(travel, bodyRight);
+            bool lateral = LateralWeight > .5f && Mathf.Abs(sideSpeed) > .01f;
+            int direction = lateral ? (sideSpeed > 0f ? 1 : -1) : 0;
+            if (direction != lateralDirection && !left.Swinging && !right.Swinging)
+            {
+                // Open a side step with the leading foot; never reorder a swing already in flight.
+                if (direction != 0) nextIsLeft = direction < 0;
+                lateralDirection = direction;
+            }
+
             // Turning on the spot moves each foot along an arc of radius stanceWidth/2, so it feeds
             // the same accumulator and the character shuffles round instead of pivoting rigidly.
             // StridePhase.StepDistance owns that sum rather than the expression living here,
@@ -953,7 +969,7 @@ namespace DarkFantasy.Locomotion
                     // SwingTiming bounds that wait to a fraction of the gap, so no deadlock.
                     defer = true;
                 }
-                else
+                else if (!lateral)
                 {
                     float supportAhead = Vector3.Dot(
                         Vector3.ProjectOnPlane(support.Position - hipsGround, up),
@@ -1092,11 +1108,33 @@ namespace DarkFantasy.Locomotion
             // scalar displacement still get the fore-aft plant along facing), while a zero
             // displacement is definitive — whatever fed the accumulator was yaw.
             Vector3 desired = anchor + lead + stepDirection * (travelling ? plantAhead : 0f);
+            Vector3 fallback = anchor + lead;
+            float lateralBlend = travelling ? Mathf.Clamp01(LateralWeight) : 0f;
+            if (lateralBlend > 0f && Mathf.Abs(Vector3.Dot(stepDirection, Vector3.Cross(up, facing))) > .01f)
+            {
+                Vector3 bodyRight = Vector3.Cross(up, facing).normalized;
+                Foot support = forLeft ? right : left;
+                bool leading = Vector3.Dot(travel, bodyRight) * sideSign > 0f;
+                float supportSide = Vector3.Dot(support.Position, bodyRight);
+                float gap = Mathf.Max(metrics.StanceWidth * .65f, .01f);
+                // The following foot gathers behind the leading plant instead of aiming another
+                // full travel lead beyond it. Only lateral placement changes; ground probes still
+                // choose the surface and the same swing arc moves the foot there.
+                float desiredSide = leading ? Vector3.Dot(desired, bodyRight)
+                    : supportSide + sideSign * metrics.StanceWidth;
+                desiredSide = sideSign < 0f ? Mathf.Min(desiredSide, supportSide - gap)
+                    : Mathf.Max(desiredSide, supportSide + gap);
+                float fallbackSide = Vector3.Dot(fallback, bodyRight);
+                fallbackSide = sideSign < 0f ? Mathf.Min(fallbackSide, supportSide - gap)
+                    : Mathf.Max(fallbackSide, supportSide + gap);
+                desired += bodyRight * ((desiredSide - Vector3.Dot(desired, bodyRight)) * lateralBlend);
+                fallback += bodyRight * ((fallbackSide - Vector3.Dot(fallback, bodyRight)) * lateralBlend);
+            }
 
             Vector3 target, normal;
             int attempts;
             FootTarget.Resolve(
-                desired, anchor + lead, up,
+                desired, fallback, up,
                 probeHeight,
                 StepDownBudget(metrics, maxDropFactor, hipsDescentFactor),
                 maxSlopeDegrees, metrics.AnkleHeight,

@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
         private Vector3 momentumAcceleration;
-        private float runningLean, turningLag, armMomentum, shoulderSwing;
+        private float runningLean, turningLag, armMomentum, shoulderSwing, lateralGaitWeight, lateralLean;
 
         private PlayerZombieMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
@@ -805,6 +805,15 @@ namespace DarkFantasy.Locomotion
             Vector3 ground = GroundPoint();
             Vector3 facing = source.Facing.sqrMagnitude > 1e-6f ? source.Facing.normalized : transform.forward;
 
+            Vector3 gaitTravel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
+            Vector3 gaitRight = Vector3.Cross(Vector3.up, facing).normalized;
+            float lateralShare = gaitTravel.sqrMagnitude > .0025f
+                ? Mathf.Abs(Vector3.Dot(gaitTravel.normalized, gaitRight)) : 0f;
+            float desiredLateral = source.IsGrounded && !samplingRecoveryIdle
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.55f, .9f, lateralShare)) : 0f;
+            lateralGaitWeight = Mathf.MoveTowards(lateralGaitWeight, desiredLateral, dt / .15f);
+            planner.LateralWeight = lateralGaitWeight;
+
             // Any world foot target that moves off the pose grid has to force a sample rather than
             // wait for the next 12 fps boundary — see FootPlanner.Stepped, which is already
             // outside RigMetrics.ReachLimit at walking pace by the time the boundary arrives, and
@@ -866,7 +875,10 @@ namespace DarkFantasy.Locomotion
                 // backwards walk is not a mirrored forward walk: the feet stay near-under the
                 // body and the front foot releases early, or the torso sails backwards while the
                 // feet linger out front — the tester's "туловище летит, ноги волочатся".
-                bool reversing = Vector3.Dot(travel, facing) < -1e-3f;
+                float backwardShare = travel.sqrMagnitude > .0001f
+                    ? -Vector3.Dot(travel.normalized, facing) : 0f;
+                float backwardBlend = Mathf.SmoothStep(0f, 1f,
+                    Mathf.InverseLerp(.15f, .7f, backwardShare)) * (1f - lateralGaitWeight);
 
                 // Backing up takes SHORTER steps, and this is the only knob that actually fixes
                 // "ноги отстают": the stride is a distance, so how far the trailing foot lingers
@@ -874,19 +886,16 @@ namespace DarkFantasy.Locomotion
                 // speed change can shrink. Rescaled here, before anything consumes it, so the
                 // planner's interval, the reach estimates, the hips ceiling and the gait pump all
                 // agree on the same backward stride.
-                if (reversing)
-                {
-                    strideLength *= Mathf.Clamp(backwardStrideFactor, 0.4f, 1f);
-                }
+                strideLength *= Mathf.Lerp(1f, Mathf.Clamp(backwardStrideFactor, .4f, 1f), backwardBlend);
 
                 // The artist sets the landing point in METRES; the bias sliders are the fallback.
                 // Converted here because the planner thinks in stride fractions.
-                float aheadMetres = reversing ? backwardPlantAheadMetres : forwardPlantAheadMetres;
+                float aheadMetres = Mathf.Lerp(forwardPlantAheadMetres, backwardPlantAheadMetres, backwardBlend);
                 planner.PlantBias = aheadMetres > 0f && strideLength > 1e-4f
                     ? Mathf.Clamp(aheadMetres / strideLength, 0.1f, 0.9f)
-                    : (reversing ? backwardPlantBias : plantBias);
+                    : Mathf.Lerp(plantBias, backwardPlantBias, backwardBlend);
                 planner.CrossMargin = strideLength
-                    * (reversing ? backwardCrossMarginFactor : crossMarginFactor);
+                    * Mathf.Lerp(crossMarginFactor, backwardCrossMarginFactor, backwardBlend);
                 planner.Step(
                     dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
@@ -1052,7 +1061,7 @@ namespace DarkFantasy.Locomotion
                 }
                 locomotionPose.Apply(dt, tick, planner.AuthoredGaitPhase, swingDuty, travel.magnitude,
                     walkSpeed, runSpeed, source.IsGrounded && !planner.Hanging,
-                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f, authoredBodySmoothTime);
+                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f, authoredBodySmoothTime, lateralGaitWeight);
             }
             else if (locomotionPose != null)
             {
@@ -1118,6 +1127,9 @@ namespace DarkFantasy.Locomotion
                     - Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * 1.1f, -7f, 7f)
                 : 0f;
             runningLean = Mathf.Lerp(runningLean, desiredLean, 1f - Mathf.Exp(-dt / .22f));
+            float desiredSideLean = authored && source.IsGrounded && speedNow > .05f
+                ? -4f * lateralGaitWeight * Vector3.Dot(gaitTravel.normalized, right) : 0f;
+            lateralLean = Mathf.Lerp(lateralLean, desiredSideLean, 1f - Mathf.Exp(-dt / .15f));
             // Pitch-only spring axes cannot respond to yaw torque. Give the clean authored
             // torso/shoulders a separate bounded angular lag, including its settling tail.
             float momentumBlend = 1f - Mathf.Exp(-dt / .18f);
@@ -1180,7 +1192,8 @@ namespace DarkFantasy.Locomotion
             footCounterSwing *= 2f * Mathf.SmoothStep(0f, 1f,
                 Mathf.InverseLerp(-.35f, .1f, forwardTravel)) - 1f;
             float shoulderTarget = authored && source.IsGrounded
-                ? footCounterSwing * Mathf.Lerp(10f, 28f, locomotionPose.RunBlend)
+                ? footCounterSwing * Mathf.Lerp(10f, 28f, locomotionPose.ArmRunBlend)
+                    * Mathf.Lerp(1f, .35f, lateralGaitWeight)
                     * Mathf.Clamp01(speedNow / Mathf.Max(strideLength, .1f))
                     * (1f - authoredArmWeight * .5f) : 0f;
             shoulderSwing = Mathf.Lerp(shoulderSwing, shoulderTarget, 1f - Mathf.Exp(-dt / .07f));
@@ -1199,7 +1212,8 @@ namespace DarkFantasy.Locomotion
                 Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest)
                     ?? animator.GetBoneTransform(HumanBodyBones.Spine);
                 if (chest != null)
-                    chest.rotation = Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
+                    chest.rotation = Quaternion.AngleAxis(lateralLean * bodyWeight, facing)
+                        * Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
                         * Quaternion.AngleAxis(runningLean * bodyWeight, right) * chest.rotation;
                 Quaternion armLag = Quaternion.AngleAxis(turningLag * .5f * bodyWeight, Vector3.up)
                     * Quaternion.AngleAxis(armMomentum * bodyWeight, right);
@@ -1442,7 +1456,7 @@ namespace DarkFantasy.Locomotion
             locomotionPose?.Dispose();
             locomotionPose = null;
             momentumAcceleration = Vector3.zero;
-            runningLean = turningLag = armMomentum = shoulderSwing = 0f;
+            runningLean = turningLag = armMomentum = shoulderSwing = lateralGaitWeight = lateralLean = 0f;
             leftArmClearance?.Reset();
             rightArmClearance?.Reset();
         }

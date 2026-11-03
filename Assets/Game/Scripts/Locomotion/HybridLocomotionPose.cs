@@ -28,6 +28,7 @@ namespace DarkFantasy.Locomotion
         public float Weight { get; private set; }
         public float ArmWeight { get; private set; }
         public float RunBlend { get; private set; }
+        public float ArmRunBlend { get; private set; }
 
         public HybridLocomotionPose(Animator animator, AnimationClip walking, AnimationClip running,
             Transform[] bones, Vector3[] positions, Quaternion[] rotations,
@@ -169,7 +170,7 @@ namespace DarkFantasy.Locomotion
         }
 
         public void Apply(float deltaTime, bool poseTick, float phase, float swingDuty,
-            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f)
+            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f, float lateralWeight = 0f)
         {
             // Forward clips have no authored side/back steps; retain the proven procedural gait there.
             float desiredArms = grounded ? Mathf.InverseLerp(.03f, .25f, speed) : 0f;
@@ -182,6 +183,8 @@ namespace DarkFantasy.Locomotion
             // Ease both ends of the 0.3-second walk/run transition without restarting gait phase.
             runProgress = Mathf.MoveTowards(runProgress, desiredRun, Mathf.Max(deltaTime, 0f) / .3f);
             RunBlend = Mathf.SmoothStep(0f, 1f, runProgress);
+            // Side-steps balance with relaxed arms rather than the full forward sprint pose.
+            ArmRunBlend = RunBlend * Mathf.Lerp(1f, .15f, Mathf.Clamp01(lateralWeight));
             if (desiredArms > 0f && (poseTick || !sampled))
             {
                 SavePose();
@@ -205,7 +208,7 @@ namespace DarkFantasy.Locomotion
                     if (armBones[i])
                         sampledModelRotations[i] = Quaternion.Slerp(
                             ArmRotation(walkArmRotations, walkArmFrames, walkPhase, armSlots[i]),
-                            ArmRotation(runArmRotations, runArmFrames, runPhase, armSlots[i]), RunBlend);
+                            ArmRotation(runArmRotations, runArmFrames, runPhase, armSlots[i]), ArmRunBlend);
                 }
                 RestorePose();
                 sampled = true;
