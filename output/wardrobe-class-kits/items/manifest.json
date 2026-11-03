@@ -1,0 +1,313 @@
+{
+  "status": "references_prepared_not_submitted",
+  "model": "meshy-t2.5",
+  "model_type": "smart-topology",
+  "topology": "triangle",
+  "target_formats": [
+    "fbx"
+  ],
+  "should_texture": false,
+  "cost_per_mesh": 5,
+  "note": "API minimum100 triangles; lower art budgets require later local simplification. No remesh/rig/extra paid steps authorized. Common C01 excluded by user decision.",
+  "items": [
+    {
+      "id": "S01",
+      "class": "strongman",
+      "reference": "items/S01-strongman.png",
+      "source_box": [
+        25,
+        60,
+        490,
+        450
+      ],
+      "meshy_target_polycount": 112,
+      "note": ""
+    },
+    {
+      "id": "S02",
+      "class": "strongman",
+      "reference": "items/S02-strongman.png",
+      "source_box": [
+        550,
+        35,
+        965,
+        450
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "S03",
+      "class": "strongman",
+      "reference": "items/S03-strongman.png",
+      "source_box": [
+        1010,
+        130,
+        1520,
+        430
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "S04-L",
+      "class": "strongman",
+      "reference": "items/S04-L-strongman.png",
+      "source_box": [
+        40,
+        620,
+        270,
+        875
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "S04-R",
+      "class": "strongman",
+      "reference": "items/S04-R-strongman.png",
+      "source_box": [
+        275,
+        620,
+        495,
+        875
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "S05",
+      "class": "strongman",
+      "reference": "items/S05-strongman.png",
+      "source_box": [
+        550,
+        550,
+        965,
+        940
+      ],
+      "meshy_target_polycount": 120,
+      "note": "Single shoe design for BOTH feet; mirror the finished mesh for opposite foot."
+    },
+    {
+      "id": "M01",
+      "class": "mage",
+      "reference": "items/M01-mage.png",
+      "source_box": [
+        10,
+        35,
+        560,
+        445
+      ],
+      "meshy_target_polycount": 160,
+      "note": ""
+    },
+    {
+      "id": "M02",
+      "class": "mage",
+      "reference": "items/M02-mage.png",
+      "source_box": [
+        560,
+        135,
+        1065,
+        445
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "M03",
+      "class": "mage",
+      "reference": "items/M03-mage.png",
+      "source_box": [
+        1095,
+        155,
+        1515,
+        435
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "M04",
+      "class": "mage",
+      "reference": "items/M04-mage.png",
+      "source_box": [
+        120,
+        555,
+        445,
+        930
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "M05",
+      "class": "mage",
+      "reference": "items/M05-mage.png",
+      "source_box": [
+        550,
+        595,
+        1005,
+        925
+      ],
+      "meshy_target_polycount": 112,
+      "note": "Single shoe design for BOTH feet; mirror the finished mesh for opposite foot."
+    },
+    {
+      "id": "R01",
+      "class": "rogue",
+      "reference": "items/R01-rogue.png",
+      "source_box": [
+        35,
+        170,
+        365,
+        405
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R02",
+      "class": "rogue",
+      "reference": "items/R02-rogue.png",
+      "source_box": [
+        390,
+        205,
+        760,
+        415
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R03",
+      "class": "rogue",
+      "reference": "items/R03-rogue.png",
+      "source_box": [
+        810,
+        155,
+        1080,
+        435
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R04",
+      "class": "rogue",
+      "reference": "items/R04-rogue.png",
+      "source_box": [
+        1130,
+        220,
+        1495,
+        425
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R05-L",
+      "class": "rogue",
+      "reference": "items/R05-L-rogue.png",
+      "source_box": [
+        65,
+        640,
+        195,
+        810
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R05-R",
+      "class": "rogue",
+      "reference": "items/R05-R-rogue.png",
+      "source_box": [
+        215,
+        640,
+        350,
+        810
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "R06",
+      "class": "rogue",
+      "reference": "items/R06-rogue.png",
+      "source_box": [
+        435,
+        570,
+        700,
+        835
+      ],
+      "meshy_target_polycount": 100,
+      "note": "Single shoe design for BOTH feet; mirror the finished mesh for opposite foot."
+    },
+    {
+      "id": "K01",
+      "class": "kostoprav",
+      "reference": "items/K01-kostoprav.png",
+      "source_box": [
+        80,
+        110,
+        430,
+        330
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "K02",
+      "class": "kostoprav",
+      "reference": "items/K02-kostoprav.png",
+      "source_box": [
+        530,
+        145,
+        880,
+        345
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "K03",
+      "class": "kostoprav",
+      "reference": "items/K03-kostoprav.png",
+      "source_box": [
+        960,
+        70,
+        1515,
+        345
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "K04",
+      "class": "kostoprav",
+      "reference": "items/K04-kostoprav.png",
+      "source_box": [
+        45,
+        515,
+        515,
+        890
+      ],
+      "meshy_target_polycount": 100,
+      "note": ""
+    },
+    {
+      "id": "K05",
+      "class": "kostoprav",
+      "reference": "items/K05-kostoprav.png",
+      "source_box": [
+        550,
+        515,
+        1020,
+        895
+      ],
+      "meshy_target_polycount": 112,
+      "note": "Single shoe design for BOTH feet; mirror the finished mesh for opposite foot."
+    }
+  ]
+}

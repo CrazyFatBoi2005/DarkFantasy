@@ -108,3 +108,9 @@ Existing skinned shirt generator now uses current native base and actual humanoi
 ## Final Integration
 
 Feature commit da0766f was fast-forwarded into primary procedural-locomotion. Existing dirty scene/item/package/settings changes preserved. Main GDD, decisions and README received bounded appended context without committing unrelated existing edits. Handoff validation98/100 with no secrets. All32 focused checks passed; current native shirt asset generation validated, rendering remains manual. No push performed.
+
+## Follow-up: class shoe pairs and Meshy test preparation
+
+User changed footwear: both shoes of each class use that class design, common brown C01 cancelled. Updated per-pair targets: Strongman2096, Mage2120, Rogue2088, Kostoprav2040 with1544base, excluding teeth. Cropped23 clean single-item references using explicit requested local image cropping (Pillow, no generation), inspected contact sheet and fixed boundaries. Source boards kept unchanged as history; C01 excluded. Files under output/wardrobe-class-kits/items and items-contact-sheet.png; reproducible crop_items.py and manifest include exact source boxes.
+
+Meshy balance checked free:1195credits at check. No paid calls made. Meshy MCP requires explicit model/cost confirmation even though user requested test. Pending question offers3 untextured S05/M01/R04 meshes on meshy-t2.5 SmartTopology, FBX, targets120/160/100 for15credits total; textured alternative45; all23bare115. Wait for user answer before create. API minimum100; smaller artistic budgets need local simplification. Send one shoe only per class, mirror final geometry to make pair; do not charge twice for left/right shoe. Record each taskID immediately, do not recreate uncertain requests.
