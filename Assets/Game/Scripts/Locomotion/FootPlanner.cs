@@ -38,6 +38,8 @@ namespace DarkFantasy.Locomotion
         /// each new pose is published off the main grid, while everything else stays on 12 fps.
         /// </summary>
         private const int SwingPoses = 4;
+        /// <summary>Live mode follows the swing curve every frame; stepped mode keeps the legacy cells.</summary>
+        public bool ContinuousSwing { get; set; }
 
         private Foot left;
         private Foot right;
@@ -1381,7 +1383,7 @@ namespace DarkFantasy.Locomotion
         /// Returns true when the foot's rendered pose moved — a new swing cell or the landing —
         /// so Tick can publish it off the 12 fps grid the way it already does for a trigger.
         /// </summary>
-        private static bool AdvanceSwing(ref Foot foot, float deltaTime, float arcHeight)
+        private bool AdvanceSwing(ref Foot foot, float deltaTime, float arcHeight)
         {
             if (!foot.Swinging)
             {
@@ -1404,12 +1406,12 @@ namespace DarkFantasy.Locomotion
             // there the arc had one pose at most — the foot teleported from lift to plant. Cells
             // are a fraction of the swing, so the count survives any cadence.
             int cell = Mathf.Min((int)(foot.SwingProgress * SwingPoses), SwingPoses - 1);
-            if (cell == (int)(previous * SwingPoses) && previous > 0f)
+            if (!ContinuousSwing && cell == (int)(previous * SwingPoses) && previous > 0f)
             {
                 return false;   // still inside the cell the last published pose came from
             }
 
-            float held = (float)cell / SwingPoses;
+            float held = ContinuousSwing ? foot.SwingProgress : (float)cell / SwingPoses;
 
             // The lift axis is the surface the foot is travelling between, not world up. On a 50
             // degree ramp — the slope limit the planner itself passes to FootTarget — a world-up

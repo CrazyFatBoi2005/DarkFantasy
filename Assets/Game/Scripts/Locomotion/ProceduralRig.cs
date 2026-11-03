@@ -184,7 +184,7 @@ namespace DarkFantasy.Locomotion
 
         [Header("Pose frequency")]
         [Tooltip("0 runs the pose live. See design/12 for what steps and what does not.")]
-        [SerializeField] private int poseFps = 12;
+        [SerializeField] private int poseFps = 0;
 
         [Header("Debug")]
         [SerializeField] private bool drawGizmos = true;
@@ -765,6 +765,7 @@ namespace DarkFantasy.Locomotion
             LastActiveFrame = Time.frameCount;
 
             float dt = Time.deltaTime;
+            planner.ContinuousSwing = poseFps <= 0;
             sinceHipsSolve += dt;
 
             // poseFps is a live control, not a constructor argument — see clockFps. Rebuilding

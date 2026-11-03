@@ -35,6 +35,28 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void LiveFootSwingPublishesMoreThanFourArcPoses()
+        {
+            var m = Zombie();
+            var planner = new FootPlanner { ContinuousSwing = true };
+            float stride = m.Scaled(.7f);
+            planner.Reset(Vector3.zero, Vector3.forward, Vector3.up, StridePhase.StepInterval(stride), m);
+            var samples = new System.Collections.Generic.HashSet<Vector3>();
+            Vector3 ground = Vector3.zero;
+            float displacement = stride * .8f * FrameSeconds;
+            bool began = false;
+            for (int frame = 0; frame < 600; frame++)
+            {
+                ground += Vector3.forward * displacement;
+                PlannerFrame(planner, m, Wrongness.Evaluate(0f), true, ground,
+                    Vector3.forward, displacement, FlatGround(), Vector3.forward);
+                if (planner.Left.Swinging) { began = true; samples.Add(planner.Left.Position); }
+                else if (began) break;
+            }
+            Assert.That(samples.Count, Is.GreaterThan(8), "Live mode must bypass the old four-pose swing grid.");
+        }
+
+        [Test]
         public void RigMetrics_LegChainIsThighPlusShin()
         {
             Assert.That(Zombie().LegChain, Is.EqualTo(0.4633f).Within(1e-4f));
