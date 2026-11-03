@@ -23,6 +23,9 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip walkingClip;
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
+        private Vector3 momentumAcceleration;
+        private float runningLean;
+
         private PlayerZombieMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
         [SerializeField, Range(0f, 40f)] private float armSpreadDegrees = 18f;
@@ -1105,6 +1108,15 @@ namespace DarkFantasy.Locomotion
             // standing spin slinging the arms a little; at any real speed the true product wins.
             Vector3 right = Vector3.Cross(Vector3.up, facing).normalized;
             Vector3 fling = right * (source.YawRate * Mathf.Max(speedNow, 1f) * yawFlingFactor);
+            // Only horizontal drive is delayed: keep takeoff/landing response intact.
+            Vector3 horizontalAcceleration = Vector3.ProjectOnPlane(source.Acceleration, Vector3.up);
+            momentumAcceleration = Vector3.Lerp(momentumAcceleration,
+                Vector3.ClampMagnitude(horizontalAcceleration, 12f), 1f - Mathf.Exp(-dt / .12f));
+            float desiredLean = authored && source.IsGrounded
+                ? authoredWeight * (6f * locomotionPose.RunBlend
+                    + Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * .4f, -3f, 3f))
+                : 0f;
+            runningLean = Mathf.Lerp(runningLean, desiredLean, 1f - Mathf.Exp(-dt / .15f));
 
             // The flight pose rides vertical VELOCITY, normalised to the rig's own take-off
             // speed: rising presses the arms in, the apex is idle, falling reaches them toward
@@ -1140,8 +1152,18 @@ namespace DarkFantasy.Locomotion
 
             chain.Tick(
                 dt, springs,
-                AirPose.SpringDrive(source.Acceleration) + fling,
+                AirPose.SpringDrive(authored
+                    ? Vector3.up * source.Acceleration.y + momentumAcceleration * 1.35f
+                    : source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift, authored);
+            // Rotate the upper torso around the travel-right axis, leaving pelvis/foot IK grounded.
+            if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
+            {
+                Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest)
+                    ?? animator.GetBoneTransform(HumanBodyBones.Spine);
+                if (chest != null)
+                    chest.rotation = Quaternion.AngleAxis(runningLean * bodyWeight, right) * chest.rotation;
+            }
             if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
                 && leftUpperArm != null && rightUpperArm != null)
             {
@@ -1377,6 +1399,8 @@ namespace DarkFantasy.Locomotion
         {
             locomotionPose?.Dispose();
             locomotionPose = null;
+            momentumAcceleration = Vector3.zero;
+            runningLean = 0f;
             leftArmClearance?.Reset();
             rightArmClearance?.Reset();
         }

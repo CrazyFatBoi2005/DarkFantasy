@@ -20,6 +20,7 @@ namespace DarkFantasy.Locomotion
         private readonly bool previousRootMotion;
         private readonly AnimatorCullingMode previousCulling;
         private bool sampled;
+        private float runProgress;
         public float Weight { get; private set; }
         public float RunBlend { get; private set; }
 
@@ -115,7 +116,9 @@ namespace DarkFantasy.Locomotion
                 * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.15f, .8f, forwardAmount)) : 0f;
             Weight = Mathf.MoveTowards(Weight, desired, Mathf.Max(deltaTime, 0f) / .15f);
             float desiredRun = Mathf.InverseLerp(walkSpeed, Mathf.Max(walkSpeed + .01f, runSpeed), speed);
-            RunBlend = Mathf.MoveTowards(RunBlend, desiredRun, Mathf.Max(deltaTime, 0f) / .18f);
+            // Ease both ends of the 0.3-second walk/run transition without restarting gait phase.
+            runProgress = Mathf.MoveTowards(runProgress, desiredRun, Mathf.Max(deltaTime, 0f) / .3f);
+            RunBlend = Mathf.SmoothStep(0f, 1f, runProgress);
             if (desired > 0f && (poseTick || !sampled))
             {
                 SavePose();
