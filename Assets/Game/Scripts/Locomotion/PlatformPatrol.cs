@@ -12,6 +12,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(.1f)] private float walkCadence = 2.6f;
         [SerializeField, Min(.1f)] private float runCadence = 4.5f;
         [SerializeField, Min(1f)] private float turnDegreesPerSecond = 150f;
+        [SerializeField] private bool showMarker = true;
+        private GUIStyle markerStyle;
         private CharacterController body;
         private ProceduralRig rig;
         private ZombieRagdoll ragdoll;
@@ -96,6 +98,23 @@ namespace DarkFantasy.Locomotion
             acceleration = Vector3.Lerp(acceleration, (next - velocity) / dt, 1f - Mathf.Exp(-dt / .08f));
             velocity = next;
             yawRate = Mathf.DeltaAngle(oldYaw, transform.eulerAngles.y) * Mathf.Deg2Rad / dt;
+        }
+
+        private void OnGUI()
+        {
+            if (!showMarker || Event.current.type != EventType.Repaint) return;
+            Camera view = Camera.main;
+            if (!AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)) return;
+            float height = rig != null && rig.Metrics.IsValid ? rig.Metrics.Height : 1.7f;
+            Vector3 screen = view.WorldToViewportPoint(transform.position + Vector3.up * (height + .15f));
+            if (screen.z <= 0f || screen.x < 0f || screen.x > 1f || screen.y < 0f || screen.y > 1f) return;
+            if (markerStyle == null) markerStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
+            float scale = Mathf.Max(1f, Screen.height / 900f);
+            markerStyle.fontSize = Mathf.RoundToInt(14f * scale);
+            string label = turning ? "ПОВОРОТ 90°" : Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude
+                > (WalkSpeed + SprintSpeed) * .5f ? "БЕГ" : "ШАГ";
+            GUI.Label(new Rect(screen.x * Screen.width - 76f * scale,
+                (1f - screen.y) * Screen.height - 30f * scale, 152f * scale, 28f * scale), label, markerStyle);
         }
 
         private void OnDrawGizmosSelected()

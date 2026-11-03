@@ -96,6 +96,14 @@ namespace DarkFantasy.EditorTools
             {
                 PrefabUtility.UnpackPrefabInstance(instance, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 instance.name = "GloomSprout";
+                var rest = GloomSproutMotionSetup.BuildBindSkeleton(instance).ToDictionary(b => b.name);
+                foreach (var bone in instance.GetComponentsInChildren<Transform>(true))
+                    if (rest.TryGetValue(bone.name, out var bind))
+                    {
+                        bone.localPosition = bind.position;
+                        bone.localRotation = bind.rotation;
+                        bone.localScale = bind.scale;
+                    }
                 var animator = instance.GetComponent<Animator>();
                 if (animator == null || animator.avatar == null || !animator.avatar.isHuman || !animator.avatar.isValid)
                     throw new InvalidDataException("Gloom Sprout needs a valid native Humanoid avatar.");

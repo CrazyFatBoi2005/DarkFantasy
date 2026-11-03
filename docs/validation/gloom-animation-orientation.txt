@@ -1,0 +1,29 @@
+Unity 6000.5.10f1, isolated Editor pose sampling, no game Play/physics session.
+Before: per-clip first animated transforms used as avatar rest.
+Stand_Up2 t=0: torsoFront.y=-0.012 (standing reference, incorrect for prone source).
+Stand_Up2 t=1: torsoFront.y=+0.983, hips.y=1.468 (faces ceiling).
+After: common native skin bind pose for all clips; copied game base prefab also checked.
+Walking t=0.00 front=(0.127, -0.012, 0.992) hips=(0.000, 0.529, -0.077) pelvisRotation=(357.5, 1.2, 2.3) modelRotation=(0.0, 0.0, 0.0)
+Walking t=0.10 front=(0.008, -0.034, 0.999) hips=(-0.001, 0.528, -0.085) pelvisRotation=(359.1, 3.6, 3.8) modelRotation=(0.0, 0.0, 0.0)
+Walking t=0.25 front=(-0.121, -0.011, 0.993) hips=(-0.008, 0.501, -0.076) pelvisRotation=(357.9, 6.0, 4.4) modelRotation=(0.0, 0.0, 0.0)
+Walking t=0.50 front=(0.140, 0.046, 0.989) hips=(-0.022, 0.521, -0.068) pelvisRotation=(354.8, 0.6, 1.1) modelRotation=(0.0, 0.0, 0.0)
+Walking t=0.75 front=(0.348, 0.005, 0.938) hips=(-0.009, 0.501, -0.064) pelvisRotation=(357.3, 356.7, 360.0) modelRotation=(0.0, 0.0, 0.0)
+Walking t=1.00 front=(0.127, -0.012, 0.992) hips=(0.000, 0.529, -0.077) pelvisRotation=(357.5, 1.2, 2.3) modelRotation=(0.0, 0.0, 0.0)
+Running t=0.00 front=(-0.158, -0.194, 0.968) hips=(0.003, 0.497, -0.084) pelvisRotation=(3.0, 8.5, 7.2) modelRotation=(0.0, 0.0, 0.0)
+Running t=0.10 front=(-0.252, -0.145, 0.957) hips=(0.003, 0.513, -0.076) pelvisRotation=(5.2, 7.0, 4.4) modelRotation=(0.0, 0.0, 0.0)
+Running t=0.25 front=(-0.203, -0.134, 0.970) hips=(0.003, 0.512, -0.082) pelvisRotation=(2.5, 1.0, 2.3) modelRotation=(0.0, 0.0, 0.0)
+Running t=0.50 front=(0.209, -0.161, 0.965) hips=(-0.007, 0.491, -0.090) pelvisRotation=(7.7, 354.7, 357.1) modelRotation=(0.0, 0.0, 0.0)
+Running t=0.75 front=(0.201, -0.120, 0.972) hips=(-0.007, 0.519, -0.079) pelvisRotation=(5.3, 356.7, 0.4) modelRotation=(0.0, 0.0, 0.0)
+Running t=1.00 front=(-0.158, -0.194, 0.968) hips=(0.003, 0.497, -0.084) pelvisRotation=(3.0, 8.5, 7.2) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=0.00 front=(0.092, -0.958, 0.273) hips=(-0.013, 0.299, -0.056) pelvisRotation=(39.1, 1.2, 1.5) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=0.10 front=(0.086, -0.945, 0.316) hips=(-0.014, 0.297, -0.054) pelvisRotation=(36.9, 1.6, 1.7) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=0.25 front=(0.071, -0.995, 0.070) hips=(-0.013, 0.379, -0.071) pelvisRotation=(51.7, 0.5, 0.5) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=0.50 front=(0.008, -0.129, 0.992) hips=(-0.017, 0.494, -0.044) pelvisRotation=(0.6, 5.4, 0.9) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=0.75 front=(-0.022, 0.019, 1.000) hips=(-0.018, 0.496, -0.042) pelvisRotation=(353.7, 4.2, 0.6) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up2 t=1.00 front=(-0.040, 0.049, 0.998) hips=(-0.018, 0.495, -0.047) pelvisRotation=(351.7, 3.9, 0.4) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=0.00 front=(-0.738, -0.667, 0.105) hips=(0.005, 0.216, -0.115) pelvisRotation=(16.2, 265.5, 305.0) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=0.10 front=(-0.663, -0.739, 0.120) hips=(0.016, 0.213, -0.115) pelvisRotation=(22.4, 258.2, 313.5) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=0.25 front=(-0.379, -0.905, 0.192) hips=(-0.011, 0.257, -0.127) pelvisRotation=(39.6, 261.6, 316.3) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=0.50 front=(0.327, -0.943, -0.056) hips=(-0.002, 0.468, 0.057) pelvisRotation=(79.5, 195.0, 257.5) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=0.75 front=(-0.457, -0.865, 0.207) hips=(0.053, 0.460, 0.184) pelvisRotation=(38.1, 306.2, 27.3) modelRotation=(0.0, 0.0, 0.0)
+Stand_Up4 t=1.00 front=(-0.921, -0.383, 0.073) hips=(0.025, 0.491, 0.287) pelvisRotation=(12.3, 276.6, 3.9) modelRotation=(0.0, 0.0, 0.0)

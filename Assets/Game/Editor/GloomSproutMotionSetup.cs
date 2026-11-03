@@ -34,12 +34,15 @@ namespace DarkFantasy.EditorTools
             if (EditorApplication.isPlaying)
                 throw new InvalidOperationException("Stop Play before configuring Gloom Sprout imports.");
             AssetDatabase.Refresh();
-            foreach (string name in ClipNames) ConfigureImport(name);
+            var baseModel = AssetDatabase.LoadAssetAtPath<GameObject>(BaseModelPath);
+            if (baseModel == null) throw new InvalidDataException("Missing shared native base skeleton.");
+            var bindSkeleton = BuildBindSkeleton(baseModel);
+            foreach (string name in ClipNames) ConfigureImport(name, bindSkeleton);
             AssetDatabase.SaveAssets();
             ValidateImports();
         }
 
-        private static void ConfigureImport(string name)
+        private static void ConfigureImport(string name, SkeletonBone[] bindSkeleton)
         {
             string path = Folder + "/" + name + ".fbx";
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
@@ -52,9 +55,12 @@ namespace DarkFantasy.EditorTools
             var byName = transforms.ToDictionary(t => t.name, t => t);
             var human = importer.humanDescription;
             human.human = BuildHumanMapping(byName);
-            human.skeleton = transforms.Select(t => new SkeletonBone
+            // All clips use the same SKIN BIND pose. Their model transforms contain the
+            // first animated frame; using those as an avatar rest pose inverts get-up motion.
+            human.skeleton = bindSkeleton.Select((bone, index) => new SkeletonBone
             {
-                name = t.name, position = t.localPosition, rotation = t.localRotation, scale = t.localScale
+                name = index == 0 ? model.name : bone.name, position = bone.position,
+                rotation = bone.rotation, scale = bone.scale
             }).ToArray();
             human.upperArmTwist = .5f;
             human.lowerArmTwist = .5f;
@@ -89,6 +95,34 @@ namespace DarkFantasy.EditorTools
             clips[0].keepOriginalPositionXZ = true;
             importer.clipAnimations = clips;
             importer.SaveAndReimport();
+        }
+
+        internal static SkeletonBone[] BuildBindSkeleton(GameObject model)
+        {
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (skin == null || skin.sharedMesh == null || skin.bones.Length != skin.sharedMesh.bindposes.Length)
+                throw new InvalidDataException("Native skin bind pose is incomplete.");
+            var worlds = new Dictionary<Transform, Matrix4x4>();
+            var bindposes = skin.sharedMesh.bindposes;
+            for (int i = 0; i < skin.bones.Length; i++)
+                if (skin.bones[i] != null)
+                    worlds[skin.bones[i]] = skin.transform.localToWorldMatrix * bindposes[i].inverse;
+            var transforms = model.GetComponentsInChildren<Transform>(true);
+            // Unweighted helpers/end bones keep their LOCAL offset under the restored parent.
+            foreach (var t in transforms)
+                if (!worlds.ContainsKey(t))
+                    worlds[t] = t.parent != null && worlds.TryGetValue(t.parent, out var parentBind)
+                        ? parentBind * Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale)
+                        : t.localToWorldMatrix;
+            return transforms.Select(t =>
+            {
+                Matrix4x4 world = worlds.TryGetValue(t, out var value) ? value : t.localToWorldMatrix;
+                Matrix4x4 parent = t.parent == null ? Matrix4x4.identity
+                    : worlds.TryGetValue(t.parent, out var parentWorld) ? parentWorld : t.parent.localToWorldMatrix;
+                Matrix4x4 local = parent.inverse * world;
+                return new SkeletonBone { name = t.name, position = local.GetColumn(3),
+                    rotation = local.rotation, scale = local.lossyScale };
+            }).ToArray();
         }
 
         private static HumanBone[] BuildHumanMapping(Dictionary<string, Transform> bones)

@@ -16,6 +16,39 @@ namespace DarkFantasy.Tests
     public sealed class GloomSproutTests
     {
         [Test]
+        public void StandUpUsesSharedBindPoseAndStartsProneThenEndsUpright()
+        {
+            var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));
+            var graph = PlayableGraph.Create("Shared bind get-up regression");
+            try
+            {
+                var animator = model.GetComponent<Animator>();
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                animator.Rebind(); animator.Update(0f);
+                var clip = GloomSproutMotionSetup.LoadClip("Stand_Up2");
+                var playable = AnimationClipPlayable.Create(graph, clip);
+                playable.SetSpeed(0d);
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                AnimationPlayableOutput.Create(graph, "Pose", animator).SetSourcePlayable(playable);
+                graph.Play();
+                Vector3 Front()
+                {
+                    var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                    var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                    var left = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                    var right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    return Vector3.Cross(right.position - left.position, chest.position - hips.position).normalized;
+                }
+                playable.SetTime(0d); graph.Evaluate(0f);
+                Assert.That(Front().y, Is.LessThan(-.8f), "Authored start must face the floor.");
+                playable.SetTime(clip.length); graph.Evaluate(0f);
+                Assert.That(Mathf.Abs(Front().y), Is.LessThan(.2f), "Authored end must stand upright.");
+            }
+            finally { graph.Destroy(); Object.DestroyImmediate(model); }
+        }
+
+        [Test]
         public void UnmappedAdditiveSpringCannotAccumulateRotationAtIdle()
         {
             var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));
