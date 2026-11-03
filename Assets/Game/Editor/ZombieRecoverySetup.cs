@@ -75,7 +75,7 @@ namespace DarkFantasy.EditorTools
             GameObject prefab = PrefabUtility.LoadPrefabContents(prefabPath);
             try { Wire(prefab, clips); PrefabUtility.SaveAsPrefabAsset(prefab, prefabPath); }
             finally { PrefabUtility.UnloadPrefabContents(prefab); }
-            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             foreach (GameObject root in scene.GetRootGameObjects())
                 foreach (ZombieRagdoll ragdoll in root.GetComponentsInChildren<ZombieRagdoll>(true)) Wire(ragdoll.gameObject, clips);
             EditorSceneManager.MarkSceneDirty(scene);

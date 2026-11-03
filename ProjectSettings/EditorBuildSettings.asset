@@ -6,19 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Game/Scenes/Lobby.unity
+    path: Assets/Game/Scenes/Game/Lobby.unity
     guid: 35155dc995de43b469efc9faf92f89f1
   - enabled: 1
-    path: Assets/Game/Scenes/PortalFloor.unity
+    path: Assets/Game/Scenes/Game/PortalFloor.unity
     guid: 5ad3c9842f798a94e906e686e2d5de68
   - enabled: 1
-    path: Assets/Game/Scenes/Maze.unity
+    path: Assets/Game/Scenes/Game/Maze.unity
     guid: 55eb5e805a6ff964a8c6663254243642
   - enabled: 1
-    path: Assets/Game/Scenes/Playground.unity
+    path: Assets/Game/Scenes/Tests/Playground.unity
     guid: 123e0f4ef323f61419d006a3532a9c62
   - enabled: 1
-    path: Assets/Game/Scenes/DarkFantasy_Test.unity
+    path: Assets/Game/Scenes/Tests/DarkFantasy_Test.unity
     guid: 4466a77a0ed036b4c91e3dfa8da5fdb8
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

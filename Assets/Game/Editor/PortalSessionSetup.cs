@@ -12,7 +12,7 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/Install Portal Session", priority = 49)]
         public static void Install()
         {
-            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/PortalFloor.unity");
+            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Game/PortalFloor.unity");
             var old = GameObject.Find("Portal Session");
             if (old != null) Object.DestroyImmediate(old);
             var root = new GameObject("Portal Session");

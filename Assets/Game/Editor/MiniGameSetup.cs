@@ -29,15 +29,15 @@ namespace DarkFantasy.EditorTools
     /// </summary>
     public static class MiniGameSetup
     {
-        const string SourceScenePath = "Assets/Game/Scenes/DarkFantasy_Test.unity";
+        const string SourceScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
         const string PlayerPrefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
         const string AsciiPrefabPath = "Assets/Game/Prefabs/AsciiRendererB1.prefab";
         const string MirrorShaderName = "DarkFantasy/PlanarMirror";
         const string MaterialFolder = "Assets/Game/Materials";
 
-        const string LobbyScenePath = "Assets/Game/Scenes/Lobby.unity";
-        const string MazeScenePath = "Assets/Game/Scenes/Maze.unity";
-        const string PlaygroundScenePath = "Assets/Game/Scenes/Playground.unity";
+        const string LobbyScenePath = "Assets/Game/Scenes/Game/Lobby.unity";
+        const string MazeScenePath = "Assets/Game/Scenes/Game/Maze.unity";
+        const string PlaygroundScenePath = "Assets/Game/Scenes/Tests/Playground.unity";
 
         // ---------------------------------------------------------------- maze shape
 
@@ -553,7 +553,7 @@ namespace DarkFantasy.EditorTools
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(LobbyScenePath, true),
-                new EditorBuildSettingsScene("Assets/Game/Scenes/PortalFloor.unity", true),
+                new EditorBuildSettingsScene("Assets/Game/Scenes/Game/PortalFloor.unity", true),
                 new EditorBuildSettingsScene(MazeScenePath, true),
                 new EditorBuildSettingsScene(PlaygroundScenePath, true),
                 new EditorBuildSettingsScene(SourceScenePath, true),

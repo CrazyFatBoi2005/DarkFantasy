@@ -19,7 +19,7 @@ namespace DarkFantasy.EditorTools
     /// </summary>
     public static class DarkFantasySetup
     {
-        private const string ScenePath = "Assets/Game/Scenes/DarkFantasy_Test.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
         private const string RendererPath = "Assets/SourceFiles/Settings/PC_Renderer.asset";
         private const string RenderPipelinePath = "Assets/SourceFiles/Settings/PC_RPAsset.asset";
         private const string AsciiMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";

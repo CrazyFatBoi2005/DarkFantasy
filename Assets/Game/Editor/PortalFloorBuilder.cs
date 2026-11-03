@@ -16,7 +16,7 @@ namespace DarkFantasy.EditorTools
     /// </summary>
     public static class PortalFloorBuilder
     {
-        private const string ScenePath = "Assets/Game/Scenes/PortalFloor.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Game/PortalFloor.unity";
         private const string AsciiPrefabPath = "Assets/Game/Prefabs/AsciiRendererB1.prefab";
         private const string RootName = "PortalFloor";
 

@@ -1,0 +1,92 @@
+{
+  "scenes": [
+    {
+      "old": "Assets/Game/Scenes/Lobby.unity",
+      "new": "Assets/Game/Scenes/Game/Lobby.unity",
+      "sha256": "b1c84843fedf1f97722b5fe851998cd787cb4ecd24909dfccbff02b6bccfe08f",
+      "meta_sha256": "b6ac97308403ea236cac3e1606e4d017bf8f83c361597ca5e83aef7b136dc838"
+    },
+    {
+      "old": "Assets/Game/Scenes/PortalFloor.unity",
+      "new": "Assets/Game/Scenes/Game/PortalFloor.unity",
+      "sha256": "5416f8af9d9203307780c55a660cdf34a6c22992be60d360820bd113f57551ae",
+      "meta_sha256": "e8837e9dfd3acce8a565d8ebabb5aaa98d939eb90cd8fd4bed7bd2620f3a0f58"
+    },
+    {
+      "old": "Assets/Game/Scenes/HubScene.unity",
+      "new": "Assets/Game/Scenes/Game/HubScene.unity",
+      "sha256": "a324fcd9dfced87e0011f0d6d34fad9cea6dd2b6c62ee4c98304472395719f5f",
+      "meta_sha256": "4c7f27fe5ecdefb449d10ab7a60749f260cca18727708e342a6725662b5d1d60"
+    },
+    {
+      "old": "Assets/Game/Scenes/Maze.unity",
+      "new": "Assets/Game/Scenes/Game/Maze.unity",
+      "sha256": "4d1de4ba863acd39bcb80e44f14b7ead2eb6cb5f57c2d520eef775eff6a23ec6",
+      "meta_sha256": "a96a7cfa9b5f109e90dd4f7460a3326b426c5b585d0582780d874601723e39af"
+    },
+    {
+      "old": "Assets/Game/Scenes/DarkFantasy_Test.unity",
+      "new": "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity",
+      "sha256": "e275fdc6f54f7cbcd4678806d2d8c8060b7bdd68ce85582e63408394db5e9eb0",
+      "meta_sha256": "d38fd441c48a3611fc96b51a41f7db5482d5bebe58a74fbb65b617e8c6134b0b"
+    },
+    {
+      "old": "Assets/Game/Scenes/Playground.unity",
+      "new": "Assets/Game/Scenes/Tests/Playground.unity",
+      "sha256": "b25710433b1fc9e066a3615abc92c6d81075b645d0ae32f219925da735f38650",
+      "meta_sha256": "159f6277fd1998c2b845c48ee1640db0051141e39e1b13ae3de306900a9c46d9"
+    },
+    {
+      "old": "Assets/Game/Scenes/WardrobeDemo.unity",
+      "new": "Assets/Game/Scenes/Tests/WardrobeDemo.unity",
+      "sha256": "d7e8a2222b353cfec0946efa25444739ec396233162fcc3c33757b70f09829de",
+      "meta_sha256": "f3215a0e120f5bda5c9d141ca3cbf98e62bfa2fc647633ae4f57d4d6b460ff18"
+    },
+    {
+      "old": "Assets/Game/Scenes/SkinnedWardrobeDemo.unity",
+      "new": "Assets/Game/Scenes/Tests/SkinnedWardrobeDemo.unity",
+      "sha256": "aa202800c337abac18f69b125c520f21f4a43838ba833f45ea516741a41567e0",
+      "meta_sha256": "938208218fb8ded6d930ed3a4da66a852e5db39689240ec30a5efefd3a3d64fa"
+    },
+    {
+      "old": "Assets/Game/Scenes/ClassAccessoriesDemo.unity",
+      "new": "Assets/Game/Scenes/Tests/ClassAccessoriesDemo.unity",
+      "sha256": "4457c159c9dc9156e4a1ff33ae7e536066ea717bf980464511ba7dc3d8e7da3b",
+      "meta_sha256": "e879d3c091d5ecaba5d4565d70c41f37d4bbaf89b05d7d985d54834be1840608"
+    }
+  ],
+  "reference_files_updated": [
+    "Assets/Game/Editor/AdaptiveMenuSmoke.cs",
+    "Assets/Game/Editor/AsciiCanvasValidation.cs",
+    "Assets/Game/Editor/AsciiDensityReview.cs",
+    "Assets/Game/Editor/ClassAccessoriesDemoSetup.cs",
+    "Assets/Game/Editor/DarkFantasySetup.cs",
+    "Assets/Game/Editor/GloomSproutSetup.cs",
+    "Assets/Game/Editor/HeadImpactGameplaySetup.cs",
+    "Assets/Game/Editor/HubSceneBuilder.cs",
+    "Assets/Game/Editor/MeshyZombieSetup.cs",
+    "Assets/Game/Editor/MiniGameSetup.cs",
+    "Assets/Game/Editor/PortalFloorBuilder.cs",
+    "Assets/Game/Editor/PortalSessionSetup.cs",
+    "Assets/Game/Editor/SkinnedWardrobeDemoSetup.cs",
+    "Assets/Game/Editor/StoneItemSetup.cs",
+    "Assets/Game/Editor/Tests/MeshyZombieTests.cs",
+    "Assets/Game/Editor/Tests/RecoveryIdlePoseTests.cs",
+    "Assets/Game/Editor/Tests/RecoveryLiveIdleTests.cs",
+    "Assets/Game/Editor/Tests/RecoveryLookTests.cs",
+    "Assets/Game/Editor/Tests/SkinnedWardrobeTests.cs",
+    "Assets/Game/Editor/Tests/StoneCannonSceneTests.cs",
+    "Assets/Game/Editor/Tests/StoneScenePhysicsTests.cs",
+    "Assets/Game/Editor/WardrobeDemoSetup.cs",
+    "Assets/Game/Editor/ZombieRecoverySetup.cs",
+    "ProjectSettings/EditorBuildSettings.asset",
+    "docs/characters/class-accessories-fitting.md",
+    "docs/characters/wardrobe.md",
+    "docs/superpowers/plans/2026-07-27-procedural-locomotion-part2.md",
+    "docs/superpowers/plans/2026-07-27-procedural-locomotion.md",
+    "docs/ui/adaptive-menu.md"
+  ],
+  "scene_contents_unchanged": true,
+  "scene_guids_preserved": true,
+  "build_inclusion_unchanged": true
+}

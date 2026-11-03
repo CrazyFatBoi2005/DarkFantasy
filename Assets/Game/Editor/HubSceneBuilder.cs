@@ -17,7 +17,7 @@ namespace DarkFantasy.EditorTools
     /// </summary>
     public static class HubSceneBuilder
     {
-        private const string ScenePath = "Assets/Game/Scenes/HubScene.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Game/HubScene.unity";
         private const string MaterialFolder = "Assets/Game/Art/Hub";
         private const string RendererPath = "Assets/SourceFiles/Settings/PC_Renderer.asset";
         private const string AsciiMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";

@@ -14,7 +14,7 @@ namespace DarkFantasy.EditorTools
     public static class WardrobeDemoSetup
     {
         public const string Folder = "Assets/Game/Art/WardrobeDemo";
-        public const string ScenePath = "Assets/Game/Scenes/WardrobeDemo.unity";
+        public const string ScenePath = "Assets/Game/Scenes/Tests/WardrobeDemo.unity";
         private static readonly string[] Slots = { "head", "left-hand", "right-hand", "left-foot", "right-foot", "waist" };
 
         [MenuItem("Dark Fantasy/Wardrobe/Build Demo")]

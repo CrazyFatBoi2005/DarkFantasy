@@ -14,7 +14,7 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator GetUpReturnsToTheActualSettledStandingPose()
         {
-            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             foreach (GameObject root in scene.GetRootGameObjects()) if (root.name == "VoiceChat") root.SetActive(false);
             // Compare the same flat terrain; dungeon props legitimately change leg IK.
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);

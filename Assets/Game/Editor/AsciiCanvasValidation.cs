@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
             if (string.IsNullOrWhiteSpace(previousMicrophoneDescription))
                 PlayerSettings.iOS.microphoneUsageDescription = "Optional in-game voice chat.";
             var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                scenes=new[]{"Assets/Game/Scenes/PortalFloor.unity"},
+                scenes=new[]{"Assets/Game/Scenes/Game/PortalFloor.unity"},
                 locationPathName="output/ascii-runtime/AsciiSmoke.app",
                 target=BuildTarget.StandaloneOSX,
                 options=BuildOptions.Development

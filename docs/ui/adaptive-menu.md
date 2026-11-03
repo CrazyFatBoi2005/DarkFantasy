@@ -1,7 +1,7 @@
 # Адаптивное меню-терминал
 
 ## Запуск
-Открой рабочую копию ветки `codex/adaptive-pc-menu` в Unity, затем `Assets/Game/Scenes/Lobby.unity` и Play. Меню создаётся рядом с LobbyState. Для отдельного просмотра доступен **Dark Fantasy > UI > Open Menu Preview**. Сетевой сценарий проверяется через Lobby.
+Открой рабочую копию ветки `codex/adaptive-pc-menu` в Unity, затем `Assets/Game/Scenes/Game/Lobby.unity` и Play. Меню создаётся рядом с LobbyState. Для отдельного просмотра доступен **Dark Fantasy > UI > Open Menu Preview**. Сетевой сценарий проверяется через Lobby.
 
 ## Утверждённый вид
 [Исходный референс](../../design/concepts/fonts-terminal-menu.png), левый вариант. [Текущий дизайн](../../design/26-terminal-menu.wip.md). Departure Mono 1.500 из [официального релиза](https://github.com/rektdeckard/departure-mono/releases/tag/v1.500), SIL OFL находится рядом с шрифтом в Assets/Game/Art/Fonts/. Импорт HintedRaster, point-фильтрация атласа и pixel-perfect Canvas сохраняют пиксельный характер шрифта.

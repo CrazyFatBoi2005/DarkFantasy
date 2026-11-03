@@ -41,7 +41,7 @@ namespace DarkFantasy.EditorTests
         {
             if (!Application.isPlaying)
             {
-                var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity", OpenSceneMode.Single);
+                var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity", OpenSceneMode.Single);
                 foreach (GameObject root in scene.GetRootGameObjects())
                     if (root.name == "VoiceChat") root.SetActive(false);
             }

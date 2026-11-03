@@ -59,7 +59,7 @@ Runtime namespace is `DarkFantasy.Locomotion`. The existing runtime namespace is
 git -C C:/unity/darkFantasy/DarkFantasy status --short
 ```
 
-Expected: modified `Assets/Game/Art/Models/zombie-rigged.fbx`, `Assets/Game/Art/Models/zombie-rigged.fbx.meta`, `Assets/Game/Scenes/DarkFantasy_Test.unity`, `Assets/Game/Scripts/AnimationTester.cs`, and untracked `Assets/Game/Art/Animations/`.
+Expected: modified `Assets/Game/Art/Models/zombie-rigged.fbx`, `Assets/Game/Art/Models/zombie-rigged.fbx.meta`, `Assets/Game/Scenes/Tests/DarkFantasy_Test.unity`, `Assets/Game/Scripts/AnimationTester.cs`, and untracked `Assets/Game/Art/Animations/`.
 
 - [ ] **Step 2: Commit the animation work already on disk**
 
@@ -2028,7 +2028,7 @@ git -C C:/unity/darkFantasy/DarkFantasy commit -m "Locomotion: orchestrator with
 ### Task 11: Wire the bench into the scene and look at it
 
 **Files:**
-- Modify: `Assets/Game/Scenes/DarkFantasy_Test.unity`
+- Modify: `Assets/Game/Scenes/Tests/DarkFantasy_Test.unity`
 
 - [ ] **Step 1: Build the bench object**
 
@@ -2075,7 +2075,7 @@ A mismatch means the rig changed since the spec was written — stop and re-meas
 - [ ] **Step 7: Exit play mode, save the scene, commit**
 
 ```bash
-git -C C:/unity/darkFantasy/DarkFantasy add Assets/Game/Scenes/DarkFantasy_Test.unity
+git -C C:/unity/darkFantasy/DarkFantasy add Assets/Game/Scenes/Tests/DarkFantasy_Test.unity
 git -C C:/unity/darkFantasy/DarkFantasy commit -m "Locomotion: procedural bench wired into the test scene"
 ```
 
@@ -2086,7 +2086,7 @@ Scene edits must be made outside play mode — changes made during play are disc
 ### Task 12: Tune on the bench and close the open question
 
 **Files:**
-- Modify: `Assets/Game/Scenes/DarkFantasy_Test.unity` (inspector values only)
+- Modify: `Assets/Game/Scenes/Tests/DarkFantasy_Test.unity` (inspector values only)
 
 - [ ] **Step 1: Tune the factors, in this order**
 
@@ -2107,7 +2107,7 @@ This is the other open question in both `design/11-animations.md` and `design/12
 - [ ] **Step 4: Record the answers in the spec and commit**
 
 ```bash
-git -C C:/unity/darkFantasy/DarkFantasy add Assets/Game/Scenes/DarkFantasy_Test.unity
+git -C C:/unity/darkFantasy/DarkFantasy add Assets/Game/Scenes/Tests/DarkFantasy_Test.unity
 git -C C:/unity/darkFantasy/DarkFantasy commit -m "Locomotion: tuned factors on the bench"
 ```
 

@@ -15,7 +15,7 @@ namespace DarkFantasy.EditorTools
         {
             var output = Path.GetFullPath("output/ascii-density");
             Directory.CreateDirectory(output);
-            EditorSceneManager.OpenScene("Assets/Game/Scenes/PortalFloor.unity");
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Game/PortalFloor.unity");
             var camera = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).FirstOrDefault(c => c.CompareTag("MainCamera"));
             if (camera == null) camera = new GameObject("Review Camera").AddComponent<Camera>();
             camera.transform.position = new Vector3(8f, 1.7f, 0f);

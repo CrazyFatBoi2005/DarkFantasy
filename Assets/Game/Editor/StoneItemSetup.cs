@@ -11,7 +11,7 @@ namespace DarkFantasy.EditorTools
     {
         public const string PrefabPath = "Assets/Game/Prefabs/Item_Stone.prefab";
         private const string Folder = "Assets/Game/Art/Stone";
-        private const string ScenePath = "Assets/Game/Scenes/DarkFantasy_Test.unity";
+        private const string ScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
 
         [MenuItem("Dark Fantasy/Build Stone Knockdown Test")]
         public static void Build()

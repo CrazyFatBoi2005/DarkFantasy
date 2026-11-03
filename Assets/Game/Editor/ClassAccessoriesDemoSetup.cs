@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
     {
         public const string ArtFolder = "Assets/Game/Art/ClassAccessories";
         public const string ItemsFolder = ArtFolder + "/Items";
-        public const string ScenePath = "Assets/Game/Scenes/ClassAccessoriesDemo.unity";
+        public const string ScenePath = "Assets/Game/Scenes/Tests/ClassAccessoriesDemo.unity";
         public static readonly string[] ItemNames = { "MageHat", "StrongmanBootLeft", "StrongmanBoot", "RogueBelt" };
         public static readonly string[] SlotIds = { "head", "left-foot", "right-foot", "waist" };
         static readonly HumanBodyBones[] SlotBones = { HumanBodyBones.Head, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.Hips };

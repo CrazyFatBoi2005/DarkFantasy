@@ -18,7 +18,7 @@
 
 ## Как открыть и примерять
 
-Открыть `Assets/Game/Scenes/ClassAccessoriesDemo.unity` либо меню `Dark Fantasy → Wardrobe → Open Class Accessories Fitting Demo`, нажать Play. В левом верхнем углу кнопки шляпы, пары ботинок и пояса; есть «Надеть всё»/«Снять всё», поворот45°, медленное вращение и крупный план головы. На стенде все предметы изначально надеты. Это отдельная сцена с текущей нативной моделью; прежние WardrobeDemo и SkinnedWardrobeDemo сохранены.
+Открыть `Assets/Game/Scenes/Tests/ClassAccessoriesDemo.unity` либо меню `Dark Fantasy → Wardrobe → Open Class Accessories Fitting Demo`, нажать Play. В левом верхнем углу кнопки шляпы, пары ботинок и пояса; есть «Надеть всё»/«Снять всё», поворот45°, медленное вращение и крупный план головы. На стенде все предметы изначально надеты. Это отдельная сцена с текущей нативной моделью; прежние WardrobeDemo и SkinnedWardrobeDemo сохранены.
 
 Пересборка: `Dark Fantasy → Wardrobe → Build Class Accessories Fitting Demo`. Предметы и prefab находятся в `Assets/Game/Art/ClassAccessories/Items/`: MageHat, StrongmanBootLeft, StrongmanBoot, RogueBelt. Локальные положения/повороты/масштабы в WardrobeItem можно донастраивать вручную; повторная пересборка пересчитает их по текущей анатомии. Разные классы на одном стенде — намеренная проверка креплений.
 

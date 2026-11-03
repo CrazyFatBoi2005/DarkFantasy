@@ -34,7 +34,7 @@ namespace DarkFantasy.EditorTools
             try { ApplyToHost(prefab); PrefabUtility.SaveAsPrefabAsset(prefab, PlayerPath); }
             finally { PrefabUtility.UnloadPrefabContents(prefab); }
             // Open a separate additive scene. Never save/replace the user's active dirty scene.
-            const string testPath = "Assets/Game/Scenes/DarkFantasy_Test.unity";
+            const string testPath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
             var existing = SceneManager.GetSceneByPath(testPath);
             bool opened = !existing.IsValid() || !existing.isLoaded;
             var scene = opened ? EditorSceneManager.OpenScene(testPath, OpenSceneMode.Additive) : existing;

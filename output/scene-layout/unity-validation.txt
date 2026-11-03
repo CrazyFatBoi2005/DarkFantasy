@@ -1,0 +1,7 @@
+PASS: 9 scene assets resolve under Game/Tests; all GUID mappings resolve; no duplicate old paths.
+PASS: all existing build scene references resolve, order/enabled flags preserved.
+Assets/Game/Scenes/Game/Lobby.unity enabled=True
+Assets/Game/Scenes/Game/PortalFloor.unity enabled=True
+Assets/Game/Scenes/Game/Maze.unity enabled=True
+Assets/Game/Scenes/Tests/Playground.unity enabled=True
+Assets/Game/Scenes/Tests/DarkFantasy_Test.unity enabled=True

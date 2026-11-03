@@ -8,7 +8,7 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/Build Head Impact Gameplay Test")]
         public static void Build()
         {
-            EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             StoneItemSetup.Build();
             ZombieRecoverySetup.ConfigureRecoveryForTests();
             StoneCannonSetup.Build();

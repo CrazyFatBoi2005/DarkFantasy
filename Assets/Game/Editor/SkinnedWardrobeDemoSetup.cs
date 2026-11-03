@@ -19,7 +19,7 @@ namespace DarkFantasy.EditorTools
         public const string ItemPath = Folder + "/TestShirt.asset";
         public const string PrefabPath = Folder + "/TestShirt.prefab";
         public const string MeshPath = Folder + "/TestShirtMesh.asset";
-        public const string ScenePath = "Assets/Game/Scenes/SkinnedWardrobeDemo.unity";
+        public const string ScenePath = "Assets/Game/Scenes/Tests/SkinnedWardrobeDemo.unity";
 
         [MenuItem("Dark Fantasy/Wardrobe/Build Skinned Shirt Demo")]
         public static void BuildDemo()

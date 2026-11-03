@@ -191,7 +191,7 @@ namespace DarkFantasy.EditorTools
                 var setup = EditorSceneManager.GetSceneManagerSetup();
                 try
                 {
-                    var testScene = EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+                    var testScene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
                     foreach (var sceneRoot in testScene.GetRootGameObjects())
                         foreach (var sceneSkin in sceneRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                             if (sceneSkin.name == "ZombieBody") ApplyVisual(sceneSkin);

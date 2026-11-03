@@ -28,7 +28,7 @@ namespace DarkFantasy.EditorTools
             PortalSessionSetup.Install();
             AdaptiveMenuReview.CaptureAll();
             AdaptiveMenuReview.CaptureReveal();
-            EditorSceneManager.OpenScene("Assets/Game/Scenes/Lobby.unity");
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/Game/Lobby.unity");
             SessionState.SetInt(Key, 5);
             SessionState.SetFloat(Key + "deadline", (float)EditorApplication.timeSinceStartup + 90f);
             EditorApplication.isPlaying = true;

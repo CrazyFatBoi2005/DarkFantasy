@@ -55,7 +55,7 @@ pelvis at `LegLength` is already past what the leg can span.** Human intuitions 
 
 - Repo root `C:/unity/darkFantasy/DarkFantasy`. `AGENTS.md` and `design/` are one level above it and
   are not versioned — never `git add` them.
-- Branch `procedural-locomotion`. `Assets/Game/Scenes/DarkFantasy_Test.unity` currently carries an
+- Branch `procedural-locomotion`. `Assets/Game/Scenes/Tests/DarkFantasy_Test.unity` currently carries an
   **uncommitted change made by the user** (ZombieRigged yawed to 75°). Leave it alone; do not
   stage it, do not revert it, until Task 11 which edits that scene deliberately.
 - unityMCP tools are deferred: `select:mcp__unityMCP__run_tests,mcp__unityMCP__get_test_job,mcp__unityMCP__read_console,mcp__unityMCP__refresh_unity,mcp__unityMCP__execute_code`
@@ -1330,7 +1330,7 @@ git -C C:/unity/darkFantasy/DarkFantasy commit -m "Locomotion: orchestrator with
 
 ### Task 15: Bench in the scene — human step, do not automate
 
-**Files:** `Assets/Game/Scenes/DarkFantasy_Test.unity`
+**Files:** `Assets/Game/Scenes/Tests/DarkFantasy_Test.unity`
 
 Left for a human to do with the editor open, because it needs play mode and eyes. The scene also
 carries an uncommitted user change (ZombieRigged yawed to 75°) that must not be clobbered.

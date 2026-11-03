@@ -70,7 +70,7 @@ namespace DarkFantasy.EditorTests
         }
         [UnityTest] public IEnumerator ActualShirtFollowsWalkingAndPhysicalRagdoll()
         {
-            var scene=EditorSceneManager.OpenScene("Assets/Game/Scenes/DarkFantasy_Test.unity");
+            var scene=EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             foreach(var r in scene.GetRootGameObjects())if(r.name=="VoiceChat")r.SetActive(false);
             var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.name="Shirt flat test floor";
             floor.transform.position=new Vector3(200,-.1f,200);floor.transform.localScale=new Vector3(30,.2f,30);
