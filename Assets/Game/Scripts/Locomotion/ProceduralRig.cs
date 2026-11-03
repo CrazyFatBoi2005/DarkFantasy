@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
         private Vector3 momentumAcceleration;
-        private float runningLean;
+        private float runningLean, turningLag, armMomentum;
 
         private PlayerZombieMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
@@ -1114,9 +1114,18 @@ namespace DarkFantasy.Locomotion
                 Vector3.ClampMagnitude(horizontalAcceleration, 12f), 1f - Mathf.Exp(-dt / .18f));
             float desiredLean = authored && source.IsGrounded
                 ? 6f * locomotionPose.RunBlend * authoredWeight
-                    + Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * 1.1f, -7f, 7f)
+                    - Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * 1.1f, -7f, 7f)
                 : 0f;
             runningLean = Mathf.Lerp(runningLean, desiredLean, 1f - Mathf.Exp(-dt / .22f));
+            // Pitch-only spring axes cannot respond to yaw torque. Give the clean authored
+            // torso/shoulders a separate bounded angular lag, including its settling tail.
+            float momentumBlend = 1f - Mathf.Exp(-dt / .18f);
+            bool groundedMomentum = authored && source.IsGrounded;
+            turningLag = Mathf.Lerp(turningLag, groundedMomentum
+                ? Mathf.Clamp(-source.YawRate * 7f, -16f, 16f) : 0f, momentumBlend);
+            armMomentum = Mathf.Lerp(armMomentum, groundedMomentum
+                ? Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * 1.6f, -14f, 14f)
+                : 0f, momentumBlend);
 
             // The flight pose rides vertical VELOCITY, normalised to the rig's own take-off
             // speed: rising presses the arms in, the apex is idle, falling reaches them toward
@@ -1162,7 +1171,12 @@ namespace DarkFantasy.Locomotion
                 Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest)
                     ?? animator.GetBoneTransform(HumanBodyBones.Spine);
                 if (chest != null)
-                    chest.rotation = Quaternion.AngleAxis(runningLean * bodyWeight, right) * chest.rotation;
+                    chest.rotation = Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
+                        * Quaternion.AngleAxis(runningLean * bodyWeight, right) * chest.rotation;
+                Quaternion armLag = Quaternion.AngleAxis(turningLag * .5f * bodyWeight, Vector3.up)
+                    * Quaternion.AngleAxis(armMomentum * bodyWeight, right);
+                if (leftUpperArm != null) leftUpperArm.rotation = armLag * leftUpperArm.rotation;
+                if (rightUpperArm != null) rightUpperArm.rotation = armLag * rightUpperArm.rotation;
             }
             if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
                 && leftUpperArm != null && rightUpperArm != null)
@@ -1400,7 +1414,7 @@ namespace DarkFantasy.Locomotion
             locomotionPose?.Dispose();
             locomotionPose = null;
             momentumAcceleration = Vector3.zero;
-            runningLean = 0f;
+            runningLean = turningLag = armMomentum = 0f;
             leftArmClearance?.Reset();
             rightArmClearance?.Reset();
         }
