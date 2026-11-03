@@ -108,7 +108,7 @@ namespace DarkFantasy.Locomotion
         }
 
         public void Apply(float deltaTime, bool poseTick, float phase, float swingDuty,
-            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .055f)
+            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f)
         {
             // Forward clips have no authored side/back steps; retain the proven procedural gait there.
             float desired = grounded ? Mathf.InverseLerp(.03f, .25f, speed)
