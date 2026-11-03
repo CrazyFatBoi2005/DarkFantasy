@@ -2,6 +2,10 @@
 
 ## Closed revision — current direction
 
+Latest user correction: NO text on equipment. Previous Oracle and ЗМ lettering variants are superseded. User requests a Gucci/Calvin Klein fashion-belt reference. `strongman-belt-closed-fashion-v1.png` is a proposal for review: charcoal leather with rubbed brown edges, subtle oxblood border and a large original angular brass clasp. No lettering, monograms or organization stamps. Exact clasp design remains unapproved; no Meshy run.
+
+Fashion edit prompt specification: preserve the closed hollow support belt, wider back, thin edges, camera and neutral background. Remove all marks and text. Use worn charcoal leather with warm rubbed edges and a narrow painted dark oxblood border. Bold antique brass clasp formed from two squared offset open brackets and a short diagonal bar. Original geometric construction, no double-G, CK, copied real logo or repeating designer pattern. Chunky PSX low-poly form and pixel diffuse texture. One isolated belt, no captions, patch, pouch or person.
+
 User requested a fastened wearable loop and replacing the unclear repair patch with original fictional organization branding. `strongman-belt-closed-oracle.png` supersedes the open concept for review. The waist cavity stays empty; actual fit and Meshy topology still require checking. No paid generation submitted.
 
 Oracle proposal: flat worn maker's stamp, five branching neural nodes and ОРАКУЛ text, one ochre node. Neural structure follows established Oracle direction; this exact emblem is not yet approved. Tooth Mafia alternative: simple molar with small fairy wings and ЗМ initials. These are texture variants of one intended geometry, without separate patches or badge meshes. Use original symbols and typography; do not imitate real logos or signature brand patterns.
