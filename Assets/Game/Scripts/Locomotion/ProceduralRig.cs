@@ -1060,6 +1060,7 @@ namespace DarkFantasy.Locomotion
                 locomotionPose = null;
             }
             float authoredWeight = authored ? locomotionPose.Weight : 0f;
+            float authoredArmWeight = authored ? locomotionPose.ArmWeight : 0f;
             float torsoT = TorsoTweenT();
             ApplyHips(
                 facing, bodyOffPlant,
@@ -1170,15 +1171,18 @@ namespace DarkFantasy.Locomotion
             // and backwards while the forward-only source clips are faded out.
             Vector3 armTravel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
             float footCounterSwing = armTravel.sqrMagnitude > .0001f
-                ? Mathf.Clamp(Vector3.Dot(planner.Left.Position - planner.Right.Position,
+                ? Mathf.Clamp(Vector3.Dot(planner.Left.Position - planner.Right.Position + right * metrics.StanceWidth,
                     armTravel.normalized) / Mathf.Max(strideLength * .5f, .01f), -1f, 1f) : 0f;
-            // Reverse the fore/aft counter-swing when retreating; strafes retain a modest
-            // fore/aft arm rhythm rather than forcing a hand through the torso sideways.
-            if (Vector3.Dot(armTravel, facing) < -.1f) footCounterSwing = -footCounterSwing;
+            // Blend reversal across backward diagonals rather than flipping the target
+            // abruptly at one velocity threshold. The native arm base continues through it.
+            float forwardTravel = armTravel.sqrMagnitude > .0001f
+                ? Vector3.Dot(armTravel.normalized, facing) : 1f;
+            footCounterSwing *= 2f * Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(-.35f, .1f, forwardTravel)) - 1f;
             float shoulderTarget = authored && source.IsGrounded
                 ? footCounterSwing * Mathf.Lerp(10f, 28f, locomotionPose.RunBlend)
                     * Mathf.Clamp01(speedNow / Mathf.Max(strideLength, .1f))
-                    * (1f - authoredWeight * .5f) : 0f;
+                    * (1f - authoredArmWeight * .5f) : 0f;
             shoulderSwing = Mathf.Lerp(shoulderSwing, shoulderTarget, 1f - Mathf.Exp(-dt / .07f));
             if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
             {

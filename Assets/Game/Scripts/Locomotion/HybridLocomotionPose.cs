@@ -26,6 +26,7 @@ namespace DarkFantasy.Locomotion
         private bool sampled;
         private float runProgress;
         public float Weight { get; private set; }
+        public float ArmWeight { get; private set; }
         public float RunBlend { get; private set; }
 
         public HybridLocomotionPose(Animator animator, AnimationClip walking, AnimationClip running,
@@ -171,14 +172,17 @@ namespace DarkFantasy.Locomotion
             float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f)
         {
             // Forward clips have no authored side/back steps; retain the proven procedural gait there.
-            float desired = grounded ? Mathf.InverseLerp(.03f, .25f, speed)
-                * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.15f, .8f, forwardAmount)) : 0f;
+            float desiredArms = grounded ? Mathf.InverseLerp(.03f, .25f, speed) : 0f;
+            float desired = desiredArms
+                * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.15f, .8f, forwardAmount));
+            // Direction gates the forward leg/torso clip, not the relaxed elbows and palms.
+            ArmWeight = Mathf.MoveTowards(ArmWeight, desiredArms, Mathf.Max(deltaTime, 0f) / .15f);
             Weight = Mathf.MoveTowards(Weight, desired, Mathf.Max(deltaTime, 0f) / .15f);
             float desiredRun = Mathf.InverseLerp(walkSpeed, Mathf.Max(walkSpeed + .01f, runSpeed), speed);
             // Ease both ends of the 0.3-second walk/run transition without restarting gait phase.
             runProgress = Mathf.MoveTowards(runProgress, desiredRun, Mathf.Max(deltaTime, 0f) / .3f);
             RunBlend = Mathf.SmoothStep(0f, 1f, runProgress);
-            if (desired > 0f && (poseTick || !sampled))
+            if (desiredArms > 0f && (poseTick || !sampled))
             {
                 SavePose();
                 for (int i = 0; i < hierarchy.Length; i++)
@@ -231,7 +235,7 @@ namespace DarkFantasy.Locomotion
                 if (armBones[i])
                 {
                     Quaternion target = Quaternion.Slerp(restModelRotations[i],
-                        sampled ? sampledModelRotations[i] : restModelRotations[i], Weight);
+                        sampled ? sampledModelRotations[i] : restModelRotations[i], ArmWeight);
                     shownModelRotations[i] = Quaternion.Slerp(shownModelRotations[i], target, bodyBlend);
                     hierarchy[i].rotation = modelWorld * shownModelRotations[i];
                 }
