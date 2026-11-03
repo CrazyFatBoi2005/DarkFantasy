@@ -2,7 +2,7 @@
 
 User selected cold fog plus lighting work after the PSX study. Accepted ASCII B remains240 columns and45% strength. No extra color quantization or ordered dithering was added.
 
-Depth fog is applied after ASCII/source blending on the fixed canvas. Default start5m/end30m, maximum blend0.82, sRGB color(0.24,0.22,0.34). Fog samples per-pixel transformed depth so silhouettes and head-impact tears remain aligned. Unknown-object hint cells retain their own rendering, and UI remains native-resolution. Set coldFogStrength0 to disable only this effect.
+Depth fog is applied after ASCII/source blending on the fixed canvas. Default start2m/end18m, maximum blend0.9, sRGB color(0.42,0.47,0.58). Clear-depth sky pixels are excluded. Fog samples per-pixel transformed depth so silhouettes and head-impact tears remain aligned. Unknown-object hint cells retain their own rendering, and UI remains native-resolution. Set coldFogStrength0 to disable only this effect.
 
 The shared prefab/table and plain legacy test controller carry the settings. The common full-screen renderer explicitly requests depth. Native material fog is disabled in Lobby/Maze/test scenes to avoid applying distance haze twice; MiniGameSetup and scene rebuild recipes follow the same ownership.
 
@@ -13,3 +13,9 @@ Validation: renderer suite61/61 passed, including non-finite/reversed fog range 
 Gallery and runtime validation artifacts: output/cold-fog-lighting. Numeric values remain artistic tuning choices, not a claim of hardware-accurate PS1 rendering or physical monitor color equivalence.
 
 Standalone macOS validation: actual screen/PNG dimensions720p,1080p,1440p,4K and2560×1080; fixed target1920×1080 at16:9 and2560×1080 atwide. Native UI remained visible,60 motion frames completed, disable/re-enable checks passed, no logged errors/exceptions. Video encoded and contact sheet inspected. Small temporal shade differences are still possible; no exact pixel-hash or GPU-budget guarantee.
+
+## Visible distance revision after user feedback
+
+User reported that the first version barely changed anything except sky color. The earlier5–30m dark-purple treatment was too subtle on scene surfaces and is superseded. New2–18m lighter blue-grey haze visibly separates middle/far geometry while preserving near-face contrast; lighting itself is unchanged from the prior pass. Sky receives no additional fog tint.
+
+GPU diagnostic captures verify valid depth and classify actual surfaces separately from clear-depth sky. Compared against fog disabled with identical lighting, sampled RGB mean absolute changes in PortalFloor are0.75/255 under4m,15.91/255 at6–15m and33.95/255 over15m. In the character scene they are0.15,7.42 and12.33 respectively; sky difference is0.0. Samples are on a3px grid, not an exhaustive full-frame or cross-hardware guarantee. Scoped renderer suite61/61 passed. Current captures and depth-validation.json are in output/visible-distance-fog. This revision has editor/GPU static validation; earlier standalone/motion results above refer to the preceding fog version.

@@ -10993,10 +10993,10 @@ MonoBehaviour:
     fixedCanvas: 1
     canvasHeight: 1080
     styleStrength: 0.45
-    coldFogStrength: 0.82
-    coldFogStart: 5
-    coldFogEnd: 30
-    coldFogColor: {r: 0.24, g: 0.22, b: 0.34, a: 1}
+    coldFogStrength: 0.9
+    coldFogStart: 2
+    coldFogEnd: 18
+    coldFogColor: {r: 0.42, g: 0.47, b: 0.58, a: 1}
     columns: 240
     glyphAspectRatio: 0.58
     gamma: 0.6

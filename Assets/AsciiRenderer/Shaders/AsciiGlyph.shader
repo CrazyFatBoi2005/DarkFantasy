@@ -7,9 +7,9 @@ Shader "Hidden/AsciiRenderer/Glyph"
         _EffectEnabled("Effect Enabled", Float) = 1
         _StyleStrength("ASCII Strength", Range(0,1)) = 1
         _ColdFogStrength("Cold Fog Strength", Range(0,1)) = 0
-        _ColdFogStart("Cold Fog Start (m)", Float) = 5
-        _ColdFogEnd("Cold Fog End (m)", Float) = 30
-        _ColdFogColor("Cold Fog Color (linear)", Color) = (0.045,0.039,0.095,1)
+        _ColdFogStart("Cold Fog Start (m)", Float) = 2
+        _ColdFogEnd("Cold Fog End (m)", Float) = 18
+        _ColdFogColor("Cold Fog Color (linear)", Color) = (0.147319,0.187821,0.295700,1)
         _Columns("Columns", Float) = 64
         _GlyphAspectRatio("Glyph Width / Height", Float) = 0.58
         _Gamma("Luminance Gamma", Float) = 0.65
@@ -463,7 +463,10 @@ Shader "Hidden/AsciiRenderer/Glyph"
                 {
                     float fogDepth = SceneEyeDepth(detailUV);
                     float fog = smoothstep(_ColdFogStart, max(_ColdFogStart + 0.01, _ColdFogEnd), fogDepth);
-                    styled = lerp(styled, _ColdFogColor.rgb, fog * saturate(_ColdFogStrength));
+                    // Clear-depth pixels belong to the sky. The visible haze must separate
+                    // actual surfaces, rather than mostly acting as a sky recolor.
+                    float surface = 1.0 - step(_ProjectionParams.z * 0.999, fogDepth);
+                    styled = lerp(styled, _ColdFogColor.rgb, surface * fog * saturate(_ColdFogStrength));
                 }
                 return half4(styled * impactBrightness, lerp(1.0, alpha, strength));
             }

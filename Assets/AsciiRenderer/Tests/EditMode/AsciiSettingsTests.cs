@@ -12,7 +12,7 @@ namespace AsciiRenderer.Tests
             var settings=new AsciiSettings {coldFogStrength=float.NaN,coldFogStart=float.PositiveInfinity,coldFogEnd=-8};
             settings.Validate();
             Assert.That(settings.coldFogStrength,Is.EqualTo(0));
-            Assert.That(settings.coldFogStart,Is.EqualTo(5));
+            Assert.That(settings.coldFogStart,Is.EqualTo(2));
             Assert.That(settings.coldFogEnd,Is.GreaterThan(settings.coldFogStart));
             settings.coldFogStrength=7;settings.coldFogEnd=float.NaN;settings.Validate();
             Assert.That(settings.coldFogStrength,Is.EqualTo(1));

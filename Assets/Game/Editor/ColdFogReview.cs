@@ -55,10 +55,16 @@ namespace DarkFantasy.EditorTools
             feature.passMaterial=study;
             var target=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);
             camera.targetTexture=target;
-            var output=Path.GetFullPath("output/cold-fog-lighting");Directory.CreateDirectory(output);
+            var output=Path.GetFullPath("output/visible-distance-fog");Directory.CreateDirectory(output);
             try
             {
                 Capture(camera,target,study,output,prefix+"-after",0,0,0,5,30);
+                var shader=study.shader;
+                study.shader=Shader.Find("Hidden/DarkFantasy/FogDepthReview");
+                Capture(camera,target,study,output,prefix+"-depth",0,0,0,5,30);
+                study.shader=shader;
+                study.SetFloat("_ColdFogStrength",0);
+                Capture(camera,target,study,output,prefix+"-no-fog",0,0,0,5,30);
             }
             finally
             {

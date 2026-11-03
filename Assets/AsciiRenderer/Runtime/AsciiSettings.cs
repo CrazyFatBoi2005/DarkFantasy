@@ -15,9 +15,9 @@ namespace AsciiRenderer
         [Range(0f, 1f)] public float styleStrength = 1f;
         [Tooltip("Cold distance haze after ASCII. Unknown hints retain their original readability.")]
         [Range(0f, 1f)] public float coldFogStrength;
-        [Min(0f)] public float coldFogStart = 5f;
-        [Min(0.01f)] public float coldFogEnd = 30f;
-        public Color coldFogColor = new Color(0.24f, 0.22f, 0.34f, 1f);
+        [Min(0f)] public float coldFogStart = 2f;
+        [Min(0.01f)] public float coldFogEnd = 18f;
+        public Color coldFogColor = new Color(0.42f, 0.47f, 0.58f, 1f);
         // Upper bound follows the widest common display: one glyph cell per pixel column.
         [Range(16, 1920)] public int columns = 64;
         [Min(0.01f)] public float glyphAspectRatio = 0.58f;
@@ -76,10 +76,10 @@ namespace AsciiRenderer
             if (!IsFinite(blackKnee)) blackKnee = 0.05f;
 
             coldFogStrength = IsFinite(coldFogStrength) ? Mathf.Clamp01(coldFogStrength) : 0f;
-            coldFogStart = IsFinite(coldFogStart) ? Mathf.Max(0f, coldFogStart) : 5f;
-            coldFogEnd = IsFinite(coldFogEnd) ? Mathf.Max(coldFogStart + 0.01f, coldFogEnd) : coldFogStart + 25f;
+            coldFogStart = IsFinite(coldFogStart) ? Mathf.Max(0f, coldFogStart) : 2f;
+            coldFogEnd = IsFinite(coldFogEnd) ? Mathf.Max(coldFogStart + 0.01f, coldFogEnd) : coldFogStart + 16f;
             if (!IsFinite(coldFogColor.r) || !IsFinite(coldFogColor.g) || !IsFinite(coldFogColor.b))
-                coldFogColor = new Color(0.24f, 0.22f, 0.34f, 1f);
+                coldFogColor = new Color(0.42f, 0.47f, 0.58f, 1f);
             canvasHeight = Mathf.Clamp(canvasHeight, 360, 2160);
             styleStrength = IsFinite(styleStrength) ? Mathf.Clamp01(styleStrength) : 1f;
             columns = Mathf.Clamp(columns, 16, 1920);
