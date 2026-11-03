@@ -2179,7 +2179,7 @@ MonoBehaviour:
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
-  strideFactor: 0.85
+  strideFactor: 1.1
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
@@ -2192,7 +2192,7 @@ MonoBehaviour:
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
   airPoseSpeedReference: 9
-  forwardPlantAheadMetres: 0.1
+  forwardPlantAheadMetres: 0.14
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 0.35
   yawFlingFactor: 1.2
