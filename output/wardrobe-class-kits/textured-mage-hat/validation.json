@@ -1,0 +1,17 @@
+{
+  "source_triangles": 164,
+  "output_triangles": 164,
+  "texture_size": [
+    256,
+    256
+  ],
+  "uv_layers": 1,
+  "materials": 1,
+  "additional_meshy_credits": 0,
+  "geometry_changed": false,
+  "fbx_roundtrip": {
+    "triangles": 164,
+    "uv_layers": 1,
+    "texture_resolved": true
+  }
+}

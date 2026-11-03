@@ -19,3 +19,7 @@ C01 — один общий левый башмак, повторяется на
 `items/`:23 отдельных PNG1024×1024 без ID и соседних предметов; `items-contact-sheet.png` — обзор. `crop_items.py` воспроизводит нарезку через Pillow (`uv run --with pillow python output/wardrobe-class-kits/crop_items.py`). Исходные пиксели объектов сохранены, выполнены только кадрирование, поля и масштабирование, генеративного редактирования нет. `items/manifest.json` содержит рамки и параметры.
 
 План Meshy: meshy-t2.5 Smart Topology, FBX, triangle. Сначала S05/M01/R04, стоимость15 без текстур или45 с текстурами, пользователь подтвердил15кредитов без текстур. Все три задачи завершились успешно, FBX скачаны в `meshy-test/`, по5кредитов каждая; остальные20 изображений не отправлялись.
+
+## Mage hat texture study
+
+`textured-mage-hat/`: locally authored256px plum/ochre albedo,164triangle source geometry unchanged, UVs, FBX+textures, GLB, editableblend and model previews. No extra Meshy credits. See its README and validation.json.

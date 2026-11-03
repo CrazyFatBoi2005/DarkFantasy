@@ -118,3 +118,7 @@ Meshy balance checked free:1195credits at check. No paid calls made. Meshy MCP r
 ## Meshy test completed after user confirmation
 
 User approved3 bare meshes for15credits. S05 task01a1a102-e8fc-71a4-b4b8-16a3f7cf89a9, M01 task01a1a102-f169-72b4-97d2-bf116e106d1d, R04 task01a1a102-fa7d-731c-938c-83654e5f18d0 allSUCCEEDED,5credits each. OriginalFBX downloaded under output/wardrobe-class-kits/meshy-test/. OfflineBlender inspection counted118/164/87 actualtriangles vs120/160/100targets. Nativegeometry claypreviews rendered locally. Belt interior appears capped and needs cleanup; no fitting/UV/Unityequipdone. Do not start remaining20 or paidremesh/textures without authorization. Old pending-confirmation paragraph above superseded by this result.
+
+## Mage hat local texturing study
+
+User requested texturing the generated hat ourselves from reference. output/wardrobe-class-kits/textured-mage-hat contains hand-authored256px pixel albedo, new UVs, texturedFBX+fbm, embeddedGLB, packedblend and actual model renders front/three-quarter/back. Original geometry164triangles preserved. Plumcloth/ochrepatch/goldcrossstitches painted, no new patch geometry, no Meshy/imagegen calls or credits. Script reproducible; validation.json records FBXroundtrip geometry/UV/texture resolution. Not fitted/equipped inUnity.
