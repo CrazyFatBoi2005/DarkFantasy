@@ -1111,12 +1111,12 @@ namespace DarkFantasy.Locomotion
             // Only horizontal drive is delayed: keep takeoff/landing response intact.
             Vector3 horizontalAcceleration = Vector3.ProjectOnPlane(source.Acceleration, Vector3.up);
             momentumAcceleration = Vector3.Lerp(momentumAcceleration,
-                Vector3.ClampMagnitude(horizontalAcceleration, 12f), 1f - Mathf.Exp(-dt / .12f));
+                Vector3.ClampMagnitude(horizontalAcceleration, 12f), 1f - Mathf.Exp(-dt / .18f));
             float desiredLean = authored && source.IsGrounded
-                ? authoredWeight * (6f * locomotionPose.RunBlend
-                    + Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * .4f, -3f, 3f))
+                ? 6f * locomotionPose.RunBlend * authoredWeight
+                    + Mathf.Clamp(Vector3.Dot(momentumAcceleration, facing) * 1.1f, -7f, 7f)
                 : 0f;
-            runningLean = Mathf.Lerp(runningLean, desiredLean, 1f - Mathf.Exp(-dt / .15f));
+            runningLean = Mathf.Lerp(runningLean, desiredLean, 1f - Mathf.Exp(-dt / .22f));
 
             // The flight pose rides vertical VELOCITY, normalised to the rig's own take-off
             // speed: rising presses the arms in, the apex is idle, falling reaches them toward
@@ -1153,7 +1153,7 @@ namespace DarkFantasy.Locomotion
             chain.Tick(
                 dt, springs,
                 AirPose.SpringDrive(authored
-                    ? Vector3.up * source.Acceleration.y + momentumAcceleration * 1.35f
+                    ? Vector3.up * source.Acceleration.y + momentumAcceleration * 2.4f
                     : source.Acceleration) + fling,
                 bodyWeight, true, stridePhase, gaitAmount, airborneLift, authored);
             // Rotate the upper torso around the travel-right axis, leaving pelvis/foot IK grounded.
