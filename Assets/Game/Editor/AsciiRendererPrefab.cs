@@ -58,6 +58,10 @@ namespace DarkFantasy.EditorTools
             SetBool(controller, "settings.fixedCanvas", true);
             SetInt(controller, "settings.canvasHeight", 1080);
             SetFloat(controller, "settings.styleStrength", 0.45f);
+            SetFloat(controller, "settings.coldFogStrength", 0.9f);
+            SetFloat(controller, "settings.coldFogStart", 2f);
+            SetFloat(controller, "settings.coldFogEnd", 18f);
+            SetColor(controller, "settings.coldFogColor", new Color(0.42f, 0.47f, 0.58f, 1f));
             SetFloat(controller, "settings.gamma", 0.6f);
             SetFloat(controller, "settings.lumaExposure", 8f);
             SetInt(controller, "settings.characterOffset", 0);

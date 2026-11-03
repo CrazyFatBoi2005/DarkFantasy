@@ -7,6 +7,19 @@ namespace AsciiRenderer.Tests
     public sealed class AsciiSettingsTests
     {
         [Test]
+        public void ColdFog_RecoversFromNonFiniteAndReversedDistances()
+        {
+            var settings=new AsciiSettings {coldFogStrength=float.NaN,coldFogStart=float.PositiveInfinity,coldFogEnd=-8};
+            settings.Validate();
+            Assert.That(settings.coldFogStrength,Is.EqualTo(0));
+            Assert.That(settings.coldFogStart,Is.EqualTo(2));
+            Assert.That(settings.coldFogEnd,Is.GreaterThan(settings.coldFogStart));
+            settings.coldFogStrength=7;settings.coldFogEnd=float.NaN;settings.Validate();
+            Assert.That(settings.coldFogStrength,Is.EqualTo(1));
+            Assert.That(float.IsNaN(settings.coldFogEnd),Is.False);
+        }
+
+        [Test]
         public void Defaults_AreVisibleB1()
         {
             var value = new AsciiSettings();

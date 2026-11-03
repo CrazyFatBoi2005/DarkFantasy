@@ -14,17 +14,17 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 1
+  m_Fog: 0
   m_FogColor: {r: 0.039215688, g: 0.03137255, b: 0.02745098, a: 1}
   m_FogMode: 3
   m_FogDensity: 0.018
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.09019608, g: 0.07450981, b: 0.0627451, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.16, g: 0.18, b: 0.24, a: 1}
+  m_AmbientEquatorColor: {r: 0.13, g: 0.14, b: 0.185, a: 1}
+  m_AmbientGroundColor: {r: 0.055, g: 0.045, b: 0.055, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 3
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 0}
   m_HaloStrength: 0.5
@@ -643,8 +643,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.55, g: 0.62, b: 0.85, a: 1}
-  m_Intensity: 1.6
+  m_Color: {r: 0.62, g: 0.69, b: 0.88, a: 1}
+  m_Intensity: 1.8
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3545,9 +3545,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.8509804, g: 0.5411765, b: 0.23529412, a: 1}
-  m_Intensity: 12
-  m_Range: 18
+  m_Color: {r: 1, g: 0.64, b: 0.34, a: 1}
+  m_Intensity: 9.5
+  m_Range: 20
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -4842,9 +4842,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.8509804, g: 0.5411765, b: 0.23529412, a: 1}
-  m_Intensity: 12
-  m_Range: 18
+  m_Color: {r: 1, g: 0.64, b: 0.34, a: 1}
+  m_Intensity: 9.5
+  m_Range: 20
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -10993,6 +10993,10 @@ MonoBehaviour:
     fixedCanvas: 1
     canvasHeight: 1080
     styleStrength: 0.45
+    coldFogStrength: 0.9
+    coldFogStart: 2
+    coldFogEnd: 18
+    coldFogColor: {r: 0.42, g: 0.47, b: 0.58, a: 1}
     columns: 240
     glyphAspectRatio: 0.58
     gamma: 0.6
@@ -12431,7 +12435,7 @@ MonoBehaviour:
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
-  strideFactor: 0.85
+  strideFactor: 1.1
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
@@ -12444,7 +12448,7 @@ MonoBehaviour:
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
   airPoseSpeedReference: 9
-  forwardPlantAheadMetres: 0.1
+  forwardPlantAheadMetres: 0.14
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 0.35
   yawFlingFactor: 1.2
@@ -14540,7 +14544,7 @@ MonoBehaviour:
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
-  strideFactor: 0.75
+  strideFactor: 0.98
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
@@ -14553,7 +14557,7 @@ MonoBehaviour:
   airTuckBackFactor: -0.25
   airSplitFactor: 0.1
   airPoseSpeedReference: 9
-  forwardPlantAheadMetres: 0.1
+  forwardPlantAheadMetres: 0.14
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
   yawFlingFactor: 1.2
@@ -16930,9 +16934,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.8509804, g: 0.5411765, b: 0.23529412, a: 1}
-  m_Intensity: 12
-  m_Range: 18
+  m_Color: {r: 1, g: 0.64, b: 0.34, a: 1}
+  m_Intensity: 9.5
+  m_Range: 20
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -17963,9 +17967,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 0.8509804, g: 0.5411765, b: 0.23529412, a: 1}
-  m_Intensity: 12
-  m_Range: 18
+  m_Color: {r: 1, g: 0.64, b: 0.34, a: 1}
+  m_Intensity: 9.5
+  m_Range: 20
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -19259,7 +19263,7 @@ MonoBehaviour:
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
-  strideFactor: 0.85
+  strideFactor: 1.1
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
@@ -19272,7 +19276,7 @@ MonoBehaviour:
   airTuckBackFactor: 0.15
   airSplitFactor: 0.1
   airPoseSpeedReference: 9
-  forwardPlantAheadMetres: 0.1
+  forwardPlantAheadMetres: 0.14
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 0.35
   yawFlingFactor: 1.2
@@ -20598,7 +20602,7 @@ MonoBehaviour:
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
-  strideFactor: 0.75
+  strideFactor: 0.98
   arcFactor: 0.12
   swingDuty: 0.7
   swingCeiling: 0.6
@@ -20611,7 +20615,7 @@ MonoBehaviour:
   airTuckBackFactor: -0.25
   airSplitFactor: 0.1
   airPoseSpeedReference: 9
-  forwardPlantAheadMetres: 0.1
+  forwardPlantAheadMetres: 0.14
   backwardPlantAheadMetres: 0.12
   gaitPumpScale: 1
   yawFlingFactor: 1.2
