@@ -62,7 +62,7 @@ namespace DarkFantasy.EditorTools
 
             var sourceModel = AssetDatabase.LoadAssetAtPath<GameObject>(Art + "/StrongmanBelt.fbx");
             var temporary = (GameObject)PrefabUtility.InstantiatePrefab(sourceModel);
-            temporary.transform.rotation = Quaternion.Euler(0, 180, 0);
+            temporary.transform.rotation = Quaternion.Euler(0, 180, 0) * temporary.transform.rotation;
             var filter = temporary.GetComponentInChildren<MeshFilter>();
             var source = filter.sharedMesh;
             var vertices = source.vertices.Select(v => filter.transform.TransformPoint(v)).ToArray();
