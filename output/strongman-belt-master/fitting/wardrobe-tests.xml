@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="8" result="Passed" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.728545">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="368" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.728545" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1434" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-gloom-sprout-hybrid/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="311" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.721089" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="90305" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1435" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="311" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.719734" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1437" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="297" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.717573" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1096" name="ClassAccessoriesDemoTests" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:24Z" duration="6.693496" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1102" name="BeltOpeningClearsMeasuredTunicBand" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.BeltOpeningClearsMeasuredTunicBand" methodname="BeltOpeningClearsMeasuredTunicBand" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1521651647" result="Passed" start-time="2026-11-03 21:03:17Z" end-time="2026-11-03 21:03:18Z" duration="0.601086" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1098" name="ControlsEquipClearAndReplaceWithoutDuplicates" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ControlsEquipClearAndReplaceWithoutDuplicates" methodname="ControlsEquipClearAndReplaceWithoutDuplicates" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="307738944" result="Passed" start-time="2026-11-03 21:03:18Z" end-time="2026-11-03 21:03:19Z" duration="0.820257" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1103" name="FittedBeltPreservesThePaintedSourceUvLayout" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.FittedBeltPreservesThePaintedSourceUvLayout" methodname="FittedBeltPreservesThePaintedSourceUvLayout" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1840011443" result="Passed" start-time="2026-11-03 21:03:19Z" end-time="2026-11-03 21:03:19Z" duration="0.009070" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1099" name="HatKeepsFaceClearAndBootsEncloseWeightedFeet" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.HatKeepsFaceClearAndBootsEncloseWeightedFeet" methodname="HatKeepsFaceClearAndBootsEncloseWeightedFeet" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1020837696" result="Passed" start-time="2026-11-03 21:03:19Z" end-time="2026-11-03 21:03:20Z" duration="1.278639" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1104" name="RealBeltInnerWallStaysCloseToTheTunic" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.RealBeltInnerWallStaysCloseToTheTunic" methodname="RealBeltInnerWallStaysCloseToTheTunic" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1451228099" result="Passed" start-time="2026-11-03 21:03:20Z" end-time="2026-11-03 21:03:21Z" duration="1.128499" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1097" name="SavedNativeFittingSceneHasFourIndependentTexturedItems" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.SavedNativeFittingSceneHasFourIndependentTexturedItems" methodname="SavedNativeFittingSceneHasFourIndependentTexturedItems" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1081244034" result="Passed" start-time="2026-11-03 21:03:21Z" end-time="2026-11-03 21:03:22Z" duration="1.123375" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1101" name="ShoeShellCoversFootVerticesBelowEachAnkle" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeShellCoversFootVerticesBelowEachAnkle" methodname="ShoeShellCoversFootVerticesBelowEachAnkle" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="794297226" result="Passed" start-time="2026-11-03 21:03:22Z" end-time="2026-11-03 21:03:23Z" duration="0.927832" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1100" name="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" fullname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests.ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" methodname="ShoeToeAndCuffFollowEachAnkleInsteadOfSceneAxes" classname="DarkFantasy.EditorTests.ClassAccessoriesDemoTests" runstate="Runnable" seed="1332767119" result="Passed" start-time="2026-11-03 21:03:23Z" end-time="2026-11-03 21:03:24Z" duration="0.785663" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

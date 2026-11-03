@@ -12,7 +12,11 @@ namespace DarkFantasy.Locomotion
         private readonly Transform[] hierarchy;
         private readonly Vector3[] restPositions, savedPositions, savedScales;
         private readonly Quaternion[] restRotations, savedRotations, sampledRotations, shownRotations;
-        private readonly bool[] humanBones, smoothBones;
+        private readonly bool[] humanBones, smoothBones, armBones;
+        private readonly Quaternion[] restModelRotations, sampledModelRotations, shownModelRotations;
+        private readonly int[] armSlots;
+        private readonly int armCount, walkArmFrames, runArmFrames;
+        private readonly Quaternion[] walkArmRotations, runArmRotations;
         private readonly PlayableGraph graph;
         private readonly AnimationMixerPlayable mixer;
         private readonly AnimationClipPlayable walk, run;
@@ -39,6 +43,11 @@ namespace DarkFantasy.Locomotion
             sampledRotations = new Quaternion[count];
             humanBones = new bool[count];
             smoothBones = new bool[count];
+            armBones = new bool[count];
+            armSlots = new int[count];
+            restModelRotations = new Quaternion[count];
+            sampledModelRotations = new Quaternion[count];
+            shownModelRotations = new Quaternion[count];
             shownRotations = (Quaternion[])rotations.Clone();
             for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
             {
@@ -48,6 +57,9 @@ namespace DarkFantasy.Locomotion
                 {
                     humanBones[index] = true;
                     var slot = (HumanBodyBones)i;
+                    armBones[index] = slot == HumanBodyBones.LeftUpperArm || slot == HumanBodyBones.RightUpperArm
+                        || slot == HumanBodyBones.LeftLowerArm || slot == HumanBodyBones.RightLowerArm
+                        || slot == HumanBodyBones.LeftHand || slot == HumanBodyBones.RightHand;
                     smoothBones[index] = slot != HumanBodyBones.LeftUpperLeg && slot != HumanBodyBones.RightUpperLeg
                         && slot != HumanBodyBones.LeftLowerLeg && slot != HumanBodyBones.RightLowerLeg
                         && slot != HumanBodyBones.LeftFoot && slot != HumanBodyBones.RightFoot
@@ -66,6 +78,10 @@ namespace DarkFantasy.Locomotion
                         humanBones[index] = true;
                     }
                 }
+            int nextArmSlot = 0;
+            for (int i = 0; i < count; i++)
+                armSlots[i] = armBones[i] ? nextArmSlot++ : -1;
+            armCount = nextArmSlot;
             previousRootMotion = animator.applyRootMotion;
             previousCulling = animator.cullingMode;
             animator.applyRootMotion = false;
@@ -83,8 +99,21 @@ namespace DarkFantasy.Locomotion
             walkLength = walking.length;
             runLength = running.length;
             SavePose();
+            for (int i = 0; i < count; i++)
+            {
+                hierarchy[i].localPosition = restPositions[i];
+                hierarchy[i].localRotation = restRotations[i];
+            }
+            Quaternion inverseModel = Quaternion.Inverse(animator.transform.rotation);
+            for (int i = 0; i < count; i++)
+                restModelRotations[i] = shownModelRotations[i] = inverseModel * hierarchy[i].rotation;
+            RestorePose();
             walkPeak = FindLeftSwingPeak(0, walkLength);
             runPeak = FindLeftSwingPeak(1, runLength);
+            walkArmFrames = Mathf.Max(2, Mathf.CeilToInt(walkLength * 60f));
+            runArmFrames = Mathf.Max(2, Mathf.CeilToInt(runLength * 60f));
+            walkArmRotations = BakeArmRotations(0, walkLength, walkArmFrames);
+            runArmRotations = BakeArmRotations(1, runLength, runArmFrames);
             RestorePose();
         }
 
@@ -108,6 +137,36 @@ namespace DarkFantasy.Locomotion
             return phase;
         }
 
+        // Humanoid muscle retargeting may redistribute a half-turn between adjacent arm
+        // joints. Blend the resulting model-space poses, not those unstable local factors.
+        // A small 60 Hz table avoids two extra pure-clip graph evaluations every frame.
+        private Quaternion[] BakeArmRotations(int input, float length, int frames)
+        {
+            var result = new Quaternion[frames * armCount];
+            mixer.SetInputWeight(0, input == 0 ? 1f : 0f);
+            mixer.SetInputWeight(1, input == 1 ? 1f : 0f);
+            for (int frame = 0; frame < frames; frame++)
+            {
+                double time = (double)frame / frames * length;
+                walk.SetTime(time);
+                run.SetTime(time);
+                graph.Evaluate(0f);
+                Quaternion inverseModel = Quaternion.Inverse(animator.transform.rotation);
+                for (int i = 0; i < hierarchy.Length; i++)
+                    if (armBones[i])
+                        result[frame * armCount + armSlots[i]] = inverseModel * hierarchy[i].rotation;
+            }
+            return result;
+        }
+
+        private Quaternion ArmRotation(Quaternion[] table, int frames, float phase, int slot)
+        {
+            float sample = Mathf.Repeat(phase, 1f) * frames;
+            int first = Mathf.FloorToInt(sample);
+            int second = (first + 1) % frames;
+            return Quaternion.Slerp(table[first * armCount + slot], table[second * armCount + slot], sample - first);
+        }
+
         public void Apply(float deltaTime, bool poseTick, float phase, float swingDuty,
             float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f)
         {
@@ -129,12 +188,21 @@ namespace DarkFantasy.Locomotion
                 }
                 // First left step increments the planner to phase .5; the apex follows half a swing later.
                 float plannerPeak = .5f + Mathf.Clamp(swingDuty, 0f, 1.9f) * .25f;
-                walk.SetTime(Mathf.Repeat(phase + walkPeak - plannerPeak, 1f) * walkLength);
-                run.SetTime(Mathf.Repeat(phase + runPeak - plannerPeak, 1f) * runLength);
+                float walkPhase = Mathf.Repeat(phase + walkPeak - plannerPeak, 1f);
+                float runPhase = Mathf.Repeat(phase + runPeak - plannerPeak, 1f);
+                walk.SetTime(walkPhase * walkLength);
+                run.SetTime(runPhase * runLength);
                 mixer.SetInputWeight(0, 1f - RunBlend);
                 mixer.SetInputWeight(1, RunBlend);
                 graph.Evaluate(0f);
-                for (int i = 0; i < hierarchy.Length; i++) sampledRotations[i] = hierarchy[i].localRotation;
+                for (int i = 0; i < hierarchy.Length; i++)
+                {
+                    sampledRotations[i] = hierarchy[i].localRotation;
+                    if (armBones[i])
+                        sampledModelRotations[i] = Quaternion.Slerp(
+                            ArmRotation(walkArmRotations, walkArmFrames, walkPhase, armSlots[i]),
+                            ArmRotation(runArmRotations, runArmFrames, runPhase, armSlots[i]), RunBlend);
+                }
                 RestorePose();
                 sampled = true;
             }
@@ -151,6 +219,21 @@ namespace DarkFantasy.Locomotion
                     hierarchy[i].localRotation = shownRotations[i];
                     // IK/hips wrote positions last frame; never accumulate their lateral sway.
                     hierarchy[i].localPosition = restPositions[i];
+                }
+            // Native humanoid retargeting can move an almost-180-degree twist from one arm
+            // joint to its child while preserving the actual hand pose. Filtering those LOCAL
+            // rotations separately breaks the cancellation and swings the limb through space.
+            // Filter clean model-space orientations instead, then apply in hierarchy order so
+            // the parent never overwrites the child's final orientation. Controller yaw remains
+            // outside this filter; the additive inertia pass still owns world-motion lag.
+            Quaternion modelWorld = animator.transform.rotation;
+            for (int i = 0; i < hierarchy.Length; i++)
+                if (armBones[i])
+                {
+                    Quaternion target = Quaternion.Slerp(restModelRotations[i],
+                        sampled ? sampledModelRotations[i] : restModelRotations[i], Weight);
+                    shownModelRotations[i] = Quaternion.Slerp(shownModelRotations[i], target, bodyBlend);
+                    hierarchy[i].rotation = modelWorld * shownModelRotations[i];
                 }
         }
 
