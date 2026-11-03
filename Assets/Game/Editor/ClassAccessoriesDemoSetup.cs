@@ -55,7 +55,7 @@ namespace DarkFantasy.EditorTools
             for (int i = 0; i < SlotIds.Length; i++) CreateSocket(animator, SlotIds[i], SlotBones[i], metrics);
             var head = WeightedBounds(skin, animator, HumanBodyBones.Head);
             float beltY = animator.GetBoneTransform(HumanBodyBones.Hips).position.y + metrics.Height * .07f;
-            var trunk = TrunkSection(skin, animator, beltY, metrics.Height * .05f);
+            var trunk = TrunkSection(skin, animator, beltY, metrics.Height * .015f);
             var items = new WardrobeItem[4];
             for (int i = 0; i < items.Length; i++)
             {
@@ -98,10 +98,10 @@ namespace DarkFantasy.EditorTools
                 else
                 {
                     // Cover the entire tunic section with the actual open ellipse, not its outer renderer bounds.
-                    float rx = trunk.size.x * .5f + .014f, rz = trunk.size.z * .5f + .014f;
-                    float factor = TrunkEllipseFactor(skin, animator, beltY, metrics.Height * .05f, trunk.center, rx, rz);
+                    float rx = trunk.size.x * .5f + .006f, rz = trunk.size.z * .5f + .006f;
+                    float factor = TrunkEllipseFactor(skin, animator, beltY, metrics.Height * .015f, trunk.center, rx, rz);
                     rx *= factor; rz *= factor;
-                    scale = new Vector3(rx / BeltHoleRadii.x, metrics.Height * .10f / bounds.size.y, rz / BeltHoleRadii.y);
+                    scale = new Vector3(rx / BeltHoleRadii.x, metrics.Height * .065f / bounds.size.y, rz / BeltHoleRadii.y);
                     target = new Vector3(trunk.center.x, beltY, trunk.center.z) - Vector3.Scale(BeltHoleCenter, scale);
                 }
                 items[i] = MakeItem(ItemNames[i], SlotIds[i], prefab, socket, target, scale, rotation);
@@ -290,7 +290,7 @@ namespace DarkFantasy.EditorTools
         {
             float factor = 1;
             foreach (var p in TrunkPoints(skin, animator, y, halfHeight))
-                factor = Mathf.Max(factor, Mathf.Sqrt(Mathf.Pow((p.x - center.x) / rx, 2) + Mathf.Pow((p.z - center.z) / rz, 2)) + .08f);
+                factor = Mathf.Max(factor, Mathf.Sqrt(Mathf.Pow((p.x - center.x) / rx, 2) + Mathf.Pow((p.z - center.z) / rz, 2)) / .94f);
             return factor;
         }
         static Vector3 Divide(Vector3 a, Vector3 b) => new Vector3(a.x / b.x, a.y / b.y, a.z / b.z);
@@ -313,12 +313,20 @@ namespace DarkFantasy.EditorTools
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) { Debug.Log("Fitting preview needs a graphics device."); return; }
             EditorSceneManager.OpenScene(ScenePath); var panel = Object.FindAnyObjectByType<ClassAccessoriesDemoController>();
             Directory.CreateDirectory("output/wardrobe-class-kits/accessory-fitting");
-            foreach (string view in new[] { "full", "head", "feet-front", "feet-side" })
+            foreach (string view in new[] { "full", "head", "feet-front", "feet-side", "waist" })
             {
                 panel.SetHeadView(view == "head"); var camera = panel.FittingCamera;
                 if (view.StartsWith("feet"))
                 {
                     panel.SetFeetView(view == "feet-side");
+                }
+                if (view == "waist")
+                {
+                    var belt = panel.Wardrobe.GetEquippedInstance("waist").GetComponentsInChildren<Renderer>();
+                    var bounds = belt[0].bounds; foreach (var r in belt.Skip(1)) bounds.Encapsulate(r.bounds);
+                    camera.orthographicSize = .29f;
+                    camera.transform.position = bounds.center + new Vector3(1.8f, .4f, 4f);
+                    camera.transform.LookAt(bounds.center);
                 }
                 var rt = new RenderTexture(1000, 1000, 24); var previous = RenderTexture.active;
                 var image = new Texture2D(1000, 1000, TextureFormat.RGB24, false);

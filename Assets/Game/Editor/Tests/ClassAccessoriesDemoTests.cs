@@ -141,7 +141,7 @@ namespace DarkFantasy.EditorTests
             var metrics = DarkFantasy.Locomotion.RigMetrics.Measure(animator, skin);
             float y = animator.GetBoneTransform(HumanBodyBones.Hips).position.y + metrics.Height * .07f;
             var instance = panel.Wardrobe.GetEquippedInstance("waist");
-            var points = ClassAccessoriesDemoSetup.TrunkPoints(skin, animator, y, metrics.Height * .05f);
+            var points = ClassAccessoriesDemoSetup.TrunkPoints(skin, animator, y, metrics.Height * .015f);
             foreach (var p in points)
             {
                 var local = instance.transform.InverseTransformPoint(p) - new Vector3(0, 0, -.06f);
