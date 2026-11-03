@@ -1,5 +1,7 @@
 # Strongman belt — Meshy concept reference, 2026-11-04
 
+Current generated model texture revision: `meshy-fashion-v2/`, following user rejection of v1 texture. Same 402-triangle Meshy source; no additional paid generation. See that folder's README and actual front/back renders. Fitting remains pending.
+
 ## Closed revision — current direction
 
 Latest user correction: NO text on equipment. Previous Oracle and ЗМ lettering variants are superseded. User requests a Gucci/Calvin Klein fashion-belt reference. `strongman-belt-closed-fashion-v1.png` is a proposal for review: charcoal leather with rubbed brown edges, subtle oxblood border and a large original angular brass clasp. No lettering, monograms or organization stamps. Exact clasp design remains unapproved; no Meshy run.

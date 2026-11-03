@@ -1,0 +1,15 @@
+{
+  "task_id": "01a1a315-0465-77f3-82ca-f120e43384de",
+  "ai_model": "meshy-t2.5",
+  "credits": 5,
+  "requested_triangles": 400,
+  "actual_triangles": 402,
+  "vertices": 214,
+  "texture": [
+    256,
+    256
+  ],
+  "min_vertex_radius": 0.40741822649223586,
+  "geometry_edits": "none; UV unwrap only",
+  "fit_status": "not fitted to zombie yet"
+}

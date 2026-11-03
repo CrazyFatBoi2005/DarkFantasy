@@ -1,0 +1,15 @@
+{
+  "triangles": 402,
+  "vertices": 214,
+  "uv_layers": 1,
+  "images": [
+    {
+      "name": "StrongmanBelt_Albedo_256",
+      "size": [
+        256,
+        256
+      ],
+      "exists": true
+    }
+  ]
+}
