@@ -1,0 +1,11 @@
+{
+  "task_id": "01a1a5af-0bdd-703d-81a4-d7b035fdd45e",
+  "status": "SUCCEEDED",
+  "message": "3D generation task created successfully. Task ID: 01a1a5af-0bdd-703d-81a4-d7b035fdd45e",
+  "estimated_time": "2-3 minutes",
+  "target_triangles": 800,
+  "authorized_credits": 5,
+  "consumed_credits": 5,
+  "actual_triangles": 836,
+  "local_file": "M05/regenerated-v2/source.fbx"
+}

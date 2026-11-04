@@ -1,0 +1,6 @@
+rest-0: sampled native animation, 3 attached wardrobe instances=True
+Walking-25: sampled native animation, 3 attached wardrobe instances=True
+Walking-65: sampled native animation, 3 attached wardrobe instances=True
+Running-25: sampled native animation, 3 attached wardrobe instances=True
+Running-65: sampled native animation, 3 attached wardrobe instances=True
+Three items removed/re-equipped: exactly 3 instances.

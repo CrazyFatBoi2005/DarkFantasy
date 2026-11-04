@@ -1,0 +1,18 @@
+[
+  {
+    "id": "K01",
+    "triangles": 104,
+    "boundary_edges": 0,
+    "uv": true,
+    "original_preserved": true,
+    "method": "local hole fill"
+  },
+  {
+    "id": "K03",
+    "triangles": 332,
+    "boundary_edges": 0,
+    "uv": true,
+    "original_preserved": true,
+    "method": "removed neck cap and added cloth thickness"
+  }
+]

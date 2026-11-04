@@ -1,0 +1,11 @@
+# Player step/presentation checks — 2026-11-04
+
+Baseline current capsule: height1.746532,radius0.360103,skin0.02,stepOffset0.18169. Direct old-controller replay advances3.75m over0.15/0.18m supports, stalls around1.13m at0.25/0.30/0.35m steps. Source child ragdoll colliders disabled; FirstPersonController disabled, PlayerZombieMover enabled, so duplicate movers/self colliders were not supported causes in current scene.
+
+After actual compiled source changes, PlayerStepMotionTests passes three low ledges0.15/0.30/0.35m, tall-wall zero actual planar velocity, small downward seam support and no snapping during upward jump. Actual tests use measured current capsule and real PhysX CharacterController.
+
+HeldItemPresentationTests passes unknown caption policy and two-view rendering. Test item uses green URP Unlit material; screenshots contain actual green-dominant pixels, not only visibility flags. First-person proxy is geometry-only; physical object pose unchanged for observer, original forceRenderingOff state restored on end/disable and nested camera completion. Unknown rendering layer follows identification; destroyed item clears its visual.
+
+URP SingleCameraRequest skips normal camera callbacks and may temporarily alter targetTexture: offscreen tests explicitly invoke the normal guard around SubmitRenderRequest. Eligibility is checked at owner-view update, not reclassified from temporary render target. Final test bodies invoked directly through lower-case unityMCP.execute_code after MCP runner initialization became unreliable following source/domain reload. Five physics cases+two presentation methods completed without assertion exceptions. Initial runner-only failure was the test's expectation that SingleCameraRequest emitted begin hooks, corrected before final checks. Do not claim a successful final full NUnit runner job.
+
+Live Unity refresh compiled all main scripts with zero error CS. Existing unrelated GlideBlackBox logs retained; no console clearing. Original DarkFantasy_Test scene restored/unchanged,27roots,isDirtyfalse. No scene/prefab assets edited, unrelated dirty code retained. UI/first-person copy placement remains subject to user visual acceptance; no two-network-client test or new pickup replication layer.

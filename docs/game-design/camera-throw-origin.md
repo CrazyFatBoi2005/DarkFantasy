@@ -4,7 +4,7 @@ The user explicitly approved a real launch point just below/right of the camera,
 
 Rationale: an offscreen carried item hid the start of the arc, making release timing and landing direction difficult to read. A visible start and matching physical release make the forecast actionable. Moving only the drawn line would misrepresent the throw, so both use the same launch description.
 
-The launch direction is the centre viewport ray of the active local player camera. Default offset is 0.18 m right, 0.12 m down, 0.45 m forward; forward clearance expands for large props and the near plane. These offset values remain tuning hypotheses. Base maximum is 12 m/s, multiplied by hero strength and the unchanged normalised sine wave. Short E presses still place the item at the hand.
+The launch direction is the centre viewport ray of the active local player camera. Default offset is 0.18 m right, 0.12 m down, 0.45 m forward; forward clearance expands for large props and the near plane. These offset values remain tuning hypotheses. Base maximum is 12 m/s, multiplied by hero strength and the sine cycle (minimum30%, maximum100%; updated2026-11-04). Short E presses still place the item at the hand.
 
 A conservative sphere must fit at the camera eye. A sweep shortens the offset before nearby obstacles. Release revalidates the origin rather than trusting an old displayed forecast. If no safe point exists, keep the item held and hide the preview until there is room. The item must never be relocated beyond a wall.
 

@@ -1,0 +1,354 @@
+{
+  "model": "meshy-t2.5",
+  "should_texture": false,
+  "unit_credits": 5,
+  "max_attempts_per_ref": 1,
+  "approved_batch_credits": 90,
+  "balance_before": 1175,
+  "tasks": [
+    {
+      "id": "S01",
+      "task_id": "01a1a531-8f39-70d6-a4c3-f67fcdb8c0f2",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 180,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/strongman/S01-master-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/S01/source.fbx"
+    },
+    {
+      "id": "S02",
+      "task_id": "01a1a531-d32c-73c7-8b2c-504d08a93f8c",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/strongman/S02-master-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/S02/source.fbx"
+    },
+    {
+      "id": "S06",
+      "task_id": "01a1a532-2a71-7013-9eef-257478e95acb",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 220,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/strongman/S06-glove-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/S06/source.fbx"
+    },
+    {
+      "id": "M02",
+      "task_id": "01a1a532-5c46-75cc-9f42-b050117e0bc6",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 180,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/mage/M02-master-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/M02/source.fbx"
+    },
+    {
+      "id": "M03",
+      "task_id": "01a1a532-6d89-7043-815c-3967b716a2d5",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 180,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/mage/M03-master-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/M03/source.fbx"
+    },
+    {
+      "id": "M05",
+      "task_id": "01a1a532-7e80-7364-8408-20187f9390fb",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/mage/M05-master-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/M05/source.fbx"
+    },
+    {
+      "id": "M06",
+      "task_id": "01a1a532-950e-7307-94e9-124a4438c76f",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 200,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/mage/M06-glove-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/M06/source.fbx"
+    },
+    {
+      "id": "R01",
+      "task_id": "01a1a532-a975-72d1-a915-d200ea93c2e8",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 200,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/rogue/R01-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/R01/source.fbx"
+    },
+    {
+      "id": "R02",
+      "task_id": "01a1a532-bb4d-76c2-81da-43868e9e2772",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 180,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/rogue/R02-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/R02/source.fbx"
+    },
+    {
+      "id": "R04",
+      "task_id": "01a1a532-ccc0-7455-9085-fa1289eaec01",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 200,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/rogue/R04-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/R04/source.fbx"
+    },
+    {
+      "id": "R07",
+      "task_id": "01a1a532-dd9e-7172-af1c-a92d98b63a38",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 220,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/rogue/R07-glove-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/R07/source.fbx"
+    },
+    {
+      "id": "R06",
+      "task_id": "01a1a532-ec48-7678-af13-e8789c280f92",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/rogue/R06-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/R06/source.fbx"
+    },
+    {
+      "id": "K01",
+      "task_id": "01a1a533-6351-7665-bfe0-d292cb100dbe",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 100,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K01-kostoprav-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K01/source.fbx"
+    },
+    {
+      "id": "K02",
+      "task_id": "01a1a533-a01f-72f1-afba-048835555536",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 100,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K02-kostoprav-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K02/source.fbx"
+    },
+    {
+      "id": "K03",
+      "task_id": "01a1a534-0359-7358-8c1b-9482bc27ecd9",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K03-kostoprav-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K03/source.fbx"
+    },
+    {
+      "id": "K04",
+      "task_id": "01a1a534-3d47-75a2-8528-23bbb73e4bd6",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K04-kostoprav-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K04/source.fbx"
+    },
+    {
+      "id": "K05",
+      "task_id": "01a1a534-6e16-7167-add8-f40b5c865f81",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 160,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K05-kostoprav-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K05/source.fbx"
+    },
+    {
+      "id": "K06",
+      "task_id": "01a1a534-84ee-737a-a698-ad14a614e5ce",
+      "request": {
+        "ai_model": "meshy-t2.5",
+        "model_type": "smart-topology",
+        "should_texture": false,
+        "should_remesh": false,
+        "target_formats": [
+          "fbx"
+        ],
+        "target_polycount": 200,
+        "file_path": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/concepts/kostoprav/K06-glove-v1.png",
+        "response_format": "json"
+      },
+      "status": "SUCCEEDED",
+      "consumed_credits": 5,
+      "local_file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K06/source.fbx"
+    }
+  ],
+  "balance_after": 1085,
+  "consumed_credits": 90
+}

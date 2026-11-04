@@ -1,0 +1,3 @@
+A: camera=(4.10, 1.39, -5.24) density=0 clear=4 max=28 managed=True target=ASCII Fixed World Canvas (UnityEngine.RenderTexture)
+B: camera=(13.40, 2.20, 7.76) density=0.9787396 clear=1.503215 max=10.02315 configured A/B=0/0.98
+Return A: camera=(4.10, 1.40, -5.24) density=2.475888E-05 clear=3.999936 max=27.99954

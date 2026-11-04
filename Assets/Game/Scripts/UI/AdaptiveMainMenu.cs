@@ -421,6 +421,7 @@ namespace DarkFantasy.UI
 
         public void SetSessionMenu(bool open)
         {
+            if (open && NetPlayer.Local != null) NetPlayer.Local.GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>()?.CloseForMenu();
             sessionMenu = open;
             if (open) { if (canvas == null) Build(); Show(Page.Room); }
             else

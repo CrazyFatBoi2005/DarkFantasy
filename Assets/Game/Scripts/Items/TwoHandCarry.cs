@@ -1,0 +1,143 @@
+using UnityEngine;
+
+namespace DarkFantasy.Items
+{
+    /// <summary>A body anchor owns the item; each arm follows an authored handle, avoiding an IK parenting cycle.</summary>
+    [DefaultExecutionOrder(182)]
+    [DisallowMultipleComponent]
+    public sealed class TwoHandCarry : MonoBehaviour
+    {
+        [SerializeField, Min(.05f)] private float liftSeconds = .4f;
+        [SerializeField, Min(.05f)] private float settleSeconds = .3f;
+        [Tooltip("Height as a fraction of measured shoulder height above the character origin.")]
+        [SerializeField, Range(.35f, .95f)] private float carryHeight = .88f;
+        [SerializeField, Min(.05f)] private float bodyClearance = .1f;
+        private ItemHands hands;
+        private Transform anchor;
+        private readonly Transform[] bones = new Transform[6];
+        private readonly Quaternion[] clean = new Quaternion[6], output = new Quaternion[6], goal = new Quaternion[6];
+        private readonly Quaternion[] basis = new Quaternion[2];
+        private HeldItem item;
+        private Vector3 liftFrom;
+        private float liftTime, weight;
+        private bool applied;
+
+        private void Awake()
+        {
+            hands = GetComponent<ItemHands>();
+            var animator = GetComponentInChildren<Animator>();
+            if (animator == null || !animator.isHuman) return;
+            for (int side = 0; side < 2; side++)
+            {
+                int i = side * 3;
+                bones[i] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+                bones[i + 1] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+                bones[i + 2] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                var middle = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+                var index = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal);
+                var little = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal);
+                if (bones[i + 2] != null && middle != null && index != null && little != null)
+                    basis[side] = Quaternion.LookRotation(
+                        bones[i + 2].InverseTransformDirection(middle.position - bones[i + 2].position),
+                        bones[i + 2].InverseTransformDirection(Vector3.Cross(index.position - bones[i + 2].position,
+                            little.position - bones[i + 2].position)));
+                else basis[side] = Quaternion.identity;
+            }
+        }
+
+        public bool Attach(HeldItem value)
+        {
+            if (value == null || !value.HasTwoHandGrips) return false;
+            for (int i = 0; i < bones.Length; i++) if (bones[i] == null) return false;
+            if (anchor == null)
+            {
+                anchor = new GameObject("Two-hand carry anchor").transform;
+                anchor.SetParent(transform, false);
+            }
+            liftFrom = transform.InverseTransformPoint(value.Grip.position);
+            anchor.position = value.Grip.position;
+            anchor.rotation = transform.rotation;
+            item = value; liftTime = 0f;
+            value.AttachTo(anchor);
+            return true;
+        }
+
+        private void Update() { Restore(); }
+        private void LateUpdate() { Tick(Time.deltaTime); }
+        private void OnDisable() { Restore(); weight = 0f; }
+        private void OnDestroy()
+        {
+            if (anchor != null)
+            {
+                // Do not let removing the visual controller destroy its held object.
+                if (item != null && item.IsHeld) item.Release(Vector3.zero);
+                if (Application.isPlaying) Destroy(anchor.gameObject); else DestroyImmediate(anchor.gameObject);
+            }
+        }
+
+        private void Restore()
+        {
+            if (!applied) return;
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null && Quaternion.Angle(bones[i].localRotation, output[i]) < .01f)
+                    bones[i].localRotation = clean[i];
+            applied = false;
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (hands == null || bones[0] == null || bones[3] == null) return;
+            Restore();
+            float dt = Mathf.Max(0f, deltaTime);
+            bool active = item != null && hands.Held == item && item.HandCount == 2;
+            weight = Mathf.MoveTowards(weight, active ? 1f : 0f, dt / (active ? liftSeconds : settleSeconds));
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null) clean[i] = bones[i].localRotation;
+            if (active)
+            {
+                liftTime += dt;
+                Bounds bounds = item.CarryLocalBounds;
+                Vector3 scale = item.transform.lossyScale;
+                float depth = bounds.extents.z * Mathf.Abs(scale.z);
+                float height = Vector3.Dot((bones[0].position + bones[3].position) * .5f - transform.position, transform.up);
+                Vector3 gripOffset = Vector3.Scale(item.transform.InverseTransformPoint(item.Grip.position) - bounds.center, scale);
+                Vector3 destination = Vector3.up * (height * carryHeight)
+                    + Vector3.forward * (depth + bodyClearance) + gripOffset;
+                float t = Mathf.Clamp01(liftTime / liftSeconds); t = t * t * (3f - 2f * t);
+                anchor.localPosition = Vector3.Lerp(liftFrom, destination, t);
+                anchor.localRotation = Quaternion.identity;
+                for (int side = 0; side < 2; side++)
+                {
+                    int i = side * 3;
+                    Transform grip = side == 0 ? item.Grip : item.SecondaryGrip;
+                    Vector3 outward = transform.right * (side == 0 ? 1f : -1f);
+                    Solve(bones[i], bones[i + 1], bones[i + 2], grip.position, outward - transform.forward * .15f);
+                    bones[i + 2].rotation = Quaternion.LookRotation(transform.up, -outward) * Quaternion.Inverse(basis[side]);
+                }
+                for (int i = 0; i < bones.Length; i++) if (bones[i] != null) goal[i] = bones[i].localRotation;
+            }
+            if (weight <= 0f) { item = null; return; }
+            float blend = weight * weight * (3f - 2f * weight);
+            for (int i = 0; i < bones.Length; i++)
+                if (bones[i] != null)
+                {
+                    output[i] = Quaternion.Slerp(clean[i], goal[i], blend);
+                    bones[i].localRotation = output[i];
+                }
+            applied = true;
+        }
+
+        private static void Solve(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole)
+        {
+            Vector3 origin = upper.position;
+            float a = Vector3.Distance(origin, lower.position), b = Vector3.Distance(lower.position, hand.position);
+            Vector3 delta = target - origin;
+            if (a < .001f || b < .001f || delta.sqrMagnitude < .000001f) return;
+            float d = Mathf.Clamp(delta.magnitude, Mathf.Abs(a - b) + .002f, a + b - .002f);
+            Vector3 direction = delta.normalized, bend = Vector3.ProjectOnPlane(pole, direction).normalized;
+            float along = (a * a - b * b + d * d) / (2f * d);
+            Vector3 elbow = origin + direction * along + bend * Mathf.Sqrt(Mathf.Max(0f, a * a - along * along));
+            upper.rotation = Quaternion.FromToRotation(lower.position - origin, elbow - origin) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(hand.position - lower.position, origin + direction * d - lower.position) * lower.rotation;
+        }
+    }
+}

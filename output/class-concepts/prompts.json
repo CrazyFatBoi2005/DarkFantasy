@@ -1,0 +1,23 @@
+{
+  "tool": "built-in image_gen",
+  "reference": "base-zombie-reference.png",
+  "common": "Tripo single full-body isolated low-poly zombie on light gray background, relaxed A pose, huge spherical head, thin limbs, ragged brown tunic, olive-yellow skin, preserve base reference proportions. No scenery, text, weapons or effects. Concept overlay, not a rigged mesh.",
+  "variants": [
+    [
+      "strongman",
+      "Strongman: add a broad crude leather lifting belt over the existing ragged brown tunic, chunky dark iron wrist bracers and one large rounded battered iron shoulder plate. Keep the thin original limbs and huge head, no muscular anatomy redesign. Bare head, exposed face, empty hands."
+    ],
+    [
+      "mage",
+      "Mage: add a short crooked wide-brim pointed cloth hat, a short faded indigo shoulder mantle ending above elbows, a simple rope belt and one large closed book at hip. Existing brown ragged tunic stays visible, bare skinny arms. No staff in hands, no particles. Hat must not cover face."
+    ],
+    [
+      "rogue",
+      "Agile rogue: add a close fitting short dark moss-green hood open around the face, short split shoulder cowl, crossed leather chest straps and small belt pouches, light wrist wraps. No long cape, no weapons, empty hands, retain existing brown tunic and skinny body."
+    ],
+    [
+      "kostoprav",
+      "Kostoprav detachable-head zombie: add a thick two-piece dull ivory bone neck collar with clear dark seam and two large simple clasps, asymmetrical charcoal short shoulder wrap, broad stitched cloth belt with one empty soft head-carrying sling folded flat at hip. Head remains ATTACHED for model generation. No severed parts, no gore, no extra heads, no tools or weapons. Keep head unobstructed and round for rolling."
+    ]
+  ]
+}

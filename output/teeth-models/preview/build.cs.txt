@@ -1,0 +1,23 @@
+if(UnityEditor.EditorApplication.isPlaying)throw new System.Exception("Stop play first");
+if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)throw new System.Exception("Active scene has unsaved changes");
+string folder="Assets/Game/Art/Teeth/Meshy";System.IO.Directory.CreateDirectory(folder);
+foreach(var name in new[]{"Tooth_01.fbx","Tooth_02.fbx","Tooth_03.fbx","Tooth_04.fbx","Tooth_05.fbx","Teeth_Diffuse256.png"})System.IO.File.Copy("output/teeth-models/v1/"+name,folder+"/"+name,true);
+UnityEditor.AssetDatabase.Refresh();
+var ti=(UnityEditor.TextureImporter)UnityEditor.AssetImporter.GetAtPath(folder+"/Teeth_Diffuse256.png");ti.filterMode=FilterMode.Point;ti.mipmapEnabled=false;ti.textureCompression=UnityEditor.TextureImporterCompression.Uncompressed;ti.maxTextureSize=256;ti.SaveAndReimport();
+var mat=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(folder+"/Teeth.mat");if(mat==null){mat=new Material(Shader.Find("Universal Render Pipeline/Lit"));UnityEditor.AssetDatabase.CreateAsset(mat,folder+"/Teeth.mat");}mat.mainTexture=UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(folder+"/Teeth_Diffuse256.png");mat.color=Color.white;mat.SetFloat("_Smoothness",0);UnityEditor.EditorUtility.SetDirty(mat);
+var visuals=new GameObject[5];var pickups=new DarkFantasy.Teeth.ToothPickup[5];
+for(int i=0;i<5;i++){
+ string id="Tooth_"+(i+1).ToString("D2");var mi=(UnityEditor.ModelImporter)UnityEditor.AssetImporter.GetAtPath(folder+"/"+id+".fbx");mi.isReadable=true;mi.importAnimation=false;mi.materialImportMode=UnityEditor.ModelImporterMaterialImportMode.None;mi.SaveAndReimport();
+ var source=(GameObject)UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(folder+"/"+id+".fbx"));var mf=source.GetComponentInChildren<MeshFilter>();var points=mf.sharedMesh.vertices.Select(v=>mf.transform.TransformPoint(v)).ToArray();var bounds=new Bounds(points[0],Vector3.zero);foreach(var p in points)bounds.Encapsulate(p);var mesh=UnityEngine.Object.Instantiate(mf.sharedMesh);mesh.name=id+"_Normalized";mesh.vertices=points.Select(v=>(v-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z))/bounds.size.y).ToArray();mesh.RecalculateNormals();mesh.RecalculateBounds();UnityEngine.Object.DestroyImmediate(source);
+ string mp=folder+"/"+id+".asset";var existing=UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>(mp);if(existing==null)UnityEditor.AssetDatabase.CreateAsset(mesh,mp);else{UnityEditor.EditorUtility.CopySerialized(mesh,existing);UnityEngine.Object.DestroyImmediate(mesh);mesh=existing;}
+ var go=new GameObject(id+"_Installed");go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=mat;visuals[i]=UnityEditor.PrefabUtility.SaveAsPrefabAsset(go,folder+"/"+id+"_Installed.prefab");UnityEngine.Object.DestroyImmediate(go);
+ go=UnityEngine.Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(DarkFantasy.EditorTools.ToothSetup.PickupPrefabPath));go.name=id+"_Pickup";go.GetComponent<MeshFilter>().sharedMesh=mesh;go.GetComponent<MeshRenderer>().sharedMaterial=mat;var box=go.GetComponent<BoxCollider>();box.center=mesh.bounds.center;box.size=mesh.bounds.size;pickups[i]=UnityEditor.PrefabUtility.SaveAsPrefabAsset(go,folder+"/"+id+"_Pickup.prefab").GetComponent<DarkFantasy.Teeth.ToothPickup>();UnityEngine.Object.DestroyImmediate(go);
+}
+UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/ClassAccessoriesDemo.unity");
+var panel=UnityEngine.Object.FindObjectOfType<DarkFantasy.WardrobeDemo.ClassAccessoriesDemoController>();panel.Clear();var actor=panel.Wardrobe.gameObject;var camera=panel.FittingCamera;var mouth=DarkFantasy.EditorTools.ToothSetup.ConfigurePlayer(actor);UnityEngine.Object.DestroyImmediate(panel.gameObject);
+var sockets=actor.GetComponentsInChildren<DarkFantasy.Teeth.ToothSocket>(true);mouth.Configure(visuals[4],sockets.OrderBy(s=>s.name).ToArray());
+var target=sockets.Aggregate(Vector3.zero,(sum,s)=>sum+s.transform.position)/sockets.Length;
+var tray=new GameObject("World tooth tray").transform;tray.position=target+new Vector3(0,-.23f,.6f);
+var lab=new GameObject("Tooth preview controls").AddComponent<DarkFantasy.Teeth.ToothPreviewLab>();lab.Configure(mouth,visuals,pickups,tray,camera,target+new Vector3(0,.12f,0));camera.orthographicSize=.55f;lab.SetSide(false);
+UnityEditor.EditorUtility.SetDirty(lab);UnityEditor.AssetDatabase.SaveAssets();UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(),"Assets/Game/Scenes/Tests/TeethPickupLab.unity");
+return "Built 5 visual and pickup prefabs; slots="+sockets.Length+" target="+target;

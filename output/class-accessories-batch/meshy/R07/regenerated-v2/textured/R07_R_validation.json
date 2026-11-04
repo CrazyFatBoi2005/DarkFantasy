@@ -1,0 +1,10 @@
+{
+  "source_triangles": 1072,
+  "export_reimport_triangles": 1072,
+  "uv_layers": 1,
+  "materials": 1,
+  "textures_resolved": true,
+  "geometry_changed": false,
+  "status": "Independent L/R textures on same unfitted regenerated geometry",
+  "source_sha256": "7ed9bc579bea4939e9f70540143bc968e116869fc9d0ec33c1dda2b556224b0c"
+}

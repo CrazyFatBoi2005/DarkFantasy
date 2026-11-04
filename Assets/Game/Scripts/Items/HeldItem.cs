@@ -10,7 +10,7 @@ namespace DarkFantasy.Items
     /// Design B4 (2026-08-01): <b>the item knows the grip, the socket does not</b>. A socket that
     /// knew its items would need a table of every prop in the game; an item that knows its own
     /// grip is one child transform an artist drags into the palm by eye. Three fields is the whole
-    /// contract — no mass, no interface, no category enum. Weight was deliberately left out: the
+    /// grip contract. Item metadata is independent of that grip. Weight was deliberately left out: the
     /// carry pose is a number the artist sets per prop, and deriving it from mass would only add a
     /// curve to tune between them.
     ///
@@ -20,12 +20,19 @@ namespace DarkFantasy.Items
     [DisallowMultipleComponent]
     public sealed class HeldItem : MonoBehaviour
     {
+        [Header("Item metadata")]
+        [SerializeField, Tooltip("Общее русское название предмета. Не является ID и не меняет условия квеста.")]
+        private string displayName;
+        [SerializeField, Tooltip("Категория предмета независима от возможности его осматривать и от слота экипировки.")]
+        private ItemCategory itemCategory;
+        public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? ItemMetadata.DefaultName(itemCategory) : displayName;
+        public ItemCategory Category => itemCategory;
+
         [Tooltip("Where the palm takes hold. Its position is the contact point, its axes the way "
                + "the item lies in the hand. Empty falls back to the item's own origin.")]
         [SerializeField] private Transform grip;
 
-        [Tooltip("Hands this occupies. 2 is authored now and refused at runtime until the left "
-               + "socket exists — see B4 slice 2.")]
+        [Tooltip("1: ordinary one-hand item. 2: heavy, requires carry permission and two authored grips.")]
         [Range(1, 2)][SerializeField] private int handCount = 1;
 
         [Tooltip("Stance shift of the SHOULDER while this is carried, degrees on that spring's "
@@ -43,6 +50,7 @@ namespace DarkFantasy.Items
         private Rigidbody body;
         private Collider[] colliders;
         private bool physicsCached;
+        private RigidbodyInterpolation releasedInterpolation;
         private bool[] colliderEnabled;
         private Bounds localThrowBounds;
         private bool hasIgnoredOwnerCollisions;
@@ -57,7 +65,30 @@ namespace DarkFantasy.Items
 
         public Transform Grip => grip != null ? grip : transform;
 
+        [Header("Physical carry orientation")]
+        [SerializeField, Tooltip("Model orientation in the stabilized physical carry pose.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("viewEulerAngles")]
+        private Vector3 carryEulerAngles;
+        public Quaternion CarryRotation => Quaternion.Euler(carryEulerAngles);
+        [SerializeField, Min(0f), Tooltip("Handle contact radius in metres; zero uses the complete item volume for finger contact.")]
+        private float gripContactRadius;
+        public float GripContactRadius => gripContactRadius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y), Mathf.Abs(transform.lossyScale.z));
+        [SerializeField, Tooltip("Use the anatomical palm contact instead of the legacy wrist socket.")]
+        private bool usePalmContact;
+        [SerializeField, Range(.2f, 1f)] private float palmContactAlong = .65f;
+        [SerializeField, Min(0f)] private float palmSurfaceOffset = .012f;
+        public bool UsePalmContact => usePalmContact;
+        public float PalmContactAlong => palmContactAlong;
+        public float PalmSurfaceOffset => palmSurfaceOffset;
+
+
+
         public int HandCount => handCount;
+        [Tooltip("Left-hand contact point for a heavy object; the ordinary Grip is the right-hand contact.")]
+        [SerializeField] private Transform secondaryGrip;
+        public Transform SecondaryGrip => secondaryGrip;
+        public bool HasTwoHandGrips => grip != null && secondaryGrip != null && grip != secondaryGrip;
+        internal Bounds CarryLocalBounds { get { CachePhysics(); return localThrowBounds; } }
 
         /// <summary>
         /// Rides ON TOP of the arm's tuned pose through <c>ProceduralRig.SetPoseShift</c>, never
@@ -98,6 +129,10 @@ namespace DarkFantasy.Items
                 // them first only earns "Setting linear velocity of a kinematic body is not
                 // supported" twice per pick-up for an item that was ALREADY parked kinematic in
                 // the scene, which is how anything starting in a hand is authored.
+                // An interpolated Rigidbody owns the rendered world pose, even when kinematic.
+                // Hand animation must own it exclusively until release.
+                if (!IsHeld) releasedInterpolation = body.interpolation;
+                body.interpolation = RigidbodyInterpolation.None;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 body.isKinematic = true;
             }
@@ -122,6 +157,11 @@ namespace DarkFantasy.Items
 
             transform.localPosition = localPosition;
             transform.localRotation = localRotation;
+            if (body != null)
+            {
+                body.position = body.transform.position;
+                body.rotation = body.transform.rotation;
+            }
 
             IsHeld = true;
             PickedUp?.Invoke();
@@ -162,6 +202,7 @@ namespace DarkFantasy.Items
                 body.position = body.transform.position;
                 body.rotation = body.transform.rotation;
                 body.isKinematic = false;
+                if (IsHeld) body.interpolation = releasedInterpolation;
                 body.linearVelocity = launchVelocity;
                 body.angularVelocity = Vector3.zero;
                 // Fast throws must not tunnel through the thin walls the preview detects.
@@ -240,6 +281,23 @@ namespace DarkFantasy.Items
             launch = new ThrowLaunch(origin, velocity, body.useGravity ? Physics.gravity : Vector3.zero,
                 body.linearDamping, radius);
             return true;
+        }
+
+        public bool TryGetCarryBounds(out Vector3 localCentre, out float worldRadius)
+        {
+            CachePhysics();
+            localCentre = localThrowBounds.center;
+            Vector3 scale = transform.lossyScale;
+            scale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+            worldRadius = Vector3.Scale(localThrowBounds.extents, scale).magnitude;
+            if (colliders.Length == 1 && colliders[0] is SphereCollider sphere)
+            {
+                localCentre = transform.InverseTransformPoint(sphere.transform.TransformPoint(sphere.center));
+                Vector3 sphereScale = sphere.transform.lossyScale;
+                worldRadius = sphere.radius * Mathf.Max(Mathf.Abs(sphereScale.x),
+                    Mathf.Max(Mathf.Abs(sphereScale.y), Mathf.Abs(sphereScale.z)));
+            }
+            return worldRadius > 0f;
         }
 
         private void CacheOwnerCollisions(Transform socket)

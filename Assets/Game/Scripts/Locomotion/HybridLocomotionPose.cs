@@ -13,7 +13,8 @@ namespace DarkFantasy.Locomotion
         private readonly Vector3[] restPositions, savedPositions, savedScales;
         private readonly Quaternion[] restRotations, savedRotations, sampledRotations, shownRotations;
         private readonly bool[] humanBones, smoothBones, armBones;
-        private readonly Quaternion[] restModelRotations, sampledModelRotations, shownModelRotations;
+        private readonly Quaternion[] restModelRotations, sampledModelRotations, shownModelRotations, idleModelRotations;
+        private readonly float idleElbowDegrees;
         private readonly int[] armSlots;
         private readonly int armCount, walkArmFrames, runArmFrames;
         private readonly Quaternion[] walkArmRotations, runArmRotations;
@@ -32,9 +33,10 @@ namespace DarkFantasy.Locomotion
 
         public HybridLocomotionPose(Animator animator, AnimationClip walking, AnimationClip running,
             Transform[] bones, Vector3[] positions, Quaternion[] rotations,
-            SpringChain.BoneSpring[] additiveSprings = null)
+            SpringChain.BoneSpring[] additiveSprings = null, float idleElbowDegrees = 18f)
         {
             this.animator = animator;
+            this.idleElbowDegrees = Mathf.Clamp(idleElbowDegrees, 0f, 60f);
             hierarchy = bones;
             restPositions = positions;
             restRotations = rotations;
@@ -48,6 +50,7 @@ namespace DarkFantasy.Locomotion
             armBones = new bool[count];
             armSlots = new int[count];
             restModelRotations = new Quaternion[count];
+            idleModelRotations = new Quaternion[count];
             sampledModelRotations = new Quaternion[count];
             shownModelRotations = new Quaternion[count];
             shownRotations = (Quaternion[])rotations.Clone();
@@ -108,7 +111,7 @@ namespace DarkFantasy.Locomotion
             }
             Quaternion inverseModel = Quaternion.Inverse(animator.transform.rotation);
             for (int i = 0; i < count; i++)
-                restModelRotations[i] = shownModelRotations[i] = inverseModel * hierarchy[i].rotation;
+                restModelRotations[i] = idleModelRotations[i] = shownModelRotations[i] = inverseModel * hierarchy[i].rotation;
             RestorePose();
             walkPeak = FindLeftSwingPeak(0, walkLength);
             runPeak = FindLeftSwingPeak(1, runLength);
@@ -147,6 +150,13 @@ namespace DarkFantasy.Locomotion
             var result = new Quaternion[frames * armCount];
             mixer.SetInputWeight(0, input == 0 ? 1f : 0f);
             mixer.SetInputWeight(1, input == 1 ? 1f : 0f);
+            float leftScore = float.PositiveInfinity, rightScore = float.PositiveInfinity;
+            var leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            var leftLower = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            var leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            var rightUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var rightLower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            var rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             for (int frame = 0; frame < frames; frame++)
             {
                 double time = (double)frame / frames * length;
@@ -157,8 +167,39 @@ namespace DarkFantasy.Locomotion
                 for (int i = 0; i < hierarchy.Length; i++)
                     if (armBones[i])
                         result[frame * armCount + armSlots[i]] = inverseModel * hierarchy[i].rotation;
+                if (input == 0)
+                {
+                    CaptureRelaxedArm(result, frame, inverseModel, leftUpper, leftLower, leftHand, ref leftScore);
+                    CaptureRelaxedArm(result, frame, inverseModel, rightUpper, rightLower, rightHand, ref rightScore);
+                }
             }
             return result;
+        }
+
+        private void CaptureRelaxedArm(Quaternion[] table, int frame, Quaternion inverseModel,
+            Transform upper, Transform lower, Transform hand, ref float bestScore)
+        {
+            if (upper == null || lower == null || hand == null) return;
+            Vector3 reach = inverseModel * (hand.position - upper.position);
+            float length = Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, hand.position);
+            Vector3 normalized = reach / Mathf.Max(length, .001f);
+            float bend = Vector3.Angle(lower.position - upper.position, hand.position - lower.position);
+            // Select an existing native pose near a hanging hand with a soft elbow. Taking the
+            // whole arm chain from the same frame preserves the source's natural palm twist.
+            bool left = upper == animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            var index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            var little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+            float palmForward = index != null && little != null
+                ? (inverseModel * Vector3.Cross(index.position - hand.position, little.position - hand.position).normalized).z : 0f;
+            float score = normalized.x * normalized.x + normalized.z * normalized.z
+                + palmForward * palmForward * .25f
+                + Mathf.Pow((bend - idleElbowDegrees) / 45f, 2f) * .08f
+                + Mathf.Max(normalized.y, 0f);
+            if (score >= bestScore) return;
+            bestScore = score;
+            for (int i = 0; i < hierarchy.Length; i++)
+                if (hierarchy[i] == upper || hierarchy[i] == lower || hierarchy[i] == hand)
+                    idleModelRotations[i] = table[frame * armCount + armSlots[i]];
         }
 
         private Quaternion ArmRotation(Quaternion[] table, int frames, float phase, int slot)
@@ -170,8 +211,9 @@ namespace DarkFantasy.Locomotion
         }
 
         public void Apply(float deltaTime, bool poseTick, float phase, float swingDuty,
-            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f, float lateralWeight = 0f)
+            float speed, float walkSpeed, float runSpeed, bool grounded, float forwardAmount, float bodySmoothTime = .09f, float lateralWeight = 0f, bool immediateIdle = false)
         {
+            if (immediateIdle) { Weight = ArmWeight = runProgress = 0f; }
             // Forward clips have no authored side/back steps; retain the proven procedural gait there.
             float desiredArms = grounded ? Mathf.InverseLerp(.03f, .25f, speed) : 0f;
             float desired = desiredArms
@@ -237,8 +279,9 @@ namespace DarkFantasy.Locomotion
             for (int i = 0; i < hierarchy.Length; i++)
                 if (armBones[i])
                 {
-                    Quaternion target = Quaternion.Slerp(restModelRotations[i],
-                        sampled ? sampledModelRotations[i] : restModelRotations[i], ArmWeight);
+                    Quaternion idle = grounded ? idleModelRotations[i] : restModelRotations[i];
+                    Quaternion target = Quaternion.Slerp(idle,
+                        sampled ? sampledModelRotations[i] : idle, ArmWeight);
                     shownModelRotations[i] = Quaternion.Slerp(shownModelRotations[i], target, bodyBlend);
                     hierarchy[i].rotation = modelWorld * shownModelRotations[i];
                 }

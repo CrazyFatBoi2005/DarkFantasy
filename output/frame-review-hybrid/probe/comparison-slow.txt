@@ -1,0 +1,10 @@
+stride0.98_cadence2.6_wrong0.csv rawMax=0.5000 shownMax=0.0310 maxError=0.4905 meanError=0.2095
+stride0.98_cadence2.6_wrong1.csv rawMax=0.5000 shownMax=0.1167 maxError=0.4995 meanError=0.1946
+stride0.98_cadence4.5_wrong0.csv rawMax=0.5000 shownMax=0.0306 maxError=0.4548 meanError=0.2365
+stride0.98_cadence4.5_wrong1.csv rawMax=0.5000 shownMax=0.1195 maxError=0.4864 meanError=0.2371
+stride1.1_cadence2.6_wrong0.csv rawMax=0.5000 shownMax=0.0477 maxError=0.4897 meanError=0.2086
+stride1.1_cadence2.6_wrong1.csv rawMax=0.5000 shownMax=0.1220 maxError=0.4996 meanError=0.1834
+stride1.1_cadence4.5_wrong0.csv rawMax=0.5000 shownMax=0.0304 maxError=0.4487 meanError=0.2434
+stride1.1_cadence4.5_wrong1.csv rawMax=0.5000 shownMax=0.1200 maxError=0.4931 meanError=0.2319
+Ordinary gait max lag=0.00000000cycles
+Isolated halfcycle correction settles below.01cycle in0.483s, remaining=0.00896

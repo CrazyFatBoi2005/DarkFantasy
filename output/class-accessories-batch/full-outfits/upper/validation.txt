@@ -1,0 +1,8 @@
+M02: 137 triangles, 411 split vertices, UV complete
+R01: 210 triangles, 630 split vertices, UV complete
+S02: 262 triangles, 786 split vertices, UV complete
+K02: 104 triangles, 312 split vertices, UV complete
+K03: 332 triangles, 996 split vertices, UV complete
+S01: 186 triangles, 558 split vertices, UV complete
+K01: 414 triangles, 1242 split vertices, UV complete
+R02: 626 triangles, 1878 split vertices, UV complete

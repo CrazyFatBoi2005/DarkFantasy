@@ -1,0 +1,12 @@
+{
+  "quarter": {
+    "mean_abs_rgb_0_255": 0.021381069958847736,
+    "max_abs_rgb": 87,
+    "channel_fraction_gt10": 0.00026872427983539094
+  },
+  "other": {
+    "mean_abs_rgb_0_255": 0.01288477366255144,
+    "max_abs_rgb": 85,
+    "channel_fraction_gt10": 0.00016666666666666666
+  }
+}

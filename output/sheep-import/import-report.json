@@ -1,0 +1,28 @@
+{
+  "triangles": 3162,
+  "vertices": 2881,
+  "mesh_filters": 1,
+  "skinned_renderers": 0,
+  "bones": 0,
+  "animation_clips": 0,
+  "default_takes": 0,
+  "bounds_metres": [
+    0.536621,
+    0.830566,
+    0.963379
+  ],
+  "texture": [
+    2048,
+    2048
+  ],
+  "filter": "Point",
+  "shader": "Universal Render Pipeline/Lit",
+  "source_files_identical": {
+    "Meshy_AI_Woolly_Wanderer_20261104_texture.png": true,
+    "Meshy_AI_Woolly_Wanderer_20261104_texture.fbx": true
+  },
+  "prefab": "Assets/Game/Art/Sheep/WoollyWanderer/WoollyWanderer.prefab",
+  "scene": "Assets/Game/Scenes/Tests/WoollyWandererReview.unity",
+  "render": "output/sheep-import/front-clean.png",
+  "render_note": "Real Unity Camera render; ASCII and fog disabled temporarily and restored; not an animated or rigged asset."
+}

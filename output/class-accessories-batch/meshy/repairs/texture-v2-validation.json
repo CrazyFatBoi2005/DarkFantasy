@@ -1,0 +1,52 @@
+[
+  {
+    "source_triangles": 414,
+    "export_reimport_triangles": 414,
+    "uv_layers": 1,
+    "materials": 1,
+    "textures_resolved": true,
+    "geometry_changed": false,
+    "status": "texture review pending; not fitted",
+    "source_sha256": "27ff0a67630da37e14d7688d7f9250623bcd52fa0785774536c52e880e9df270"
+  },
+  {
+    "source_triangles": 626,
+    "export_reimport_triangles": 626,
+    "uv_layers": 1,
+    "materials": 1,
+    "textures_resolved": true,
+    "geometry_changed": false,
+    "status": "texture review pending; not fitted",
+    "source_sha256": "f18b568367605eb49ba147b75067b0501145adb27070fe74fe0222b0ff514b41"
+  },
+  {
+    "source_triangles": 1068,
+    "export_reimport_triangles": 1068,
+    "uv_layers": 1,
+    "materials": 1,
+    "textures_resolved": true,
+    "geometry_changed": false,
+    "status": "texture review pending; not fitted",
+    "source_sha256": "d4f2064996d72952de5cf5fca2f104fd002faeca8a97626cf037aa29c74eb066"
+  },
+  {
+    "source_triangles": 1072,
+    "export_reimport_triangles": 1072,
+    "uv_layers": 1,
+    "materials": 1,
+    "textures_resolved": true,
+    "geometry_changed": false,
+    "status": "Independent L/R textures on same unfitted regenerated geometry",
+    "source_sha256": "7ed9bc579bea4939e9f70540143bc968e116869fc9d0ec33c1dda2b556224b0c"
+  },
+  {
+    "source_triangles": 1072,
+    "export_reimport_triangles": 1072,
+    "uv_layers": 1,
+    "materials": 1,
+    "textures_resolved": true,
+    "geometry_changed": false,
+    "status": "Independent L/R textures on same unfitted regenerated geometry",
+    "source_sha256": "7ed9bc579bea4939e9f70540143bc968e116869fc9d0ec33c1dda2b556224b0c"
+  }
+]

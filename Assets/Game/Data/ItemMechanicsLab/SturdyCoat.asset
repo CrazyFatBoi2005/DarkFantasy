@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c865a0a6b8e14265b6bbcb6120b53be, type: 3}
+  m_Name: SturdyCoat
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeItem
+  displayName: "\u041A\u0443\u0440\u0442\u043A\u0430: \u0442\u0435\u043B\u043E\u0441\u043B\u043E\u0436\u0435\u043D\u0438\u0435
+    +1"
+  itemType: 2
+  modifiers:
+    strength: 0
+    dexterity: 0
+    constitution: 1
+    intelligence: 0
+    wisdom: 0
+    charisma: 0
+  effects: []
+  SlotId: torso
+  AttachmentMode: 0
+  Prefab: {fileID: 8162528955267370464, guid: 385ac3a55a8a640f385da3fe4c541b02, type: 3}
+  LocalPosition: {x: 0, y: 0, z: 0}
+  LocalEulerAngles: {x: 0, y: 0, z: 0}
+  LocalScale: {x: 0.5, y: 0.5, z: 0.36}

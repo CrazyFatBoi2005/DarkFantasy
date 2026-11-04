@@ -1,0 +1,42 @@
+using System.Collections.Generic;
+using DarkFantasy.Equipment;
+using DarkFantasy.Items;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace DarkFantasy.Inspection
+{
+    [DefaultExecutionOrder(-200)]
+    [RequireComponent(typeof(QuestSheetViewer), typeof(PlayerCharacteristics), typeof(ItemHands))]
+    public sealed class ItemInspectionInput : MonoBehaviour
+    {
+        [SerializeField, Min(.1f)] private float inspectReach = 2.5f;
+        private readonly Dictionary<InspectableItem, QuestCopy> personalThoughts = new Dictionary<InspectableItem, QuestCopy>();
+        private DarkFantasy.Locomotion.ZombieRagdoll ragdoll;
+        private ItemHands hands; private QuestSheetViewer viewer; private PlayerCharacteristics stats;
+        private void Awake() { ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.ZombieRagdoll>(); hands = GetComponent<ItemHands>(); viewer = GetComponent<QuestSheetViewer>(); stats = GetComponent<PlayerCharacteristics>(); }
+        public InspectableItem Target()
+        {
+            if (hands == null) return null;
+            if (hands.Held != null) return hands.Held.GetComponent<InspectableItem>();
+            var camera = hands.OwnerViewCamera;
+            if (camera != null && Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f,.5f,0)), out var hit, inspectReach)) return hit.collider.GetComponentInParent<InspectableItem>();
+            return null;
+        }
+        public bool TryInspect()
+        {
+            var item = Target(); if (item == null || viewer.IsOpen || !CanInspect()) return false;
+            var id = item;
+            if (!personalThoughts.TryGetValue(id, out var copy)) { copy = new QuestCopy(); copy.Issue(); }
+            string thought = copy.Read(stats.Get(Characteristic.Intelligence), item.Thought);
+            if (!viewer.Open(item, thought)) return false;
+            personalThoughts[id] = copy; return true;
+        }
+        private bool CanInspect() => hands != null && hands.OwnerViewCamera != null && hands.OwnerViewCamera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
+        private void Update()
+        {
+            if (viewer.IsOpen && ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) viewer.RequestClose();
+            if (!viewer.IsOpen && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) TryInspect();
+        }
+    }
+}

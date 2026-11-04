@@ -1,0 +1,11 @@
+handoff LeftUpperLeg angle=8.621 before=(20.46, 194.38, 191.12) after=(12.20, 192.88, 188.66)
+handoff RightUpperLeg angle=2.267 before=(39.44, 164.76, 168.94) after=(37.31, 165.32, 169.92)
+handoff LeftLowerLeg angle=28.996 before=(54.02, 8.21, 357.64) after=(25.04, 8.42, 358.80)
+handoff LeftFoot angle=20.401 before=(298.28, 171.67, 194.14) after=(278.70, 152.46, 215.12)
+handoff RightFoot angle=2.269 before=(288.31, 349.45, 357.69) after=(286.04, 349.05, 358.04)
+settled LeftUpperLeg angle=8.621 before=(20.46, 194.38, 191.12) after=(12.20, 192.88, 188.66)
+settled RightUpperLeg angle=2.267 before=(39.44, 164.76, 168.94) after=(37.31, 165.32, 169.92)
+settled LeftLowerLeg angle=28.996 before=(54.02, 8.21, 357.64) after=(25.04, 8.42, 358.80)
+settled LeftFoot angle=20.401 before=(298.28, 171.67, 194.14) after=(278.70, 152.46, 215.12)
+settled RightFoot angle=2.269 before=(288.31, 349.45, 357.69) after=(286.04, 349.05, 358.04)
+began=True recovered=True standingHeight=1.055658 currentHeight=1.055658 endAngle=0 settledAngle=0 heightError=3.352761E-08 standingKneeBend=54.05907 settledKneeBend=25.0775

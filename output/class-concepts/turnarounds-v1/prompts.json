@@ -1,0 +1,59 @@
+{
+  "tool": "built-in image_gen",
+  "source": "../master-v2/*-master.png",
+  "sideConvention": "anatomical character left/right",
+  "prompts": [
+    {
+      "name": "strongman",
+      "view": "left",
+      "prompt": "Use case: identity-preserve character turnaround. Create ONE isolated full-body view of the EXACT SAME zombie shown in the master reference, for multi-view 3D texturing. This is a camera orbit only, NOT redesign. Preserve face shape and asymmetric eye sizes (anatomical RIGHT eye large oval, anatomical LEFT eye small round), tiny black pupils, olive-yellow skin texture and green spots, same thin body, same brown ragged tunic, same A-pose, empty hands, limb lengths and proportions. Maintain exact garment colors, accessory placements and different left/right shoes. No hair, no scalp hole, no added scars. Same studio light, pale gray background, near orthographic projection, full silhouette including hat and soles with margin. No floor, labels, contact sheet, inset, text or additional character. Do not mirror the front image. New unseen surfaces should continue existing cloth/leather/metal simply, with NO new props or markings. VIEW: strict anatomical LEFT SIDE profile, camera directly at character's own LEFT side, face/nose points to IMAGE LEFT. The small LEFT eye and LEFT ear are the near visible ones; do not show both eyes as if front-facing. Plain original brown LEFT shoe is nearer camera, costume-specific RIGHT shoe is farther. Strongman: one iron pauldron on anatomical LEFT shoulder (front master image-right). Both iron wrist bracers. Broad lifting belt, single diagonal leather strap from LEFT shoulder across front to RIGHT waist, same strap continues simply across back with no new harness. Plain brown original shoe on anatomical LEFT foot; iron-toe special boot on anatomical RIGHT foot. Bald round intact scalp."
+    },
+    {
+      "name": "strongman",
+      "view": "right"
+    },
+    {
+      "name": "strongman",
+      "view": "back"
+    },
+    {
+      "name": "mage",
+      "view": "left",
+      "prompt": "Use case: identity-preserve character turnaround. Create ONE isolated full-body view of the EXACT SAME zombie shown in the master reference, for multi-view 3D texturing. This is a camera orbit only, NOT redesign. Preserve face shape and asymmetric eye sizes (anatomical RIGHT eye large oval, anatomical LEFT eye small round), tiny black pupils, olive-yellow skin texture and green spots, same thin body, same brown ragged tunic, same A-pose, empty hands, limb lengths and proportions. Maintain exact garment colors, accessory placements and different left/right shoes. No hair, no scalp hole, no added scars. Same studio light, pale gray background, near orthographic projection, full silhouette including hat and soles with margin. No floor, labels, contact sheet, inset, text or additional character. Do not mirror the front image. New unseen surfaces should continue existing cloth/leather/metal simply, with NO new props or markings. VIEW: strict anatomical LEFT SIDE profile, camera directly at character's own LEFT side, face/nose points to IMAGE LEFT. The small LEFT eye and LEFT ear are the near visible ones; do not show both eyes as if front-facing. Plain original brown LEFT shoe is nearer camera, costume-specific RIGHT shoe is farther. Mage: identical plum crooked pointed patched hat, indigo short shoulder cape, rope belt; book hangs on anatomical LEFT hip. Plain brown original shoe anatomical LEFT foot; indigo curved-toe boot anatomical RIGHT foot. Hat bends toward anatomical LEFT (front master image-right). No staff. No extra book. Back of cape simple worn indigo cloth, no emblem."
+    },
+    {
+      "name": "mage",
+      "view": "right"
+    },
+    {
+      "name": "mage",
+      "view": "back"
+    },
+    {
+      "name": "rogue",
+      "view": "left",
+      "prompt": "Use case: identity-preserve character turnaround. Create ONE isolated full-body view of the EXACT SAME zombie shown in the master reference, for multi-view 3D texturing. This is a camera orbit only, NOT redesign. Preserve face shape and asymmetric eye sizes (anatomical RIGHT eye large oval, anatomical LEFT eye small round), tiny black pupils, olive-yellow skin texture and green spots, same thin body, same brown ragged tunic, same A-pose, empty hands, limb lengths and proportions. Maintain exact garment colors, accessory placements and different left/right shoes. No hair, no scalp hole, no added scars. Same studio light, pale gray background, near orthographic projection, full silhouette including hat and soles with margin. No floor, labels, contact sheet, inset, text or additional character. Do not mirror the front image. New unseen surfaces should continue existing cloth/leather/metal simply, with NO new props or markings. VIEW: strict anatomical LEFT SIDE profile, camera directly at character's own LEFT side, face/nose points to IMAGE LEFT. The small LEFT eye and LEFT ear are the near visible ones; do not show both eyes as if front-facing. Plain original brown LEFT shoe is nearer camera, costume-specific RIGHT shoe is farther. Rogue: short ridiculous undersized moss-green bonnet with floppy lopsided tip bending to anatomical LEFT (front master image-right). Its hem ends ABOVE ears; WHOLE ears stay exposed below hood, never pierce cloth. Separate short green shoulder cowl below neck. Crossed brown straps, belt with two small pouches and pale wrist wraps. Original plain brown shoe anatomical LEFT foot; green special boot anatomical RIGHT foot. No long hood, no long cloak, no weapons. Back of cowl plain, no added pack."
+    },
+    {
+      "name": "rogue",
+      "view": "right"
+    },
+    {
+      "name": "rogue",
+      "view": "back"
+    },
+    {
+      "name": "kostoprav",
+      "view": "left",
+      "prompt": "Use case: identity-preserve character turnaround. Create ONE isolated full-body view of the EXACT SAME zombie shown in the master reference, for multi-view 3D texturing. This is a camera orbit only, NOT redesign. Preserve face shape and asymmetric eye sizes (anatomical RIGHT eye large oval, anatomical LEFT eye small round), tiny black pupils, olive-yellow skin texture and green spots, same thin body, same brown ragged tunic, same A-pose, empty hands, limb lengths and proportions. Maintain exact garment colors, accessory placements and different left/right shoes. No hair, no scalp hole, no added scars. Same studio light, pale gray background, near orthographic projection, full silhouette including hat and soles with margin. No floor, labels, contact sheet, inset, text or additional character. Do not mirror the front image. New unseen surfaces should continue existing cloth/leather/metal simply, with NO new props or markings. VIEW: strict anatomical LEFT SIDE profile, camera directly at character's own LEFT side, face/nose points to IMAGE LEFT. The small LEFT eye and LEFT ear are the near visible ones; do not show both eyes as if front-facing. Plain original brown LEFT shoe is nearer camera, costume-specific RIGHT shoe is farther. Kostoprav: smooth intact bald head ATTACHED, thick two-piece ivory collar with horizontal seam and front buckles; short asymmetrical charcoal shoulder wrap with front pale stitches. Broad stitched belt, empty collapsed sling/pouch at anatomical LEFT hip. Original brown shoe anatomical LEFT foot, charcoal stitched special boot with bone toggle on anatomical RIGHT foot. No extra head or bones sticking out. Collar back plain ivory pieces, no invented rear face."
+    },
+    {
+      "name": "kostoprav",
+      "view": "right"
+    },
+    {
+      "name": "kostoprav",
+      "view": "back"
+    }
+  ]
+}

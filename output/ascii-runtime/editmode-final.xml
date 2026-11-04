@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="60" result="Passed" total="60" passed="60" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.399416">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="327" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.399416" total="60" passed="60" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1071" name="AsciiRenderer.Tests.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-ascii-fixed-canvas/Library/ScriptAssemblies/AsciiRenderer.Tests.dll" runstate="Runnable" testcasecount="56" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.141194" total="56" passed="56" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="18796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1072" name="AsciiRenderer" fullname="AsciiRenderer" runstate="Runnable" testcasecount="56" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.140888" total="56" passed="56" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1073" name="Tests" fullname="AsciiRenderer.Tests" runstate="Runnable" testcasecount="56" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.140683" total="56" passed="56" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="AsciiFixedCanvasTests" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.030266" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1007" name="CanvasSize_IsIndependentOfDisplayResolution" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.008234" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1002" name="CanvasSize_IsIndependentOfDisplayResolution(1280,720,1920,1080)" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution(1280,720,1920,1080)" methodname="CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="2106711605" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.005203" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1003" name="CanvasSize_IsIndependentOfDisplayResolution(1920,1080,1920,1080)" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution(1920,1080,1920,1080)" methodname="CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="2097070360" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.000098" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1004" name="CanvasSize_IsIndependentOfDisplayResolution(2560,1440,1920,1080)" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution(2560,1440,1920,1080)" methodname="CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="1018108317" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.000028" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1005" name="CanvasSize_IsIndependentOfDisplayResolution(3840,2160,1920,1080)" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution(3840,2160,1920,1080)" methodname="CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="1276917700" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.000023" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1006" name="CanvasSize_IsIndependentOfDisplayResolution(2560,1080,2560,1080)" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.CanvasSize_IsIndependentOfDisplayResolution(2560,1080,2560,1080)" methodname="CanvasSize_IsIndependentOfDisplayResolution" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="206764236" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.000028" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1008" name="Release_RestoresCameraAndPreservesExternalTargets" fullname="AsciiRenderer.Tests.AsciiFixedCanvasTests.Release_RestoresCameraAndPreservesExternalTargets" methodname="Release_RestoresCameraAndPreservesExternalTargets" classname="AsciiRenderer.Tests.AsciiFixedCanvasTests" runstate="Runnable" seed="1165525810" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:21Z" duration="0.018446" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1009" name="AsciiImageProcessorTests" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.086832" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1031" name="GetRequiredArgument_RejectsMalformedArguments" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 22:51:21Z" end-time="2026-11-02 22:51:22Z" duration="0.004727" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1026" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1390229601" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.003537" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1027" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="197994463" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000239" asserts="0">
+                <properties>
+                  <property name="childIndex" value="2" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1028" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="812868045" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000147" asserts="0">
+                <properties>
+                  <property name="childIndex" value="3" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1029" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1419656364" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000140" asserts="0">
+                <properties>
+                  <property name="childIndex" value="4" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1030" name="GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_RejectsMalformedArguments(System.String[],&quot;-asciiInput&quot;)" methodname="GetRequiredArgument_RejectsMalformedArguments" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="702185557" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000127" asserts="0">
+                <properties>
+                  <property name="childIndex" value="5" />
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1025" name="GetRequiredArgument_ReturnsValue" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.GetRequiredArgument_ReturnsValue" methodname="GetRequiredArgument_ReturnsValue" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="432548612" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000226" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1023" name="Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" methodname="Process_DifferentSameSizeSourcesProduceDifferentPixelBuffers" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1278524821" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.056641" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" methodname="Process_ForcedLinearBranches_EncodeMatchingExpectedSrgbBytesAndRestoreState" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="529350437" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.010339" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="Process_MalformedImageRestoresActiveTargetAndWritesNothing" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_MalformedImageRestoresActiveTargetAndWritesNothing" methodname="Process_MalformedImageRestoresActiveTargetAndWritesNothing" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1080556101" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.002143" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" methodname="Process_WritesSameSizeNonuniformPng_WithoutMutatingTemplateOrActiveTarget" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1401902944" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.004974" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1016" name="ValidatePaths_CreatesOutputDirectory" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_CreatesOutputDirectory" methodname="ValidatePaths_CreatesOutputDirectory" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1795005993" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000714" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1010" name="ValidatePaths_RejectsMissingInput" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsMissingInput" methodname="ValidatePaths_RejectsMissingInput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="212628476" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000235" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1020" name="ValidatePaths_RejectsNonPngOutput" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.002515" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1017" name="ValidatePaths_RejectsNonPngOutput(&quot;output.jpg&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output.jpg&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1489470588" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000673" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1018" name="ValidatePaths_RejectsNonPngOutput(&quot;output.jpeg&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output.jpeg&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1995826781" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000403" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1019" name="ValidatePaths_RejectsNonPngOutput(&quot;output&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsNonPngOutput(&quot;output&quot;)" methodname="ValidatePaths_RejectsNonPngOutput" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="243635887" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000458" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1011" name="ValidatePaths_RejectsOverwriteCaseInsensitively" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsOverwriteCaseInsensitively" methodname="ValidatePaths_RejectsOverwriteCaseInsensitively" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="1744225124" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000577" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1015" name="ValidatePaths_RejectsUnsupportedInputExtension" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.001384" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1012" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.gif&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.gif&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="937996897" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000419" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1013" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.webp&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source.webp&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="484773767" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000279" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1014" name="ValidatePaths_RejectsUnsupportedInputExtension(&quot;source&quot;)" fullname="AsciiRenderer.Tests.AsciiImageProcessorTests.ValidatePaths_RejectsUnsupportedInputExtension(&quot;source&quot;)" methodname="ValidatePaths_RejectsUnsupportedInputExtension" classname="AsciiRenderer.Tests.AsciiImageProcessorTests" runstate="Runnable" seed="909772274" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000259" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1032" name="AsciiRuntimeControllerTests" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.014305" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1038" name="Apply_AssetBackedTemplateRemainsUnchanged" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_AssetBackedTemplateRemainsUnchanged" methodname="Apply_AssetBackedTemplateRemainsUnchanged" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="25706116" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.003967" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1041" name="Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" methodname="Apply_FeatureSwapPreservesForeignMaterialOnPreviousFeature" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="2037524985" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000800" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1033" name="Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" methodname="Apply_FreshDefaultsMatchApprovedB1WithoutManualSettingsEdits" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="430830084" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000934" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1034" name="Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" methodname="Apply_MissingDependenciesClearFeatureDisableCloneAndLogOncePerEpisode" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="729294575" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.002039" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1042" name="Apply_MissingDependencyPreservesForeignMaterial" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_MissingDependencyPreservesForeignMaterial" methodname="Apply_MissingDependencyPreservesForeignMaterial" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1069792727" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000617" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1037" name="Apply_RecoversAfterDependenciesBecomeValid" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_RecoversAfterDependenciesBecomeValid" methodname="Apply_RecoversAfterDependenciesBecomeValid" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="820254385" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000717" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1040" name="Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" methodname="Apply_TemplateSwapDestroysOldCloneAndUsesNewTemplateProvenance" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1961397757" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000544" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1039" name="Apply_TwoControllersOwnIsolatedClones" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_TwoControllersOwnIsolatedClones" methodname="Apply_TwoControllersOwnIsolatedClones" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="541364252" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000367" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1036" name="Apply_ValidatesAndAppliesClampedSettings" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_ValidatesAndAppliesClampedSettings" methodname="Apply_ValidatesAndAppliesClampedSettings" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="854595217" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000489" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" methodname="Apply_ValidDependenciesAppliesEverySettingAndUsesUrpSourceVariant" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="85744023" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000664" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="OnDestroy_ClearsFeatureAndDestroysOwnedClone" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnDestroy_ClearsFeatureAndDestroysOwnedClone" methodname="OnDestroy_ClearsFeatureAndDestroysOwnedClone" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="2100023776" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000497" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1046" name="OnDisable_ClearsFeatureAndDestroysOwnedClone" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnDisable_ClearsFeatureAndDestroysOwnedClone" methodname="OnDisable_ClearsFeatureAndDestroysOwnedClone" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="930281276" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000263" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1044" name="OnValidate_AtlasRemovalSchedulesSafeBypass" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_AtlasRemovalSchedulesSafeBypass" methodname="OnValidate_AtlasRemovalSchedulesSafeBypass" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1704401458" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000549" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ASCII Renderer is bypassed: assign the Full Screen Pass Renderer Feature, B1 material template, and glyph atlas.
+]]></output>
+            </test-case>
+            <test-case id="1043" name="OnValidate_CoalescesValidatedSettingsIntoMaterialApply" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_CoalescesValidatedSettingsIntoMaterialApply" methodname="OnValidate_CoalescesValidatedSettingsIntoMaterialApply" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="2002300798" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000295" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1045" name="OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" fullname="AsciiRenderer.Tests.AsciiRuntimeControllerTests.OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" methodname="OnValidate_FeatureSwapSchedulesOwnedCloneReassignment" classname="AsciiRenderer.Tests.AsciiRuntimeControllerTests" runstate="Runnable" seed="1279462476" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000285" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1048" name="AsciiSettingsTests" fullname="AsciiRenderer.Tests.AsciiSettingsTests" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.003119" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1064" name="CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" methodname="CalculateGlyphIndex_AppliesOffsetBeforeMinimumDensity" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1540862596" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000180" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1063" name="CalculateGlyphIndex_RespectsMinimumAndMaximum" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000382" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1061" name="CalculateGlyphIndex_RespectsMinimumAndMaximum(0.0f,1)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum(0.0f,1)" methodname="CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="775311346" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000100" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1062" name="CalculateGlyphIndex_RespectsMinimumAndMaximum(1.0f,9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateGlyphIndex_RespectsMinimumAndMaximum(1.0f,9)" methodname="CalculateGlyphIndex_RespectsMinimumAndMaximum" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1717420057" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000026" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1056" name="CalculateRows_InvalidDimension_ReportsCorrectParameter" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000587" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1054" name="CalculateRows_InvalidDimension_ReportsCorrectParameter(0,100,&quot;width&quot;)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter(0,100,&quot;width&quot;)" methodname="CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1069056414" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000317" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1055" name="CalculateRows_InvalidDimension_ReportsCorrectParameter(100,0,&quot;height&quot;)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_InvalidDimension_ReportsCorrectParameter(100,0,&quot;height&quot;)" methodname="CalculateRows_InvalidDimension_ReportsCorrectParameter" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1601742528" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000028" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-suite type="ParameterizedMethod" id="1053" name="CalculateRows_UsesSourceAndGlyphAspect" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000310" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1051" name="CalculateRows_UsesSourceAndGlyphAspect(96,736,1308,0.58f,99)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect(96,736,1308,0.58f,99)" methodname="CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1340370857" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000096" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1052" name="CalculateRows_UsesSourceAndGlyphAspect(96,3840,2160,0.58f,31)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.CalculateRows_UsesSourceAndGlyphAspect(96,3840,2160,0.58f,31)" methodname="CalculateRows_UsesSourceAndGlyphAspect" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1923164516" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000019" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1049" name="Defaults_AreVisibleB1" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Defaults_AreVisibleB1" methodname="Defaults_AreVisibleB1" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1781689195" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000207" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1060" name="Validate_ClampsFiniteValuesToDocumentedBounds" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000324" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1058" name="Validate_ClampsFiniteValuesToDocumentedBounds(-1,-1.0f,-10,16,0.05f,-9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds(-1,-1.0f,-10,16,0.05f,-9)" methodname="Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="980273164" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000104" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1059" name="Validate_ClampsFiniteValuesToDocumentedBounds(9999,9.0f,10,1920,4.0f,9)" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsFiniteValuesToDocumentedBounds(9999,9.0f,10,1920,4.0f,9)" methodname="Validate_ClampsFiniteValuesToDocumentedBounds" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1660167525" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000022" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1050" name="Validate_ClampsUnsafeValues" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ClampsUnsafeValues" methodname="Validate_ClampsUnsafeValues" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="109003430" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000121" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1057" name="Validate_ReplacesNonFiniteValuesWithSafeDefaults" fullname="AsciiRenderer.Tests.AsciiSettingsTests.Validate_ReplacesNonFiniteValuesWithSafeDefaults" methodname="Validate_ReplacesNonFiniteValuesWithSafeDefaults" classname="AsciiRenderer.Tests.AsciiSettingsTests" runstate="Runnable" seed="1503736699" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000089" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1065" name="AsciiShaderTests" fullname="AsciiRenderer.Tests.AsciiShaderTests" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.005444" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1070" name="GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" methodname="GraphicsBlit_EnabledPath_UsesImageDimensionsForExactColumnGrid" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="1205458953" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.002126" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1069" name="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.002294" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1067" name="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation(False)" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation(False)" methodname="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="2073501329" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.001285" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1068" name="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation(True)" fullname="AsciiRenderer.Tests.AsciiShaderTests.GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation(True)" methodname="GraphicsBlit_MainTexBypass_PreservesBindingAndOrientation" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="1649624317" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000710" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1066" name="Shader_ExposesRequiredProperties" fullname="AsciiRenderer.Tests.AsciiShaderTests.Shader_ExposesRequiredProperties" methodname="Shader_ExposesRequiredProperties" classname="AsciiRenderer.Tests.AsciiShaderTests" runstate="Runnable" seed="311207289" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000564" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1386" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-ascii-fixed-canvas/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="271" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.255282" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="18796" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1387" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="271" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.255028" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1389" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="268" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.254824" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1078" name="AsciiRendererPrefabTests" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.003480" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1080" name="Prefab_CarriesEveryAssetItCannotRenderWithout" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_CarriesEveryAssetItCannotRenderWithout" methodname="Prefab_CarriesEveryAssetItCannotRenderWithout" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="418489748" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000768" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1081" name="Prefab_IsNotJustTheComponentDefaults" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_IsNotJustTheComponentDefaults" methodname="Prefab_IsNotJustTheComponentDefaults" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="825752126" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.000450" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1079" name="Prefab_MatchesTheApprovedTablePropertyForProperty" fullname="DarkFantasy.EditorTests.AsciiRendererPrefabTests.Prefab_MatchesTheApprovedTablePropertyForProperty" methodname="Prefab_MatchesTheApprovedTablePropertyForProperty" classname="DarkFantasy.EditorTests.AsciiRendererPrefabTests" runstate="Runnable" seed="1443519931" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.001664" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1327" name="ThrowRenderTests" fullname="DarkFantasy.EditorTests.ThrowRenderTests" classname="DarkFantasy.EditorTests.ThrowRenderTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.249444" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1328" name="PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" fullname="DarkFantasy.EditorTests.ThrowRenderTests.PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" methodname="PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" classname="DarkFantasy.EditorTests.ThrowRenderTests" runstate="Runnable" seed="824588333" result="Passed" start-time="2026-11-02 22:51:22Z" end-time="2026-11-02 22:51:22Z" duration="0.248826" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

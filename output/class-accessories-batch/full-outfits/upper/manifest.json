@@ -1,0 +1,50 @@
+[
+  {
+    "id": "S01",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/S01.json",
+    "triangles": 186,
+    "bone": "mixamorig:LeftArm"
+  },
+  {
+    "id": "S02",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/S02.json",
+    "triangles": 262,
+    "bone": "mixamorig:Spine2"
+  },
+  {
+    "id": "M02",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/M02.json",
+    "triangles": 137,
+    "bone": "mixamorig:Spine2"
+  },
+  {
+    "id": "R01",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/R01.json",
+    "triangles": 210,
+    "bone": "mixamorig:Head"
+  },
+  {
+    "id": "R02",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/R02.json",
+    "triangles": 626,
+    "bone": "mixamorig:Spine2"
+  },
+  {
+    "id": "K01",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/K01.json",
+    "triangles": 414,
+    "bone": "mixamorig:Head"
+  },
+  {
+    "id": "K02",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/K02.json",
+    "triangles": 104,
+    "bone": "mixamorig:Spine2"
+  },
+  {
+    "id": "K03",
+    "file": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/upper/K03.json",
+    "triangles": 332,
+    "bone": "mixamorig:Spine2"
+  }
+]

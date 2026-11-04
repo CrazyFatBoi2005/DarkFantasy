@@ -1,0 +1,40 @@
+{
+  "CandleFlipbook": {
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      254
+    ],
+    "fully_transparent": 849950,
+    "total": 1572516,
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "TorchFlipbook": {
+    "size": [
+      1254,
+      1254
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "fully_transparent": 1048633,
+    "total": 1572516,
+    "corner_alpha": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+}

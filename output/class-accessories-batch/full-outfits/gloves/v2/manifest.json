@@ -1,0 +1,66 @@
+[
+  {
+    "id": "S06_L",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/S06_L.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/S06_L_Albedo_256.png",
+    "triangles": 920,
+    "original_vertices": 462,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "S06_R",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/S06_R.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/S06_R_Albedo_256.png",
+    "triangles": 920,
+    "original_vertices": 462,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "M06_L",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/M06_L.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/M06_L_Albedo_256.png",
+    "triangles": 832,
+    "original_vertices": 418,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "M06_R",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/M06_R.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/M06_R_Albedo_256.png",
+    "triangles": 832,
+    "original_vertices": 418,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "K06_L",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/K06_L.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/K06_L_Albedo_256.png",
+    "triangles": 832,
+    "original_vertices": 418,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "K06_R",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/K06_R.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/K06_R_Albedo_256.png",
+    "triangles": 832,
+    "original_vertices": 418,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "R07_L",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/R07_L.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/R07_L_Albedo_256.png",
+    "triangles": 1072,
+    "original_vertices": 528,
+    "clearance_adjustments": 0
+  },
+  {
+    "id": "R07_R",
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/R07_R.json",
+    "texture": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/gloves/v2/R07_R_Albedo_256.png",
+    "triangles": 1072,
+    "original_vertices": 528,
+    "clearance_adjustments": 0
+  }
+]

@@ -100,9 +100,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
+  displayName: "\u0424\u0430\u043A\u0435\u043B"
+  itemCategory: 3
   grip: {fileID: 7252557670369303922}
   handCount: 1
-  carryArmDeltaDegrees: 0
+  shoulderShiftDegrees: 0
+  forearmShiftDegrees: 0
 --- !u!114 &4812015502789425836
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159,9 +162,9 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.28, a: 1}
-  m_Intensity: 1.6
-  m_Range: 6
+  m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
+  m_Intensity: 10
+  m_Range: 4.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}

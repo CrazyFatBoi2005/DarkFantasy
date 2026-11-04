@@ -9,6 +9,13 @@
 - For new concepts or substantial mechanic changes, also use the installed `brainstorming` skill. Ask focused questions only when the answer materially affects the design; reuse answers already present in project context.
 - Pure implementation, editor setup, or technical debugging only needs game-design review when it changes player-facing behavior or requires a design decision.
 
+## Automatic review after feature approval
+
+- When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
+- Interpret approval in context: acceptance of the finished feature (for example, “одобряю”, “всё работает, принимаю”, or “готово, отлично”) triggers this workflow; approval of a concept, plan, or work in progress does not. Respect an explicit request to skip, defer, or perform review only.
+- Preserve the approved behavior and scope. Ask only for material product decisions or changes beyond that scope. Report fixes, actual verification results, and any remaining limitations. Approval does not authorize commit, push, merge, or deployment. Do not repeat a completed review for the same unchanged feature solely because the user acknowledges the review report.
+- If the skill is unavailable at the specified path, locate the installed `feature-review-and-fix` skill; if it cannot be found, report the blocker rather than claiming the review ran.
+
 ## Project context across chats
 
 - Use `session-handoff` for saving and restoring context. Read `/Users/1nternetdirector/.agents/skills/session-handoff/SKILL.md` before doing so; resolve its scripts and references relative to that skill directory and run scripts with this project as the working directory.

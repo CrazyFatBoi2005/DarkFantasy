@@ -1,0 +1,41 @@
+[
+  {
+    "id": "S01",
+    "file": "S01-master-v1.png",
+    "prompt": "S01-prompt-v1.txt",
+    "source": "/Users/1nternetdirector/.codex/generated_images/01a1a358-8f21-7692-b973-3af9f255d362/exec-e00eef5b-5858-4f9e-9f21-25d4d8b344cc.png",
+    "slot": "shoulders",
+    "target_triangles": 180,
+    "status": "concept-awaiting-user-approval",
+    "approved_version": null,
+    "meshy_task_id": null,
+    "paid_generation_budget": null,
+    "review": "Single isolated item visually inspected. No text, body, mannequin. Open wearable shape shown. Exact scale, reverse geometry, topology and animation fit remain unverified."
+  },
+  {
+    "id": "S02",
+    "file": "S02-master-v1.png",
+    "prompt": "S02-prompt-v1.txt",
+    "source": "/Users/1nternetdirector/.codex/generated_images/01a1a358-8f21-7692-b973-3af9f255d362/exec-9387a213-4fca-4d8d-97ce-39a0af5a6e9a.png",
+    "slot": "torso",
+    "target_triangles": 160,
+    "status": "concept-awaiting-user-approval",
+    "approved_version": null,
+    "meshy_task_id": null,
+    "paid_generation_budget": null,
+    "review": "Single isolated item visually inspected. No text, body, mannequin. Open wearable shape shown. Exact scale, reverse geometry, topology and animation fit remain unverified."
+  },
+  {
+    "id": "S04",
+    "file": "S04-master-v1.png",
+    "prompt": "S04-prompt-v1.txt",
+    "source": "/Users/1nternetdirector/.codex/generated_images/01a1a358-8f21-7692-b973-3af9f255d362/exec-02da073d-6503-49a4-9ffc-f1be26229a0f.png",
+    "slot": "left-forearm / right-forearm",
+    "target_triangles": 100,
+    "status": "concept-awaiting-user-approval",
+    "approved_version": null,
+    "meshy_task_id": null,
+    "paid_generation_budget": null,
+    "review": "Single isolated item visually inspected. No text, body, mannequin. Open wearable shape shown. Exact scale, reverse geometry, topology and animation fit remain unverified."
+  }
+]

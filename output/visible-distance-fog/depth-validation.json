@@ -1,0 +1,38 @@
+{
+  "portal": {
+    "sky": {
+      "sampled_pixels": 0,
+      "rgb_mae_255": null
+    },
+    "near_under_4m": {
+      "sampled_pixels": 46197,
+      "rgb_mae_255": 0.7477541831720831
+    },
+    "middle_6_to_15m": {
+      "sampled_pixels": 132600,
+      "rgb_mae_255": 15.905057817997093
+    },
+    "far_over_15m": {
+      "sampled_pixels": 20056,
+      "rgb_mae_255": 33.95313123254754
+    }
+  },
+  "character": {
+    "sky": {
+      "sampled_pixels": 25248,
+      "rgb_mae_255": 0.0
+    },
+    "near_under_4m": {
+      "sampled_pixels": 109588,
+      "rgb_mae_255": 0.14970008881754168
+    },
+    "middle_6_to_15m": {
+      "sampled_pixels": 56730,
+      "rgb_mae_255": 7.415376931664688
+    },
+    "far_over_15m": {
+      "sampled_pixels": 26586,
+      "rgb_mae_255": 12.329283582837949
+    }
+  }
+}

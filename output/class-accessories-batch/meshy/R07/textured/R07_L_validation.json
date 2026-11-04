@@ -1,0 +1,11 @@
+{
+  "source_triangles": 216,
+  "export_reimport_triangles": 216,
+  "uv_layers": 1,
+  "materials": 1,
+  "textures_resolved": true,
+  "geometry_changed": false,
+  "status": "GEOMETRY_BLOCKED: malformed finger openings; L/R are independent texture variants on same unfitted source mesh",
+  "source_sha256": "1903f4225ade7263fae5af50c9cf32713cdf6b413c17fdd9c0c0324adea67cad",
+  "visual_review": "Front and back renders inspected; shape unchanged."
+}

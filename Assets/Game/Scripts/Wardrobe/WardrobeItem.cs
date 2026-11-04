@@ -1,4 +1,7 @@
 using UnityEngine;
+using System;
+using System.Collections.Generic;
+using DarkFantasy.Equipment;
 
 namespace DarkFantasy.Wardrobe
 {
@@ -6,6 +9,20 @@ namespace DarkFantasy.Wardrobe
     [CreateAssetMenu(menuName = "Dark Fantasy/Wardrobe/Item", fileName = "WardrobeItem")]
     public sealed class WardrobeItem : ScriptableObject
     {
+        [SerializeField] private EquipmentDefinition definition;
+        public EquipmentDefinition Definition => definition;
+        [Header("Legacy migration data (unused by gameplay)")]
+        [SerializeField] private string displayName;
+        [SerializeField] private EquipmentType itemType;
+        [SerializeField] private CharacteristicValues modifiers;
+        [SerializeField] private EquipmentEffect[] effects = Array.Empty<EquipmentEffect>();
+        public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
+        public EquipmentType ItemType => itemType;
+        public CharacteristicValues Modifiers => modifiers;
+        private System.Collections.ObjectModel.ReadOnlyCollection<EquipmentEffect> effectView;
+        public IReadOnlyList<EquipmentEffect> Effects => effectView ?? (effectView = Array.AsReadOnly(effects ?? Array.Empty<EquipmentEffect>()));
+        private void OnValidate() { effectView = null; }
+
         public string SlotId;
         public WardrobeAttachmentMode AttachmentMode = WardrobeAttachmentMode.Rigid;
         public GameObject Prefab;

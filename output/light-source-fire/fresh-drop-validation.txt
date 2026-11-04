@@ -1,0 +1,3 @@
+Candle_Fitting(Clone): fresh 1.5m drop, held=False, lit=False, height=0.004999988
+RingLantern_Fitting(Clone): fresh 1.5m drop, held=False, lit=True, height=0.005000189
+Torch_Fitting(Clone): fresh 1.5m drop, held=False, lit=True, height=0.004997969

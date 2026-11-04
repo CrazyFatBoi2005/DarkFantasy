@@ -1,0 +1,15 @@
+{
+  "id": "K02",
+  "source": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/meshy/K02/source.fbx",
+  "triangles": 104,
+  "geometry_matches": true,
+  "uv_layers": [
+    1
+  ],
+  "material_count": [
+    1
+  ],
+  "image_count": 1,
+  "images_256": true,
+  "source_sha256": "d4d9180077882e0dfdea423581d56c94088360ffc997ab2c98073a9bcbab9642"
+}

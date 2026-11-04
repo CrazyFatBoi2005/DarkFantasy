@@ -590,6 +590,71 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 632179460}
   m_Mesh: {fileID: 4300000, guid: 8f5c70b5a276946cbaffe8c8a16edb42, type: 2}
+--- !u!1 &747082603
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 747082604}
+  - component: {fileID: 747082605}
+  m_Layer: 0
+  m_Name: Wardrobe_right-forearm
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &747082604
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 747082603}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.9999994, y: 0.9999995, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 955551250}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &747082605
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 747082603}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: right-forearm
+--- !u!4 &955551249 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6530981841836799976, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 1403177067}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &955551250 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7674646524397166499, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 1403177067}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &955551251 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5504611808937584838, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 1403177067}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &955551252 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2604662032279059772, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+  m_PrefabInstance: {fileID: 1403177067}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1039105070
 GameObject:
   m_ObjectHideFlags: 0
@@ -635,6 +700,51 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
   SlotId: right-foot
+--- !u!1 &1111802424
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1111802425}
+  - component: {fileID: 1111802426}
+  m_Layer: 0
+  m_Name: Wardrobe_shoulders
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1111802425
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111802424}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.9999999, y: 1.0000001, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 955551249}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1111802426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111802424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: shoulders
 --- !u!1 &1173519155
 GameObject:
   m_ObjectHideFlags: 0
@@ -687,6 +797,51 @@ MonoBehaviour:
     Item: {fileID: 11400000, guid: e28dd21b316a545c08509e08532cffea, type: 2}
     Instance: {fileID: 632179460}
   initialized: 1
+--- !u!1 &1240913842
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1240913843}
+  - component: {fileID: 1240913844}
+  m_Layer: 0
+  m_Name: Wardrobe_neck
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1240913843
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1240913842}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1.0000001, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 955551251}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1240913844
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1240913842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: neck
 --- !u!1 &1284407929
 GameObject:
   m_ObjectHideFlags: 0
@@ -796,9 +951,21 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8270284408352659101, guid: 003c634b966c64830a2483574afb17d0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1039105071}
+    - targetCorrespondingSourceObject: {fileID: 6530981841836799976, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1111802425}
+    - targetCorrespondingSourceObject: {fileID: 2604662032279059772, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1433296028}
+    - targetCorrespondingSourceObject: {fileID: 5504611808937584838, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1240913843}
     - targetCorrespondingSourceObject: {fileID: 2466850866338753618, guid: 003c634b966c64830a2483574afb17d0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1284407930}
+    - targetCorrespondingSourceObject: {fileID: 7674646524397166499, guid: 003c634b966c64830a2483574afb17d0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 747082604}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 003c634b966c64830a2483574afb17d0, type: 3}
 --- !u!4 &1403177068 stripped
@@ -826,6 +993,51 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 6517306011866061874, guid: 003c634b966c64830a2483574afb17d0, type: 3}
   m_PrefabInstance: {fileID: 1403177067}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1433296027
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1433296028}
+  - component: {fileID: 1433296029}
+  m_Layer: 0
+  m_Name: Wardrobe_left-forearm
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1433296028
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1433296027}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.99999964, y: 0.9999993, z: 1.0000001}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 955551252}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1433296029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1433296027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5b62b606af314d608d3dcd185b4e391, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeSocket
+  SlotId: left-forearm
 --- !u!1 &1479748893
 GameObject:
   m_ObjectHideFlags: 0

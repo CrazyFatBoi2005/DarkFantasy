@@ -1,1 +1,1 @@
-equipped=True rootTravel=3.019987 localVertexMotion=0.00812403 bodySkinFollowErrorMeters=9.770394E-05 knocked=True sawRagdoll=True recovered=True finite=True sharedBones=True
+equipped=True rootTravel=2.870578 localVertexMotion=0.5929285 bodySkinFollowErrorMeters=6.823938E-05 knocked=True sawRagdoll=True recovered=True finite=True sharedBones=True

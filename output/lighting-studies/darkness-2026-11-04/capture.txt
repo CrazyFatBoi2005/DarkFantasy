@@ -1,0 +1,4 @@
+Same scene/camera as earlier torch proposals; three dark environment alternatives. Identical torch point6/range10/no shadows, ASCII240/45%, colorLift.001, blackPoint.012, dark void. No image brightness adjustment. Actors4.8m/10.5m. Preview only.
+dark-1 ambient=RGBA(0.003, 0.004, 0.007, 1.000) fog=RGBA(0.004, 0.006, 0.010, 1.000)
+dark-2 ambient=RGBA(0.012, 0.016, 0.025, 1.000) fog=RGBA(0.009, 0.013, 0.021, 1.000)
+dark-3 ambient=RGBA(0.030, 0.037, 0.050, 1.000) fog=RGBA(0.018, 0.024, 0.036, 1.000)

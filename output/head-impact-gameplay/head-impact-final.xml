@@ -1,0 +1,520 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="78" result="Failed(Child)" total="78" passed="77" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:56Z" duration="20.5464175">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="251" result="Failed" site="Child" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:56Z" duration="20.546418" total="78" passed="77" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1290" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-head-impact-gameplay/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="202" result="Failed" site="Child" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:56Z" duration="20.374486" total="78" passed="77" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="32214" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1291" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="202" result="Failed" site="Child" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:56Z" duration="20.372651" total="78" passed="77" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1293" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="199" result="Failed" site="Child" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:56Z" duration="20.370104" total="78" passed="77" failed="1" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1072" name="HeadImpactFeedbackTests" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-02 14:20:08Z" end-time="2026-11-02 14:20:09Z" duration="0.410916" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1073" name="EnvelopeStartsImmediatelyFadesMonotonicallyAndReachesExactZero" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests.EnvelopeStartsImmediatelyFadesMonotonicallyAndReachesExactZero" methodname="EnvelopeStartsImmediatelyFadesMonotonicallyAndReachesExactZero" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" seed="860142298" result="Passed" start-time="2026-11-02 14:20:08Z" end-time="2026-11-02 14:20:08Z" duration="0.004402" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1077" name="GpuGlitchChangesImageAndRestoresExactNormalOutput" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests.GpuGlitchChangesImageAndRestoresExactNormalOutput" methodname="GpuGlitchChangesImageAndRestoresExactNormalOutput" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" seed="1355073013" result="Passed" start-time="2026-11-02 14:20:08Z" end-time="2026-11-02 14:20:09Z" duration="0.391830" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1076" name="MaterialEffectIsScopedToTargetCameraAndCleanupRestoresZero" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests.MaterialEffectIsScopedToTargetCameraAndCleanupRestoresZero" methodname="MaterialEffectIsScopedToTargetCameraAndCleanupRestoresZero" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" seed="191010216" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.003925" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1074" name="NpcDisabledAndOffscreenCamerasDoNotQualifyAsLocalView" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests.NpcDisabledAndOffscreenCamerasDoNotQualifyAsLocalView" methodname="NpcDisabledAndOffscreenCamerasDoNotQualifyAsLocalView" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" seed="1432635209" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.001103" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1075" name="RingingObeysListenerSettingsAndDisableClearsEffect" fullname="DarkFantasy.EditorTests.HeadImpactFeedbackTests.RingingObeysListenerSettingsAndDisableClearsEffect" methodname="RingingObeysListenerSettingsAndDisableClearsEffect" classname="DarkFantasy.EditorTests.HeadImpactFeedbackTests" runstate="Runnable" seed="1553979426" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.003317" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1078" name="HeldItemMathTests" fullname="DarkFantasy.EditorTests.HeldItemMathTests" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.004111" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1081" name="GripAtOrigin_IsIdentity" fullname="DarkFantasy.EditorTests.HeldItemMathTests.GripAtOrigin_IsIdentity" methodname="GripAtOrigin_IsIdentity" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="383675378" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000496" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1079" name="GripLandsOnSocketOrigin" fullname="DarkFantasy.EditorTests.HeldItemMathTests.GripLandsOnSocketOrigin" methodname="GripLandsOnSocketOrigin" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="393092107" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000413" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1082" name="HoldLengthPicksTheVerb" fullname="DarkFantasy.EditorTests.HeldItemMathTests.HoldLengthPicksTheVerb" methodname="HoldLengthPicksTheVerb" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="979211073" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000111" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1080" name="ScaleOnlyMovesTheOffset" fullname="DarkFantasy.EditorTests.HeldItemMathTests.ScaleOnlyMovesTheOffset" methodname="ScaleOnlyMovesTheOffset" classname="DarkFantasy.EditorTests.HeldItemMathTests" runstate="Runnable" seed="2102147315" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000143" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1083" name="ItemHandsTargetTests" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.006835" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1086" name="BeyondReachIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.BeyondReachIsNotSelectable" methodname="BeyondReachIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="743659329" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.002217" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1084" name="CursorTargetIsTheItemActuallyPickedUp" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.CursorTargetIsTheItemActuallyPickedUp" methodname="CursorTargetIsTheItemActuallyPickedUp" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="534470368" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.001501" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1088" name="HeldItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.HeldItemIsNotSelectable" methodname="HeldItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="465501099" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000130" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1089" name="MissingSocketIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.MissingSocketIsNotSelectable" methodname="MissingSocketIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="903949907" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000115" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1091" name="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" methodname="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1862032793" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000583" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1090" name="ReachAnimationHidesTarget" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.ReachAnimationHidesTarget" methodname="ReachAnimationHidesTarget" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1571925659" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000270" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1087" name="TwoHandedItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.TwoHandedItemIsNotSelectable" methodname="TwoHandedItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1861869232" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000112" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1085" name="WallBlocksItem" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.WallBlocksItem" methodname="WallBlocksItem" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1855499988" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000137" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1116" name="MovementSpeedTests" fullname="DarkFantasy.EditorTests.MovementSpeedTests" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.001457" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1120" name="AirSpeedCap_NeverDropsBelowWalkSpeed" fullname="DarkFantasy.EditorTests.MovementSpeedTests.AirSpeedCap_NeverDropsBelowWalkSpeed" methodname="AirSpeedCap_NeverDropsBelowWalkSpeed" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="719159462" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000079" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1117" name="Grounded_ShiftPicksSprintSpeed" fullname="DarkFantasy.EditorTests.MovementSpeedTests.Grounded_ShiftPicksSprintSpeed" methodname="Grounded_ShiftPicksSprintSpeed" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="110317864" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000055" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1118" name="SprintJump_KeepsMomentumWithoutHoldingShift" fullname="DarkFantasy.EditorTests.MovementSpeedTests.SprintJump_KeepsMomentumWithoutHoldingShift" methodname="SprintJump_KeepsMomentumWithoutHoldingShift" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="443543714" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000049" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1119" name="WalkJump_ShiftInAirAddsNothing" fullname="DarkFantasy.EditorTests.MovementSpeedTests.WalkJump_ShiftInAirAddsNothing" methodname="WalkJump_ShiftInAirAddsNothing" classname="DarkFantasy.EditorTests.MovementSpeedTests" runstate="Runnable" seed="1378381355" result="Passed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:09Z" duration="0.000044" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1220" name="StoneCannonSceneTests" fullname="DarkFantasy.EditorTests.StoneCannonSceneTests" classname="DarkFantasy.EditorTests.StoneCannonSceneTests" runstate="Runnable" testcasecount="1" result="Failed" site="Child" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:12Z" duration="2.949446" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1221" name="CannonRealHeadProjectileAndRepeatedLocalRecovery" fullname="DarkFantasy.EditorTests.StoneCannonSceneTests.CannonRealHeadProjectileAndRepeatedLocalRecovery" methodname="CannonRealHeadProjectileAndRepeatedLocalRecovery" classname="DarkFantasy.EditorTests.StoneCannonSceneTests" runstate="Runnable" seed="1457043246" result="Failed" start-time="2026-11-02 14:20:09Z" end-time="2026-11-02 14:20:12Z" duration="2.948870" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+              </properties>
+              <failure>
+                <message><![CDATA[  cycle=0 fired=True status=Выстрел! Попадание определяется физикой muzzle=(1.54, 1.45, -5.52)
+headInitial=(4.5476, 1.3505, -4.9713) radius=0.3110 rootInitial=(4.5000, 0.0200, -5.0000) stoneInitial=(1.5398, 1.4507, -5.5224) launchVelocity=(11.5683, 0.9946, 2.1131)
+flight t=0.500 stone=(1.5398, 1.4507, -5.5224) velocity=(11.5683, 0.9946, 2.1131) head=(4.5476, 1.3505, -4.9713) armed=True collision=none
+flight t=0.686 stone=(3.6221, 1.4532, -5.1421) velocity=(11.5683, -0.7712, 2.1131) head=(4.5417, 1.3566, -4.9747) armed=False collision=Barrel parent=Stone_Cannon_Test point=(1.4513, 1.4490, -5.5369) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=0.736 stone=(4.0848, 1.4106, -5.0575) velocity=(11.5683, -1.1636, 2.1131) head=(4.5441, 1.3470, -4.9733) armed=False collision=Barrel parent=Stone_Cannon_Test point=(1.4513, 1.4490, -5.5369) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=0.786 stone=(4.1364, 1.4041, -5.0217) velocity=(0.0392, -0.1500, 0.4537) head=(4.5478, 1.3490, -4.9712) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=0.836 stone=(4.1339, 1.3893, -5.0036) velocity=(-0.0563, -0.4561, 0.4487) head=(4.5524, 1.3560, -4.9685) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=0.886 stone=(4.1299, 1.3381, -4.9763) velocity=(-0.0563, -1.0447, 0.4487) head=(4.5575, 1.3617, -4.9656) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=0.936 stone=(4.1272, 1.2843, -4.9579) velocity=(-0.0563, -1.4371, 0.4487) head=(4.5551, 1.3657, -4.9670) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=0.986 stone=(4.1236, 1.1741, -4.9303) velocity=(-0.0563, -2.0257, 0.4487) head=(4.5500, 1.3428, -4.9699) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.036 stone=(4.1213, 1.0810, -4.9119) velocity=(-0.0563, -2.4181, 0.4487) head=(4.5479, 1.3413, -4.9711) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.086 stone=(4.1181, 0.9119, -4.8843) velocity=(-0.0563, -3.0067, 0.4487) head=(4.5494, 1.3492, -4.9703) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.136 stone=(4.1161, 0.7795, -4.8660) velocity=(-0.0563, -3.3991, 0.4487) head=(4.5468, 1.3410, -4.9717) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.186 stone=(4.1134, 0.5516, -4.8387) velocity=(-0.0563, -3.9877, 0.4487) head=(4.5440, 1.3308, -4.9734) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.237 stone=(4.1117, 0.3802, -4.8206) velocity=(-0.0563, -4.3801, 0.4487) head=(4.5449, 1.3406, -4.9728) armed=False collision=Player parent=Player point=(4.1733, 1.3972, -5.0440) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=False canRagdoll=True ragdollEnabled=True net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+flight t=1.287 stone=(4.1091, 0.1098, -4.7936) velocity=(-0.0563, -4.1673, 0.4487) head=(4.5492, 1.3490, -4.9704) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.337 stone=(4.1046, 0.0895, -4.7795) velocity=(-0.1210, -0.1667, 0.3509) head=(4.5535, 1.3538, -4.9679) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.387 stone=(4.0981, 0.0884, -4.7593) velocity=(-0.1194, -0.0013, 0.3462) head=(4.5494, 1.3267, -4.9703) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.437 stone=(4.0936, 0.0883, -4.7460) velocity=(-0.1193, -0.0001, 0.3459) head=(4.5477, 1.3357, -4.9712) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.487 stone=(4.0867, 0.0883, -4.7261) velocity=(-0.1192, 0.0000, 0.3456) head=(4.5490, 1.3446, -4.9705) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.537 stone=(4.0819, 0.0885, -4.7129) velocity=(-0.1191, 0.0000, 0.3454) head=(4.5531, 1.3522, -4.9682) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.588 stone=(4.0746, 0.0889, -4.6930) velocity=(-0.1190, 0.0000, 0.3451) head=(4.5494, 1.3380, -4.9703) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.638 stone=(4.0695, 0.0892, -4.6796) velocity=(-0.1190, 0.0000, 0.3450) head=(4.5464, 1.3311, -4.9720) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.688 stone=(4.0618, 0.0898, -4.6593) velocity=(-0.1189, 0.0000, 0.3447) head=(4.5469, 1.3408, -4.9717) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.738 stone=(4.0566, 0.0901, -4.6456) velocity=(-0.1188, 0.0000, 0.3445) head=(4.5505, 1.3491, -4.9696) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.788 stone=(4.0488, 0.0907, -4.6248) velocity=(-0.1187, 0.0000, 0.3442) head=(4.5506, 1.3494, -4.9695) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.838 stone=(4.0436, 0.0910, -4.6108) velocity=(-0.1186, 0.0000, 0.3440) head=(4.5471, 1.3268, -4.9716) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.888 stone=(4.0359, 0.0913, -4.5896) velocity=(-0.1185, 0.0000, 0.3437) head=(4.5468, 1.3373, -4.9718) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.938 stone=(4.0309, 0.0914, -4.5754) velocity=(-0.1185, 0.0000, 0.3435) head=(4.5466, 1.3457, -4.9719) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+flight t=1.988 stone=(4.0235, 0.0913, -4.5539) velocity=(-0.1184, 0.0000, 0.3432) head=(4.5435, 1.3310, -4.9737) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+headFinal=(4.5433, 1.3269, -4.9738) rootDelta=(0.0000, 0.0000, 0.0000) stoneFinal=(4.0211, 0.0913, -4.5468) lastImpactVelocity=(11.5683, 0.9946, 2.1131) armed=False collision=Floor parent=Floor point=(4.1101, 0.0000, -4.8047) receiver=False receiverEnabled=False cachedRagdoll=False attachedRagdoll=False cachedMatchesAttached=True dead=False canRagdoll=False ragdollEnabled=False net=False spawned=False server=False owner=False
+cycle=0 realCollisionKnocked=False armedAtLaunch=True repeatedBlocked=True
+
+  Expected: True
+  But was:  False
+]]></message>
+                <stack-trace><![CDATA[at DarkFantasy.EditorTests.StoneCannonSceneTests+<CannonRealHeadProjectileAndRepeatedLocalRecovery>d__0.MoveNext () [0x00943] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-head-impact-gameplay/Assets/Game/Editor/Tests/StoneCannonSceneTests.cs:126
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0003a] in ./Library/PackageCache/com.unity.test-framework@1405238725ab/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+              </failure>
+              <output><![CDATA[SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.027, 1, 0) tilted 45 degrees about the swing axis (-1, 0.027, -0.005), giving (0.023, 0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0.005, 0, -1) of the printed lever — giving (0.016, 0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.297, 0.809, 0.508) tilted 45 degrees about the swing axis (0.409, -0.588, 0.698), giving (-0.4, 0.572, 0.716). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (-0.863, 0, 0.505) of the printed lever — giving (0.82, 0.572, 0.002) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 4 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 4 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 2 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 3 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.027, 1, 0) tilted 45 degrees about the swing axis (-1, 0.027, -0.005), giving (0.023, 0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0.005, 0, -1) of the printed lever — giving (0.016, 0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.297, 0.809, 0.508) tilted 45 degrees about the swing axis (0.409, -0.588, 0.698), giving (-0.4, 0.572, 0.716). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (-0.863, 0, 0.505) of the printed lever — giving (0.82, 0.572, 0.002) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 4 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 4 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1222" name="StoneCannonTests" fullname="DarkFantasy.EditorTests.StoneCannonTests" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.008083" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1226" name="BallisticSolutionMatchesSharedDiscretePhysics" fullname="DarkFantasy.EditorTests.StoneCannonTests.BallisticSolutionMatchesSharedDiscretePhysics" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.001644" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1223" name="BallisticSolutionMatchesSharedDiscretePhysics(0.0f)" fullname="DarkFantasy.EditorTests.StoneCannonTests.BallisticSolutionMatchesSharedDiscretePhysics(0.0f)" methodname="BallisticSolutionMatchesSharedDiscretePhysics" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1047055020" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000323" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1224" name="BallisticSolutionMatchesSharedDiscretePhysics(0.5f)" fullname="DarkFantasy.EditorTests.StoneCannonTests.BallisticSolutionMatchesSharedDiscretePhysics(0.5f)" methodname="BallisticSolutionMatchesSharedDiscretePhysics" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1781334096" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000036" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1225" name="BallisticSolutionMatchesSharedDiscretePhysics(2.0f)" fullname="DarkFantasy.EditorTests.StoneCannonTests.BallisticSolutionMatchesSharedDiscretePhysics(2.0f)" methodname="BallisticSolutionMatchesSharedDiscretePhysics" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1205571873" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000033" asserts="0">
+                <properties />
+              </test-case>
+            </test-suite>
+            <test-case id="1233" name="MissingTargetFailsWithoutSpawningAStone" fullname="DarkFantasy.EditorTests.StoneCannonTests.MissingTargetFailsWithoutSpawningAStone" methodname="MissingTargetFailsWithoutSpawningAStone" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1773411293" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000260" asserts="0">
+              <properties />
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1230" name="OccupiedMuzzleAndWallPreventSpawning" fullname="DarkFantasy.EditorTests.StoneCannonTests.OccupiedMuzzleAndWallPreventSpawning" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.002164" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1228" name="OccupiedMuzzleAndWallPreventSpawning(False)" fullname="DarkFantasy.EditorTests.StoneCannonTests.OccupiedMuzzleAndWallPreventSpawning(False)" methodname="OccupiedMuzzleAndWallPreventSpawning" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="226688143" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.001050" asserts="0">
+                <properties />
+              </test-case>
+              <test-case id="1229" name="OccupiedMuzzleAndWallPreventSpawning(True)" fullname="DarkFantasy.EditorTests.StoneCannonTests.OccupiedMuzzleAndWallPreventSpawning(True)" methodname="OccupiedMuzzleAndWallPreventSpawning" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1197213319" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000143" asserts="0">
+                <properties />
+              </test-case>
+            </test-suite>
+            <test-case id="1232" name="PoolNeverReclaimsHeldStonesAndPreservesThemWhenCannonIsRemoved" fullname="DarkFantasy.EditorTests.StoneCannonTests.PoolNeverReclaimsHeldStonesAndPreservesThemWhenCannonIsRemoved" methodname="PoolNeverReclaimsHeldStonesAndPreservesThemWhenCannonIsRemoved" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="372988166" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000648" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1231" name="ReaimsPhysicalMuzzleAfterTargetMovesBehindAuthoringDirection" fullname="DarkFantasy.EditorTests.StoneCannonTests.ReaimsPhysicalMuzzleAfterTargetMovesBehindAuthoringDirection" methodname="ReaimsPhysicalMuzzleAfterTargetMovesBehindAuthoringDirection" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1788726139" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000674" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1227" name="UnreachableOrInvalidTargetsDoNotCreateExtremeLaunches" fullname="DarkFantasy.EditorTests.StoneCannonTests.UnreachableOrInvalidTargetsDoNotCreateExtremeLaunches" methodname="UnreachableOrInvalidTargetsDoNotCreateExtremeLaunches" classname="DarkFantasy.EditorTests.StoneCannonTests" runstate="Runnable" seed="1641615936" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000117" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1234" name="StoneImpactTests" fullname="DarkFantasy.EditorTests.StoneImpactTests" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.005135" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1238" name="AlreadyDownHitsDoNotResetRecovery" fullname="DarkFantasy.EditorTests.StoneImpactTests.AlreadyDownHitsDoNotResetRecovery" methodname="AlreadyDownHitsDoNotResetRecovery" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="205766113" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.001959" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1236" name="BodyHitPushesWithoutRagdollAndConsumesTheFlight" fullname="DarkFantasy.EditorTests.StoneImpactTests.BodyHitPushesWithoutRagdollAndConsumesTheFlight" methodname="BodyHitPushesWithoutRagdollAndConsumesTheFlight" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="1071544328" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000438" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1241" name="FasterBodyHitsPushMoreButAreBoundedAndPlanar" fullname="DarkFantasy.EditorTests.StoneImpactTests.FasterBodyHitsPushMoreButAreBoundedAndPlanar" methodname="FasterBodyHitsPushMoreButAreBoundedAndPlanar" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="1675788645" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000358" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1240" name="GroundContactConsumesThrowAndSlowLaunchDoesNotArm" fullname="DarkFantasy.EditorTests.StoneImpactTests.GroundContactConsumesThrowAndSlowLaunchDoesNotArm" methodname="GroundContactConsumesThrowAndSlowLaunchDoesNotArm" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="2106199872" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000295" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1237" name="HeadHitActivatesRagdollAndDisablesControls" fullname="DarkFantasy.EditorTests.StoneImpactTests.HeadHitActivatesRagdollAndDisablesControls" methodname="HeadHitActivatesRagdollAndDisablesControls" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="2063477743" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000294" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1242" name="LivingHeadZoneDoesNotInheritVisualSkullHidingScale" fullname="DarkFantasy.EditorTests.StoneImpactTests.LivingHeadZoneDoesNotInheritVisualSkullHidingScale" methodname="LivingHeadZoneDoesNotInheritVisualSkullHidingScale" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="1354717306" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000320" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1239" name="PickingUpDisarmsAndOwnerContactDoesNotHit" fullname="DarkFantasy.EditorTests.StoneImpactTests.PickingUpDisarmsAndOwnerContactDoesNotHit" methodname="PickingUpDisarmsAndOwnerContactDoesNotHit" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="824763693" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000304" asserts="0">
+              <properties />
+            </test-case>
+            <test-case id="1235" name="UnthrownOrPlacedStoneCannotCauseImpact" fullname="DarkFantasy.EditorTests.StoneImpactTests.UnthrownOrPlacedStoneCannotCauseImpact" methodname="UnthrownOrPlacedStoneCannotCauseImpact" classname="DarkFantasy.EditorTests.StoneImpactTests" runstate="Runnable" seed="67513962" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:12Z" duration="0.000246" asserts="0">
+              <properties />
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1243" name="StoneScenePhysicsTests" fullname="DarkFantasy.EditorTests.StoneScenePhysicsTests" classname="DarkFantasy.EditorTests.StoneScenePhysicsTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 14:20:35Z" end-time="2026-11-02 14:20:55Z" duration="19.526320" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1244" name="RealStoneHeadBodyAndRepeatedRecovery" fullname="DarkFantasy.EditorTests.StoneScenePhysicsTests.RealStoneHeadBodyAndRepeatedRecovery" methodname="RealStoneHeadBodyAndRepeatedRecovery" classname="DarkFantasy.EditorTests.StoneScenePhysicsTests" runstate="Runnable" seed="261887832" result="Passed" start-time="2026-11-02 14:20:12Z" end-time="2026-11-02 14:20:55Z" duration="42.959525" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.027, 1, 0) tilted 45 degrees about the swing axis (-1, 0.027, -0.005), giving (0.023, 0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0.005, 0, -1) of the printed lever — giving (0.016, 0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.297, 0.809, 0.508) tilted 45 degrees about the swing axis (0.409, -0.588, 0.698), giving (-0.4, 0.572, 0.716). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (-0.863, 0, 0.505) of the printed lever — giving (0.82, 0.572, 0.002) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 4 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 4 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 2 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 3 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 0 (LeftUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.027, 1, 0) tilted 45 degrees about the swing axis (-1, 0.027, -0.005), giving (0.023, 0.707, -0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0.005, 0, -1) of the printed lever — giving (0.016, 0.707, 0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 1 (RightUpperArm) has no SwingLever, so one was derived: the measured bone direction (0.297, 0.809, 0.508) tilted 45 degrees about the swing axis (0.409, -0.588, 0.698), giving (-0.4, 0.572, 0.716). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (-0.863, 0, 0.505) of the printed lever — giving (0.82, 0.572, 0.002) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 2 (Chest) has no SwingLever, so one was derived: the measured bone direction (0, 0.987, 0.16) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.585, 0.811). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, -0.16, 0.987) of the printed lever — giving (0, 0.811, -0.585) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+SpringChain: spring 4 (Head) has no SwingLever and no child bone to measure one off, so the bone direction falls back to local +Y. That is an assumption about the FBX and not a measurement: this spring's swing direction and its sign are unverified. Set SwingLever.
+SpringChain: spring 4 (Head) has no SwingLever, so one was derived: the measured bone direction (0, 1, 0) tilted 45 degrees about the swing axis (1, 0, 0), giving (0, 0.707, 0.707). Left along the bone this spring would be exactly blind to the vertical, i.e. it would not react to take-off or landing at all. Type the printed vector into SwingLever once the bench has confirmed the sign. If the arms throw up at take-off instead of falling, fix it by negating the tilt component (0, 0, 1) of the printed lever — giving (0, 0.707, -0.707) — and NOT by flipping SwingAxis: once a lever is declared, flipping the axis negates the drive and the write axis together and AngleAxis(-angle, -axis) == AngleAxis(angle, axis), so the pose is identical to the last bit and CheckVerticalResponse passes either way. Flipping the axis only appears to work while the lever is still being derived, because this method then rebuilds it from the flipped axis — which is the same negation, done for you.
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1245" name="ThrowPhysicsTests" fullname="DarkFantasy.EditorTests.ThrowPhysicsTests" classname="DarkFantasy.EditorTests.ThrowPhysicsTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 14:20:55Z" end-time="2026-11-02 14:20:55Z" duration="0.695533" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1246" name="ParkedLampLeavesCurrentHandUpwardAndLandsAboveFloor" fullname="DarkFantasy.EditorTests.ThrowPhysicsTests.ParkedLampLeavesCurrentHandUpwardAndLandsAboveFloor" methodname="ParkedLampLeavesCurrentHandUpwardAndLandsAboveFloor" classname="DarkFantasy.EditorTests.ThrowPhysicsTests" runstate="Runnable" seed="1105137182" result="Passed" start-time="2026-11-02 14:20:55Z" end-time="2026-11-02 14:20:55Z" duration="0.350285" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1247" name="PredictionAgreesWithIsolatedPhysicsSimulation" fullname="DarkFantasy.EditorTests.ThrowPhysicsTests.PredictionAgreesWithIsolatedPhysicsSimulation" methodname="PredictionAgreesWithIsolatedPhysicsSimulation" classname="DarkFantasy.EditorTests.ThrowPhysicsTests" runstate="Runnable" seed="403117562" result="Passed" start-time="2026-11-02 14:20:55Z" end-time="2026-11-02 14:20:55Z" duration="0.344590" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1248" name="ThrowRenderTests" fullname="DarkFantasy.EditorTests.ThrowRenderTests" classname="DarkFantasy.EditorTests.ThrowRenderTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-02 14:20:55Z" end-time="2026-11-02 14:20:56Z" duration="0.076368" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1249" name="PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" fullname="DarkFantasy.EditorTests.ThrowRenderTests.PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" methodname="PreviewUsesCommonAsciiRendererAndRespectsSceneDepth" classname="DarkFantasy.EditorTests.ThrowRenderTests" runstate="Runnable" seed="127560417" result="Passed" start-time="2026-11-02 14:20:55Z" end-time="2026-11-02 14:20:56Z" duration="0.075672" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1250" name="ThrowTests" fullname="DarkFantasy.EditorTests.ThrowTests" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" testcasecount="32" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.021038" total="32" passed="32" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1261" name="ActiveViewOverridesStaleAssignedCameraAndFollowsPitch" fullname="DarkFantasy.EditorTests.ThrowTests.ActiveViewOverridesStaleAssignedCameraAndFollowsPitch" methodname="ActiveViewOverridesStaleAssignedCameraAndFollowsPitch" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="334427970" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.002181" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1268" name="BlockedEyeRefusesThrowAndKeepsItemHeld" fullname="DarkFantasy.EditorTests.ThrowTests.BlockedEyeRefusesThrowAndKeepsItemHeld" methodname="BlockedEyeRefusesThrowAndKeepsItemHeld" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1183528668" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000286" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1267" name="CameraOffsetCannotTeleportItemThroughThinWall" fullname="DarkFantasy.EditorTests.ThrowTests.CameraOffsetCannotTeleportItemThroughThinWall" methodname="CameraOffsetCannotTeleportItemThroughThinWall" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1995788672" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000262" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1278" name="CancellationKeepsItemInHand" fullname="DarkFantasy.EditorTests.ThrowTests.CancellationKeepsItemInHand" methodname="CancellationKeepsItemInHand" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="2052110946" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000204" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1275" name="DetectsInitialOverlap" fullname="DarkFantasy.EditorTests.ThrowTests.DetectsInitialOverlap" methodname="DetectsInitialOverlap" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1267627928" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000246" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1274" name="DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep" fullname="DarkFantasy.EditorTests.ThrowTests.DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.001181" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1272" name="DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep(False)" fullname="DarkFantasy.EditorTests.ThrowTests.DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep(False)" methodname="DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1182102945" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000413" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1273" name="DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep(True)" fullname="DarkFantasy.EditorTests.ThrowTests.DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep(True)" methodname="DetectsMovedDynamicObjectsAndCharactersWithoutPhysicsStep" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1772301785" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000208" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1260" name="ElevatedThrowKeepsCameraOriginAndReleaseMatchesPrediction" fullname="DarkFantasy.EditorTests.ThrowTests.ElevatedThrowKeepsCameraOriginAndReleaseMatchesPrediction" methodname="ElevatedThrowKeepsCameraOriginAndReleaseMatchesPrediction" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="413174589" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000288" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1276" name="IgnoresTriggersAndOwner" fullname="DarkFantasy.EditorTests.ThrowTests.IgnoresTriggersAndOwner" methodname="IgnoresTriggersAndOwner" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1164587330" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000284" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1263" name="LaunchOriginFollowsMovedHandWithoutPhysicsSync" fullname="DarkFantasy.EditorTests.ThrowTests.LaunchOriginFollowsMovedHandWithoutPhysicsSync" methodname="LaunchOriginFollowsMovedHandWithoutPhysicsSync" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="663100369" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000230" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1264" name="NegativeStrengthCannotThrowBackwards" fullname="DarkFantasy.EditorTests.ThrowTests.NegativeStrengthCannotThrowBackwards" methodname="NegativeStrengthCannotThrowBackwards" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="810335065" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000583" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1266" name="NewPlayerMaximumSpeedIsTwelve" fullname="DarkFantasy.EditorTests.ThrowTests.NewPlayerMaximumSpeedIsTwelve" methodname="NewPlayerMaximumSpeedIsTwelve" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="523151189" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000174" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1283" name="OwnerCollisionIsRestoredAfterLeavingBody" fullname="DarkFantasy.EditorTests.ThrowTests.OwnerCollisionIsRestoredAfterLeavingBody" methodname="OwnerCollisionIsRestoredAfterLeavingBody" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="46182521" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000267" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1269" name="PlacingStillUsesHandPosition" fullname="DarkFantasy.EditorTests.ThrowTests.PlacingStillUsesHandPosition" methodname="PlacingStillUsesHandPosition" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="658329244" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000165" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1257" name="PowerWaveHasExpectedPhase" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.001601" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1251" name="PowerWaveHasExpectedPhase(0.0f,0.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(0.0f,0.0f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="506949950" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000188" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1252" name="PowerWaveHasExpectedPhase(0.4f,0.5f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(0.4f,0.5f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1643244189" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000104" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1253" name="PowerWaveHasExpectedPhase(0.8f,1.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(0.8f,1.0f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1856549923" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000101" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1254" name="PowerWaveHasExpectedPhase(1.2f,0.5f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(1.2f,0.5f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1260236073" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000098" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1255" name="PowerWaveHasExpectedPhase(1.6f,0.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(1.6f,0.0f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1315689536" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000098" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1256" name="PowerWaveHasExpectedPhase(2.4f,1.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.PowerWaveHasExpectedPhase(2.4f,1.0f)" methodname="PowerWaveHasExpectedPhase" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1097167668" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000098" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1265" name="PreviewAndReleaseShareVisibleCameraOrigin" fullname="DarkFantasy.EditorTests.ThrowTests.PreviewAndReleaseShareVisibleCameraOrigin" methodname="PreviewAndReleaseShareVisibleCameraOrigin" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1870087397" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000345" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1281" name="ReleaseDistinguishesTapAndHold" fullname="DarkFantasy.EditorTests.ThrowTests.ReleaseDistinguishesTapAndHold" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000730" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1279" name="ReleaseDistinguishesTapAndHold(0.1f,0.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.ReleaseDistinguishesTapAndHold(0.1f,0.0f)" methodname="ReleaseDistinguishesTapAndHold" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="141888243" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000230" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1280" name="ReleaseDistinguishesTapAndHold(0.8f,6.0f)" fullname="DarkFantasy.EditorTests.ThrowTests.ReleaseDistinguishesTapAndHold(0.8f,6.0f)" methodname="ReleaseDistinguishesTapAndHold" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1464750293" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000117" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1285" name="RenderResourcesAreSharedAndReleased" fullname="DarkFantasy.EditorTests.ThrowTests.RenderResourcesAreSharedAndReleased" methodname="RenderResourcesAreSharedAndReleased" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1265777624" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000942" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1282" name="StartingEmptyDoesNotThrowItemAcquiredDuringPress" fullname="DarkFantasy.EditorTests.ThrowTests.StartingEmptyDoesNotThrowItemAcquiredDuringPress" methodname="StartingEmptyDoesNotThrowItemAcquiredDuringPress" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1761240004" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000157" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1262" name="StartingParkedItemRegainsCollisionOnRelease" fullname="DarkFantasy.EditorTests.ThrowTests.StartingParkedItemRegainsCollisionOnRelease" methodname="StartingParkedItemRegainsCollisionOnRelease" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="363711643" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000202" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1271" name="StopsAtFirstWallAndReportsContactSurface" fullname="DarkFantasy.EditorTests.ThrowTests.StopsAtFirstWallAndReportsContactSurface" methodname="StopsAtFirstWallAndReportsContactSurface" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="400227562" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000283" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1259" name="StrengthScalesPreviewAndReleasedVelocity" fullname="DarkFantasy.EditorTests.ThrowTests.StrengthScalesPreviewAndReleasedVelocity" methodname="StrengthScalesPreviewAndReleasedVelocity" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1644475928" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000243" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1277" name="TraceIsBoundedEvenForHugeHorizon" fullname="DarkFantasy.EditorTests.ThrowTests.TraceIsBoundedEvenForHugeHorizon" methodname="TraceIsBoundedEvenForHugeHorizon" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="933585826" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000167" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1284" name="WarmTrajectoryTraceDoesNotAllocateManagedMemory" fullname="DarkFantasy.EditorTests.ThrowTests.WarmTrajectoryTraceDoesNotAllocateManagedMemory" methodname="WarmTrajectoryTraceDoesNotAllocateManagedMemory" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="2069394756" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.001782" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1258" name="WaveStaysWithinNormalisedRange" fullname="DarkFantasy.EditorTests.ThrowTests.WaveStaysWithinNormalisedRange" methodname="WaveStaysWithinNormalisedRange" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1503473827" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.004548" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1270" name="ZeroPowerStillFallsUnderGravity" fullname="DarkFantasy.EditorTests.ThrowTests.ZeroPowerStillFallsUnderGravity" methodname="ZeroPowerStillFallsUnderGravity" classname="DarkFantasy.EditorTests.ThrowTests" runstate="Runnable" seed="1009456611" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000194" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1286" name="ZombieRecoveryTests" fullname="DarkFantasy.EditorTests.ZombieRecoveryTests" classname="DarkFantasy.EditorTests.ZombieRecoveryTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.001962" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1287" name="GetUpBlendsRotationWithoutChangingBoneLength" fullname="DarkFantasy.EditorTests.ZombieRecoveryTests.GetUpBlendsRotationWithoutChangingBoneLength" methodname="GetUpBlendsRotationWithoutChangingBoneLength" classname="DarkFantasy.EditorTests.ZombieRecoveryTests" runstate="Runnable" seed="1795581924" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000104" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1289" name="StandingPlacementRequiresFloorAndRejectsLowCeiling" fullname="DarkFantasy.EditorTests.ZombieRecoveryTests.StandingPlacementRequiresFloorAndRejectsLowCeiling" methodname="StandingPlacementRequiresFloorAndRejectsLowCeiling" classname="DarkFantasy.EditorTests.ZombieRecoveryTests" runstate="Runnable" seed="690959929" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000500" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1288" name="YawMatchingDoesNotRollTheCharacterRoot" fullname="DarkFantasy.EditorTests.ZombieRecoveryTests.YawMatchingDoesNotRollTheCharacterRoot" methodname="YawMatchingDoesNotRollTheCharacterRoot" classname="DarkFantasy.EditorTests.ZombieRecoveryTests" runstate="Runnable" seed="1681249340" result="Passed" start-time="2026-11-02 14:20:56Z" end-time="2026-11-02 14:20:56Z" duration="0.000304" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

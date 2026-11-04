@@ -1,0 +1,12 @@
+using System;using System.IO;using System.Linq;using System.Text;using UnityEngine;using UnityEditor;using DarkFantasy.Locomotion;
+public static class Probe{
+static HumanBodyBones[] hands={HumanBodyBones.LeftHand,HumanBodyBones.RightHand};
+static void Row(StringBuilder csv,Animator a,int frame,float phase,string mode){
+ foreach(var slot in hands){bool left=slot==HumanBodyBones.LeftHand;var hand=a.GetBoneTransform(slot);var index=a.GetBoneTransform(left?HumanBodyBones.LeftIndexProximal:HumanBodyBones.RightIndexProximal);var little=a.GetBoneTransform(left?HumanBodyBones.LeftLittleProximal:HumanBodyBones.RightLittleProximal);var middle=a.GetBoneTransform(left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal);var n=Vector3.Cross(index.position-hand.position,little.position-hand.position).normalized;var d=(middle.position-hand.position).normalized;var inv=Quaternion.Inverse(a.transform.rotation);n=inv*n;d=inv*d;var v=a.transform.InverseTransformPoint(hand.position);csv.AppendLine($"{mode},{frame},{phase:R},{slot},{n.x:R},{n.y:R},{n.z:R},{d.x:R},{d.y:R},{d.z:R},{v.x:R},{v.y:R},{v.z:R}");}
+}
+public static void Run(){var csv=new StringBuilder("mode,frame,phase,hand,nx,ny,nz,dx,dy,dz,x,y,z\n");
+foreach(string mode in new[]{"Rest","Side","Back","ForwardWalk","ForwardRun","IdleTransition"}){var root=UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Gloom.prefab"));var a=root.GetComponent<Animator>();a.Rebind();a.Update(0);var all=root.GetComponentsInChildren<Transform>(true);var pos=all.Select(b=>b.localPosition).ToArray();var rot=all.Select(b=>b.localRotation).ToArray();
+var w=AssetDatabase.LoadAllAssetsAtPath("Assets/Walking.fbx").OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview__"));var r=AssetDatabase.LoadAllAssetsAtPath("Assets/Running.fbx").OfType<AnimationClip>().First(c=>!c.name.StartsWith("__preview__"));
+if(mode=="Rest")Row(csv,a,0,0,mode);else {using(var sampler=new HybridLocomotionPose(a,w,r,all,pos,rot)){float length=mode=="ForwardRun"?r.length:w.length;int frames=Mathf.CeilToInt(length*60);for(int f=0;f<frames*4;f++){float phase=Mathf.Repeat(f/60f/length,1);sampler.Apply(1f/60,true,phase,.7f,mode=="ForwardRun"?3:mode=="IdleTransition"&&f>=frames*2?0:1,1,3,true,mode=="Side"?0:mode=="Back"?-1:1,.09f);if(f>=frames*3)Row(csv,a,f-frames*3,phase,mode);}}}UnityEngine.Object.DestroyImmediate(root);}
+File.WriteAllText("palms.csv",csv.ToString());Debug.Log("PALM_PROBE_COMPLETE");}
+}

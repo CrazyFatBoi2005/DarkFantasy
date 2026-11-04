@@ -1,0 +1,9 @@
+cycle=0 head collision knocked=True cursorUnchanged=True
+recovery clip=Zombie_Stand_Up_2 maximumLocalBoneLengthError=2.328306E-10
+cycle=0 recovered=True position=(1.83, 0.03, -6.17) dead=False rising=False knocked=False driver=True auto=True hands=False headZone=True ragdollEnabled=True time=6.233936 recoverAt=3.1
+cycle=1 head collision knocked=True cursorUnchanged=True
+recovery clip=Zombie_Stand_Up maximumLocalBoneLengthError=2.328306E-10
+cycle=1 recovered=True position=(1.89, 0.03, -4.77) dead=False rising=False knocked=False driver=True auto=True hands=False headZone=True ragdollEnabled=True time=12.42624 recoverAt=9.299997
+body collision pushed=True displacement=(0.00, 0.01, 0.05) ragdoll=False armed=False push=(0.00, 0.00, 4.06) stone=(1.89, 0.63, -5.20) impactVelocity=(0.00, 0.00, 12.00)
+direct push displacement=(0.00, 0.00, 1.44)
+local player control restored=True

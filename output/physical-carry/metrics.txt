@@ -1,0 +1,1 @@
+frames=216 fps=24 grip_error_m=1.092571E-06 bone_length_error_m=1.043081E-06 item_tilt_degrees=0

@@ -1,0 +1,21 @@
+{
+  "id": "K03",
+  "triangles": 121,
+  "source_sha256": "1e154bba7aced01a116a7ed444c9e3b69ce43a92d0caea6c05bbdafcc8d4fb56",
+  "geometry_changed": false,
+  "geometry_blocked": true,
+  "variants": {
+    "main": {
+      "triangles": 121,
+      "uv_layers": [
+        1
+      ],
+      "materials": [
+        1
+      ],
+      "image_nodes": 1
+    }
+  },
+  "geometry_review_required": true,
+  "geometry_review_note": "Source neckline capped; geometry blocked"
+}

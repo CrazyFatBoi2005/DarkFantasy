@@ -1,0 +1,12 @@
+{
+  "source_triangles": 186,
+  "export_reimport_triangles": 186,
+  "uv_layers": 1,
+  "materials": 1,
+  "textures_resolved": true,
+  "geometry_changed": false,
+  "status": "texture review pending; not fitted",
+  "source_sha256": "9d90c7458a14ace856ba5deb9f71079e141d0dc1a6b179798a15c87c6b801bae",
+  "visual_review": "Actual front/back/side renders inspected. Steel shell, dark lower band, edge wear and three painted rivets. Original folds/triangular indentations remain.",
+  "limitations": "Painted rivets only; source geometry has no separate rivet heads. Texture cannot repair generated rim folds. Not fitted or approved."
+}

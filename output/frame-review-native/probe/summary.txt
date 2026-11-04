@@ -1,0 +1,34 @@
+Walking: length=1.0333s, frames=64, max interior adjacent rotation=179.064deg at frame52:RightLowerArm, left lift peak phase=0.9032
+  Hips seam angle=0.000deg; seam world distance=0.00000m
+  Spine seam angle=0.000deg; seam world distance=0.00000m
+  Chest seam angle=0.000deg; seam world distance=0.00000m
+  Head seam angle=0.000deg; seam world distance=0.00000m
+  LeftUpperArm seam angle=0.000deg; seam world distance=0.00000m
+  LeftLowerArm seam angle=0.000deg; seam world distance=0.00000m
+  LeftHand seam angle=0.000deg; seam world distance=0.00000m
+  RightUpperArm seam angle=0.000deg; seam world distance=0.00000m
+  RightLowerArm seam angle=0.000deg; seam world distance=0.00000m
+  RightHand seam angle=0.000deg; seam world distance=0.00000m
+  LeftUpperLeg seam angle=0.000deg; seam world distance=0.00000m
+  LeftLowerLeg seam angle=0.000deg; seam world distance=0.00000m
+  LeftFoot seam angle=0.000deg; seam world distance=0.00000m
+  RightUpperLeg seam angle=0.000deg; seam world distance=0.00000m
+  RightLowerLeg seam angle=0.000deg; seam world distance=0.00000m
+  RightFoot seam angle=0.000deg; seam world distance=0.00000m
+Running: length=0.6333s, frames=40, max interior adjacent rotation=27.750deg at frame32:RightFoot, left lift peak phase=0.8421
+  Hips seam angle=0.000deg; seam world distance=0.00000m
+  Spine seam angle=0.000deg; seam world distance=0.00000m
+  Chest seam angle=0.000deg; seam world distance=0.00000m
+  Head seam angle=0.000deg; seam world distance=0.00000m
+  LeftUpperArm seam angle=0.000deg; seam world distance=0.00000m
+  LeftLowerArm seam angle=0.000deg; seam world distance=0.00000m
+  LeftHand seam angle=0.000deg; seam world distance=0.00000m
+  RightUpperArm seam angle=0.000deg; seam world distance=0.00000m
+  RightLowerArm seam angle=0.000deg; seam world distance=0.00000m
+  RightHand seam angle=0.000deg; seam world distance=0.00000m
+  LeftUpperLeg seam angle=0.000deg; seam world distance=0.00000m
+  LeftLowerLeg seam angle=0.000deg; seam world distance=0.00000m
+  LeftFoot seam angle=0.000deg; seam world distance=0.00000m
+  RightUpperLeg seam angle=0.000deg; seam world distance=0.00000m
+  RightLowerLeg seam angle=0.000deg; seam world distance=0.00000m
+  RightFoot seam angle=0.000deg; seam world distance=0.00000m

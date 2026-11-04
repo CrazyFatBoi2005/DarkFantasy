@@ -1,0 +1,14 @@
+{
+  "id": "M05",
+  "variant": "Main",
+  "triangles": 158,
+  "original_triangles": 158,
+  "UV_present": true,
+  "material_present": true,
+  "texture_size": [
+    256,
+    256
+  ],
+  "source_geometry_unchanged": true,
+  "reimport_texture_present": true
+}

@@ -53,11 +53,11 @@ MonoBehaviour:
     fixedCanvas: 1
     canvasHeight: 1080
     styleStrength: 0.45
-    coldFogStrength: 0.98
-    coldFogSoftness: 8
-    coldFogStart: 2
-    coldFogEnd: 14
-    coldFogColor: {r: 0.28, g: 0.31, b: 0.38, a: 1}
+    coldFogStrength: 1
+    coldFogSoftness: 10
+    coldFogStart: 2.5
+    coldFogEnd: 8
+    coldFogColor: {r: 0.045, g: 0.052, b: 0.065, a: 1}
     columns: 240
     glyphAspectRatio: 0.58
     gamma: 0.6
@@ -66,13 +66,13 @@ MonoBehaviour:
     minimumGlyphIndex: 0
     localContrastStrength: 0.15
     colorGain: 8
-    colorLift: 0.02
-    backgroundColor: {r: 0.039215688, g: 0.03137255, b: 0.02745098, a: 1}
+    colorLift: 0.001
+    backgroundColor: {r: 0.004, g: 0.005, b: 0.008, a: 1}
     preserveSourceColor: 1
     glyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
     glyphAlpha: 1
     backgroundOpacity: 1
-    blackPoint: 0.008
+    blackPoint: 0.012
     blackKnee: 0.005
     glyphCount: 19
     rampCount: 12
@@ -99,11 +99,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.FogController
   background:
-    density: 0.98
-    color: {r: 0.28, g: 0.31, b: 0.38, a: 1}
-    startDistance: 2
-    endDistance: 14
-    softness: 8
+    density: 1
+    color: {r: 0.045, g: 0.052, b: 0.065, a: 1}
+    startDistance: 2.5
+    endDistance: 8
+    softness: 10
   smoothingTime: 0.2
   targetCamera: {fileID: 0}
   observer: {fileID: 0}
