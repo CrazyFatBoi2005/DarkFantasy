@@ -15,7 +15,7 @@ namespace DarkFantasy.Rendering
         private Vector3[] points = { Vector3.zero, Vector3.forward * 10f };
         [Header("Fog transition")]
         [SerializeField] private FogState from = FogState.Default;
-        [SerializeField] private FogState to = new FogState(.98f,new Color(.28f,.31f,.38f),1f,8f,10f);
+        [SerializeField] private FogState to = new FogState(1f,new Color(.045f,.052f,.065f),1.5f,6f,10f);
         [SerializeField, Tooltip("Fog interpolation over normalized distance along the entire path.")]
         private AnimationCurve transition = AnimationCurve.EaseInOut(0f,0f,1f,1f);
         private readonly List<Vector3> samples = new();
@@ -28,7 +28,16 @@ namespace DarkFantasy.Rendering
         public float Length { get { EnsureSamples(); return lengths.Count == 0 ? 0f : lengths[lengths.Count-1]; } }
         public FogState Evaluate(float progress) => FogState.Blend(from,to,
             transition == null ? Mathf.Clamp01(progress) : transition.Evaluate(Mathf.Clamp01(progress)));
-        private void OnEnable() { if(!Active.Contains(this)) Active.Add(this); dirty = true; }
+        private bool CanRegister()
+        {
+            if(!gameObject.scene.IsValid()) return false;
+#if UNITY_EDITOR
+            // ExecuteAlways also runs in prefab/preview scenes; those are not world routes.
+            if(UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene)) return false;
+#endif
+            return true;
+        }
+        private void OnEnable() { if(CanRegister() && !Active.Contains(this)) Active.Add(this); dirty = true; }
         private void OnDisable() => Active.Remove(this);
         private void OnValidate()
         {
@@ -63,7 +72,8 @@ namespace DarkFantasy.Rendering
         public bool Project(Vector3 position, float previousProgress, bool tracked, out float progress, out float distance, float maxArcChange = float.PositiveInfinity)
         {
             EnsureSamples(); progress = previousProgress; distance = float.PositiveInfinity;
-            if(samples.Count<2 || Length<.001f) return false;
+            float totalLength = lengths.Count==0 ? 0f : lengths[lengths.Count-1];
+            if(samples.Count<2 || totalLength<.001f) return false;
             float nearestDistance = float.PositiveInfinity;
             float bestContinuity = float.PositiveInfinity;
             for(int pass=0;pass<(tracked?2:1);pass++)
@@ -72,13 +82,13 @@ namespace DarkFantasy.Rendering
                     Vector3 delta = samples[i+1]-samples[i];
                     float t = delta.sqrMagnitude>.000001f ? Mathf.Clamp01(Vector3.Dot(position-samples[i],delta)/delta.sqrMagnitude) : 0f;
                     float d = Vector3.Distance(position,samples[i]+delta*t);
-                    float candidate = Mathf.Lerp(lengths[i],lengths[i+1],t)/Length;
+                    float candidate = Mathf.Lerp(lengths[i],lengths[i+1],t)/totalLength;
                     float continuity = Mathf.Abs(candidate-previousProgress);
                     if(tracked && continuity>maxArcChange) continue;
                     if(pass==0 && d<nearestDistance)
                     { nearestDistance=d;distance=d;progress=candidate; }
                     // Compare against the true minimum, not a drifting sequence of near ties.
-                    if(pass==1 && d<=nearestDistance+.05f && continuity<bestContinuity)
+                    if(pass==1 && d<=corridorRadius && d<=nearestDistance+.05f && continuity<bestContinuity)
                     { bestContinuity=continuity;distance=d;progress=candidate; }
                 }
             return distance<=corridorRadius;
@@ -93,7 +103,7 @@ namespace DarkFantasy.Rendering
         private static void RestoreSceneRoutes()
         {
             foreach(var route in FindObjectsByType<FogRoute>(FindObjectsInactive.Exclude))
-                if(route.isActiveAndEnabled && !Active.Contains(route)) Active.Add(route);
+                if(route.isActiveAndEnabled && route.CanRegister() && !Active.Contains(route)) Active.Add(route);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Active.Clear();

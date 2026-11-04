@@ -23,12 +23,25 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private AnimationClip walkingClip;
         [SerializeField] private AnimationClip runningClip;
         private HybridLocomotionPose locomotionPose;
+        [Header("Sneaking — layered before foot IK")]
+        [SerializeField, Range(0f, .4f)] private float sneakLowering = .22f;
+        [SerializeField, Range(0f, 25f)] private float sneakTorsoLean = 12f;
+        [SerializeField, Range(.1f, .8f)] private float sneakBlendSeconds = .3f;
+        [SerializeField, Range(.5f, 1f)] private float sneakStrideScale = .85f;
+        [SerializeField, Range(.2f, 1f)] private float sneakFootLiftScale = .65f;
+        private float sneakWeight;
+        private DarkFantasy.Stealth.StealthTarget stealthTarget;
+        public float SneakWeight => sneakWeight;
         private Vector3 momentumAcceleration;
         private float runningLean, turningLag, armMomentum, shoulderSwing, lateralGaitWeight, lateralLean;
 
         private PlayerZombieMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
         [SerializeField, Range(0f, 40f)] private float armSpreadDegrees = 18f;
+        [Tooltip("Torso skin envelope beyond the shoulder joints, used to keep a carried item out of the body.")]
+        [SerializeField, Range(1f, 2f)] private float carriedTorsoMargin = 1.5f;
+        [Tooltip("Preferred soft elbow bend for the relaxed standing arm pose, selected from native Walking.")]
+        [SerializeField, Range(0f, 60f)] private float idleElbowDegrees = 18f;
         private ArmPoseClearance leftArmClearance, rightArmClearance;
         private Transform leftUpperArm, rightUpperArm;
         public float AuthoredLocomotionWeight => locomotionPose != null ? locomotionPose.Weight : 0f;
@@ -262,6 +275,8 @@ namespace DarkFantasy.Locomotion
             sinceHipsSolve = 0f;
             wasGroundedForAirPose = true;
             lastAirborneVerticalSpeed = 0f;
+            momentumAcceleration = Vector3.zero;
+            runningLean = turningLag = armMomentum = shoulderSwing = lateralGaitWeight = lateralLean = 0f;
             samplingRecoveryIdle = true;
             try
             {
@@ -429,6 +444,15 @@ namespace DarkFantasy.Locomotion
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
         public RigMetrics Metrics => metrics;
+        private Transform carriedObject;
+        private Vector3 carriedCentre;
+        private float carriedRadius;
+        public void SetCarriedObject(Transform item, Vector3 localCentre, float radius)
+        {
+            carriedObject = item;
+            carriedCentre = localCentre;
+            carriedRadius = Mathf.Max(0f, radius);
+        }
 
         /// <summary>
         /// Move one bone's standing pose offset at runtime and hand back what was there, so the
@@ -848,7 +872,14 @@ namespace DarkFantasy.Locomotion
             previousGround = ground;
 
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
-            float strideLength = metrics.Scaled(strideFactor);
+            if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
+            var patrol = source as PlatformPatrol;
+            bool wantsSneak = patrol != null ? patrol.Sneaking
+                : stealthTarget != null && stealthTarget.SneakRequested;
+            float sneakTarget = !suppressed && !samplingRecoveryIdle && source.IsGrounded && wantsSneak ? 1f : 0f;
+            sneakWeight = samplingRecoveryIdle || suppressed ? 0f
+                : Mathf.MoveTowards(sneakWeight, sneakTarget, dt / Mathf.Max(.1f, sneakBlendSeconds));
+            float strideLength = metrics.Scaled(strideFactor) * Mathf.Lerp(1f, sneakStrideScale, sneakWeight);
 
             // The two ground-steepness numbers, derived here once and handed to both consumers, so
             // the planner cannot commit to a ramp the pelvis has no legal height on and the pelvis
@@ -899,7 +930,7 @@ namespace DarkFantasy.Locomotion
                 planner.Step(
                     dt, source.IsGrounded, ground, facing, travel, Vector3.up,
                     horizontalDisplacement, source.YawRate,
-                    strideLength, metrics.Scaled(arcFactor),
+                    strideLength, metrics.Scaled(arcFactor) * Mathf.Lerp(1f, sneakFootLiftScale, sneakWeight),
                     swingDuty, swingCeiling, slopeDegrees,
                     probeHeightFactor, maxDropFactor, descentFactor,
                     metrics.Scaled(Mathf.Max(contactGraceFactor, 0f)),
@@ -1044,13 +1075,13 @@ namespace DarkFantasy.Locomotion
             // solve released once per cell kicks them all at 12 Hz — the eighth play test's
             // "туловище, голова и руки дергаются". torsoSmoothing 0 collapses the tween to the
             // held value exactly.
-            bool authored = !samplingRecoveryIdle && !suppressed
+            bool authored = !suppressed
                 && walkingClip != null && runningClip != null && animator.isHuman;
             if (authored)
             {
                 if (locomotionPose == null)
                     locomotionPose = new HybridLocomotionPose(animator, walkingClip, runningClip,
-                        recoveryRestBones, recoveryRestPositions, recoveryRestRotations, springs);
+                        recoveryRestBones, recoveryRestPositions, recoveryRestRotations, springs, idleElbowDegrees);
                 Vector3 travel = Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up);
                 float walkSpeed = authoredMover != null ? authoredMover.WalkSpeed : strideLength * 2f;
                 float runSpeed = authoredMover != null ? authoredMover.SprintSpeed : strideLength * 4f;
@@ -1061,7 +1092,7 @@ namespace DarkFantasy.Locomotion
                 }
                 locomotionPose.Apply(dt, tick, planner.AuthoredGaitPhase, swingDuty, travel.magnitude,
                     walkSpeed, runSpeed, source.IsGrounded && !planner.Hanging,
-                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f, authoredBodySmoothTime, lateralGaitWeight);
+                    travel.sqrMagnitude > .0001f ? Vector3.Dot(travel.normalized, facing) : 0f, samplingRecoveryIdle ? 0f : authoredBodySmoothTime, lateralGaitWeight, samplingRecoveryIdle);
             }
             else if (locomotionPose != null)
             {
@@ -1214,11 +1245,20 @@ namespace DarkFantasy.Locomotion
                 if (chest != null)
                     chest.rotation = Quaternion.AngleAxis(lateralLean * bodyWeight, facing)
                         * Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
-                        * Quaternion.AngleAxis(runningLean * bodyWeight, right) * chest.rotation;
+                        * Quaternion.AngleAxis((runningLean + sneakTorsoLean * sneakWeight) * bodyWeight, right) * chest.rotation;
                 Quaternion armLag = Quaternion.AngleAxis(turningLag * .5f * bodyWeight, Vector3.up)
                     * Quaternion.AngleAxis(armMomentum * bodyWeight, right);
                 if (leftUpperArm != null) leftUpperArm.rotation = armLag * leftUpperArm.rotation;
                 if (rightUpperArm != null) rightUpperArm.rotation = armLag * rightUpperArm.rotation;
+            }
+            if (authored && !suppressed && sneakWeight > 0f && !ZoneWeight.Silences(bodyWeight))
+            {
+                // Authoring poses are restored every frame by HybridLocomotionPose; this layer cannot accumulate.
+                float amount = sneakWeight * bodyWeight;
+                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+                if (head != null) head.rotation = Quaternion.AngleAxis(-sneakTorsoLean * amount, right) * head.rotation;
+                ApplySneakArm(HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, facing, right, amount);
+                ApplySneakArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, facing, right, amount);
             }
             if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
                 && leftUpperArm != null && rightUpperArm != null)
@@ -1231,7 +1271,8 @@ namespace DarkFantasy.Locomotion
                 leftArmClearance.Apply(-across, up, forward, hipsBone.position, centre, halfWidth,
                     armSpreadDegrees, dt, samplingRecoveryIdle, bodyWeight);
                 rightArmClearance.Apply(across, up, forward, hipsBone.position, centre, halfWidth,
-                    armSpreadDegrees, dt, samplingRecoveryIdle, bodyWeight);
+                    armSpreadDegrees, dt, samplingRecoveryIdle, bodyWeight,
+                    carriedObject, carriedCentre, carriedRadius, carriedTorsoMargin);
             }
             else
             {
@@ -1290,6 +1331,27 @@ namespace DarkFantasy.Locomotion
         /// quantised — the hips following the root — and because the solve has to keep measuring
         /// the feet from the plane they are actually standing on. See
         /// <see cref="FootPlanner.PlantGround"/>.</param>
+        public static float SneakHipHeight(float baseHeight, float higherFoot, float lowering, float clearance)
+        {
+            // On a high step, stop lowering before the shorter leg can fold through itself.
+            return Mathf.Min(baseHeight, Mathf.Max(baseHeight - Mathf.Max(0f, lowering), higherFoot + clearance));
+        }
+
+        private void ApplySneakArm(HumanBodyBones upperSlot, HumanBodyBones lowerSlot, HumanBodyBones handSlot,
+            Vector3 facing, Vector3 right, float weight)
+        {
+            Transform upper = animator.GetBoneTransform(upperSlot);
+            Transform lower = animator.GetBoneTransform(lowerSlot);
+            Transform hand = animator.GetBoneTransform(handSlot);
+            if (upper == null || lower == null || hand == null) return;
+            upper.rotation = Quaternion.AngleAxis(-10f * weight, right) * upper.rotation;
+            Vector3 current = hand.position - lower.position;
+            if (current.sqrMagnitude < .000001f) return;
+            Vector3 desired = (facing * .8f - Vector3.up * .35f).normalized;
+            Quaternion bend = Quaternion.FromToRotation(current.normalized, desired);
+            lower.rotation = Quaternion.Slerp(Quaternion.identity, bend, weight * .4f) * lower.rotation;
+        }
+
         private void ApplyHips(
             Vector3 facing, float bodyOffPlant, HipsSolver.Result shown, float shownSway, bool authoredBase = false)
         {
@@ -1328,8 +1390,11 @@ namespace DarkFantasy.Locomotion
             // heldGround for what a cell of ramp costs when the two are allowed to differ.
             Vector3 target = hipsBone.position;
             target.y = Mathf.Lerp(
-                hipsBone.position.y, heldGround.y + shown.Height + bodyOffPlant, legWeight);
-            target += right * (shownSway * legWeight);
+                hipsBone.position.y, SneakHipHeight(heldGround.y + shown.Height + bodyOffPlant,
+                    Mathf.Max(heldLeftFoot.y, heldRightFoot.y),
+                    metrics.Scaled(sneakLowering) * sneakWeight,
+                    Mathf.Abs(metrics.Thigh - metrics.Shin) + metrics.Scaled(.04f)), legWeight);
+            target += right * (shownSway * legWeight * Mathf.Lerp(1f, .45f, sneakWeight));
             hipsBone.position = target;
 
             // About the character's own right and forward, not world X and Z. Applied about world
@@ -1455,6 +1520,7 @@ namespace DarkFantasy.Locomotion
         {
             locomotionPose?.Dispose();
             locomotionPose = null;
+            sneakWeight = 0f;
             momentumAcceleration = Vector3.zero;
             runningLean = turningLag = armMomentum = shoulderSwing = lateralGaitWeight = lateralLean = 0f;
             leftArmClearance?.Reset();

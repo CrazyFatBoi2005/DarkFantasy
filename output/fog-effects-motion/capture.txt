@@ -1,0 +1,1 @@
+Actual DarkFantasy_Test scene; production Monolith ParticleSystem, Fog Ember material, ThrowPreview and ThrowTrajectory, 12m/s launch, common ASCII B240/.45 and FogState.Default (2-14m,.98),1920x1080.144 frames at24fps. Camera, aim and particle simulation advanced deterministically in editor, not human gameplay. Scene not saved.

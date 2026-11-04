@@ -1,0 +1,4 @@
+Силач: scale=1.1, items=7, outfit triangles=1498
+Маг: scale=1, items=7, outfit triangles=2565
+Ловкач: scale=0.92, items=7, outfit triangles=4161
+Костоправ: scale=1, items=7, outfit triangles=1748

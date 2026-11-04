@@ -49,6 +49,8 @@ namespace DarkFantasy.Net
                         player.SetEscaped(false);
                         player.Teleport(new Vector3(-11.5f - i / 2 * 1.8f, 0.15f, i % 2 == 0 ? -0.9f : 0.9f), Quaternion.Euler(0f, -90f, 0f));
                     }
+                    var equipment = obj.GetComponent<DarkFantasy.Equipment.NetworkEquipment>();
+                    if (equipment == null || !equipment.HasClass) { ready = false; continue; }
                     if (PortalGathering.Contains(player.transform.position)) inside++;
                 }
                 gathering.Tick(roster, inside, ready, Time.deltaTime);

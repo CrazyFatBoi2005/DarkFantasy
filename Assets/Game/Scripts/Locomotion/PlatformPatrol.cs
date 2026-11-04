@@ -11,6 +11,7 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private Vector3 pointB;
         [SerializeField, Min(.1f)] private float walkCadence = 2.6f;
         [SerializeField, Min(.1f)] private float runCadence = 4.5f;
+        [SerializeField, Range(.1f, 1f)] private float sneakSpeedMultiplier = .45f;
         [SerializeField, Min(1f)] private float turnDegreesPerSecond = 150f;
         [SerializeField] private bool showMarker = true;
         private GUIStyle markerStyle;
@@ -21,6 +22,8 @@ namespace DarkFantasy.Locomotion
         private float vertical, yawRate, movementSpeed;
         private int completedPasses;
         private float StrideLength => rig != null && rig.Metrics.IsValid ? rig.Metrics.Scaled(.7f) : .36f;
+        public bool Sneaking => ResolveGait(completedPasses) == 0;
+        public static int ResolveGait(int passes) => ((passes % 3) + 3) % 3;
         public float WalkSpeed => StrideLength * walkCadence;
         public float SprintSpeed => StrideLength * Mathf.Max(walkCadence + .1f, runCadence);
         private Quaternion turnTarget;
@@ -82,13 +85,9 @@ namespace DarkFantasy.Locomotion
             }
             else
             {
-                Vector3 lane = Vector3.ProjectOnPlane(pointB - pointA, Vector3.up);
-                float progress = lane.sqrMagnitude > .001f
-                    ? Vector3.Dot(Vector3.ProjectOnPlane(before - pointA, Vector3.up), lane) / lane.sqrMagnitude : 0f;
-                if (!goingToB) progress = 1f - progress;
-                // Both gaits in EVERY facing: alternating whole passes would reserve forward passes for walking.
-                bool running = ((completedPasses & 1) == 0) == (progress >= .5f);
-                float desiredSpeed = running ? SprintSpeed : WalkSpeed;
+                int gait = ResolveGait(completedPasses);
+                float desiredSpeed = gait == 0 ? WalkSpeed * sneakSpeedMultiplier
+                    : gait == 1 ? WalkSpeed : SprintSpeed;
                 movementSpeed = Mathf.MoveTowards(movementSpeed, desiredSpeed, StrideLength * 12f * dt);
                 movement = delta.normalized * Mathf.Min(delta.magnitude, movementSpeed * dt);
             }
@@ -111,8 +110,8 @@ namespace DarkFantasy.Locomotion
             if (markerStyle == null) markerStyle = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
             float scale = Mathf.Max(1f, Screen.height / 900f);
             markerStyle.fontSize = Mathf.RoundToInt(14f * scale);
-            string label = turning ? "ПОВОРОТ 90°" : Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude
-                > (WalkSpeed + SprintSpeed) * .5f ? "БЕГ" : "ШАГ";
+            string label = turning ? "ПОВОРОТ 90°" : Sneaking ? "КРАДЁТСЯ"
+                : ResolveGait(completedPasses) == 2 ? "БЕГ" : "ШАГ";
             GUI.Label(new Rect(screen.x * Screen.width - 76f * scale,
                 (1f - screen.y) * Screen.height - 30f * scale, 152f * scale, 28f * scale), label, markerStyle);
         }

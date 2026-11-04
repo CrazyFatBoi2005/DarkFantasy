@@ -135,11 +135,11 @@ namespace DarkFantasy.EditorTests
         [Test] public void HeadAccessoryInheritsShrinkingWithoutTouchingOtherSlots()
         {
             var model=Model("head"); var head=model.GetComponentInChildren<WardrobeSocket>().transform;
-            var foot=new GameObject("Foot"); foot.transform.SetParent(model,false); foot.AddComponent<WardrobeSocket>().SlotId="foot";
-            var w=Wardrobe(model); w.Equip(Item("head")); w.Equip(Item("foot"));
+            var foot=new GameObject("Foot"); foot.transform.SetParent(model,false); foot.AddComponent<WardrobeSocket>().SlotId="left-foot";
+            var w=Wardrobe(model); w.Equip(Item("head")); w.Equip(Item("left-foot"));
             head.localScale=Vector3.one*.0001f;
             Assert.That(w.GetEquippedInstance("head").transform.lossyScale.x,Is.LessThan(.001f));
-            Assert.That(w.GetEquippedInstance("foot").transform.lossyScale.x,Is.EqualTo(1).Within(.001f));
+            Assert.That(w.GetEquippedInstance("left-foot").transform.lossyScale.x,Is.EqualTo(1).Within(.001f));
         }
     }
 }

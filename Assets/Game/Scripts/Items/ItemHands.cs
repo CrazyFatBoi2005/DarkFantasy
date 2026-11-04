@@ -107,6 +107,24 @@ namespace DarkFantasy.Items
         private bool releasePending;
         private float releaseHoldSeconds;
         private HeldItem releaseItem;
+        private TwoHandCarry twoHandCarry;
+        private HeavyPlacement heavyPlacement;
+        [Header("Heavy item placement")]
+        [Tooltip("Reach along the view ray. Independent of the former fixed floor-placement offset.")]
+        [SerializeField, Min(.5f)] private float placementReach = 2.5f;
+        [Tooltip("Degrees per raw wheel unit; trackpad scrolling remains continuous.")]
+        [SerializeField] private float placementWheelSensitivity = .15f;
+        [SerializeField] private float placementTiltSensitivity = .18f;
+        [SerializeField, Min(.001f)] private float placementRotationResponse = .07f;
+        private Vector3 placementAngles, visiblePlacementAngles;
+        private bool snapPlacement;
+        public Vector3 PlacementRotationDegrees => snapPlacement ? HeavyPlacement.ResolveAngles(placementAngles, true) : visiblePlacementAngles;
+        public bool IsRotatingHeavyPlacement => isActiveAndEnabled && held != null && held.HandCount == 2
+            && Keyboard.current != null && Keyboard.current.rKey.isPressed && CanShowCursor() && Time.timeScale > 0f;
+        private float nextPlacementAt;
+        private string interactionMessage;
+        private float messageUntil;
+        private ItemThrowMotion throwMotion;
 
         public float MaximumThrowSpeed => Mathf.Max(0f, throwSpeed)
             * (heroStats != null ? heroStats.StrengthMultiplier : 1f);
@@ -114,7 +132,7 @@ namespace DarkFantasy.Items
         public float CurrentThrowPower => pressedAt >= 0f
             ? ThrowMath.PowerFraction(Time.time - pressedAt, throwPeriod) : 0f;
 
-        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held;
+        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held && held.HandCount == 1;
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
@@ -122,6 +140,8 @@ namespace DarkFantasy.Items
         private float reachEndsAt;
 
         public HeldItem Held => held;
+        public Transform RightSocket => rightSocket;
+        public Camera OwnerViewCamera => ViewCamera;
 
         public bool HasFreeHand => held == null;
 
@@ -140,6 +160,13 @@ namespace DarkFantasy.Items
 
         private void Awake()
         {
+            if (GetComponent<ItemCarryPose>() == null) gameObject.AddComponent<ItemCarryPose>();
+            twoHandCarry = GetComponent<TwoHandCarry>();
+            if (twoHandCarry == null) twoHandCarry = gameObject.AddComponent<TwoHandCarry>();
+            throwMotion = GetComponent<ItemThrowMotion>();
+            if (throwMotion == null) throwMotion = gameObject.AddComponent<ItemThrowMotion>();
+            if (GetComponent<HeldItemGrasp>() == null) gameObject.AddComponent<HeldItemGrasp>();
+            if (GetComponent<HeldItemPresentation>() == null) gameObject.AddComponent<HeldItemPresentation>();
             if (heroStats == null) heroStats = GetComponent<HeroStats>();
             if (heroStats == null) heroStats = gameObject.AddComponent<HeroStats>();
 
@@ -178,7 +205,7 @@ namespace DarkFantasy.Items
         {
             // Start, not Awake: the rig measures itself in Awake and the spring array it reads
             // for the carry pose is only meaningful afterwards.
-            if (startingItem != null && held == null && rightSocket != null)
+            if (startingItem != null && held == null && rightSocket != null && CanCarryItem(startingItem))
             {
                 Adopt(startingItem);
             }
@@ -190,6 +217,7 @@ namespace DarkFantasy.Items
 
         private void Update()
         {
+            if (throwMotion != null && throwMotion.IsThrowing) return;
             TickReach();
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !CanShowCursor() || Time.timeScale <= 0f)
@@ -198,9 +226,27 @@ namespace DarkFantasy.Items
                 return;
             }
 
+            if (held != null && held.HandCount == 2)
+            {
+                Mouse mouse = Mouse.current;
+                bool snap = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+                Vector3 delta = Vector3.zero;
+                if (mouse != null)
+                {
+                    delta.y = mouse.scroll.ReadValue().y * placementWheelSensitivity;
+                    if (keyboard.rKey.isPressed)
+                    {
+                        Vector2 drag = mouse.delta.ReadValue() * placementTiltSensitivity;
+                        delta.x = -drag.y; delta.z = -drag.x;
+                    }
+                }
+                AdjustHeavyPlacement(delta, snap);
+                visiblePlacementAngles = snap ? HeavyPlacement.ResolveAngles(placementAngles, true)
+                    : HeavyPlacement.ApproachAngles(visiblePlacementAngles, placementAngles, Time.deltaTime, placementRotationResponse);
+            }
             var key = keyboard[takeKey];
             if (key == null) { CancelCharge(); return; }
-            if (pressedAt >= 0f && pressStartedWithItem && !IsChargingThrow) CancelCharge();
+            if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
             if (key.wasPressedThisFrame) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
@@ -233,8 +279,12 @@ namespace DarkFantasy.Items
                 return;
             }
             if (!sameItem) return;
+            if (held.HandCount == 2) { Place(); return; }
             if (HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
-                ThrowWithPower(ThrowMath.PowerFraction(seconds, throwPeriod));
+            {
+                float power = ThrowMath.PowerFraction(seconds, throwPeriod);
+                if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
+            }
             else Place();
         }
 
@@ -250,7 +300,7 @@ namespace DarkFantasy.Items
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) CancelCharge();
+            if (!focused) { CancelCharge(); throwMotion?.Cancel(); }
         }
 
         /// <summary>
@@ -264,11 +314,13 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            HeldItem target = GetPickupTarget();
+            HeldItem target = GetPickupTarget(false);
             if (target == null)
             {
                 return false;
             }
+
+            if (!CanCarryItem(target)) { Feedback("Тяжёлый предмет: нужна возможность подъёма двумя руками."); return false; }
 
             // Teeth share the ordinary E target and cursor, but install directly into the mouth.
             var tooth = target.GetComponent<ToothPickup>();
@@ -299,7 +351,7 @@ namespace DarkFantasy.Items
                 return;
             }
 
-            if (reachingFor.IsHeld || held != null)
+            if (reachingFor.IsHeld || held != null || !CanCarryItem(reachingFor))
             {
                 reachingFor = null;
                 StanceEmpty();
@@ -339,15 +391,53 @@ namespace DarkFantasy.Items
         }
 
         /// <summary>Set the held item down where the hand is.</summary>
-        public bool Place() => Drop(Vector3.zero);
+        public bool Place()
+        {
+            if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
+            if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
+            { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
+            held.transform.SetPositionAndRotation(position, rotation);
+            return Drop(Vector3.zero);
+        }
+
+        public static bool CanCarry(int handsRequired, bool heavyPermission, bool pairedGrips)
+            => handsRequired == 1 || (handsRequired == 2 && heavyPermission && pairedGrips);
+        public bool CanCarryItem(HeldItem item) => item != null && CanCarry(item.HandCount,
+            heroStats != null && heroStats.CanLiftHeavyObjects, item.HasTwoHandGrips);
+        public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)
+        {
+            if (held == null || held.HandCount != 2) return;
+            placementAngles = new Vector3(Mathf.Repeat(placementAngles.x + deltaDegrees.x + 180f, 360f) - 180f,
+                Mathf.Repeat(placementAngles.y + deltaDegrees.y + 180f, 360f) - 180f,
+                Mathf.Repeat(placementAngles.z + deltaDegrees.z + 180f, 360f) - 180f);
+            snapPlacement = snap;
+        }
+        private void Feedback(string text) { interactionMessage = text; messageUntil = Time.time + 2f; }
+
+        public bool TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation,
+            out Vector3 centre, out Vector3 half)
+        {
+            position = centre = half = Vector3.zero; rotation = Quaternion.identity;
+            if (held == null || held.HandCount != 2) return false;
+            if (heavyPlacement == null) heavyPlacement = new HeavyPlacement(transform, gameObject.layer);
+            return heavyPlacement.Find(held, ViewCamera, placementReach, out position, out rotation, out centre, out half,
+                PlacementRotationDegrees);
+        }
 
         /// <summary>Launch the held item along the eye's aim.</summary>
         public bool Throw() => ThrowWithPower(IsChargingThrow ? CurrentThrowPower : 1f);
 
+        internal bool EquipForPreview(HeldItem item)
+        {
+            if (item == null || item.IsHeld || held != null || rightSocket == null || !CanCarryItem(item)) return false;
+            Adopt(item);
+            return true;
+        }
+
         public bool TryGetThrowLaunch(float powerFraction, out ThrowLaunch launch)
         {
             Camera view = ViewCamera;
-            if (held == null || view == null)
+            if (held == null || held.HandCount != 1 || view == null)
             {
                 launch = default;
                 return false;
@@ -379,9 +469,11 @@ namespace DarkFantasy.Items
             return true;
         }
 
+        internal bool ReleaseAnimatedThrow(float powerFraction) => ThrowWithPower(powerFraction);
+
         private bool ThrowWithPower(float powerFraction)
         {
-            if (!TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
+            if (held == null || held.HandCount != 1 || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
             CancelCharge();
             held.Release(launch);
             held = null;
@@ -404,7 +496,7 @@ namespace DarkFantasy.Items
         }
 
         /// <summary>The same eligible target used by the pickup action and hand cursor.</summary>
-        public HeldItem GetPickupTarget()
+        public HeldItem GetPickupTarget(bool requireEligibility = true)
         {
             if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
@@ -436,7 +528,7 @@ namespace DarkFantasy.Items
             // A wall or an unavailable prop blocks selection of anything behind it.
             HeldItem item = nearest.collider != null
                 ? nearest.collider.GetComponentInParent<HeldItem>() : null;
-            if (item == null || item.IsHeld || item.HandCount != 1) return null;
+            if (item == null || item.IsHeld || (requireEligibility && !CanCarryItem(item))) return null;
             var tooth = item.GetComponent<ToothPickup>();
             return tooth == null || tooth.CanCollect(GetComponent<ToothMouth>()) ? item : null;
         }
@@ -444,9 +536,21 @@ namespace DarkFantasy.Items
         private void LateUpdate()
         {
             if (!CanShowCursor() || Time.timeScale <= 0f
-                || (pressStartedWithItem && !IsChargingThrow)) CancelCharge();
+                || (pressStartedWithItem && pressedItem != held)) CancelCharge();
             if (releasePending) ResolveRelease();
             focusedItem = CanShowCursor() ? GetPickupTarget() : null;
+            if (held != null && held.HandCount == 2 && CanShowCursor() && Time.timeScale > 0f)
+            {
+                throwPreview?.Hide();
+                if (Time.time >= nextPlacementAt)
+                {
+                    nextPlacementAt = Time.time + 1f / 30f;
+                    bool valid = TryGetHeavyPlacement(out _, out Quaternion rotation, out Vector3 centre, out Vector3 half);
+                    heavyPlacement.Show(centre, half, rotation, valid);
+                }
+                return;
+            }
+            heavyPlacement?.Hide();
             if (!IsChargingThrow)
             {
                 throwPreview?.Hide();
@@ -474,6 +578,11 @@ namespace DarkFantasy.Items
 
         private void OnGUI()
         {
+            if (held != null && held.HandCount == 2 && CanShowCursor())
+                GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
+                    "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");
+            if (Time.time < messageUntil && CanShowCursor())
+                GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null
                 || focusedItem.IsHeld || held != null || reachingFor != null || !CanShowCursor()) return;
             if (handCursor == null) handCursor = new ItemHandCursor();
@@ -482,12 +591,15 @@ namespace DarkFantasy.Items
 
         private void OnDisable()
         {
+            throwMotion?.Cancel();
             focusedItem = null;
+            heavyPlacement?.Hide();
             CancelCharge();
         }
 
         private void OnDestroy()
         {
+            heavyPlacement?.Dispose();
             handCursor?.Dispose();
             throwPreview?.Dispose();
         }
@@ -510,8 +622,16 @@ namespace DarkFantasy.Items
         /// scene starts with and by <see cref="TryTake"/> once it has chosen a target.</summary>
         private void Adopt(HeldItem item)
         {
-            item.AttachTo(rightSocket);
+            if (!CanCarryItem(item)) return;
+            placementAngles = visiblePlacementAngles = Vector3.zero; snapPlacement = false;
+            if (item.HandCount == 2)
+            {
+                if (twoHandCarry == null || !twoHandCarry.Attach(item)) return;
+            }
+            else item.AttachTo(rightSocket);
             held = item;
+            if (rig != null && item.HandCount == 1 && item.TryGetCarryBounds(out Vector3 centre, out float radius))
+                rig.SetCarriedObject(item.transform, centre, radius);
             Stance(item.ShoulderShiftDegrees, item.ForearmShiftDegrees);
         }
 
@@ -525,7 +645,11 @@ namespace DarkFantasy.Items
         /// of this wrote the tuned number itself and had to hand it back afterwards — one dropped
         /// restore and the hand-tuned pose was gone for the session.
         /// </summary>
-        private void StanceEmpty() => Stance(emptyShoulderShiftDegrees, emptyForearmShiftDegrees);
+        private void StanceEmpty()
+        {
+            if (rig != null) rig.SetCarriedObject(null, Vector3.zero, 0f);
+            Stance(emptyShoulderShiftDegrees, emptyForearmShiftDegrees);
+        }
 
         private void Stance(float shoulderDegrees, float forearmDegrees)
         {

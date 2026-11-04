@@ -1,0 +1,130 @@
+[
+  {
+    "id": "K01",
+    "triangles": 99,
+    "source_sha256": "e23fe46604a848f01ab51fd6c2faf8fa6efb02a131da0fe6eca002911fa7ed54",
+    "geometry_changed": false,
+    "geometry_blocked": false,
+    "variants": {
+      "main": {
+        "triangles": 99,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    },
+    "geometry_review_required": true,
+    "geometry_review_note": "Visible source collar gap retained; review before fitting"
+  },
+  {
+    "id": "K02",
+    "triangles": 104,
+    "source_sha256": "d4d9180077882e0dfdea423581d56c94088360ffc997ab2c98073a9bcbab9642",
+    "geometry_changed": false,
+    "geometry_blocked": false,
+    "variants": {
+      "main": {
+        "triangles": 104,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    }
+  },
+  {
+    "id": "K03",
+    "triangles": 121,
+    "source_sha256": "1e154bba7aced01a116a7ed444c9e3b69ce43a92d0caea6c05bbdafcc8d4fb56",
+    "geometry_changed": false,
+    "geometry_blocked": true,
+    "variants": {
+      "main": {
+        "triangles": 121,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    },
+    "geometry_review_required": true,
+    "geometry_review_note": "Source neckline capped; geometry blocked"
+  },
+  {
+    "id": "K04",
+    "triangles": 168,
+    "source_sha256": "406853d330334936d73a97d890e02f410af13a142cd0c83ad35abb1d35f05202",
+    "geometry_changed": false,
+    "geometry_blocked": false,
+    "variants": {
+      "main": {
+        "triangles": 168,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    }
+  },
+  {
+    "id": "K05",
+    "triangles": 160,
+    "source_sha256": "aec873372fcf2b671e7bbdaa5af34c6caf1ac56799f25c331dc26e50b0d0d03f",
+    "geometry_changed": false,
+    "geometry_blocked": false,
+    "variants": {
+      "main": {
+        "triangles": 160,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    }
+  },
+  {
+    "id": "K06",
+    "triangles": 208,
+    "source_sha256": "5657cb3f83b2f98fe30b9e69000858d3401912367c2d718da37c2cf306d45ae1",
+    "geometry_changed": false,
+    "geometry_blocked": false,
+    "variants": {
+      "L": {
+        "triangles": 208,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      },
+      "R": {
+        "triangles": 208,
+        "uv_layers": [
+          1
+        ],
+        "materials": [
+          1
+        ],
+        "image_nodes": 1
+      }
+    }
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "M05_Left",
+    "triangles": 836,
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/boots/M05_Left.json",
+    "scale": [
+      0.45643135394601425,
+      0.38812889852697113,
+      0.36225372659048743
+    ],
+    "ankle": [
+      -0.1238116,
+      0.103089124,
+      -0.09004891
+    ]
+  },
+  {
+    "id": "M05_Right",
+    "triangles": 836,
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/boots/M05_Right.json",
+    "scale": [
+      0.494756137588965,
+      0.38812889852697113,
+      0.3701831807373872
+    ],
+    "ankle": [
+      0.1243022,
+      0.1031878,
+      -0.096160166
+    ]
+  },
+  {
+    "id": "R06_Left",
+    "triangles": 1068,
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/boots/R06_Left.json",
+    "scale": [
+      0.48738446909294436,
+      0.40375855465413735,
+      0.3616983292611769
+    ],
+    "ankle": [
+      -0.1238116,
+      0.103089124,
+      -0.09004891
+    ]
+  },
+  {
+    "id": "R06_Right",
+    "triangles": 1068,
+    "json": "/Users/1nternetdirector/Unity/DarkFantasy/output/class-accessories-batch/full-outfits/boots/R06_Right.json",
+    "scale": [
+      0.49733102207334035,
+      0.40375855465413735,
+      0.37749636961813554
+    ],
+    "ankle": [
+      0.1243022,
+      0.1031878,
+      -0.096160166
+    ]
+  }
+]

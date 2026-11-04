@@ -1,0 +1,72 @@
+[
+  {
+    "id": "M02",
+    "variant": "Main",
+    "triangles": 137,
+    "original_triangles": 137,
+    "UV_present": true,
+    "material_present": true,
+    "texture_size": [
+      256,
+      256
+    ],
+    "source_geometry_unchanged": true,
+    "reimport_texture_present": true
+  },
+  {
+    "id": "M03",
+    "variant": "Main",
+    "triangles": 180,
+    "original_triangles": 180,
+    "UV_present": true,
+    "material_present": true,
+    "texture_size": [
+      256,
+      256
+    ],
+    "source_geometry_unchanged": true,
+    "reimport_texture_present": true
+  },
+  {
+    "id": "M05",
+    "variant": "Main",
+    "triangles": 158,
+    "original_triangles": 158,
+    "UV_present": true,
+    "material_present": true,
+    "texture_size": [
+      256,
+      256
+    ],
+    "source_geometry_unchanged": true,
+    "reimport_texture_present": true
+  },
+  {
+    "id": "M06",
+    "variant": "Left",
+    "triangles": 208,
+    "original_triangles": 208,
+    "UV_present": true,
+    "material_present": true,
+    "texture_size": [
+      256,
+      256
+    ],
+    "source_geometry_unchanged": true,
+    "reimport_texture_present": true
+  },
+  {
+    "id": "M06",
+    "variant": "Right",
+    "triangles": 208,
+    "original_triangles": 208,
+    "UV_present": true,
+    "material_present": true,
+    "texture_size": [
+      256,
+      256
+    ],
+    "source_geometry_unchanged": true,
+    "reimport_texture_present": true
+  }
+]

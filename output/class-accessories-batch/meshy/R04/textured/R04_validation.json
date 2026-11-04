@@ -1,0 +1,11 @@
+{
+  "source_triangles": 192,
+  "export_reimport_triangles": 192,
+  "uv_layers": 1,
+  "materials": 1,
+  "textures_resolved": true,
+  "geometry_changed": false,
+  "status": "texture review pending; not fitted",
+  "source_sha256": "964aefd09592e75766c4792a346db5c58fb2903b876244fadd358bb268ce9da4",
+  "visual_review": "Front and back renders inspected; shape unchanged."
+}

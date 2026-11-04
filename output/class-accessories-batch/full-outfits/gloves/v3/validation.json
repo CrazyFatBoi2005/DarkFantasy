@@ -1,0 +1,66 @@
+[
+  {
+    "id": "S06_L",
+    "triangles": 208,
+    "vertices": 612,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": true
+  },
+  {
+    "id": "S06_R",
+    "triangles": 204,
+    "vertices": 600,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": false
+  },
+  {
+    "id": "M06_L",
+    "triangles": 208,
+    "vertices": 612,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": true
+  },
+  {
+    "id": "M06_R",
+    "triangles": 204,
+    "vertices": 600,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": false
+  },
+  {
+    "id": "K06_L",
+    "triangles": 207,
+    "vertices": 609,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": false
+  },
+  {
+    "id": "K06_R",
+    "triangles": 203,
+    "vertices": 597,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": true
+  },
+  {
+    "id": "R07_L",
+    "triangles": 450,
+    "vertices": 1278,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": false
+  },
+  {
+    "id": "R07_R",
+    "triangles": 449,
+    "vertices": 1277,
+    "finite": true,
+    "weights_valid": true,
+    "source_winding_corrected": true
+  }
+]

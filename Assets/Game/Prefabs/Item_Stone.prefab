@@ -103,7 +103,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8043500737809578578}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 4210b241cbd1e41d784d1a86df23b4df, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -154,8 +154,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
+  displayName: "\u041A\u0430\u043C\u0435\u043D\u044C"
+  itemCategory: 2
   grip: {fileID: 0}
   handCount: 1
   shoulderShiftDegrees: 0
@@ -170,7 +172,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d4770a9889434f8e926d252dc5b4ab02, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.ThrownStone
   minimumImpactSpeed: 1
   flightSeconds: 5
@@ -281,7 +283,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f944e89dad864203a135a2b8e4815e41, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.StoneImpactAudio
   minimumImpactSpeed: 0.55
   fullVolumeSpeed: 10

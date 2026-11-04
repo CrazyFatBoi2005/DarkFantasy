@@ -1,0 +1,47 @@
+[
+  {
+    "object": "Tooth_01",
+    "triangles": 124,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "uv": 1,
+    "pivot": "root tip",
+    "texture": "Teeth_Diffuse256.png"
+  },
+  {
+    "object": "Tooth_02",
+    "triangles": 130,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "uv": 1,
+    "pivot": "root tip",
+    "texture": "Teeth_Diffuse256.png"
+  },
+  {
+    "object": "Tooth_03",
+    "triangles": 120,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "uv": 1,
+    "pivot": "root tip",
+    "texture": "Teeth_Diffuse256.png"
+  },
+  {
+    "object": "Tooth_04",
+    "triangles": 112,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "uv": 1,
+    "pivot": "root tip",
+    "texture": "Teeth_Diffuse256.png"
+  },
+  {
+    "object": "Tooth_05",
+    "triangles": 128,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "uv": 1,
+    "pivot": "root tip",
+    "texture": "Teeth_Diffuse256.png"
+  }
+]

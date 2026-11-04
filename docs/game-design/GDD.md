@@ -1,6 +1,6 @@
 # DarkFantasy — accepted design excerpt
 
-Scope: decisions confirmed in the November 1, 2026 item interaction conversation. The prior complete GDD is unavailable in this repository; broader lore, progression and character design are not reconstructed here.
+Scope: confirmed item interaction decisions from November 1 and world/hub direction from November 2, 2026. The restored historical design archive is indexed in design/README.md; newer decisions here supersede conflicting archival proposals.
 
 ## Item interaction
 
@@ -22,6 +22,121 @@ Trajectory and contact marker are depth-tested world geometry and follow the com
 
 Current defaults: base speed 6 m/s (preserves the existing field), cycle 1.6 s, tap threshold 0.35 s, strength multiplier 1, preview horizon 3 s. These are implementation defaults and playtest hypotheses, not validated balance targets.
 
+## World and hub direction — 2026-11-02
+
+Rework existing starting locations with gothic architecture referencing Dark Souls 3 and Baldur’s Gate 3. The user endorsed exploring early learned oracles in a dark-fantasy civilization. The hub population is predominantly zombies, with fairies and other inhabitants also present. All subjects of the alchemist are zombies; the alchemist is not a zombie. “Зубная мафия” (Tooth Mafia) is an organization of fairies who trade teeth and sometimes knock them out. Their relationship to the alchemist is not yet defined. This does not establish the player’s condition, inhabitants of other locations, zombie intelligence, hostility, or the cause of undeath. Specific architecture and gameplay changes still require proposals and GPT Image previews followed by user approval.
+
+## Oracle visual identity
+
+The name “Оракул” and an emblem depicting a neural structure are an accepted visual direction. Exact geometry, materials and placement remain proposals.
+
+## Classes — 2026-11-02
+
+The user approved replacing the proposed Alchemist player class with the working-name Kostoprav (Костоправ): a zombie who detaches and retrieves their own head. The proposed core is switching control between the detached head's viewpoint and the body, using the head for scouting, narrow openings and voluntary teammate-assisted throws. Exact controls, body perception, head mobility, retrieval, loss recovery and limits remain unresolved; this approval is a concept decision, not an implementation specification. This player class does not replace or redefine the established alchemist NPC.
+
+The user set a maximum of four players, rejected character-level progression, and wants mandatory class selection before the session or in the first mission. The current proposed roster is Strongman, Mage, Acrobat/Rogue (Ловкач), and Kostoprav; the first three still need individual design review. Players should share the main activities rather than have permanent delegated chores. Required obstacles must be completable regardless of class, with different class approaches.
+
+The user's proposed replayability structure is a linear story and authored locations, a hub poster listing artifacts to acquire, class and loot variation, and failed missions retried with different requested items. Detailed failure scope, persistence, duplicate-class rules and ability/item dependency remain open. No balance values are approved.
+
+### Kostoprav split control and perception — accepted 2026-11-02
+
+The player switches control between a detached rolling head and a walking body that can pick up and handle items. The inactive part stays in place; the body retains held items. Exact inputs, separation/reassembly and recovery rules remain to be designed.
+
+The head provides ordinary vision for scouting and orientation. The headless body perceives only black-and-white boundaries of surfaces immediately around itself, independent of lighting. This is deliberately uncomfortable navigation: obstacles become apparent almost at contact, with no clear advance view of passages or distant space. Darkness gives a narrow advantage over ordinary unlit vision because immediate boundaries remain perceptible, not because the body gains convenient night vision. Do not tune the radius for comfortable walking or picking up items. The exact radius and visual treatment require playtesting. This supersedes earlier proposals of a comfortably readable nearby area or viewing body control exclusively through the detached head.
+
+### Class appearance — latest user direction, 2026-11-02
+
+All four classes use identical underlying zombie bodies and the original zombie's characteristic asymmetric eyes (one large tall ivory eye, one smaller rounded ivory eye, tiny black pupils, dark socket rims). The scalp is smooth, intact and bald, without the earlier tuft/dent/hole. Existing costume concepts are endorsed subject to these corrections. Keep the original plain shoe and add a second shoe specific to each costume on the previously bare foot. Differences come from costume overlays, not class-specific anatomy. This latest instruction supersedes earlier visual proposals for differing physiques, forehead stitches or two wholly new matching shoes. Master references are image concepts; exact shared geometry must be enforced on the model during integration. This appearance approval does not independently approve lobby selection policies or all ability details.
+
+### Modular base character — 2026-11-02
+
+The user explicitly chose one base model, with class hats, shoes, belts and other costume pieces modeled separately and fitted to it. Four base reference views are requested: front, anatomical left, anatomical right, back. Do not generate four independently rigged class bodies. The working references show a common plain ragged tunic with no belt and both feet bare, allowing all footwear to remain separate; this undressed-base presentation is an implementation proposal, not a new requirement to remove the original shoe from final class looks. The original plain shoe remains a separate shared accessory for the left foot, with a class shoe on the right. Asset list and attachment proposals are in modular-character-assets.md.
+
+### Toothless base and collectible teeth — 2026-11-02
+
+The user requires a better-centered anatomically plausible nasal aperture and a base zombie with NO initial teeth. The mouth must support tooth attachment slots. Teeth are ordinary, basic and identical across players; each acquired tooth is installed into a randomly chosen free slot. Existing teeth must not be baked into the base mesh or texture. This supersedes older references showing starting teeth. Slot count, exact layout, acquisition timing/sources and full-mouth overflow remain open. An eight-slot (four upper/four lower) layout is a working proposal, not an approved balance value. See teeth-and-mouth.md for modeling requirements and proposed placement rules. Do not infer tooth currency, stat benefits or a relationship to the Tooth Mafia.
+
+### Latest PSX base direction and generation preferences — 2026-11-02
+
+Latest user correction: the intended zombie is small and low-stature, using the supplied compact skeleton as a frame/proportion reference. It does not establish replacing the zombie with exposed bones. Match genuine coarse PSX/low-poly examples: simple polygonal shapes and low-resolution painted textures, without the previous studio-render surface detail. Nose should be a small soft centered mark; do not display tooth sockets or detailed mouth interiors in concept art. Base remains toothless. Socket transforms for later tooth placement remain a production requirement, not visible holes. Eight slots were never approved.
+
+User authorizes Meshy generation only on their commands, using the cheapest suitable model and 3000 polygons for base models. Do not silently change that requested budget or spend generation credits while merely preparing images. A lower final triangle budget can be tested later if silhouette and animation permit. Distinguish generator polygon count from actual exported triangles.
+
+### Matching fingers and 1000-triangle base — latest November 3 instruction
+
+User reports that inconsistent hand drawings produce a claw on one side and fingers on the other, and requests fingers on BOTH hands with a 1000-polygon base target. This explicitly supersedes the earlier 3000 target. Use simplest cheapest suitable Meshy model on a generation command. Updated references propose five matching simple digits per hand (thumb plus four fingers), separated enough to be readable, without realistic fine hand detail. The image series is a concept; actual count and hand topology require inspection of the future mesh. No paid generation is implied merely by editing reference images.
+
 ## Menu and hub implementation — 2026-11-03 integration
 
 The approved terminal menu uses Departure Mono, Russian/English, adaptive layout and animated pixelated HOST/JOIN illustrations. Unselected choices are smaller and grayscale. Streamer mode masks the room code while retaining copy functionality. HOST/JOIN connects into PortalFloor; all connected players must gather physically inside its portal for three continuous seconds. Leaving resets the countdown. Escape opens the session/settings menu. The current destination is the Maze testbed, not campaign content. Canonical source: design/15-hub.md and newer design/24-hub-floors.md; implementation and verification: docs/ui/adaptive-menu.md. This section does not replace the item, character or narrative decisions above.
+
+## Shared ASCII rendering — 2026-11-03
+
+Accepted preset B: 240 columns at 16:9, 45% ASCII and 55% original scene. Fixed internal world canvas height 1080; UI remains at display resolution. Wide screens add horizontal view and proportional columns. See [runtime behavior and validation](ascii-runtime.md). Parameters remain adjustable.
+
+## Shared base and collectible teeth — 2026-11-03
+
+The supplied Gloom Sprout is the default shared player body (measured1544 triangles), with native finger weights. Walking/running clips feed existing hybrid procedural locomotion; supplied get-up clips feed existing recovery. Teeth are common separate3D objects, installed into a random free invisible mouth socket on pickup. Existing occupied slots stay stable; a full mouth leaves the pickup available. Eight positions are a configurable prototype, not an approved final count. No tooth stats, prices or Mafia extraction mechanics accepted yet. See [integration](gloom-sprout-integration.md) and [teeth implementation](../collectible-teeth.md). Clothing kits remain [proposals](wardrobe-class-kits-proposal.md).
+
+### Footwear update — 2026-11-03
+
+User supersedes the common-left/special-right shoe plan: both feet use the class-specific shoe design. Common brown C01 cancelled. Generate one shoe design, mirror its geometry for the opposite foot; retain two wardrobe slots. See wardrobe-class-kits-proposal.md for revised pair budgets and isolated references.
+
+## Cold fog and lighting — 2026-11-03
+
+Accepted cold distance fog and scene lighting pass over ASCII B. Shared camera fog replaces native material fog; UI and unknown hints retain readability. Near surfaces use cool fill and warm local lights. No additional palette reduction/dithering. See [parameters and validation](cold-fog-lighting.md).
+
+## Fog visibility correction — 2026-11-03
+
+Objects inside fog lose contrast and edge/detail readability. Sky and distant geometry converge; post-ASCII depth diffusion softens distant strokes. Nearby faces and native UI stay clear. Unknown world marks also dim with fog while identity remains concealed. See [current rendering and checks](fog-visibility-loss.md).
+
+## 2026-11-04 — Equipment-driven characteristics, no stat progression
+
+Accepted user direction: remove the old allocation/upgrade of character stats; the user finds it tedious. Loot remains and may influence dice results. Prioritize more items and meaningful interactions between them. Classes and equipped items must contribute to each player's characteristics. Requested implementation scope includes a base item, composable mechanics/rules, and a new reusable scene for item/mechanic experiments.
+
+This supersedes stat-point progression in design/14-stats-and-rolls.md and the XP-to-stat-points reward in design/20-core-mechanic.md. Exact characteristics, class bonuses, dice modifier rules, stacking, equipment slots and persistence remain under discussion. No new numeric balance or replacement XP reward is accepted. The old party-size stat budget must be reconsidered rather than copied into the new system. No implementation completed for this request yet.
+
+## 2026-11-04 — Six characteristics retained
+
+User explicitly approved keeping Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma without manual stat progression. Class base values and equipment modification/combination rules are the next design discussion; no numeric class profiles, stacking rules or equipment limits approved yet.
+
+## 2026-11-04 — Fixed equipment prototype and deferred crafting
+
+Accepted: retain six direct stat modifiers (STR/DEX/CON/INT/WIS/CHA), without manual progression; initial class numbers are playtest settings. Implement fixed typed equipment slots now. Free placement (including multiple hats and gloves worn on head/feet) and stitching same-type items are ideas explicitly deferred, not approved mechanics to implement now. See [deferred ideas](equipment-experiments-deferred.md) and [prototype rules and usage](item-mechanics-lab.md). Prototype effect combinations remain tunable; no production lobby/network or physics tuning is implied.
+
+### Route-based fog (approved 2026-11-04)
+
+Fog is an independent togglable component with a baseline state. Each transition has two complete endpoint states and a scene-edited 3D route; intermediate points only shape the path. Progress follows arc distance and reverses on return; leaving the corridor retains the achieved value. Separate transitions compose multiple changes. Each player camera maintains its own state; inspector priority resolves overlaps. Particle/throw visibility uses their own depth. See [route-fog.md](route-fog.md).
+
+
+## 2026-11-04 — Подключение экипировки к игровому персонажу и сети
+
+По запросу пользователя игровое состояние отделено от визуала, характеристики кешируются, экипировка подтверждается хостом. NetPlayer использует ту же систему, что лаборатория; реальные модели сохранены. Учтены 11 утверждённых слотов. Сила подключена к физическому броску, остальные характеристики — к проверкам. Числа остаются гипотезами плейтеста. Реализация и ограничения: [сетевая экипировка](network-equipment.md).
+
+## Farm sheep quest and immersive inspection — 2026-11-04
+
+The user specifies a farm pen containing 50 visually identical sheep, exactly one with hidden human eyes. Holding the correct sheep and succeeding at a Charisma check causes human eyes to emerge. Intelligence affects personal inspection text, not this Charisma check. Object inspection supports rotation and a translucent panel to the right with description or thought transcript. The necromancer issues a quest drawing, each player has their own copy, inspected through the same system. Immersive interpretation is the intended experience. Sheep colour, exact farm layout, retry rules, reveal visibility/persistence and animation details remain proposals. This does not yet establish the farm as campaign quest #1.
+
+Canonical details and separate work packages: [farm](farm-sheep-quest.md), [inspection](item-inspection-thoughts.md), [sheep concept/animation](sheep-art-animation.md), [quest door](necromancer-quest-door.md). Design and concept phase; runtime implementation has not been performed for this request.
+
+## Sheep interaction and embodied dice checks — 2026-11-04
+
+The user approved the fluffier sheep concept; face and eyes remain approved. E near a sheep turns it toward the player for a close head grip and torch/candle illumination. Ordinary sheep struggle and turn their heads chaotically; the cursed sheep remains completely still and stares. This explicitly supersedes the earlier proposal of no behavioural clue before revelation. Successful Charisma reveals its human eyes and triggers an unnatural human-voiced “Бее”. The user clarified: one hand holds the sheep’s head; the other holds a torch or candle and can be moved to direct the light.
+
+Checks are embodied mental effort: close eyes → show dice UI and checked stat icon → roll → show stat-adjusted result and success/failure → open eyes. User requested implementing this reusable mechanic. See [dice checks](immersive-dice-checks.md) and [farm](farm-sheep-quest.md). The user will create and animate the sheep externally; deliver four reference views, no Meshy integration or spend.
+
+## Reusable inspectable items and conditional mailbox door — 2026-11-04
+
+User explicitly requests a general inspectable item type/capability linked to actual item objects: eligible items open an inspection menu with a rotating object. The quest drawing is the first item, not the sole supported object. Personal Intelligence-based thoughts remain part of the accepted design.
+
+Necromancer door is a large METAL door with a compartment for issuing and receiving letters/items. Interaction issues or accepts an item according to gameplay conditions; external events may change these conditions. This supersedes earlier wooden-door presentation. Generic door interaction must not hardcode the farm's quest state. Farm references are currently being gathered by the user.
+
+## Звуки бросков и столкновений — TODO, 2026-11-04
+Принято: едва заметный отскок камня; громкость ударов всех физических предметов зависит от скорости столкновения. Нужны разные звуки камня по металлу, земле, плоти и жидкости, а также тихое подтверждение попадания в голову по характеру Call of Duty. Полный список производства и подключения: [TODO звуков](throw-audio-todo.md). Готов только слабый отскок; текущая зависимость громкости уже работает у камня, остальные звуковые задачи не считать реализованными.
+
+## Тяжёлые предметы — 2026-11-04
+Лёгкие предметы занимают одну руку. Тяжёлые требуют двух рук и специальной возможности персонажа (будущий силач); разделение по классам позже. Тяжёлые пока только переносятся и ставятся. Перед игроком показывается проверяемое положение постановки. Прототип и ограничения: [перенос двумя руками](heavy-carry.md).
+
+## Скрытность
+
+Незаметность для NPC при скрытном движении и использовании укрытий; Силачу штраф, воришке бонус. Обзор следует голове, проверки раз в 2–3 секунды и стадия подозрения дают время уйти. База: 5 секунд заполнения, 10 секунд затухания. Подробные правила, архитектура и тестовая сцена: [stealth.md](stealth.md).

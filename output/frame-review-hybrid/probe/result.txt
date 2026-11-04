@@ -1,0 +1,8 @@
+stride0.98_cadence2.6_wrong0: max phase jump=0.4690cycles, >.12 jumps=115, stalled frames=0/1139
+stride0.98_cadence2.6_wrong1: max phase jump=0.4719cycles, >.12 jumps=88, stalled frames=0/1139
+stride0.98_cadence4.5_wrong0: max phase jump=0.4464cycles, >.12 jumps=191, stalled frames=0/1139
+stride0.98_cadence4.5_wrong1: max phase jump=0.4729cycles, >.12 jumps=169, stalled frames=0/1139
+stride1.1_cadence2.6_wrong0: max phase jump=0.4724cycles, >.12 jumps=106, stalled frames=0/1139
+stride1.1_cadence2.6_wrong1: max phase jump=0.4954cycles, >.12 jumps=81, stalled frames=0/1139
+stride1.1_cadence4.5_wrong0: max phase jump=0.4523cycles, >.12 jumps=179, stalled frames=0/1139
+stride1.1_cadence4.5_wrong1: max phase jump=0.4566cycles, >.12 jumps=146, stalled frames=0/1139

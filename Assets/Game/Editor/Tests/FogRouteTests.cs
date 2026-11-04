@@ -2,6 +2,8 @@ using System.Reflection;
 using DarkFantasy.Rendering;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 
 namespace DarkFantasy.EditorTests
 {
@@ -91,6 +93,42 @@ namespace DarkFantasy.EditorTests
             controller.enabled=true;a.GetComponent<Camera>().cullingMask=0;
             FogController.ApplyForCamera(a.GetComponent<Camera>(),true);
             Assert.That(Shader.GetGlobalFloat("_DFWorldFogActive"),Is.Zero,"Presentation/UI cameras bypass fog.");
+        }
+        [Test] public void CorridorEdgeRemainsInsideWhileTracking()
+        {
+            var route=Route(new[]{Vector3.zero,Vector3.forward*10});
+            Set(route,"corridorRadius",.1f);
+            Assert.That(route.Project(new Vector3(.09f,0,5.07f),.5f,true,out _,out float distance),Is.True,
+                "Continuity must not choose an outside endpoint over an inside projection.");
+            Assert.That(distance,Is.LessThanOrEqualTo(.1f));
+        }
+        [Test] public void PreviewSceneRouteDoesNotInfluenceGameplay()
+        {
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var go=new GameObject("Prefab route preview");SceneManager.MoveGameObjectToScene(go,scene);
+                go.AddComponent<FogRoute>();var observer=new FogObserver();
+                observer.Resolve(Vector3.forward*5,FogState.Default);
+                Assert.That(observer.Route,Is.Null,"Editing a prefab must not register a gameplay fog route.");
+            }
+            finally {EditorSceneManager.ClosePreviewScene(scene);}
+        }
+        [Test] public void PreviewSceneControllerCannotReplaceGameplayController()
+        {
+            var go=new GameObject("World fog",typeof(FogController));go.transform.SetParent(root.transform);
+            go.GetComponent<FogController>().Background=new FogState(.2f,Color.gray,2,14,8);
+            var cameraGO=new GameObject("World camera",typeof(Camera));cameraGO.transform.SetParent(root.transform);
+            var scene=EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var preview=new GameObject("Prefab controller preview");SceneManager.MoveGameObjectToScene(preview,scene);
+                preview.AddComponent<FogController>().Background=new FogState(.9f,Color.gray,2,14,8);
+                FogController.ApplyForCamera(cameraGO.GetComponent<Camera>(),true);
+                Assert.That(Shader.GetGlobalVector("_DFWorldFogParams").x,Is.EqualTo(.2f).Within(.001),
+                    "Prefab editing must leave world-camera fog ownership intact.");
+            }
+            finally {EditorSceneManager.ClosePreviewScene(scene);}
         }
         [Test] public void NonFiniteStateIsValidated()
         {

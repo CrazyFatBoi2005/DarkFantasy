@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.0869279">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="381" result="Failed" site="Child" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.086928" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1449" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-modular-route-fog/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="324" result="Failed" site="Child" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.078661" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="8929" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1450" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="324" result="Failed" site="Child" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.076500" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1452" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="310" result="Failed" site="Child" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.073219" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1110" name="FogRouteTests" fullname="DarkFantasy.EditorTests.FogRouteTests" classname="DarkFantasy.EditorTests.FogRouteTests" runstate="Runnable" testcasecount="12" result="Failed" site="Child" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.037168" total="3" passed="0" failed="3" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1119" name="CorridorEdgeRemainsInsideWhileTracking" fullname="DarkFantasy.EditorTests.FogRouteTests.CorridorEdgeRemainsInsideWhileTracking" methodname="CorridorEdgeRemainsInsideWhileTracking" classname="DarkFantasy.EditorTests.FogRouteTests" runstate="Runnable" seed="790274558" result="Failed" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.010524" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Continuity must not choose an outside endpoint over an inside projection.
+  Expected: True
+  But was:  False
+]]></message>
+                <stack-trace><![CDATA[at DarkFantasy.EditorTests.FogRouteTests.CorridorEdgeRemainsInsideWhileTracking () [0x00044] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-modular-route-fog/Assets/Game/Editor/Tests/FogRouteTests.cs:101
+]]></stack-trace>
+              </failure>
+            </test-case>
+            <test-case id="1121" name="PreviewSceneControllerCannotReplaceGameplayController" fullname="DarkFantasy.EditorTests.FogRouteTests.PreviewSceneControllerCannotReplaceGameplayController" methodname="PreviewSceneControllerCannotReplaceGameplayController" classname="DarkFantasy.EditorTests.FogRouteTests" runstate="Runnable" seed="1509242189" result="Failed" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.010475" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Prefab editing must leave world-camera fog ownership intact.
+  Expected: 0.200000003f +/- 0.001d
+  But was:  0.899999976f
+]]></message>
+                <stack-trace><![CDATA[at DarkFantasy.EditorTests.FogRouteTests.PreviewSceneControllerCannotReplaceGameplayController () [0x000db] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-modular-route-fog/Assets/Game/Editor/Tests/FogRouteTests.cs:128
+]]></stack-trace>
+              </failure>
+            </test-case>
+            <test-case id="1120" name="PreviewSceneRouteDoesNotInfluenceGameplay" fullname="DarkFantasy.EditorTests.FogRouteTests.PreviewSceneRouteDoesNotInfluenceGameplay" methodname="PreviewSceneRouteDoesNotInfluenceGameplay" classname="DarkFantasy.EditorTests.FogRouteTests" runstate="Runnable" seed="1218126581" result="Failed" start-time="2026-11-03 21:33:21Z" end-time="2026-11-03 21:33:21Z" duration="0.001739" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <failure>
+                <message><![CDATA[  Editing a prefab must not register a gameplay fog route.
+  Expected: null
+  But was:  <Prefab route preview (DarkFantasy.Rendering.FogRoute)>
+]]></message>
+                <stack-trace><![CDATA[at DarkFantasy.EditorTests.FogRouteTests.PreviewSceneRouteDoesNotInfluenceGameplay () [0x0003d] in /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-modular-route-fog/Assets/Game/Editor/Tests/FogRouteTests.cs:113
+]]></stack-trace>
+              </failure>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

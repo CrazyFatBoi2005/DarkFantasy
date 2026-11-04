@@ -1,0 +1,87 @@
+using System.Collections.Generic;
+using DarkFantasy.Equipment;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace DarkFantasy.Stealth
+{
+    [DefaultExecutionOrder(-50), DisallowMultipleComponent]
+    public sealed class StealthTarget : MonoBehaviour
+    {
+        private static readonly List<StealthTarget> active = new List<StealthTarget>();
+        public static IReadOnlyList<StealthTarget> Active => active;
+        [SerializeField] private bool readLocalInput = true;
+        [SerializeField, Range(.1f, 1f)] private float movementMultiplier = .45f;
+        [SerializeField] private int fallbackDexterity;
+        [SerializeField] private int fallbackClassModifier;
+        private PlayerCharacteristics characteristics;
+        private CharacterController capsule;
+        private Transform head, chest, hips, leftShoulder, rightShoulder;
+        private DarkFantasy.Net.NetPlayer net;
+        private Vector3 previousPosition;
+        private float speed;
+        private bool intent;
+        public bool SneakRequested => intent;
+        public bool IsSneaking => intent && speed <= SneakSpeedLimit
+            && (capsule == null || capsule.isGrounded);
+        public float MovementMultiplier => movementMultiplier;
+        public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
+            ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
+        public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier;
+        public bool IsLocal => net == null || !net.IsSpawned || net.IsOwner;
+        private DarkFantasy.Locomotion.PlayerZombieMover mover;
+        private float SneakSpeedLimit => mover != null ? mover.WalkSpeed * movementMultiplier + .15f : 1.5f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegistry() { active.Clear(); }
+        private void Awake()
+        {
+            characteristics = GetComponent<PlayerCharacteristics>();
+            capsule = GetComponent<CharacterController>();
+            net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            mover = GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+            var animator = GetComponentInChildren<Animator>();
+            if (animator != null && animator.isHuman)
+            {
+                head = animator.GetBoneTransform(HumanBodyBones.Head);
+                chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                leftShoulder = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                rightShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            }
+        }
+        private void OnEnable() { if (!active.Contains(this)) active.Add(this); previousPosition = transform.position; }
+        private void OnDisable() { active.Remove(this); intent = false; }
+        private void Update()
+        {
+            if (!readLocalInput || !IsLocal) return;
+            var keyboard = Keyboard.current;
+            intent = keyboard != null && keyboard.leftCtrlKey.isPressed
+                && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
+        }
+        private void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            if (dt > 0f) speed = Vector3.ProjectOnPlane(transform.position - previousPosition, Vector3.up).magnitude / dt;
+            previousPosition = transform.position;
+        }
+        public void SetSneakIntent(bool value) { intent = value; }
+        public DiceCheckResult Roll(int first, int second, int difficulty, bool disadvantage)
+        {
+            if (characteristics != null)
+                return characteristics.Equipment.State.Check(Characteristic.Dexterity, CheckContext.General,
+                    first, second, difficulty, ClassModifier, disadvantage);
+            return DiceCheck.Resolve(first, second, false, disadvantage, Modifier, difficulty);
+        }
+        public Vector3 Sample(int index)
+        {
+            Transform bone = index == 0 ? head : index == 1 ? chest : index == 2 ? hips : index == 3 ? leftShoulder : rightShoulder;
+            if (bone != null) return bone.position;
+            Bounds bounds = capsule != null ? capsule.bounds : new Bounds(transform.position + Vector3.up * .8f, new Vector3(.5f, 1.6f, .5f));
+            if (index == 0) return bounds.center + Vector3.up * bounds.extents.y * .8f;
+            if (index == 2) return bounds.center - Vector3.up * bounds.extents.y * .35f;
+            if (index == 3 || index == 4) return bounds.center + transform.right * bounds.extents.x * (index == 3 ? -.8f : .8f);
+            return bounds.center;
+        }
+    }
+}

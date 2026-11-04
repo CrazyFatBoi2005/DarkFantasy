@@ -1,0 +1,1 @@
+Five separate tooth concepts generated with built-in image_gen. Stage: concept, awaiting artistic approval. No Meshy jobs started. Shared set for all classes; no gameplay stat changes. Each PNG is a separate image-to-3D input.

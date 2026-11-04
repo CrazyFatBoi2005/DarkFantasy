@@ -27,6 +27,7 @@ namespace DarkFantasy.Locomotion
         [Header("Rig source")]
         [Tooltip("Same model the ProceduralRig drives. Used to size every speed off the rig.")]
         [SerializeField] private Animator rigAnimator;
+        private DarkFantasy.Stealth.StealthTarget stealthTarget;
         [SerializeField] private SkinnedMeshRenderer rigSkin;
 
         [Header("Gait — strides per second, never m/s")]
@@ -56,6 +57,12 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float terminalVelocityFactor = -13f;
         [Range(0f, 1f)]
         [SerializeField] private float groundStickFactor = 0.05f;
+
+        [Header("Steps and ground contact")]
+        [Tooltip("Maximum automatic step height in measured leg lengths. Taller ledges still require a jump.")]
+        [SerializeField, Range(0f, 1f)] private float stepHeightFactor = .75f;
+        [Tooltip("Small downward support gaps that keep contact across stairs and seams; never used while jumping upward.")]
+        [SerializeField, Min(0f)] private float groundSnapDistance = .08f;
 
         [Header("Look")]
         [SerializeField] private float lookSensitivity = 0.08f;
@@ -99,10 +106,12 @@ namespace DarkFantasy.Locomotion
         private float pitch;
         private float lookYaw;
 
-        public Vector3 WorldVelocity => horizontal + Vector3.up * vertical;
+        private Vector3 achievedHorizontal;
+        private bool stableGrounded;
+        public Vector3 WorldVelocity => achievedHorizontal + Vector3.up * vertical;
         public Vector3 Acceleration => smoothedAcceleration;
         public float VerticalSpeed => vertical;
-        public bool IsGrounded => controller != null && controller.isGrounded;
+        public bool IsGrounded => controller != null && (stableGrounded || controller.isGrounded);
         public Vector3 GroundNormal => Vector3.up;
 
         public Vector3 GroundPoint => controller != null
@@ -232,12 +241,14 @@ namespace DarkFantasy.Locomotion
             if (rigSkin == null) rigSkin = GetComponentInChildren<SkinnedMeshRenderer>();
             metrics = RigMetrics.Measure(rigAnimator, rigSkin);
             previousYaw = transform.eulerAngles.y;
+            controller.minMoveDistance = 0f;
         }
 
         private bool resetRecoverySensors;
         public void ResetMotionAfterRecovery()
         {
-            horizontal = Vector3.zero;
+            horizontal = achievedHorizontal = Vector3.zero;
+            stableGrounded = controller != null && controller.isGrounded;
             vertical = controller != null && controller.isGrounded
                 ? TerminalSpeed * Mathf.Clamp01(groundStickFactor) : 0f;
             smoothedAcceleration = Vector3.zero;
@@ -329,7 +340,11 @@ namespace DarkFantasy.Locomotion
                 CatchUpBody(move, dt);
             }
 
-            float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor);
+            if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
+            bool sneaking = stealthTarget != null && stealthTarget.SneakRequested;
+            if (sneaking) sprinting = false;
+            float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor)
+                * (sneaking ? stealthTarget.MovementMultiplier : 1f);
             Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
@@ -359,7 +374,7 @@ namespace DarkFantasy.Locomotion
 
             float terminal = TerminalSpeed;
 
-            bool groundedBefore = controller.isGrounded;
+            bool groundedBefore = IsGrounded;
             if (groundedBefore && vertical < 0f)
             {
                 // Seating bias, rig-sized — see DebugMover.groundStickFactor for what a human
@@ -377,7 +392,15 @@ namespace DarkFantasy.Locomotion
 
             Vector3 velocity = horizontal + Vector3.up * vertical;
             float verticalBeforeMove = vertical;
-            controller.Move(velocity * dt);
+            float legLength = metrics.IsValid ? metrics.LegLength : .5f;
+            var motion = PlayerControllerMotion.Move(controller, velocity, dt,
+                PlayerControllerMotion.StepHeight(legLength, stepHeightFactor, controller.height),
+                groundSnapDistance, groundedBefore);
+            stableGrounded = motion.Grounded;
+            achievedHorizontal = Vector3.ProjectOnPlane(motion.Velocity, Vector3.up);
+            if ((motion.Collisions & CollisionFlags.Above) != 0 && vertical > 0f) vertical = 0f;
+            // A blocked player must not keep feeding a running gait to planted feet/camera.
+            velocity = achievedHorizontal + Vector3.up * vertical;
 
             // Smoothed for the same reason as the bench: raw per-frame differences of a
             // CharacterController velocity spike on every step edge and slam the springs.
@@ -390,7 +413,7 @@ namespace DarkFantasy.Locomotion
             previousYaw = yaw;
             resetRecoverySensors = false;
 
-            bool groundedNow = controller.isGrounded;
+            bool groundedNow = IsGrounded;
             if (groundedNow && !wasGrounded)
             {
                 landingImpact = Mathf.Abs(verticalBeforeMove);
@@ -420,8 +443,15 @@ namespace DarkFantasy.Locomotion
             lookYaw = chased;
         }
 
+        private DarkFantasy.Items.ItemHands placementHands;
         private void Look(Mouse mouse, float dt)
         {
+            if (placementHands == null) placementHands = GetComponent<DarkFantasy.Items.ItemHands>();
+            if (placementHands != null && placementHands.IsRotatingHeavyPlacement)
+            {
+                lookVelocity = Vector2.zero; lookAcceleration = Vector2.zero;
+                return;
+            }
             bool accepting = mouse != null && Cursor.lockState == CursorLockMode.Locked;
             IntegrateLook(accepting ? mouse.delta.ReadValue() : Vector2.zero, dt);
         }

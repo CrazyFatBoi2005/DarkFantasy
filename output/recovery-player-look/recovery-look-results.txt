@@ -1,0 +1,1 @@
+passed=True activeAtRise=True appliedMouse=(140.00, -45.00) turn=39.91977 endError=0 movementEnabled=True

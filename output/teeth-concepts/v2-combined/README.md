@@ -1,0 +1,1 @@
+Built-in image_gen. One concept with five disconnected tooth objects. Supersedes separate v1 inputs per user correction. Awaiting concept approval; no Meshy generation launched. Intended workflow: single economical generation, inspect disconnected components and separate in Blender if needed. Automatic five-part output is not guaranteed.

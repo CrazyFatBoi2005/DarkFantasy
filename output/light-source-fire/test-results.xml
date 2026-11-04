@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="16" result="Passed" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:38Z" duration="2.1363911">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="464" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:38Z" duration="2.136391" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1556" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/Unity/DarkFantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="407" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:38Z" duration="1.901532" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="81291" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1557" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="407" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:38Z" duration="1.738943" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1559" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="372" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:37Z" duration="0.729695" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1212" name="ItemCarryPoseTests" fullname="DarkFantasy.EditorTests.ItemCarryPoseTests" classname="DarkFantasy.EditorTests.ItemCarryPoseTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:37Z" duration="0.375247" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1215" name="PhysicalArmReachesWithoutStretchingAndKeepsGrip" fullname="DarkFantasy.EditorTests.ItemCarryPoseTests.PhysicalArmReachesWithoutStretchingAndKeepsGrip" classname="DarkFantasy.EditorTests.ItemCarryPoseTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:37Z" duration="0.174331" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1213" name="PhysicalArmReachesWithoutStretchingAndKeepsGrip(0.15f,0.1f,0.15f)" fullname="DarkFantasy.EditorTests.ItemCarryPoseTests.PhysicalArmReachesWithoutStretchingAndKeepsGrip(0.15f,0.1f,0.15f)" methodname="PhysicalArmReachesWithoutStretchingAndKeepsGrip" classname="DarkFantasy.EditorTests.ItemCarryPoseTests" runstate="Runnable" seed="634159210" result="Passed" start-time="2026-11-04 19:33:36Z" end-time="2026-11-04 19:33:37Z" duration="0.072576" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1214" name="PhysicalArmReachesWithoutStretchingAndKeepsGrip(5.0f,5.0f,5.0f)" fullname="DarkFantasy.EditorTests.ItemCarryPoseTests.PhysicalArmReachesWithoutStretchingAndKeepsGrip(5.0f,5.0f,5.0f)" methodname="PhysicalArmReachesWithoutStretchingAndKeepsGrip" classname="DarkFantasy.EditorTests.ItemCarryPoseTests" runstate="Runnable" seed="1740211048" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.000271" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="1239" name="LanternBodySwingTests" fullname="DarkFantasy.EditorTests.LanternBodySwingTests" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.253601" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1243" name="LightSourceGripFollowsMovingHandAndReleases" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.LightSourceGripFollowsMovingHandAndReleases" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.127016" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1240" name="LightSourceGripFollowsMovingHandAndReleases(&quot;Candle&quot;)" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.LightSourceGripFollowsMovingHandAndReleases(&quot;Candle&quot;)" methodname="LightSourceGripFollowsMovingHandAndReleases" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" seed="463815591" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.019459" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1241" name="LightSourceGripFollowsMovingHandAndReleases(&quot;RingLantern&quot;)" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.LightSourceGripFollowsMovingHandAndReleases(&quot;RingLantern&quot;)" methodname="LightSourceGripFollowsMovingHandAndReleases" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" seed="1016816373" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.003276" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1242" name="LightSourceGripFollowsMovingHandAndReleases(&quot;Torch&quot;)" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.LightSourceGripFollowsMovingHandAndReleases(&quot;Torch&quot;)" methodname="LightSourceGripFollowsMovingHandAndReleases" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" seed="1408532198" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.003804" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1245" name="SwingAgreesAcrossFrameRates" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.SwingAgreesAcrossFrameRates" methodname="SwingAgreesAcrossFrameRates" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" seed="1853880317" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.000791" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1244" name="SwingSettlesAndNeverExceedsLimit" fullname="DarkFantasy.EditorTests.LanternBodySwingTests.SwingSettlesAndNeverExceedsLimit" methodname="SwingSettlesAndNeverExceedsLimit" classname="DarkFantasy.EditorTests.LanternBodySwingTests" runstate="Runnable" seed="1135699234" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.000966" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+        <test-suite type="TestSuite" id="1558" name="Tests" fullname="DarkFantasy.Tests" runstate="Runnable" testcasecount="35" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:38Z" duration="0.913919" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1090" name="HeldItemGraspTests" fullname="DarkFantasy.Tests.HeldItemGraspTests" classname="DarkFantasy.Tests.HeldItemGraspTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.246457" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1091" name="GraspClosesWithoutAccumulationAndReleasesToAnimation" fullname="DarkFantasy.Tests.HeldItemGraspTests.GraspClosesWithoutAccumulationAndReleasesToAnimation" methodname="GraspClosesWithoutAccumulationAndReleasesToAnimation" classname="DarkFantasy.Tests.HeldItemGraspTests" runstate="Runnable" seed="1511445732" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.051149" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1092" name="HeldItemPresentationTests" fullname="DarkFantasy.Tests.HeldItemPresentationTests" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.051092" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1094" name="PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" fullname="DarkFantasy.Tests.HeldItemPresentationTests.PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" methodname="PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" seed="287434617" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.001960" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ItemHands: no ItemSocket_R — nothing can be picked up.
+]]></output>
+            </test-case>
+            <test-case id="1093" name="UnknownItemCaptionDoesNotRevealItsAuthoredName" fullname="DarkFantasy.Tests.HeldItemPresentationTests.UnknownItemCaptionDoesNotRevealItsAuthoredName" methodname="UnknownItemCaptionDoesNotRevealItsAuthoredName" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" seed="1952837769" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.000370" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1095" name="ItemThrowMotionTests" fullname="DarkFantasy.Tests.ItemThrowMotionTests" classname="DarkFantasy.Tests.ItemThrowMotionTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.131213" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1096" name="AimRaisesHandAndReleaseOpensFingersAtLaunchThenRestoresArm" fullname="DarkFantasy.Tests.ItemThrowMotionTests.AimRaisesHandAndReleaseOpensFingersAtLaunchThenRestoresArm" methodname="AimRaisesHandAndReleaseOpensFingersAtLaunchThenRestoresArm" classname="DarkFantasy.Tests.ItemThrowMotionTests" runstate="Runnable" seed="1848622361" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:37Z" duration="0.033584" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1111" name="TwoHandCarryTests" fullname="DarkFantasy.Tests.TwoHandCarryTests" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-04 19:33:37Z" end-time="2026-11-04 19:33:38Z" duration="0.309832" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1116" name="CarryPermissionRequiresHeavyAbilityAndBothGrips" fullname="DarkFantasy.Tests.TwoHandCarryTests.CarryPermissionRequiresHeavyAbilityAndBothGrips" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.102090" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1112" name="CarryPermissionRequiresHeavyAbilityAndBothGrips(1,False,False,True)" fullname="DarkFantasy.Tests.TwoHandCarryTests.CarryPermissionRequiresHeavyAbilityAndBothGrips(1,False,False,True)" methodname="CarryPermissionRequiresHeavyAbilityAndBothGrips" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" seed="245652246" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.001403" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1113" name="CarryPermissionRequiresHeavyAbilityAndBothGrips(2,False,True,False)" fullname="DarkFantasy.Tests.TwoHandCarryTests.CarryPermissionRequiresHeavyAbilityAndBothGrips(2,False,True,False)" methodname="CarryPermissionRequiresHeavyAbilityAndBothGrips" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" seed="1176542455" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.000080" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1114" name="CarryPermissionRequiresHeavyAbilityAndBothGrips(2,True,False,False)" fullname="DarkFantasy.Tests.TwoHandCarryTests.CarryPermissionRequiresHeavyAbilityAndBothGrips(2,True,False,False)" methodname="CarryPermissionRequiresHeavyAbilityAndBothGrips" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" seed="613536511" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.000049" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1115" name="CarryPermissionRequiresHeavyAbilityAndBothGrips(2,True,True,True)" fullname="DarkFantasy.Tests.TwoHandCarryTests.CarryPermissionRequiresHeavyAbilityAndBothGrips(2,True,True,True)" methodname="CarryPermissionRequiresHeavyAbilityAndBothGrips" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" seed="1696803222" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.000038" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1117" name="HeavyCarryUsesBothHandsRejectsThrowAndOnlyPlacesInClearSupportedSpace" fullname="DarkFantasy.Tests.TwoHandCarryTests.HeavyCarryUsesBothHandsRejectsThrowAndOnlyPlacesInClearSupportedSpace" methodname="HeavyCarryUsesBothHandsRejectsThrowAndOnlyPlacesInClearSupportedSpace" classname="DarkFantasy.Tests.TwoHandCarryTests" runstate="Runnable" seed="1151427715" result="Passed" start-time="2026-11-04 19:33:38Z" end-time="2026-11-04 19:33:38Z" duration="0.041211" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

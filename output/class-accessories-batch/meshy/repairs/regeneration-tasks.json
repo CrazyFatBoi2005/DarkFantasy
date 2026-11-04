@@ -1,0 +1,46 @@
+[
+  {
+    "id": "K01",
+    "target_triangles": 400,
+    "reference": "kostoprav/K01-kostoprav-v1.png",
+    "task_id": "01a1a594-286a-7364-9a3f-5110813204bf",
+    "status": "SUCCEEDED",
+    "authorized_credits": 5,
+    "consumed_credits": 5,
+    "local_file": "K01/regenerated-v2/source.fbx",
+    "actual_triangles": 414
+  },
+  {
+    "id": "R02",
+    "target_triangles": 600,
+    "reference": "rogue/R02-v1.png",
+    "task_id": "01a1a594-35f2-72fe-83fc-8b5e906b94b1",
+    "status": "SUCCEEDED",
+    "authorized_credits": 5,
+    "consumed_credits": 5,
+    "local_file": "R02/regenerated-v2/source.fbx",
+    "actual_triangles": 626
+  },
+  {
+    "id": "R06",
+    "target_triangles": 700,
+    "reference": "rogue/R06-v1.png",
+    "task_id": "01a1a594-4884-71a9-8bca-f9738e45ad36",
+    "status": "SUCCEEDED",
+    "authorized_credits": 5,
+    "consumed_credits": 5,
+    "local_file": "R06/regenerated-v2/source.fbx",
+    "actual_triangles": 682
+  },
+  {
+    "id": "R07",
+    "target_triangles": 1000,
+    "reference": "rogue/R07-glove-v1.png",
+    "task_id": "01a1a594-56c9-724b-b38d-8e0d4e2b1f3f",
+    "status": "SUCCEEDED",
+    "authorized_credits": 5,
+    "consumed_credits": 5,
+    "local_file": "R07/regenerated-v2/source.fbx",
+    "actual_triangles": 1072
+  }
+]

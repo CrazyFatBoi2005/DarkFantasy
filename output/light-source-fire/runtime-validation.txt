@@ -1,0 +1,23 @@
+Actual runtime cloned Player + ItemHands.TryTake/Throw + autopilot. Existing user Play unchanged.
+Candle: target=True, TryTake=True
+held=True, lit=True
+walk metres=2.253479
+turn degrees=144.0763, maxGripError=0.0004051156
+Throw=True, dynamic=True
+after thrown landing lit=False, height=0.005000889
+controlled drop lit=True, height=0.005000032
+RingLantern: target=True, TryTake=True
+held=True, lit=True
+walk metres=2.252406
+turn degrees=146.2366, maxGripError=0.0005510725
+Throw=True, dynamic=True
+after thrown landing lit=True, height=0.09019206
+controlled drop lit=True, height=0.09019493
+Torch: target=True, TryTake=True
+held=True, lit=True
+walk metres=2.247576
+turn degrees=144.0257, maxGripError=0.0006352236
+Throw=True, dynamic=True
+after thrown landing lit=True, height=0.08369062
+controlled drop lit=True, height=0.08369864
+controlled .3s fuel burnout lit=False, exhausted=True

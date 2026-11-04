@@ -90,6 +90,12 @@ namespace DarkFantasy.Net
         public bool Depart()
         {
             if (manager == null || !manager.IsServer || Departing || !HubLoaded) return false;
+            foreach (ulong id in manager.ConnectedClientsIds)
+            {
+                var player = manager.ConnectedClients[id].PlayerObject;
+                var equipment = player != null ? player.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
+                if (equipment == null || !equipment.HasClass) return false;
+            }
             Departing = true;
             var result = manager.SceneManager.LoadScene("Maze", LoadSceneMode.Single);
             if (result == SceneEventProgressStatus.Started) return true;

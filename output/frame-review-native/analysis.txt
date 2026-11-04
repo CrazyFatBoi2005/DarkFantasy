@@ -1,0 +1,6 @@
+Walking: >45deg adjacent local-rotation jumps: [(24, 'LeftUpperArm', 174.756), (24, 'LeftLowerArm', 73.645), (24, 'LeftHand', 175.18), (28, 'RightUpperArm', 176.524), (28, 'RightLowerArm', 178.36), (30, 'RightLowerArm', 178.313), (30, 'RightHand', 177.663), (52, 'RightLowerArm', 179.064), (52, 'RightHand', 176.901), (54, 'RightUpperArm', 175.868), (54, 'RightLowerArm', 176.968), (61, 'LeftUpperArm', 174.274), (61, 'LeftLowerArm', 176.855), (62, 'LeftLowerArm', 178.832), (62, 'LeftHand', 176.474)]
+Walking old hybrid LeftHand maximum adjacent world displacement=0.08459m
+Walking old hybrid RightHand maximum adjacent world displacement=0.08154m
+Running: >45deg adjacent local-rotation jumps: []
+Running old hybrid LeftHand maximum adjacent world displacement=0.04404m
+Running old hybrid RightHand maximum adjacent world displacement=0.03684m

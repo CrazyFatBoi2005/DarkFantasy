@@ -1,0 +1,24 @@
+cycle=0 fired=True status=Выстрел! Попадание определяется физикой muzzle=(1.92, 1.45, -5.45)
+actualTarget=Player matchesPlayer=True targetRoot=(4.5000, 0.0200, -5.0000) targetHead=(4.5381, 1.3421, -4.9768) cannonForward=(0.9839, 0.0000, 0.1787) muzzleLocal=(0.0000, 0.0000, 1.0500)
+headInitial=(4.5381, 1.3421, -4.9768) radius=0.3110 rootInitial=(4.5000, 0.0200, -5.0000) stoneInitial=(1.9236, 1.4507, -5.4534) launchVelocity=(11.8841, 0.6911, 2.1587)
+flight t=0.500 stone=(1.9236, 1.4507, -5.4534) velocity=(11.8841, 0.6911, 2.1587) head=(4.5381, 1.3421, -4.9768) armed=True collision=none
+headFinal=(4.5636, 1.3336, -4.9721) rootDelta=(0.0000, 0.0000, 0.0000) stoneFinal=(4.1819, 1.3787, -5.0299) lastImpactVelocity=(11.8841, -1.0747, 2.1587) armed=False collision=Phys_Head parent=Player point=(4.2106, 1.3790, -5.0310) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=True canRagdoll=True ragdollEnabled=True colliderBounds=Center: (4.62, 1.31, -4.96), Extents: (0.31, 0.31, 0.31) closestStone=(4.3172, 1.3589, -5.0089) net=False spawned=False server=False owner=False headColliderMatch=False headContact=True
+cycle=0 realCollisionKnocked=True armedAtLaunch=True repeatedBlocked=True
+cycle=0 headFeedbackIntensity=0.975282
+cycle=0 recovered=True position=(5.43, 0.03, -4.80) pool=1
+cycle=0 feedbackCleared=True
+cycle=1 fired=True status=Выстрел! Попадание определяется физикой muzzle=(1.92, 1.45, -5.45)
+actualTarget=Player matchesPlayer=True targetRoot=(5.4324, 0.0250, -4.8041) targetHead=(5.4860, 1.3422, -4.7944) cannonForward=(0.9835, 0.0000, 0.1808) muzzleLocal=(0.0000, 0.0000, 1.0500)
+previousSpent=True previousStillMoving=True usedFreeSlot=True
+headInitial=(5.4860, 1.3422, -4.7944) radius=0.3110 rootInitial=(5.4324, 0.0250, -4.8041) stoneInitial=(1.9232, 1.4507, -5.4512) launchVelocity=(11.8758, 1.2134, 2.1836)
+flight t=7.145 stone=(1.9232, 1.4507, -5.4512) velocity=(11.8758, 1.2134, 2.1836) head=(5.4860, 1.3422, -4.7944) armed=True collision=none
+flight t=7.195 stone=(2.3983, 1.4875, -5.3638) velocity=(11.8758, 0.8210, 2.1836) head=(5.4863, 1.3436, -4.7934) armed=True collision=none
+flight t=7.245 stone=(3.1108, 1.5132, -5.2328) velocity=(11.8758, 0.2324, 2.1836) head=(5.4837, 1.3440, -4.7935) armed=True collision=none
+flight t=7.295 stone=(3.5858, 1.5107, -5.1454) velocity=(11.8758, -0.1600, 2.1836) head=(5.4832, 1.3408, -4.7932) armed=True collision=none
+flight t=7.346 stone=(4.2984, 1.4776, -5.0144) velocity=(11.8758, -0.7486, 2.1836) head=(5.4863, 1.3502, -4.7922) armed=True collision=none
+flight t=7.396 stone=(4.7734, 1.4359, -4.9271) velocity=(11.8758, -1.1410, 2.1836) head=(5.4855, 1.3542, -4.7922) armed=True collision=none
+headFinal=(5.4845, 1.3457, -4.7924) rootDelta=(0.0000, 0.0000, 0.0000) stoneFinal=(5.0613, 1.4000, -4.8742) lastImpactVelocity=(11.8758, -1.3372, 2.1836) armed=False collision=Head impact zone parent=Player point=(5.1814, 1.3852, -4.8496) receiver=True receiverEnabled=True cachedRagdoll=True attachedRagdoll=True cachedMatchesAttached=True dead=True canRagdoll=True ragdollEnabled=True colliderBounds=Center: (5.48, 1.35, -4.79), Extents: (0.00, 0.00, 0.00) closestStone=(5.0613, 1.4000, -4.8742) net=False spawned=False server=False owner=False headColliderMatch=True headContact=True
+cycle=1 realCollisionKnocked=True armedAtLaunch=True repeatedBlocked=True
+cycle=1 headFeedbackIntensity=0.9999192
+cycle=1 recovered=True position=(5.67, 0.03, -4.30) pool=2
+cycle=1 feedbackCleared=True

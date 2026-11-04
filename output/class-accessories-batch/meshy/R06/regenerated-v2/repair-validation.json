@@ -1,0 +1,9 @@
+{
+  "triangles": 1068,
+  "nonmanifold_edges": 0,
+  "repaired_boundary_groups": [
+    19,
+    21
+  ],
+  "method": "Added 0.004 thickness to two open strap components. Body and hardware preserved."
+}

@@ -1,0 +1,6 @@
+Controlled Unity renders, identical enclosed test scene, camera, materials, current ASCII settings and fixed fog2-14m/.98. Preview only; no scene/asset lighting changes saved. Current handheld position relative to eye retained. Character distances4.8m and10.5m. No GPU frame-time measurement.
+0-current: point intensity=1.6, range=6, shadows=None, spot=False
+A-single: point intensity=6, range=12, shadows=None, spot=False
+B-forward-fill: point intensity=4, range=9, shadows=None, spot=True
+C-shadows: point intensity=6, range=12, shadows=Hard, spot=False
+torch-off: point intensity=0, range=12, shadows=None, spot=False

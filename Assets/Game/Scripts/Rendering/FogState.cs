@@ -16,7 +16,7 @@ namespace DarkFantasy.Rendering
         public float StartDistance => startDistance;
         public float EndDistance => endDistance;
         public float Softness => softness;
-        public static FogState Default => new FogState(.98f, new Color(.28f,.31f,.38f), 2f,14f,8f);
+        public static FogState Default => new FogState(1f, new Color(.045f,.052f,.065f), 2.5f,8f,10f);
         public FogState(float density, Color color, float start, float end, float softness)
         {
             this.density = density; this.color = color; startDistance = start;

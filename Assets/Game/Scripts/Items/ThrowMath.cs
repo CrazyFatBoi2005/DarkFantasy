@@ -22,12 +22,12 @@ namespace DarkFantasy.Items
 
     public static class ThrowMath
     {
-        /// <summary>Normalised sin(x)+1, starting at zero, with a configurable cycle length.</summary>
+        /// <summary>Sine cycle from 30% to full power, starting at the minimum.</summary>
         public static float PowerFraction(float seconds, float period)
         {
             float phase = Mathf.Repeat(Mathf.Max(0f, seconds), Mathf.Max(.05f, period))
                 / Mathf.Max(.05f, period) * (2f * Mathf.PI) - Mathf.PI * .5f;
-            return Mathf.Clamp01((Mathf.Sin(phase) + 1f) * .5f);
+            return .3f + .7f * Mathf.Clamp01((Mathf.Sin(phase) + 1f) * .5f);
         }
 
         /// <summary>Semi-implicit physics step, including the body's linear damping.</summary>

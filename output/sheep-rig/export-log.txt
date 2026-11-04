@@ -1,0 +1,13 @@
+00:00.268  blend            | Read blend: "/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/WoollyWanderer-corrected-review.blend"
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+
+FBX export starting... '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/WoollyWanderer-corrected-walking.fbx'
+(bpy.data.armatures['Armature'], 'POSE')
+export finished in 0.0260 sec.
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit
