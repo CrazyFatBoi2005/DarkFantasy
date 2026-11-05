@@ -191,7 +191,20 @@ namespace DarkFantasy.Locomotion
             var little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
             float palmForward = index != null && little != null
                 ? (inverseModel * Vector3.Cross(index.position - hand.position, little.position - hand.position).normalized).z : 0f;
+            // Hand position alone cannot distinguish a relaxed elbow from one bent backward.
+            // Score the complete chain in character space, keeping its native joint rotations.
+            Vector3 upperDirection = inverseModel * (lower.position - upper.position).normalized;
+            Vector3 forearmDirection = inverseModel * (hand.position - lower.position).normalized;
+            Vector3 armAxis = (hand.position - upper.position).normalized;
+            Vector3 elbowOffset = inverseModel * Vector3.ProjectOnPlane(
+                lower.position - upper.position, armAxis).normalized;
+            // With a hanging arm and a soft forward bend, the elbow lies behind the
+            // shoulder-to-hand chord. The opposite sign selects a reversed elbow.
+            float reversedElbow = Mathf.Max(0f, elbowOffset.z);
+            float backwardForearm = Mathf.Max(0f, upperDirection.z - forearmDirection.z);
             float score = normalized.x * normalized.x + normalized.z * normalized.z
+                + reversedElbow * reversedElbow * 4f
+                + backwardForearm * backwardForearm * 4f
                 + palmForward * palmForward * .25f
                 + Mathf.Pow((bend - idleElbowDegrees) / 45f, 2f) * .08f
                 + Mathf.Max(normalized.y, 0f);

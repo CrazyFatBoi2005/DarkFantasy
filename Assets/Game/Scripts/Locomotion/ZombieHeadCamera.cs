@@ -216,25 +216,24 @@ namespace DarkFantasy.Locomotion
                                 + trim
                                 + Vector3.up * (restEyeHeight - headBoneRestHeight);
 
-            // The dial applies to the VERTICAL excursion only. Horizontally the lens follows the
-            // bone in full: at a sprint the hips lean and the skull rides 10-15 cm ahead of the
-            // capsule axis, and a lens blending only part of that is overtaken by the player's
-            // own face — the skull walks into the frame exactly when the game is at its fastest.
-            Vector3 excursion = boneLocal - localOffset;
+            // Locomotion must not drag the viewpoint behind the animated shoulders.
+            // Keep the eye on the body frame; only posture height is animated.
             float crawl = postureRig != null ? postureRig.CrawlWeight : 0f;
-            // Crouching changes posture, not bob amplitude: the eye must follow the full height loss.
-            excursion.y *= Mathf.Lerp(Mathf.Clamp01(headMotion), 1f, crawl);
-            Vector3 target = localOffset + excursion;
-
+            Vector3 target = localOffset;
+            float lowEye = capsule != null
+                ? capsule.center.y + capsule.height * .5f - .12f
+                : boneLocal.y;
+            target.y = Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
             if (!seeded)
             {
                 smoothedLocalEye = target;
                 seeded = true;
             }
-
-            smoothedLocalEye = Vector3.SmoothDamp(
-                smoothedLocalEye, target, ref eyeVelocity,
-                Mathf.Max(Mathf.Lerp(positionSmoothTime, .012f, crawl), 1e-4f), Mathf.Infinity, Time.deltaTime);
+            // No horizontal inertia, including when turning the gaze.
+            smoothedLocalEye.x = target.x;
+            smoothedLocalEye.z = target.z;
+            smoothedLocalEye.y = Mathf.SmoothDamp(smoothedLocalEye.y, target.y,
+                ref eyeVelocity.y, .08f, Mathf.Infinity, Time.deltaTime);
 
             // The skull can lean outside the physical body. Sweep from its protected capsule instead.
             // Clamp after smoothing: a wall is an immediate limit, never an eased camera target.

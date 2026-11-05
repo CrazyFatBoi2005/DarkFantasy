@@ -738,19 +738,27 @@ namespace DarkFantasy.Locomotion
             return local.sqrMagnitude > 1e-8f ? local.normalized : Vector3.forward;
         }
 
+        private readonly RaycastHit[] groundProbeHits = new RaycastHit[64];
+
         private bool ProbeGround(Vector3 from, float maxDistance, out Vector3 point, out Vector3 normal)
         {
-            RaycastHit hit;
-            if (Physics.Raycast(from, Vector3.down, out hit, maxDistance, groundMask, QueryTriggerInteraction.Ignore))
-            {
-                point = hit.point;
-                normal = hit.normal;
-                return true;
-            }
-
+            // A shortened crawl capsule can sit below the probe origin. Never plant feet
+            // on our own body, head hitbox or held-item colliders.
+            int count = Physics.RaycastNonAlloc(from, Vector3.down, groundProbeHits,
+                maxDistance, groundMask, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
             point = Vector3.zero;
             normal = Vector3.up;
-            return false;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = groundProbeHits[i];
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform)
+                    || hit.distance >= nearest) continue;
+                nearest = hit.distance;
+                point = hit.point;
+                normal = hit.normal;
+            }
+            return nearest < float.PositiveInfinity;
         }
 
         private void LateUpdate()
@@ -893,7 +901,7 @@ namespace DarkFantasy.Locomotion
             if (crawlItems == null) crawlItems = GetComponent<DarkFantasy.Items.ItemHands>();
             int occupiedHands = crawlItems != null && crawlItems.Held != null ? crawlItems.Held.HandCount : 0;
             wantsSneak &= DarkFantasy.Stealth.StealthTarget.CanCrawl(occupiedHands);
-            float sneakTarget = !suppressed && !samplingRecoveryIdle && (source.IsGrounded || stealthTarget != null && stealthTarget.SneakRequested) && wantsSneak ? 1f : 0f;
+            float sneakTarget = !suppressed && !samplingRecoveryIdle && (source.IsGrounded || patrol != null && patrol.Sneaking || stealthTarget != null && stealthTarget.SneakRequested) && wantsSneak ? 1f : 0f;
             sneakWeight = samplingRecoveryIdle || suppressed ? 0f
                 : Mathf.MoveTowards(sneakWeight, sneakTarget, dt / Mathf.Max(.1f, sneakBlendSeconds));
             crawlWeight = sneakWeight;
@@ -1279,7 +1287,11 @@ namespace DarkFantasy.Locomotion
                     // Cancel the posture bend before blending, so entry/exit cannot add a second head nod.
                     head.rotation = Quaternion.AngleAxis(-(crawlPelvisPitch + crawlChestPitch - 10f) * amount, right) * head.rotation;
                     Quaternion incoming = Quaternion.Inverse(transform.rotation) * head.rotation;
-                    if (!crawlHeadSeeded) { crawlHeadShown = incoming; crawlHeadSeeded = true; }
+                    if (!crawlHeadSeeded)
+                    {
+                        crawlHeadShown = incoming;
+                        crawlHeadSeeded = true;
+                    }
                     Quaternion targetHead = Quaternion.AngleAxis(10f * amount, Vector3.right) * crawlHeadRest;
                     crawlHeadShown = Quaternion.Slerp(crawlHeadShown, targetHead,
                         1f - Mathf.Exp(-Mathf.Max(0f, dt) / Mathf.Max(.02f, crawlHeadResponse)));
