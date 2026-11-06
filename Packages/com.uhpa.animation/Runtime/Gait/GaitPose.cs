@@ -1,0 +1,190 @@
+using Unity.Mathematics;
+using UHPA.Baked;
+
+namespace UHPA.Gait
+{
+    public static partial class GaitCycle
+    {
+        // spec §9: a bounded pelvis adaptation always emits a pose; unreachable requests never fail.
+        private static void UpdateBody(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            float dt = input.DeltaTime;
+            float length = body.MinimumLegReach;
+            bool active = state.Transition != UHPAGaitTransition.Rest
+                && state.Transition != UHPAGaitTransition.Returning;
+            float wave = math.sin(2f * math.PI * state.Phase);
+            bool run = state.Mode == UHPAGaitMode.Run;
+            float amplitude = (run ? s.RunBobFraction : s.WalkBobFraction
+                * math.saturate(state.Froude / s.WalkBobFroude)) * length;
+            float bob = -amplitude * math.cos(4f * math.PI
+                * (state.Phase - (run ? state.DutyFactor * .5f : 0f)));
+            float sway = -s.LateralSwayWidthFraction * GaitMath.HipWidth(body)
+                * (1f - math.saturate(state.Froude / s.SwayFroude)) * wave;
+            float speed = math.length(state.SmoothedVelocity);
+            float yaw = math.radians(s.PelvisYawDegrees)
+                * math.saturate(speed / (s.PelvisYawSpeedFraction * math.sqrt(s.Gravity * length))) * wave;
+            float list = -math.radians(s.PelvisListDegrees) * wave;
+            float3 rest = new float3(0, -s.PelvisRestLowerFraction * length, 0);
+            if (active)
+            {
+                float supportHeight = SupportHeight(body, state, input);
+                float3 offset = new float3(sway, supportHeight + rest.y + bob, 0);
+                float ceiling = offset.y;
+                ConstrainPelvis(ref ceiling, offset, state.LeftFoot, body.LeftLeg, body, s, input);
+                ConstrainPelvis(ref ceiling, offset, state.RightFoot, body.RightLeg, body, s, input);
+                offset.y = math.max(supportHeight - s.MaxPelvisDropFraction * length, ceiling);
+                state.PelvisOffsetInRoot = offset;
+                state.PelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
+            }
+            float3 acceleration = (state.SmoothedVelocity - state.PreviousSmoothedVelocity) / dt;
+            float forwardAcceleration = math.mul(math.inverse(input.RootRotation), acceleration).z;
+            float accelerationLean = math.clamp(s.AccelerationLeanGain * forwardAcceleration / s.Gravity,
+                math.radians(s.LeanMinDegrees), math.radians(s.LeanMaxDegrees));
+            float speedLean = math.radians(run ? math.lerp(s.RunLeanMinDegrees, s.RunLeanMaxDegrees,
+                math.saturate((state.Froude - s.RunDutyFroudeStart) / s.RunDutyFroudeRange)) : s.WalkLeanDegrees);
+            float lean = state.Mode == UHPAGaitMode.Idle ? 0f : accelerationLean + speedLean;
+            state.TorsoLeanRadians = math.lerp(state.TorsoLeanRadians, lean, GaitMath.Response(dt, s.LeanResponseSeconds));
+            state.TorsoCounterYawRadians = active ? -s.TorsoCounterRotation * yaw : 0f;
+
+            if (state.Transition == UHPAGaitTransition.Returning)
+            {
+                state.TransitionSeconds += dt;
+                float blend = GaitMath.SmootherStep(state.TransitionSeconds / s.RestReturnSeconds);
+                state.PelvisOffsetInRoot = math.lerp(state.ReturnPelvisOffset, rest, blend);
+                state.PelvisRotation = math.slerp(state.ReturnPelvisRotation, quaternion.identity, blend);
+                state.TorsoLeanRadians = math.lerp(state.ReturnLean, 0f, blend);
+                if (blend >= 1f) state.Transition = UHPAGaitTransition.Rest;
+            }
+            if (state.Transition == UHPAGaitTransition.Rest)
+            {
+                state.PelvisOffsetInRoot = rest;
+                state.PelvisRotation = quaternion.identity;
+            }
+            float armAmplitude = math.radians(run ? s.RunArmDegrees
+                : s.WalkArmDegrees * math.saturate(state.Froude / s.ArmFroude));
+            float leftArm = active ? -armAmplitude * wave : 0f;
+            state.LeftArmRadians = leftArm;
+            state.RightArmRadians = -leftArm;
+        }
+
+        private static float SupportHeight(in UHPABodyData body, in UHPAGaitState state, in UHPAGaitInput input)
+        {
+            float3 up = math.mul(input.RootRotation, new float3(0, 1, 0));
+            float left = math.dot(state.LeftFoot.ContactPosition - input.RootPosition
+                - math.mul(input.RootRotation, body.LeftLeg.ContactReference), up);
+            float right = math.dot(state.RightFoot.ContactPosition - input.RootPosition
+                - math.mul(input.RootRotation, body.RightLeg.ContactReference), up);
+            if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted != 0) return right;
+            if (state.RightFoot.Planted == 0 && state.LeftFoot.Planted != 0) return left;
+            if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted == 0)
+                return math.dot(input.GroundPoint - input.RootPosition, up);
+            return (left + right) * .5f;
+        }
+
+        private static void ConstrainPelvis(ref float ceiling, float3 offset, in UHPAFootGaitState foot,
+            in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (foot.Planted == 0) return;
+            float3 ankle = foot.ContactPosition + math.mul(input.RootRotation, limb.EndReference - limb.ContactReference);
+            float3 localAnkle = math.mul(math.inverse(input.RootRotation), ankle - input.RootPosition);
+            float3 difference = limb.UpperReference + new float3(offset.x, 0, offset.z) - localAnkle;
+            float reach = body.MinimumLegReach * s.LegExtensionLimit;
+            float height = math.sqrt(math.max(0f, reach * reach - difference.x * difference.x - difference.z * difference.z));
+            ceiling = math.min(ceiling, localAnkle.y + height - limb.UpperReference.y);
+        }
+
+        // spec §8: the sole anchor stays fixed; the ankle moves around the heel/metatarsal pivot.
+        private static UHPAFootGaitOutput FootOutput(in UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s)
+        {
+            quaternion surface = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
+            float3 ankle = foot.ContactPosition + math.mul(surface, limb.EndReference - limb.ContactReference);
+            float3 forward = math.mul(surface, new float3(0, 0, 1));
+            float3 right = math.normalizesafe(math.cross(foot.Normal, forward), new float3(1, 0, 0));
+            quaternion roll = quaternion.AxisAngle(right, -foot.RollRadians);
+            float3 correction;
+            if (foot.Planted != 0)
+                correction = PivotCorrection(foot, limb, body, s, foot.Pivot);
+            else
+            {
+                // Preserve the actual toe-off ankle, then meet the heel-strike ankle at landing.
+                // Only the ankle correction blends; the material contact trajectory remains spec §7.
+                correction = math.lerp(foot.LiftoffAnkleCorrection,
+                    PivotCorrection(foot, limb, body, s, UHPAFootPivot.Heel),
+                    GaitMath.SmootherStep(foot.SwingProgress));
+            }
+            return new UHPAFootGaitOutput
+            {
+                Position = ankle + correction,
+                Rotation = math.mul(roll, foot.ContactRotation),
+                ContactPosition = foot.ContactPosition,
+                Planted = foot.Planted,
+                Weight = 1f
+            };
+        }
+
+        private static float3 PivotCorrection(in UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, UHPAFootPivot kind)
+        {
+            if (kind == UHPAFootPivot.Ankle) return float3.zero;
+            quaternion surface = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
+            float3 ankleOffset = math.mul(surface, limb.EndReference - limb.ContactReference);
+            float3 forward = math.mul(surface, new float3(0, 0, 1));
+            float3 right = math.normalizesafe(math.cross(foot.Normal, forward), new float3(1, 0, 0));
+            float sign = kind == UHPAFootPivot.Heel ? -1f : 1f;
+            float3 pivotOffset = sign * .5f * s.FootLengthHeightFraction * body.Height * forward;
+            quaternion roll = quaternion.AxisAngle(right, -foot.RollRadians);
+            return pivotOffset + math.mul(roll, ankleOffset - pivotOffset) - ankleOffset;
+        }
+
+        private static void CaptureLiftoffCorrection(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s)
+        {
+            var output = FootOutput(foot, limb, body, s);
+            quaternion surface = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
+            foot.LiftoffAnkleCorrection = output.Position - foot.ContactPosition
+                - math.mul(surface, limb.EndReference - limb.ContactReference);
+        }
+
+        // spec §10: shoulder and elbow rotations are in the anatomical root frame, not imported bone axes.
+        private static UHPAHandGaitOutput HandOutput(in UHPALimbData arm, float angle, float elbow, byte held)
+        {
+            float3 elbowTarget = arm.MiddleReference
+                + math.mul(quaternion.RotateX(-elbow), arm.EndReference - arm.MiddleReference);
+            return new UHPAHandGaitOutput
+            {
+                TargetInRoot = arm.UpperReference
+                    + math.mul(quaternion.RotateX(-angle), elbowTarget - arm.UpperReference),
+                Weight = held != 0 ? 0f : 1f,
+                ShoulderRadians = angle,
+                ElbowRadians = elbow
+            };
+        }
+
+        private static void BuildOutput(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input, out UHPAGaitOutput output)
+        {
+            float elbow = math.radians(math.lerp(s.WalkElbowDegrees, s.RunElbowDegrees,
+                math.saturate((state.Froude - s.RunExitFroude) / math.max(.01f, s.RunEnterFroude - s.RunExitFroude))));
+            output = new UHPAGaitOutput
+            {
+                LeftFoot = FootOutput(state.LeftFoot, body.LeftLeg, body, s),
+                RightFoot = FootOutput(state.RightFoot, body.RightLeg, body, s),
+                PelvisOffsetInRoot = state.PelvisOffsetInRoot,
+                PelvisRotation = state.PelvisRotation,
+                TorsoLeanRadians = state.TorsoLeanRadians,
+                TorsoCounterYawRadians = state.TorsoCounterYawRadians,
+                HeadRotation = math.inverse(math.mul(state.PelvisRotation,
+                    math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)))),
+                LeftHand = HandOutput(body.LeftArm, state.LeftArmRadians, elbow, input.LeftHandHeld),
+                RightHand = HandOutput(body.RightArm, state.RightArmRadians, elbow, input.RightHandHeld),
+                LeftStepCount = state.LeftFoot.StepCount,
+                RightStepCount = state.RightFoot.StepCount,
+                ResetCount = state.ResetCount,
+                NonFiniteInputCount = state.NonFiniteInputCount,
+                Mode = state.Mode
+            };
+        }
+    }
+}

@@ -1,0 +1,266 @@
+using Unity.Mathematics;
+
+namespace UHPA.Gait
+{
+    /// <summary>All distances are fractions of leg reach unless explicitly named otherwise.</summary>
+    public struct UHPAGaitSettings
+    {
+        public float SpeedResponseSeconds;
+        public float Gravity;
+        public float RunEnterFroude;
+        public float RunExitFroude;
+        public float IdleSpeedFraction;
+        public float IdleYawRate;
+        public float StrideCoefficient;
+        public float StrideExponent;
+        public float WalkStrideMinFraction;
+        public float WalkStrideMaxFraction;
+        public float RunStrideMinFraction;
+        public float RunStrideMaxFraction;
+        public float WalkFrequencyMin;
+        public float WalkFrequencyMax;
+        public float RunFrequencyMin;
+        public float RunFrequencyMax;
+        public float BackwardStrideFactor;
+        public float SidewaysStrideMaxFraction;
+        public float PhaseAdvanceMax;
+        public float WalkDutySlow;
+        public float WalkDutyFast;
+        public float WalkDutyFroude;
+        public float RunDutySlow;
+        public float RunDutyFast;
+        public float RunDutyFroudeStart;
+        public float RunDutyFroudeRange;
+        public float GaitResponseSeconds;
+        public float CapturePointGain;
+        public float RetargetUntil;
+        public float MinimumHalfWidthFraction;
+        public float FootLiftFraction;
+        public float SwingPeak;
+        public float LiftSpeedBase;
+        public float LiftFroude;
+        public float RunLiftFactor;
+        public float WalkHeelDegrees;
+        public float WalkToeDegrees;
+        public float RunHeelDegrees;
+        public float RunToeDegrees;
+        public float HeelRollEnd;
+        public float ToeRollStart;
+        public float FootLengthHeightFraction;
+        public float RollRateDegrees;
+        public float PelvisRestLowerFraction;
+        public float MaxPelvisDropFraction;
+        public float LegExtensionLimit;
+        public float WalkBobFraction;
+        public float WalkBobFroude;
+        public float RunBobFraction;
+        public float LateralSwayWidthFraction;
+        public float SwayFroude;
+        public float PelvisYawDegrees;
+        public float PelvisYawSpeedFraction;
+        public float PelvisListDegrees;
+        public float AccelerationLeanGain;
+        public float LeanMinDegrees;
+        public float LeanMaxDegrees;
+        public float WalkLeanDegrees;
+        public float RunLeanMinDegrees;
+        public float RunLeanMaxDegrees;
+        public float LeanResponseSeconds;
+        public float TorsoCounterRotation;
+        public float WalkArmDegrees;
+        public float ArmFroude;
+        public float RunArmDegrees;
+        public float WalkElbowDegrees;
+        public float RunElbowDegrees;
+        public float SettleFraction;
+        public float TwoSettleStepsFraction;
+        public float RestReturnSeconds;
+        public float TurnStepDegrees;
+        public float RootJumpFraction;
+        public float SoftResetSeconds;
+
+        public static UHPAGaitSettings Default => new UHPAGaitSettings
+        {
+            SpeedResponseSeconds = 0.12f,
+            Gravity = 9.81f,
+            RunEnterFroude = 0.55f,
+            RunExitFroude = 0.45f,
+            IdleSpeedFraction = 0.05f,
+            IdleYawRate = 0.15f,
+            StrideCoefficient = 2.3f,
+            StrideExponent = 0.3f,
+            WalkStrideMinFraction = 0.4f,
+            WalkStrideMaxFraction = 2f,
+            RunStrideMinFraction = 0.8f,
+            RunStrideMaxFraction = 3f,
+            WalkFrequencyMin = 0.6f,
+            WalkFrequencyMax = 1.2f,
+            RunFrequencyMin = 1.2f,
+            RunFrequencyMax = 1.8f,
+            BackwardStrideFactor = 0.7f,
+            SidewaysStrideMaxFraction = 0.6f,
+            PhaseAdvanceMax = 0.25f,
+            WalkDutySlow = 0.65f,
+            WalkDutyFast = 0.55f,
+            WalkDutyFroude = 0.5f,
+            RunDutySlow = 0.42f,
+            RunDutyFast = 0.3f,
+            RunDutyFroudeStart = 0.5f,
+            RunDutyFroudeRange = 2.5f,
+            GaitResponseSeconds = 0.2f,
+            CapturePointGain = 0.5f,
+            RetargetUntil = 0.7f,
+            MinimumHalfWidthFraction = 0.5f,
+            FootLiftFraction = 0.08f,
+            SwingPeak = 0.4f,
+            LiftSpeedBase = 0.6f,
+            LiftFroude = 0.5f,
+            RunLiftFactor = 1.5f,
+            WalkHeelDegrees = 12f,
+            WalkToeDegrees = 30f,
+            RunHeelDegrees = 4f,
+            RunToeDegrees = 35f,
+            HeelRollEnd = 0.15f,
+            ToeRollStart = 0.7f,
+            FootLengthHeightFraction = 0.15f,
+            RollRateDegrees = 240f,
+            PelvisRestLowerFraction = 0.04f,
+            MaxPelvisDropFraction = 0.2f,
+            LegExtensionLimit = 0.98f,
+            WalkBobFraction = 0.025f,
+            WalkBobFroude = 0.25f,
+            RunBobFraction = 0.04f,
+            LateralSwayWidthFraction = 0.2f,
+            SwayFroude = 0.5f,
+            PelvisYawDegrees = 4f,
+            PelvisYawSpeedFraction = 0.5f,
+            PelvisListDegrees = 3f,
+            AccelerationLeanGain = 1f,
+            LeanMinDegrees = -8f,
+            LeanMaxDegrees = 12f,
+            WalkLeanDegrees = 2f,
+            RunLeanMinDegrees = 6f,
+            RunLeanMaxDegrees = 10f,
+            LeanResponseSeconds = 0.15f,
+            TorsoCounterRotation = 0.7f,
+            WalkArmDegrees = 18f,
+            ArmFroude = 0.25f,
+            RunArmDegrees = 35f,
+            WalkElbowDegrees = 15f,
+            RunElbowDegrees = 85f,
+            SettleFraction = 0.015f,
+            TwoSettleStepsFraction = 0.3f,
+            RestReturnSeconds = 0.3f,
+            TurnStepDegrees = 25f,
+            RootJumpFraction = 0.5f,
+            SoftResetSeconds = 0.15f,
+        };
+    }
+
+    /// <summary>Pure validation: the returned count is suitable for editor/test diagnostics.
+    /// No global counter is touched by jobs. Non-finite values use the documented default.</summary>
+    public static class UHPAGaitValidation
+    {
+        public static int Validate(ref UHPAGaitSettings value)
+        {
+            var defaults = UHPAGaitSettings.Default;
+            int count = 0;
+            count += Clamp(ref value.SpeedResponseSeconds, 0.001f, 1f, defaults.SpeedResponseSeconds);
+            count += Clamp(ref value.Gravity, 0.1f, 30f, defaults.Gravity);
+            count += Clamp(ref value.RunEnterFroude, 0.01f, 3f, defaults.RunEnterFroude);
+            count += Clamp(ref value.RunExitFroude, 0f, 3f, defaults.RunExitFroude);
+            count += Clamp(ref value.IdleSpeedFraction, 0.001f, 0.2f, defaults.IdleSpeedFraction);
+            count += Clamp(ref value.IdleYawRate, 0.001f, 1f, defaults.IdleYawRate);
+            count += Clamp(ref value.StrideCoefficient, 0.1f, 5f, defaults.StrideCoefficient);
+            count += Clamp(ref value.StrideExponent, 0.05f, 1f, defaults.StrideExponent);
+            count += Clamp(ref value.WalkStrideMinFraction, 0.01f, 4f, defaults.WalkStrideMinFraction);
+            count += Clamp(ref value.WalkStrideMaxFraction, 0.01f, 4f, defaults.WalkStrideMaxFraction);
+            count += Clamp(ref value.RunStrideMinFraction, 0.01f, 5f, defaults.RunStrideMinFraction);
+            count += Clamp(ref value.RunStrideMaxFraction, 0.01f, 5f, defaults.RunStrideMaxFraction);
+            count += Clamp(ref value.WalkFrequencyMin, 0.05f, 4f, defaults.WalkFrequencyMin);
+            count += Clamp(ref value.WalkFrequencyMax, 0.05f, 4f, defaults.WalkFrequencyMax);
+            count += Clamp(ref value.RunFrequencyMin, 0.05f, 5f, defaults.RunFrequencyMin);
+            count += Clamp(ref value.RunFrequencyMax, 0.05f, 5f, defaults.RunFrequencyMax);
+            count += Clamp(ref value.BackwardStrideFactor, 0.1f, 1f, defaults.BackwardStrideFactor);
+            count += Clamp(ref value.SidewaysStrideMaxFraction, 0.05f, 2f, defaults.SidewaysStrideMaxFraction);
+            count += Clamp(ref value.PhaseAdvanceMax, 0.01f, 0.25f, defaults.PhaseAdvanceMax);
+            count += Clamp(ref value.WalkDutySlow, 0.5f, 0.9f, defaults.WalkDutySlow);
+            count += Clamp(ref value.WalkDutyFast, 0.5f, 0.9f, defaults.WalkDutyFast);
+            count += Clamp(ref value.WalkDutyFroude, 0.01f, 3f, defaults.WalkDutyFroude);
+            count += Clamp(ref value.RunDutySlow, 0.1f, 0.49f, defaults.RunDutySlow);
+            count += Clamp(ref value.RunDutyFast, 0.1f, 0.49f, defaults.RunDutyFast);
+            count += Clamp(ref value.RunDutyFroudeStart, 0f, 3f, defaults.RunDutyFroudeStart);
+            count += Clamp(ref value.RunDutyFroudeRange, 0.01f, 5f, defaults.RunDutyFroudeRange);
+            count += Clamp(ref value.GaitResponseSeconds, 0.001f, 1f, defaults.GaitResponseSeconds);
+            count += Clamp(ref value.CapturePointGain, 0f, 2f, defaults.CapturePointGain);
+            count += Clamp(ref value.RetargetUntil, 0.1f, 0.9f, defaults.RetargetUntil);
+            count += Clamp(ref value.MinimumHalfWidthFraction, 0.25f, 1f, defaults.MinimumHalfWidthFraction);
+            count += Clamp(ref value.FootLiftFraction, 0.001f, 0.5f, defaults.FootLiftFraction);
+            count += Clamp(ref value.SwingPeak, 0.26f, 0.8f, defaults.SwingPeak);
+            count += Clamp(ref value.LiftSpeedBase, 0f, 1f, defaults.LiftSpeedBase);
+            count += Clamp(ref value.LiftFroude, 0.01f, 3f, defaults.LiftFroude);
+            count += Clamp(ref value.RunLiftFactor, 1f, 3f, defaults.RunLiftFactor);
+            count += Clamp(ref value.WalkHeelDegrees, 0f, 45f, defaults.WalkHeelDegrees);
+            count += Clamp(ref value.WalkToeDegrees, 0f, 60f, defaults.WalkToeDegrees);
+            count += Clamp(ref value.RunHeelDegrees, 0f, 45f, defaults.RunHeelDegrees);
+            count += Clamp(ref value.RunToeDegrees, 0f, 60f, defaults.RunToeDegrees);
+            count += Clamp(ref value.HeelRollEnd, 0.01f, 0.4f, defaults.HeelRollEnd);
+            count += Clamp(ref value.ToeRollStart, 0.5f, 0.99f, defaults.ToeRollStart);
+            count += Clamp(ref value.FootLengthHeightFraction, 0.05f, 0.3f, defaults.FootLengthHeightFraction);
+            count += Clamp(ref value.RollRateDegrees, 1f, 240f, defaults.RollRateDegrees);
+            count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
+            count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
+            count += Clamp(ref value.LegExtensionLimit, 0.5f, 0.999f, defaults.LegExtensionLimit);
+            count += Clamp(ref value.WalkBobFraction, 0f, 0.1f, defaults.WalkBobFraction);
+            count += Clamp(ref value.WalkBobFroude, 0.01f, 2f, defaults.WalkBobFroude);
+            count += Clamp(ref value.RunBobFraction, 0f, 0.15f, defaults.RunBobFraction);
+            count += Clamp(ref value.LateralSwayWidthFraction, 0f, 0.5f, defaults.LateralSwayWidthFraction);
+            count += Clamp(ref value.SwayFroude, 0.01f, 3f, defaults.SwayFroude);
+            count += Clamp(ref value.PelvisYawDegrees, 0f, 15f, defaults.PelvisYawDegrees);
+            count += Clamp(ref value.PelvisYawSpeedFraction, 0.01f, 2f, defaults.PelvisYawSpeedFraction);
+            count += Clamp(ref value.PelvisListDegrees, 0f, 15f, defaults.PelvisListDegrees);
+            count += Clamp(ref value.AccelerationLeanGain, 0f, 4f, defaults.AccelerationLeanGain);
+            count += Clamp(ref value.LeanMinDegrees, -30f, 0f, defaults.LeanMinDegrees);
+            count += Clamp(ref value.LeanMaxDegrees, 0f, 30f, defaults.LeanMaxDegrees);
+            count += Clamp(ref value.WalkLeanDegrees, 0f, 15f, defaults.WalkLeanDegrees);
+            count += Clamp(ref value.RunLeanMinDegrees, 0f, 20f, defaults.RunLeanMinDegrees);
+            count += Clamp(ref value.RunLeanMaxDegrees, 0f, 25f, defaults.RunLeanMaxDegrees);
+            count += Clamp(ref value.LeanResponseSeconds, 0.001f, 1f, defaults.LeanResponseSeconds);
+            count += Clamp(ref value.TorsoCounterRotation, 0f, 1f, defaults.TorsoCounterRotation);
+            count += Clamp(ref value.WalkArmDegrees, 0f, 60f, defaults.WalkArmDegrees);
+            count += Clamp(ref value.ArmFroude, 0.01f, 2f, defaults.ArmFroude);
+            count += Clamp(ref value.RunArmDegrees, 0f, 80f, defaults.RunArmDegrees);
+            count += Clamp(ref value.WalkElbowDegrees, 0f, 120f, defaults.WalkElbowDegrees);
+            count += Clamp(ref value.RunElbowDegrees, 0f, 150f, defaults.RunElbowDegrees);
+            count += Clamp(ref value.SettleFraction, 0.001f, 0.1f, defaults.SettleFraction);
+            count += Clamp(ref value.TwoSettleStepsFraction, 0.05f, 0.8f, defaults.TwoSettleStepsFraction);
+            count += Clamp(ref value.RestReturnSeconds, 0.01f, 1f, defaults.RestReturnSeconds);
+            count += Clamp(ref value.TurnStepDegrees, 1f, 90f, defaults.TurnStepDegrees);
+            count += Clamp(ref value.RootJumpFraction, 0.1f, 1f, defaults.RootJumpFraction);
+            count += Clamp(ref value.SoftResetSeconds, 0.01f, 1f, defaults.SoftResetSeconds);
+            count += Order(ref value.RunExitFroude, value.RunEnterFroude);
+            count += Order(ref value.WalkStrideMinFraction, value.WalkStrideMaxFraction);
+            count += Order(ref value.RunStrideMinFraction, value.RunStrideMaxFraction);
+            count += Order(ref value.WalkFrequencyMin, value.WalkFrequencyMax);
+            count += Order(ref value.RunFrequencyMin, value.RunFrequencyMax);
+            count += Order(ref value.PelvisRestLowerFraction, value.MaxPelvisDropFraction);
+            count += Order(ref value.RunLeanMinDegrees, value.RunLeanMaxDegrees);
+            return count;
+        }
+
+        private static int Clamp(ref float value, float min, float max, float fallback)
+        {
+            float next = math.isfinite(value) ? math.clamp(value, min, max) : fallback;
+            if (value == next) return 0;
+            value = next;
+            return 1;
+        }
+
+        private static int Order(ref float lower, float upper)
+        {
+            if (lower <= upper) return 0;
+            lower = upper;
+            return 1;
+        }
+    }
+}

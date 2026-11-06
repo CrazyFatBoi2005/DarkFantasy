@@ -1,0 +1,152 @@
+using Unity.Mathematics;
+
+namespace UHPA.Gait
+{
+    public enum UHPAGaitMode : byte { Idle, Walk, Run }
+    public enum UHPAGaitTransition : byte { Rest, Starting, Moving, Stopping, Settling, Returning, Resetting }
+    public enum UHPAFootPivot : byte { Ankle, Heel, Toe }
+
+    public struct UHPAGroundHit
+    {
+        public float3 Point;
+        public float3 Normal;
+        public byte Valid;
+    }
+
+    /// <summary>All rotations are unit quaternions, yaw rates radians/second, positions world metres.
+    /// SupportDelta maps previous world points to current world points, as in SupportResolution.
+    /// The host carries the root. SupportVelocity is measured at the root, not the support origin.
+    /// SupportId zero means static world. Supply the absolute support pose as well as its delta.</summary>
+    public struct UHPAGaitInput
+    {
+        public float3 RootPosition;
+        public quaternion RootRotation;
+        public float3 ActualVelocity;
+        public float YawRate;
+        public float3 GroundPoint;
+        public float3 GroundNormal;
+        public float3 SupportVelocity;
+        public float SupportYawRate;
+        public float3 SupportPosition;
+        public quaternion SupportRotation;
+        public float3 SupportDeltaPosition;
+        public quaternion SupportDeltaRotation;
+        public ulong SupportId;
+        public uint SupportRevision;
+        public byte HasSupportTransport;
+        public byte Running;
+        public byte LeftHandHeld;
+        public byte RightHandHeld;
+        public float DeltaTime;
+        public UHPAGroundHit LeftGroundHit;
+        public UHPAGroundHit RightGroundHit;
+    }
+
+    public struct UHPAFootGaitState
+    {
+        public byte Planted;
+        public byte TargetFrozen;
+        public byte SettleStepsRemaining;
+        public float Phase;
+        public float SwingProgress;
+        public float SwingSeconds;
+        public float RollRadians;
+        public UHPAFootPivot Pivot;
+        public int StepCount;
+        public float3 LastPlantPosition;
+        public float3 LastPlantLocalPosition;
+        public float3 ContactPosition;
+        public quaternion ContactRotation;
+        public float3 Normal;
+        public float3 LiftoffPoint;
+        public float3 LiftoffAnkleCorrection;
+        public float3 LiftoffLocalAnkleCorrection;
+        public float3 LandingTarget;
+        public quaternion LiftoffRotation;
+        public quaternion LandingRotation;
+        public float3 LiftoffNormal;
+        public float3 LandingNormal;
+        public ulong SupportId;
+        public uint SupportRevision;
+        public float3 AnchorLocalPosition;
+        public quaternion AnchorLocalRotation;
+        public float3 AnchorLocalNormal;
+        public float3 LiftoffLocalPosition;
+        public float3 LandingLocalPosition;
+        public quaternion LiftoffLocalRotation;
+        public quaternion LandingLocalRotation;
+        public float3 LiftoffLocalNormal;
+        public float3 LandingLocalNormal;
+    }
+
+    public struct UHPAFootGaitOutput
+    {
+        /// <summary>IK target for the ankle/end bone, including support offset and pivot roll.</summary>
+        public float3 Position;
+        public quaternion Rotation;
+        /// <summary>Material sole contact (before roll); this is the no-slip anchor, not the ankle.</summary>
+        public float3 ContactPosition;
+        public byte Planted;
+        public float Weight;
+    }
+
+    public struct UHPAHandGaitOutput
+    {
+        public float3 TargetInRoot;
+        public float Weight;
+        public float ShoulderRadians;
+        public float ElbowRadians;
+    }
+
+    public struct UHPAGaitOutput
+    {
+        public UHPAFootGaitOutput LeftFoot;
+        public UHPAFootGaitOutput RightFoot;
+        public float3 PelvisOffsetInRoot;
+        public quaternion PelvisRotation;
+        public float TorsoLeanRadians;
+        public float TorsoCounterYawRadians;
+        /// <summary>Root-relative compensation for torso pitch/yaw; host supplies controller gaze later.</summary>
+        public quaternion HeadRotation;
+        public UHPAHandGaitOutput LeftHand;
+        public UHPAHandGaitOutput RightHand;
+        public int LeftStepCount;
+        public int RightStepCount;
+        public int ResetCount;
+        public int NonFiniteInputCount;
+        public UHPAGaitMode Mode;
+    }
+
+    /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
+    public struct UHPAGaitState
+    {
+        public byte Initialized;
+        public float3 SmoothedVelocity;
+        public float3 PreviousSmoothedVelocity;
+        public float Froude;
+        public UHPAGaitMode Mode;
+        public float DutyFactor;
+        public float Stride;
+        public float Frequency;
+        public float Phase;
+        public UHPAGaitTransition Transition;
+        public float TransitionSeconds;
+        public float3 PreviousRootPosition;
+        public quaternion PreviousRootRotation;
+        public UHPAGaitInput PreviousInput;
+        public UHPAFootGaitState LeftFoot;
+        public UHPAFootGaitState RightFoot;
+        public float LeftArmRadians;
+        public float RightArmRadians;
+        public float3 PelvisOffsetInRoot;
+        public quaternion PelvisRotation;
+        public float TorsoLeanRadians;
+        public float TorsoCounterYawRadians;
+        public int ResetCount;
+        public int NonFiniteInputCount;
+        public UHPAGaitOutput LastOutput;
+        public float3 ReturnPelvisOffset;
+        public quaternion ReturnPelvisRotation;
+        public float ReturnLean;
+    }
+}

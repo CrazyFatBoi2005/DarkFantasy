@@ -1,0 +1,292 @@
+using Unity.Mathematics;
+using UHPA.Baked;
+
+namespace UHPA.Gait
+{
+    public static partial class GaitCycle
+    {
+        private static void InitializeFoot(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, bool left)
+        {
+            foot = default;
+            foot.Planted = 1;
+            foot.ContactPosition = Neutral(limb, body, s, input, left, out var normal);
+            foot.ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            foot.Normal = normal;
+            foot.LiftoffPoint = foot.LandingTarget = foot.ContactPosition;
+            foot.LastPlantPosition = foot.ContactPosition;
+            foot.LiftoffRotation = foot.LandingRotation = foot.ContactRotation;
+            foot.LiftoffNormal = foot.LandingNormal = normal;
+            CaptureAnchors(ref foot, input);
+        }
+
+        private static float3 Neutral(in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input, bool left, out float3 normal)
+        {
+            float3 point = limb.ContactReference;
+            float width = GaitMath.HipWidth(body) * s.MinimumHalfWidthFraction;
+            point.x = left ? math.min(point.x, -width) : math.max(point.x, width);
+            return ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
+        }
+
+        private static float3 ProjectFoot(float3 point, in UHPAGaitInput input, bool left, out float3 normal)
+        {
+            var hit = left ? input.LeftGroundHit : input.RightGroundHit;
+            normal = hit.Valid != 0 ? math.normalize(hit.Normal) : input.GroundNormal;
+            return GaitMath.Project(point, hit.Valid != 0 ? hit.Point : input.GroundPoint, normal);
+        }
+
+        // spec §6: predict half a stance and half a swing, then freeze the support-local target.
+        private static void Retarget(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yawRate, bool neutral)
+        {
+            var limb = left ? body.LeftLeg : body.RightLeg;
+            float3 target;
+            float3 normal;
+            if (neutral)
+                target = Neutral(limb, body, s, input, left, out normal);
+            else
+            {
+                float3 c = limb.ContactReference;
+                float stanceTime = state.DutyFactor / math.max(state.Frequency, .01f);
+                float swingTime = (1f - state.DutyFactor) / math.max(state.Frequency, .01f);
+                float3 localVelocity = math.mul(math.inverse(input.RootRotation), state.SmoothedVelocity);
+                float3 deltaVelocity = math.mul(math.inverse(input.RootRotation),
+                    state.SmoothedVelocity - state.PreviousSmoothedVelocity);
+                quaternion turn = quaternion.RotateY(yawRate * swingTime * .5f);
+                float3 point = c + localVelocity * (stanceTime * .5f) + math.mul(turn, c) - c
+                    + s.CapturePointGain * deltaVelocity * math.sqrt(math.max(0f, body.HipsReference.y) / s.Gravity);
+                float width = GaitMath.HipWidth(body);
+                point.x = left ? math.min(point.x, -width * s.MinimumHalfWidthFraction)
+                    : math.max(point.x, width * s.MinimumHalfWidthFraction);
+                // A lateral lead must also clear the other material contact, not just the moving centre line.
+                var other = left ? state.RightFoot : state.LeftFoot;
+                float otherX = math.mul(math.inverse(input.RootRotation), other.ContactPosition - input.RootPosition).x;
+                point.x = left ? math.min(point.x, otherX - .5f * width)
+                    : math.max(point.x, otherX + .5f * width);
+                target = ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
+            }
+            if (neutral && foot.SettleStepsRemaining > 1)
+                target = math.lerp(foot.LiftoffPoint, target, .5f);
+            foot.LandingTarget = target;
+            foot.LandingNormal = normal;
+            foot.LandingRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            CaptureAnchors(ref foot, input);
+        }
+
+        private static void BeginSwing(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw, bool neutral)
+        {
+            CaptureLiftoffCorrection(ref foot, left ? body.LeftLeg : body.RightLeg, body, s);
+            foot.Planted = 0;
+            foot.TargetFrozen = 0;
+            foot.SwingProgress = 0f;
+            foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
+            foot.LiftoffPoint = foot.ContactPosition;
+            foot.LiftoffRotation = foot.ContactRotation;
+            foot.LiftoffNormal = foot.Normal;
+            Retarget(ref foot, left, state, body, s, input, yaw, neutral);
+        }
+
+        private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw)
+        {
+            float phase = math.frac(state.Phase + (left ? 0f : .5f));
+            foot.Phase = phase;
+            if (phase >= state.DutyFactor)
+            {
+                bool turnOnly = math.length(state.SmoothedVelocity)
+                    < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach);
+                if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, yaw, turnOnly);
+                float u = (phase - state.DutyFactor) / (1f - state.DutyFactor);
+                foot.SwingProgress = math.max(foot.SwingProgress, u);
+                if (foot.TargetFrozen == 0)
+                {
+                    if (u < s.RetargetUntil) Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
+                    else foot.TargetFrozen = 1;
+                }
+                EvaluateSwing(ref foot, state, body, s);
+            }
+            else if (foot.Planted == 0)
+                Plant(ref foot, input);
+        }
+
+        private static void EvaluateSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s)
+        {
+            float u = foot.SwingProgress;
+            float height = s.FootLiftFraction * body.MinimumLegReach
+                * (s.LiftSpeedBase + (1f - s.LiftSpeedBase) * math.min(1f, state.Froude / s.LiftFroude))
+                * (state.Mode == UHPAGaitMode.Run ? s.RunLiftFactor : 1f);
+            foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
+                foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak);
+            foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
+            foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
+                GaitMath.SmootherStep(u)), foot.LiftoffNormal);
+        }
+
+        private static void Plant(ref UHPAFootGaitState foot, in UHPAGaitInput input)
+        {
+            foot.Planted = 1;
+            foot.SwingProgress = 1f;
+            foot.ContactPosition = foot.LandingTarget;
+            foot.ContactRotation = foot.LandingRotation;
+            foot.Normal = foot.LandingNormal;
+            foot.StepCount++;
+            foot.LastPlantPosition = foot.ContactPosition;
+            if (foot.SettleStepsRemaining > 0) foot.SettleStepsRemaining--;
+            CaptureAnchors(ref foot, input);
+        }
+
+        // spec §11: finish active swings, blend flight to double support, then gather feet sequentially.
+        private static void StopStep(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (state.Transition == UHPAGaitTransition.Rest || state.Transition == UHPAGaitTransition.Returning)
+                return;
+            if (state.Transition != UHPAGaitTransition.Stopping && state.Transition != UHPAGaitTransition.Settling)
+            {
+                state.Transition = UHPAGaitTransition.Stopping;
+                state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+            }
+            if (state.Transition == UHPAGaitTransition.Stopping)
+            {
+                state.Phase = math.frac(state.Phase + math.max(s.WalkFrequencyMin, state.Frequency) * input.DeltaTime);
+                FinishSwing(ref state.LeftFoot, state, body, s, input);
+                FinishSwing(ref state.RightFoot, state, body, s, input);
+                bool doubleSupport = state.Phase < state.DutyFactor && math.frac(state.Phase + .5f) < state.DutyFactor;
+                if (state.LeftFoot.Planted == 0 || state.RightFoot.Planted == 0 || !doubleSupport) return;
+                state.Transition = UHPAGaitTransition.Settling;
+                SettleBudget(ref state.LeftFoot, body.LeftLeg, body, s, input, true);
+                SettleBudget(ref state.RightFoot, body.RightLeg, body, s, input, false);
+            }
+            if (state.LeftFoot.Planted == 0 || state.LeftFoot.SettleStepsRemaining > 0)
+                SettleFoot(ref state.LeftFoot, true, state, body, s, input);
+            else if (state.RightFoot.Planted == 0 || state.RightFoot.SettleStepsRemaining > 0)
+                SettleFoot(ref state.RightFoot, false, state, body, s, input);
+            else
+            {
+                state.Transition = UHPAGaitTransition.Returning;
+                state.TransitionSeconds = 0f;
+                state.ReturnPelvisOffset = state.PelvisOffsetInRoot;
+                state.ReturnPelvisRotation = state.PelvisRotation;
+                state.ReturnLean = state.TorsoLeanRadians;
+            }
+        }
+
+        private static void SettleBudget(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, bool left)
+        {
+            float error = math.distance(foot.ContactPosition, Neutral(limb, body, s, input, left, out _));
+            foot.SettleStepsRemaining = (byte)(error <= s.SettleFraction * body.MinimumLegReach ? 0
+                : error > s.TwoSettleStepsFraction * body.MinimumLegReach ? 2 : 1);
+        }
+
+        private static void SettleFoot(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, 0f, true);
+            FinishSwing(ref foot, state, body, s, input);
+        }
+
+        private static void FinishSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (foot.Planted != 0) return;
+            foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(.01f, foot.SwingSeconds));
+            foot.TargetFrozen = 1;
+            EvaluateSwing(ref foot, state, body, s);
+            if (foot.SwingProgress >= 1f) Plant(ref foot, input);
+        }
+
+        private static float HeadingError(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitInput input)
+        {
+            quaternion heading = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
+            return math.abs(GaitMath.SignedYaw(heading, input.RootRotation, input.GroundNormal));
+        }
+
+        private static void BeginReset(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput previous)
+        {
+            CaptureLiftoffCorrection(ref state.LeftFoot, body.LeftLeg, body, s);
+            CaptureLiftoffCorrection(ref state.RightFoot, body.RightLeg, body, s);
+            state.ResetCount++;
+            state.Phase = 0f;
+            state.Transition = UHPAGaitTransition.Resetting;
+            state.TransitionSeconds = 0f;
+            state.SmoothedVelocity = state.PreviousSmoothedVelocity = float3.zero;
+            state.LeftFoot.LiftoffPoint = state.LeftFoot.ContactPosition;
+            state.RightFoot.LiftoffPoint = state.RightFoot.ContactPosition;
+            CaptureAnchors(ref state.LeftFoot, previous);
+            CaptureAnchors(ref state.RightFoot, previous);
+        }
+
+        private static void ResetStep(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            state.TransitionSeconds += input.DeltaTime;
+            float u = math.saturate(state.TransitionSeconds / s.SoftResetSeconds);
+            ResetFoot(ref state.LeftFoot, body.LeftLeg, body, s, input, true, u);
+            ResetFoot(ref state.RightFoot, body.RightLeg, body, s, input, false, u);
+            if (u >= 1f)
+            {
+                state.Transition = UHPAGaitTransition.Rest;
+                state.Phase = 0f;
+            }
+        }
+
+        private static void ResetFoot(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, bool left, float u)
+        {
+            foot.Planted = (byte)(u >= 1f ? 1 : 0);
+            foot.SwingProgress = u;
+            foot.SettleStepsRemaining = 0;
+            foot.ContactPosition = math.lerp(foot.LiftoffPoint, Neutral(limb, body, s, input, left, out var normal),
+                GaitMath.SmootherStep(u));
+            foot.Normal = normal;
+            foot.ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            foot.LandingTarget = foot.ContactPosition;
+            foot.LandingRotation = foot.ContactRotation;
+            foot.LandingNormal = normal;
+            CaptureAnchors(ref foot, input);
+        }
+
+        // spec §12: same local material-point semantics as Contacts.SupportAnchor, without managed references.
+        private static void CaptureAnchors(ref UHPAFootGaitState foot, in UHPAGaitInput input)
+        {
+            foot.SupportId = input.SupportId;
+            foot.SupportRevision = input.SupportRevision;
+            quaternion inverse = math.inverse(input.SupportRotation);
+            foot.AnchorLocalPosition = math.mul(inverse, foot.ContactPosition - input.SupportPosition);
+            foot.LastPlantLocalPosition = math.mul(inverse, foot.LastPlantPosition - input.SupportPosition);
+            foot.LiftoffLocalAnkleCorrection = math.mul(inverse, foot.LiftoffAnkleCorrection);
+            foot.AnchorLocalRotation = math.mul(inverse, foot.ContactRotation);
+            foot.AnchorLocalNormal = math.mul(inverse, foot.Normal);
+            foot.LiftoffLocalPosition = math.mul(inverse, foot.LiftoffPoint - input.SupportPosition);
+            foot.LandingLocalPosition = math.mul(inverse, foot.LandingTarget - input.SupportPosition);
+            foot.LiftoffLocalRotation = math.mul(inverse, foot.LiftoffRotation);
+            foot.LandingLocalRotation = math.mul(inverse, foot.LandingRotation);
+            foot.LiftoffLocalNormal = math.mul(inverse, foot.LiftoffNormal);
+            foot.LandingLocalNormal = math.mul(inverse, foot.LandingNormal);
+        }
+
+        private static void TransportFoot(ref UHPAFootGaitState foot, in UHPAGaitInput input)
+        {
+            // A new support identity is explicitly rebound without transporting the old material point.
+            if (foot.SupportId != input.SupportId || foot.SupportRevision != input.SupportRevision)
+                CaptureAnchors(ref foot, input);
+            if (foot.SupportId == 0) return;
+            foot.ContactPosition = input.SupportPosition + math.mul(input.SupportRotation, foot.AnchorLocalPosition);
+            foot.LastPlantPosition = input.SupportPosition + math.mul(input.SupportRotation, foot.LastPlantLocalPosition);
+            foot.LiftoffAnkleCorrection = math.mul(input.SupportRotation, foot.LiftoffLocalAnkleCorrection);
+            foot.ContactRotation = math.mul(input.SupportRotation, foot.AnchorLocalRotation);
+            foot.Normal = math.mul(input.SupportRotation, foot.AnchorLocalNormal);
+            foot.LiftoffPoint = input.SupportPosition + math.mul(input.SupportRotation, foot.LiftoffLocalPosition);
+            foot.LandingTarget = input.SupportPosition + math.mul(input.SupportRotation, foot.LandingLocalPosition);
+            foot.LiftoffRotation = math.mul(input.SupportRotation, foot.LiftoffLocalRotation);
+            foot.LandingRotation = math.mul(input.SupportRotation, foot.LandingLocalRotation);
+            foot.LiftoffNormal = math.mul(input.SupportRotation, foot.LiftoffLocalNormal);
+            foot.LandingNormal = math.mul(input.SupportRotation, foot.LandingLocalNormal);
+        }
+    }
+}

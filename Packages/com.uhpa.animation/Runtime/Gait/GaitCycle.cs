@@ -1,0 +1,287 @@
+using Unity.Mathematics;
+using UHPA.Baked;
+
+namespace UHPA.Gait
+{
+    /// <summary>Allocation-free gait kernel. Captured settings/body are immutable job inputs.
+    /// Step samples input at frame end and interpolates from the last accepted sample.
+    /// Small deterministic integration intervals also resolve contacts crossed inside a frame.</summary>
+    public static partial class GaitCycle
+    {
+        private const float IntegrationHz = 240f;
+
+        public static void Initialize(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input)
+        {
+            state = default;
+            var safe = input;
+            if (!ValidInput(input))
+            {
+                safe = new UHPAGaitInput
+                {
+                    RootRotation = quaternion.identity,
+                    GroundNormal = new float3(0, 1, 0),
+                    SupportRotation = quaternion.identity,
+                    SupportDeltaRotation = quaternion.identity
+                };
+                state.NonFiniteInputCount = 1;
+            }
+            Normalize(ref safe);
+            state.Initialized = 1;
+            state.Mode = UHPAGaitMode.Idle;
+            state.Transition = UHPAGaitTransition.Rest;
+            state.DutyFactor = settings.WalkDutySlow;
+            state.Stride = math.max(body.MinimumLegReach, 1e-4f) * settings.WalkStrideMinFraction;
+            state.Frequency = settings.WalkFrequencyMin;
+            state.PelvisOffsetInRoot = new float3(0, -settings.PelvisRestLowerFraction * body.MinimumLegReach, 0);
+            state.PelvisRotation = quaternion.identity;
+            state.PreviousRootPosition = safe.RootPosition;
+            state.PreviousRootRotation = safe.RootRotation;
+            state.PreviousInput = safe;
+            InitializeFoot(ref state.LeftFoot, body.LeftLeg, body, settings, safe, true);
+            InitializeFoot(ref state.RightFoot, body.RightLeg, body, settings, safe, false);
+            BuildOutput(ref state, body, settings, safe, out state.LastOutput);
+        }
+
+        public static void Step(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input, out UHPAGaitOutput output)
+        {
+            if (state.Initialized == 0)
+            {
+                Initialize(ref state, body, settings, input);
+                if (!ValidInput(input))
+                {
+                    output = state.LastOutput;
+                    return;
+                }
+            }
+            output = state.LastOutput;
+            if (!ValidInput(input))
+            {
+                state.NonFiniteInputCount++;
+                return; // spec foundation: preserve the *entire* last output on rejection.
+            }
+            if (input.DeltaTime == 0f) return;
+            var acceptedState = state;
+            var current = input;
+            Normalize(ref current);
+            var before = state.PreviousInput;
+            float3 carriedRoot = CarryPoint(state.PreviousRootPosition, current);
+            float distance = math.length(GaitMath.Planar(current.RootPosition - carriedRoot, current.GroundNormal));
+            float jump = math.distance(current.RootPosition, carriedRoot);
+            quaternion carriedRotation = CarryRotation(state.PreviousRootRotation, current);
+            float turn = math.abs(GaitMath.SignedYaw(carriedRotation, current.RootRotation, current.GroundNormal));
+            float advance = (distance + turn * GaitMath.HipWidth(body) * .5f) / math.max(state.Stride, 1e-4f);
+            if (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax)
+                BeginReset(ref state, body, settings, before);
+
+            // 30/60/120 Hz share 240 Hz integration points; interpolation avoids frame-sized event errors.
+            int intervals = math.max(1, (int)math.ceil(current.DeltaTime * IntegrationHz - 1e-4f));
+            float dt = current.DeltaTime / intervals;
+            for (int i = 1; i <= intervals; i++)
+            {
+                var sample = Interpolate(before, current, (float)(i - 1) / intervals, (float)i / intervals);
+                sample.DeltaTime = dt;
+                Integrate(ref state, body, settings, sample);
+            }
+            state.PreviousInput = current;
+            BuildOutput(ref state, body, settings, current, out output);
+            if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
+                || !math.isfinite(state.Froude))
+            {
+                state = acceptedState;
+                state.NonFiniteInputCount++;
+                output = state.LastOutput;
+                return;
+            }
+            state.LastOutput = output;
+        }
+
+        private static void Integrate(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            float dt = input.DeltaTime;
+            TransportFoot(ref state.LeftFoot, input);
+            TransportFoot(ref state.RightFoot, input);
+            float3 rootBefore = CarryPoint(state.PreviousRootPosition, input);
+            quaternion rotationBefore = CarryRotation(state.PreviousRootRotation, input);
+            float3 motion = GaitMath.Planar(input.RootPosition - rootBefore, input.GroundNormal);
+            float yawDelta = GaitMath.SignedYaw(rotationBefore, input.RootRotation, input.GroundNormal);
+            float yawRate = input.YawRate - (input.HasSupportTransport != 0 ? input.SupportYawRate : 0f);
+            float3 velocity = GaitMath.Planar(input.ActualVelocity
+                - (input.HasSupportTransport != 0 ? input.SupportVelocity : float3.zero), input.GroundNormal);
+            state.PreviousSmoothedVelocity = CarryVector(state.SmoothedVelocity, input);
+            state.SmoothedVelocity = math.lerp(state.PreviousSmoothedVelocity, velocity,
+                GaitMath.Response(dt, s.SpeedResponseSeconds)); // spec §1
+            float speed = math.length(state.SmoothedVelocity);
+            float length = math.max(body.MinimumLegReach, 1e-4f);
+            state.Froude = speed * speed / (s.Gravity * length);
+            bool idle = speed < s.IdleSpeedFraction * math.sqrt(s.Gravity * length)
+                && math.abs(yawRate) < s.IdleYawRate;
+            bool running = input.Running != 0 || (state.Mode == UHPAGaitMode.Run
+                ? state.Froude >= s.RunExitFroude : state.Froude > s.RunEnterFroude);
+            state.Mode = idle ? UHPAGaitMode.Idle : running ? UHPAGaitMode.Run : UHPAGaitMode.Walk;
+            float response = GaitMath.Response(dt, s.GaitResponseSeconds);
+            state.DutyFactor = math.lerp(state.DutyFactor, GaitMath.Duty(state.Froude, running && !idle, s), response);
+            float3 localVelocity = math.mul(math.inverse(input.RootRotation), state.SmoothedVelocity);
+            GaitMath.StrideAndFrequency(speed, state.Froude, length, running, localVelocity, s,
+                out float stride, out float frequency);
+            state.Stride = math.lerp(state.Stride, stride, response);
+            state.Frequency = math.lerp(state.Frequency, frequency, response);
+
+            if (state.Transition == UHPAGaitTransition.Resetting)
+            {
+                ResetStep(ref state, body, s, input);
+            }
+            else if (!idle)
+            {
+                bool translating = speed >= s.IdleSpeedFraction * math.sqrt(s.Gravity * length);
+                bool turnReady = HeadingError(state.LeftFoot, body.LeftLeg, input) > math.radians(s.TurnStepDegrees)
+                    || HeadingError(state.RightFoot, body.RightLeg, input) > math.radians(s.TurnStepDegrees);
+                if (translating || turnReady)
+                {
+                    if (state.Transition == UHPAGaitTransition.Rest || state.Transition == UHPAGaitTransition.Returning)
+                        Start(ref state, body);
+                    else if (state.Transition == UHPAGaitTransition.Stopping || state.Transition == UHPAGaitTransition.Settling)
+                    {
+                        // Resuming an unfinished stop changes cadence, not the existing cycle phase.
+                        state.Transition = UHPAGaitTransition.Moving;
+                        state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+                    }
+                }
+                else if (state.Transition == UHPAGaitTransition.Stopping || state.Transition == UHPAGaitTransition.Settling)
+                    StopStep(ref state, body, s, input);
+                if (state.Transition == UHPAGaitTransition.Starting || state.Transition == UHPAGaitTransition.Moving)
+                {
+                    state.Phase = math.frac(state.Phase + (math.length(motion)
+                        + math.abs(yawDelta) * GaitMath.HipWidth(body) * .5f) / math.max(state.Stride, 1e-4f));
+                    CycleFoot(ref state.LeftFoot, true, ref state, body, s, input, yawRate);
+                    CycleFoot(ref state.RightFoot, false, ref state, body, s, input, yawRate);
+                    state.Transition = UHPAGaitTransition.Moving;
+                }
+            }
+            else
+            {
+                StopStep(ref state, body, s, input);
+            }
+            UpdateRoll(ref state.LeftFoot, state, s, dt);
+            UpdateRoll(ref state.RightFoot, state, s, dt);
+            UpdateBody(ref state, body, s, input);
+            state.PreviousRootPosition = input.RootPosition;
+            state.PreviousRootRotation = input.RootRotation;
+        }
+
+        // spec §11: start with the trailing foot; a tie belongs to the left foot.
+        private static void Start(ref UHPAGaitState state, in UHPABodyData body)
+        {
+            float3 direction = math.normalizesafe(state.SmoothedVelocity);
+            bool left = math.dot(state.LeftFoot.ContactPosition - state.RightFoot.ContactPosition, direction)
+                <= 1e-5f * body.MinimumLegReach;
+            state.Phase = math.frac(state.DutyFactor + (left ? 0f : .5f));
+            state.Transition = UHPAGaitTransition.Starting;
+            state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+        }
+
+        private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPAGaitState state,
+            in UHPAGaitSettings s, float dt)
+        {
+            float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
+                foot.SwingProgress, state.Mode == UHPAGaitMode.Run, s, out var pivot);
+            if (state.Transition != UHPAGaitTransition.Moving && state.Transition != UHPAGaitTransition.Starting)
+                target = 0f;
+            float maxChange = math.radians(s.RollRateDegrees) * dt;
+            foot.RollRadians += math.clamp(target - foot.RollRadians, -maxChange, maxChange);
+            // A slew-limited heel roll can outlive its nominal table segment; retain its pivot until flat.
+            if (foot.Planted != 0 && pivot == UHPAFootPivot.Ankle && math.abs(foot.RollRadians) > 1e-7f)
+                pivot = foot.Pivot;
+            foot.Pivot = pivot;
+        }
+
+        private static bool FiniteOutput(in UHPAGaitOutput output)
+        {
+            return GaitMath.Finite(output.LeftFoot.Position) && GaitMath.Finite(output.RightFoot.Position)
+                && GaitMath.ValidRotation(output.LeftFoot.Rotation) && GaitMath.ValidRotation(output.RightFoot.Rotation)
+                && GaitMath.Finite(output.PelvisOffsetInRoot) && GaitMath.ValidRotation(output.PelvisRotation)
+                && GaitMath.Finite(output.LeftHand.TargetInRoot) && GaitMath.Finite(output.RightHand.TargetInRoot)
+                && math.isfinite(output.TorsoLeanRadians) && math.isfinite(output.TorsoCounterYawRadians);
+        }
+
+        private static bool ValidNormal(float3 normal)
+            => GaitMath.Finite(normal) && math.lengthsq(normal) > 1e-12f && math.isfinite(math.lengthsq(normal));
+
+        private static bool ValidHit(in UHPAGroundHit hit)
+            => hit.Valid == 0 || (GaitMath.Finite(hit.Point) && ValidNormal(hit.Normal));
+
+        private static bool ValidInput(in UHPAGaitInput input)
+        {
+            return GaitMath.Finite(input.RootPosition) && GaitMath.ValidRotation(input.RootRotation)
+                && GaitMath.Finite(input.ActualVelocity) && math.isfinite(input.YawRate)
+                && GaitMath.Finite(input.GroundPoint) && ValidNormal(input.GroundNormal)
+                && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
+                && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
+                && (input.SupportId == 0 || (GaitMath.Finite(input.SupportPosition)
+                    && GaitMath.ValidRotation(input.SupportRotation)))
+                && (input.HasSupportTransport == 0 || (GaitMath.Finite(input.SupportVelocity)
+                    && math.isfinite(input.SupportYawRate) && GaitMath.Finite(input.SupportDeltaPosition)
+                    && GaitMath.ValidRotation(input.SupportDeltaRotation)));
+        }
+
+        private static void Normalize(ref UHPAGaitInput input)
+        {
+            input.RootRotation = GaitMath.Unit(input.RootRotation);
+            input.GroundNormal = math.normalize(input.GroundNormal);
+            if (input.SupportId != 0) input.SupportRotation = GaitMath.Unit(input.SupportRotation);
+            else input.SupportRotation = quaternion.identity;
+            if (input.HasSupportTransport != 0)
+                input.SupportDeltaRotation = GaitMath.Unit(input.SupportDeltaRotation);
+            else input.SupportDeltaRotation = quaternion.identity;
+        }
+
+        private static float3 CarryPoint(float3 point, in UHPAGaitInput input)
+            => input.HasSupportTransport != 0
+                ? input.SupportDeltaPosition + math.mul(input.SupportDeltaRotation, point) : point;
+        private static float3 CarryVector(float3 vector, in UHPAGaitInput input)
+            => input.HasSupportTransport != 0 ? math.mul(input.SupportDeltaRotation, vector) : vector;
+        private static quaternion CarryRotation(quaternion rotation, in UHPAGaitInput input)
+            => input.HasSupportTransport != 0 ? math.mul(input.SupportDeltaRotation, rotation) : rotation;
+
+        private static UHPAGaitInput Interpolate(in UHPAGaitInput previous, in UHPAGaitInput current,
+            float from, float to)
+        {
+            var sample = current;
+            sample.RootPosition = math.lerp(previous.RootPosition, current.RootPosition, to);
+            sample.RootRotation = math.slerp(previous.RootRotation, current.RootRotation, to);
+            sample.ActualVelocity = math.lerp(previous.ActualVelocity, current.ActualVelocity, to);
+            sample.YawRate = math.lerp(previous.YawRate, current.YawRate, to);
+            sample.SupportVelocity = math.lerp(previous.SupportVelocity, current.SupportVelocity, to);
+            sample.SupportYawRate = math.lerp(previous.SupportYawRate, current.SupportYawRate, to);
+            sample.GroundPoint = math.lerp(previous.GroundPoint, current.GroundPoint, to);
+            sample.GroundNormal = math.normalizesafe(math.lerp(previous.GroundNormal, current.GroundNormal, to), current.GroundNormal);
+            if (current.HasSupportTransport != 0)
+            {
+                quaternion inverseDelta = math.inverse(current.SupportDeltaRotation);
+                quaternion oldRotation = math.mul(inverseDelta, current.SupportRotation);
+                float3 oldPosition = math.mul(inverseDelta, current.SupportPosition - current.SupportDeltaPosition);
+                quaternion a = math.slerp(oldRotation, current.SupportRotation, from);
+                quaternion b = math.slerp(oldRotation, current.SupportRotation, to);
+                float3 pa = math.lerp(oldPosition, current.SupportPosition, from);
+                float3 pb = math.lerp(oldPosition, current.SupportPosition, to);
+                sample.SupportPosition = pb;
+                sample.SupportRotation = b;
+                sample.SupportDeltaRotation = math.mul(b, math.inverse(a));
+                sample.SupportDeltaPosition = pb - math.mul(sample.SupportDeltaRotation, pa);
+                if (previous.SupportId == current.SupportId && previous.SupportRevision == current.SupportRevision)
+                {
+                    // Interpolating in support space avoids chord motion on a rotating platform.
+                    float3 oldLocal = math.mul(math.inverse(oldRotation), previous.RootPosition - oldPosition);
+                    float3 newLocal = math.mul(math.inverse(current.SupportRotation), current.RootPosition - current.SupportPosition);
+                    sample.RootPosition = pb + math.mul(b, math.lerp(oldLocal, newLocal, to));
+                    quaternion oldLocalRotation = math.mul(math.inverse(oldRotation), previous.RootRotation);
+                    quaternion newLocalRotation = math.mul(math.inverse(current.SupportRotation), current.RootRotation);
+                    sample.RootRotation = math.mul(b, math.slerp(oldLocalRotation, newLocalRotation, to));
+                }
+            }
+            return sample;
+        }
+    }
+}
