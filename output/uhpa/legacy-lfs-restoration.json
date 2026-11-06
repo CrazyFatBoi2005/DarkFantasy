@@ -1,0 +1,66 @@
+{
+  "utc": "2026-11-06T01:39:39.181187+00:00",
+  "reason": "Finish prior raw-HEAD restoration: PNG files contained LFS pointers, not their smudged cached image bytes. All pointers still matched our prior restoration hashes and HEAD; no unrelated modifications overwritten.",
+  "files": [
+    {
+      "path": "output/route-fog/backgrounds.png",
+      "sha256": "3c96c9879ceba70eada10604325b3be05ba9e9810201bf3c754acfc7dbf691e1",
+      "size": 22105,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/common-ascii-background.png",
+      "sha256": "3c96c9879ceba70eada10604325b3be05ba9e9810201bf3c754acfc7dbf691e1",
+      "size": 22105,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/common-ascii-fog.png",
+      "sha256": "61fafa1311c5c85ff49133d16c32a0ab6ba89a9853098251a1dfdbd5732fee63",
+      "size": 23817,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/effects-occluded.png",
+      "sha256": "383cf9d05950aac78f65e3f24ed70b5a831a7bac13c7410d6b57153d34acc041",
+      "size": 8020,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/occluder-only.png",
+      "sha256": "383cf9d05950aac78f65e3f24ed70b5a831a7bac13c7410d6b57153d34acc041",
+      "size": 8020,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/particles-own-depth.png",
+      "sha256": "884e0986a9b13c3c0d986ecaca6ee34db81a54ca09b431657fced46fc57769a8",
+      "size": 22553,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/trajectory-background.png",
+      "sha256": "3c96c9879ceba70eada10604325b3be05ba9e9810201bf3c754acfc7dbf691e1",
+      "size": 22105,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/route-fog/trajectory-fog.png",
+      "sha256": "9af8d902bf17baa73ae0a85b10903ff0edaa747ca398427dd57bf8f6a6db7f8a",
+      "size": 22887,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/skinned-wardrobe/falling.png",
+      "sha256": "27d87797740f1d432b480381763f8dd32305af5f55383892c402a7f8625c8f36",
+      "size": 157804,
+      "cacheContentHashVerified": true
+    },
+    {
+      "path": "output/skinned-wardrobe/walking.png",
+      "sha256": "22900f01d909e793de377cf589b1fa02ff14d8e07d6942d71c3f90512c9a9233",
+      "size": 239757,
+      "cacheContentHashVerified": true
+    }
+  ]
+}

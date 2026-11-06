@@ -2,7 +2,7 @@
 
 ## Session Metadata
 
-Updated 6 November 2026. Workspace D:/Users/McLay/DarkFantasy, branch feature/uhpa-stages-1-3, HEAD 8e037845. User authorized local commit; completed UHPA through5.3b2e committed, no push or merge. Hivemind is disabled; only native goal tools are used.
+Updated 6 November 2026. Workspace ., branch feature/uhpa-stages-1-3, HEAD 8e037845. User authorized local commit; completed UHPA through5.3b2e committed, no push or merge. Hivemind is disabled; only native goal tools are used.
 
 LATEST USER STEERING: finish CURRENT5.3b2f, then DO NOT create/start next goal. After finishing, prepare a comprehensive human-readable UHPA design/solution document including all recoverable questions/answers, accepted decisions, implementation/status/evidence/limits/open questions and full context for another session. Also validated session handoff. Explicitly mark missing history instead of inventing answers. This supersedes autonomous-next-goals authorization. No further questions needed.
 
@@ -116,10 +116,10 @@ Candidate profiles are acceptable for isolated clinical experiments while human 
 - `Packages/com.uhpa.animation/Runtime/Trajectories/FootJointProgram.cs` — source snapshot and interval certificate.
 - `Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootDeformation.cs` — anchored immutable model, source-linked witness.
 - `Assets/UHPAPlayground/Tests/PlayMode/ContinuousJointNativeTests.cs` —630BakeMesh and lifecycle/GC/alias cases.
-- `output/uhpa/tooling/uhpa_tool.py` — MCP transport/deploy/tests.
+- `tools/uhpa/unity_tool.py` — MCP transport/deploy/tests.
 
 ## Environment State
 
-Unity6000.5.10f1: D:/Apps/Unity/6000.5.10f1/Editor/Unity.exe. MCP HTTP127.0.0.1:8080/mcp, instance DarkFantasy@ac563ebcbf72babe. Transport D:/Users/McLay/unity_mcp_client.py. Helper output/uhpa/tooling/uhpa_tool.py supports call/code/deploy/tests; raw evidence output/uhpa/tool-calls. Deploy verifies staging hashes inside Unity and refreshes atomically. Tests preflight compilation and refuse stale assemblies. Raw execute_code immediately after deploy may still see stale assembly; wait compilation first. SDK snippets are C#6 and runtime in-parameters need ref. Namespace UHPA.Physics shadows UnityEngine.Physics; fully qualify.
+Unity6000.5.10f1: Unity Hub-managed Unity 6000.5.10f1. MCP HTTP127.0.0.1:8080/mcp, instance DarkFantasy@ac563ebcbf72babe. Transport tools/uhpa/unity_mcp_client.py. Helper tools/uhpa/unity_tool.py supports call/code/deploy/tests; raw evidence output/uhpa/tool-calls. Deploy verifies staging hashes inside Unity and refreshes atomically. Tests preflight compilation and refuse stale assemblies. Raw execute_code immediately after deploy may still see stale assembly; wait compilation first. SDK snippets are C#6 and runtime in-parameters need ref. Namespace UHPA.Physics shadows UnityEngine.Physics; fully qualify.
 
-Standalone project output/uhpa/portability-project; sync own goal hashes, run Unity -batchmode -nographics -quit with Start-Process -Wait -WindowStyle Hidden. Never overwrite historical goal hash metadata. ffmpeg C:/ProgramData/chocolatey/bin/ffmpeg.exe; PIL/cv2 installed; matplotlib available via uv temporary environment, not global Python. Re-run plot with uv run --quiet --no-project --with matplotlib python output/uhpa/tooling/plot_free_swing_native_path.py. No CUA used, no credentials saved.
+Standalone project output/uhpa/portability-project; sync own goal hashes, run Unity -batchmode -nographics -quit with Start-Process -Wait -WindowStyle Hidden. Never overwrite historical goal hash metadata. ffmpeg ffmpeg available through PATH; PIL/cv2 installed; matplotlib available via uv temporary environment, not global Python. Re-run plot with uv run --quiet --no-project --with matplotlib python output/uhpa/tooling/plot_free_swing_native_path.py. No CUA used, no credentials saved.

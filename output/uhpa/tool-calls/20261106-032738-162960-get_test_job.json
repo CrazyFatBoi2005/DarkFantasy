@@ -1,0 +1,60 @@
+{
+  "jsonrpc": "2.0",
+  "id": 24,
+  "result": {
+    "_meta": {
+      "fastmcp": {
+        "wrap_result": true
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"success\":true,\"message\":\"Test job status retrieved.\",\"error\":null,\"data\":{\"job_id\":\"611d9b6227f344d6adb9717b9b6d20f5\",\"status\":\"succeeded\",\"mode\":\"PlayMode\",\"started_unix_ms\":1793917295638,\"finished_unix_ms\":1793917656626,\"last_update_unix_ms\":1793917656626,\"progress\":{\"completed\":50,\"total\":50,\"current_test_full_name\":null,\"current_test_started_unix_ms\":1793917656595,\"last_finished_test_full_name\":\"UHPA.Tests.PhysicsRigTests.UnavailableLimbDoesNotRemainRequiredContact\",\"last_finished_unix_ms\":1793917656597,\"stuck_suspected\":false,\"editor_is_focused\":true,\"blocked_reason\":null,\"failures_so_far\":[],\"failures_capped\":false},\"error\":null,\"result\":{\"mode\":\"PlayMode\",\"summary\":{\"total\":50,\"passed\":50,\"failed\":0,\"skipped\":0,\"durationSeconds\":358.6789306,\"resultState\":\"Passed\"},\"results\":[]}},\"hint\":null}"
+      }
+    ],
+    "structuredContent": {
+      "result": {
+        "success": true,
+        "message": "Test job status retrieved.",
+        "error": null,
+        "data": {
+          "job_id": "611d9b6227f344d6adb9717b9b6d20f5",
+          "status": "succeeded",
+          "mode": "PlayMode",
+          "started_unix_ms": 1793917295638,
+          "finished_unix_ms": 1793917656626,
+          "last_update_unix_ms": 1793917656626,
+          "progress": {
+            "completed": 50,
+            "total": 50,
+            "current_test_full_name": null,
+            "current_test_started_unix_ms": 1793917656595,
+            "last_finished_test_full_name": "UHPA.Tests.PhysicsRigTests.UnavailableLimbDoesNotRemainRequiredContact",
+            "last_finished_unix_ms": 1793917656597,
+            "stuck_suspected": false,
+            "editor_is_focused": true,
+            "blocked_reason": null,
+            "failures_so_far": [],
+            "failures_capped": false
+          },
+          "error": null,
+          "result": {
+            "mode": "PlayMode",
+            "summary": {
+              "total": 50,
+              "passed": 50,
+              "failed": 0,
+              "skipped": 0,
+              "durationSeconds": 358.6789306,
+              "resultState": "Passed"
+            },
+            "results": []
+          }
+        },
+        "hint": null
+      }
+    },
+    "isError": false
+  }
+}

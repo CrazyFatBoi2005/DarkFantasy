@@ -2,7 +2,7 @@
 
 ## Session Metadata
 - Created: 2026-11-05, Asia/Qyzylorda
-- Project: D:/Users/McLay/DarkFantasy
+- Project: .
 - Branch: codex/project-snapshot-2026-11-05
 - HEAD: 3d7c302
 - Scope: requirements discovery and documentation only; UHPA implementation has not started.
@@ -90,7 +90,7 @@ The workspace already contains earlier onboarding files, new test-scene scaffold
 Actual two-client networking follows offline delivery. Additional/unusual limbs, quadrupeds, flight, swimming/climbing, normal jumps and expressive air movement are later extensions. All-four-limb loss is outside game scope. Source model repair is excluded from AI authoring authority.
 
 ## Environment State
-Unity 6000.5.10f1 was installed earlier at D:/Apps/Unity/6000.5.10f1/Editor/Unity.exe. The local MCP endpoint previously worked at http://127.0.0.1:8080/mcp; no live connection assertion was made during this document task. Helper client D:/Users/McLay/unity_mcp_client.py was used earlier. No UI automation was performed in this task. Planning support scripts copied from the project's remote skill version live under output/uhpa-planning-tools/session-handoff. Recheck live editor state before later changes.
+Unity 6000.5.10f1 was installed earlier at Unity Hub-managed Unity 6000.5.10f1. The local MCP endpoint previously worked at http://127.0.0.1:8080/mcp; no live connection assertion was made during this document task. Helper client tools/uhpa/unity_mcp_client.py was used earlier. No UI automation was performed in this task. Planning support scripts copied from the project's remote skill version live under output/uhpa-planning-tools/session-handoff. Recheck live editor state before later changes.
 
 ## Assumptions Made
 The draft proposes Unity 6000.5.10f1 as the first verified runtime, not cross-version compatibility. A supported humanoid needs a deformable skeleton and weights. Generic rig mapping should work through explicit anatomy profiles; no automatic support for every arbitrary hierarchy is promised. The approved motion table remains a prototype hypothesis for difficult injury combinations; performance targets are not measured results. Technical details of the new detailed plan are ready for review.

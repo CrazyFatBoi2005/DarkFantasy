@@ -1,0 +1,281 @@
+[
+  {
+    "path": "Assets/UHPAPlayground/Data/Profiles/GloomSprout-candidate.review.asset",
+    "report": {
+      "Fingerprint": "94e03450786f83287d12305b8b7523e5f9a399fd4f24145507b022e3c020e178",
+      "ProfileDigest": "9ga3WQn1Q2qGkivZf/X2TLMow0h632x/8yuhn740t4Y=",
+      "Status": "passed",
+      "QualityDigest": "04114a513679775afd1f9c14a826bf1f",
+      "ProfileRevision": 9,
+      "QualityVersion": 1,
+      "Attempts": 12,
+      "Passed": true,
+      "Cancelled": false,
+      "MaxSegmentRelativeError": 8.82477764E-07,
+      "MaxContactRelativeError": 2.49703561E-07,
+      "Measurements": [
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 5.883185E-07,
+          "ContactRelativeError": 1.89457467E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 8.82477764E-07,
+          "ContactRelativeError": 2.0461313E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 6.863716E-07,
+          "ContactRelativeError": 1.89457467E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 3.38430851E-07,
+          "ContactRelativeError": 3.94058937E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 3.38430851E-07,
+          "ContactRelativeError": 5.834611E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 4.738032E-07,
+          "ContactRelativeError": 4.37169128E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 4.725975E-07,
+          "ContactRelativeError": 2.1022791E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 1.68401158E-07,
+          "ContactRelativeError": 1.49054813E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 3.93831243E-07,
+          "ContactRelativeError": 2.31328173E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 6.722921E-07,
+          "ContactRelativeError": 2.25046591E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 4.20182573E-07,
+          "ContactRelativeError": 2.00336061E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 8.40365146E-07,
+          "ContactRelativeError": 2.49703561E-07,
+          "Unreachable": false
+        }
+      ],
+      "Diagnostics": []
+    },
+    "requiresExplicitLimits": true,
+    "limitsExist": true
+  },
+  {
+    "path": "Assets/UHPAPlayground/Data/Profiles/zombie-rigged-candidate.review.asset",
+    "report": {
+      "Fingerprint": "de611aa117c7086bea94e2591f016d645414931e20d0665bc72248fa5423ecfd",
+      "ProfileDigest": "LJ9RX87YN/Cvl66aMBCOa9Dpke8t8bME1+74egyO+U0=",
+      "Status": "passed",
+      "QualityDigest": "04114a513679775afd1f9c14a826bf1f",
+      "ProfileRevision": 9,
+      "QualityVersion": 1,
+      "Attempts": 12,
+      "Passed": true,
+      "Cancelled": false,
+      "MaxSegmentRelativeError": 3.21372863E-06,
+      "MaxContactRelativeError": 7.885999E-07,
+      "Measurements": [
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 3.10660448E-06,
+          "ContactRelativeError": 6.641973E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 2.570983E-06,
+          "ContactRelativeError": 6.906454E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 3.21372863E-06,
+          "ContactRelativeError": 7.885999E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 5.264888E-07,
+          "ContactRelativeError": 1.06798325E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 2.1059553E-07,
+          "ContactRelativeError": 6.6005704E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 1.05297765E-07,
+          "ContactRelativeError": 6.6005704E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 8.395364E-07,
+          "ContactRelativeError": 1.521658E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 4.520581E-07,
+          "ContactRelativeError": 1.221902E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 2.583189E-07,
+          "ContactRelativeError": 7.9466E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 2.31024543E-07,
+          "ContactRelativeError": 7.031486E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 1.258003E-07,
+          "ContactRelativeError": 7.822426E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 1.258003E-07,
+          "ContactRelativeError": 7.822426E-08,
+          "Unreachable": false
+        }
+      ],
+      "Diagnostics": []
+    },
+    "requiresExplicitLimits": true,
+    "limitsExist": true
+  },
+  {
+    "path": "Assets/UHPAPlayground/Data/Profiles/IndependentMannequin-candidate.review.asset",
+    "report": {
+      "Fingerprint": "a2958ffabb91dd8eae7e7e0a909ce6eaff66f51190ec0eae76a828e76189bdcc",
+      "ProfileDigest": "759R6km9PZ64HWhFBAzzCJN+wsZFscC8vukhhFTaPzI=",
+      "Status": "passed",
+      "QualityDigest": "04114a513679775afd1f9c14a826bf1f",
+      "ProfileRevision": 9,
+      "QualityVersion": 1,
+      "Attempts": 12,
+      "Passed": true,
+      "Cancelled": false,
+      "MaxSegmentRelativeError": 5.735459E-07,
+      "MaxContactRelativeError": 1.05080396E-07,
+      "Measurements": [
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 6.306399E-08,
+          "ContactRelativeError": 3.711179E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 6.893129E-08,
+          "ContactRelativeError": 3.62174E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 13,
+          "SegmentRelativeError": 2.06793871E-07,
+          "ContactRelativeError": 6.06033E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 6.893125E-08,
+          "ContactRelativeError": 1.05080396E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 1.26127958E-07,
+          "ContactRelativeError": 4.56396734E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 17,
+          "SegmentRelativeError": 1.378625E-07,
+          "ContactRelativeError": 8.437954E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 2.86772945E-07,
+          "ContactRelativeError": 1.01876523E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 1.91181968E-07,
+          "ContactRelativeError": 1.01876523E-07,
+          "Unreachable": false
+        },
+        {
+          "Limb": 6,
+          "SegmentRelativeError": 5.735459E-07,
+          "ContactRelativeError": 9.242535E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 1.91181968E-07,
+          "ContactRelativeError": 6.557375E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 2.86772945E-07,
+          "ContactRelativeError": 6.85085837E-08,
+          "Unreachable": false
+        },
+        {
+          "Limb": 10,
+          "SegmentRelativeError": 9.5590984E-08,
+          "ContactRelativeError": 1.012307E-08,
+          "Unreachable": false
+        }
+      ],
+      "Diagnostics": []
+    },
+    "requiresExplicitLimits": true,
+    "limitsExist": true
+  }
+]

@@ -2,11 +2,15 @@
 
 ## Session Metadata
 
-Created 6 November 2026, Asia/Qyzylorda. Project D:/Users/McLay/DarkFantasy, branch feature/uhpa-stages-1-3. Runtime/docs checkpoint 1acfe95f; preceding checkpoint 8e037845; a later handoff-only commit may be HEAD (verify git log); original baseline HEAD 3d7c302e. User authorized local commits. No push, merge or deployment. Goal5.3b2f took about26 minutes; documentation/transfer followed. Hivemind remains disabled.
+Created 6 November 2026, Asia/Qyzylorda. Project ., branch feature/uhpa-stages-1-3. Runtime/docs checkpoint 1acfe95f; preceding checkpoint 8e037845; a later handoff-only commit may be HEAD (verify git log); original baseline HEAD 3d7c302e. User authorized local commits. User subsequently authorized publishing this feature branch for another device. No merge or deployment. Goal5.3b2f took about26 minutes; documentation/transfer followed. Hivemind remains disabled.
 
 ## Handoff Chain
 
 Continues from [autonomous implementation](2026-11-06-005223-uhpa-autonomous-prototype.md), which continues from [approved discovery](2026-11-05-232719-uhpa-discovery-and-draft.md). This handoff supersedes their runtime status and immediate-next-step instructions. Historical reports retain evidence, not authority to continue an obsolete loop.
+
+## Publication and relative paths
+
+Latest user request: push the feature branch to origin for another device and use repository-relative paths. Root is `.`. Current entrypoint: [device setup](../../docs/uhpa/DEVICE-SETUP.md); [dry next-session context](../../docs/uhpa/SESSION-START.md). Required linked videos/reports, original damage scene, onboarding books and portable helper scripts are being included in the publication checkpoint. Temporary frame sequences and intermediate Unity projects are intentionally excluded. Earlier local-only/untracked-workstation statements below describe the pre-publication snapshot and are superseded for these included materials. Native test receipts retain original observed metadata as evidence; do not treat that metadata as device configuration.
 
 ## Current State Summary
 
@@ -28,7 +32,7 @@ JointAirPlanner refines power2 grids1..512; at most1023 preparations/queries. Co
 
 ## Critical Files
 
-- docs/uhpa/UHPA-design-and-status.md — current readable design/status,6636 words,25 chapters, all20 answers.
+- docs/uhpa/UHPA-design-and-status.md — current readable design/status,6665 words,25 chapters, all20 answers.
 - docs/uhpa/books/UHPA-Design-and-Status.pdf —28-page checked reader artifact.
 - docs/uhpa/books/UHPA-Design-and-Status.html — same content with navigation.
 - docs/uhpa/SESSION-START.md — copyable prompt for next chat, explicitly no automatic implementation.
@@ -59,13 +63,13 @@ Jobs:
 
 Actual Unity viewer/screenshots show readable Russian UI, free green covers and rejected orange illustration. Both scenarios on3body buttons tested. Blocked program is PLAYED ONLY FOR VISUAL DIAGNOSIS; gameplay controller must not treat this as permission. Stop restored scene/temporary bodies; no production prefabs touched.
 
-Book: final28pages,6636words. All20 original answers and2 resolutions verified in PDF text. Original question wording is not invented: some saved entries have topic only, explicitly disclosed. Early isolated numeric replies are not remapped from guesswork. Human prose explains terms, anatomy, ownership, injury/items, surfaces, collision progression, current limitations/performance, source map and resume. Reviewed all28 final pages in contact sheets and representative full pages. TOC fitsonepage. Editorial review found no material factual issues; platform .025H is residual after subtracting supported carrier transport, now stated. All links checked. Original44-page onboarding and Unity workbook preserved.
+Book: final28pages,6665words. All20 original answers and2 resolutions verified in PDF text. Original question wording is not invented: some saved entries have topic only, explicitly disclosed. Early isolated numeric replies are not remapped from guesswork. Human prose explains terms, anatomy, ownership, injury/items, surfaces, collision progression, current limitations/performance, source map and resume. Reviewed all28 final pages in contact sheets and representative full pages. TOC fitsonepage. Editorial review found no material factual issues; platform .025H is residual after subtracting supported carrier transport, now stated. All links checked. Original44-page onboarding and Unity workbook preserved.
 
 ## Files Modified
 
 1acfe95f adds46 files/updates: new air-clearance runtime/tests/lab scene, planned2kernel extensions, guide+screenshots, original approved scope plan, validation/proof receipts,28page PDF/HTML/source, session starter, UHPA README/index section. 8e037845 preserves631 completed files through5.3b2e. Existing onboarding portion of docs/game-design/README.md deliberately remains unstaged; only owned UHPA section was staged through index. Earlier dirty game scenes/materials/wardrobe tools/settings/GDD/decisions untouched.
 
-Original UniversalProcedureAnimationTest scaffold and onboarding files remain in workspace but were not included in these narrow commits. Other chat on this same workspace has them; a fresh clone does not automatically get all untracked context, raw logs, Python helpers or outside-project MCP transport. Do not claim entire working directory committed. Git status still contains unrelated work, local outputs, this handoff and two generated HealthyRunnerContext34 scene artifacts. Preserve them; no blind git add/reset/clean.
+Publication now includes the original UniversalProcedureAnimationTest scaffold, all onboarding books, linked videos/reports and portable helpers. Raw frame sequences, intermediate Unity projects and unrelated dirty work remain outside the branch. The optional HTTP transport lives inside tools/uhpa and accepts UHPA_MCP_URL; it no longer imports a parent-directory file. Native receipt bytes are protected from line-ending conversion in .gitattributes. Source hashes in original proofs describe observed workstation bytes; output/uhpa/publication-source-hashes.json additionally provides LF-normalized published-source fingerprints for another OS. Use python tools/uhpa/verify_publication.py after checkout to check links, fingerprints and native receipt hashes.
 
 ## Decisions Made
 
@@ -107,13 +111,17 @@ Stage5 full stairs/controller integration; arbitrary IK program producer; anatom
 
 ## Environment State
 
-Unity6000.5.10f1 at D:/Apps/Unity/6000.5.10f1/Editor/Unity.exe. Lastverified scene JointAirClearanceLab, dirtyfalse, outsidePlay, compilingfalse, compilerfailedfalse, fixedDeltaTime~.0199999921. No native testjob/independentcompile process running. MCP previouslyhttp127.0.0.1:8080/mcp, instanceDarkFantasy@ac563ebcbf72babe; verify availability innewchat. Native connector mcp__unityMCP available. Localtransport D:/Users/McLay/unity_mcp_client.py; helper output/uhpa/tooling/uhpa_tool.py. Partofoutput remainsuntracked/local.
+Unity6000.5.10f1 at Unity Hub-managed Unity 6000.5.10f1. Lastverified scene JointAirClearanceLab, dirtyfalse, outsidePlay, compilingfalse, compilerfailedfalse, fixedDeltaTime~.0199999921. No native testjob/independentcompile process running. MCP previouslyhttp127.0.0.1:8080/mcp, instanceDarkFantasy@ac563ebcbf72babe; verify availability innewchat. Native connector mcp__unityMCP available. Portable transport tools/uhpa/unity_mcp_client.py; helper tools/uhpa/unity_tool.py. Partofoutput remainsuntracked/local.
 
 All Assets/package writes through MCP, staged output/uhpa/sources with SHA-validated atomicdeploy. No rawsceneYAML edits. SDK snippets C#6, inarguments appearref inCodeDOM. UHPA.Physics shadowsUnityEngine.Physics; fullyqualify. Independentcompile project output/uhpa/portability-project separatefromliveeditor. PDF built with bundledruntime reportlab/fitz, Arial/Consolas and existing onboardingpublisher; outputbookfiles selfcontainedexcept HTML relative images/links inrepo. No credentials or environment secretvalues saved. No CUA used.
 
+## Portable publication verification
+
+Index check:218 relative links present, no absolute reader paths,41 native receipt hashes verified byte-for-byte;173 source fingerprints provided. Git LFS is required for the original models, PDF, illustrations and videos. Included project skills now resolve from relative .agents/skills paths. The rendering result remains28UHPA pages,44game-design pages and22Unity/CSharp pages, no text-boundary issues.
+
 ## Validation Performed
 
-Proof verifier output/uhpa/tooling/verify_contacts_5_3b2f.py checks nativejobs/summaries,sourcehashes/independentcompile,bakedreport,priorfilechanges,oldreportpreservation,UTF8,images/links. Preservation verifier output/uhpa/tooling/verify_preservation.py confirms14+11 and unaffectedREADMEsection. Book checker output/uhpa/tooling/check_uhpa_book.py checks answers/resolutions,headings,alllinks,PDFbbox andpagecount; manualvisualreview recorded. FinalPDF SHA2562f9fee9c6c287d28837ddd88692ab95887733a0b1934fd4df42e0664bc06bb89. This handoff must pass validator before finaldelivery.
+Proof verifier output/uhpa/tooling/verify_contacts_5_3b2f.py checks nativejobs/summaries,sourcehashes/independentcompile,bakedreport,priorfilechanges,oldreportpreservation,UTF8,images/links. Preservation verifier output/uhpa/tooling/verify_preservation.py confirms14+11 and unaffectedREADMEsection. Book checker tools/uhpa/check_uhpa_book.py checks answers/resolutions,headings,alllinks,PDFbbox andpagecount; manualvisualreview recorded. FinalPDF SHA2563f1f89a67c7740cc16a7d14a06ed1cc00a908faedca2c5a136a3e2110ee2a191. This handoff must pass validator before finaldelivery.
 
 ## Related Resources
 

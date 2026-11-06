@@ -1,9 +1,11 @@
 # DarkFantasy — game design and continuity
 
+Skill paths below are relative to the repository root.
+
 ## Mandatory skill routing
 
 - For every game-design question, discussion, proposal, review, or task, read and apply `game-design-theory` before answering. This includes concept, core loop, combat, enemies, encounters, levels, progression, rewards, economy, difficulty, balance, player motivation, narrative gameplay, and game UX. Apply it to questions even when no code changes are requested.
-- Skill location: `/Users/1nternetdirector/.agents/skills/game-design-theory/SKILL.md`. Reuse its contents within a chat after the first read. If unavailable, locate the installed skill; report if missing rather than claiming it was applied.
+- Skill location: `.agents/skills/game-design-theory/SKILL.md`. Reuse its contents within a chat after the first read. If unavailable, locate the installed skill; report if missing rather than claiming it was applied.
 - Use the relevant parts of the skill: intended player experience → mechanics → resulting player behavior; meaningful choices and trade-offs; feedback and rewards; difficulty and progression. Scale the explanation to the question; do not force every framework into every answer.
 - Base recommendations on established project decisions. Clearly distinguish accepted decisions, proposals, assumptions, and unresolved questions. Treat numerical balance values as hypotheses until validated by playtests.
 - For new concepts or substantial mechanic changes, also use the installed `brainstorming` skill. Ask focused questions only when the answer materially affects the design; reuse answers already present in project context.
@@ -11,14 +13,14 @@
 
 ## Automatic review after feature approval
 
-- When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
+- When the user approves an implemented feature, automatically read and apply `.agents/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
 - Interpret approval in context: acceptance of the finished feature (for example, “одобряю”, “всё работает, принимаю”, or “готово, отлично”) triggers this workflow; approval of a concept, plan, or work in progress does not. Respect an explicit request to skip, defer, or perform review only.
 - Preserve the approved behavior and scope. Ask only for material product decisions or changes beyond that scope. Report fixes, actual verification results, and any remaining limitations. Approval does not authorize commit, push, merge, or deployment. Do not repeat a completed review for the same unchanged feature solely because the user acknowledges the review report.
 - If the skill is unavailable at the specified path, locate the installed `feature-review-and-fix` skill; if it cannot be found, report the blocker rather than claiming the review ran.
 
 ## Project context across chats
 
-- Use `session-handoff` for saving and restoring context. Read `/Users/1nternetdirector/.agents/skills/session-handoff/SKILL.md` before doing so; resolve its scripts and references relative to that skill directory and run scripts with this project as the working directory.
+- Use `session-handoff` for saving and restoring context. Read `.agents/skills/session-handoff/SKILL.md` before doing so; resolve its scripts and references relative to that skill directory and run scripts with this project as the working directory.
 - At the start of each new chat, check `.claude/handoffs/` for a relevant handoff. If one exists, follow the skill's RESUME workflow: check staleness, read the latest relevant document, follow necessary predecessor links, and verify its assumptions against the current task and workspace. The user's current request takes priority over old next steps.
 - Before game-design work, read `docs/game-design/README.md` if it exists, then the relevant design documents it links. Do not invent prior project decisions when no design documents exist.
 - Keep durable design knowledge in `docs/game-design/`: `README.md` as a short index, `GDD.md` for the current accepted design, and `decisions.md` for dated decisions with rationale. Create these when substantive design content first exists. Store open questions and proposals separately from accepted design.

@@ -1,0 +1,60 @@
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "result": {
+    "_meta": {
+      "fastmcp": {
+        "wrap_result": true
+      }
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"success\":true,\"message\":\"Test job status retrieved.\",\"error\":null,\"data\":{\"job_id\":\"d13c8e971ae64c6182a20bb176e549c3\",\"status\":\"succeeded\",\"mode\":\"EditMode\",\"started_unix_ms\":1793940503576,\"finished_unix_ms\":1793940513183,\"last_update_unix_ms\":1793940513183,\"progress\":{\"completed\":193,\"total\":193,\"current_test_full_name\":null,\"current_test_started_unix_ms\":1793940513117,\"last_finished_test_full_name\":\"UHPA.Tests.TwoSegmentSolverTests.ZeroLengthIsRejected\",\"last_finished_unix_ms\":1793940513117,\"stuck_suspected\":false,\"editor_is_focused\":true,\"blocked_reason\":null,\"failures_so_far\":[],\"failures_capped\":false},\"error\":null,\"result\":{\"mode\":\"EditMode\",\"summary\":{\"total\":193,\"passed\":193,\"failed\":0,\"skipped\":0,\"durationSeconds\":8.0110564,\"resultState\":\"Passed\"},\"results\":[]}},\"hint\":null}"
+      }
+    ],
+    "structuredContent": {
+      "result": {
+        "success": true,
+        "message": "Test job status retrieved.",
+        "error": null,
+        "data": {
+          "job_id": "d13c8e971ae64c6182a20bb176e549c3",
+          "status": "succeeded",
+          "mode": "EditMode",
+          "started_unix_ms": 1793940503576,
+          "finished_unix_ms": 1793940513183,
+          "last_update_unix_ms": 1793940513183,
+          "progress": {
+            "completed": 193,
+            "total": 193,
+            "current_test_full_name": null,
+            "current_test_started_unix_ms": 1793940513117,
+            "last_finished_test_full_name": "UHPA.Tests.TwoSegmentSolverTests.ZeroLengthIsRejected",
+            "last_finished_unix_ms": 1793940513117,
+            "stuck_suspected": false,
+            "editor_is_focused": true,
+            "blocked_reason": null,
+            "failures_so_far": [],
+            "failures_capped": false
+          },
+          "error": null,
+          "result": {
+            "mode": "EditMode",
+            "summary": {
+              "total": 193,
+              "passed": 193,
+              "failed": 0,
+              "skipped": 0,
+              "durationSeconds": 8.0110564,
+              "resultState": "Passed"
+            },
+            "results": []
+          }
+        },
+        "hint": null
+      }
+    },
+    "isError": false
+  }
+}

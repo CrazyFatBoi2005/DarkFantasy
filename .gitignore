@@ -110,3 +110,6 @@ InitTestScene*.unity*
 /output/zombie-concept/
 
 /output/tavern-study-frames/
+
+# Regenerable Python helper bytecode
+/tools/uhpa/__pycache__/

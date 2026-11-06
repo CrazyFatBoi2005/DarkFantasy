@@ -13,6 +13,13 @@
 
 - [Контакты с окружением, этап 5](../superpowers/plans/2026-11-06-uhpa-stage-5-surfaces.md): [основание 5.1](../validation/uhpa/stage-5-1.md) и [поиск поверхности 5.2a](../validation/uhpa/stage-5-2a.md) и [ходьба на платформе 5.2b](../validation/uhpa/stage-5-2b.md) проверены; [запуск платформы со скриншотом и видео](../uhpa/moving-platforms.md). [Независимые опоры 5.3a](../validation/uhpa/stage-5-3a.md) также проверены; [статическая лаборатория](../uhpa/surface-contacts.md). [Движение по склону 5.3b1](../validation/uhpa/stage-5-3b1.md) проверено; [запуск и видео](../uhpa/slopes.md). [Проверка свободной траектории заданного объёма 5.3b2a](../validation/uhpa/stage-5-3b2a.md) также готова, без подключения к ногам; [иллюстрация](../uhpa/foot-path-clearance.md). Следом — контактные переходы, калибровка стоп и контроллер ступени.
 
+## Руководство для чтения
+
+- [Полный дизайн документ для нового участника](../onboarding/books/DarkFantasy-Game-Design.pdf): 44 страницы, последовательное описание игры, механик, мира, сюжета и текущих ограничений. [Браузерная версия](../onboarding/books/DarkFantasy-Game-Design.html).
+- [Иллюстрированный практикум Unity и C#](../onboarding/books/Unity-CSharp-Practice.html): обучение с нуля, скриншоты, видеофрагменты, примеры и упражнения. [Версия PDF](../onboarding/books/Unity-CSharp-Practice.pdf).
+
+Редакция от 5 ноября 2026 года. Исходные документы ниже сохраняют историю и статус своих решений; расхождения разобраны в полном документе. Файл GDD.md ниже является более ранней тематической выдержкой.
+
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
 - [Accepted design](GDD.md): item targeting, E controls, oscillating throws, strength and shared rendering.

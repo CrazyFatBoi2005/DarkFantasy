@@ -170,3 +170,6 @@ design/concepts/*.glb   lfs
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Native test receipts are immutable evidence; preserve their original bytes and SHA256.
+/output/uhpa/tool-calls/*-get_test_job.json -text
