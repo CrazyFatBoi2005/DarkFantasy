@@ -110,3 +110,17 @@ InitTestScene*.unity*
 /output/zombie-concept/
 
 /output/tavern-study-frames/
+
+# Personal agent configuration and credentials
+/.codex/
+.env
+.env.*
+!.env.example
+PRIVATE-*
+*.keystore
+*.p12
+*.pfx
+__pycache__/
+*.pyc
+.DS_Store
+/output/*-deploy.tar.gz
