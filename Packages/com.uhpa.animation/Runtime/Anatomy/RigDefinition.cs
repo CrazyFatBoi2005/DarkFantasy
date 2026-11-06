@@ -16,6 +16,8 @@ namespace UHPA.Anatomy
         [SerializeField] private Vector2 flexionLimits = new Vector2(0, 155);
         [SerializeField, Tooltip("Bone-local vector from the joint to the sole/palm contact; includes model scale through TransformVector.")] private Vector3 supportOffset;
         [SerializeField, Tooltip("Calibrated bone-local collision sphere: xyz center, w radius. Zero radius means uncalibrated.")] private Vector4 physicsSphere;
+        [SerializeField, Tooltip("Heel, Toe (ball), Inner, Outer in bone-local model units. Empty means uncalibrated.")] private Vector3[] solePoints = Array.Empty<Vector3>();
+        public IReadOnlyList<Vector3> SolePoints => Array.AsReadOnly(solePoints ?? Array.Empty<Vector3>());
         public BoneRole Role => role;
         public string Path => path;
         public Vector3 RestPosition => restPosition;
@@ -36,7 +38,27 @@ namespace UHPA.Anatomy
             bendAxis = bend.sqrMagnitude > 0 ? bend.normalized : Vector3.forward;
             supportOffset = contactOffset;
         }
-        public BoneDefinition Copy() => new BoneDefinition(role, path, restPosition, restRotation, primaryAxis, bendAxis, supportOffset) { flexionLimits = flexionLimits, physicsSphere = physicsSphere };
+        public BoneDefinition Copy() =>
+            new BoneDefinition(role, path, restPosition, restRotation, primaryAxis, bendAxis, supportOffset)
+            {
+                flexionLimits = flexionLimits,
+                physicsSphere = physicsSphere,
+                solePoints = solePoints == null ? Array.Empty<Vector3>() : (Vector3[])solePoints.Clone()
+            };
+        public BoneDefinition WithSolePoints(Vector3[] points)
+        {
+            if (points == null)
+                throw new ArgumentNullException(nameof(points));
+            if (points.Length != 0 && points.Length != 4)
+                throw new ArgumentException("Sole points must be empty or Heel, Toe, Inner, Outer.", nameof(points));
+            foreach (var point in points)
+                if (!Finite(point.x) || !Finite(point.y) || !Finite(point.z))
+                    throw new ArgumentException("Sole points must be finite.", nameof(points));
+            var result = Copy();
+            result.solePoints = (Vector3[])points.Clone();
+            return result;
+        }
+        private static bool Finite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
         public BoneDefinition WithPhysicsSphere(Vector3 center, float radius)
         {
             if (radius <= 0 || float.IsNaN(radius) || float.IsInfinity(radius))
