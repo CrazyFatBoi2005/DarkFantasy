@@ -49,6 +49,56 @@ namespace UHPA.Editor.Tools
             }
             finally { UnityEngine.Object.DestroyImmediate(instance); }
         }
+        public static AuthoringResult CalibrateSolePoints(string prefabPath, string profilePath)
+        {
+            var result = ApplyCandidate(prefabPath, profilePath);
+            if (!result.Success)
+                return result;
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            var definition = AssetDatabase.LoadAssetAtPath<RigDefinition>(profilePath);
+            var instance = UnityEngine.Object.Instantiate(source);
+            instance.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var calibration = SolePointCalibrator.Calibrate(instance, definition);
+                result.Diagnostics.AddRange(calibration.Warnings);
+                if (!calibration.Success)
+                {
+                    result.Success = false;
+                    result.Status = "sole-rejected";
+                    return result;
+                }
+                // Configure preserves pinned mappings and increments revision. Existing
+                // probe digests then become stale, requiring fresh probes before Accept.
+                using (var transaction = RigProfileStore.BeginCandidate(definition))
+                {
+                    var mappings = definition.Bones.Select(bone =>
+                    {
+                        var foot = calibration.Feet.FirstOrDefault(entry => entry.Role == bone.Role);
+                        if (foot != null && definition.PinnedRoles.Contains(bone.Role))
+                            result.Diagnostics.Add(bone.Role + ": pinned sole points preserved.");
+                        return foot == null ? bone.Copy() : bone.WithSolePoints(foot.Points);
+                    }).ToArray();
+                    transaction.Candidate.Configure(mappings, definition.Fingerprint, "Offline sole mesh calibration: Heel, Toe, Inner, Outer");
+                    transaction.Candidate.name = definition.name;
+                    EditorUtility.CopySerialized(transaction.Candidate, definition);
+                    EditorUtility.SetDirty(definition);
+                    AssetDatabase.SaveAssetIfDirty(definition);
+                }
+                result.Status = "sole-calibrated";
+                result.NextOperation = "run-probes";
+                result.ReportPaths.Add(profilePath);
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Success = false;
+                result.Status = "sole-rejected";
+                result.Diagnostics.Add(e.Message);
+                return result;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(instance); }
+        }
         public static bool IsSafeProfilePath(string sourceAssetPath, string outputPath)
         {
             if (string.IsNullOrWhiteSpace(sourceAssetPath) || string.IsNullOrWhiteSpace(outputPath) || !outputPath.StartsWith("Assets/", StringComparison.Ordinal) || outputPath.Contains("..") || outputPath.Contains('\\') || Path.GetExtension(outputPath) != ".asset")

@@ -34,7 +34,7 @@ namespace UHPA.Baked
                 for (int i = 0; i < bones.Length; i++)
                     bones[i] = new UHPABoneData((BoneRole)i);
                 foreach (var bone in Definition.Bones)
-                    bones[(int)bone.Role] = new UHPABoneData(bone);
+                    bones[(int)bone.Role] = new UHPABoneData(bone, measurements);
             }
             catch
             {
