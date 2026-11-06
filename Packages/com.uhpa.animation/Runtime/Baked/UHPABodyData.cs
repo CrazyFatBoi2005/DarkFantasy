@@ -47,8 +47,8 @@ namespace UHPA.Baked
                 measurements.HeadRotationInRoot.z, measurements.HeadRotationInRoot.w);
             LeftLeg = new UHPALimbData(measurements.LeftLeg, measurements);
             RightLeg = new UHPALimbData(measurements.RightLeg, measurements);
-            LeftArm = new UHPALimbData(measurements.LeftArm);
-            RightArm = new UHPALimbData(measurements.RightArm);
+            LeftArm = new UHPALimbData(measurements.LeftArm, measurements);
+            RightArm = new UHPALimbData(measurements.RightArm, measurements);
         }
 
         // Taking the body by reference avoids a copy and keeps the returned limb tied to its owner.
