@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2506017b1b5746969dd677693bea28e3, type: 3}
+  m_Name: GaitShowcase-phase-A
+  m_EditorClassIdentifier: UHPA.Runtime::UHPA.Gait.UHPAGaitProfile
+  speedResponseSeconds: 0.12
+  gravity: 9.81
+  runEnterFroude: 0.55
+  runExitFroude: 0.45
+  idleSpeedFraction: 0.05
+  idleYawRate: 0.15
+  strideCoefficient: 2.3
+  strideExponent: 0.3
+  walkStrideMinFraction: 0.4
+  walkStrideMaxFraction: 2
+  runStrideMinFraction: 0.8
+  runStrideMaxFraction: 3
+  walkFrequencyMin: 0.6
+  walkFrequencyMax: 1.2
+  runFrequencyMin: 1.2
+  runFrequencyMax: 1.8
+  backwardStrideFactor: 0.7
+  sidewaysStrideMaxFraction: 0.6
+  phaseAdvanceMax: 0.25
+  walkDutySlow: 0.65
+  walkDutyFast: 0.55
+  walkDutyFroude: 0.5
+  runDutySlow: 0.42
+  runDutyFast: 0.3
+  runDutyFroudeStart: 0.5
+  runDutyFroudeRange: 2.5
+  gaitResponseSeconds: 0.2
+  capturePointGain: 0.5
+  retargetUntil: 0.7
+  minimumHalfWidthFraction: 0.5
+  footLiftFraction: 0.08
+  swingPeak: 0.4
+  liftSpeedBase: 0.6
+  liftFroude: 0.5
+  runLiftFactor: 1.5
+  walkHeelDegrees: 12
+  walkToeDegrees: 30
+  runHeelDegrees: 4
+  runToeDegrees: 35
+  heelRollEnd: 0.15
+  toeRollStart: 0.7
+  footLengthHeightFraction: 0.15
+  rollRateDegrees: 240
+  pelvisRestLowerFraction: 0.04
+  maxPelvisDropFraction: 0.2
+  legExtensionLimit: 0.98
+  walkBobFraction: 0.025
+  walkBobFroude: 0.25
+  runBobFraction: 0.04
+  lateralSwayWidthFraction: 0.2
+  swayFroude: 0.5
+  pelvisYawDegrees: 4
+  pelvisYawSpeedFraction: 0.5
+  pelvisListDegrees: 3
+  accelerationLeanGain: 1
+  leanMinDegrees: -8
+  leanMaxDegrees: 12
+  walkLeanDegrees: 2
+  runLeanMinDegrees: 6
+  runLeanMaxDegrees: 10
+  leanResponseSeconds: 0.15
+  torsoCounterRotation: 0.7
+  walkArmDegrees: 18
+  armFroude: 0.25
+  runArmDegrees: 35
+  walkElbowDegrees: 15
+  runElbowDegrees: 85
+  settleFraction: 0.015
+  twoSettleStepsFraction: 0.3
+  restReturnSeconds: 0.3
+  turnStepDegrees: 25
+  rootJumpFraction: 0.5
+  softResetSeconds: 0.15

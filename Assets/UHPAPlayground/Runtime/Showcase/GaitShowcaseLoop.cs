@@ -1,0 +1,184 @@
+using System;
+using UHPA.Anatomy;
+using UHPA.Animation;
+using UHPA.Gait;
+using UHPA.Locomotion;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace UHPA.Playground.Showcase
+{
+    /// <summary>One owned actor; samples closed paths and feeds actual controller motion to Phase A.</summary>
+    public sealed class GaitShowcaseLoop : MonoBehaviour
+    {
+        private CharacterController capsule;
+        private LabCharacterMotor motor;
+        private RigBinding rig;
+        private UHPAGaitSettings settings;
+        private Vector3 laneOrigin;
+        private double elapsed;
+        public int StationIndex { get; private set; }
+        public int BodyIndex { get; private set; }
+        public string BodyName { get; private set; }
+        public string StationTitle { get; private set; }
+        public Vector3 StationCenter { get; private set; }
+        public float StationExtent { get; private set; }
+        public float BodyHeight { get; private set; }
+        public float LegReach { get; private set; }
+        public bool IsBound => Character != null && Character.Graph != null && Failure == null;
+        public string Failure { get; private set; }
+        public UHPACharacter Character { get; private set; }
+        public UHPAGaitMotionSource GaitSource { get; private set; }
+        public double TravelledCircleRadians => StationIndex < 2 ? elapsed * WalkSpeed * (StationIndex == 1 ? 2 : 1) / (6 * LegReach) : 0;
+        private float WalkSpeed => Mathf.Sqrt(.2f * 9.81f * LegReach);
+
+        public void Initialize(LabRigFixture fixture, UHPAGaitProfile profile, int station, int body,
+            string title, string bodyName, Vector3 center, float extent, Vector3 origin)
+        {
+            StationIndex = station; BodyIndex = body; StationTitle = title; BodyName = bodyName;
+            StationCenter = center; StationExtent = extent; laneOrigin = origin;
+            try
+            {
+                foreach (var animator in GetComponentsInChildren<Animator>(true)) animator.enabled = false;
+                // Fixture physics must never push neighbouring actors or obstruct their ground probes.
+                foreach (var collider in GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                foreach (var rb in GetComponentsInChildren<Rigidbody>(true)) { rb.isKinematic = true; rb.detectCollisions = false; }
+                if (!RigBinder.TryBind(transform.Find("Visual"), fixture.Profile, out rig, out var report))
+                {
+                    string reason = "Rig binding failed";
+                    for (int i = 0; i < report.Issues.Count; i++)
+                        if (report.Issues[i].IsError) reason += "; " + report.Issues[i].Message;
+                    throw new InvalidOperationException(reason);
+                }
+                BodyHeight = rig.Height;
+                LegReach = HumanoidMeasurements.Capture(rig).MinimumLegReach;
+                if (LegReach <= 0) throw new InvalidOperationException("MinimumLegReach <= 0");
+                var visual = rig.Root.gameObject;
+                visual.SetActive(false);
+                Character = visual.AddComponent<UHPACharacter>();
+                Character.Initialize(fixture.Profile);
+                Character.AutomaticUpdate = false;
+                visual.SetActive(true);
+                if (Character.Graph == null) throw new InvalidOperationException("UHPA graph binding failed");
+                Character.Graph.SetManualUpdate(true);
+                settings = profile == null ? UHPAGaitSettings.Default : profile.Capture();
+                capsule = gameObject.AddComponent<CharacterController>();
+                capsule.enabled = false;
+                capsule.height = rig.Height * 1.1f; capsule.radius = rig.Height * .15f;
+                capsule.center = Vector3.up * capsule.height * .5f;
+                capsule.skinWidth = rig.Height * .005f; capsule.minMoveDistance = 0;
+                capsule.stepOffset = rig.Height * .1f;
+                capsule.enabled = true;
+                motor = gameObject.AddComponent<LabCharacterMotor>();
+                RestartLoop();
+            }
+            catch (Exception e)
+            {
+                Failure = e.Message;
+                if (Character != null) Character.enabled = false;
+                if (capsule != null) capsule.enabled = false;
+            }
+        }
+
+        public void IgnoreCollisionWith(GaitShowcaseLoop other)
+        {
+            if (capsule != null && other.capsule != null)
+                UnityEngine.Physics.IgnoreCollision(capsule, other.capsule);
+        }
+
+        public void RestartLoop()
+        {
+            if (!IsBound) return;
+            elapsed = 0;
+            SamplePath(StationIndex, 0, LegReach, out var offset, out var yaw);
+            capsule.enabled = false;
+            transform.SetPositionAndRotation(laneOrigin + offset, Quaternion.Euler(0, yaw, 0));
+            capsule.enabled = true;
+            motor.ResetMotion();
+            GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
+            Character.SetMotionSource(GaitSource);
+            Feed(default, 0);
+        }
+
+        public void Tick(float dt)
+        {
+            if (!IsBound || dt <= 0) return;
+            elapsed += dt;
+            SamplePath(StationIndex, elapsed, LegReach, out var offset, out var yaw);
+            var target = laneOrigin + offset;
+            var velocity = Vector3.ProjectOnPlane(target - transform.position, Vector3.up) / dt;
+            float yawRate = Mathf.DeltaAngle(transform.eulerAngles.y, yaw) / dt;
+            var motion = motor.Step(new LabMotionCommand(velocity, yawRate), dt);
+            Feed(motion, dt);
+        }
+
+        private void Feed(in LabMotionSample motion, float dt)
+        {
+            GaitSource.SetInput(new UHPAGaitInput
+            {
+                RootPosition = rig.Root.position, RootRotation = rig.Root.rotation,
+                ActualVelocity = motion.Velocity, YawRate = math.radians(motion.YawRate),
+                GroundPoint = motion.GroundPoint, GroundNormal = new float3(0, 1, 0),
+                HasGroundedSample = 1, Grounded = (byte)(motion.Grounded ? 1 : 0),
+                Running = (byte)(StationIndex == 1 ? 1 : 0),
+                SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
+            });
+            Character.Tick(dt);
+            Character.Graph.Evaluate(dt);
+        }
+
+        /// <summary>Absolute closed trajectories avoid integration drift over indefinite viewing sessions.</summary>
+        public static void SamplePath(int station, double seconds, float leg, out Vector3 offset, out float yaw)
+        {
+            float walk = Mathf.Sqrt(.2f * 9.81f * leg), run = walk * 2;
+            offset = Vector3.zero; yaw = 0;
+            if (station < 2)
+            {
+                double angle = seconds * (station == 1 ? run : walk) / (6 * leg);
+                float a = (float)(angle % (2 * Math.PI));
+                offset = new Vector3(6 * leg * Mathf.Cos(a), 0, 6 * leg * Mathf.Sin(a));
+                yaw = -a * Mathf.Rad2Deg;
+            }
+            else if (station == 2)
+            {
+                float t = (float)(seconds % 10);
+                float distance = t < 3 ? walk * t : t < 5 ? walk * 3 : t < 8 ? walk * (8 - t) : 0;
+                offset.z = distance - walk * 1.5f;
+                yaw = t < 3 ? 0 : t < 5 ? (t - 3) * 90 : t < 8 ? 180 : 180 + (t - 8) * 90;
+            }
+            else if (station == 3)
+            {
+                float t = (float)(seconds % 7);
+                yaw = t < 2 ? t * 90 : t < 3.5f ? 180 : t < 5.5f ? 180 - (t - 3.5f) * 90 : 0;
+            }
+            else if (station == 4)
+            {
+                // A slower return needs more time to close the same distance without a teleport.
+                float backSeconds = 3 / .7f;
+                float t = (float)(seconds % (5 + backSeconds));
+                float distance = t < 3 ? walk * t : t < 4 ? 3 * walk : t < 4 + backSeconds ? 3 * walk - (t - 4) * .7f * walk : 0;
+                offset.z = distance - 1.5f * walk;
+            }
+            else if (station == 5)
+            {
+                float t = (float)(seconds % 7);
+                float distance = t < 2.5f ? t * walk : t < 3.5f ? 2.5f * walk : t < 6 ? (6 - t) * walk : 0;
+                offset.x = distance - 1.25f * walk;
+            }
+            else if (station == 6)
+            {
+                float t = (float)(seconds % 24), half = t % 12;
+                float total = 2 * walk + 1.5f * (walk + run);
+                float distance;
+                if (half < 1) distance = walk * half;
+                else if (half < 2.5f) { float u = half - 1; distance = walk + walk * u + (run - walk) * u * u / 3; }
+                else if (half < 4) { float u = half - 2.5f; distance = walk + .75f * (walk + run) + run * u - (run - walk) * u * u / 3; }
+                else if (half < 6) { float u = half - 4; distance = walk + 1.5f * (walk + run) + walk * u - walk * u * u / 4; }
+                else distance = total;
+                offset.z = (t < 12 ? distance : total - distance) - total * .5f;
+                float turn = Mathf.Clamp01((half - 6) / 2) * 180;
+                yaw = (t < 12 ? 0 : 180) + turn;
+            }
+        }
+    }
+}

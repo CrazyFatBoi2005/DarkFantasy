@@ -1,0 +1,14 @@
+{
+  "name": "UHPA.Playground.Showcase.Tests.PlayMode",
+  "rootNamespace": "UHPA.Playground.Tests.Showcase",
+  "references": [
+    "UHPA.Playground.Showcase",
+    "UHPA.Playground",
+    "UHPA.Runtime",
+    "Unity.Mathematics"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
