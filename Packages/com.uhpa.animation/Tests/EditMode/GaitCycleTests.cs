@@ -113,8 +113,10 @@ namespace UHPA.Tests
                 Assert.That(target.PositionRelativeToUpper, Is.EqualTo(1));
                 Assert.That(math.length(target.Position), Is.LessThanOrEqualTo(UHPA.Gait.ArmClearanceTargets.MaximumReachFraction * body.LeftArm.Reach + 1e-6f));
             }
-            Assert.That(math.abs(math.dot(pose.LeftArm.Rotation.value,
-                body.LeftArm.EndRotationRelativeToMiddle.value)), Is.EqualTo(1).Within(1e-5f));
+            Assert.That(math.all(math.isfinite(pose.LeftArm.Rotation.value)), Is.True);
+            Assert.That(math.length(pose.LeftArm.Rotation.value), Is.EqualTo(1).Within(1e-5f));
+            Assert.That(math.all(math.isfinite(pose.RightArm.Rotation.value)), Is.True);
+            Assert.That(math.length(pose.RightArm.Rotation.value), Is.EqualTo(1).Within(1e-5f));
             var held = Input();
             held.LeftHandHeld = held.RightHandHeld = 1;
             source.SetInput(held);

@@ -185,6 +185,84 @@ namespace UHPA.Tests
             }
         }
 
+        [TestCase(.01f)] [TestCase(1f)] [TestCase(2.5f)]
+        public void BakedPalmAxesPreserveNormalThumbAndMedialUnderImportedBoneRotations(float scale)
+        {
+            using (var fixture = new HumanoidTestRig(scale))
+            using (var baked = UHPARigData.Bake(HumanoidMeasurements.Capture(fixture.Binding)))
+                foreach (bool left in new[] { true, false })
+                {
+                    float side = left ? -1 : 1;
+                    var arm = left ? baked.Body.LeftArm : baked.Body.RightArm;
+                    foreach (var axis in new[] { arm.PalmNormalLocal, arm.PalmThumbAxisLocal, arm.PalmInnerAxisLocal })
+                        Assert.That(math.length(axis), Is.EqualTo(1).Within(1e-5f));
+                    Assert.That(math.abs(math.dot(arm.PalmNormalLocal, arm.PalmThumbAxisLocal)), Is.LessThan(1e-5f));
+                    float3 forearm = math.normalize(arm.EndReference - arm.MiddleReference);
+                    float3 expectedNormal = math.normalize(new float3(0, -1, 0) - forearm * math.dot(new float3(0, -1, 0), forearm));
+                    float3 normal = math.mul(arm.EndRotationInRoot, arm.PalmNormalLocal);
+                    float3 thumb = math.mul(arm.EndRotationInRoot, arm.PalmThumbAxisLocal);
+                    float3 inner = math.mul(arm.EndRotationInRoot, arm.PalmInnerAxisLocal);
+                    Assert.That(math.distance(normal, expectedNormal), Is.LessThan(1e-5f));
+                    Assert.That(math.distance(thumb, side * math.normalize(math.cross(normal, forearm))), Is.LessThan(1e-5f));
+                    float3 medial = new float3(-side, 0, 0);
+                    Assert.That(math.distance(inner, medial), Is.LessThan(1e-5f));
+                }
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void PalmTwistFacesMediallyWithoutChangingLongitudinalAxisUnderCarriedAndRootRotations(int frame)
+        {
+            quaternion carried = frame == 0 ? quaternion.identity : frame == 1
+                ? quaternion.EulerXYZ(.15f, -.2f, .06f) : quaternion.EulerXYZ(-.1f, .18f, -.04f);
+            quaternion root = quaternion.EulerXYZ(.3f, .7f, -.2f);
+            foreach (float side in new[] { -1f, 1f })
+            foreach (bool forwardForearm in new[] { false, true })
+            {
+                quaternion lowerBind = quaternion.EulerXYZ(.7f, -.6f, 1.2f);
+                quaternion handBind = quaternion.EulerXYZ(-.3f, .8f, -.5f);
+                float3 bindForearm = math.normalize(new float3(side * .35f, -.25f, .05f));
+                float3 medial = new float3(-side, 0, 0);
+                float3 bindNormal = math.normalize(new float3(0, -1, 0) - bindForearm * math.dot(new float3(0, -1, 0), bindForearm));
+                if (math.dot(bindNormal, medial) < 0) bindNormal = -bindNormal;
+                float3 bindThumb = side * math.normalize(math.cross(bindNormal, bindForearm));
+                object boxed = default(UHPALimbData);
+                void Set(string field, object value) => typeof(UHPALimbData).GetField(field).SetValue(boxed, value);
+                Set(nameof(UHPALimbData.MiddleRotationInRoot), lowerBind);
+                Set(nameof(UHPALimbData.EndRotationRelativeToMiddle), math.mul(math.inverse(lowerBind), handBind));
+                Set(nameof(UHPALimbData.LowerAxisLocal), math.rotate(math.inverse(lowerBind), bindForearm));
+                Set(nameof(UHPALimbData.PalmNormalLocal), math.rotate(math.inverse(handBind), bindNormal));
+                Set(nameof(UHPALimbData.PalmThumbAxisLocal), math.rotate(math.inverse(handBind), bindThumb));
+                Set(nameof(UHPALimbData.PalmInnerAxisLocal), math.rotate(math.inverse(handBind), medial));
+                var arm = (UHPALimbData)boxed;
+                float3 elbow = new float3(side * .04f, -.33f, .02f);
+                float3 hand = elbow + (forwardForearm ? new float3(side * .05f, -.1f, .3f) : new float3(side * .05f, -.3f, .1f));
+                quaternion relative = PalmOrientation.ToLowerRelative(arm, elbow, hand, carried, side);
+                quaternion incomingLower = math.mul(carried, lowerBind);
+                float3 axis = math.normalize(math.rotate(carried, hand - elbow));
+                quaternion solvedLower = math.mul(BurstTwoSegmentSolver.FromToRotation(
+                    math.rotate(incomingLower, arm.LowerAxisLocal), axis), incomingLower);
+                quaternion solvedHand = math.mul(solvedLower, relative);
+                float3 normal = math.rotate(solvedHand, arm.PalmNormalLocal);
+                float3 desired = math.normalize(medial - axis * math.dot(medial, axis));
+                Assert.That(math.distance(normal, desired), Is.LessThan(1e-5f), "Palm normal must face projected root-medial.");
+                float3 localLongitudinal = math.rotate(math.inverse(handBind), bindForearm);
+                Assert.That(math.distance(math.rotate(solvedHand, localLongitudinal), axis), Is.LessThan(1e-5f),
+                    "Wrist twist must preserve the longitudinal hand axis.");
+                float3 thumb = math.rotate(solvedHand, arm.PalmThumbAxisLocal);
+                Assert.That(math.distance(thumb, side * math.normalize(math.cross(normal, axis))), Is.LessThan(1e-5f));
+                if (forwardForearm)
+                    Assert.That(thumb.y, Is.GreaterThan(.8f), "A forward forearm with medial palm must keep the thumb up.");
+                float medialAngle = math.degrees(math.acos(math.clamp(math.dot(math.rotate(root, normal), math.rotate(root, medial)), -1, 1)));
+                Assert.That(medialAngle, Is.LessThan(35f));
+                for (int i = 0; i < 32; i++) relative = PalmOrientation.ToLowerRelative(arm, elbow, hand, carried, side);
+                long beforeAllocation = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 1000; i++) relative = PalmOrientation.ToLowerRelative(arm, elbow, hand, carried, side);
+                long allocated = GC.GetAllocatedBytesForCurrentThread() - beforeAllocation;
+                Assert.That(allocated, Is.Zero, "Palm orientation must allocate nothing after warmup.");
+                Assert.That(math.all(math.isfinite(relative.value)), Is.True);
+            }
+        }
+
         private static void CheckSegments(UHPALimbData arm, float3 hand, float3 elbow,
             float side, float swing, float requestedElbow)
         {
