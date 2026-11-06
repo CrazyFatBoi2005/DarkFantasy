@@ -1,6 +1,6 @@
 # Фаза A: основа UHPA
 
-Ветка: `codex/uhpa-foundation` (Herdr worktree от `origin/feature/uhpa-stages-1-3`). Роадмап: [ROADMAP.md](../ROADMAP.md).
+Ветка: `feature/uhpa-foundation` (Herdr worktree от `origin/feature/uhpa-stages-1-3`). Роадмап: [ROADMAP.md](../ROADMAP.md).
 
 ## Цель
 

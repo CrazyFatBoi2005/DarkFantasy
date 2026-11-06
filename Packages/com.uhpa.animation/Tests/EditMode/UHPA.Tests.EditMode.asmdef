@@ -4,7 +4,10 @@
   "references": [
     "UHPA.Runtime",
     "UHPA.Editor",
-    "UHPA.Validation"
+    "UHPA.Validation",
+    "Unity.Mathematics",
+    "Unity.Collections",
+    "Unity.Burst"
   ],
   "includePlatforms": [
     "Editor"

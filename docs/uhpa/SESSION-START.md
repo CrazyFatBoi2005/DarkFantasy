@@ -4,7 +4,7 @@
 
 ```text
 Проект: DarkFantasy
-Ветка фазы A: codex/uhpa-foundation
+Ветка фазы A: feature/uhpa-foundation
 Модуль: UHPA — Universal Humanoid Procedural Animation.
 
 Основные документы:

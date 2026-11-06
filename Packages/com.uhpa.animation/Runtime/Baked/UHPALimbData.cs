@@ -1,0 +1,62 @@
+using Unity.Mathematics;
+using UHPA.Locomotion;
+
+namespace UHPA.Baked
+{
+    /// <summary>Metric limb measurements; reference points use the root rotation frame, without imported scale.</summary>
+    public readonly struct UHPALimbData
+    {
+        public readonly int UpperRole;
+        public readonly int MiddleRole;
+        public readonly int EndRole;
+        public readonly float UpperLength;
+        public readonly float LowerLength;
+        public readonly float Reach;
+        public readonly float3 UpperReference;
+        public readonly float3 MiddleReference;
+        public readonly float3 EndReference;
+        public readonly float3 ContactReference;
+        public readonly float3 SupportOffsetMetres;
+        public readonly float3 UpperAxisLocal;
+        public readonly float3 LowerAxisLocal;
+        public readonly float3 BendDirectionInRoot;
+        public readonly quaternion UpperRotationInRoot;
+        public readonly quaternion MiddleRotationInRoot;
+        public readonly quaternion EndRotationInRoot;
+        public readonly quaternion EndRotationRelativeToMiddle;
+        public readonly float2 FlexionLimitsRadians;
+
+        internal UHPALimbData(LimbAnatomy limb)
+        {
+            UpperRole = (int)limb.UpperRole;
+            MiddleRole = (int)limb.MiddleRole;
+            EndRole = (int)limb.EndRole;
+            UpperLength = limb.UpperLength;
+            LowerLength = limb.LowerLength;
+            Reach = limb.Reach;
+            UpperReference = new float3(limb.UpperReference.x, limb.UpperReference.y, limb.UpperReference.z);
+            MiddleReference = new float3(limb.MiddleReference.x, limb.MiddleReference.y, limb.MiddleReference.z);
+            EndReference = new float3(limb.EndReference.x, limb.EndReference.y, limb.EndReference.z);
+            ContactReference = new float3(limb.ContactReference.x, limb.ContactReference.y, limb.ContactReference.z);
+            SupportOffsetMetres = new float3(
+                limb.SupportOffsetMetres.x, limb.SupportOffsetMetres.y,
+                limb.SupportOffsetMetres.z);
+            UpperAxisLocal = new float3(limb.UpperAxis.x, limb.UpperAxis.y, limb.UpperAxis.z);
+            LowerAxisLocal = new float3(limb.LowerAxis.x, limb.LowerAxis.y, limb.LowerAxis.z);
+            BendDirectionInRoot = new float3(limb.BendDirection.x, limb.BendDirection.y, limb.BendDirection.z);
+            UpperRotationInRoot = new quaternion(
+                limb.UpperRotationInRoot.x, limb.UpperRotationInRoot.y,
+                limb.UpperRotationInRoot.z, limb.UpperRotationInRoot.w);
+            MiddleRotationInRoot = new quaternion(
+                limb.MiddleRotationInRoot.x, limb.MiddleRotationInRoot.y,
+                limb.MiddleRotationInRoot.z, limb.MiddleRotationInRoot.w);
+            EndRotationInRoot = new quaternion(
+                limb.EndRotationInRoot.x, limb.EndRotationInRoot.y,
+                limb.EndRotationInRoot.z, limb.EndRotationInRoot.w);
+            EndRotationRelativeToMiddle = new quaternion(
+                limb.EndRotationRelativeToMiddle.x, limb.EndRotationRelativeToMiddle.y,
+                limb.EndRotationRelativeToMiddle.z, limb.EndRotationRelativeToMiddle.w);
+            FlexionLimitsRadians = math.radians(new float2(limb.FlexionLimits.x, limb.FlexionLimits.y));
+        }
+    }
+}

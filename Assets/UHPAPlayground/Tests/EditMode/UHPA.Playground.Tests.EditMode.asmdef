@@ -3,7 +3,10 @@
   "rootNamespace": "UHPA.Playground.Tests",
   "references": [
     "UHPA.Runtime",
-    "UHPA.Editor"
+    "UHPA.Editor",
+    "Unity.Mathematics",
+    "Unity.Collections",
+    "Unity.Burst"
   ],
   "includePlatforms": [
     "Editor"

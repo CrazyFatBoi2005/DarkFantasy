@@ -21,7 +21,11 @@
       "version": "file:com.uhpa.animation",
       "depth": 0,
       "source": "embedded",
-      "dependencies": {}
+      "dependencies": {
+        "com.unity.burst": "1.8.30",
+        "com.unity.mathematics": "1.4.0",
+        "com.unity.collections": "6.5.0"
+      }
     },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
