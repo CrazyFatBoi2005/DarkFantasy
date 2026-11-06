@@ -1,0 +1,13 @@
+{
+  "name": "UHPA.Playground.Validation",
+  "rootNamespace": "UHPA.Playground",
+  "references": [
+    "UHPA.Runtime",
+    "UHPA.Playground",
+    "UHPA.Validation"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

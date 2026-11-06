@@ -30,8 +30,8 @@
 
 | Файл | Назначение |
 | --- | --- |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingContracts.cs` | Описание опоры, объёма, ограничений и причины отказа |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingPath.cs` | Построение и чтение пути из трёх фаз |
+| `Packages/com.uhpa.animation/Validation/Trajectories/ContactSwingContracts.cs` | Описание опоры, объёма, ограничений и причины отказа |
+| `Packages/com.uhpa.animation/Validation/Trajectories/ContactSwingPath.cs` | Построение и чтение пути из трёх фаз |
 | `Assets/UHPAPlayground/Runtime/Trajectories/LabBoxSupportCaps.cs` | Подтверждение настоящих верхних граней Unity |
 | `Assets/UHPAPlayground/Runtime/Trajectories/LabContactBoxClearanceQuery.cs` | Проверка контакта с конкретной опорой |
 | `Assets/UHPAPlayground/Tests/PlayMode/ContactBridgeTests.cs` | Физические проверки в Unity |
@@ -44,4 +44,4 @@
 
 Ограничения этой версии: только неподвижные BoxCollider без Rigidbody, отрицательного масштаба и перекоса осей. Произвольные MeshCollider и движущиеся ступени не поддерживаются этим разрешением. Путь проверяет переданную коробку, а не весь деформируемый персонаж. До полноценной лестницы ещё нужны измерение стоп, связь с решателем суставов, исполнитель пути и подъём тела контроллером.
 
-Подробные доказательства и номера прогонов: [отчёт 5.3b2b](../validation/uhpa/stage-5-3b2b.md). Предыдущий модуль: [свободный перенос](foot-path-clearance.md).
+Подробные доказательства и номера прогонов: [отчёт 5.3b2b](notes/history-stages-1-5.md). Предыдущий модуль: [свободный перенос](foot-path-clearance.md).

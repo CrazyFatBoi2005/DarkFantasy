@@ -1,3 +1,5 @@
+> Архив. Ссылки на `docs/validation/uhpa/`, `output/uhpa/stage-*` и PDF-книгу удалены 6 ноября 2026; краткий итог — [история этапов 1–5](../../docs/uhpa/notes/history-stages-1-5.md), текущий план — [роадмап](../../docs/uhpa/ROADMAP.md).
+
 # Handoff UHPA finished current goal and prepared session transfer
 
 ## Session Metadata

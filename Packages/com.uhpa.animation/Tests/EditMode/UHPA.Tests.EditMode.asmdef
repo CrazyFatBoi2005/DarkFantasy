@@ -3,7 +3,8 @@
   "rootNamespace": "UHPA.Tests",
   "references": [
     "UHPA.Runtime",
-    "UHPA.Editor"
+    "UHPA.Editor",
+    "UHPA.Validation"
   ],
   "includePlatforms": [
     "Editor"

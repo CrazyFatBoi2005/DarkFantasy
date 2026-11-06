@@ -4,7 +4,7 @@
 
 ```text
 Проект: DarkFantasy
-Ветка: feature/uhpa-stages-1-3
+Ветка фазы A: codex/uhpa-foundation
 Модуль: UHPA — Universal Humanoid Procedural Animation.
 
 Основные документы:
@@ -16,11 +16,14 @@
 Диздок содержит требования, 20 сохранённых ответов, принятые решения,
 архитектуру, реализованные этапы, проверки и ограничения.
 
-Версии для чтения:
-- docs/uhpa/books/UHPA-Design-and-Status.pdf
-- docs/uhpa/books/UHPA-Design-and-Status.html
+Текущий план: docs/uhpa/ROADMAP.md и docs/uhpa/plans/phase-a-foundation.md.
+История: docs/uhpa/notes/history-stages-1-5.md.
+Модуль сертификации стопы заморожен; только офлайн и тесты.
 
-Последняя завершённая цель: 5.3b2f — непрерывная проверка выбранной
+Первый цикл завершён на 5.3b2f (заморожен). Сейчас идёт фаза A;
+выполнена задача 1 (уборка), следующая — задача 2 (запечённый профиль).
+
+Последний этап первого цикла: 5.3b2f — непрерывная проверка выбранной
 геометрии стопы на препятствия для заданной программы суставов.
 На проверенном срезе прошли 204 EditMode и 47 целевых физических тестов.
 Три тела, обе стопы, 80 подынтервалов и 400 снимков геометрии; выходов нет.
@@ -34,15 +37,6 @@
 Последний полигон:
 - Assets/UHPAPlayground/Scenes/JointAirClearanceLab.unity
 - UHPA → Playground → Open Joint Air Clearance Lab
-
-Подтверждения:
-- docs/validation/uhpa/stage-5-3b2f.md
-- output/uhpa/stage-5/final-5-3b2f-summary.json
-
-Опорные коммиты:
-- 8e037845 — основа UHPA до 5.3b2e.
-- 1acfe95f — завершённый 5.3b2f и полный документ.
-- c823a670 — передача контекста.
 
 Unity: 6000.5.10f1; ProjectSettings/ProjectVersion.txt.
 Подготовка другого устройства: docs/uhpa/DEVICE-SETUP.md.

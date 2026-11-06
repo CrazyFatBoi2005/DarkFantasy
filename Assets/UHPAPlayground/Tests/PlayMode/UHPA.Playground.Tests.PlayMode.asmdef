@@ -3,7 +3,9 @@
   "rootNamespace": "UHPA.Playground.Tests",
   "references": [
     "UHPA.Playground",
-    "UHPA.Runtime"
+    "UHPA.Runtime",
+    "UHPA.Validation",
+    "UHPA.Playground.Validation"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

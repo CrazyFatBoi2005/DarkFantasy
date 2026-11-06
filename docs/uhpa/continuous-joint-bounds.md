@@ -44,4 +44,4 @@
 
 Следующий модуль проверит эту непрерывную программу против настоящих препятствий. После этого потребуется связать её с выбором шага, контактами пола и контроллером тела. Походка в существующих лабораториях пока не использует новый сертификат для лестниц.
 
-Код: `JointRotationTree.cs` и `FootJointProgram.cs` в `Packages/com.uhpa.animation/Runtime/Trajectories`. Числа, ограничения и архивы прогонов: [отчёт 5.3b2e](../validation/uhpa/stage-5-3b2e.md).
+Код: `JointRotationTree.cs` и `FootJointProgram.cs` в `Packages/com.uhpa.animation/Validation/Trajectories`. Краткий итог прежних проверок: [отчёт 5.3b2e](notes/history-stages-1-5.md).

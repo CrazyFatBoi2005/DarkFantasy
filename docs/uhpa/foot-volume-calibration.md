@@ -38,10 +38,10 @@
 
 | Файл | Назначение |
 | --- | --- |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/FootRegionSelection.cs` | Правила выбора области и полные треугольники |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootVolumeCapture.cs` | Захват, аудит исходника, измерение и снимок позы |
+| `Packages/com.uhpa.animation/Validation/Trajectories/FootRegionSelection.cs` | Правила выбора области и полные треугольники |
+| `Packages/com.uhpa.animation/Validation/Trajectories/SkinnedFootVolumeCapture.cs` | Захват, аудит исходника, измерение и снимок позы |
 | `Assets/UHPAPlayground/Tests/PlayMode/FootVolumeTests.cs` | Независимые проверки через BakeMesh и три настоящих тела |
 
 Это внутренний модуль, пока без новой кнопки запуска походки. Следующий этап должен проверить геометрию **во время будущего движения**: коробка одной позы может перестать охватывать стопу после сгиба ноги. Только после этого можно связывать её с [проверенным путём отрыва и посадки](contact-swing-bridge.md), решателем суставов и контроллером ступеней.
 
-Числа, реальные прогоны и ограничения: [отчёт калибровки](../validation/uhpa/stage-5-3b2c.md).
+Числа, реальные прогоны и ограничения: [отчёт калибровки](notes/history-stages-1-5.md).

@@ -1,1 +1,1 @@
-{"name":"UHPA.Playground.Editor","rootNamespace":"UHPA.Playground.Editor","references":["UHPA.Runtime","UHPA.Editor","UHPA.Playground","Unity.ProBuilder"],"includePlatforms":["Editor"],"autoReferenced":true}
+{"name":"UHPA.Playground.Editor","rootNamespace":"UHPA.Playground.Editor","references":["UHPA.Runtime","UHPA.Editor","UHPA.Playground","Unity.ProBuilder","UHPA.Validation","UHPA.Playground.Validation"],"includePlatforms":["Editor"],"autoReferenced":true}

@@ -39,10 +39,10 @@ UHPA теперь умеет строить **защитную оболочку 
 
 | Файл | Назначение |
 | --- | --- |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/FootAffineEnvelope.cs` | Неизменяемые геометрические данные, ограничения и расчёт оболочки |
-| `Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootDeformation.cs` | Связь с захваченной моделью и проверка текущей позы |
+| `Packages/com.uhpa.animation/Validation/Trajectories/FootAffineEnvelope.cs` | Неизменяемые геометрические данные, ограничения и расчёт оболочки |
+| `Packages/com.uhpa.animation/Validation/Trajectories/SkinnedFootDeformation.cs` | Связь с захваченной моделью и проверка текущей позы |
 | `Assets/UHPAPlayground/Tests/PlayMode/FootDeformationNativeTests.cs` | Независимые пробы настоящих моделей |
 
 Результат **IsRigidWithinLimits** означает, что в заданных ограничениях выбранная геометрия не меняется относительно стопы. Он не выводится из нескольких неподвижных кадров и не обещает, что игра будет соблюдать ограничения в будущем.
 
-Предыдущий этап: [измерение текущей формы стопы](foot-volume-calibration.md). Доказательства и границы: [отчёт 5.3b2d](../validation/uhpa/stage-5-3b2d.md).
+Предыдущий этап: [измерение текущей формы стопы](foot-volume-calibration.md). Доказательства и границы: [отчёт 5.3b2d](notes/history-stages-1-5.md).

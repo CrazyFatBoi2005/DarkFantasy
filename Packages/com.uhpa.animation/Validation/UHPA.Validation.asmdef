@@ -1,0 +1,13 @@
+{
+  "name": "UHPA.Validation",
+  "rootNamespace": "UHPA.Trajectories",
+  "references": [
+    "UHPA.Runtime"
+  ],
+  "autoReferenced": false,
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

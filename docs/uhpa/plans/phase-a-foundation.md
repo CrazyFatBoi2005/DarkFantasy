@@ -48,9 +48,9 @@ Animation Job (Burst, PlayableGraph → Animator)
 
 ### 1. Уборка и заморозка
 
-- Перенести `Runtime/Trajectories` и его тесты в отдельную сборку `UHPA.Validation`. Она подключается только к Editor и тестам и не попадает в игровой рантайм. Код не переписывать.
-- Удалить тяжёлые артефакты доказательств: `docs/uhpa/books/`, `output/uhpa/tool-calls/`, `output/uhpa/stage-*/` с квитанциями, `publication-*.json`, `final-*.json`, скрипты `verify_publication.py`, `check_uhpa_book.py` и `output/uhpa/tooling/`. Лабораторные видео и скриншоты, на которые ссылаются руководства, сохранить.
-- Сжать `docs/validation/uhpa/*.md` в один `docs/uhpa/notes/history-stages-1-5.md`: по абзацу на этап (что сделано и чем проверено), без job ID и хешей.
+- Вынести код сертификации траекторий в `Validation/Trajectories` и подключить его тесты к отдельной сборке `UHPA.Validation`. Она подключается только к Editor и тестам и не попадает в игровой рантайм. Код не переписывать.
+- Удалить тяжёлые артефакты доказательств и старые скрипты публикации. Лабораторные видео и скриншоты, на которые ссылаются руководства, сохранить.
+- Сжать прежние поэтапные отчёты в один `docs/uhpa/notes/history-stages-1-5.md`: по абзацу на этап (что сделано и чем проверено), без job ID и хешей.
 - Обновить `docs/uhpa/README.md`, `SESSION-START.md`, `DEVICE-SETUP.md` и `UHPA-design-and-status.md`: ссылки на новый роадмап, убрать ссылки на удалённое. Старый `development-roadmap.md` пометить как заменённый.
 - Проверка: компиляция без ошибок, существующие EditMode-тесты UHPA зелёные, битых относительных ссылок в `docs/uhpa` нет.
 
