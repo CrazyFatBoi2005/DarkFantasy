@@ -29,7 +29,7 @@ namespace UHPA.Gait
             float3 rest = new float3(0, supportHeight - s.PelvisRestLowerFraction * length, 0);
             if (active)
             {
-                float3 offset = new float3(sway, supportHeight + rest.y + bob, 0);
+                float3 offset = new float3(sway, rest.y + bob, 0);
                 quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
                 float ceiling = offset.y;
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
@@ -99,7 +99,7 @@ namespace UHPA.Gait
 
         // spec §8: the sole anchor stays fixed; the ankle moves around the heel/metatarsal pivot.
         private static UHPAFootGaitOutput FootOutput(in UHPAFootGaitState foot, in UHPALimbData limb,
-            in UHPABodyData body, in UHPAGaitSettings s)
+            in UHPABodyData body, in UHPAGaitSettings s, UHPAGroundHit groundHit = default)
         {
             quaternion surface = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
             float3 ankle = foot.ContactPosition + math.mul(surface, limb.EndReference - limb.ContactReference);
@@ -128,9 +128,12 @@ namespace UHPA.Gait
             float margin = foot.Planted != 0 ? 0f : .005f * body.MinimumLegReach
                 * GaitMath.SmootherStep(foot.SwingProgress / .05f)
                 * GaitMath.SmootherStep((1f-foot.SwingProgress) / .05f);
-            if (foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
+            // A host hit is authoritative even when swing interpolation is above another plane.
+            float3 clearanceNormal = groundHit.Valid != 0 ? math.normalize(groundHit.Normal) : foot.Normal;
+            if (groundHit.Valid != 0) plane = groundHit.Point;
+            if (groundHit.Valid != 0 || foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
                 position = FootClearance.Lift(position,rotation,limb,s.FootLengthHeightFraction*body.Height,
-                    plane,foot.Normal,margin);
+                    plane,clearanceNormal,margin);
             return new UHPAFootGaitOutput
             {
                 Position = position,
@@ -193,8 +196,8 @@ namespace UHPA.Gait
                 math.saturate((state.Froude - s.RunExitFroude) / math.max(.01f, s.RunEnterFroude - s.RunExitFroude))));
             output = new UHPAGaitOutput
             {
-                LeftFoot = FootOutput(state.LeftFoot, body.LeftLeg, body, s),
-                RightFoot = FootOutput(state.RightFoot, body.RightLeg, body, s),
+                LeftFoot = FootOutput(state.LeftFoot, body.LeftLeg, body, s, input.LeftGroundHit),
+                RightFoot = FootOutput(state.RightFoot, body.RightLeg, body, s, input.RightGroundHit),
                 PelvisOffsetInRoot = state.PelvisOffsetInRoot,
                 PelvisRotation = state.PelvisRotation,
                 TorsoLeanRadians = state.TorsoLeanRadians,

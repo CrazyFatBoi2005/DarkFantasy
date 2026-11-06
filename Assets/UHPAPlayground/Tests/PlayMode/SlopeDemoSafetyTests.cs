@@ -11,7 +11,7 @@ namespace UHPA.Playground.Tests
         [UnityTest]
         public IEnumerator PendingSlopeAndPolicyDoNotMutateTheActiveRunAndFailedRestartRestoresTheOwnedPlatform()
         {
-            var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");var plate=Plate();var original=plate.transform.rotation;var host=new GameObject("Owned slope safety host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigureSlopeClinic(plate.transform);var previous=Camera.main;bool enabledBefore=previous!=null&&previous.enabled;
+            var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");var plate=Plate();var original=plate.transform.rotation;var host=new GameObject("Owned slope safety host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigureSlopeClinic(plate.transform);var previous=Camera.main;bool enabledBefore=previous!=null&&previous.enabled;
             try
             {
                 demo.SelectSlope(0);demo.StartRun();Assert.That(demo.Running,Is.True,demo.LastFailure);var active=plate.transform.rotation;var actor=demo.Actor;
@@ -27,7 +27,7 @@ namespace UHPA.Playground.Tests
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");
             for(int invalid=0;invalid<3;invalid++)
             {
-                var plate=Plate();var original=new Pose(plate.transform.position,plate.transform.rotation);var host=new GameObject("Owned invalid slope setup");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigureSlopeClinic(plate.transform);
+                var plate=Plate();var original=new Pose(plate.transform.position,plate.transform.rotation);var host=new GameObject("Owned invalid slope setup");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigureSlopeClinic(plate.transform);
                 try
                 {
                     var serialized=new UnityEditor.SerializedObject(demo);if(invalid==0)serialized.FindProperty("maxSurfaceTilt").floatValue=90;if(invalid==1)serialized.FindProperty("drivePlatform").boolValue=false;if(invalid==2)serialized.FindProperty("useSurfaceQueries").boolValue=false;serialized.ApplyModifiedPropertiesWithoutUndo();
