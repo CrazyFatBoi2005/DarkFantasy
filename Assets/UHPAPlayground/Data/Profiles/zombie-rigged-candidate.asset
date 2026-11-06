@@ -1,0 +1,292 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c2841bd296fea42a792dcd5ccea636, type: 3}
+  m_Name: zombie-rigged-candidate
+  m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
+  schemaVersion: 1
+  revision: 16
+  fingerprint: 7baabf8de0372634e909f5b431647559e75a03816637e01f234d0f1256541ee4
+  provenance: Mesh silhouette arm clearance calibration
+  bones:
+  - role: 0
+    path: ZombieRig/Hips
+    restPosition: {x: 0.00004887397, y: 0.0012707227, z: -0.0043157646}
+    restRotation: {x: 0.7070327, y: -0.0102406535, z: 0.010240588, w: 0.70703256}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.00000009061105, y: -0.000000059604645, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 1
+    path: ZombieRig/Hips/Spine
+    restPosition: {x: 1.8189896e-11, y: 0.0016875322, z: -2.3283064e-10}
+    restRotation: {x: -0.000000089406974, y: 0.00000004610047, z: -0.014482429, w: 0.99989516}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.000000002697682, y: -0.00000023708589, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 2
+    path: ZombieRig/Hips/Spine/Chest
+    restPosition: {x: -1.4551915e-11, y: 0.0017266885, z: 3.1102926e-10}
+    restRotation: {x: -0.04573977, y: -1.7975665e-10, z: 0.000000002853197, w: 0.99895346}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.0000000027958087, y: -0.09138404, z: 0.99581575}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 3
+    path: ZombieRig/Hips/Spine/Chest/Neck
+    restPosition: {x: 9.11972e-12, y: 0.0016044609, z: -4.947651e-10}
+    restRotation: {x: 0.20868427, y: 3.0351865e-10, z: -0.0000000020968824, w: 0.9779831}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.0000000016963385, y: 0.3230468, z: 0.946383}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 4
+    path: ZombieRig/Hips/Spine/Chest/Neck/Head
+    restPosition: {x: -2.781823e-11, y: 0.0010590357, z: -5.820766e-10}
+    restRotation: {x: -0.10215778, y: -0.00054113223, z: -0.0032604996, w: 0.9947628}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00041051157, y: 0.1239524, z: 0.9922881}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: -0.000009938542, y: 0.0035726563, z: 0.00060058996, w: 0.0041418546}
+    solePoints: []
+  - role: 5
+    path: ZombieRig/Hips/Spine/Chest/LeftShoulder
+    restPosition: {x: -0.0004776768, y: 0.0020522901, z: 0.00045828253}
+    restRotation: {x: 0.5956366, y: -0.52350146, z: -0.41838726, w: -0.44284916}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.93492585, y: -0.08367502, z: -0.34483647}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 6
+    path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm
+    restPosition: {x: 7.421475e-10, y: 0.00087628147, z: -0.0000000012878445}
+    restRotation: {x: -0.29253283, y: 0.16184326, z: -0.13390827, w: 0.9328987}
+    primaryAxis: {x: -0.0000001516565, y: 1, z: 0.0000003860347}
+    bendAxis: {x: -0.25446716, y: 0.10696506, z: 0.9611477}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 7
+    path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm/LeftLowerArm
+    restPosition: {x: 1.1641534e-10, y: 0.0027020394, z: 2.3283064e-10}
+    restRotation: {x: -0.10959056, y: 0.077460766, z: -0.038382314, w: 0.9902104}
+    primaryAxis: {x: -0.00000026235512, y: 1, z: 0.00000032289861}
+    bendAxis: {x: -0.39996943, y: -0.12526028, z: 0.9079286}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 8
+    path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm/LeftLowerArm/LeftHand
+    restPosition: {x: -1.3096724e-10, y: 0.0023074069, z: 6.4028427e-10}
+    restRotation: {x: 0.07720044, y: -0.075387366, z: 0.08393596, w: 0.99061173}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.7309491, y: 0.10012226, z: -0.67504734}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0.000090576235, y: 0.0001021456, z: -0.00008292696}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 9
+    path: ZombieRig/Hips/Spine/Chest/RightShoulder
+    restPosition: {x: 0.0005443394, y: 0.0020278825, z: 0.00046460767}
+    restRotation: {x: 0.5985937, y: 0.51759326, z: 0.42390367, w: -0.4405548}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.93702245, y: -0.08128973, z: -0.33967778}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 10
+    path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm
+    restPosition: {x: 3.5652192e-10, y: 0.0010069166, z: -2.1464075e-10}
+    restRotation: {x: -0.2654491, y: -0.16826193, z: 0.11459684, w: 0.9423865}
+    primaryAxis: {x: -0.00000032236323, y: 1, z: -0.00000015725035}
+    bendAxis: {x: 0.34419882, y: 0.12961, z: 0.9299078}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 11
+    path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm/RightLowerArm
+    restPosition: {x: -8.73115e-10, y: 0.0023690185, z: -1.1641535e-10}
+    restRotation: {x: -0.11279832, y: -0.07858435, z: 0.052249853, w: 0.98912644}
+    primaryAxis: {x: 0.0000003898539, y: 1, z: 0.00000054868326}
+    bendAxis: {x: 0.487365, y: -0.11901077, z: 0.8650502}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 12
+    path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm/RightLowerArm/RightHand
+    restPosition: {x: 4.802132e-10, y: 0.0025800148, z: 9.895303e-10}
+    restRotation: {x: 0.014453601, y: 0.07069197, z: -0.018105408, w: 0.99722916}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.7368225, y: 0.09061069, z: -0.6699868}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: -0.000078766185, y: 0.00011979686, z: -0.00007042208}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 13
+    path: ZombieRig/Hips/LeftUpperLeg
+    restPosition: {x: -0.0015186336, y: 0.00007366987, z: 0.00018358337}
+    restRotation: {x: 0.9939839, y: -0.043473195, z: -0.09750544, w: -0.024469523}
+    primaryAxis: {x: 0.0000022178415, y: 1, z: -0.00000033612366}
+    bendAxis: {x: -0.19648097, y: -0.011088808, z: -0.9804449}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 14
+    path: ZombieRig/Hips/LeftUpperLeg/LeftLowerLeg
+    restPosition: {x: 0.0000000073049113, y: 0.0032418063, z: -9.604226e-10}
+    restRotation: {x: -0.015589512, y: 0.07088406, z: 0.023732755, w: 0.9970804}
+    primaryAxis: {x: -0.00000022094389, y: 1, z: 0.00000068626514}
+    bendAxis: {x: -0.055469982, y: 0.025843468, z: -0.99812585}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 15
+    path: ZombieRig/Hips/LeftUpperLeg/LeftLowerLeg/LeftFoot
+    restPosition: {x: 7.7852746e-10, y: 0.0013910165, z: 0.0000000010841177}
+    restRotation: {x: -0.6807418, y: 0.09049353, z: 0.015565014, w: 0.7267457}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.09738979, y: 0.9930463, z: -0.0661382}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0.000002805853, y: 0.000039907576, z: 0.0006033314}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: 0.00032280816, y: -0.0009872456, z: 0.0006697823}
+    - {x: 0.00008177591, y: 0.0018904984, z: 0.00048055488}
+    - {x: 0.0012004044, y: 0.0017809322, z: 0.00048259736}
+    - {x: -0.0010613562, y: 0.0020024646, z: 0.00047846764}
+  - role: 17
+    path: ZombieRig/Hips/RightUpperLeg
+    restPosition: {x: 0.001544639, y: -0.000040502433, z: 0.00017203283}
+    restRotation: {x: 0.9949256, y: -0.004104293, z: 0.0987755, w: -0.018695913}
+    primaryAxis: {x: -0.00000013637082, y: 1, z: -0.00000009211327}
+    bendAxis: {x: 0.19715197, y: -0.011522024, z: -0.98030525}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 18
+    path: ZombieRig/Hips/RightUpperLeg/RightLowerLeg
+    restPosition: {x: -5.520633e-10, y: 0.0032354, z: -2.3283055e-10}
+    restRotation: {x: -0.013759117, y: -0.071509905, z: -0.041751258, w: 0.9964707}
+    primaryAxis: {x: 0.000000046067775, y: 1, z: 0.00000013162222}
+    bendAxis: {x: 0.054549783, y: 0.026342459, z: -0.9981635}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 19
+    path: ZombieRig/Hips/RightUpperLeg/RightLowerLeg/RightFoot
+    restPosition: {x: 5.820766e-11, y: 0.0014151451, z: 2.1827876e-11}
+    restRotation: {x: -0.68317324, y: -0.12023812, z: -0.05401361, w: 0.7182616}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.19206655, y: 0.98042893, z: -0.04323858}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: -0.000008325785, y: 0.000022579217, z: 0.0005489637}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: 0.00011473903, y: -0.00078482874, z: 0.00058404}
+    - {x: -0.00013655888, y: 0.0018033923, z: 0.00047377334}
+    - {x: -0.0010591901, y: 0.0016223595, z: 0.00046722637}
+    - {x: 0.0009865942, y: 0.0020237702, z: 0.0004817432}
+  pinnedRoles: 
+  leftArmClearance:
+    bandHeights:
+    - 0.061544295
+    - 0.0007153128
+    - -0.060113672
+    - -0.12094265
+    - -0.18177164
+    - -0.24260062
+    - -0.3034296
+    - -0.3642586
+    lateral:
+    - 0.014747495
+    - 0.020090267
+    - 0.06739173
+    - 0.22313145
+    - 0.22898099
+    - 0.23839317
+    - 0.25076994
+    - 0.26251206
+    front:
+    - 0.078276314
+    - 0.0964087
+    - 0.11176083
+    - 0.12711297
+    - 0.14631578
+    - 0.14591578
+    - 0.14465949
+    - 0.14328347
+    back:
+    - 0.06520821
+    - 0.07462345
+    - 0.09311027
+    - -0.25372526
+    - -0.26432475
+    - -0.2722128
+    - -0.2790149
+    - -0.2860472
+  rightArmClearance:
+    bandHeights:
+    - 0.0575632
+    - -0.0025321904
+    - -0.062627584
+    - -0.122722976
+    - -0.18281837
+    - -0.24291375
+    - -0.30300915
+    - -0.36310452
+    lateral:
+    - 0.021556184
+    - 0.056713954
+    - 0.09187172
+    - 0.19868915
+    - 0.20411195
+    - 0.21672504
+    - 0.22936104
+    - 0.24073437
+    front:
+    - -0.22519234
+    - -0.22840597
+    - -0.22639038
+    - 0.12591961
+    - 0.13568954
+    - 0.13744777
+    - 0.13895576
+    - 0.13944086
+    back:
+    - -0.23164539
+    - -0.23891875
+    - -0.24619211
+    - -0.2550029
+    - -0.26548675
+    - -0.27146447
+    - -0.27701014
+    - -0.28255585

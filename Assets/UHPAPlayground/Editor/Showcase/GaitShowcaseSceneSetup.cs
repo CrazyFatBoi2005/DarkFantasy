@@ -1,0 +1,147 @@
+using System;
+using UHPA.Gait;
+using UHPA.Playground.Showcase;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace UHPA.Playground.Editor
+{
+    /// <summary>Builds disposable showcase content without changing fixtures or other labs.</summary>
+    public static class GaitShowcaseSceneSetup
+    {
+        public const string ScenePath = "Assets/UHPAPlayground/Scenes/GaitShowcase.unity";
+        private const string ProfilePath = "Assets/UHPAPlayground/Data/Profiles/GaitShowcase-phase-A.asset";
+        private const string ExistingProfilePath = "Assets/UHPAPlayground/Data/Profiles/HealthyGait-phase-A.asset";
+
+        [MenuItem("UHPA/Playground/Open Gait Showcase")]
+        public static void Open()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before opening Gait Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EditorSceneManager.OpenScene(ScenePath);
+                return;
+            }
+            RequireFixtures();
+            var profile = AssetDatabase.LoadAssetAtPath<UHPAGaitProfile>(ProfilePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<UHPAGaitProfile>();
+                AssetDatabase.CreateAsset(profile, ProfilePath);
+            }
+            var scene = BuildScene(false);
+            if (!AssetDatabase.IsValidFolder("Assets/UHPAPlayground/Scenes"))
+                AssetDatabase.CreateFolder("Assets/UHPAPlayground", "Scenes");
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new InvalidOperationException("Could not save Gait Showcase scene.");
+            AssetDatabase.SaveAssets();
+            Debug.Log("[UHPA] Gait Showcase saved: 8 stations, 24 runtime actors. Press Play to inspect.");
+        }
+
+        /// <summary>Creates an unsaved scene; tests own and close this scene without touching ScenePath.</summary>
+        public static Scene BuildScene(bool additive = true)
+        {
+            var matrix = RequireFixtures();
+            var profile = AssetDatabase.LoadAssetAtPath<UHPAGaitProfile>(ProfilePath);
+            if (profile == null) profile = AssetDatabase.LoadAssetAtPath<UHPAGaitProfile>(ExistingProfilePath);
+            float spacing = GaitShowcaseDirector.MeasureSpacing(matrix);
+            var previous = SceneManager.GetActiveScene();
+            Scene scene;
+            if (Application.isPlaying)
+            {
+                scene = SceneManager.CreateScene("Gait Showcase test");
+                SceneManager.SetActiveScene(scene);
+            }
+            else
+                scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+                    additive ? NewSceneMode.Additive : NewSceneMode.Single);
+            try
+            {
+                var root = new GameObject("UHPA Gait Showcase");
+                var director = root.AddComponent<GaitShowcaseDirector>();
+                director.Configure(matrix, profile);
+                director.ConfigureFont(AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf"));
+                float width = spacing * 4f;
+                float depth = spacing * 2f;
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floor.name = "Flat showcase floor";
+                floor.transform.SetParent(root.transform, false);
+                floor.transform.position = Vector3.down * .25f;
+                floor.transform.localScale = new Vector3(width, .5f, depth);
+                SetMaterial(floor, "Assets/UHPAPlayground/Data/HealthyLabFloor.mat");
+                var grid = AssetDatabase.LoadAssetAtPath<Material>("Assets/UHPAPlayground/Data/HealthyLabGrid.mat");
+                float gridStep = Mathf.Max(1f, spacing / 16f);
+                for (int axis = 0; axis < 2; axis++)
+                {
+                    float extent = (axis == 0 ? width : depth) * .5f;
+                    int count = Mathf.FloorToInt(extent / gridStep);
+                    for (int i = -count; i <= count; i++)
+                    {
+                        var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        line.name = "Subtle floor grid";
+                        line.transform.SetParent(root.transform, false);
+                        line.transform.position = axis == 0
+                            ? new Vector3(i * gridStep, .002f, 0)
+                            : new Vector3(0, .002f, i * gridStep);
+                        line.transform.localScale = axis == 0
+                            ? new Vector3(.015f, .002f, depth)
+                            : new Vector3(width, .002f, .015f);
+                        UnityEngine.Object.DestroyImmediate(line.GetComponent<Collider>());
+                        var renderer = line.GetComponent<Renderer>();
+                        if (grid != null) renderer.sharedMaterial = grid;
+                        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        renderer.receiveShadows = false;
+                    }
+                }
+                var light = new GameObject("Showcase key light").AddComponent<Light>();
+                light.transform.SetParent(root.transform, false);
+                light.type = LightType.Directional;
+                light.intensity = 1.5f;
+                light.transform.rotation = Quaternion.Euler(48, -30, 0);
+                var camera = new GameObject("Main Camera").AddComponent<Camera>();
+                camera.transform.SetParent(root.transform, false);
+                camera.tag = "MainCamera";
+                camera.nearClipPlane = .03f;
+                camera.farClipPlane = Mathf.Max(300f, spacing * 12f);
+                camera.fieldOfView = 55f;
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = new Color(.055f, .065f, .085f);
+                camera.transform.position = new Vector3(-spacing * 1.7f, spacing * 2.7f, -spacing * 3.2f);
+                camera.transform.LookAt(Vector3.zero);
+                camera.gameObject.AddComponent<GaitShowcaseCamera>().Configure(director);
+                return scene;
+            }
+            catch
+            {
+                if (Application.isPlaying) SceneManager.UnloadSceneAsync(scene);
+                else EditorSceneManager.CloseScene(scene, true);
+                throw;
+            }
+            finally
+            {
+                // Additive test construction must not redirect later test objects into our scene.
+                if (additive && previous.IsValid() && previous.isLoaded)
+                    SceneManager.SetActiveScene(previous);
+            }
+        }
+
+        private static DamageRiskMatrix RequireFixtures()
+        {
+            var matrix = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
+            if (matrix == null || matrix.Fixtures.Count != 3)
+                throw new InvalidOperationException("Gait Showcase requires the three lab fixtures. Build lab fixtures first.");
+            return matrix;
+        }
+
+        private static void SetMaterial(GameObject target, string path)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) target.GetComponent<Renderer>().sharedMaterial = material;
+        }
+    }
+}

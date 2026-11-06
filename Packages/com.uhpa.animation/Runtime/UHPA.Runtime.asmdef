@@ -1,0 +1,1 @@
+{"name":"UHPA.Runtime","rootNamespace":"UHPA","references":["Unity.Burst","Unity.Mathematics","Unity.Collections"],"autoReferenced":true}

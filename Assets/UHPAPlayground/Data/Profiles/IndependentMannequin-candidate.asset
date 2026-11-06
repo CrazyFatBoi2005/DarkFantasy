@@ -1,0 +1,312 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c2841bd296fea42a792dcd5ccea636, type: 3}
+  m_Name: IndependentMannequin-candidate
+  m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
+  schemaVersion: 1
+  revision: 17
+  fingerprint: dd6375e4711ad347a73017284f0efdd626f9e7f02c57837fa6dc2b482e5081bd
+  provenance: Mesh silhouette arm clearance calibration
+  bones:
+  - role: 0
+    path: Centre
+    restPosition: {x: 0, y: 1.05, z: 0}
+    restRotation: {x: -0, y: 0.7071068, z: -0, w: 0.70710677}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -1, y: 0, z: -0.00000011920929}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 1
+    path: Centre/TorsoLow
+    restPosition: {x: 0, y: 0.20000005, z: 0}
+    restRotation: {x: -0.49999997, y: -0.50000006, z: 0.5, w: 0.5}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.000000119209275, y: 0.00000011920929, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 2
+    path: Centre/TorsoLow/TorsoTop
+    restPosition: {x: 0.29999995, y: 0.000000029802322, z: -0.000000026822086}
+    restRotation: {x: 0.49999994, y: -0.49999997, z: -0.50000006, w: 0.50000006}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00000011920929, y: 1, z: 0.000000059604645}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 3
+    path: Centre/TorsoLow/TorsoTop/NeckPivot
+    restPosition: {x: 0, y: 0.000000020265588, z: -0.17000008}
+    restRotation: {x: -0.7071068, y: 0.000000059604645, z: 0.000000014901168, w: 0.70710677}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00000018242957, y: -0.00000023841858, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 4
+    path: Centre/TorsoLow/TorsoTop/NeckPivot/Skull
+    restPosition: {x: -0.000000010836246, y: 0.17999995, z: 0.000000029802322}
+    restRotation: {x: -0, y: 0.25881913, z: -0.000000014901161, w: 0.9659258}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.50000036, y: -0.000000246132, z: 0.8660252}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: -0.00000002730378, y: 0.04000008, z: 0.000000053417942, w: 0.24642454}
+    solePoints: []
+  - role: 5
+    path: Centre/TorsoLow/TorsoTop/ArmMount_L
+    restPosition: {x: -0.24, y: -0.000000029802322, z: 0.01000002}
+    restRotation: {x: -0.50000006, y: -0.49999994, z: -0.49999994, w: 0.50000006}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.000000059604616, y: -0.00000011920929, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 6
+    path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L
+    restPosition: {x: 0.050000057, y: -0.07000005, z: -0.000000029802322}
+    restRotation: {x: 0.1721626, y: 0.12854327, z: 0.022665488, w: 0.9763826}
+    primaryAxis: {x: 0.6103936, y: -0.6505255, z: 0.45192504}
+    bendAxis: {x: -0.730846, y: -0.6825168, z: 0.005916074}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 7
+    path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L/ArmB_L
+    restPosition: {x: 0.23325093, y: -0.24858671, z: 0.17269504}
+    restRotation: {x: 0.21458784, y: -0.12743223, z: 0.028251098, w: 0.9679437}
+    primaryAxis: {x: 0.7056505, y: -0.45360923, z: 0.5443309}
+    bendAxis: {x: -0.70441186, y: -0.5362141, z: 0.46505743}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 8
+    path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L/ArmB_L/Palm_L
+    restPosition: {x: 0.22000013, y: -0.14142135, z: 0.16970551}
+    restRotation: {x: -0.38268337, y: 0.00000008195636, z: 0.000000026077023, w: 0.9238795}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00000013147714, y: -0.0000001192093, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0.027599998, y: -0.000000003102295, z: 0.0000000020235658}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 9
+    path: Centre/TorsoLow/TorsoTop/ArmMount_R
+    restPosition: {x: 0.23999998, y: 0.000000029802322, z: 0.009999961}
+    restRotation: {x: -0.49999994, y: 0.49999997, z: 0.50000006, w: 0.50000006}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.00000014901161, y: 0.00000011920929, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 10
+    path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R
+    restPosition: {x: -0.049999833, y: -0.07000011, z: 0.000000007450581}
+    restRotation: {x: 0.17216258, y: -0.12854305, z: -0.022665575, w: 0.9763826}
+    primaryAxis: {x: -0.6103942, y: -0.65052515, z: 0.45192474}
+    bendAxis: {x: 0.73084587, y: -0.6825169, z: 0.005916521}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 11
+    path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R/ArmB_R
+    restPosition: {x: -0.23325121, y: -0.24858652, z: 0.17269497}
+    restRotation: {x: 0.21458805, y: 0.12743206, z: -0.02825102, w: 0.96794367}
+    primaryAxis: {x: -0.7056505, y: -0.4536087, z: 0.5443313}
+    bendAxis: {x: 0.7044116, y: -0.536214, z: 0.46505782}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 12
+    path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R/ArmB_R/Palm_R
+    restPosition: {x: -0.22000007, y: -0.1414212, z: 0.16970575}
+    restRotation: {x: -0.38268352, y: -0.000000029802322, z: -0.000000027939677, w: 0.9238795}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.00000013799153, y: 0.0000001192093, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: -0.027599998, y: -0.0000000014781933, z: 0.00000000101198}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 13
+    path: Centre/LegA_L
+    restPosition: {x: 0.000000012268617, y: -0.029999971, z: -0.15999997}
+    restRotation: {x: -0.5963678, y: -0.5963678, z: 0.37992826, w: 0.37992826}
+    primaryAxis: {x: -0.9945559, y: -0.0018867486, z: 0.104187645}
+    bendAxis: {x: 0.004613489, y: -0.22524293, z: 0.9742917}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 14
+    path: Centre/LegA_L/LegB_L
+    restPosition: {x: -0.46999997, y: -0.0008916259, z: 0.049236238}
+    restRotation: {x: -0.08583166, y: -0.17298736, z: 0.015134245, w: 0.9810603}
+    primaryAxis: {x: -0.96374935, y: 0.059699167, z: 0.2600447}
+    bendAxis: {x: 0.31912282, y: -0.39100495, z: 0.8632936}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 15
+    path: Centre/LegA_L/LegB_L/FootBase_L
+    restPosition: {x: -0.41667533, y: 0.02581083, z: 0.11242985}
+    restRotation: {x: -0.000000022351742, y: 0.17364818, z: 0.00000016402446, w: 0.98480785}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00000005960464, y: -0.5735763, z: 0.8191522}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: -0.120000035, y: -0.0000000064201515, z: -0.0000000146683306}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: -0.12000003, y: 0.14910443, z: -0.029881243}
+    - {x: -0.120000035, y: -0.11471515, z: 0.16383043}
+    - {x: -0.12000002, y: -0.20072624, z: 0.10360485}
+    - {x: -0.12000004, y: -0.028704172, z: 0.22405595}
+  - role: 16
+    path: Centre/LegA_L/LegB_L/FootBase_L/Toe_L
+    restPosition: {x: -0.059999973, y: -0.11471521, z: 0.16383043}
+    restRotation: {x: 0.21263115, y: 0.21263108, z: -0.67437965, w: 0.6743799}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.0000002682209, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 17
+    path: Centre/LegA_R
+    restPosition: {x: -0.0000000055161093, y: -0.029999971, z: 0.16000001}
+    restRotation: {x: -0.3799282, y: -0.37992823, z: 0.59636784, w: 0.59636784}
+    primaryAxis: {x: -0.9945559, y: 0.0018869371, z: 0.104187526}
+    bendAxis: {x: 0.0046139243, y: 0.22524415, z: 0.97429144}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 18
+    path: Centre/LegA_R/LegB_R
+    restPosition: {x: -0.47000003, y: 0.0008916855, z: 0.049236223}
+    restRotation: {x: 0.08583167, y: -0.1729874, z: -0.015134379, w: 0.9810603}
+    primaryAxis: {x: -0.9637493, y: -0.05969939, z: 0.26004475}
+    bendAxis: {x: 0.3191231, y: 0.39100614, z: 0.86329293}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 19
+    path: Centre/LegA_R/LegB_R/FootBase_R
+    restPosition: {x: -0.41667548, y: -0.025810933, z: 0.11242999}
+    restRotation: {x: -0.000000029802322, y: 0.17364818, z: 0.00000003014999, w: 0.98480785}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0.00000020861623, y: 0.5735765, z: 0.819152}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: -0.119999945, y: 0.00000002143117, z: 0.000000008381903}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: -0.12000014, y: 0.022917533, z: -0.15033239}
+    - {x: -0.12000012, y: 0.114715494, z: 0.16383034}
+    - {x: -0.12000011, y: 0.20072643, z: 0.10360491}
+    - {x: -0.120000124, y: 0.02870442, z: 0.224056}
+  - role: 20
+    path: Centre/LegA_R/LegB_R/FootBase_R/Toe_R
+    restPosition: {x: -0.05999981, y: 0.114715435, z: 0.16383037}
+    restRotation: {x: -0.21263114, y: -0.2126311, z: -0.67437965, w: 0.6743798}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: -0.00000005960458, y: 0.0000002980232, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  pinnedRoles: 
+  leftArmClearance:
+    bandHeights:
+    - 1.3859147
+    - 1.3016553
+    - 1.2173958
+    - 1.1331364
+    - 1.0488769
+    - 0.9646175
+    - 0.88035804
+    - 0.7960986
+    lateral:
+    - 0.24000007
+    - 0.16000006
+    - 0.16000006
+    - 0.20000006
+    - 0.2603677
+    - 0.30549952
+    - 0.30908507
+    - 0.3126706
+    front:
+    - 0.12500003
+    - 0.11000002
+    - 0.110000014
+    - 0.11500002
+    - 0.1431663
+    - 0.15123367
+    - 0.15930103
+    - 0.1673684
+    back:
+    - -0.124999985
+    - -0.110000014
+    - -0.11000002
+    - -0.11500002
+    - -0.11500002
+    - -0.13855347
+    - -0.13256109
+    - -0.12449373
+  rightArmClearance:
+    bandHeights:
+    - 1.3859149
+    - 1.3016555
+    - 1.217396
+    - 1.1331366
+    - 1.0488771
+    - 0.9646177
+    - 0.8803583
+    - 0.7960988
+    lateral:
+    - 0.23999998
+    - 0.15999998
+    - 0.15999997
+    - 0.2
+    - 0.26036364
+    - 0.3054995
+    - 0.30908498
+    - 0.31267044
+    front:
+    - 0.12500003
+    - 0.11000002
+    - 0.110000014
+    - 0.11500002
+    - 0.14316635
+    - 0.1512337
+    - 0.15930107
+    - 0.16736844
+    back:
+    - -0.124999985
+    - -0.110000014
+    - -0.11000002
+    - -0.11500002
+    - -0.11500002
+    - -0.13855353
+    - -0.13256116
+    - -0.12449379

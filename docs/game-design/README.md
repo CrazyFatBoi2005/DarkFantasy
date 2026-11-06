@@ -1,5 +1,25 @@
 # DarkFantasy design context
 
+## UHPA
+
+Актуальный порядок работ: [роадмап UHPA](../uhpa/ROADMAP.md) и [фаза A](../uhpa/plans/phase-a-foundation.md). Требования и ограничения: [дизайн и состояние](../uhpa/UHPA-design-and-status.md); прежние проверки: [история этапов](../uhpa/notes/history-stages-1-5.md).
+
+- [UHPA — спецификация](../superpowers/specs/2026-11-05-uhpa-design.md): принятые требования, предлагаемая архитектура, повреждения, работа ИИ и критерии проверки. Требования, архитектурные предложения и общий порядок этапов согласованы.
+- [Поэтапный план разработки и внедрения](uhpa/development-roadmap.md): автономный модуль, игровые интеграции и последующая сетевая проверка.
+- [Подробные задачи этапов 1–3](../superpowers/plans/2026-11-05-uhpa-stages-1-3.md) — инженерная реализация завершена; художественная приёмка кандидатных профилей остаётся открытой.
+- [Ответы на опросник](uhpa/questionnaire-answers.json) и [словарь сессии](../session-glossary.json). [Инженерный отчёт этапов 1–3](../uhpa/autonomous-report.md): 55/55 EditMode, 50/50 PlayMode и 30/30 сценариев; профили остаются кандидатами до оценки человеком. [Запуск полигона](../uhpa/README.md).
+
+- [Здоровая походка, этап 4](../uhpa/healthy-locomotion.md): отдельная лаборатория, изображения, видео и настройка профиля. [Проверки этапа 4](../uhpa/notes/history-stages-1-5.md): 81 EditMode, 63 контроллерных и 21 прямой сценарий; [план реализации](../superpowers/plans/2026-11-06-uhpa-stage-4-locomotion.md).
+
+- [Контакты с окружением, этап 5](../superpowers/plans/2026-11-06-uhpa-stage-5-surfaces.md): [основание 5.1](../uhpa/notes/history-stages-1-5.md) и [поиск поверхности 5.2a](../uhpa/notes/history-stages-1-5.md) и [ходьба на платформе 5.2b](../uhpa/notes/history-stages-1-5.md) проверены; [запуск платформы со скриншотом и видео](../uhpa/moving-platforms.md). [Независимые опоры 5.3a](../uhpa/notes/history-stages-1-5.md) также проверены; [статическая лаборатория](../uhpa/surface-contacts.md). [Движение по склону 5.3b1](../uhpa/notes/history-stages-1-5.md) проверено; [запуск и видео](../uhpa/slopes.md). [Проверка свободной траектории заданного объёма 5.3b2a](../uhpa/notes/history-stages-1-5.md) также готова, без подключения к ногам; [иллюстрация](../uhpa/foot-path-clearance.md). Следом — контактные переходы, калибровка стоп и контроллер ступени.
+
+## Руководство для чтения
+
+- [Полный дизайн документ для нового участника](../onboarding/books/DarkFantasy-Game-Design.pdf): 44 страницы, последовательное описание игры, механик, мира, сюжета и текущих ограничений. [Браузерная версия](../onboarding/books/DarkFantasy-Game-Design.html).
+- [Иллюстрированный практикум Unity и C#](../onboarding/books/Unity-CSharp-Practice.html): обучение с нуля, скриншоты, видеофрагменты, примеры и упражнения. [Версия PDF](../onboarding/books/Unity-CSharp-Practice.pdf).
+
+Редакция от 5 ноября 2026 года. Исходные документы ниже сохраняют историю и статус своих решений; расхождения разобраны в полном документе. Файл GDD.md ниже является более ранней тематической выдержкой.
+
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
 ## Новое визуальное направление — 2026-11-05

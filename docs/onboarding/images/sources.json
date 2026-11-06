@@ -1,0 +1,62 @@
+[
+  {
+    "file": "hierarchy.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/hierarchy-window.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/Hierarchy.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "parenting.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/parenting-in-hierarchy-window.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/Hierarchy.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "project.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/project-window-wide-layout.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/ProjectView.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "console.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/Console.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/Console.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "game.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/game-view-window.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/GameView.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "play.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/Editor-PlayButtons.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/GameView.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual",
+    "downloaded": "2026-11-05"
+  },
+  {
+    "file": "transform.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/TransformExample4.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/class-Transform.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual"
+  },
+  {
+    "file": "cube-inspector.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/GameObjectCubeExample1.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/GameObjects.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual"
+  },
+  {
+    "file": "light-inspector.png",
+    "image_url": "https://docs.unity.com/api/media?file=/engine/6000.0/media/images/GameObjectLightExample1.png",
+    "source_page": "https://docs.unity3d.com/6000.0/Documentation/Manual/GameObjects.html",
+    "credit": "Unity Technologies, Unity 6.0 Manual"
+  }
+]

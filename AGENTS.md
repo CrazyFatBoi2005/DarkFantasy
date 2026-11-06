@@ -1,5 +1,7 @@
 # DarkFantasy — game design and continuity
 
+Skill paths below are relative to the repository root.
+
 ## Mandatory skill routing
 
 - For every game-design question, discussion, proposal, review, or task, read and apply `game-design-theory` before answering. This includes concept, core loop, combat, enemies, encounters, levels, progression, rewards, economy, difficulty, balance, player motivation, narrative gameplay, and game UX. Apply it to questions even when no code changes are requested.

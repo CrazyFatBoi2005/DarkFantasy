@@ -1,0 +1,1 @@
+{"name":"com.uhpa.animation","version":"0.1.0","displayName":"UHPA","description":"Universal Humanoid Procedural Animation: independent anatomy, calibration and damage prototype.","unity":"6000.5","dependencies":{"com.unity.burst":"1.8.30","com.unity.mathematics":"1.4.0","com.unity.collections":"6.5.0"}}

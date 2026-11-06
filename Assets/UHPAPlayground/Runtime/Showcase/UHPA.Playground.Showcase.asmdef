@@ -1,0 +1,5 @@
+{
+  "name": "UHPA.Playground.Showcase",
+  "references": ["UHPA.Playground", "UHPA.Runtime", "Unity.Mathematics", "Unity.InputSystem", "Unity.TextMeshPro"],
+  "autoReferenced": true
+}

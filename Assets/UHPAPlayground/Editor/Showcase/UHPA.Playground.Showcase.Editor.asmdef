@@ -1,0 +1,13 @@
+{
+  "name": "UHPA.Playground.Showcase.Editor",
+  "rootNamespace": "UHPA.Playground.Editor",
+  "references": [
+    "UHPA.Playground.Editor",
+    "UHPA.Playground.Showcase",
+    "UHPA.Playground",
+    "UHPA.Runtime",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

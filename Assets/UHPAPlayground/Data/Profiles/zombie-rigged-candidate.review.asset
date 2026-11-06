@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c899b9038277e7e43992d6cc51db0453, type: 3}
+  m_Name: zombie-rigged-candidate.review
+  m_EditorClassIdentifier: UHPA.Editor::UHPA.Editor.Tools.RigAuthoringRecord
+  sourceAssetPath: Assets/Game/Art/Models/zombie-rigged.fbx
+  candidatePath: Assets/UHPAPlayground/Data/Profiles/zombie-rigged-candidate.asset
+  acceptedPath: 
+  reviewNote: 
+  operationId: 0c5fdd8ba7d54cb982d9527bf578815c
+  report:
+    Fingerprint: de611aa117c7086bea94e2591f016d645414931e20d0665bc72248fa5423ecfd
+    ProfileDigest: LJ9RX87YN/Cvl66aMBCOa9Dpke8t8bME1+74egyO+U0=
+    Status: passed
+    QualityDigest: 04114a513679775afd1f9c14a826bf1f
+    ProfileRevision: 9
+    QualityVersion: 1
+    Attempts: 12
+    Passed: 1
+    Cancelled: 0
+    MaxSegmentRelativeError: 0.0000032137286
+    MaxContactRelativeError: 0.0000007885999
+    Measurements:
+    - Limb: 13
+      SegmentRelativeError: 0.0000031066045
+      ContactRelativeError: 0.0000006641973
+      Unreachable: 0
+    - Limb: 13
+      SegmentRelativeError: 0.000002570983
+      ContactRelativeError: 0.0000006906454
+      Unreachable: 0
+    - Limb: 13
+      SegmentRelativeError: 0.0000032137286
+      ContactRelativeError: 0.0000007885999
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.0000005264888
+      ContactRelativeError: 0.000000106798325
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.00000021059553
+      ContactRelativeError: 0.000000066005704
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.000000105297765
+      ContactRelativeError: 0.000000066005704
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.0000008395364
+      ContactRelativeError: 0.0000001521658
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.0000004520581
+      ContactRelativeError: 0.0000001221902
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.0000002583189
+      ContactRelativeError: 0.000000079466
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.00000023102454
+      ContactRelativeError: 0.00000007031486
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.0000001258003
+      ContactRelativeError: 0.00000007822426
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.0000001258003
+      ContactRelativeError: 0.00000007822426
+      Unreachable: 0
+    Diagnostics: []
+  limits: {fileID: 11400000, guid: 7c1874f0eaa86a14eb386b160294f2d7, type: 2}
+  requiresExplicitLimits: 1

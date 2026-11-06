@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd12122e1b2cb874388ff25b8e1e3ead, type: 3}
+  m_Name: RigFixtures
+  m_EditorClassIdentifier: UHPA.Playground.Editor::UHPA.Playground.Editor.RigFixtureCatalog
+  fixtures:
+  - assetPath: Assets/Game/Art/Models/GloomSprout/GloomSprout.prefab
+    guid: 003c634b966c64830a2483574afb17d0
+    skeletonSignature: 3893c00ea1577dcf9c591f003ca00857ab4e7a8f68623a9a0866a275d63de8d6
+    sourceHash: 990a8ef86dcf91d048c5b9ac6874aadfe2e26c283807ffdf203b041f23564322
+    evidence: Existing source asset; independence additionally reviewed using hierarchy
+      and origin.
+    boneCount: 52
+  - assetPath: Assets/Game/Art/Models/zombie-rigged.fbx
+    guid: 795a3724381257f4f87b5e61be632eb4
+    skeletonSignature: 43ad04b15e8f5892100bc9fee62b48fb9ce331e60eada1883687e6fd2072704e
+    sourceHash: a26bf0f6a28512a3dab5f018af644720cfa6c476cce90e4c53419eb475a78be9
+    evidence: Existing source asset; independence additionally reviewed using hierarchy
+      and origin.
+    boneCount: 19
+  - assetPath: Assets/UHPAPlayground/Fixtures/IndependentMannequin/IndependentMannequin.prefab
+    guid: 0053a210c1586514c812e400c30e74a0
+    skeletonSignature: a0dfceabc5218c8647416376abdc537063964992f71ea05a1e21662df870aee5
+    sourceHash: e22c45126d2b88ffb635b49c1e07966a8773d0819d6f13de52da802d98e8aa43
+    evidence: Existing source asset; independence additionally reviewed using hierarchy
+      and origin.
+    boneCount: 21
