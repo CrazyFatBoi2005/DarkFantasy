@@ -12,8 +12,7 @@ namespace UHPA.Playground.Editor
         public static void Open()
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play first.");
-            for(int i=0;i<SceneManager.sceneCount;i++)
-                if(SceneManager.GetSceneAt(i).isDirty)throw new InvalidOperationException("Save every modified loaded scene before opening the healthy lab.");
+            if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             if(System.IO.File.Exists(ScenePath))
             {
                 EditorSceneManager.OpenScene(ScenePath);
