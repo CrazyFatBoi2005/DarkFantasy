@@ -1,0 +1,244 @@
+using UnityEngine;
+
+namespace UHPA.Gait
+{
+    /// <summary>Capture on the main thread, then copy the value snapshot into jobs.</summary>
+    [CreateAssetMenu(menuName = "UHPA/Gait Cycle Profile")]
+    public sealed class UHPAGaitProfile : ScriptableObject
+    {
+        [Header("Motion (§1–5)")]
+        [SerializeField, Range(0.001f, 1f), Tooltip("Exponential velocity response time in seconds.")]
+        private float speedResponseSeconds = 0.12f;
+        [SerializeField, Range(0.1f, 30f), Tooltip("Gravity used for dimensionless Froude speed, in metres per second squared.")]
+        private float gravity = 9.81f;
+        [SerializeField, Range(0.01f, 3f), Tooltip("Enter running above this Froude number.")]
+        private float runEnterFroude = 0.55f;
+        [SerializeField, Range(0f, 3f), Tooltip("Return to walking below this Froude number.")]
+        private float runExitFroude = 0.45f;
+        [SerializeField, Range(0.001f, 0.2f), Tooltip("Idle speed divided by sqrt(gravity times leg reach).")]
+        private float idleSpeedFraction = 0.05f;
+        [SerializeField, Range(0.001f, 1f), Tooltip("Idle yaw threshold in radians per second.")]
+        private float idleYawRate = 0.15f;
+        [SerializeField, Range(0.1f, 5f), Tooltip("Alexander stride coefficient.")]
+        private float strideCoefficient = 2.3f;
+        [SerializeField, Range(0.05f, 1f), Tooltip("Alexander Froude exponent.")]
+        private float strideExponent = 0.3f;
+        [SerializeField, Range(0.01f, 4f), Tooltip("Minimum walking stride divided by leg reach.")]
+        private float walkStrideMinFraction = 0.4f;
+        [SerializeField, Range(0.01f, 4f), Tooltip("Maximum walking stride divided by leg reach.")]
+        private float walkStrideMaxFraction = 2f;
+        [SerializeField, Range(0.01f, 5f), Tooltip("Minimum running stride divided by leg reach.")]
+        private float runStrideMinFraction = 0.8f;
+        [SerializeField, Range(0.01f, 5f), Tooltip("Maximum running stride divided by leg reach.")]
+        private float runStrideMaxFraction = 3f;
+        [SerializeField, Range(0.05f, 4f), Tooltip("Minimum walking strides per second.")]
+        private float walkFrequencyMin = 0.6f;
+        [SerializeField, Range(0.05f, 4f), Tooltip("Maximum walking strides per second.")]
+        private float walkFrequencyMax = 1.2f;
+        [SerializeField, Range(0.05f, 5f), Tooltip("Minimum running strides per second.")]
+        private float runFrequencyMin = 1.2f;
+        [SerializeField, Range(0.05f, 5f), Tooltip("Maximum running strides per second.")]
+        private float runFrequencyMax = 1.8f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("Backward stride multiplier.")]
+        private float backwardStrideFactor = 0.7f;
+        [SerializeField, Range(0.05f, 2f), Tooltip("Maximum sideways stride divided by leg reach.")]
+        private float sidewaysStrideMaxFraction = 0.6f;
+        [SerializeField, Range(0.01f, 0.25f), Tooltip("Maximum cycle advance per caller frame before a soft reset.")]
+        private float phaseAdvanceMax = 0.25f;
+        [SerializeField, Range(0.5f, 0.9f), Tooltip("Walking duty factor at zero speed.")]
+        private float walkDutySlow = 0.65f;
+        [SerializeField, Range(0.5f, 0.9f), Tooltip("Walking duty factor at the walk Froude limit.")]
+        private float walkDutyFast = 0.55f;
+        [SerializeField, Range(0.01f, 3f), Tooltip("Froude range for walking duty factor.")]
+        private float walkDutyFroude = 0.5f;
+        [SerializeField, Range(0.1f, 0.49f), Tooltip("Running duty factor at the start of its Froude range.")]
+        private float runDutySlow = 0.42f;
+        [SerializeField, Range(0.1f, 0.49f), Tooltip("Running duty factor at the end of its Froude range.")]
+        private float runDutyFast = 0.3f;
+        [SerializeField, Range(0f, 3f), Tooltip("Start of the running duty Froude range.")]
+        private float runDutyFroudeStart = 0.5f;
+        [SerializeField, Range(0.01f, 5f), Tooltip("Width of the running duty Froude range.")]
+        private float runDutyFroudeRange = 2.5f;
+        [SerializeField, Range(0.001f, 1f), Tooltip("Exponential stride, cadence and duty response time in seconds.")]
+        private float gaitResponseSeconds = 0.2f;
+        [Header("Feet (§6–8)")]
+        [SerializeField, Range(0f, 2f), Tooltip("Gain for the velocity-change capture correction.")]
+        private float capturePointGain = 0.5f;
+        [SerializeField, Range(0.1f, 0.9f), Tooltip("Freeze the landing anchor at this swing fraction.")]
+        private float retargetUntil = 0.7f;
+        [SerializeField, Range(0.25f, 1f), Tooltip("Minimum distance from the centre line divided by hip width.")]
+        private float minimumHalfWidthFraction = 0.5f;
+        [SerializeField, Range(0.001f, 0.5f), Tooltip("Swing height divided by leg reach.")]
+        private float footLiftFraction = 0.08f;
+        [SerializeField, Range(0.26f, 0.8f), Tooltip("Swing fraction of maximum clearance.")]
+        private float swingPeak = 0.4f;
+        [SerializeField, Range(0f, 1f), Tooltip("Clearance multiplier at zero Froude speed.")]
+        private float liftSpeedBase = 0.6f;
+        [SerializeField, Range(0.01f, 3f), Tooltip("Froude speed for full swing clearance.")]
+        private float liftFroude = 0.5f;
+        [SerializeField, Range(1f, 3f), Tooltip("Running clearance multiplier.")]
+        private float runLiftFactor = 1.5f;
+        [SerializeField, Range(0f, 45f), Tooltip("Walking heel strike pitch, positive toe up.")]
+        private float walkHeelDegrees = 12f;
+        [SerializeField, Range(0f, 60f), Tooltip("Walking toe off pitch magnitude.")]
+        private float walkToeDegrees = 30f;
+        [SerializeField, Range(0f, 45f), Tooltip("Running heel strike pitch, positive toe up.")]
+        private float runHeelDegrees = 4f;
+        [SerializeField, Range(0f, 60f), Tooltip("Running toe off pitch magnitude.")]
+        private float runToeDegrees = 35f;
+        [SerializeField, Range(0.01f, 0.4f), Tooltip("Stance fraction ending the heel strike.")]
+        private float heelRollEnd = 0.15f;
+        [SerializeField, Range(0.5f, 0.99f), Tooltip("Stance fraction starting toe off.")]
+        private float toeRollStart = 0.7f;
+        [SerializeField, Range(0.05f, 0.3f), Tooltip("Fallback sole length divided by body height.")]
+        private float footLengthHeightFraction = 0.15f;
+        [SerializeField, Range(1f, 240f), Tooltip("Pitch slew limit; at most two degrees per 120 Hz sample.")]
+        private float rollRateDegrees = 240f;
+        [Header("Body (§9–10)")]
+        [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
+        private float pelvisRestLowerFraction = 0.04f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Total pelvis drop budget divided by leg reach.")]
+        private float maxPelvisDropFraction = 0.2f;
+        [SerializeField, Range(0.5f, 0.999f), Tooltip("Maximum supported leg extension divided by its reach.")]
+        private float legExtensionLimit = 0.98f;
+        [SerializeField, Range(0f, 0.1f), Tooltip("Walking vertical amplitude divided by leg reach.")]
+        private float walkBobFraction = 0.025f;
+        [SerializeField, Range(0.01f, 2f), Tooltip("Froude speed for full walking bob.")]
+        private float walkBobFroude = 0.25f;
+        [SerializeField, Range(0f, 0.15f), Tooltip("Running vertical amplitude divided by leg reach.")]
+        private float runBobFraction = 0.04f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Lateral pelvis amplitude divided by hip width.")]
+        private float lateralSwayWidthFraction = 0.2f;
+        [SerializeField, Range(0.01f, 3f), Tooltip("Froude speed at which lateral sway disappears.")]
+        private float swayFroude = 0.5f;
+        [SerializeField, Range(0f, 15f), Tooltip("Pelvis yaw amplitude.")]
+        private float pelvisYawDegrees = 4f;
+        [SerializeField, Range(0.01f, 2f), Tooltip("Speed for full pelvis yaw divided by sqrt(gravity times leg reach).")]
+        private float pelvisYawSpeedFraction = 0.5f;
+        [SerializeField, Range(0f, 15f), Tooltip("Pelvis drop angle toward the swinging side.")]
+        private float pelvisListDegrees = 3f;
+        [SerializeField, Range(0f, 4f), Tooltip("Acceleration divided by gravity converted to lean radians.")]
+        private float accelerationLeanGain = 1f;
+        [SerializeField, Range(-30f, 0f), Tooltip("Minimum acceleration lean.")]
+        private float leanMinDegrees = -8f;
+        [SerializeField, Range(0f, 30f), Tooltip("Maximum acceleration lean.")]
+        private float leanMaxDegrees = 12f;
+        [SerializeField, Range(0f, 15f), Tooltip("Walking speed lean.")]
+        private float walkLeanDegrees = 2f;
+        [SerializeField, Range(0f, 20f), Tooltip("Running speed lean at low Froude speed.")]
+        private float runLeanMinDegrees = 6f;
+        [SerializeField, Range(0f, 25f), Tooltip("Running speed lean at high Froude speed.")]
+        private float runLeanMaxDegrees = 10f;
+        [SerializeField, Range(0.001f, 1f), Tooltip("Exponential torso lean response in seconds.")]
+        private float leanResponseSeconds = 0.15f;
+        [SerializeField, Range(0f, 1f), Tooltip("Fraction of pelvis yaw cancelled by the torso.")]
+        private float torsoCounterRotation = 0.7f;
+        [SerializeField, Range(0f, 60f), Tooltip("Walking shoulder swing amplitude.")]
+        private float walkArmDegrees = 18f;
+        [SerializeField, Range(0.01f, 2f), Tooltip("Froude speed for full walking arm swing.")]
+        private float armFroude = 0.25f;
+        [SerializeField, Range(0f, 80f), Tooltip("Running shoulder swing amplitude.")]
+        private float runArmDegrees = 35f;
+        [SerializeField, Range(0f, 120f), Tooltip("Walking elbow bend.")]
+        private float walkElbowDegrees = 15f;
+        [SerializeField, Range(0f, 150f), Tooltip("Running elbow bend.")]
+        private float runElbowDegrees = 85f;
+        [Header("Transitions (§11)")]
+        [SerializeField, Range(0.001f, 0.1f), Tooltip("Maximum neutral foot error divided by leg reach.")]
+        private float settleFraction = 0.015f;
+        [SerializeField, Range(0.05f, 0.8f), Tooltip("Neutral error requiring two sequential placement steps.")]
+        private float twoSettleStepsFraction = 0.3f;
+        [SerializeField, Range(0.01f, 1f), Tooltip("Duration of pelvis return to rest after settling.")]
+        private float restReturnSeconds = 0.3f;
+        [SerializeField, Range(1f, 90f), Tooltip("Foot heading error that starts a turn step.")]
+        private float turnStepDegrees = 25f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("Root displacement divided by leg reach that triggers a reset.")]
+        private float rootJumpFraction = 0.5f;
+        [SerializeField, Range(0.01f, 1f), Tooltip("Duration of neutral contact recovery after a root jump.")]
+        private float softResetSeconds = 0.15f;
+
+        public int LastValidationClampCount { get; private set; }
+
+        public UHPAGaitSettings Capture()
+        {
+            var settings = new UHPAGaitSettings
+            {
+                SpeedResponseSeconds = speedResponseSeconds,
+                Gravity = gravity,
+                RunEnterFroude = runEnterFroude,
+                RunExitFroude = runExitFroude,
+                IdleSpeedFraction = idleSpeedFraction,
+                IdleYawRate = idleYawRate,
+                StrideCoefficient = strideCoefficient,
+                StrideExponent = strideExponent,
+                WalkStrideMinFraction = walkStrideMinFraction,
+                WalkStrideMaxFraction = walkStrideMaxFraction,
+                RunStrideMinFraction = runStrideMinFraction,
+                RunStrideMaxFraction = runStrideMaxFraction,
+                WalkFrequencyMin = walkFrequencyMin,
+                WalkFrequencyMax = walkFrequencyMax,
+                RunFrequencyMin = runFrequencyMin,
+                RunFrequencyMax = runFrequencyMax,
+                BackwardStrideFactor = backwardStrideFactor,
+                SidewaysStrideMaxFraction = sidewaysStrideMaxFraction,
+                PhaseAdvanceMax = phaseAdvanceMax,
+                WalkDutySlow = walkDutySlow,
+                WalkDutyFast = walkDutyFast,
+                WalkDutyFroude = walkDutyFroude,
+                RunDutySlow = runDutySlow,
+                RunDutyFast = runDutyFast,
+                RunDutyFroudeStart = runDutyFroudeStart,
+                RunDutyFroudeRange = runDutyFroudeRange,
+                GaitResponseSeconds = gaitResponseSeconds,
+                CapturePointGain = capturePointGain,
+                RetargetUntil = retargetUntil,
+                MinimumHalfWidthFraction = minimumHalfWidthFraction,
+                FootLiftFraction = footLiftFraction,
+                SwingPeak = swingPeak,
+                LiftSpeedBase = liftSpeedBase,
+                LiftFroude = liftFroude,
+                RunLiftFactor = runLiftFactor,
+                WalkHeelDegrees = walkHeelDegrees,
+                WalkToeDegrees = walkToeDegrees,
+                RunHeelDegrees = runHeelDegrees,
+                RunToeDegrees = runToeDegrees,
+                HeelRollEnd = heelRollEnd,
+                ToeRollStart = toeRollStart,
+                FootLengthHeightFraction = footLengthHeightFraction,
+                RollRateDegrees = rollRateDegrees,
+                PelvisRestLowerFraction = pelvisRestLowerFraction,
+                MaxPelvisDropFraction = maxPelvisDropFraction,
+                LegExtensionLimit = legExtensionLimit,
+                WalkBobFraction = walkBobFraction,
+                WalkBobFroude = walkBobFroude,
+                RunBobFraction = runBobFraction,
+                LateralSwayWidthFraction = lateralSwayWidthFraction,
+                SwayFroude = swayFroude,
+                PelvisYawDegrees = pelvisYawDegrees,
+                PelvisYawSpeedFraction = pelvisYawSpeedFraction,
+                PelvisListDegrees = pelvisListDegrees,
+                AccelerationLeanGain = accelerationLeanGain,
+                LeanMinDegrees = leanMinDegrees,
+                LeanMaxDegrees = leanMaxDegrees,
+                WalkLeanDegrees = walkLeanDegrees,
+                RunLeanMinDegrees = runLeanMinDegrees,
+                RunLeanMaxDegrees = runLeanMaxDegrees,
+                LeanResponseSeconds = leanResponseSeconds,
+                TorsoCounterRotation = torsoCounterRotation,
+                WalkArmDegrees = walkArmDegrees,
+                ArmFroude = armFroude,
+                RunArmDegrees = runArmDegrees,
+                WalkElbowDegrees = walkElbowDegrees,
+                RunElbowDegrees = runElbowDegrees,
+                SettleFraction = settleFraction,
+                TwoSettleStepsFraction = twoSettleStepsFraction,
+                RestReturnSeconds = restReturnSeconds,
+                TurnStepDegrees = turnStepDegrees,
+                RootJumpFraction = rootJumpFraction,
+                SoftResetSeconds = softResetSeconds,
+            };
+            LastValidationClampCount = UHPAGaitValidation.Validate(ref settings);
+            return settings;
+        }
+    }
+}
