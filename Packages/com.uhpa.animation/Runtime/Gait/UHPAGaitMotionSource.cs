@@ -9,6 +9,7 @@ namespace UHPA.Gait
     /// <summary>Instance-owned bridge from controller samples to the animation job. No delegates or frame allocations.</summary>
     public sealed class UHPAGaitMotionSource : IUHPAMotionSource
     {
+        private static readonly ProfilerMarker StepMarker = new ProfilerMarker("UHPA.Gait.Step");
         private static readonly ProfilerMarker FillMarker = new ProfilerMarker("UHPA.Gait.Fill");
         private readonly UHPABodyData body;
         private readonly UHPAGaitSettings settings;
@@ -49,7 +50,8 @@ namespace UHPA.Gait
             using (FillMarker.Auto())
             {
                 input.DeltaTime = deltaTime;
-                GaitCycle.Step(ref state, body, settings, input, out output);
+                using (StepMarker.Auto())
+                    GaitCycle.Step(ref state, body, settings, input, out output);
                 // Rejected samples preserve the gait's last accepted world pose and controller frame.
                 var accepted = state.PreviousInput;
                 quaternion inverseRoot = math.inverse(accepted.RootRotation);
