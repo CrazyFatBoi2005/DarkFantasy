@@ -80,7 +80,7 @@ namespace UHPA.Playground.Tests
                         float l = (inverseRoot * (foot.position - hip.position)).z;
                         var arm = left ? anatomy.LeftArm : anatomy.RightArm;
                         Assert.That(Vector3.Distance(hand.position, shoulder.position),
-                            Is.LessThanOrEqualTo(.98f * arm.Reach + 1e-5f));
+                            Is.LessThanOrEqualTo(UHPA.Gait.ArmClearanceTargets.MaximumReachFraction * arm.Reach + 1e-5f));
                         minHand[side] = Mathf.Min(minHand[side], h);
                         maxHand[side] = Mathf.Max(maxHand[side], h);
                         sumHand[side] += h; sumLeg[side] += l; sumProduct[side] += h * l;

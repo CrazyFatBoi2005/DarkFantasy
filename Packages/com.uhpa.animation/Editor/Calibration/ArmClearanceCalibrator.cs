@@ -31,6 +31,7 @@ namespace UHPA.Editor.Calibration
             var report = new ArmClearanceCalibrationReport();
             var root = modelRoot.transform;
             var shoulders = new[] { Resolve(root, definition, BoneRole.LeftUpperArm), Resolve(root, definition, BoneRole.RightUpperArm) };
+            var clavicles = new[] { Resolve(root, definition, BoneRole.LeftShoulder), Resolve(root, definition, BoneRole.RightShoulder) };
             var elbows = new[] { Resolve(root, definition, BoneRole.LeftLowerArm), Resolve(root, definition, BoneRole.RightLowerArm) };
             var hands = new[] { Resolve(root, definition, BoneRole.LeftHand), Resolve(root, definition, BoneRole.RightHand) };
             if (shoulders.Any(t => t == null) || elbows.Any(t => t == null) || hands.Any(t => t == null))
@@ -59,7 +60,7 @@ namespace UHPA.Editor.Calibration
                 front[side] = new float[BandCount]; back[side] = new float[BandCount]; populated[side] = new bool[BandCount];
                 for (int band = 0; band < BandCount; band++)
                 {
-                    heights[side][band] = Metric(shoulders[side].position).y - reach * band / (BandCount - 1);
+                    heights[side][band] = Metric(shoulders[side].position).y - reach * (.15f + .85f * band / (BandCount - 1));
                     front[side][band] = float.NegativeInfinity;
                     back[side][band] = float.PositiveInfinity;
                 }
@@ -104,7 +105,7 @@ namespace UHPA.Editor.Calibration
                         for (int side = 0; side < 2; side++)
                         {
                             var joint = bones[dominant];
-                            eligible[side][i] = !InChain(joint, shoulders[side]) && !InChain(joint, elbows[side]) && !InChain(joint, hands[side]);
+                            eligible[side][i] = joint != clavicles[side] && !InChain(joint, shoulders[side]) && !InChain(joint, elbows[side]) && !InChain(joint, hands[side]);
                             if (eligible[side][i]) Accumulate(vertices[i], side, midline, heights, lateral, front, back, populated);
                         }
                     }
@@ -123,7 +124,8 @@ namespace UHPA.Editor.Calibration
                         {
                             polygon.Clear(); polygon.Add(vertices[a]); polygon.Add(vertices[b]); polygon.Add(vertices[c]);
                             Clip(polygon, Vector3.up, heights[side][band] - halfBand);
-                            Clip(polygon, Vector3.down, -heights[side][band] - halfBand);
+                            // The first band's half-width must not reintroduce chest/shoulder blocks above the armpit.
+                            Clip(polygon, Vector3.down, -Mathf.Min(heights[side][0], heights[side][band] + halfBand));
                             Clip(polygon, side == 0 ? Vector3.left : Vector3.right, side == 0 ? -midline : midline);
                             foreach (var point in polygon) Add(point, side, band, midline, lateral, front, back, populated);
                         }
@@ -152,7 +154,7 @@ namespace UHPA.Editor.Calibration
 
         private static void Accumulate(Vector3 point, int side, float midline, float[][] heights, float[][] lateral, float[][] front, float[][] back, bool[][] populated)
         {
-            if ((point.x - midline) * (side == 0 ? -1 : 1) < 0) return;
+            if ((point.x - midline) * (side == 0 ? -1 : 1) < 0 || point.y > heights[side][0]) return;
             float halfBand = (heights[side][0] - heights[side][BandCount - 1]) / (2 * (BandCount - 1));
             for (int band = 0; band < BandCount; band++)
                 if (Mathf.Abs(point.y - heights[side][band]) <= halfBand + 1e-6f)

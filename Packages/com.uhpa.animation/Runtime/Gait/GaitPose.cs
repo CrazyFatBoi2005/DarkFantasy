@@ -171,23 +171,10 @@ namespace UHPA.Gait
         private static UHPAHandGaitOutput HandOutput(in UHPALimbData arm, in UHPALimbData leg,
             float side, float angle, float elbow, byte held, in UHPArmClearanceData profile, float midline)
         {
-            const float clearanceFraction = .06f;
-            const float forwardDegrees = 5f;
-            float reach = arm.UpperLength + arm.LowerLength;
-            // Law of cosines also preserves the requested flexion for unequal segment lengths.
-            float distance = math.sqrt(arm.UpperLength * arm.UpperLength + arm.LowerLength * arm.LowerLength
-                + 2f * arm.UpperLength * arm.LowerLength * math.cos(elbow));
-            distance = math.min(distance, .98f * reach);
-            float handX = side * (math.max(math.abs(arm.UpperReference.x), math.abs(leg.UpperReference.x))
-                + clearanceFraction * reach);
-            float lateral = handX - arm.UpperReference.x;
-            float verticalReach = math.sqrt(math.max(0f, distance * distance - lateral * lateral));
-            float pitch = math.radians(forwardDegrees);
-            float3 hanging = new float3(lateral, -verticalReach * math.cos(pitch), verticalReach * math.sin(pitch));
-            float3 target = arm.UpperReference + math.mul(quaternion.RotateX(-angle), hanging);
-            float3 elbowTarget = default;
-            if (profile.IsCalibrated)
-                ArmClearanceTargets.Resolve(arm, profile, side, midline, target, out target, out elbowTarget);
+            float skeletonLateral = side*(side*math.max(math.abs(arm.UpperReference.x),
+                math.abs(leg.UpperReference.x))-midline) + .06f*arm.Reach;
+            ArmClearanceTargets.Resolve(arm,profile,side,midline,skeletonLateral,angle,elbow,
+                out var target,out var elbowTarget);
             return new UHPAHandGaitOutput
             {
                 TargetInRoot = target,
