@@ -94,6 +94,15 @@ namespace UHPA.Anatomy
         [SerializeField] private string provenance;
         [SerializeField] private List<BoneDefinition> bones = new List<BoneDefinition>();
         [SerializeField, Tooltip("Roles explicitly protected from automatic authoring revisions.")] private List<BoneRole> pinnedRoles = new List<BoneRole>();
+        [SerializeField] private ArmClearanceProfile leftArmClearance, rightArmClearance;
+        public ArmClearanceProfile LeftArmClearance => leftArmClearance.Copy();
+        public ArmClearanceProfile RightArmClearance => rightArmClearance.Copy();
+        public void SetArmClearance(ArmClearanceProfile left, ArmClearanceProfile right)
+        {
+            leftArmClearance = left.Copy(); rightArmClearance = right.Copy();
+            provenance = "Mesh silhouette arm clearance calibration";
+            revision++;
+        }
         public int SchemaVersion => schemaVersion;
         public int Revision => revision;
         public string Fingerprint => fingerprint;

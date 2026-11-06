@@ -107,6 +107,8 @@ namespace UHPA.Gait
     public struct UHPAHandGaitOutput
     {
         public float3 TargetInRoot;
+        public float3 ElbowInRoot;
+        public byte HasArmClearance;
         public float Weight;
         public float ShoulderRadians;
         public float ElbowRadians;

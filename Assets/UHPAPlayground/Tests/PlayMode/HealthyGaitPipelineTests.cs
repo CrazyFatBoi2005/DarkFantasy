@@ -31,7 +31,9 @@ namespace UHPA.Playground.Tests
                     var hand = demo.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand];
                     var hip = demo.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg];
                     var root = demo.Character.transform;
-                    Assert.That(Vector3.Angle(elbow.position - shoulder.position, -root.up), Is.LessThan(25f));
+                    // 35 deg: wide clothing (zombie tunic) needs ~28 deg of abduction to clear the calibrated silhouette;
+                    // still well below the ~45 deg bind A-pose this test guards against.
+                    Assert.That(Vector3.Angle(elbow.position - shoulder.position, -root.up), Is.LessThan(35f));
                     float side = left ? -1 : 1;
                     Assert.That(side * Vector3.Dot(hand.position - root.position, root.right),
                         Is.GreaterThan(side * Vector3.Dot(hip.position - root.position, root.right)));

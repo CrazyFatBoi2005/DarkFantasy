@@ -198,9 +198,11 @@ namespace UHPA.Gait
                 target = 0f;
             float maxChange = math.radians(s.RollRateDegrees) * dt;
             foot.RollRadians += math.clamp(target - foot.RollRadians, -maxChange, maxChange);
-            // A slew-limited heel roll can outlive its nominal table segment; retain its pivot until flat.
-            if (foot.Planted != 0 && pivot == UHPAFootPivot.Ankle && math.abs(foot.RollRadians) > 1e-7f)
-                pivot = foot.Pivot;
+            // The requested phase can change before the slew-limited angle crosses zero.
+            // A negative roll about the heel (or positive about the toe) drives the opposite end underground.
+            if (foot.Planted != 0)
+                pivot = foot.RollRadians > 1e-7f ? UHPAFootPivot.Heel
+                    : foot.RollRadians < -1e-7f ? UHPAFootPivot.Toe : UHPAFootPivot.Ankle;
             foot.Pivot = pivot;
         }
 

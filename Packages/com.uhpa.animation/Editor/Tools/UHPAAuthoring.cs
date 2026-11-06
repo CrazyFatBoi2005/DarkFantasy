@@ -99,6 +99,43 @@ namespace UHPA.Editor.Tools
             }
             finally { UnityEngine.Object.DestroyImmediate(instance); }
         }
+        public static AuthoringResult CalibrateArmClearance(string prefabPath, string profilePath)
+        {
+            var result = ApplyCandidate(prefabPath, profilePath);
+            if (!result.Success)
+                return result;
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            var definition = AssetDatabase.LoadAssetAtPath<RigDefinition>(profilePath);
+            var instance = UnityEngine.Object.Instantiate(source);
+            instance.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                var calibration = ArmClearanceCalibrator.Calibrate(instance, definition);
+                result.Diagnostics.AddRange(calibration.Warnings);
+                if (!calibration.Success)
+                    throw new InvalidOperationException("No complete arm silhouette could be calibrated.");
+                using (var transaction = RigProfileStore.BeginCandidate(definition))
+                {
+                    transaction.Candidate.SetArmClearance(calibration.Left, calibration.Right);
+                    transaction.Candidate.name = definition.name;
+                    EditorUtility.CopySerialized(transaction.Candidate, definition);
+                    EditorUtility.SetDirty(definition);
+                    AssetDatabase.SaveAssetIfDirty(definition);
+                }
+                result.Status = "arm-clearance-calibrated";
+                result.NextOperation = "run-probes";
+                result.ReportPaths.Add(profilePath);
+                return result;
+            }
+            catch (Exception e)
+            {
+                result.Success = false;
+                result.Status = "arm-clearance-rejected";
+                result.Diagnostics.Add(e.Message);
+                return result;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(instance); }
+        }
         public static bool IsSafeProfilePath(string sourceAssetPath, string outputPath)
         {
             if (string.IsNullOrWhiteSpace(sourceAssetPath) || string.IsNullOrWhiteSpace(outputPath) || !outputPath.StartsWith("Assets/", StringComparison.Ordinal) || outputPath.Contains("..") || outputPath.Contains('\\') || Path.GetExtension(outputPath) != ".asset")
