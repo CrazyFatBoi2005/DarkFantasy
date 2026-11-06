@@ -21,6 +21,7 @@ namespace UHPA.Playground.Showcase
         public int StationIndex { get; private set; }
         public int BodyIndex { get; private set; }
         public string BodyName { get; private set; }
+        public bool RightHandItem { get; private set; }
         public string StationTitle { get; private set; }
         public Vector3 StationCenter { get; private set; }
         public float StationExtent { get; private set; }
@@ -33,15 +34,20 @@ namespace UHPA.Playground.Showcase
         public bool IsBound => Character != null && Character.Graph != null && Failure == null;
         public string Failure { get; private set; }
         public UHPACharacter Character { get; private set; }
+        public RigBinding Rig => rig;
         public UHPAGaitMotionSource GaitSource { get; private set; }
         public double TravelledCircleRadians => StationIndex < 2 ? elapsed * WalkSpeed * (StationIndex == 1 ? 2 : 1) / (6 * LegReach) : 0;
         private float WalkSpeed => Mathf.Sqrt(.2f * 9.81f * LegReach);
+        private double PathClock => elapsed * (StationIndex == 8
+            ? Math.Sqrt(settings.CrawlFroude * settings.Gravity / (.03f * 9.81f))
+                * (RightHandItem ? settings.CrawlHeldSpeedFactor : 1f) : 1d);
 
         public void Initialize(LabRigFixture fixture, UHPAGaitProfile profile, int station, int body,
-            string title, string bodyName, Vector3 center, float extent, Vector3 origin)
+            string title, string bodyName, Vector3 center, float extent, Vector3 origin, bool rightHandItem = false)
         {
             StationIndex = station; BodyIndex = body; StationTitle = title; BodyName = bodyName;
             StationCenter = center; StationExtent = extent; laneOrigin = origin;
+            RightHandItem = rightHandItem;
             try
             {
                 foreach (var animator in GetComponentsInChildren<Animator>(true)) animator.enabled = false;
@@ -71,6 +77,7 @@ namespace UHPA.Playground.Showcase
                 capsule = gameObject.AddComponent<CharacterController>();
                 capsule.enabled = false;
                 capsule.height = rig.Height * 1.1f; capsule.radius = rig.Height * .15f;
+                if (StationIndex == 8) capsule.height = Mathf.Max(capsule.radius * 2, capsule.height * .5f);
                 capsule.center = Vector3.up * capsule.height * .5f;
                 capsule.skinWidth = rig.Height * .005f; capsule.minMoveDistance = 0;
                 capsule.stepOffset = rig.Height * .1f;
@@ -110,7 +117,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!IsBound || dt <= 0) return;
             elapsed += dt;
-            SamplePath(StationIndex, elapsed, LegReach, out var offset, out var yaw);
+            SamplePath(StationIndex, PathClock, LegReach, out var offset, out var yaw);
             var target = laneOrigin + offset;
             var velocity = Vector3.ProjectOnPlane(target - transform.position, Vector3.up) / dt;
             float yawRate = Mathf.DeltaAngle(transform.eulerAngles.y, yaw) / dt;
@@ -127,6 +134,7 @@ namespace UHPA.Playground.Showcase
                 GroundPoint = motion.GroundPoint, GroundNormal = new float3(0, 1, 0),
                 HasGroundedSample = 1, Grounded = (byte)(motion.Grounded ? 1 : 0),
                 Running = (byte)(StationIndex == 1 ? 1 : 0),
+                CrawlRequested = (byte)(StationIndex == 8 ? 1 : 0), RightHandHeld = (byte)(RightHandItem ? 1 : 0),
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             });
             Character.Tick(dt);
@@ -170,6 +178,14 @@ namespace UHPA.Playground.Showcase
                 float t = (float)(seconds % 7);
                 float distance = t < 2.5f ? t * walk : t < 3.5f ? 2.5f * walk : t < 6 ? (6 - t) * walk : 0;
                 offset.x = distance - 1.25f * walk;
+            }
+            else if (station == 8)
+            {
+                float crawl = Mathf.Sqrt(.03f * 9.81f * leg);
+                float t = (float)(seconds % 12);
+                float distance = t < 4 ? crawl * t : t < 6 ? crawl * 4 : t < 10 ? crawl * (10 - t) : 0;
+                offset.z = distance - crawl * 2;
+                yaw = t < 4 ? 0 : t < 6 ? (t - 4) * 90 : t < 10 ? 180 : 180 + (t - 10) * 90;
             }
             else if (station == 6)
             {

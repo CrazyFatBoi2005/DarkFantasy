@@ -1,5 +1,6 @@
 using UHPA.Anatomy;
 using UHPA.Baked;
+using UHPA.Gait;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -107,6 +108,24 @@ namespace UHPA.Animation
                     BendDirection = math.rotate(Input.RootRotation, target.BendHint)
                 };
                 var solution = BurstTwoSegmentSolver.Solve(geometry, worldTarget);
+                if (i < 2 && target.MiddleTargetWeight > 0f)
+                {
+                    var kneeTarget = worldTarget;
+                    kneeTarget.Position = Input.RootPosition + math.rotate(Input.RootRotation, target.MiddlePosition);
+                    var crawl = BurstTwoSegmentSolver.SolveMiddleContact(geometry, kneeTarget,
+                        math.rotate(Input.RootRotation, target.TrailingDirection),
+                        math.rotate(Input.RootRotation,target.ContactNormal), target.ContactDepth);
+                    float blend = math.saturate(target.MiddleTargetWeight);
+                    if (crawl.Valid && solution.Valid)
+                    {
+                        solution.UpperRotation = math.slerp(solution.UpperRotation, crawl.UpperRotation, blend);
+                        solution.LowerRotation = math.slerp(solution.LowerRotation, crawl.LowerRotation, blend);
+                        solution.EndRotation = math.slerp(solution.EndRotation, crawl.EndRotation, blend);
+                        solution.Error = math.lerp(solution.Error, crawl.Error, blend);
+                        solution.Unreachable = blend >= 1f ? crawl.Unreachable : solution.Unreachable || crawl.Unreachable;
+                    }
+                    else solution.Valid = false;
+                }
                 if (!solution.Valid)
                 {
                     diagnostic.NonFiniteInputCount++;
@@ -122,6 +141,46 @@ namespace UHPA.Animation
                 quaternion endRotation = target.RotationRelativeToLower != 0
                     ? math.mul(solution.LowerRotation, target.Rotation) : solution.EndRotation;
                 end.SetRotation(stream, math.slerp(incomingEnd, endRotation, limbWeight));
+                if (target.ContactDepth > 0f && (i >= 2 || target.MiddleTargetWeight >= .999f))
+                {
+                    // Use evaluated stream geometry: imported helper transforms and reach clamps
+                    // can put the solved material point below an otherwise valid planner anchor.
+                    float3 normal = math.normalizesafe(math.rotate(Input.RootRotation,target.ContactNormal),new float3(0,1,0));
+                    float3 plane = i < 2 ? Input.RootPosition+math.rotate(Input.RootRotation,target.MiddlePosition)
+                        : worldTarget.Position+CrawlContact.PalmOffset(worldTarget.Rotation,limb.PalmNormalLocal,target.ContactDepth);
+                    for (int correction = 0; correction < 1; correction++)
+                    {
+                        float3 actualMiddle = middle.GetPosition(stream), actualEnd = end.GetPosition(stream);
+                        quaternion actualEndRotation = end.GetRotation(stream);
+                        float3 contact = i < 2 ? actualMiddle+CrawlContact.KneeOffset(actualEnd-actualMiddle,normal,target.ContactDepth)
+                            : actualEnd+CrawlContact.PalmOffset(actualEndRotation,limb.PalmNormalLocal,target.ContactDepth);
+                        float penetration = -math.dot(contact-plane,normal);
+                        if (penetration <= 0f) break;
+                        geometry.Root = upper.GetPosition(stream);
+                        geometry.UpperRotation = upper.GetRotation(stream);
+                        geometry.LowerRotation = middle.GetRotation(stream);
+                        geometry.UpperLength = math.distance(geometry.Root,actualMiddle);
+                        geometry.LowerLength = math.distance(actualMiddle,actualEnd);
+                        geometry.UpperAxis = math.rotate(math.inverse(geometry.UpperRotation),math.normalizesafe(actualMiddle-geometry.Root));
+                        geometry.LowerAxis = math.rotate(math.inverse(geometry.LowerRotation),math.normalizesafe(actualEnd-actualMiddle));
+                        var corrected = worldTarget;
+                        if (i < 2)
+                        {
+                            corrected.Position = plane;
+                            solution = BurstTwoSegmentSolver.SolveMiddleContact(geometry,corrected,
+                                math.rotate(Input.RootRotation,target.TrailingDirection),normal,target.ContactDepth);
+                        }
+                        else
+                        {
+                            corrected.Position = CrawlContact.Lift(actualEnd,contact,plane,normal);
+                            solution = BurstTwoSegmentSolver.Solve(geometry,corrected);
+                        }
+                        if (!solution.Valid) break;
+                        upper.SetRotation(stream,solution.UpperRotation);
+                        middle.SetRotation(stream,solution.LowerRotation);
+                        end.SetRotation(stream,solution.EndRotation);
+                    }
+                }
                 if (solution.Unreachable)
                     diagnostic.UnreachableCount++;
                 diagnostic.MaxLimbError = math.max(diagnostic.MaxLimbError, solution.Error);

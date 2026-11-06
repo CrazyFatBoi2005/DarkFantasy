@@ -6,6 +6,17 @@ namespace UHPA.Gait
     [CreateAssetMenu(menuName = "UHPA/Gait Cycle Profile")]
     public sealed class UHPAGaitProfile : ScriptableObject
     {
+        [Header("Healthy crawl")]
+        [SerializeField, Range(.001f,.1f), Tooltip("Crawl speed squared divided by gravity times leg reach; balance hypothesis.")]
+        private float crawlFroude = .03f;
+        [SerializeField, Range(.1f,.5f), Tooltip("Distance per crawl cycle divided by leg reach.")]
+        private float crawlStrideFraction = .35f;
+        [SerializeField, Range(.1f,1f), Tooltip("Speed multiplier with one occupied hand.")]
+        private float crawlHeldSpeedFactor = .7f;
+        [SerializeField, Range(.05f,2f), Tooltip("Seconds to blend between standing and crawl pose.")]
+        private float crawlTransitionSeconds = .4f;
+        [SerializeField, Range(.001f,.1f), Tooltip("Fallback palm sole depth divided by leg reach.")]
+        private float crawlPalmOffsetFraction = .025f;
         [Header("Motion (§1–5)")]
         [SerializeField, Range(0.001f, 1f), Tooltip("Exponential velocity response time in seconds.")]
         private float speedResponseSeconds = 0.12f;
@@ -163,6 +174,9 @@ namespace UHPA.Gait
         {
             var settings = new UHPAGaitSettings
             {
+                CrawlFroude = crawlFroude, CrawlStrideFraction = crawlStrideFraction,
+                CrawlHeldSpeedFactor = crawlHeldSpeedFactor, CrawlTransitionSeconds = crawlTransitionSeconds,
+                CrawlPalmOffsetFraction = crawlPalmOffsetFraction,
                 SpeedResponseSeconds = speedResponseSeconds,
                 Gravity = gravity,
                 RunEnterFroude = runEnterFroude,

@@ -69,14 +69,17 @@ namespace UHPA.Gait
                     ChestRotation = hasChest ? halfTorso : quaternion.identity,
                     NeckRotation = hasNeck ? halfHead : quaternion.identity,
                     HeadRotation = hasNeck ? halfHead : output.HeadRotation,
-                    LeftLeg = Foot(output.LeftFoot, accepted.RootPosition, inverseRoot),
-                    RightLeg = Foot(output.RightFoot, accepted.RootPosition, inverseRoot),
-                    LeftArm = Hand(output.LeftHand, body.LeftArm, torso,-1f),
-                    RightArm = Hand(output.RightHand, body.RightArm, torso,1f),
+                    LeftLeg = Foot(output.LeftFoot, output.LeftKnee, body.LeftLeg, accepted, inverseRoot),
+                    RightLeg = Foot(output.RightFoot, output.RightKnee, body.RightLeg, accepted, inverseRoot),
+                    LeftArm = CrawlHand(Hand(output.LeftHand, body.LeftArm, torso,-1f), output.LeftPalm, body.LeftArm, -1f, accepted, inverseRoot),
+                    RightArm = CrawlHand(Hand(output.RightHand, body.RightArm, torso,1f), output.RightPalm, body.RightArm, 1f, accepted, inverseRoot),
                     ProceduralWeight = 1f
                 };
             }
         }
+
+        private static float3 HitNormal(in UHPAGroundHit hit, float3 fallback)
+            => hit.Valid != 0 ? math.normalizesafe(hit.Normal, fallback) : fallback;
 
         private static UHPAFootPivotOverride Pivots(in UHPABoneData bone) => new UHPAFootPivotOverride
         {
@@ -85,14 +88,53 @@ namespace UHPA.Gait
             ToeOffsetInRoot = bone.SoleToeOffsetInRoot
         };
 
-        private static UHPALimbTarget Foot(in UHPAFootGaitOutput foot, float3 root, quaternion inverseRoot)
+        private UHPALimbTarget Foot(in UHPAFootGaitOutput foot, in UHPAFootGaitOutput knee, in UHPALimbData leg, in UHPAGaitInput accepted, quaternion inverseRoot)
             => new UHPALimbTarget
             {
-                Position = math.mul(inverseRoot, foot.Position - root),
-                Rotation = math.mul(inverseRoot, foot.Rotation),
+                Position = math.mul(inverseRoot, foot.Position - accepted.RootPosition),
+                MiddlePosition = math.mul(inverseRoot, knee.Position-accepted.RootPosition),
+                MiddleTargetWeight = output.CrawlBlend,
+                ContactNormal = math.rotate(inverseRoot, leg.UpperRole == body.LeftLeg.UpperRole
+                    ? HitNormal(accepted.LeftGroundHit, accepted.GroundNormal) : HitNormal(accepted.RightGroundHit, accepted.GroundNormal)),
+                ContactDepth = output.CrawlBlend > 0f ? leg.MiddleContactDepth : 0f,
+                // Lift the ankle by its measured sole depth so the trailing toe stays above the floor.
+                TrailingDirection = new float3(0,
+                    math.max(0f,leg.EndReference.y-leg.ContactReference.y)
+                        / math.sqrt(math.max(1e-8f, leg.LowerLength*leg.LowerLength
+                            - (leg.EndReference.y-leg.ContactReference.y)*(leg.EndReference.y-leg.ContactReference.y))), -1),
+                Rotation = math.slerp(math.mul(inverseRoot, foot.Rotation),leg.EndRotationInRoot,output.CrawlBlend),
                 BendHint = new float3(0, 0, 1),
                 Weight = foot.Weight
             };
+
+
+        private UHPALimbTarget CrawlHand(UHPALimbTarget baseline, in UHPAFootGaitOutput palm,
+            in UHPALimbData arm, float side, in UHPAGaitInput accepted, quaternion inverseRoot)
+        {
+            float blend = output.CrawlBlend;
+            if (blend <= 0f || baseline.Weight <= 0f) return baseline;
+            var ground = side < 0 ? accepted.LeftPalmGroundHit : accepted.RightPalmGroundHit;
+            float3 normal = math.rotate(inverseRoot, ground.Valid != 0
+                ? math.normalizesafe(ground.Normal,accepted.GroundNormal) : accepted.GroundNormal);
+            float3 bindPalm = math.rotate(arm.EndRotationInRoot,arm.PalmNormalLocal);
+            quaternion rotation = math.mul(BurstTwoSegmentSolver.FromToRotation(bindPalm,-normal),arm.EndRotationInRoot);
+            float depth = settings.CrawlPalmOffsetFraction*body.MinimumLegReach;
+            float3 palmOffset = CrawlContact.PalmOffset(rotation, arm.PalmNormalLocal, depth);
+            float3 target = math.rotate(inverseRoot,palm.Position-accepted.RootPosition)-palmOffset;
+            float3 shoulder = body.HipsReference + output.PelvisOffsetInRoot
+                + math.rotate(math.mul(output.PelvisRotation,quaternion.RotateX(output.TorsoLeanRadians)),
+                    arm.UpperReference-body.HipsReference);
+            float3 walkTarget = shoulder+baseline.Position;
+            return new UHPALimbTarget
+            {
+                Position = math.lerp(walkTarget,target,blend),
+                ContactNormal = normal,
+                ContactDepth = depth,
+                Rotation = math.slerp(arm.EndRotationInRoot,rotation,blend),
+                BendHint = new float3(side*.25f,0,-1),
+                Weight = baseline.Weight
+            };
+        }
 
         private UHPALimbTarget Hand(in UHPAHandGaitOutput hand, in UHPALimbData arm, quaternion torso,float side)
         {

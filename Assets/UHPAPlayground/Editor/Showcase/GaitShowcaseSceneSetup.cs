@@ -40,7 +40,7 @@ namespace UHPA.Playground.Editor
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("Could not save Gait Showcase scene.");
             AssetDatabase.SaveAssets();
-            Debug.Log("[UHPA] Gait Showcase saved: 8 stations, 24 runtime actors. Press Play to inspect.");
+            Debug.Log("[UHPA] Gait Showcase saved: 9 stations, 30 runtime actors. Press Play to inspect.");
         }
 
         /// <summary>Creates an unsaved scene; tests own and close this scene without touching ScenePath.</summary>

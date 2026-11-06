@@ -14,6 +14,8 @@ namespace UHPA.Baked
         public readonly float UpperLength;
         public readonly float LowerLength;
         public readonly float Reach;
+        // Metric depth of the knee/shin material point; profile calibration wins over the reach fallback.
+        public readonly float MiddleContactDepth;
         public readonly float3 UpperReference;
         public readonly float3 MiddleReference;
         public readonly float3 EndReference;
@@ -42,6 +44,19 @@ namespace UHPA.Baked
             UpperLength = limb.UpperLength;
             LowerLength = limb.LowerLength;
             Reach = limb.Reach;
+            MiddleContactDepth = .025f * limb.Reach;
+            if (measurements != null)
+            {
+                foreach (var mapping in measurements.Rig.Definition.Bones)
+                {
+                    if (mapping.Role != limb.MiddleRole) continue;
+                    var middleJoint = measurements.Rig[limb.MiddleRole];
+                    float offsetDepth = middleJoint.TransformVector(mapping.SupportOffset).magnitude;
+                    float radius = mapping.PhysicsRadius * math.cmax(math.abs((float3)middleJoint.lossyScale));
+                    if (math.max(offsetDepth, radius) > 0f) MiddleContactDepth = math.max(offsetDepth, radius);
+                    break;
+                }
+            }
             UpperReference = new float3(limb.UpperReference.x, limb.UpperReference.y, limb.UpperReference.z);
             MiddleReference = new float3(limb.MiddleReference.x, limb.MiddleReference.y, limb.MiddleReference.z);
             EndReference = new float3(limb.EndReference.x, limb.EndReference.y, limb.EndReference.z);

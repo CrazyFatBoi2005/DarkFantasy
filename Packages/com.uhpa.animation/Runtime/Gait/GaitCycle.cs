@@ -84,9 +84,11 @@ namespace UHPA.Gait
                 var sample = Interpolate(before, current, (float)(i - 1) / intervals, (float)i / intervals);
                 sample.DeltaTime = dt;
                 Integrate(ref state, body, settings, sample);
+                CrawlCycle.Integrate(ref state.Crawl, body, settings, sample);
             }
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
+            CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
             {
@@ -212,8 +214,15 @@ namespace UHPA.Gait
                 && GaitMath.ValidRotation(output.LeftFoot.Rotation) && GaitMath.ValidRotation(output.RightFoot.Rotation)
                 && GaitMath.Finite(output.PelvisOffsetInRoot) && GaitMath.ValidRotation(output.PelvisRotation)
                 && GaitMath.Finite(output.LeftHand.TargetInRoot) && GaitMath.Finite(output.RightHand.TargetInRoot)
-                && math.isfinite(output.TorsoLeanRadians) && math.isfinite(output.TorsoCounterYawRadians);
+                && math.isfinite(output.TorsoLeanRadians) && math.isfinite(output.TorsoCounterYawRadians)
+                && math.isfinite(output.CrawlBlend) && math.isfinite(output.CrawlSpeedCap)
+                && (output.CrawlBlend <= 0f || (FiniteSupport(output.LeftKnee) && FiniteSupport(output.RightKnee)
+                    && FiniteSupport(output.LeftPalm) && FiniteSupport(output.RightPalm)));
         }
+
+        private static bool FiniteSupport(in UHPAFootGaitOutput support) => GaitMath.Finite(support.Position)
+            && GaitMath.Finite(support.ContactPosition) && GaitMath.ValidRotation(support.Rotation)
+            && math.isfinite(support.Weight);
 
         private static bool ValidNormal(float3 normal)
             => GaitMath.Finite(normal) && math.lengthsq(normal) > 1e-12f && math.isfinite(math.lengthsq(normal));
@@ -232,6 +241,7 @@ namespace UHPA.Gait
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
+                && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
                 && (input.SupportId == 0 || (GaitMath.Finite(input.SupportPosition)
                     && GaitMath.ValidRotation(input.SupportRotation)))
                 && (input.HasSupportTransport == 0 || (GaitMath.Finite(input.SupportVelocity)

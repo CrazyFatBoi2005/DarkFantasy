@@ -2,8 +2,9 @@ using Unity.Mathematics;
 
 namespace UHPA.Gait
 {
-    public enum UHPAGaitMode : byte { Idle, Walk, Run }
+    public enum UHPAGaitMode : byte { Idle, Walk, Run, Crawl }
     public enum UHPAGaitTransition : byte { Rest, Starting, Moving, Stopping, Settling, Returning, Resetting }
+    public enum UHPACrawlRejectedReason : byte { None, HandsOccupied }
     public enum UHPAFootPivot : byte { Ankle, Heel, Toe }
 
     public struct UHPAGroundHit
@@ -48,6 +49,8 @@ namespace UHPA.Gait
         public byte Grounded;
         public UHPAFootPivotOverride LeftPivots;
         public UHPAFootPivotOverride RightPivots;
+        public byte CrawlRequested;
+        public UHPAGroundHit LeftPalmGroundHit, RightPalmGroundHit;
         public byte LeftHandHeld;
         public byte RightHandHeld;
         public float DeltaTime;
@@ -116,6 +119,9 @@ namespace UHPA.Gait
 
     public struct UHPAGaitOutput
     {
+        public UHPAFootGaitOutput LeftKnee, RightKnee, LeftPalm, RightPalm;
+        public float CrawlBlend, CrawlSpeedCap;
+        public UHPACrawlRejectedReason CrawlRejected;
         public UHPAFootGaitOutput LeftFoot;
         public UHPAFootGaitOutput RightFoot;
         public float3 PelvisOffsetInRoot;
@@ -133,9 +139,19 @@ namespace UHPA.Gait
         public UHPAGaitMode Mode;
     }
 
+    public struct UHPACrawlState
+    {
+        public byte Initialized;
+        public float Phase, DutyFactor, Stride, Blend;
+        public float3 PreviousRootPosition;
+        public quaternion PreviousRootRotation;
+        public UHPAFootGaitState LeftPalm, RightPalm, LeftKnee, RightKnee;
+    }
+
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
     public struct UHPAGaitState
     {
+        public UHPACrawlState Crawl;
         public byte Initialized;
         public float3 SmoothedVelocity;
         public float3 PreviousSmoothedVelocity;

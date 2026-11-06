@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace UHPA.Playground.Showcase
 {
-    /// <summary>Owns the 24 independent actors and the small, camera-facing review surface.</summary>
+    /// <summary>Owns the independent actors and the small, camera-facing review surface.</summary>
     // Apply label projection after the showcase camera settles in LateUpdate.
     [DefaultExecutionOrder(100)]
     public sealed class GaitShowcaseDirector : MonoBehaviour
@@ -44,7 +44,7 @@ namespace UHPA.Playground.Showcase
         private static readonly string[] Titles =
         {
             "Ходьба по кругу", "Бег по кругу", "Старт – стоп", "Разворот на месте",
-            "Вперёд – назад", "Боком", "Разгон", "Покой"
+            "Вперёд – назад", "Боком", "Разгон", "Покой", "Ползание"
         };
         private static readonly string[] Names = { "GloomSprout", "зомби", "манекен" };
 
@@ -92,28 +92,34 @@ namespace UHPA.Playground.Showcase
             if (labelFont != null)
             {
                 runtimeFont = TMP_FontAsset.CreateFontAsset(labelFont);
-                runtimeFont.TryAddCharacters("0123456789 ·–" + string.Join("", Titles) + string.Join("", Names), out _);
+                runtimeFont.TryAddCharacters("0123456789 ·– (предмет справа)" + string.Join("", Titles) + string.Join("", Names), out _);
             }
-            Bodies = new GaitShowcaseLoop[24];
-            labels = new Label[32];
-            for (int station = 0; station < 8; station++)
+            Bodies = new GaitShowcaseLoop[30];
+            labels = new Label[39];
+            int actorIndex = 0;
+            for (int station = 0; station < Titles.Length; station++)
             {
                 var center = OverviewCenter + new Vector3((station % 4 - 1.5f) * StationSpacing, 0, (station / 4 - .5f) * StationSpacing);
+                if (station == 8) CreateCrawlFloor(center);
                 labels[station] = CreateLabel((station + 1) + " · " + Titles[station], center + Vector3.up * (h * 2.5f), Color.white, null, center);
-                for (int body = 0; body < 3; body++)
+                for (int body = 0; body < (station == 8 ? 6 : 3); body++)
                 {
-                    var fixture = fixtures.Fixtures[body];
-                    var origin = center + Vector3.right * ((body - 1) * lane) + Vector3.up * .01f;
+                    int model = body % 3;
+                    bool rightHandItem = body >= 3;
+                    string bodyName = Names[model] + (rightHandItem ? " (предмет справа)" : "");
+                    var fixture = fixtures.Fixtures[model];
+                    var origin = center + Vector3.right * ((model - 1) * lane) + Vector3.up * .01f;
+                    if (station == 8) origin.z += (rightHandItem ? 1 : -1) * lane;
                     // Parent at instantiation time so even additive tests own every spawned object.
                     var actor = fixture.Prefab != null ? Instantiate(fixture.Prefab, transform) : new GameObject("Missing lab fixture");
                     actor.transform.SetParent(transform, true);
-                    actor.name = (station + 1) + " · " + Names[body];
+                    actor.name = (station + 1) + " · " + bodyName;
                     actor.transform.SetPositionAndRotation(origin, Quaternion.identity);
                     var loop = actor.AddComponent<GaitShowcaseLoop>();
-                    Bodies[station * 3 + body] = loop;
-                    loop.Initialize(fixture, gaitProfile, station, body, Titles[station], Names[body], center, StationSpacing * .5f, origin);
-                    string caption = loop.IsBound ? Names[body] : Names[body] + "\n" + loop.Failure;
-                    labels[8 + station * 3 + body] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f,.88f,1) : Color.red, loop, origin);
+                    Bodies[actorIndex] = loop;
+                    loop.Initialize(fixture, gaitProfile, station, body, Titles[station], bodyName, center, StationSpacing * .5f, origin, rightHandItem);
+                    string caption = loop.IsBound ? bodyName : bodyName + "\n" + loop.Failure;
+                    labels[Titles.Length + actorIndex++] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f,.88f,1) : Color.red, loop, origin);
                 }
             }
             for (int i = 0; i < Bodies.Length; i++)
@@ -121,6 +127,19 @@ namespace UHPA.Playground.Showcase
             UnityEngine.Physics.SyncTransforms();
             view = GetComponentInChildren<Camera>();
         }
+        // The saved Phase A scene has only two rows of floor; keep it usable without rewriting the asset.
+        private void CreateCrawlFloor(Vector3 center)
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Crawl station floor";
+            floor.transform.SetParent(transform, true);
+            floor.transform.position = center + Vector3.down * .25f;
+            floor.transform.localScale = new Vector3(StationSpacing, .5f, StationSpacing);
+            var existing = transform.Find("Flat showcase floor");
+            if (existing != null && existing.TryGetComponent<Renderer>(out var renderer))
+                floor.GetComponent<Renderer>().sharedMaterial = renderer.sharedMaterial;
+        }
+
         private Label CreateLabel(string text, Vector3 position, Color color, GaitShowcaseLoop body, Vector3 proximityAnchor)
         {
             var label = new GameObject("Showcase label").AddComponent<TextMeshPro>();
