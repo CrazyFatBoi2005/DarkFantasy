@@ -97,9 +97,13 @@ namespace UHPA.Gait
             quaternion carried = math.mul(torso, output.PelvisRotation);
             return new UHPALimbTarget
             {
-                Position = body.HipsReference + output.PelvisOffsetInRoot
-                    + math.mul(carried, hand.TargetInRoot - body.HipsReference),
-                Rotation = math.mul(carried, arm.EndRotationInRoot),
+                // Spine/chest rotate around their own joints. Anchor to the actual shoulder in the job,
+                // rather than orbiting the hand around the hips and consuming its reach margin.
+                Position = math.mul(carried, hand.TargetInRoot - arm.UpperReference),
+                PositionRelativeToUpper = 1,
+                // Preserve the rig's palm-to-forearm orientation through the actual IK solve.
+                Rotation = arm.EndRotationRelativeToMiddle,
+                RotationRelativeToLower = 1,
                 BendHint = new float3(0, 0, -1),
                 Weight = hand.Weight
             };

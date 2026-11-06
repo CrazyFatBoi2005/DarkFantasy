@@ -32,6 +32,10 @@ namespace UHPA.Animation
             // Rejected-packet counts survive evaluations and SetJobData replacements.
             diagnostic.UnreachableCount = 0;
             diagnostic.MaxLimbError = 0;
+            diagnostic.ArmUnreachableCount = 0;
+            diagnostic.MaxArmError = 0;
+            diagnostic.LeftLegUnreachableCount = diagnostic.RightLegUnreachableCount = 0;
+            diagnostic.MaxLeftLegError = diagnostic.MaxRightLegError = 0;
             Diagnostics[0] = diagnostic;
             if (Input.ProceduralWeight <= 0)
             {
@@ -96,8 +100,10 @@ namespace UHPA.Animation
                 };
                 var worldTarget = new BurstLimbTarget
                 {
-                    Position = Input.RootPosition + math.rotate(Input.RootRotation, target.Position),
-                    Rotation = math.mul(Input.RootRotation, target.Rotation),
+                    Position = (target.PositionRelativeToUpper != 0 ? geometry.Root : Input.RootPosition)
+                        + math.rotate(Input.RootRotation, target.Position),
+                    Rotation = target.RotationRelativeToLower != 0
+                        ? quaternion.identity : math.mul(Input.RootRotation, target.Rotation),
                     BendDirection = math.rotate(Input.RootRotation, target.BendHint)
                 };
                 var solution = BurstTwoSegmentSolver.Solve(geometry, worldTarget);
@@ -113,10 +119,27 @@ namespace UHPA.Animation
                 quaternion incomingEnd = end.GetRotation(stream);
                 upper.SetRotation(stream, math.slerp(incomingUpper, solution.UpperRotation, limbWeight));
                 middle.SetRotation(stream, math.slerp(incomingMiddle, solution.LowerRotation, limbWeight));
-                end.SetRotation(stream, math.slerp(incomingEnd, solution.EndRotation, limbWeight));
+                quaternion endRotation = target.RotationRelativeToLower != 0
+                    ? math.mul(solution.LowerRotation, target.Rotation) : solution.EndRotation;
+                end.SetRotation(stream, math.slerp(incomingEnd, endRotation, limbWeight));
                 if (solution.Unreachable)
                     diagnostic.UnreachableCount++;
                 diagnostic.MaxLimbError = math.max(diagnostic.MaxLimbError, solution.Error);
+                if (i == 0)
+                {
+                    if (solution.Unreachable) diagnostic.LeftLegUnreachableCount++;
+                    diagnostic.MaxLeftLegError = solution.Error;
+                }
+                else if (i == 1)
+                {
+                    if (solution.Unreachable) diagnostic.RightLegUnreachableCount++;
+                    diagnostic.MaxRightLegError = solution.Error;
+                }
+                else
+                {
+                    if (solution.Unreachable) diagnostic.ArmUnreachableCount++;
+                    diagnostic.MaxArmError = math.max(diagnostic.MaxArmError, solution.Error);
+                }
             }
             BlendAndCachePose(stream, weight);
             Diagnostics[0] = diagnostic;

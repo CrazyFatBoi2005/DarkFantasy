@@ -15,6 +15,133 @@ namespace UHPA.Playground.Tests
     {
         private const float DeltaTime = 1f / 60f;
 
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void RestingArmsHangBesideThighsAfterSixtyEvaluations(int body)
+        {
+            using (var fixture = new Fixture(body, 0))
+            {
+                var demo = fixture.Demo;
+                var anatomy = HumanoidMeasurements.Capture(demo.Rig);
+                for (int i = 0; i < 60; i++) demo.Tick(DeltaTime);
+                Assert.That(demo.Character.Diagnostics.EvaluationCount, Is.GreaterThanOrEqualTo(60));
+                foreach (bool left in new[] { true, false })
+                {
+                    var shoulder = demo.Rig[left ? BoneRole.LeftUpperArm : BoneRole.RightUpperArm];
+                    var elbow = demo.Rig[left ? BoneRole.LeftLowerArm : BoneRole.RightLowerArm];
+                    var hand = demo.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand];
+                    var hip = demo.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg];
+                    var root = demo.Character.transform;
+                    Assert.That(Vector3.Angle(elbow.position - shoulder.position, -root.up), Is.LessThan(25f));
+                    float side = left ? -1 : 1;
+                    Assert.That(side * Vector3.Dot(hand.position - root.position, root.right),
+                        Is.GreaterThan(side * Vector3.Dot(hip.position - root.position, root.right)));
+                    // Palm orientation must follow the evaluated forearm, including imported bone axes.
+                    var arm = left ? anatomy.LeftArm : anatomy.RightArm;
+                    Assert.That(Quaternion.Angle(Quaternion.Inverse(elbow.rotation) * hand.rotation,
+                        arm.EndRotationRelativeToMiddle), Is.LessThan(.1f));
+                }
+                Assert.That(demo.Character.Diagnostics.NonFiniteInputCount, Is.Zero);
+            }
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void WalkingHandsSwingOppositeToSameSideLegs(int body)
+        {
+            using (var fixture = new Fixture(body, 1))
+            {
+                var demo = fixture.Demo;
+                var anatomy = HumanoidMeasurements.Capture(demo.Rig);
+                float[] minHand = { float.PositiveInfinity, float.PositiveInfinity };
+                float[] maxHand = { float.NegativeInfinity, float.NegativeInfinity };
+                double[] sumHand = new double[2], sumLeg = new double[2], sumProduct = new double[2];
+                double[] sumHandSquared = new double[2], sumLegSquared = new double[2];
+                int count = 0;
+                for (int i = 0; i < 270 && demo.Running; i++)
+                {
+                    UnityEngine.Physics.SyncTransforms();
+                    demo.Tick(DeltaTime);
+                    if (i < 90) continue;
+                    var diagnostics = demo.Character.Diagnostics;
+                    Assert.That(diagnostics.NonFiniteInputCount, Is.Zero);
+                    Assert.That(diagnostics.ArmUnreachableCount, Is.Zero,
+                        $"Arm clamp: maxArmError={diagnostics.MaxArmError}, totalMaxLimbError={diagnostics.MaxLimbError}, totalUnreachable={diagnostics.UnreachableCount}");
+                    Assert.That(diagnostics.MaxArmError, Is.LessThan(1e-4f * demo.Rig.Height));
+                    for (int side = 0; side < 2; side++)
+                    {
+                        bool left = side == 0;
+                        var shoulder = demo.Rig[left ? BoneRole.LeftUpperArm : BoneRole.RightUpperArm];
+                        var hand = demo.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand];
+                        var hip = demo.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg];
+                        var foot = demo.Rig[left ? BoneRole.LeftFoot : BoneRole.RightFoot];
+                        var inverseRoot = Quaternion.Inverse(demo.Character.transform.rotation);
+                        float h = (inverseRoot * (hand.position - shoulder.position)).z;
+                        float l = (inverseRoot * (foot.position - hip.position)).z;
+                        var arm = left ? anatomy.LeftArm : anatomy.RightArm;
+                        Assert.That(Vector3.Distance(hand.position, shoulder.position),
+                            Is.LessThanOrEqualTo(.98f * arm.Reach + 1e-5f));
+                        minHand[side] = Mathf.Min(minHand[side], h);
+                        maxHand[side] = Mathf.Max(maxHand[side], h);
+                        sumHand[side] += h; sumLeg[side] += l; sumProduct[side] += h * l;
+                        sumHandSquared[side] += h * h; sumLegSquared[side] += l * l;
+                    }
+                    count++;
+                }
+                Assert.That(count, Is.GreaterThan(120));
+                for (int side = 0; side < 2; side++)
+                {
+                    double hVariance = sumHandSquared[side] - sumHand[side] * sumHand[side] / count;
+                    double lVariance = sumLegSquared[side] - sumLeg[side] * sumLeg[side] / count;
+                    Assert.That(hVariance, Is.GreaterThan(1e-5));
+                    Assert.That(lVariance, Is.GreaterThan(1e-5));
+                    double correlation = (sumProduct[side] - sumHand[side] * sumLeg[side] / count)
+                        / Math.Sqrt(hVariance * lVariance);
+                    var arm = side == 0 ? anatomy.LeftArm : anatomy.RightArm;
+                    float distance = Mathf.Sqrt(arm.UpperLength * arm.UpperLength + arm.LowerLength * arm.LowerLength
+                        + 2f * arm.UpperLength * arm.LowerLength * Mathf.Cos(15f * Mathf.Deg2Rad));
+                    float expectedSpan = 2f * distance * Mathf.Cos(5f * Mathf.Deg2Rad)
+                        * Mathf.Sin(UHPA.Gait.GaitMath.MinimumWalkingArmDegrees * Mathf.Deg2Rad);
+                    // Require half the geometric 6° span, allowing torso motion and imported shoulder offsets.
+                    // Pearson r is amplitude-independent; duty/foot roll distort the leg waveform, so test its sign.
+                    Assert.That(maxHand[side] - minHand[side], Is.GreaterThan(.5f * expectedSpan),
+                        "Root-space hand excursion must contain a visible walking swing.");
+                    Assert.That(correlation, Is.LessThan(0), "Evaluated root-space same-side hand/leg antiphase.");
+                }
+            }
+        }
+
+        [TestCase(0, 1)] [TestCase(0, 3)]
+        [TestCase(1, 1)] [TestCase(1, 3)]
+        [TestCase(2, 1)] [TestCase(2, 3)]
+        public void WalkingAndRunningKeepHipsAndHeadAboveGroundEveryFrame(int body, int route)
+        {
+            using (var fixture = new Fixture(body, route))
+            {
+                var demo = fixture.Demo;
+                var root = demo.Character.transform;
+                var reference = demo.Character.RigData.Body;
+                // The owned fixture floor has its top at world y=0. Use the baked, unposed rest bones.
+                float restHipHeight = (root.position + root.rotation * (Vector3)reference.HipsReference).y;
+                float restHeadHeight = (root.position + root.rotation * (Vector3)reference.HeadReference).y;
+                float drop = UHPAGaitSettings.Default.MaxPelvisDropFraction;
+                Assert.That(restHipHeight, Is.GreaterThan(0));
+                Assert.That(restHeadHeight, Is.GreaterThan(restHipHeight));
+                int frames = 0;
+                for (int i = 0; i < 500 && demo.Running; i++)
+                {
+                    UnityEngine.Physics.SyncTransforms();
+                    demo.Tick(DeltaTime);
+                    var state = demo.GaitSource.State;
+                    string sample = $"body={body}, route={route}, frame={i}, phase={state.Phase}, pelvis={state.PelvisOffsetInRoot}";
+                    float hips = demo.Rig[BoneRole.Hips].position.y;
+                    float head = demo.Rig[BoneRole.Head].position.y;
+                    Assert.That(hips, Is.InRange((1f - drop - .05f) * restHipHeight, 1.05f * restHipHeight), sample);
+                    Assert.That(head, Is.GreaterThanOrEqualTo(.8f * restHeadHeight), sample);
+                    frames++;
+                }
+                Assert.That(frames, Is.GreaterThanOrEqualTo(480));
+            }
+        }
+
         [TestCase(0, 1)] [TestCase(0, 3)] [TestCase(0, 2)] [TestCase(0, 6)]
         [TestCase(1, 1)] [TestCase(1, 3)] [TestCase(1, 2)] [TestCase(1, 6)]
         [TestCase(2, 1)] [TestCase(2, 3)] [TestCase(2, 2)] [TestCase(2, 6)]
@@ -34,6 +161,22 @@ namespace UHPA.Playground.Tests
                     var state = demo.GaitSource.State;
                     left.Sample(state.LeftFoot);
                     right.Sample(state.RightFoot);
+                    if (route == 3 && state.Mode == UHPAGaitMode.Run
+                        && state.Transition == UHPAGaitTransition.Moving)
+                    {
+                        var diagnostic = demo.Character.Diagnostics;
+                        if (state.LeftFoot.Planted != 0)
+                            Assert.That(diagnostic.LeftLegUnreachableCount, Is.Zero,
+                                $"Left run support: error={diagnostic.MaxLeftLegError}, totalError={diagnostic.MaxLimbError}");
+                        if (state.RightFoot.Planted != 0)
+                            Assert.That(diagnostic.RightLegUnreachableCount, Is.Zero,
+                                $"Right run support: error={diagnostic.MaxRightLegError}, totalError={diagnostic.MaxLimbError}");
+                        if (state.Phase >= state.DutyFactor && math.frac(state.Phase + .5f) >= state.DutyFactor)
+                        {
+                            Assert.That(state.LeftFoot.Planted, Is.Zero);
+                            Assert.That(state.RightFoot.Planted, Is.Zero);
+                        }
+                    }
                     Assert.That(demo.LastFailure, Is.Null);
                     Assert.That(demo.Character.Diagnostics.NonFiniteInputCount, Is.Zero);
                     Assert.That(state.NonFiniteInputCount, Is.Zero);

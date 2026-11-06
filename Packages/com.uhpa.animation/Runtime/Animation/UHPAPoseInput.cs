@@ -3,11 +3,16 @@ using UHPA.Baked;
 
 namespace UHPA.Animation
 {
-    /// <summary>End-bone target in the character root's rotation frame, in metres (no root scale).</summary>
+    /// <summary>End-bone target in the root rotation frame, in metres (no root scale).
+    /// Position optionally starts at the evaluated upper joint; rotation optionally uses the solved lower segment.</summary>
     public struct UHPALimbTarget
     {
         public float3 Position;
+        // Root-axis displacement from the evaluated upper joint (default remains absolute root space).
+        public byte PositionRelativeToUpper;
         public quaternion Rotation;
+        // Opt-in forearm/shin frame; zero preserves existing absolute root-frame targets.
+        public byte RotationRelativeToLower;
         public float3 BendHint;
         public float Weight;
 
@@ -63,5 +68,10 @@ namespace UHPA.Animation
         public int UnreachableCount;
         /// <summary>Maximum solver error in metres in the most recent evaluation; zero with no solves.</summary>
         public float MaxLimbError;
+        /// <summary>Arm-only telemetry excludes expected leg reach constraints during gait.</summary>
+        public int ArmUnreachableCount;
+        public float MaxArmError;
+        public int LeftLegUnreachableCount, RightLegUnreachableCount;
+        public float MaxLeftLegError, MaxRightLegError;
     }
 }

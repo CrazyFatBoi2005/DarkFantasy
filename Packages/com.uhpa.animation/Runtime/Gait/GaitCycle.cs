@@ -40,6 +40,7 @@ namespace UHPA.Gait
             state.PreviousInput = safe;
             InitializeFoot(ref state.LeftFoot, body.LeftLeg, body, settings, safe, true);
             InitializeFoot(ref state.RightFoot, body.RightLeg, body, settings, safe, false);
+            state.PelvisOffsetInRoot.y += SupportHeight(body, state, safe);
             BuildOutput(ref state, body, settings, safe, out state.LastOutput);
         }
 
@@ -128,6 +129,12 @@ namespace UHPA.Gait
                 out float stride, out float frequency);
             state.Stride = math.lerp(state.Stride, stride, response);
             state.Frequency = math.lerp(state.Frequency, frequency, response);
+            float reachableStride = GaitMath.MaximumReachableStride(body, s, state.DutyFactor, state.Froude);
+            if (state.Stride > reachableStride)
+            {
+                state.Stride = reachableStride;
+                state.Frequency = math.max(state.Frequency, speed / reachableStride);
+            }
 
             if (state.Transition == UHPAGaitTransition.Resetting)
             {
