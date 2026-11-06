@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16ff190f9c88812448203c43a144f1a3, type: 3}
+  m_Name: DamageRiskMatrix
+  m_EditorClassIdentifier: UHPA.Playground::UHPA.Playground.DamageRiskMatrix
+  fixtures:
+  - fixtureName: GloomSprout
+    sourcePath: Assets/Game/Art/Models/GloomSprout/GloomSprout.prefab
+    prefab: {fileID: 2705625944763498147, guid: 0d73ea6e87af594458debdc0bfe60ac0, type: 3}
+    profile: {fileID: 11400000, guid: 9f33a869ee4aaa84098dba8e762383c6, type: 2}
+  - fixtureName: zombie-rigged
+    sourcePath: Assets/Game/Art/Models/zombie-rigged.fbx
+    prefab: {fileID: 4060670891157779181, guid: 3a31eae0fa1a8c9419db8594c59162af, type: 3}
+    profile: {fileID: 11400000, guid: 8a3bc329e8eca524a81c4e90a4c56710, type: 2}
+  - fixtureName: IndependentMannequin
+    sourcePath: Assets/UHPAPlayground/Fixtures/IndependentMannequin/IndependentMannequin.prefab
+    prefab: {fileID: 5418106773482031359, guid: 31c36d8f3d668ff4cbeb0cf7aaf61470, type: 3}
+    profile: {fileID: 11400000, guid: 55d8bfb902d717541bc92585dc3c706a, type: 2}
+  limits: {fileID: 11400000, guid: 7c1874f0eaa86a14eb386b160294f2d7, type: 2}

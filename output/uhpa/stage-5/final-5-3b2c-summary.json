@@ -1,0 +1,133 @@
+{
+  "verifiedUtc": "2026-11-06T03:03:25.168242+00:00",
+  "engineeringComplete": true,
+  "fullStage5Complete": false,
+  "scope": "explicit selected complete triangle region of captured LBS geometry at current pose; full allocating source audit separate; no future-pose/path/gait/controller certification",
+  "jobs": {
+    "49f57eb289ce4be0b6059fccf5b9afd6": {
+      "summary": {
+        "total": 177,
+        "passed": 177,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 6.9047765,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-075849-664672-get_test_job.json",
+      "sha256": "d561c13ef373bbac508d2076bdd8f2706d3036250e54cf58b4dd629d2745bd59"
+    },
+    "4a44ed57daba460d828737ccdf0ff73e": {
+      "summary": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.3964523,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-075950-682577-get_test_job.json",
+      "sha256": "3859da309f8b518748b9e83684bb2fdfc162c6c6b7e2cf9804a8bfe8c1334afc"
+    },
+    "ab8e8c96494d4d538486152ad2fc6671": {
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.3414186,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-080113-047683-get_test_job.json",
+      "sha256": "8f8e3be8747cda42e1ec3d07f7e4674e53f576c67f0237f6b7d05d8c11242398"
+    },
+    "4faeb85a08c04096917f2d03d4416ebb": {
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.3292283,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-080215-927624-get_test_job.json",
+      "sha256": "7b02416391263ac6be6423447bc0e887e508da3281074f5924daeaf1cb9bc082"
+    }
+  },
+  "newCoreCases": 4,
+  "newPhysicalCases": 11,
+  "realBodies": 3,
+  "feetPerBody": 2,
+  "jointPoseVariants": 4,
+  "realPoseCases": 24,
+  "maximumBakedOutside": 0,
+  "warmCapturedMeasurements": 100,
+  "managedAllocationEvents": 0,
+  "fullSourceAuditZeroGcClaim": false,
+  "fullAuditRunsPerFoot": 10,
+  "fullAuditMetrics": [
+    {
+      "fixture": "GloomSprout",
+      "side": "LeftFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.07208
+    },
+    {
+      "fixture": "GloomSprout",
+      "side": "RightFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.07184
+    },
+    {
+      "fixture": "zombie-rigged",
+      "side": "LeftFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.10988
+    },
+    {
+      "fixture": "zombie-rigged",
+      "side": "RightFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.11166000000000001
+    },
+    {
+      "fixture": "IndependentMannequin",
+      "side": "LeftFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.012140000000000001
+    },
+    {
+      "fixture": "IndependentMannequin",
+      "side": "RightFoot",
+      "auditRuns": 10,
+      "auditAllocationEvents": 90,
+      "auditMeanMilliseconds": 0.011980000000000001
+    }
+  ],
+  "priorFilesUnchanged": 508,
+  "independentCompileSources": 93,
+  "independentCompileExit": 0,
+  "sourceModelsAndUnrelatedPreserved": true,
+  "verifiedLocalLinks": 23,
+  "image": {
+    "path": "docs/uhpa/images/foot-volume-calibration.png",
+    "sha256": "6cea7502655634ad2bf175153f80792520dd2299a5d3be5a0f09ce0fad729195"
+  },
+  "realPoseReport": {
+    "path": "output/uhpa/stage-5/runs/foot-volume-real-bodies.json",
+    "sha256": "5251b8de10d712f1479c4e52daba75a35b331bb867aeeae7a5ddb0e774ec0260"
+  },
+  "review": "output/uhpa/stage-5/review-5-3b2c.md",
+  "sourceHashes": {
+    "Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingContracts.cs": "9721172f5cffda92afb77738ae4d6b76d07693594392e0bfbdc4f1b471d127fb",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingPath.cs": "6510208f4efbc5ee88156070dc12f1bf073b47078ce786f3f6c5544c41027a47",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootRegionSelection.cs": "9cfa9c1136bb8f39c8c4dde4f6acbc5eca72aff57e6fd140f0339ac366c8dd5d",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootSwingPath.cs": "0bd34959abd6b37d896cff1c85eec0052c547cee5497bea0a21f90524d170179",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootVolumeCapture.cs": "25d9e7d0c23fb06c51cfa4de9b86b76ee013976b4a49d6e5ff154f94f1422a78",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SwingClearanceContracts.cs": "75d07fabf08a13b24a620848b6a6967a05683fbdc96936354e546ca6c93e8232"
+  }
+}

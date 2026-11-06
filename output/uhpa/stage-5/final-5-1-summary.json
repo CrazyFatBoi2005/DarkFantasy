@@ -1,0 +1,19 @@
+{
+  "verifiedUtc": "2026-11-05T23:50:07.020983+00:00",
+  "goal": "5.1 portable support frame and anchor only",
+  "engineeringComplete": true,
+  "fullStage5Complete": false,
+  "editTests": 103,
+  "newContactCases": 22,
+  "nativeJob": "81cb1b0297a14c169b86ccd20086ef70",
+  "priorStageFilesUnchanged": 381,
+  "standaloneSourceFiles": 75,
+  "standaloneCompileExit": 0,
+  "compilerErrors": [],
+  "sourceModelsAndUnrelatedPreserved": true,
+  "review": "output/uhpa/stage-5/review-5-1.md",
+  "newSourceHashes": {
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportAnchor.cs": "5824a6df53bdc4e444bd0e0980e0a4bcb85d4a700a908771942ca0c4966a59eb",
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportContracts.cs": "b5f90c292bb0b614f80b03b536487bc8085c9f84c9b1455463c226a1f33d8374"
+  }
+}

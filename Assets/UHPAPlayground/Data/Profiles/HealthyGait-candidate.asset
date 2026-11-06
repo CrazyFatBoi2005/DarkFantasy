@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 296c397541d8f3a4da077f4b2b602404, type: 3}
+  m_Name: HealthyGait-candidate
+  m_EditorClassIdentifier: UHPA.Runtime::UHPA.Locomotion.HumanoidGaitProfile
+  footLiftFraction: 0.08
+  stepTriggerFraction: 0.16
+  stepLeadFraction: 0.24
+  walkSwingSeconds: 0.24
+  runSwingSeconds: 0.16
+  pelvisRestLowerFraction: 0.04
+  maxPelvisDropFraction: 0.2
+  torsoLeanDegrees: 6
+  armSwingFraction: 0.16
+  turnStepDegrees: 25
+  settleFraction: 0.015
+  runFlightStartPhase: 0.65
+  speedResponseSeconds: 0.12

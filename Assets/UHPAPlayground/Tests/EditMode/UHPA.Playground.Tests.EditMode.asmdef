@@ -1,0 +1,15 @@
+{
+  "name": "UHPA.Playground.Tests.EditMode",
+  "rootNamespace": "UHPA.Playground.Tests",
+  "references": [
+    "UHPA.Runtime",
+    "UHPA.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

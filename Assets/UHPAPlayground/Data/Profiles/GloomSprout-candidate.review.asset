@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c899b9038277e7e43992d6cc51db0453, type: 3}
+  m_Name: GloomSprout-candidate.review
+  m_EditorClassIdentifier: UHPA.Editor::UHPA.Editor.Tools.RigAuthoringRecord
+  sourceAssetPath: Assets/Game/Art/Models/GloomSprout/GloomSprout.prefab
+  candidatePath: Assets/UHPAPlayground/Data/Profiles/GloomSprout-candidate.asset
+  acceptedPath: 
+  reviewNote: 
+  operationId: 8716a1db117f4859a5670678f22eaec5
+  report:
+    Fingerprint: 94e03450786f83287d12305b8b7523e5f9a399fd4f24145507b022e3c020e178
+    ProfileDigest: 9ga3WQn1Q2qGkivZf/X2TLMow0h632x/8yuhn740t4Y=
+    Status: passed
+    QualityDigest: 04114a513679775afd1f9c14a826bf1f
+    ProfileRevision: 9
+    QualityVersion: 1
+    Attempts: 12
+    Passed: 1
+    Cancelled: 0
+    MaxSegmentRelativeError: 0.00000088247776
+    MaxContactRelativeError: 0.00000024970356
+    Measurements:
+    - Limb: 13
+      SegmentRelativeError: 0.0000005883185
+      ContactRelativeError: 0.00000018945747
+      Unreachable: 0
+    - Limb: 13
+      SegmentRelativeError: 0.00000088247776
+      ContactRelativeError: 0.00000020461313
+      Unreachable: 0
+    - Limb: 13
+      SegmentRelativeError: 0.0000006863716
+      ContactRelativeError: 0.00000018945747
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.00000033843085
+      ContactRelativeError: 0.000000039405894
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.00000033843085
+      ContactRelativeError: 0.00000005834611
+      Unreachable: 0
+    - Limb: 17
+      SegmentRelativeError: 0.0000004738032
+      ContactRelativeError: 0.000000043716913
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.0000004725975
+      ContactRelativeError: 0.00000021022791
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.00000016840116
+      ContactRelativeError: 0.00000014905481
+      Unreachable: 0
+    - Limb: 6
+      SegmentRelativeError: 0.00000039383124
+      ContactRelativeError: 0.00000023132817
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.0000006722921
+      ContactRelativeError: 0.00000022504659
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.00000042018257
+      ContactRelativeError: 0.00000020033606
+      Unreachable: 0
+    - Limb: 10
+      SegmentRelativeError: 0.00000084036515
+      ContactRelativeError: 0.00000024970356
+      Unreachable: 0
+    Diagnostics: []
+  limits: {fileID: 11400000, guid: 7c1874f0eaa86a14eb386b160294f2d7, type: 2}
+  requiresExplicitLimits: 1

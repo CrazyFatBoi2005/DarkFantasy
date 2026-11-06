@@ -1,0 +1,1 @@
+{"name":"UHPA.Editor","rootNamespace":"UHPA.Editor","references":["UHPA.Runtime"],"includePlatforms":["Editor"],"autoReferenced":true}

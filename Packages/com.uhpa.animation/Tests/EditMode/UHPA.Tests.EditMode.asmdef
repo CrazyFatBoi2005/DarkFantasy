@@ -1,0 +1,25 @@
+{
+  "name": "UHPA.Tests.EditMode",
+  "rootNamespace": "UHPA.Tests",
+  "references": [
+    "UHPA.Runtime",
+    "UHPA.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UHPA_TEST_FRAMEWORK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.test-framework",
+      "expression": "1.0.0",
+      "define": "UHPA_TEST_FRAMEWORK"
+    }
+  ]
+}

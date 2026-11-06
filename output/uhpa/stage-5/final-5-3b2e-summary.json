@@ -1,0 +1,132 @@
+{
+  "verifiedUtc": "2026-11-06T04:54:16.705239+00:00",
+  "engineeringComplete": true,
+  "fullStage5Complete": false,
+  "scope": "analytic whole/subinterval bounds for declared fixed-translation quaternion program, uniform nominal scale plus bounded frozen near-uniform import perturbation; NOT arbitrary IK, collision or CC stairs",
+  "jobs": {
+    "d13c8e971ae64c6182a20bb176e549c3": {
+      "summary": {
+        "total": 193,
+        "passed": 193,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 8.0110564,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-094834-217184-get_test_job.json",
+      "sha256": "1b2d5cfe253c2accda001d64690ff16688f0524246a08a551512499815f09fdf"
+    },
+    "0c6eb36aa33c4b7ebdbc75ab1fe40060": {
+      "summary": {
+        "total": 6,
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.6403632,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-094048-789830-get_test_job.json",
+      "sha256": "610c7c693528dd470c832fbac2260c986ad6d940e322b5025c51d8bbd6ce1384"
+    },
+    "b60f50858d92480faa9da8c30a782040": {
+      "summary": {
+        "total": 1,
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.3782791,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-092103-098595-get_test_job.json",
+      "sha256": "1d9deac757bfda255720a1032914ee2b63a48bacefec8746b05397e76550e557"
+    },
+    "ea7b513e3b294640a18882779fa5cf47": {
+      "summary": {
+        "total": 5,
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.4651442,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-093440-243805-get_test_job.json",
+      "sha256": "2fcb868aeb404f2a98964a1334de283dd4b22e5e9861fc21ab9d52e8800319e2"
+    },
+    "7e4f52f584374fbca0ec1ff242ffc213": {
+      "summary": {
+        "total": 11,
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.4592464,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-094305-316131-get_test_job.json",
+      "sha256": "cedd19567c5c704e652ee3a8ba8407d5e888288e8ee83da3b46c33b204626e39"
+    },
+    "828a6d51823e49a58c9bb867dcf50a42": {
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.474134,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-094456-314018-get_test_job.json",
+      "sha256": "1e8f1e7dec5729b3bd312e58977138c3994fd1547f4c0b9460a119e82b7c3f60"
+    },
+    "2f152f21fb96445786184e8613894b4e": {
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.4570797,
+        "resultState": "Passed"
+      },
+      "archive": "output/uhpa/tool-calls/20261106-094633-205548-get_test_job.json",
+      "sha256": "cedcc73c22eebfad097b11e8d1648b2cc238cfab1b4c01ee1062b3a45665e2d9"
+    }
+  },
+  "newCoreCases": 10,
+  "newContinuousNativeCases": 6,
+  "newRecenterNativeCases": 1,
+  "realIntervalCases": 30,
+  "bakedSnapshots": 630,
+  "maximumBakedOutside": 0,
+  "warmCurrentWitnesses": 100,
+  "managedAllocationEvents": 0,
+  "fullSourceAuditSeparate": true,
+  "nearUniformMaxMinRatio": 1.0001,
+  "sourceScalesModified": false,
+  "priorFilesUnchanged": 537,
+  "plannedOldEdits": [
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootDeformation.cs"
+  ],
+  "independentCompileSources": 99,
+  "independentCompileExit": 0,
+  "sourceModelsAndUnrelatedPreserved": true,
+  "historical2dPhysicalReportPreserved": true,
+  "verifiedLocalLinks": 21,
+  "image": {
+    "path": "docs/uhpa/images/continuous-joint-bounds.png",
+    "sha256": "ca5ae99de9ee5fb6b5aa7f1dade751cc298c4dabac87c2893ce3efa8ea49b34e"
+  },
+  "physicalReportSha256": "7525d2c6af6f5ab4501689647eb8afcf5af280112c7625979add7a9df3587c4c",
+  "deformationRegressionSha256": "b811ba931ea46dfd3abe3fe94dec924613171f948e05963c557f448103e6e786",
+  "figureDataSha256": "7b4b4c306c8c0dfbed051060ce620d3f7a958bf7e21a812a22e14d2ad7ec3fd8",
+  "review": "output/uhpa/stage-5/review-5-3b2e.md",
+  "sourceHashes": {
+    "Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingContracts.cs": "9721172f5cffda92afb77738ae4d6b76d07693594392e0bfbdc4f1b471d127fb",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/ContactSwingPath.cs": "6510208f4efbc5ee88156070dc12f1bf073b47078ce786f3f6c5544c41027a47",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootAffineEnvelope.cs": "84f5baf24c0eb3fb9d3de724c4cab22f4cc17c7a730372a50f8c063614329b53",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootJointProgram.cs": "2e4f7e8f6548ebfef9de9826a14f213f69c0bbb4e2661efe435cf477e85f7950",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootRegionSelection.cs": "9cfa9c1136bb8f39c8c4dde4f6acbc5eca72aff57e6fd140f0339ac366c8dd5d",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/FootSwingPath.cs": "0bd34959abd6b37d896cff1c85eec0052c547cee5497bea0a21f90524d170179",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/JointRotationTree.cs": "ce3b777bd54e297516aed360813ea19f09ef2c5705c01d53f71d7b2843cdb17d",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootDeformation.cs": "f8b79a306cf224bab83f41944ba002ba69a1493d4a32bb0b1cc57d40a550e755",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SkinnedFootVolumeCapture.cs": "a2048ca745b30c905a65491c90e5b6fbd4667dcc220fff46e04fca9e267902ae",
+    "Packages/com.uhpa.animation/Runtime/Trajectories/SwingClearanceContracts.cs": "75d07fabf08a13b24a620848b6a6967a05683fbdc96936354e546ca6c93e8232"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "verifiedUtc": "2026-11-06T00:21:59.902590+00:00",
+  "goal": "5.2a query contract and clinical Physics adapter only",
+  "engineeringComplete": true,
+  "fullStage5Complete": false,
+  "gaitIntegrated": false,
+  "jobs": {
+    "a03b822b6c4642ee9864400c18942cf7": {
+      "summary": {
+        "total": 114,
+        "passed": 114,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 5.6680853,
+        "resultState": "Passed"
+      },
+      "archivedNativeEvidence": "output/uhpa/tool-calls/20261106-051635-825141-get_test_job.json",
+      "evidenceSha256": "ca0ddc5caed105424b79de11f345d4799f5d1bae15d61dd1eae01efb095ee3bf"
+    },
+    "e314719ec5404f12b89d94df06aa0d55": {
+      "summary": {
+        "total": 20,
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 0.2236621,
+        "resultState": "Passed"
+      },
+      "archivedNativeEvidence": "output/uhpa/tool-calls/20261106-050927-235086-get_test_job.json",
+      "evidenceSha256": "7148f59e480f00561597e4a625e1be011dfcd4ccf075dee90ef4943232de30d5"
+    }
+  },
+  "newProbeCoreCases": 11,
+  "physicsCases": 20,
+  "priorStageFilesUnchanged": 391,
+  "independentCompileSources": 77,
+  "independentCompileExit": 0,
+  "compilerErrors": [],
+  "warmProbeManagedAllocationEvents": 0,
+  "warmProbeCount": 100,
+  "allocationCounter": "Unity ProfilerRecorder GC.Alloc current thread, empty+known-array calibrated; .NET thread counter rejected as nonfunctional in this editor",
+  "review": "output/uhpa/stage-5/review-5-2a.md",
+  "sourceModelsAndUnrelatedPreserved": true,
+  "sourceHashes": {
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportAnchor.cs": "5824a6df53bdc4e444bd0e0980e0a4bcb85d4a700a908771942ca0c4966a59eb",
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportContact.cs": "b9bbc2ef4fe7e7860323ab7d595b70065abef1252b6a0c15506103aedfcb08b1",
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportContracts.cs": "b5f90c292bb0b614f80b03b536487bc8085c9f84c9b1455463c226a1f33d8374",
+    "Packages/com.uhpa.animation/Runtime/Contacts/SupportProbe.cs": "86abb620f60725ac2ea0533e7ee168050ed34748c23ba70bef446c4661ef9135",
+    "Assets/UHPAPlayground/Runtime/Contacts/LabPhysicsSupportQuery.cs": "0b83ec014f453d60db3db67b57b16194676f00d16b50bcadd9ce3debec50bcb1",
+    "Assets/UHPAPlayground/Runtime/Contacts/LabSupportFrameRegistry.cs": "6681499c038cad8edf3844f96f4ffbdf4ba9142d5319c80a026332d86b7ceacf"
+  }
+}

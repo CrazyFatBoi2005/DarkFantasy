@@ -1,0 +1,42 @@
+{
+  "checkedUtc": "2026-11-05T22:32:15.120616+00:00",
+  "editMode": {
+    "jobId": "4d1d5354dd05418c993e0a2e12e52212",
+    "summary": {
+      "total": 55,
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 4.7409601,
+      "resultState": "Passed"
+    },
+    "sourceEvidence": "output/uhpa/tool-calls/20261106-032037-595439-get_test_job.json"
+  },
+  "playMode": {
+    "jobId": "611d9b6227f344d6adb9717b9b6d20f5",
+    "summary": {
+      "total": 50,
+      "passed": 50,
+      "failed": 0,
+      "skipped": 0,
+      "durationSeconds": 358.6789306,
+      "resultState": "Passed"
+    },
+    "sourceEvidence": "output/uhpa/tool-calls/20261106-032738-162960-get_test_job.json"
+  },
+  "matrixRun": "20261105-222150",
+  "mandatoryCases": 24,
+  "exploratorySafePoseCases": 6,
+  "qualityDigest": "04114a513679775afd1f9c14a826bf1f",
+  "fixedStepSeconds": 0.0010000000474974513,
+  "physicalBackend": "CharacterJoint",
+  "preprocessing": false,
+  "clearanceMaxPenetration": 0.005385501775890589,
+  "clearanceMaxBridgeResidual": 0.005055245477706194,
+  "sourcePreservationVerified": true,
+  "humanVisualApproval": false,
+  "productionMigration": false,
+  "performance54ActorsValidated": false,
+  "portableCompileExitCode": 0,
+  "legacyProjectFailures": 7
+}
