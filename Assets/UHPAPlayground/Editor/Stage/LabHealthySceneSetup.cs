@@ -14,7 +14,12 @@ namespace UHPA.Playground.Editor
             if(EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play first.");
             for(int i=0;i<SceneManager.sceneCount;i++)
                 if(SceneManager.GetSceneAt(i).isDirty)throw new InvalidOperationException("Save every modified loaded scene before opening the healthy lab.");
-            if(System.IO.File.Exists(ScenePath)){EditorSceneManager.OpenScene(ScenePath);return;}
+            if(System.IO.File.Exists(ScenePath))
+            {
+                EditorSceneManager.OpenScene(ScenePath);
+                ConfigureNewGait();
+                return;
+            }
             var matrix=AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
             if(matrix==null)throw new InvalidOperationException("Build lab fixtures first.");
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
@@ -36,7 +41,24 @@ namespace UHPA.Playground.Editor
             var camera=new GameObject("Main Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.transform.position=new Vector3(-4,3,-6);camera.transform.LookAt(Vector3.up);
             RenderSettings.ambientLight=new Color(.4f,.4f,.45f);
             if(!AssetDatabase.IsValidFolder("Assets/UHPAPlayground/Scenes"))AssetDatabase.CreateFolder("Assets/UHPAPlayground","Scenes");
+            ConfigureNewGait();
             EditorSceneManager.SaveScene(scene,ScenePath);
+        }
+        private static void ConfigureNewGait()
+        {
+            const string path="Assets/UHPAPlayground/Data/Profiles/HealthyGait-phase-A.asset";
+            var profile=AssetDatabase.LoadAssetAtPath<UHPA.Gait.UHPAGaitProfile>(path);
+            if(profile==null)
+            {
+                profile=ScriptableObject.CreateInstance<UHPA.Gait.UHPAGaitProfile>();
+                AssetDatabase.CreateAsset(profile,path);
+            }
+            foreach(var demo in UnityEngine.Object.FindObjectsByType<LabHealthyDemo>(FindObjectsSortMode.None))
+            {
+                if(demo.gameObject.scene.path!=ScenePath&&demo.gameObject.scene!=SceneManager.GetActiveScene())continue;
+                demo.ConfigureGaitCycle(profile);
+                EditorUtility.SetDirty(demo);
+            }
         }
     }
 }

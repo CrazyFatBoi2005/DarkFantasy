@@ -9,6 +9,7 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, bool left)
         {
             foot = default;
+            foot.Pivots = left ? input.LeftPivots : input.RightPivots;
             foot.Planted = 1;
             foot.ContactPosition = Neutral(limb, body, s, input, left, out var normal);
             foot.ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);

@@ -16,14 +16,21 @@ namespace UHPA.Animation
             && math.isfinite(Weight);
     }
 
-    /// <summary>Replaced as a whole each frame. Task 4 extends this packet with gait input.</summary>
+    /// <summary>Replaced as a whole each frame. Rotation offsets use root axes.</summary>
     public struct UHPAPoseInput
     {
         public float3 RootPosition;
         public quaternion RootRotation;
         public float3 PelvisOffset;
         public quaternion PelvisRotation;
-        // Stable LimbId order; explicit fields avoid managed arrays in the job packet (~236 bytes).
+        // Zero-initialized optional offsets are interpreted as identity for existing packet producers.
+        public quaternion SpineRotation, ChestRotation, NeckRotation, HeadRotation;
+        public static quaternion RotationOffset(quaternion value) => math.lengthsq(value.value) == 0f
+            ? quaternion.identity : math.normalize(value);
+        private static bool ValidOffset(quaternion value) => math.all(math.isfinite(value.value))
+            && math.isfinite(math.lengthsq(value.value))
+            && (math.lengthsq(value.value) == 0f || BurstTwoSegmentSolver.Finite(value));
+        // Stable LimbId order; explicit fields avoid managed arrays in the job packet.
         public UHPALimbTarget LeftLeg, RightLeg, LeftArm, RightArm;
         public float ProceduralWeight;
 
@@ -41,6 +48,8 @@ namespace UHPA.Animation
         public bool IsFinite => BurstTwoSegmentSolver.Finite(RootPosition)
             && BurstTwoSegmentSolver.Finite(RootRotation) && BurstTwoSegmentSolver.Finite(PelvisOffset)
             && BurstTwoSegmentSolver.Finite(PelvisRotation) && math.isfinite(ProceduralWeight)
+            && ValidOffset(SpineRotation) && ValidOffset(ChestRotation)
+            && ValidOffset(NeckRotation) && ValidOffset(HeadRotation)
             && LeftLeg.IsFinite && RightLeg.IsFinite && LeftArm.IsFinite && RightArm.IsFinite;
     }
 

@@ -1,1 +1,10 @@
-{"name":"UHPA.Playground","rootNamespace":"UHPA.Playground","references":["UHPA.Runtime"],"autoReferenced":true}
+{
+  "name": "UHPA.Playground",
+  "rootNamespace": "UHPA.Playground",
+  "references": [
+    "UHPA.Runtime",
+    "Unity.Mathematics",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}

@@ -13,6 +13,14 @@ namespace UHPA.Gait
         public byte Valid;
     }
 
+    public struct UHPAFootPivotOverride
+    {
+        public byte HasValue;
+        // Calibrated sole points relative to ContactReference, root rotation frame, metres.
+        public float3 HeelOffsetInRoot;
+        public float3 ToeOffsetInRoot;
+    }
+
     /// <summary>All rotations are unit quaternions, yaw rates radians/second, positions world metres.
     /// SupportDelta maps previous world points to current world points, as in SupportResolution.
     /// The host carries the root. SupportVelocity is measured at the root, not the support origin.
@@ -35,6 +43,11 @@ namespace UHPA.Gait
         public uint SupportRevision;
         public byte HasSupportTransport;
         public byte Running;
+        // Healthy flat-ground gait records the sample; airborne planning belongs to a later port.
+        public byte HasGroundedSample;
+        public byte Grounded;
+        public UHPAFootPivotOverride LeftPivots;
+        public UHPAFootPivotOverride RightPivots;
         public byte LeftHandHeld;
         public byte RightHandHeld;
         public float DeltaTime;
@@ -45,6 +58,7 @@ namespace UHPA.Gait
     public struct UHPAFootGaitState
     {
         public byte Planted;
+        public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
         public byte SettleStepsRemaining;
         public float Phase;

@@ -14,6 +14,8 @@ namespace UHPA.Animation
             {
                 RootRotation = quaternion.identity,
                 PelvisRotation = quaternion.identity,
+                SpineRotation = quaternion.identity, ChestRotation = quaternion.identity,
+                NeckRotation = quaternion.identity, HeadRotation = quaternion.identity,
                 ProceduralWeight = 1,
                 LeftLeg = Target(body.LeftLeg, 1), RightLeg = Target(body.RightLeg, 1),
                 LeftArm = Target(body.LeftArm, 0), RightArm = Target(body.RightArm, 0)

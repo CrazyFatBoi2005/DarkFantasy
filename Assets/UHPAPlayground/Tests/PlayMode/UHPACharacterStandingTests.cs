@@ -205,6 +205,59 @@ namespace UHPA.Playground.Tests
             }
         }
 
+        [TestCase("GloomSprout")]
+        [TestCase("IndependentMannequin")]
+        [TestCase("zombie-rigged")]
+        public void TorsoOffsetsUseRootAxesAndIdentityPreservesThePose(string name)
+        {
+            using (var fixture = new StandingFixture(name))
+            {
+                fixture.Step();
+                var source = new TorsoSource();
+                fixture.Character.SetMotionSource(source);
+                var roles = new[] { BoneRole.Spine, BoneRole.Chest, BoneRole.Neck, BoneRole.Head };
+                foreach (var role in roles)
+                {
+                    var bone = fixture.Measurements.Rig[role];
+                    if (bone == null) continue;
+                    source.Role = role;
+                    source.Offset = quaternion.identity;
+                    fixture.Step();
+                    Quaternion baseline = bone.rotation;
+                    source.Offset = quaternion.RotateX(math.radians(11f));
+                    fixture.Step();
+                    var root = fixture.Measurements.Rig.Root;
+                    Quaternion worldOffset = root.rotation * (Quaternion)source.Offset * Quaternion.Inverse(root.rotation);
+                    Assert.That(Quaternion.Angle(worldOffset * baseline, bone.rotation), Is.LessThan(.1f), role.ToString());
+                    source.Offset = quaternion.identity;
+                    fixture.Step();
+                    Assert.That(Quaternion.Angle(baseline, bone.rotation), Is.LessThan(.1f), role + " identity");
+                    // Existing sources that leave the extension zero initialized retain identity semantics.
+                    source.Offset = default;
+                    fixture.Step();
+                    Assert.That(Quaternion.Angle(baseline, bone.rotation), Is.LessThan(.1f), role + " default");
+                }
+                Assert.That(fixture.Character.Diagnostics.NonFiniteInputCount, Is.Zero);
+            }
+        }
+
+        private sealed class TorsoSource : IUHPAMotionSource
+        {
+            public BoneRole Role;
+            public quaternion Offset;
+            public void Fill(ref UHPAPoseInput input, float deltaTime)
+            {
+                input.SpineRotation = input.ChestRotation = input.NeckRotation = input.HeadRotation = quaternion.identity;
+                switch (Role)
+                {
+                    case BoneRole.Spine: input.SpineRotation = Offset; break;
+                    case BoneRole.Chest: input.ChestRotation = Offset; break;
+                    case BoneRole.Neck: input.NeckRotation = Offset; break;
+                    case BoneRole.Head: input.HeadRotation = Offset; break;
+                }
+            }
+        }
+
         private sealed class UnreachableSource : IUHPAMotionSource
         {
             public void Fill(ref UHPAPoseInput input, float deltaTime)

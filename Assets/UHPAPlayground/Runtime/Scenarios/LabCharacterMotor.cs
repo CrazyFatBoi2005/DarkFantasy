@@ -11,6 +11,9 @@ namespace UHPA.Playground
         {
             get;
         }
+        public Vector3 GroundPoint { get; }
+        public Vector3 GroundNormal { get; }
+        public float YawRate { get; }
         public Vector3 Acceleration
         {
             get;
@@ -23,13 +26,16 @@ namespace UHPA.Playground
         {
             get;
         }
-        public LabMotionSample(Vector3 p, Vector3 v, Vector3 a, bool grounded, LabSurfaceIdentity surface)
+        public LabMotionSample(Vector3 p, Vector3 v, Vector3 a, bool grounded, LabSurfaceIdentity surface, Vector3 groundPoint = default, Vector3 groundNormal = default, float yawRate = 0)
         {
             Position = p;
             Velocity = v;
             Acceleration = a;
             Grounded = grounded;
             Surface = surface;
+            GroundPoint = groundPoint;
+            GroundNormal = groundNormal.sqrMagnitude > .5f ? groundNormal : Vector3.up;
+            YawRate = yawRate;
         }
     }
     [RequireComponent(typeof(CharacterController))]
@@ -54,6 +60,7 @@ namespace UHPA.Playground
             if (dt <= 0 || float.IsNaN(dt) || float.IsInfinity(dt))
                 return new LabMotionSample(transform.position, Vector3.zero, Vector3.zero, controller.isGrounded, null);
             var before = transform.position;
+            var forwardBefore = transform.forward;
             var oldY = vertical;
             if (controller.isGrounded && vertical < 0)
                 vertical = groundVelocity;
@@ -69,7 +76,10 @@ namespace UHPA.Playground
             LabSurfaceIdentity surface = null;
             if (UnityEngine.Physics.Raycast(transform.position + controller.center, Vector3.down, out var hit, controller.height + controller.radius, ~0, QueryTriggerInteraction.Ignore))
                 surface = hit.collider.GetComponentInParent<LabSurfaceIdentity>();
-            return new LabMotionSample(transform.position, velocity, acceleration, controller.isGrounded, surface);
+            return new LabMotionSample(transform.position, velocity, acceleration, controller.isGrounded, surface,
+                hit.collider != null ? hit.point : new Vector3(transform.position.x, 0, transform.position.z),
+                hit.collider != null ? hit.normal : Vector3.up,
+                Vector3.SignedAngle(forwardBefore, transform.forward, Vector3.up) / dt);
         }
     }
 }

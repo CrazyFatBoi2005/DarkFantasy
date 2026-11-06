@@ -133,7 +133,10 @@ namespace UHPA.Gait
             float3 forward = math.mul(surface, new float3(0, 0, 1));
             float3 right = math.normalizesafe(math.cross(foot.Normal, forward), new float3(1, 0, 0));
             float sign = kind == UHPAFootPivot.Heel ? -1f : 1f;
-            float3 pivotOffset = sign * .5f * s.FootLengthHeightFraction * body.Height * forward;
+            float3 pivotOffset = foot.Pivots.HasValue != 0
+                ? math.mul(surface, kind == UHPAFootPivot.Heel
+                    ? foot.Pivots.HeelOffsetInRoot : foot.Pivots.ToeOffsetInRoot)
+                : sign * .5f * s.FootLengthHeightFraction * body.Height * forward;
             quaternion roll = quaternion.AxisAngle(right, -foot.RollRadians);
             return pivotOffset + math.mul(roll, ankleOffset - pivotOffset) - ankleOffset;
         }
@@ -175,8 +178,9 @@ namespace UHPA.Gait
                 PelvisRotation = state.PelvisRotation,
                 TorsoLeanRadians = state.TorsoLeanRadians,
                 TorsoCounterYawRadians = state.TorsoCounterYawRadians,
-                HeadRotation = math.inverse(math.mul(state.PelvisRotation,
-                    math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)))),
+                HeadRotation = math.inverse(math.mul(
+                    math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
+                    state.PelvisRotation)),
                 LeftHand = HandOutput(body.LeftArm, state.LeftArmRadians, elbow, input.LeftHandHeld),
                 RightHand = HandOutput(body.RightArm, state.RightArmRadians, elbow, input.RightHandHeld),
                 LeftStepCount = state.LeftFoot.StepCount,

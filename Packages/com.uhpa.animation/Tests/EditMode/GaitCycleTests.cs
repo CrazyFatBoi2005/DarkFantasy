@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UHPA.Baked;
+using UHPA.Animation;
 using UHPA.Gait;
 using UHPA.Locomotion;
 using Unity.Burst;
@@ -48,6 +49,49 @@ namespace UHPA.Tests
                 SupportDeltaRotation = quaternion.identity,
                 DeltaTime = dt
             };
+        }
+
+        [Test]
+        public void CalibratedHeelOverrideKeepsItsMaterialPivotFixed()
+        {
+            var input = Input(.001f);
+            input.LeftPivots = new UHPAFootPivotOverride
+            {
+                HasValue = 1,
+                HeelOffsetInRoot = new float3(.02f, 0, -.23f),
+                ToeOffsetInRoot = new float3(.01f, 0, .17f)
+            };
+            var state = new UHPAGaitState();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            state.LeftFoot.RollRadians = .1f;
+            state.LeftFoot.Pivot = UHPAFootPivot.Heel;
+            GaitCycle.Step(ref state, body, settings, input, out var output);
+            quaternion surface = math.mul(state.LeftFoot.ContactRotation, math.inverse(body.LeftLeg.EndRotationInRoot));
+            float3 ankleToHeel = input.LeftPivots.HeelOffsetInRoot
+                - (body.LeftLeg.EndReference - body.LeftLeg.ContactReference);
+            quaternion relativeRoll = math.mul(output.LeftFoot.Rotation, math.inverse(body.LeftLeg.EndRotationInRoot));
+            float3 actualHeel = output.LeftFoot.Position + math.mul(relativeRoll, ankleToHeel);
+            float3 expectedHeel = output.LeftFoot.ContactPosition + math.mul(surface, input.LeftPivots.HeelOffsetInRoot);
+            Assert.That(math.distance(actualHeel, expectedHeel), Is.LessThan(1e-5f));
+        }
+
+        [Test]
+        public void MotionSourceConvertsFeetToControllerRootFrame()
+        {
+            var source = new UHPAGaitMotionSource(baked, settings);
+            var input = Input();
+            input.RootPosition = new float3(7, 0, -4);
+            input.RootRotation = quaternion.RotateY(.7f);
+            source.SetInput(input);
+            var pose = new UHPAPoseInput();
+            source.Fill(ref pose, input.DeltaTime);
+            Assert.That(pose.IsFinite, Is.True);
+            Assert.That(math.distance(input.RootPosition + math.mul(input.RootRotation, pose.LeftLeg.Position),
+                source.Output.LeftFoot.Position), Is.LessThan(1e-5f));
+            Assert.That(math.distance(input.RootPosition + math.mul(input.RootRotation, pose.RightLeg.Position),
+                source.Output.RightFoot.Position), Is.LessThan(1e-5f));
+            Assert.That(pose.LeftLeg.BendHint.z, Is.EqualTo(1));
+            Assert.That(pose.LeftArm.BendHint.z, Is.EqualTo(-1));
         }
 
         [Test]

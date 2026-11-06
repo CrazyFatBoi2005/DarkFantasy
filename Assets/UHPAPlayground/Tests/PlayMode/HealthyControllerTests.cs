@@ -16,7 +16,7 @@ namespace UHPA.Playground.Tests
         public IEnumerator ChangingPendingSelectionDoesNotMutateAnActiveRunAndRestartCleansUp()
         {
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");
-            var host=new GameObject("Owned healthy selection fixture");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));
+            var host=new GameObject("Owned healthy selection fixture");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));
             var previous=Camera.main;bool enabledBefore=previous!=null&&previous.enabled;
             try
             {
@@ -58,7 +58,7 @@ namespace UHPA.Playground.Tests
             var report=new Report{utc=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")};
             float originalStep=Time.fixedDeltaTime;
             var floor=new GameObject("Owned healthy controller floor");floor.transform.position=new Vector3(50,-.5f,0);floor.AddComponent<BoxCollider>().size=new Vector3(24,1,24);
-            var host=new GameObject("Owned healthy controller demo");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,-3));
+            var host=new GameObject("Owned healthy controller demo");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,-3));
             UnityEngine.Physics.SyncTransforms();
             try
             {

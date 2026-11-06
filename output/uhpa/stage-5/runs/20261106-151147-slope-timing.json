@@ -1,0 +1,67 @@
+{
+    "utc": "20261106-151147",
+    "unity": "6000.5.10f1",
+    "processor": "Apple M5",
+    "samples": [
+        {
+            "actors": 1,
+            "frames": 300,
+            "mode": "idle",
+            "meanMs": 0.06531999999999967,
+            "p95Ms": 0.0704,
+            "maxMs": 0.08120000000000001,
+            "pngCapture": false,
+            "renderingIncluded": false
+        },
+        {
+            "actors": 1,
+            "frames": 300,
+            "mode": "walk",
+            "meanMs": 0.06495033333333325,
+            "p95Ms": 0.07250000000000001,
+            "maxMs": 0.0883,
+            "pngCapture": false,
+            "renderingIncluded": false
+        },
+        {
+            "actors": 1,
+            "frames": 300,
+            "mode": "run",
+            "meanMs": 0.06682499999999997,
+            "p95Ms": 0.0763,
+            "maxMs": 0.0903,
+            "pngCapture": false,
+            "renderingIncluded": false
+        },
+        {
+            "actors": 54,
+            "frames": 300,
+            "mode": "idle",
+            "meanMs": 6.038171999999998,
+            "p95Ms": 6.1008000000000008,
+            "maxMs": 6.151400000000001,
+            "pngCapture": false,
+            "renderingIncluded": false
+        },
+        {
+            "actors": 54,
+            "frames": 300,
+            "mode": "walk",
+            "meanMs": 4.688496999999997,
+            "p95Ms": 5.913200000000001,
+            "maxMs": 6.1056,
+            "pngCapture": false,
+            "renderingIncluded": false
+        },
+        {
+            "actors": 54,
+            "frames": 300,
+            "mode": "run",
+            "meanMs": 5.070799666666667,
+            "p95Ms": 6.9042,
+            "maxMs": 7.1089,
+            "pngCapture": false,
+            "renderingIncluded": false
+        }
+    ]
+}
