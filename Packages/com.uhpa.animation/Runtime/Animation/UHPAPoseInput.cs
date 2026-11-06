@@ -15,10 +15,19 @@ namespace UHPA.Animation
         public byte RotationRelativeToLower;
         public float3 BendHint;
         public float Weight;
+        // Separate knee target keeps ankle IK continuous throughout the stand/crawl blend.
+        public float MiddleTargetWeight;
+        public float3 MiddlePosition;
+        public float3 TrailingDirection;
+        // Zero depth disables contact correction for existing pose producers.
+        public float3 ContactNormal;
+        public float ContactDepth;
 
         public bool IsFinite => BurstTwoSegmentSolver.Finite(Position)
             && BurstTwoSegmentSolver.Finite(Rotation) && BurstTwoSegmentSolver.Finite(BendHint)
-            && math.isfinite(Weight);
+            && math.isfinite(Weight) && math.isfinite(MiddleTargetWeight)
+            && BurstTwoSegmentSolver.Finite(MiddlePosition) && BurstTwoSegmentSolver.Finite(TrailingDirection)
+            && BurstTwoSegmentSolver.Finite(ContactNormal) && math.isfinite(ContactDepth);
     }
 
     /// <summary>Replaced as a whole each frame. Rotation offsets use root axes.</summary>

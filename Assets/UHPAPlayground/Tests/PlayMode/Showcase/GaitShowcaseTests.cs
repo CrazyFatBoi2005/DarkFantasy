@@ -34,7 +34,7 @@ namespace UHPA.Playground.Tests.Showcase
         }
 
         [UnityTest]
-        public IEnumerator AllTwentyFourBodiesEvaluateFinitePosesInsideStationsForTenSeconds()
+        public IEnumerator AllThirtyBodiesEvaluateFinitePosesInsideStationsForTenSeconds()
         {
             // The runtime test assembly cannot reference an Editor-only builder assembly.
             // Resolve its public entry point only in Editor PlayMode; the saved asset is never opened.
@@ -53,7 +53,7 @@ namespace UHPA.Playground.Tests.Showcase
             director.ManualStepping = true;
             director.Initialize();
             var bodies = director.Bodies;
-            Assert.That(bodies.Length, Is.EqualTo(24));
+            Assert.That(bodies.Length, Is.EqualTo(30));
             var evaluationsBefore = new int[bodies.Length];
             var circleCenters = new Vector3[3];
             var previousRadii = new Vector3[3];
@@ -114,7 +114,7 @@ namespace UHPA.Playground.Tests.Showcase
         public void PathsCloseAndRemainContinuousAtEveryPhaseBoundary(float legReach)
         {
             float walk = Mathf.Sqrt(.2f * 9.81f * legReach);
-            for (int station = 0; station < 8; station++)
+            for (int station = 0; station < 9; station++)
             {
                 double period = Period(station, legReach, walk);
                 GaitShowcaseLoop.SamplePath(station, 0, legReach, out var initial, out var initialYaw);
@@ -176,6 +176,7 @@ namespace UHPA.Playground.Tests.Showcase
                 case 4: return 5 + 3 / .7f;
                 case 5: return 7;
                 case 6: return 24;
+                case 8: return 12;
                 default: return 1;
             }
         }
@@ -189,6 +190,7 @@ namespace UHPA.Playground.Tests.Showcase
                 case 4: return new[] { 0d, 3, 4, 4 + 3 / .7f, period };
                 case 5: return new[] { 0d, 2.5, 3.5, 6, period };
                 case 6: return new[] { 0d, 1, 2.5, 4, 6, 8, 12, 13, 14.5, 16, 18, 20, period };
+                case 8: return new[] { 0d, 4, 6, 10, period };
                 default: return new[] { 0d, period };
             }
         }

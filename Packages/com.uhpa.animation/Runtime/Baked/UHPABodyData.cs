@@ -7,6 +7,7 @@ namespace UHPA.Baked
     /// <summary>Immutable reference body copied into jobs; no Transform or managed references.</summary>
     public readonly struct UHPABodyData
     {
+        public readonly float3 CrawlLeftShoulderOffset, CrawlRightShoulderOffset;
         public readonly float Height;
         public readonly float MinimumLegReach;
         public readonly float3 HipsReference;
@@ -45,10 +46,32 @@ namespace UHPA.Baked
             HeadRotationInRoot = new quaternion(
                 measurements.HeadRotationInRoot.x, measurements.HeadRotationInRoot.y,
                 measurements.HeadRotationInRoot.z, measurements.HeadRotationInRoot.w);
+            CrawlLeftShoulderOffset = CrawlShoulder(measurements, UHPA.Anatomy.BoneRole.LeftUpperArm);
+            CrawlRightShoulderOffset = CrawlShoulder(measurements, UHPA.Anatomy.BoneRole.RightUpperArm);
             LeftLeg = new UHPALimbData(measurements.LeftLeg, measurements);
             RightLeg = new UHPALimbData(measurements.RightLeg, measurements);
             LeftArm = new UHPALimbData(measurements.LeftArm);
             RightArm = new UHPALimbData(measurements.RightArm);
+        }
+
+        private static float3 CrawlShoulder(HumanoidMeasurements m, UHPA.Anatomy.BoneRole role)
+        {
+            var root = m.Rig.Root;
+            float3 Point(UHPA.Anatomy.BoneRole r) => (float3)(UnityEngine.Quaternion.Inverse(root.rotation)
+                * (m.Rig[r].position-root.position));
+            float3 hips = (float3)m.HipsReference;
+            quaternion pelvis = quaternion.RotateX(math.radians(72));
+            float3 shoulder = math.rotate(pelvis,Point(role)-hips);
+            float3 spine = math.rotate(pelvis,Point(UHPA.Anatomy.BoneRole.Spine)-hips);
+            bool chestPresent = m.Rig[UHPA.Anatomy.BoneRole.Chest] != null;
+            quaternion bend = quaternion.RotateX(math.radians(chestPresent ? 9 : 18));
+            shoulder = spine+math.rotate(bend,shoulder-spine);
+            if (chestPresent)
+            {
+                float3 chest = spine+math.rotate(bend,math.rotate(pelvis,Point(UHPA.Anatomy.BoneRole.Chest)-hips)-spine);
+                shoulder = chest+math.rotate(bend,shoulder-chest);
+            }
+            return shoulder;
         }
 
         // Taking the body by reference avoids a copy and keeps the returned limb tied to its owner.

@@ -208,10 +208,13 @@ namespace UHPA.Tests
         [Test]
         public void ContractsAreBlittable()
         {
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitState>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitInput>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitOutput>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitSettings>(), Is.True);
+            Assert.That(UnsafeUtility.IsBlittable<UHPACrawlState>(), Is.True, nameof(UHPACrawlState));
+            Assert.That(UnsafeUtility.IsBlittable<UHPALimbTarget>(), Is.True, nameof(UHPALimbTarget));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAPoseInput>(), Is.True, nameof(UHPAPoseInput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitState>(), Is.True, nameof(UHPAGaitState));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitInput>(), Is.True, nameof(UHPAGaitInput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitOutput>(), Is.True, nameof(UHPAGaitOutput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitSettings>(), Is.True, nameof(UHPAGaitSettings));
         }
 
         [Test]

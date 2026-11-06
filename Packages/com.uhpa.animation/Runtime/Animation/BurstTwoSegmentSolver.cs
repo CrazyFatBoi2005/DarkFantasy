@@ -70,6 +70,70 @@ namespace UHPA.Animation
             };
         }
 
+        /// <summary>Contact IK for a knee: retain segment lengths and clamp anatomical flexion.
+        /// An unreachable knee is projected onto the thigh sphere and reported, never stretched.</summary>
+        public static BurstLimbSolution SolveMiddle(in BurstLimbGeometry limb, in BurstLimbTarget target,
+            float3 trailingDirection)
+        {
+            if (!Finite(trailingDirection)) return default;
+            // Reuse the ordinary solver's validation before constructing a contact solution.
+            var validation = Solve(limb, target);
+            if (!validation.Valid) return default;
+            float3 thigh = math.normalizesafe(target.Position - limb.Root, new float3(0, -1, 0));
+            float3 knee = limb.Root + thigh * limb.UpperLength;
+            float3 trailing = math.normalizesafe(trailingDirection, new float3(0, 0, -1));
+            float flexion = math.acos(math.clamp(math.dot(thigh, trailing), -1f, 1f));
+            float minimum = math.clamp(limb.FlexionLimitsRadians.x, 0, math.PI);
+            float maximum = math.clamp(limb.FlexionLimitsRadians.y, minimum, math.PI);
+            float angle = math.clamp(flexion, minimum, maximum);
+            float3 lateral = math.normalizesafe(trailing - thigh * math.dot(trailing, thigh),
+                math.normalizesafe(math.cross(thigh, new float3(1, 0, 0)), new float3(0, 0, -1)));
+            float3 shin = thigh * math.cos(angle) + lateral * math.sin(angle);
+            float3 end = knee + shin * limb.LowerLength;
+            float error = math.distance(knee, target.Position);
+            quaternion upper = math.mul(FromToRotation(math.rotate(limb.UpperRotation, limb.UpperAxis), thigh), limb.UpperRotation);
+            quaternion lower = math.mul(FromToRotation(math.rotate(limb.LowerRotation, limb.LowerAxis), shin), limb.LowerRotation);
+            return new BurstLimbSolution
+            {
+                Root = limb.Root, Joint = knee, End = end,
+                UpperRotation = upper, LowerRotation = lower, EndRotation = target.Rotation,
+                Error = error, Unreachable = error > 1e-5f * limb.UpperLength,
+                Valid = Finite(knee) && Finite(end) && Finite(upper) && Finite(lower) && math.isfinite(error)
+            };
+        }
+
+        public static BurstLimbSolution SolveMiddleContact(in BurstLimbGeometry limb, in BurstLimbTarget contact,
+            float3 trailingDirection, float3 normal, float depth)
+        {
+            var jointTarget = contact;
+            jointTarget.Position -= UHPA.Gait.CrawlContact.KneeOffset(trailingDirection, normal, depth);
+            var solved = SolveMiddle(limb, jointTarget, trailingDirection);
+            for (int iteration = 0; iteration < 1 && solved.Valid; iteration++)
+            {
+                float3 offset = UHPA.Gait.CrawlContact.KneeOffset(solved.End-solved.Joint, normal, depth);
+                float height = math.dot(solved.Joint+offset-contact.Position,normal);
+                if (height >= -1e-7f) break;
+                // Intersect the thigh sphere with the material-contact plane. Repeatedly raising
+                // a target along an almost vertical thigh otherwise projects back below the floor.
+                float h = math.clamp(math.dot(contact.Position-offset-limb.Root,normal)+1e-6f,
+                    -limb.UpperLength, limb.UpperLength);
+                float3 tangent = jointTarget.Position-limb.Root;
+                tangent -= normal*math.dot(tangent,normal);
+                float3 fallback = math.cross(normal,new float3(1,0,0));
+                tangent = math.normalizesafe(tangent,math.normalizesafe(fallback,new float3(0,0,1)));
+                jointTarget.Position = limb.Root+normal*h
+                    + tangent*math.sqrt(math.max(0f,limb.UpperLength*limb.UpperLength-h*h));
+                solved = SolveMiddle(limb,jointTarget,trailingDirection);
+            }
+            if (solved.Valid)
+            {
+                float3 material = solved.Joint+UHPA.Gait.CrawlContact.KneeOffset(solved.End-solved.Joint,normal,depth);
+                solved.Error = math.distance(material,contact.Position);
+                solved.Unreachable = solved.Error > 1e-5f*limb.UpperLength;
+            }
+            return solved;
+        }
+
         public static quaternion FromToRotation(float3 from, float3 to)
         {
             float fromLength = MagnitudeUnity(from);
