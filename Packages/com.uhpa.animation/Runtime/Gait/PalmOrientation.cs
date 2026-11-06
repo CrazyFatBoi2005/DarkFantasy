@@ -25,8 +25,8 @@ namespace UHPA.Gait
             float3 desired = math.normalizesafe(medial-axis*math.dot(medial,axis),normal);
             float angle = math.atan2(math.dot(axis,math.cross(normal,desired)),math.dot(normal,desired));
             quaternion twisted = math.mul(quaternion.AxisAngle(axis,angle),hand);
-            // The baked thumb = side * cross(palm,forearm), hence a forward forearm and
-            // medial palm imply thumb-up neutral during run without a second wrist rotation.
+            // Digit geometry fixes the volar sign at bake time. Twist only around the
+            // forearm here, preserving the imported wrist flexion and hand target.
             return math.mul(math.inverse(lower),twisted);
         }
     }
