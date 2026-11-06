@@ -91,7 +91,7 @@ namespace UHPA.Tests
             Assert.That(math.distance(input.RootPosition + math.mul(input.RootRotation, pose.RightLeg.Position),
                 source.Output.RightFoot.Position), Is.LessThan(1e-5f));
             Assert.That(pose.LeftLeg.BendHint.z, Is.EqualTo(1));
-            Assert.That(pose.LeftArm.BendHint.z, Is.EqualTo(-1));
+            CheckArmHints(source.Output, pose, body);
         }
 
         [TestCase(15f)]
@@ -105,13 +105,13 @@ namespace UHPA.Tests
             source.Fill(ref pose, Input().DeltaTime);
             CheckHang(source.Output.LeftHand, body.LeftArm, body.LeftLeg, -1f);
             CheckHang(source.Output.RightHand, body.RightArm, body.RightLeg, 1f);
+            CheckArmHints(source.Output, pose, body);
             foreach (var target in new[] { pose.LeftArm, pose.RightArm })
             {
-                Assert.That(math.distance(target.BendHint, new float3(0, 0, -1)), Is.LessThan(1e-6f));
                 Assert.That(target.Weight, Is.EqualTo(1));
                 Assert.That(target.RotationRelativeToLower, Is.EqualTo(1));
                 Assert.That(target.PositionRelativeToUpper, Is.EqualTo(1));
-                Assert.That(math.length(target.Position), Is.LessThanOrEqualTo(.98f * body.LeftArm.Reach + 1e-6f));
+                Assert.That(math.length(target.Position), Is.LessThanOrEqualTo(UHPA.Gait.ArmClearanceTargets.MaximumReachFraction * body.LeftArm.Reach + 1e-6f));
             }
             Assert.That(math.abs(math.dot(pose.LeftArm.Rotation.value,
                 body.LeftArm.EndRotationRelativeToMiddle.value)), Is.EqualTo(1).Within(1e-5f));
@@ -126,21 +126,18 @@ namespace UHPA.Tests
         private static void CheckHang(in UHPAHandGaitOutput hand, in UHPALimbData arm,
             in UHPALimbData leg, float side)
         {
-            float3 delta = hand.TargetInRoot - arm.UpperReference;
-            float distance = math.length(delta);
-            Assert.That(-delta.y / distance, Is.GreaterThanOrEqualTo(.9f));
-            Assert.That(delta.z, Is.GreaterThan(0));
+            float3 upper = hand.ElbowInRoot - arm.UpperReference;
+            float3 lower = hand.TargetInRoot - hand.ElbowInRoot;
+            Assert.That(-upper.y / math.length(upper), Is.GreaterThanOrEqualTo(.9f));
+            Assert.That(math.length(upper), Is.EqualTo(arm.UpperLength).Within(1e-5f));
+            Assert.That(math.length(lower), Is.EqualTo(arm.LowerLength).Within(1e-5f));
+            Assert.That(hand.TargetInRoot.z, Is.GreaterThan(arm.UpperReference.z));
             Assert.That(side * hand.TargetInRoot.x, Is.GreaterThanOrEqualTo(
                 math.abs(leg.UpperReference.x) + .06f * arm.Reach - 1e-6f));
-            Assert.That(side * (hand.TargetInRoot.x - arm.UpperReference.x), Is.GreaterThanOrEqualTo(0));
-            float flexion = math.acos(math.clamp((distance * distance
-                - arm.UpperLength * arm.UpperLength - arm.LowerLength * arm.LowerLength)
-                / (2f * arm.UpperLength * arm.LowerLength), -1f, 1f));
-            float requestedDistance = math.sqrt(arm.UpperLength * arm.UpperLength
-                + arm.LowerLength * arm.LowerLength
-                + 2f * arm.UpperLength * arm.LowerLength * math.cos(hand.ElbowRadians));
-            Assert.That(distance, Is.EqualTo(math.min(requestedDistance, .98f * arm.Reach)).Within(1e-5f));
-            Assert.That(flexion, Is.GreaterThanOrEqualTo(hand.ElbowRadians - 1e-4f));
+            Assert.That(side * (hand.TargetInRoot.x - hand.ElbowInRoot.x), Is.GreaterThanOrEqualTo(-1e-6f));
+            float rotation = math.atan2(upper.z * lower.y - upper.y * lower.z, math.dot(upper.yz, lower.yz));
+            Assert.That(rotation, Is.GreaterThanOrEqualTo(hand.ElbowRadians - 1e-5f));
+            Assert.That(math.distance(hand.TargetInRoot, arm.UpperReference), Is.LessThanOrEqualTo(UHPA.Gait.ArmClearanceTargets.MaximumReachFraction * arm.Reach + 1e-6f));
         }
 
         [TestCase(UHPAGaitMode.Idle, 0f, 0f)]
@@ -182,10 +179,19 @@ namespace UHPA.Tests
                 maxSwing = math.max(maxSwing, math.abs(swinging.Output.LeftHand.ShoulderRadians));
                 Assert.That(pose.LeftArm.Weight, Is.EqualTo(input.LeftHandHeld != 0 ? 0 : 1));
                 Assert.That(pose.RightArm.Weight, Is.EqualTo(input.RightHandHeld != 0 ? 0 : 1));
-                Assert.That(pose.LeftArm.BendHint.z, Is.EqualTo(-1));
-                Assert.That(pose.RightArm.BendHint.z, Is.EqualTo(-1));
+                CheckArmHints(swinging.Output, pose, body);
             }
             Assert.That(maxSwing, Is.GreaterThan(.05f), "The test must observe real swing.");
+        }
+
+        private static void CheckArmHints(in UHPAGaitOutput output, in UHPAPoseInput pose, in UHPABodyData body)
+        {
+            quaternion carried = math.mul(math.mul(quaternion.RotateY(output.TorsoCounterYawRadians),
+                quaternion.RotateX(output.TorsoLeanRadians)), output.PelvisRotation);
+            Assert.That(math.distance(pose.LeftArm.BendHint,
+                math.mul(carried, output.LeftHand.ElbowInRoot - body.LeftArm.UpperReference)), Is.LessThan(1e-6f));
+            Assert.That(math.distance(pose.RightArm.BendHint,
+                math.mul(carried, output.RightHand.ElbowInRoot - body.RightArm.UpperReference)), Is.LessThan(1e-6f));
         }
 
         private static void CheckSwing(in UHPAHandGaitOutput neutral, in UHPAHandGaitOutput swinging,
