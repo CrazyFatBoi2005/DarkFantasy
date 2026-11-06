@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GloomSprout-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 14
+  revision: 16
   fingerprint: bb4ec7a76bceba269fa47f8d4591f7e6e87f2028160d7fdee6f9472877caa4b8
   provenance: Mesh silhouette arm clearance calibration
   bones:

@@ -27,6 +27,8 @@ namespace UHPA.Baked
         public readonly quaternion EndRotationInRoot;
         public readonly quaternion EndRotationRelativeToMiddle;
         public readonly float2 FlexionLimitsRadians;
+        // Anatomical directions inferred once from the reference A/T pose, in hand-local rotation space.
+        public readonly float3 PalmNormalLocal, PalmThumbAxisLocal, PalmInnerAxisLocal;
 
         public readonly byte SolePointsPresent;
         public readonly float3 SoleHeelOffsetInRoot, SoleToeOffsetInRoot, SoleInnerOffsetInRoot, SoleOuterOffsetInRoot;
@@ -63,6 +65,23 @@ namespace UHPA.Baked
                 limb.EndRotationRelativeToMiddle.x, limb.EndRotationRelativeToMiddle.y,
                 limb.EndRotationRelativeToMiddle.z, limb.EndRotationRelativeToMiddle.w);
             FlexionLimitsRadians = math.radians(new float2(limb.FlexionLimits.x, limb.FlexionLimits.y));
+            if (limb.EndRole == BoneRole.LeftHand || limb.EndRole == BoneRole.RightHand)
+            {
+                float side = limb.EndRole == BoneRole.LeftHand ? -1f : 1f;
+                float3 medial = new float3(-side,0,0);
+                float3 forearm = math.normalizesafe(EndReference-MiddleReference,new float3(side,0,0));
+                float3 down = new float3(0,-1,0);
+                float3 normal = down-forearm*math.dot(down,forearm);
+                if (math.lengthsq(normal) < 1e-6f)
+                    normal = medial-forearm*math.dot(medial,forearm);
+                normal = math.normalizesafe(normal,new float3(0,0,1));
+                // A-pose palms face down/medially; reject the opposite normal using the anatomical inner axis.
+                if (math.dot(normal,medial) < -1e-5f) normal = -normal;
+                quaternion inverseHand = math.inverse(EndRotationInRoot);
+                PalmNormalLocal = math.rotate(inverseHand,normal);
+                PalmThumbAxisLocal = math.rotate(inverseHand,side*math.normalizesafe(math.cross(normal,forearm)));
+                PalmInnerAxisLocal = math.rotate(inverseHand,medial);
+            }
             if (measurements != null && (limb.EndRole == BoneRole.LeftFoot || limb.EndRole == BoneRole.RightFoot))
             {
                 foreach (var mapping in measurements.Rig.Definition.Bones)

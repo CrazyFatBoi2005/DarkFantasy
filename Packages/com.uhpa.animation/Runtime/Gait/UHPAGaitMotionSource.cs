@@ -69,8 +69,8 @@ namespace UHPA.Gait
                     HeadRotation = hasNeck ? halfHead : output.HeadRotation,
                     LeftLeg = Foot(output.LeftFoot, accepted.RootPosition, inverseRoot),
                     RightLeg = Foot(output.RightFoot, accepted.RootPosition, inverseRoot),
-                    LeftArm = Hand(output.LeftHand, body.LeftArm, torso),
-                    RightArm = Hand(output.RightHand, body.RightArm, torso),
+                    LeftArm = Hand(output.LeftHand, body.LeftArm, torso,-1f),
+                    RightArm = Hand(output.RightHand, body.RightArm, torso,1f),
                     ProceduralWeight = 1f
                 };
             }
@@ -92,7 +92,7 @@ namespace UHPA.Gait
                 Weight = foot.Weight
             };
 
-        private UHPALimbTarget Hand(in UHPAHandGaitOutput hand, in UHPALimbData arm, quaternion torso)
+        private UHPALimbTarget Hand(in UHPAHandGaitOutput hand, in UHPALimbData arm, quaternion torso,float side)
         {
             quaternion carried = math.mul(torso, output.PelvisRotation);
             return new UHPALimbTarget
@@ -101,8 +101,8 @@ namespace UHPA.Gait
                 // rather than orbiting the hand around the hips and consuming its reach margin.
                 Position = math.mul(carried, hand.TargetInRoot - arm.UpperReference),
                 PositionRelativeToUpper = 1,
-                // Preserve the rig's palm-to-forearm orientation through the actual IK solve.
-                Rotation = arm.EndRotationRelativeToMiddle,
+                Rotation = PalmOrientation.ToLowerRelative(arm,hand.ElbowInRoot-arm.UpperReference,
+                    hand.TargetInRoot-arm.UpperReference,carried,side),
                 RotationRelativeToLower = 1,
                 BendHint = math.mul(carried, hand.ElbowInRoot - arm.UpperReference),
                 Weight = hand.Weight
