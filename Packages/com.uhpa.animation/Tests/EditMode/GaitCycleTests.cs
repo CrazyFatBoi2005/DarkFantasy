@@ -634,6 +634,50 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void SoleClearanceUsesEachFeetAuthoritativeProbePlane()
+        {
+            var input = Input();
+            var state = new UHPAGaitState();
+            GaitCycle.Step(ref state, body, settings, input, out _);
+            var contact = state.LeftFoot.ContactPosition;
+            input.LeftGroundHit = new UHPAGroundHit
+            { Point = new float3(0, .01f * body.MinimumLegReach, 0), Normal = input.GroundNormal, Valid = 1 };
+            input.RightGroundHit = new UHPAGroundHit
+            { Point = float3.zero, Normal = input.GroundNormal, Valid = 1 };
+            GaitCycle.Step(ref state, body, settings, input, out var output);
+            Assert.That(FootClearance.MinimumHeight(output.LeftFoot.Position, output.LeftFoot.Rotation,
+                body.LeftLeg, settings.FootLengthHeightFraction * body.Height,
+                input.LeftGroundHit.Point, input.LeftGroundHit.Normal), Is.GreaterThanOrEqualTo(-1e-5f));
+            Assert.That(FootClearance.MinimumHeight(output.RightFoot.Position, output.RightFoot.Rotation,
+                body.RightLeg, settings.FootLengthHeightFraction * body.Height,
+                input.RightGroundHit.Point, input.RightGroundHit.Normal), Is.GreaterThanOrEqualTo(-1e-5f));
+            Assert.That(math.distance(contact, state.LeftFoot.ContactPosition), Is.LessThan(1e-5f));
+        }
+
+        [Test]
+        public void PelvisCountsPerFootSupportHeightOnceDuringWalking()
+        {
+            var baseline = new UHPAGaitState();
+            var raised = new UHPAGaitState();
+            var input = Input();
+            float height = .02f * body.MinimumLegReach;
+            for (int i = 0; i < 600; i++)
+            {
+                input.ActualVelocity = i >= 60 && i < 420
+                    ? new float3(0, 0, math.sqrt(.2f * settings.Gravity * body.MinimumLegReach)) : float3.zero;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                var sample = input;
+                sample.GroundPoint.y += height;
+                sample.LeftGroundHit = sample.RightGroundHit = new UHPAGroundHit
+                { Point = sample.GroundPoint, Normal = sample.GroundNormal, Valid = 1 };
+                GaitCycle.Step(ref baseline, body, settings, input, out var a);
+                GaitCycle.Step(ref raised, body, settings, sample, out var b);
+                Assert.That(b.PelvisOffsetInRoot.y - a.PelvisOffsetInRoot.y,
+                    Is.EqualTo(height).Within(1e-4f), "support height must be added once");
+            }
+        }
+
+        [Test]
         public void ExcessiveRunStrideRaisesCadenceWithoutExceedingPelvisDropBudget()
         {
             var state = new UHPAGaitState();
