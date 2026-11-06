@@ -117,10 +117,24 @@ namespace UHPA.Gait
                     PivotCorrection(foot, limb, body, s, UHPAFootPivot.Heel),
                     GaitMath.SmootherStep(foot.SwingProgress));
             }
+            quaternion rotation = math.mul(roll, foot.ContactRotation);
+            float3 position = ankle + correction;
+            // ContactPosition includes swing lift. Its unlifted interpolation defines the
+            // sampled per-foot plane, and follows moving supports through the existing anchors.
+            float3 plane = foot.Planted != 0 ? foot.ContactPosition
+                : math.lerp(foot.LiftoffPoint, foot.LandingTarget, GaitMath.SmootherStep(foot.SwingProgress));
+            // A positive gap at u=0/1 would jump away from the material pivot. Fade only
+            // at those contact boundaries; the interior swing has the full 0.005 L margin.
+            float margin = foot.Planted != 0 ? 0f : .005f * body.MinimumLegReach
+                * GaitMath.SmootherStep(foot.SwingProgress / .05f)
+                * GaitMath.SmootherStep((1f-foot.SwingProgress) / .05f);
+            if (foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
+                position = FootClearance.Lift(position,rotation,limb,s.FootLengthHeightFraction*body.Height,
+                    plane,foot.Normal,margin);
             return new UHPAFootGaitOutput
             {
-                Position = ankle + correction,
-                Rotation = math.mul(roll, foot.ContactRotation),
+                Position = position,
+                Rotation = rotation,
                 ContactPosition = foot.ContactPosition,
                 Planted = foot.Planted,
                 Weight = 1f
@@ -155,7 +169,7 @@ namespace UHPA.Gait
 
         // spec §10: the neutral reach is anatomical, independent of the imported A/T-pose.
         private static UHPAHandGaitOutput HandOutput(in UHPALimbData arm, in UHPALimbData leg,
-            float side, float angle, float elbow, byte held)
+            float side, float angle, float elbow, byte held, in UHPArmClearanceData profile, float midline)
         {
             const float clearanceFraction = .06f;
             const float forwardDegrees = 5f;
@@ -170,9 +184,15 @@ namespace UHPA.Gait
             float verticalReach = math.sqrt(math.max(0f, distance * distance - lateral * lateral));
             float pitch = math.radians(forwardDegrees);
             float3 hanging = new float3(lateral, -verticalReach * math.cos(pitch), verticalReach * math.sin(pitch));
+            float3 target = arm.UpperReference + math.mul(quaternion.RotateX(-angle), hanging);
+            float3 elbowTarget = default;
+            if (profile.IsCalibrated)
+                ArmClearanceTargets.Resolve(arm, profile, side, midline, target, out target, out elbowTarget);
             return new UHPAHandGaitOutput
             {
-                TargetInRoot = arm.UpperReference + math.mul(quaternion.RotateX(-angle), hanging),
+                TargetInRoot = target,
+                ElbowInRoot = elbowTarget,
+                HasArmClearance = profile.IsCalibrated ? (byte)1 : (byte)0,
                 Weight = held != 0 ? 0f : 1f,
                 ShoulderRadians = angle,
                 ElbowRadians = elbow
@@ -195,8 +215,8 @@ namespace UHPA.Gait
                 HeadRotation = math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
                     state.PelvisRotation)),
-                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld),
-                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld),
+                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 LeftStepCount = state.LeftFoot.StepCount,
                 RightStepCount = state.RightFoot.StepCount,
                 ResetCount = state.ResetCount,

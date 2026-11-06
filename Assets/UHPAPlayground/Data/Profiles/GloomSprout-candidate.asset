@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: GloomSprout-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 9
-  fingerprint: 94e03450786f83287d12305b8b7523e5f9a399fd4f24145507b022e3c020e178
-  provenance: 'Mapped anatomy; contact/head geometry: baked vertices selected by
-    skin weights'
+  revision: 12
+  fingerprint: bb4ec7a76bceba269fa47f8d4591f7e6e87f2028160d7fdee6f9472877caa4b8
+  provenance: Mesh silhouette arm clearance calibration
   bones:
   - role: 0
     path: SmartRigArmature/mixamorig:Hips
@@ -27,6 +26,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 1
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine
     restPosition: {x: 9.3132246e-10, y: 0.114150465, z: 0.0000000069849193}
@@ -36,6 +36,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 2
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1
     restPosition: {x: 4.6566134e-10, y: 0.11466498, z: -0.000000009313227}
@@ -45,6 +46,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 3
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck
     restPosition: {x: 9.679209e-10, y: 0.073497936, z: -0.000000002444722}
@@ -54,6 +56,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 4
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck/mixamorig:Head
     restPosition: {x: 0.000000001906301, y: 0.07151928, z: 0.000000009778887}
@@ -63,6 +66,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0.004131405, y: 0.3017422, z: 0.018604334, w: 0.4346255}
+    solePoints: []
   - role: 5
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder
     restPosition: {x: -0.029887186, y: 0.01586631, z: -0.026332619}
@@ -72,6 +76,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 6
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm
     restPosition: {x: 0.0000000018626451, y: 0.12451853, z: 0.000000014901163}
@@ -81,6 +86,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 7
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm
     restPosition: {x: 0.000000039115548, y: 0.18918206, z: 0.00000007450581}
@@ -90,6 +96,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 8
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm/mixamorig:LeftHand
     restPosition: {x: -0.00000008707866, y: 0.17697217, z: 0}
@@ -99,6 +106,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.011884107, y: 0.008234995, z: -0.00028590352}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 9
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder
     restPosition: {x: 0.03493721, y: 0.015341985, z: -0.030720146}
@@ -108,6 +116,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 10
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm
     restPosition: {x: -0.000000014901165, y: 0.11984439, z: -0.000000019557774}
@@ -117,6 +126,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 11
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm
     restPosition: {x: -0.00000002793968, y: 0.1928776, z: -0.000000029802322}
@@ -126,6 +136,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 12
     path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm/mixamorig:RightHand
     restPosition: {x: -0.00000010035001, y: 0.17731775, z: 0.000000018626451}
@@ -135,6 +146,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0.012090182, y: 0.007933422, z: 0.00013152516}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 13
     path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg
     restPosition: {x: -0.11681219, y: -0.034940723, z: -0.014507784}
@@ -144,6 +156,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 14
     path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg
     restPosition: {x: 0.00000014156079, y: 0.21900208, z: -0.000000011175845}
@@ -153,6 +166,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 15
     path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot
     restPosition: {x: -0.00000024214367, y: 0.15197022, z: -0.00000016391273}
@@ -162,6 +176,11 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0.02994898, y: 0.07455219, z: 0.06459379}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: 0.020213986, y: 0.035191, z: 0.11453675}
+    - {x: -0.004920531, y: 0.16122729, z: -0.019276157}
+    - {x: 0.06254603, y: 0.15203595, z: -0.03994868}
+    - {x: -0.07572399, y: 0.17087321, z: 0.002418831}
   - role: 16
     path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot/mixamorig:LeftToeBase
     restPosition: {x: 0.0000002514573, y: 0.10766867, z: 0.00000006705514}
@@ -171,6 +190,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 17
     path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg
     restPosition: {x: 0.10087373, y: -0.047598362, z: -0.0026517313}
@@ -180,6 +200,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 18
     path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg
     restPosition: {x: -0.000000031664964, y: 0.22015081, z: -0.000000007450572}
@@ -189,6 +210,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 19
     path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot
     restPosition: {x: 0.000000055879347, y: 0.15418899, z: -0.000000029802322}
@@ -198,6 +220,11 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.047979135, y: 0.049055897, z: 0.077066414}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: -0.071266815, y: -0.0075148493, z: 0.09857798}
+    - {x: -0.009713169, y: 0.15890914, z: 0.030963872}
+    - {x: -0.0695067, y: 0.15027407, z: -0.00076507777}
+    - {x: 0.053488374, y: 0.16803639, z: 0.064501256}
   - role: 20
     path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot/mixamorig:RightToeBase
     restPosition: {x: -0.000000102445505, y: 0.18850088, z: -0.00000004470347}
@@ -207,4 +234,79 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   pinnedRoles: 
+  leftArmClearance:
+    bandHeights:
+    - 0.8533204
+    - 0.8010127
+    - 0.7487049
+    - 0.6963972
+    - 0.6440894
+    - 0.5917817
+    - 0.5394739
+    - 0.48716617
+    lateral:
+    - 0.16430347
+    - 0.121948704
+    - 0.12905188
+    - 0.13910002
+    - 0.15527706
+    - 0.17518038
+    - 0.19749983
+    - 0.20318572
+    front:
+    - 0.05647291
+    - 0.07204653
+    - 0.07395134
+    - 0.07244824
+    - 0.084308974
+    - 0.09497762
+    - 0.09478617
+    - 0.07847036
+    back:
+    - -0.18472663
+    - -0.18204124
+    - -0.1803247
+    - -0.19189678
+    - -0.21127588
+    - -0.23450947
+    - -0.24280536
+    - -0.24810326
+  rightArmClearance:
+    bandHeights:
+    - 0.8524489
+    - 0.7995638
+    - 0.74667877
+    - 0.6937937
+    - 0.6409087
+    - 0.58802366
+    - 0.5351386
+    - 0.48225355
+    lateral:
+    - 0.160121
+    - 0.12605645
+    - 0.12788181
+    - 0.13541442
+    - 0.15960294
+    - 0.18329442
+    - 0.20363659
+    - 0.21369572
+    front:
+    - 0.059456263
+    - 0.0725416
+    - 0.07842081
+    - 0.0704016
+    - 0.07822837
+    - 0.09459296
+    - 0.09363632
+    - 0.08266898
+    back:
+    - -0.18471223
+    - -0.1820526
+    - -0.18203929
+    - -0.19456393
+    - -0.21492316
+    - -0.23909996
+    - -0.24593681
+    - -0.2517135

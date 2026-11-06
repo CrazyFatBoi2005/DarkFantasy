@@ -15,6 +15,7 @@ namespace UHPA.Baked
         public readonly quaternion HipsRotationInRoot;
         public readonly quaternion SpineRotationInRoot;
         public readonly quaternion HeadRotationInRoot;
+        public readonly UHPArmClearanceData LeftArmClearance, RightArmClearance;
         public readonly UHPALimbData LeftLeg;
         public readonly UHPALimbData RightLeg;
         public readonly UHPALimbData LeftArm;
@@ -22,6 +23,8 @@ namespace UHPA.Baked
 
         internal UHPABodyData(HumanoidMeasurements measurements)
         {
+            LeftArmClearance = new UHPArmClearanceData(measurements.Rig.Definition.LeftArmClearance);
+            RightArmClearance = new UHPArmClearanceData(measurements.Rig.Definition.RightArmClearance);
             Height = measurements.Height;
             MinimumLegReach = measurements.MinimumLegReach;
             HipsReference = new float3(
@@ -42,8 +45,8 @@ namespace UHPA.Baked
             HeadRotationInRoot = new quaternion(
                 measurements.HeadRotationInRoot.x, measurements.HeadRotationInRoot.y,
                 measurements.HeadRotationInRoot.z, measurements.HeadRotationInRoot.w);
-            LeftLeg = new UHPALimbData(measurements.LeftLeg);
-            RightLeg = new UHPALimbData(measurements.RightLeg);
+            LeftLeg = new UHPALimbData(measurements.LeftLeg, measurements);
+            RightLeg = new UHPALimbData(measurements.RightLeg, measurements);
             LeftArm = new UHPALimbData(measurements.LeftArm);
             RightArm = new UHPALimbData(measurements.RightArm);
         }

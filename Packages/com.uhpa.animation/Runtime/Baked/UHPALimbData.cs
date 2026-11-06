@@ -1,5 +1,7 @@
 using Unity.Mathematics;
 using UHPA.Locomotion;
+using UHPA.Anatomy;
+using UnityEngine;
 
 namespace UHPA.Baked
 {
@@ -26,8 +28,12 @@ namespace UHPA.Baked
         public readonly quaternion EndRotationRelativeToMiddle;
         public readonly float2 FlexionLimitsRadians;
 
-        internal UHPALimbData(LimbAnatomy limb)
+        public readonly byte SolePointsPresent;
+        public readonly float3 SoleHeelOffsetInRoot, SoleToeOffsetInRoot, SoleInnerOffsetInRoot, SoleOuterOffsetInRoot;
+
+        internal UHPALimbData(LimbAnatomy limb, HumanoidMeasurements measurements = null)
         {
+            this = default;
             UpperRole = (int)limb.UpperRole;
             MiddleRole = (int)limb.MiddleRole;
             EndRole = (int)limb.EndRole;
@@ -57,6 +63,23 @@ namespace UHPA.Baked
                 limb.EndRotationRelativeToMiddle.x, limb.EndRotationRelativeToMiddle.y,
                 limb.EndRotationRelativeToMiddle.z, limb.EndRotationRelativeToMiddle.w);
             FlexionLimitsRadians = math.radians(new float2(limb.FlexionLimits.x, limb.FlexionLimits.y));
+            if (measurements != null && (limb.EndRole == BoneRole.LeftFoot || limb.EndRole == BoneRole.RightFoot))
+            {
+                foreach (var mapping in measurements.Rig.Definition.Bones)
+                {
+                    if (mapping.Role != limb.EndRole) continue;
+                    var sole = new UHPABoneData(mapping, measurements);
+                    var joint = measurements.Rig[limb.EndRole];
+                    var inverseRoot = Quaternion.Inverse(measurements.Rig.Root.rotation);
+                    float3 Offset(float3 local) => (float3)(inverseRoot * joint.TransformVector((Vector3)local));
+                    SoleHeelOffsetInRoot = Offset(sole.SoleHeel);
+                    SoleToeOffsetInRoot = Offset(sole.SoleToe);
+                    SoleInnerOffsetInRoot = Offset(sole.SoleInner);
+                    SoleOuterOffsetInRoot = Offset(sole.SoleOuter);
+                    SolePointsPresent = 1;
+                    break;
+                }
+            }
         }
     }
 }

@@ -104,7 +104,9 @@ namespace UHPA.Gait
                 // Preserve the rig's palm-to-forearm orientation through the actual IK solve.
                 Rotation = arm.EndRotationRelativeToMiddle,
                 RotationRelativeToLower = 1,
-                BendHint = new float3(0, 0, -1),
+                BendHint = hand.HasArmClearance != 0
+                    ? math.mul(carried, hand.ElbowInRoot - arm.UpperReference)
+                    : new float3(0, 0, -1),
                 Weight = hand.Weight
             };
         }

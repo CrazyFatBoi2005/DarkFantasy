@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: IndependentMannequin-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 9
-  fingerprint: a2958ffabb91dd8eae7e7e0a909ce6eaff66f51190ec0eae76a828e76189bdcc
-  provenance: 'Mapped anatomy; contact/head geometry: baked vertices selected by
-    skin weights'
+  revision: 12
+  fingerprint: daaeee866a21cd6bc8e5e4972347fb69274dfc8eaf27715d811b9e16f753011a
+  provenance: Mesh silhouette arm clearance calibration
   bones:
   - role: 0
     path: Centre
@@ -27,6 +26,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 1
     path: Centre/TorsoLow
     restPosition: {x: 0, y: 0.20000005, z: 0}
@@ -36,6 +36,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 2
     path: Centre/TorsoLow/TorsoTop
     restPosition: {x: 0.29999995, y: 0.000000029802322, z: -0.000000026822086}
@@ -45,6 +46,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 3
     path: Centre/TorsoLow/TorsoTop/NeckPivot
     restPosition: {x: 0, y: 0.000000020265588, z: -0.17000008}
@@ -54,6 +56,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 4
     path: Centre/TorsoLow/TorsoTop/NeckPivot/Skull
     restPosition: {x: -0.000000010836246, y: 0.17999995, z: 0.000000029802322}
@@ -63,6 +66,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: -0.00000002730378, y: 0.04000008, z: 0.000000053417942, w: 0.24642454}
+    solePoints: []
   - role: 5
     path: Centre/TorsoLow/TorsoTop/ArmMount_L
     restPosition: {x: -0.24, y: -0.000000029802322, z: 0.01000002}
@@ -72,6 +76,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 6
     path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L
     restPosition: {x: 0.050000057, y: -0.07000005, z: -0.000000029802322}
@@ -81,6 +86,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 7
     path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L/ArmB_L
     restPosition: {x: 0.23325093, y: -0.24858671, z: 0.17269504}
@@ -90,6 +96,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 8
     path: Centre/TorsoLow/TorsoTop/ArmMount_L/ArmA_L/ArmB_L/Palm_L
     restPosition: {x: 0.22000013, y: -0.14142135, z: 0.16970551}
@@ -99,6 +106,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0.027599998, y: -0.000000003102295, z: 0.0000000020235658}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 9
     path: Centre/TorsoLow/TorsoTop/ArmMount_R
     restPosition: {x: 0.23999998, y: 0.000000029802322, z: 0.009999961}
@@ -108,6 +116,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 10
     path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R
     restPosition: {x: -0.049999833, y: -0.07000011, z: 0.000000007450581}
@@ -117,6 +126,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 11
     path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R/ArmB_R
     restPosition: {x: -0.23325121, y: -0.24858652, z: 0.17269497}
@@ -126,6 +136,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 12
     path: Centre/TorsoLow/TorsoTop/ArmMount_R/ArmA_R/ArmB_R/Palm_R
     restPosition: {x: -0.22000007, y: -0.1414212, z: 0.16970575}
@@ -135,6 +146,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.027599998, y: -0.0000000014781933, z: 0.00000000101198}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 13
     path: Centre/LegA_L
     restPosition: {x: 0.000000012268617, y: -0.029999971, z: -0.15999997}
@@ -144,6 +156,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 14
     path: Centre/LegA_L/LegB_L
     restPosition: {x: -0.46999997, y: -0.0008916259, z: 0.049236238}
@@ -153,6 +166,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 15
     path: Centre/LegA_L/LegB_L/FootBase_L
     restPosition: {x: -0.41667533, y: 0.02581083, z: 0.11242985}
@@ -162,6 +176,11 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.120000035, y: -0.0000000064201515, z: -0.0000000146683306}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: -0.12000003, y: 0.14910443, z: -0.029881243}
+    - {x: -0.120000035, y: -0.11471515, z: 0.16383043}
+    - {x: -0.12000002, y: -0.20072624, z: 0.10360485}
+    - {x: -0.12000004, y: -0.028704172, z: 0.22405595}
   - role: 16
     path: Centre/LegA_L/LegB_L/FootBase_L/Toe_L
     restPosition: {x: -0.059999973, y: -0.11471521, z: 0.16383043}
@@ -171,6 +190,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 17
     path: Centre/LegA_R
     restPosition: {x: -0.0000000055161093, y: -0.029999971, z: 0.16000001}
@@ -180,6 +200,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 18
     path: Centre/LegA_R/LegB_R
     restPosition: {x: -0.47000003, y: 0.0008916855, z: 0.049236223}
@@ -189,6 +210,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 19
     path: Centre/LegA_R/LegB_R/FootBase_R
     restPosition: {x: -0.41667548, y: -0.025810933, z: 0.11242999}
@@ -198,6 +220,11 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.119999945, y: 0.00000002143117, z: 0.000000008381903}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: -0.12000014, y: 0.022917533, z: -0.15033239}
+    - {x: -0.12000012, y: 0.114715494, z: 0.16383034}
+    - {x: -0.12000011, y: 0.20072643, z: 0.10360491}
+    - {x: -0.120000124, y: 0.02870442, z: 0.224056}
   - role: 20
     path: Centre/LegA_R/LegB_R/FootBase_R/Toe_R
     restPosition: {x: -0.05999981, y: 0.114715435, z: 0.16383037}
@@ -207,4 +234,79 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   pinnedRoles: 
+  leftArmClearance:
+    bandHeights:
+    - 1.4899999
+    - 1.3908712
+    - 1.2917423
+    - 1.1926136
+    - 1.0934849
+    - 0.9943561
+    - 0.8952274
+    - 0.7960986
+    lateral:
+    - 0.24000005
+    - 0.24000007
+    - 0.16000006
+    - 0.16000006
+    - 0.20000006
+    - 0.2700001
+    - 0.27000013
+    - 0.27000013
+    front:
+    - 0.12500003
+    - 0.12500003
+    - 0.11000002
+    - 0.110000014
+    - 0.11500002
+    - 0.12250004
+    - 0.12250004
+    - 0.12250003
+    back:
+    - -0.125
+    - -0.12499999
+    - -0.110000014
+    - -0.11000003
+    - -0.11500002
+    - -0.11500002
+    - -0.11500002
+    - -0.07750009
+  rightArmClearance:
+    bandHeights:
+    - 1.4900001
+    - 1.3908714
+    - 1.2917426
+    - 1.1926138
+    - 1.0934851
+    - 0.99435633
+    - 0.8952276
+    - 0.7960988
+    lateral:
+    - 0.24000001
+    - 0.24
+    - 0.15999998
+    - 0.15999997
+    - 0.2
+    - 0.27
+    - 0.27
+    - 0.26999998
+    front:
+    - 0.12500003
+    - 0.12500003
+    - 0.11000002
+    - 0.110000014
+    - 0.11500002
+    - 0.12250005
+    - 0.12250005
+    - 0.12250004
+    back:
+    - -0.125
+    - -0.12499999
+    - -0.110000014
+    - -0.11000003
+    - -0.11500002
+    - -0.11500002
+    - -0.11500002
+    - -0.077500075

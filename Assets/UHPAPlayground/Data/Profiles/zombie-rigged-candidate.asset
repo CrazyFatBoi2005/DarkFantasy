@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: zombie-rigged-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 9
-  fingerprint: de611aa117c7086bea94e2591f016d645414931e20d0665bc72248fa5423ecfd
-  provenance: 'Mapped anatomy; contact/head geometry: baked vertices selected by
-    skin weights'
+  revision: 12
+  fingerprint: 7baabf8de0372634e909f5b431647559e75a03816637e01f234d0f1256541ee4
+  provenance: Mesh silhouette arm clearance calibration
   bones:
   - role: 0
     path: ZombieRig/Hips
@@ -27,6 +26,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 1
     path: ZombieRig/Hips/Spine
     restPosition: {x: 1.8189896e-11, y: 0.0016875322, z: -2.3283064e-10}
@@ -36,6 +36,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 2
     path: ZombieRig/Hips/Spine/Chest
     restPosition: {x: -1.4551915e-11, y: 0.0017266885, z: 3.1102926e-10}
@@ -45,6 +46,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 3
     path: ZombieRig/Hips/Spine/Chest/Neck
     restPosition: {x: 9.11972e-12, y: 0.0016044609, z: -4.947651e-10}
@@ -54,6 +56,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 4
     path: ZombieRig/Hips/Spine/Chest/Neck/Head
     restPosition: {x: -2.781823e-11, y: 0.0010590357, z: -5.820766e-10}
@@ -63,6 +66,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: -0.000009938542, y: 0.0035726563, z: 0.00060058996, w: 0.0041418546}
+    solePoints: []
   - role: 5
     path: ZombieRig/Hips/Spine/Chest/LeftShoulder
     restPosition: {x: -0.0004776768, y: 0.0020522901, z: 0.00045828253}
@@ -72,6 +76,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 6
     path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm
     restPosition: {x: 7.421475e-10, y: 0.00087628147, z: -0.0000000012878445}
@@ -81,6 +86,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 7
     path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm/LeftLowerArm
     restPosition: {x: 1.1641534e-10, y: 0.0027020394, z: 2.3283064e-10}
@@ -90,6 +96,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 8
     path: ZombieRig/Hips/Spine/Chest/LeftShoulder/LeftUpperArm/LeftLowerArm/LeftHand
     restPosition: {x: -1.3096724e-10, y: 0.0023074069, z: 6.4028427e-10}
@@ -99,6 +106,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0.000090576235, y: 0.0001021456, z: -0.00008292696}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 9
     path: ZombieRig/Hips/Spine/Chest/RightShoulder
     restPosition: {x: 0.0005443394, y: 0.0020278825, z: 0.00046460767}
@@ -108,6 +116,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 10
     path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm
     restPosition: {x: 3.5652192e-10, y: 0.0010069166, z: -2.1464075e-10}
@@ -117,6 +126,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 11
     path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm/RightLowerArm
     restPosition: {x: -8.73115e-10, y: 0.0023690185, z: -1.1641535e-10}
@@ -126,6 +136,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 12
     path: ZombieRig/Hips/Spine/Chest/RightShoulder/RightUpperArm/RightLowerArm/RightHand
     restPosition: {x: 4.802132e-10, y: 0.0025800148, z: 9.895303e-10}
@@ -135,6 +146,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.000078766185, y: 0.00011979686, z: -0.00007042208}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 13
     path: ZombieRig/Hips/LeftUpperLeg
     restPosition: {x: -0.0015186336, y: 0.00007366987, z: 0.00018358337}
@@ -144,6 +156,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 14
     path: ZombieRig/Hips/LeftUpperLeg/LeftLowerLeg
     restPosition: {x: 0.0000000073049113, y: 0.0032418063, z: -9.604226e-10}
@@ -153,6 +166,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 15
     path: ZombieRig/Hips/LeftUpperLeg/LeftLowerLeg/LeftFoot
     restPosition: {x: 7.7852746e-10, y: 0.0013910165, z: 0.0000000010841177}
@@ -162,6 +176,11 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0.000002805853, y: 0.000039907576, z: 0.0006033314}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: 0.00032280816, y: -0.0009872456, z: 0.0006697823}
+    - {x: 0.00008177591, y: 0.0018904984, z: 0.00048055488}
+    - {x: 0.0012004044, y: 0.0017809322, z: 0.00048259736}
+    - {x: -0.0010613562, y: 0.0020024646, z: 0.00047846764}
   - role: 17
     path: ZombieRig/Hips/RightUpperLeg
     restPosition: {x: 0.001544639, y: -0.000040502433, z: 0.00017203283}
@@ -171,6 +190,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 18
     path: ZombieRig/Hips/RightUpperLeg/RightLowerLeg
     restPosition: {x: -5.520633e-10, y: 0.0032354, z: -2.3283055e-10}
@@ -180,6 +200,7 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
   - role: 19
     path: ZombieRig/Hips/RightUpperLeg/RightLowerLeg/RightFoot
     restPosition: {x: 5.820766e-11, y: 0.0014151451, z: 2.1827876e-11}
@@ -189,4 +210,83 @@ MonoBehaviour:
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: -0.000008325785, y: 0.000022579217, z: 0.0005489637}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints:
+    - {x: 0.00011473903, y: -0.00078482874, z: 0.00058404}
+    - {x: -0.00013655888, y: 0.0018033923, z: 0.00047377334}
+    - {x: -0.0010591901, y: 0.0016223595, z: 0.00046722637}
+    - {x: 0.0009865942, y: 0.0020237702, z: 0.0004817432}
   pinnedRoles: 
+  leftArmClearance:
+    bandHeights:
+    - 0.13668598
+    - 0.06512248
+    - -0.0064410334
+    - -0.07800454
+    - -0.14956805
+    - -0.22113156
+    - -0.29269508
+    - -0.3642586
+    lateral:
+    - 0.155982
+    - 0.17969579
+    - 0.19991378
+    - 0.21556652
+    - 0.22640032
+    - 0.23511697
+    - 0.24967788
+    - 0.262777
+    front:
+    - 0.056956667
+    - 0.07882297
+    - 0.09956943
+    - 0.117630765
+    - 0.14016864
+    - 0.14631578
+    - 0.14499204
+    - 0.14344318
+    back:
+    - -0.21823847
+    - -0.22930773
+    - -0.23806791
+    - -0.24700409
+    - -0.25966656
+    - -0.27041227
+    - -0.2784147
+    - -0.28672668
+  rightArmClearance:
+    bandHeights:
+    - 0.13179868
+    - 0.061098225
+    - -0.009602232
+    - -0.08030269
+    - -0.15100315
+    - -0.2217036
+    - -0.29240406
+    - -0.36310452
+    lateral:
+    - 0.096516274
+    - 0.054778025
+    - 0.17925265
+    - 0.1976562
+    - 0.20171954
+    - 0.2133802
+    - 0.2282461
+    - 0.24146125
+    front:
+    - 0.05180178
+    - -0.21895339
+    - -0.16004375
+    - 0.06270209
+    - 0.13310102
+    - 0.13698235
+    - 0.13882442
+    - 0.1394887
+    back:
+    - -0.22098522
+    - -0.23185931
+    - -0.2404162
+    - -0.2489731
+    - -0.26099345
+    - -0.2699965
+    - -0.27652082
+    - -0.2829923
