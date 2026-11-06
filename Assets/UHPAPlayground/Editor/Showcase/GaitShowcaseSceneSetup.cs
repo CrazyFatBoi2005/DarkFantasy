@@ -20,9 +20,8 @@ namespace UHPA.Playground.Editor
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Stop Play before opening Gait Showcase.");
-            for (int i = 0; i < SceneManager.sceneCount; i++)
-                if (SceneManager.GetSceneAt(i).isDirty)
-                    throw new InvalidOperationException("Save modified scenes before opening Gait Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
             {
                 EditorSceneManager.OpenScene(ScenePath);

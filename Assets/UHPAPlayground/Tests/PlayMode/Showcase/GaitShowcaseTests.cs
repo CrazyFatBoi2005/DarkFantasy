@@ -134,6 +134,37 @@ namespace UHPA.Playground.Tests.Showcase
             }
         }
 
+        [TestCase(0f, 1.5f, 0f)]
+        [TestCase(1.49f, 1.5f, 0f)]
+        [TestCase(1.5f, 1.5f, 0f)]
+        [TestCase(2f, 1.5f, .5f)]
+        [TestCase(2.5f, 1.5f, 1f)]
+        [TestCase(3.99f, 4f, 0f)]
+        [TestCase(4f, 4f, 0f)]
+        [TestCase(4.5f, 4f, .5f)]
+        [TestCase(5f, 4f, 1f)]
+        [TestCase(100f, 4f, 1f)]
+        public void LabelsFadeOnlyOutsideTheirInspectionDistance(float distance, float hideDistance, float expected)
+        {
+            Assert.That(GaitShowcaseDirector.ResolveLabelAlpha(distance, hideDistance, 1),
+                Is.EqualTo(expected).Within(.0001f));
+        }
+
+        [Test]
+        public void LabelScaleKeepsProjectedHeightStableAndClampsExtremes()
+        {
+            const float worldHeightPerPixel = .001f;
+            const float pixels = 18;
+            float near = GaitShowcaseDirector.ResolveLabelScale(5, worldHeightPerPixel, pixels, .015f, 3);
+            float far = GaitShowcaseDirector.ResolveLabelScale(10, worldHeightPerPixel, pixels, .015f, 3);
+            Assert.That(near / 5, Is.EqualTo(far / 10).Within(.00001f));
+            Assert.That(GaitShowcaseDirector.ResolveLabelScale(0, worldHeightPerPixel, pixels, .015f, 3), Is.EqualTo(.015f));
+            Assert.That(GaitShowcaseDirector.ResolveLabelScale(1000, worldHeightPerPixel, pixels, .015f, 3), Is.EqualTo(3));
+            // A narrower field of view or taller viewport must reduce world size by the same factor.
+            Assert.That(GaitShowcaseDirector.ResolveLabelScale(10, worldHeightPerPixel / 2, pixels, .015f, 3),
+                Is.EqualTo(far / 2).Within(.00001f));
+        }
+
         private static double Period(int station, float leg, float walk)
         {
             switch (station)

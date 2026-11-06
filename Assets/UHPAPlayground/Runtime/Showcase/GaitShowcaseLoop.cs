@@ -14,6 +14,7 @@ namespace UHPA.Playground.Showcase
         private CharacterController capsule;
         private LabCharacterMotor motor;
         private RigBinding rig;
+        private Transform head;
         private UHPAGaitSettings settings;
         private Vector3 laneOrigin;
         private double elapsed;
@@ -24,6 +25,10 @@ namespace UHPA.Playground.Showcase
         public Vector3 StationCenter { get; private set; }
         public float StationExtent { get; private set; }
         public float BodyHeight { get; private set; }
+        // Head position follows the evaluated pose; height also covers fixtures that failed to bind.
+        public Vector3 LabelPosition => (head != null
+            ? head.position : transform.position + Vector3.up * Mathf.Max(1, BodyHeight))
+            + Vector3.up * (Mathf.Max(1, BodyHeight) * .18f);
         public float LegReach { get; private set; }
         public bool IsBound => Character != null && Character.Graph != null && Failure == null;
         public string Failure { get; private set; }
@@ -50,6 +55,7 @@ namespace UHPA.Playground.Showcase
                         if (report.Issues[i].IsError) reason += "; " + report.Issues[i].Message;
                     throw new InvalidOperationException(reason);
                 }
+                head = rig[BoneRole.Head];
                 BodyHeight = rig.Height;
                 LegReach = HumanoidMeasurements.Capture(rig).MinimumLegReach;
                 if (LegReach <= 0) throw new InvalidOperationException("MinimumLegReach <= 0");

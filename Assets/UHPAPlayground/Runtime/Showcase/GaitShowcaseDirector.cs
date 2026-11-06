@@ -8,13 +8,33 @@ using UnityEngine;
 namespace UHPA.Playground.Showcase
 {
     /// <summary>Owns the 24 independent actors and the small, camera-facing review surface.</summary>
+    // Apply label projection after the showcase camera settles in LateUpdate.
+    [DefaultExecutionOrder(100)]
     public sealed class GaitShowcaseDirector : MonoBehaviour
     {
         [SerializeField] private DamageRiskMatrix fixtures;
         [SerializeField] private UHPAGaitProfile gaitProfile;
         [SerializeField] private Font labelFont;
         private TMP_FontAsset runtimeFont;
-        private Transform[] labels;
+        private Label[] labels;
+        [Header("World labels")]
+        [SerializeField, Tooltip("Approximate text height in screen pixels before scale clamps.")]
+        private float bodyLabelPixels = 18f;
+        [SerializeField] private float stationLabelPixels = 24f;
+        [SerializeField] private float minimumLabelScale = .015f;
+        [SerializeField] private float maximumLabelScale = 3f;
+        [SerializeField, Tooltip("Names are hidden inside this camera distance, in metres.")]
+        private float bodyLabelHideDistance = 1.5f;
+        [SerializeField, Tooltip("Titles are hidden inside this distance from the station centre.")]
+        private float stationLabelHideDistance = 4f;
+        [SerializeField] private float labelFadeRange = 1f;
+        private struct Label
+        {
+            public TextMeshPro Text;
+            public GaitShowcaseLoop Body;
+            public Vector3 ProximityAnchor;
+            public Color Color;
+        }
         private Camera view;
         private bool initialized;
         public bool ManualStepping { get; set; }
@@ -75,11 +95,11 @@ namespace UHPA.Playground.Showcase
                 runtimeFont.TryAddCharacters("0123456789 ·–" + string.Join("", Titles) + string.Join("", Names), out _);
             }
             Bodies = new GaitShowcaseLoop[24];
-            labels = new Transform[32];
+            labels = new Label[32];
             for (int station = 0; station < 8; station++)
             {
                 var center = OverviewCenter + new Vector3((station % 4 - 1.5f) * StationSpacing, 0, (station / 4 - .5f) * StationSpacing);
-                labels[station] = CreateLabel((station + 1) + " · " + Titles[station], center + new Vector3(0, h * 2.2f, -StationSpacing * .4f), h * .7f, Color.white, null);
+                labels[station] = CreateLabel((station + 1) + " · " + Titles[station], center + Vector3.up * (h * 2.5f), Color.white, null, center);
                 for (int body = 0; body < 3; body++)
                 {
                     var fixture = fixtures.Fixtures[body];
@@ -93,7 +113,7 @@ namespace UHPA.Playground.Showcase
                     Bodies[station * 3 + body] = loop;
                     loop.Initialize(fixture, gaitProfile, station, body, Titles[station], Names[body], center, StationSpacing * .5f, origin);
                     string caption = loop.IsBound ? Names[body] : Names[body] + "\n" + loop.Failure;
-                    labels[8 + station * 3 + body] = CreateLabel(caption, actor.transform.position + Vector3.up * (loop.IsBound ? loop.BodyHeight * 1.25f : h), h * .28f, loop.IsBound ? new Color(.8f,.88f,1) : Color.red, actor.transform);
+                    labels[8 + station * 3 + body] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f,.88f,1) : Color.red, loop, origin);
                 }
             }
             for (int i = 0; i < Bodies.Length; i++)
@@ -101,17 +121,21 @@ namespace UHPA.Playground.Showcase
             UnityEngine.Physics.SyncTransforms();
             view = GetComponentInChildren<Camera>();
         }
-        private Transform CreateLabel(string text, Vector3 position, float size, Color color, Transform parent)
+        private Label CreateLabel(string text, Vector3 position, Color color, GaitShowcaseLoop body, Vector3 proximityAnchor)
         {
             var label = new GameObject("Showcase label").AddComponent<TextMeshPro>();
-            label.transform.SetParent(parent == null ? transform : parent, true);
+            label.transform.SetParent(transform, true);
             label.transform.position = position;
             if (runtimeFont != null) label.font = runtimeFont;
-            label.text = text; label.fontSize = size * 10;
-            label.color = color; label.alignment = TextAlignmentOptions.Center;
-            label.rectTransform.sizeDelta = new Vector2(StationSpacing * .9f, size * 5);
-            label.textWrappingMode = TextWrappingModes.Normal;
-            return label.transform;
+            label.text = text; label.fontSize = 10;
+            label.color = color; label.alignment = TextAlignmentOptions.Bottom;
+            label.isOverlay = false;
+            label.rectTransform.pivot = new Vector2(.5f, 0);
+            label.rectTransform.sizeDelta = new Vector2(32, 2);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            // Hide until the first camera update, including when Initialize is called by tests.
+            label.renderer.enabled = false;
+            return new Label { Text = label, Body = body, ProximityAnchor = proximityAnchor, Color = color };
         }
         private void Update() { if (!ManualStepping) Tick(Time.deltaTime); }
         public void Tick(float dt)
@@ -123,9 +147,38 @@ namespace UHPA.Playground.Showcase
         private void LateUpdate()
         {
             if (view == null || labels == null) return;
-            var rotation = view.transform.rotation;
-            for (int i = 0; i < labels.Length; i++) labels[i].rotation = rotation;
+            var cameraTransform = view.transform;
+            var rotation = cameraTransform.rotation;
+            var cameraPosition = cameraTransform.position;
+            float worldHeight = view.orthographic ? 2 * view.orthographicSize
+                : 2 * Mathf.Tan(view.fieldOfView * .5f * Mathf.Deg2Rad);
+            float pixelFraction = worldHeight / Mathf.Max(1, view.pixelHeight);
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var label = labels[i];
+                bool isBody = label.Body != null;
+                var target = label.Text.transform;
+                if (isBody) target.position = label.Body.LabelPosition;
+                target.rotation = rotation;
+                float depth = Vector3.Dot(target.position - cameraPosition, cameraTransform.forward);
+                var anchor = isBody ? label.Body.LabelPosition : label.ProximityAnchor;
+                float alpha = ResolveLabelAlpha(Vector3.Distance(cameraPosition, anchor),
+                    isBody ? bodyLabelHideDistance : stationLabelHideDistance, labelFadeRange);
+                label.Text.renderer.enabled = depth > view.nearClipPlane && alpha > 0;
+                float scale = ResolveLabelScale(view.orthographic ? 1 : depth, pixelFraction,
+                    isBody ? bodyLabelPixels : stationLabelPixels, minimumLabelScale, maximumLabelScale);
+                target.localScale = Vector3.one * scale;
+                var color = label.Color;
+                color.a *= alpha;
+                label.Text.color = color;
+            }
         }
+        public static float ResolveLabelScale(float depth, float worldHeightPerPixel, float pixels, float minimum, float maximum)
+            => Mathf.Clamp(Mathf.Max(0, depth) * worldHeightPerPixel * pixels, minimum, maximum);
+
+        public static float ResolveLabelAlpha(float distance, float hideDistance, float fadeRange)
+            => Mathf.SmoothStep(0, 1, Mathf.Clamp01((distance - hideDistance) / Mathf.Max(.001f, fadeRange)));
+
         public void RestartLoops()
         {
             for (int i = 0; i < Bodies.Length; i++) Bodies[i].RestartLoop();
