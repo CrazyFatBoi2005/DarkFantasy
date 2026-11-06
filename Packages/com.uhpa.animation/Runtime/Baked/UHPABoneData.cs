@@ -22,6 +22,9 @@ namespace UHPA.Baked
         public readonly float3 SoleInner;
         public readonly float3 SoleOuter;
         public readonly byte HasSole;
+        // Metric offsets from the calibrated contact, preserving nonuniform import scale at bake time.
+        public readonly float3 SoleHeelOffsetInRoot;
+        public readonly float3 SoleToeOffsetInRoot;
 
         internal UHPABoneData(BoneRole role)
         {
@@ -55,6 +58,10 @@ namespace UHPA.Baked
                 SoleToe = ToFloat3(points[1]);
                 SoleInner = ToFloat3(points[2]);
                 SoleOuter = ToFloat3(points[3]);
+                var soleJoint = measurements.Rig[bone.Role];
+                var inverseRoot = Quaternion.Inverse(measurements.Rig.Root.rotation);
+                SoleHeelOffsetInRoot = ToFloat3(inverseRoot * soleJoint.TransformVector(points[0] - bone.SupportOffset));
+                SoleToeOffsetInRoot = ToFloat3(inverseRoot * soleJoint.TransformVector(points[1] - bone.SupportOffset));
                 HasSole = 1;
                 return;
             }

@@ -71,6 +71,11 @@ namespace UHPA.Animation
             quaternion desiredLocal = math.mul(math.inverse(parentWorld), math.mul(deltaWorld, hipsWorld));
             hips.SetLocalRotation(stream, desiredLocal);
 
+            ApplyRotationOffset(stream, BoneRole.Spine, Input.SpineRotation);
+            ApplyRotationOffset(stream, BoneRole.Chest, Input.ChestRotation);
+            ApplyRotationOffset(stream, BoneRole.Neck, Input.NeckRotation);
+            ApplyRotationOffset(stream, BoneRole.Head, Input.HeadRotation);
+
             for (int i = 0; i < 4; i++)
             {
                 var target = Input.GetLimb((LimbId)i);
@@ -115,6 +120,17 @@ namespace UHPA.Animation
             }
             BlendAndCachePose(stream, weight);
             Diagnostics[0] = diagnostic;
+        }
+
+        private void ApplyRotationOffset(AnimationStream stream, BoneRole role, quaternion offset)
+        {
+            int index = (int)role;
+            if (index >= Present.Length || Present[index] == 0)
+                return;
+            var handle = Handles[index];
+            quaternion worldOffset = math.mul(math.mul(Input.RootRotation,
+                UHPAPoseInput.RotationOffset(offset)), math.inverse(Input.RootRotation));
+            handle.SetRotation(stream, math.mul(worldOffset, (quaternion)handle.GetRotation(stream)));
         }
 
         private void BlendAndCachePose(AnimationStream stream, float weight)

@@ -1,0 +1,269 @@
+{
+    "cases": [
+        {
+            "fixture": "GloomSprout",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 102,
+            "dependencies": 6,
+            "expansion": 0.14163121577780866,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 102,
+            "dependencies": 6,
+            "expansion": 0.14163121577780866,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 102,
+            "dependencies": 6,
+            "expansion": 0.14163121577780866,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 102,
+            "dependencies": 6,
+            "expansion": 0.14163121577780866,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 101,
+            "dependencies": 6,
+            "expansion": 0.14278237871093189,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 101,
+            "dependencies": 6,
+            "expansion": 0.14278237871093189,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 101,
+            "dependencies": 6,
+            "expansion": 0.14278237871093189,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "GloomSprout",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 101,
+            "dependencies": 6,
+            "expansion": 0.14278237871093189,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 31,
+            "dependencies": 4,
+            "expansion": 0.10431138913222261,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 31,
+            "dependencies": 4,
+            "expansion": 0.10431138913222261,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 31,
+            "dependencies": 4,
+            "expansion": 0.10431138913222261,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 31,
+            "dependencies": 4,
+            "expansion": 0.10431138913222261,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 77,
+            "dependencies": 4,
+            "expansion": 0.051225059427501138,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 77,
+            "dependencies": 4,
+            "expansion": 0.051225059427501138,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 77,
+            "dependencies": 4,
+            "expansion": 0.051225059427501138,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "zombie-rigged",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 77,
+            "dependencies": 4,
+            "expansion": 0.051225059427501138,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.33133337879640969,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.33133337879640969,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.33133337879640969,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "LeftFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.33133337879640969,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 0,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.3313337056214165,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 1,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.3313337056214165,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 2,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.3313337056214165,
+            "outside": 0.0,
+            "passed": true
+        },
+        {
+            "fixture": "IndependentMannequin",
+            "side": "RightFoot",
+            "failure": "",
+            "variant": 3,
+            "vertices": 16,
+            "dependencies": 3,
+            "expansion": 0.3313337056214165,
+            "outside": 0.0,
+            "passed": true
+        }
+    ],
+    "scope": "Observed pose family only; observed deltas do not prove a continuous IK range."
+}

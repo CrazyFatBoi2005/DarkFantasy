@@ -212,12 +212,16 @@ namespace UHPA.Gait
         private static bool ValidHit(in UHPAGroundHit hit)
             => hit.Valid == 0 || (GaitMath.Finite(hit.Point) && ValidNormal(hit.Normal));
 
+        private static bool ValidPivots(in UHPAFootPivotOverride pivots) => pivots.HasValue == 0
+            || (GaitMath.Finite(pivots.HeelOffsetInRoot) && GaitMath.Finite(pivots.ToeOffsetInRoot));
+
         private static bool ValidInput(in UHPAGaitInput input)
         {
             return GaitMath.Finite(input.RootPosition) && GaitMath.ValidRotation(input.RootRotation)
                 && GaitMath.Finite(input.ActualVelocity) && math.isfinite(input.YawRate)
                 && GaitMath.Finite(input.GroundPoint) && ValidNormal(input.GroundNormal)
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
+                && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && (input.SupportId == 0 || (GaitMath.Finite(input.SupportPosition)
                     && GaitMath.ValidRotation(input.SupportRotation)))

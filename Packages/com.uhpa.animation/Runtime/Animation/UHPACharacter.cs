@@ -33,6 +33,9 @@ namespace UHPA.Animation
         private Avatar detachedHumanAvatar;
 
         public UHPAAnimationGraph Graph => graph;
+        public UHPARigData RigData => rig;
+        /// <summary>Disable when a controller calls Tick after moving the root each frame.</summary>
+        public bool AutomaticUpdate { get; set; } = true;
         public UHPAJobDiagnostics Diagnostics => graph == null ? default : graph.Diagnostics;
         public float ProceduralWeight
         {
@@ -105,7 +108,10 @@ namespace UHPA.Animation
             Release();
         }
 
-        private void Update() => Tick(Time.deltaTime);
+        private void Update()
+        {
+            if (AutomaticUpdate) Tick(Time.deltaTime);
+        }
 
         /// <summary>Main-thread input update, also used by manual deterministic graph drivers.</summary>
         public void Tick(float deltaTime)
