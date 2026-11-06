@@ -1,0 +1,58 @@
+using Unity.Mathematics;
+using UHPA.Baked;
+
+namespace UHPA.Animation
+{
+    /// <summary>End-bone target in the character root's rotation frame, in metres (no root scale).</summary>
+    public struct UHPALimbTarget
+    {
+        public float3 Position;
+        public quaternion Rotation;
+        public float3 BendHint;
+        public float Weight;
+
+        public bool IsFinite => BurstTwoSegmentSolver.Finite(Position)
+            && BurstTwoSegmentSolver.Finite(Rotation) && BurstTwoSegmentSolver.Finite(BendHint)
+            && math.isfinite(Weight);
+    }
+
+    /// <summary>Replaced as a whole each frame. Task 4 extends this packet with gait input.</summary>
+    public struct UHPAPoseInput
+    {
+        public float3 RootPosition;
+        public quaternion RootRotation;
+        public float3 PelvisOffset;
+        public quaternion PelvisRotation;
+        // Stable LimbId order; explicit fields avoid managed arrays in the job packet (~236 bytes).
+        public UHPALimbTarget LeftLeg, RightLeg, LeftArm, RightArm;
+        public float ProceduralWeight;
+
+        public UHPALimbTarget GetLimb(LimbId id)
+        {
+            switch (id)
+            {
+                case LimbId.LeftLeg: return LeftLeg;
+                case LimbId.RightLeg: return RightLeg;
+                case LimbId.LeftArm: return LeftArm;
+                default: return RightArm;
+            }
+        }
+
+        public bool IsFinite => BurstTwoSegmentSolver.Finite(RootPosition)
+            && BurstTwoSegmentSolver.Finite(RootRotation) && BurstTwoSegmentSolver.Finite(PelvisOffset)
+            && BurstTwoSegmentSolver.Finite(PelvisRotation) && math.isfinite(ProceduralWeight)
+            && LeftLeg.IsFinite && RightLeg.IsFinite && LeftArm.IsFinite && RightArm.IsFinite;
+    }
+
+    public struct UHPAJobDiagnostics
+    {
+        /// <summary>Cumulative ProcessAnimation calls; proves the graph actually evaluates the job.</summary>
+        public int EvaluationCount;
+        /// <summary>Cumulative rejected input/solve count for this graph's lifetime.</summary>
+        public int NonFiniteInputCount;
+        /// <summary>Unreachable limbs in the most recent ProcessAnimation evaluation.</summary>
+        public int UnreachableCount;
+        /// <summary>Maximum solver error in metres in the most recent evaluation; zero with no solves.</summary>
+        public float MaxLimbError;
+    }
+}

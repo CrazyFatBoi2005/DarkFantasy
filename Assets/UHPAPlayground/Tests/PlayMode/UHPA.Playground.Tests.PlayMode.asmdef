@@ -5,7 +5,8 @@
     "UHPA.Playground",
     "UHPA.Runtime",
     "UHPA.Validation",
-    "UHPA.Playground.Validation"
+    "UHPA.Playground.Validation",
+    "Unity.Mathematics"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
