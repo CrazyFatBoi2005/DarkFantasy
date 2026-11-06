@@ -1,0 +1,240 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c2841bd296fea42a792dcd5ccea636, type: 3}
+  m_Name: WatcherAnatomy
+  m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
+  schemaVersion: 1
+  revision: 2
+  fingerprint: 7cdb26bf47e775aa6e68aa17c063f031
+  provenance: Watcher humanoid avatar
+  bones:
+  - role: 0
+    path: SmartRigArmature/mixamorig:Hips
+    restPosition: {x: -0.00003320283, y: 0.009629648, z: -0.00043842968}
+    restRotation: {x: -0.082821004, y: 0, z: -0, w: 0.99656445}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 1
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine
+    restPosition: {x: -8.1490724e-11, y: 0.0011657269, z: 1.862645e-10}
+    restRotation: {x: 0.11409036, y: 0.03080765, z: 0.036392394, w: 0.9923255}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 2
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1
+    restPosition: {x: -0, y: 0.0011546515, z: -1.5541445e-10}
+    restRotation: {x: -0.016120147, y: -0.031538036, z: -0.017323442, w: 0.9992224}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 3
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck
+    restPosition: {x: 6.075424e-11, y: 0.0005743449, z: 3.7063727e-10}
+    restRotation: {x: 0.18697381, y: 0.0018703663, z: 0.08303897, w: 0.9788472}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 4
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:Neck/mixamorig:Head
+    restPosition: {x: -6.8765625e-11, y: 0.0016895346, z: 2.7008354e-10}
+    restRotation: {x: -0.054014586, y: -0.010657675, z: -0.005119636, w: 0.9984702}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 5
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder
+    restPosition: {x: -0.00031349141, y: 0.00008149925, z: -0.000023633233}
+    restRotation: {x: -0.50851434, y: 0.3890517, z: 0.56176776, w: 0.5238978}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 6
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm
+    restPosition: {x: -9.3132255e-12, y: 0.0011876945, z: -1.7986167e-10}
+    restRotation: {x: -0.5002065, y: -0.3643402, z: 0.26800376, w: 0.73839265}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 7
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm
+    restPosition: {x: -2.6077032e-10, y: 0.0027769331, z: 0}
+    restRotation: {x: 0.11375441, y: 0.007215916, z: 0.1465465, w: 0.9826149}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 8
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm/mixamorig:LeftHand
+    restPosition: {x: 9.080395e-10, y: 0.0015773248, z: -8.381903e-10}
+    restRotation: {x: -0.022903157, y: 0.049242612, z: 0.050209574, w: 0.99726105}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 9
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder
+    restPosition: {x: 0.00035189762, y: 0.00021510615, z: -0.00000459356}
+    restRotation: {x: -0.4396823, y: -0.48869267, z: -0.48260465, w: 0.57875013}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 10
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm
+    restPosition: {x: 2.7939677e-11, y: 0.0013410762, z: -2.0954757e-10}
+    restRotation: {x: -0.49083072, y: 0.38255984, z: -0.24652988, w: 0.74293756}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 11
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm
+    restPosition: {x: 5.587935e-10, y: 0.002750394, z: -1.11758706e-10}
+    restRotation: {x: 0.10672421, y: -0.010854727, z: -0.14602205, w: 0.98344785}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 12
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm/mixamorig:RightHand
+    restPosition: {x: -1.0128133e-10, y: 0.0015715281, z: 1.6763806e-10}
+    restRotation: {x: -0.0031390858, y: -0.032390293, z: -0.051759068, w: 0.99812925}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 13
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg
+    restPosition: {x: -0.0009575784, y: -0.00086867367, z: -0.00000384571}
+    restRotation: {x: 0.99583, y: -0.022698227, z: -0.026811633, w: -0.084193476}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 14
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg
+    restPosition: {x: 4.1909514e-11, y: 0.0034708774, z: -5.3551046e-11}
+    restRotation: {x: 0.068521805, y: 0.008575662, z: -0.012011499, w: 0.9975405}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 15
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot
+    restPosition: {x: -1.8626451e-11, y: 0.004031426, z: 1.8626451e-11}
+    restRotation: {x: -0.4886595, y: -0.017087325, z: 0.034935724, w: 0.87160736}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 16
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot/mixamorig:LeftToeBase
+    restPosition: {x: 1.094304e-10, y: 0.0015978409, z: -1.8626451e-11}
+    restRotation: {x: -0.11507504, y: 0.9219101, z: -0.32340643, w: -0.17957696}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 17
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg
+    restPosition: {x: 0.0009577132, y: -0.0008713273, z: -0.000004289951}
+    restRotation: {x: 0.9958268, y: 0.022692034, z: 0.026805786, w: -0.08423533}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 18
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg
+    restPosition: {x: -1.7462297e-11, y: 0.0034702595, z: 2.3283064e-12}
+    restRotation: {x: 0.06848049, y: -0.008570362, z: 0.012004109, w: 0.99754345}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 19
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot
+    restPosition: {x: 8.8475643e-11, y: 0.004031429, z: 2.0954757e-11}
+    restRotation: {x: -0.52725065, y: 0.12741852, z: -0.16312888, w: 0.8241118}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  - role: 20
+    path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot/mixamorig:RightToeBase
+    restPosition: {x: 6.1467287e-10, y: 0.0021067073, z: -3.5157427e-10}
+    restRotation: {x: 0.43747368, y: 0.8325191, z: -0.13827679, w: -0.3104968}
+    primaryAxis: {x: 0, y: 1, z: 0}
+    bendAxis: {x: 0, y: 0, z: 1}
+    flexionLimits: {x: 0, y: 155}
+    supportOffset: {x: 0, y: 0, z: 0}
+    physicsSphere: {x: 0, y: 0, z: 0, w: 0}
+    solePoints: []
+  pinnedRoles: 
+  leftArmClearance:
+    bandHeights: []
+    lateral: []
+    front: []
+    back: []
+  rightArmClearance:
+    bandHeights: []
+    lateral: []
+    front: []
+    back: []
