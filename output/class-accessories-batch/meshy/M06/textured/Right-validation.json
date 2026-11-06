@@ -1,0 +1,14 @@
+{
+  "id": "M06",
+  "variant": "Right",
+  "triangles": 208,
+  "original_triangles": 208,
+  "UV_present": true,
+  "material_present": true,
+  "texture_size": [
+    256,
+    256
+  ],
+  "source_geometry_unchanged": true,
+  "reimport_texture_present": true
+}

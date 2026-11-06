@@ -1,0 +1,4 @@
+Силач: 7 items, all meshes/bones/UV present; outfit triangles=2926
+Маг: 7 items, all meshes/bones/UV present; outfit triangles=3817
+Ловкач: 7 items, all meshes/bones/UV present; outfit triangles=5406
+Костоправ: 7 items, all meshes/bones/UV present; outfit triangles=3002

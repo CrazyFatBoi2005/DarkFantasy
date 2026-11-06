@@ -1,0 +1,9 @@
+Walking
+ LeftHand: before: max=0.08459m/frame at43,mean=0.01838; after: max=0.02554m/frame at43,mean=0.01459
+ RightHand: before: max=0.08154m/frame at36,mean=0.01892; after: max=0.02664m/frame at13,mean=0.01203
+Running
+ LeftHand: before: max=0.04404m/frame at7,mean=0.02670; after: max=0.04422m/frame at7,mean=0.02657
+ RightHand: before: max=0.03684m/frame at28,mean=0.02310; after: max=0.03685m/frame at28,mean=0.02289
+Blended
+ LeftHand: before: max=0.04477m/frame at9,mean=0.02669; after: max=0.04011m/frame at7,mean=0.02519
+ RightHand: before: max=0.03499m/frame at27,mean=0.02282; after: max=0.03226m/frame at29,mean=0.02142

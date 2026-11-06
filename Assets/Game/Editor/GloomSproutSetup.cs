@@ -264,7 +264,9 @@ namespace DarkFantasy.EditorTools
         {
             var slots = new[] { ("head", HumanBodyBones.Head), ("left-hand", HumanBodyBones.LeftHand),
                 ("right-hand", HumanBodyBones.RightHand), ("left-foot", HumanBodyBones.LeftFoot),
-                ("right-foot", HumanBodyBones.RightFoot), ("waist", HumanBodyBones.Hips) };
+                ("right-foot", HumanBodyBones.RightFoot), ("waist", HumanBodyBones.Hips),
+                ("shoulders", HumanBodyBones.Chest), ("neck", HumanBodyBones.Neck),
+                ("left-forearm", HumanBodyBones.LeftLowerArm), ("right-forearm", HumanBodyBones.RightLowerArm) };
             foreach (var (id, boneId) in slots)
             {
                 if (animator.GetComponentsInChildren<WardrobeSocket>(true).Any(s => s.SlotId == id)) continue;

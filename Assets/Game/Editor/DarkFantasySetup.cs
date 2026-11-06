@@ -126,11 +126,7 @@ namespace DarkFantasy.EditorTools
             {
                 float angle = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
                 var torch = new GameObject($"Torch_{i:00}").AddComponent<Light>();
-                torch.type = LightType.Point;
-                torch.color = new Color(1f, 0.55f, 0.22f);
-                torch.intensity = 3.5f;
-                torch.range = 12f;
-                torch.shadows = LightShadows.None;
+                DarkTorchLighting.ConfigureTorch(torch);
                 torch.transform.position = new Vector3(Mathf.Cos(angle) * 13f, 2.6f, Mathf.Sin(angle) * 13f);
             }
 

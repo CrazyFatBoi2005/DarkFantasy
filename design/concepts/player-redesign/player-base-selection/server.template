@@ -1,0 +1,32 @@
+const roomHash="50e950b731aff8bbfa8df53dff9d2c3f921d4b14708e27aef7d44642b7f153e2",resultsHash="dd1c8680499affb7b76b88a6f6cc282f1c24ea1c5b753875a066b213732df216";
+const teamCodeHash="e528aab974dcec6b5ac690a4a22884180ef0cd6c8904ff859a857958b57873a0";
+const PAGE=/*PAGE*/;const ART=/*ART*/;
+const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(x)))).map(b=>b.toString(16).padStart(2,"0")).join("");
+const baseHeaders={"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
+function reply(obj,status=200){return Response.json(obj,{status,headers:baseHeaders})}
+function cookie(r,k){return (r.headers.get('cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(k+'='))?.slice(k.length+1)||''}
+export default {async fetch(r,env){try{
+const u=new URL(r.url),m=u.pathname.match(/^\/v\/([a-zA-Z0-9_-]{1,100})(?:\/(.*))?$/),path=m?'/'+(m[2]||''):u.pathname;
+const pass=m?await hash(m[1]):'',viaLink=m&&(pass===roomHash||pass===teamCodeHash);
+const entry=(bad=false)=>new Response('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Вход в голосование DarkFantasy</title><body style="background:#151b1c;color:#efe6d2;font:18px/1.5 system-ui;max-width:560px;margin:12vh auto;padding:20px"><small>DarkFantasy · голосование команды</small><h1>Выбираем тело игрока</h1><p>Введите код команды из приглашения.</p>'+(bad?'<p role="alert">Код не подошёл. Проверьте, что он скопирован целиком.</p>':'')+'<form action="/" method="get"><label>Код команды<br><input name="join" required maxlength="100" style="font:inherit;padding:8px" autocomplete="off" autocapitalize="none" spellcheck="false"></label> <button style="font:inherit;padding:8px">Открыть галерею</button></form></body></html>',{status:bad?403:200,headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+const route=t=>new Response(null,{status:303,headers:{...baseHeaders,Location:'/v/'+encodeURIComponent(t)+'/'}});
+if(u.pathname==='/'&&u.searchParams.has('join')){const t=u.searchParams.get('join').trim(),h=await hash(t);return h===teamCodeHash||h===roomHash?route(t):entry(true)}
+if(m&&!viaLink)return entry(true);
+if(viaLink&&path==='/'&&!u.pathname.endsWith('/'))return route(m[1]);
+if(path==='/' && (u.searchParams.has('room')||u.searchParams.has('results'))){const admin=u.searchParams.has('results'),token=u.searchParams.get(admin?'results':'room');if(!token||await hash(token)!==(admin?resultsHash:roomHash))return reply({error:'Неверная ссылка'},403);
+const h=new Headers(baseHeaders);h.set('Location',admin?'/results':'/');h.append('Set-Cookie','pf_'+(admin?'admin':'room')+'='+token+'; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax');if(!admin){h.set('Location','/v/'+encodeURIComponent(token)+'/');return new Response(null,{status:303,headers:h})}return new Response(null,{status:303,headers:h})}
+const admin=await hash(cookie(r,'pf_admin'))===resultsHash,guest=viaLink||await hash(cookie(r,'pf_room'))===roomHash;if(!admin&&!guest&&path==='/'&&r.method==='GET')return entry();if(!admin&&!guest)return new Response('Это закрытое голосование команды DarkFantasy. Попросите организатора прислать приглашение и откройте его целиком: адрес для участника содержит ?room=…',{status:403,headers:{...baseHeaders,'Content-Type':'text/plain; charset=utf-8'}});
+if(path==='/api/invitation'&&r.method==='GET'&&guest)return reply({url:u.origin+'/v/'+encodeURIComponent(viaLink?m[1]:cookie(r,'pf_room'))+'/'});
+if(path==='/results'&&!admin)return reply({error:'Только организатор'},403);
+if((path==='/'||path==='/results')&&r.method==='GET')return new Response(PAGE,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8'}});
+if(path.startsWith('/img/')&&r.method==='GET'){const id=path.slice(5);if(!Object.hasOwn(ART,id))return reply({},404);return new Response(Uint8Array.from(atob(ART[id]),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/webp','Cache-Control':'private, max-age=86400'}})}
+if(path==='/api/ballot'&&r.method==='PUT'){
+if(r.headers.get('origin')!==u.origin||!r.headers.get('content-type')?.includes('application/json'))return reply({},403);
+const raw=await r.text();if(raw.length>45000)return reply({},413);let x;try{x=JSON.parse(raw)}catch{return reply({},400)}
+if(!x||typeof x.secret!=='string'||!/^[a-z0-9-]{32,90}$/i.test(x.secret)||typeof x.nickname!=='string'||!x.nickname.trim()||x.nickname.length>60||!x.votes||Array.isArray(x.votes)||typeof x.votes!=='object'||Object.keys(x.votes).length>Object.keys(ART).length)return reply({error:'Некорректный бюллетень'},400);
+let votes={};for(const [id,v] of Object.entries(x.votes)){if(!Object.hasOwn(ART,id)||!v||!Number.isInteger(v.score)||v.score<0||v.score>5||typeof v.star!=='boolean'||typeof v.note!=='string'||v.note.length>280)return reply({error:'Некорректная оценка'},400);if(v.score||v.star||v.note)votes[id]={score:v.score,star:v.star,note:v.note}}
+const key=await hash(x.secret);
+await env.DB.prepare('INSERT INTO ballots (voter,nickname,ballot,changed_at) VALUES (?,?,?,?) ON CONFLICT(voter) DO UPDATE SET nickname=excluded.nickname,ballot=excluded.ballot,changed_at=excluded.changed_at').bind(key,x.nickname.trim(),JSON.stringify(votes),Date.now()).run();return reply({saved:true})}
+if(path==='/api/results'&&r.method==='GET'){if(!admin)return reply({},403);const {results}=await env.DB.prepare('SELECT nickname,ballot FROM ballots ORDER BY changed_at').all();return reply({ballots:results.map(row=>({name:row.nickname,votes:JSON.parse(row.ballot)}))})}
+return reply({},404);
+}catch{return reply({error:'Не удалось обратиться к хранилищу. Попробуйте ещё раз.'},503)}}}

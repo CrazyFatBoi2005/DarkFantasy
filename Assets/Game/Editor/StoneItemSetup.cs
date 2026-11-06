@@ -35,7 +35,9 @@ namespace DarkFantasy.EditorTools
             var temporary = new GameObject("Item_Stone");
             temporary.AddComponent<MeshFilter>().sharedMesh = mesh;
             temporary.AddComponent<MeshRenderer>().sharedMaterial = material;
-            temporary.AddComponent<SphereCollider>().radius = .09f;
+            var stoneCollider = temporary.AddComponent<SphereCollider>();
+            stoneCollider.radius = .09f;
+            stoneCollider.sharedMaterial = AssetDatabase.LoadAssetAtPath<UnityEngine.PhysicsMaterial>(Folder + "/StonePhysics.asset");
             var body = temporary.AddComponent<Rigidbody>();
             body.mass = .8f;
             body.interpolation = RigidbodyInterpolation.Interpolate;

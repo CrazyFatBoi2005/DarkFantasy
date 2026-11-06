@@ -7,6 +7,7 @@ namespace DarkFantasy.EditorTools
     {
         public static void Apply(bool portal)
         {
+            if(!portal) { DarkTorchLighting.ApplyToScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene()); return; }
             RenderSettings.fog=false; // Camera depth fog belongs to the common ASCII pass.
             RenderSettings.ambientMode=AmbientMode.Trilight;
             RenderSettings.ambientSkyColor=new Color(.16f,.18f,.24f);

@@ -1,5 +1,6 @@
 Shader "Hidden/DarkFantasy/WorldFog"
 {
+    Properties { _LocalLightFog ("Fog visibility follows local light", Float) = 0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" }
@@ -16,7 +17,7 @@ Shader "Hidden/DarkFantasy/WorldFog"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             float4 _DFWorldFogParams;
             float4 _DFWorldFogColor;
-            float _DFWorldFogActive;
+            float _DFWorldFogActive, _LocalLightFog;
             float DistanceAt(float2 uv)
             {
                 float depth=SampleSceneDepth(uv);
@@ -33,7 +34,11 @@ Shader "Hidden/DarkFantasy/WorldFog"
                 float d=DistanceAt(uv);
                 float fog=smoothstep(_DFWorldFogParams.y,max(_DFWorldFogParams.y+.01,_DFWorldFogParams.z),d)*_DFWorldFogParams.x;
                 float3 total=center.rgb*2;float weight=2;
-                float2 stepUV=(_DFWorldFogParams.w*fog)/max(_ScaledScreenParams.xy,1);
+                float radius=max(0,_DFWorldFogParams.w*fog);
+                // For local light, keep the eight bilinear footprints contiguous.
+                // Widely spaced taps copy a distant flame into eight detached sparks.
+                if (_LocalLightFog > .5) radius=radius/(1+radius);
+                float2 stepUV=radius*_BlitTexture_TexelSize.xy;
                 const float2 offsets[8]={float2(1,0),float2(-1,0),float2(0,1),float2(0,-1),float2(.707,.707),float2(-.707,.707),float2(.707,-.707),float2(-.707,-.707)};
                 [unroll] for(int i=0;i<8;i++)
                 {
@@ -41,7 +46,19 @@ Shader "Hidden/DarkFantasy/WorldFog"
                     float accept=step(d-max(.3,d*.04),DistanceAt(neighbor));
                     total+=SAMPLE_TEXTURE2D_X_LOD(_BlitTexture,sampler_LinearClamp,neighbor,0).rgb*accept;weight+=accept;
                 }
-                return half4(lerp(lerp(center.rgb,total/weight,fog),_DFWorldFogColor.rgb,fog),center.a);
+                float3 scattered=lerp(lerp(center.rgb,total/weight,fog),_DFWorldFogColor.rgb,fog);
+                // Indoor fog loses contrast in the light without painting dark surfaces back in.
+                if (_LocalLightFog > .5)
+                    {
+                    // At full indoor density the medium still transmits some local light.
+                    // Illuminate the haze with the surface signal, never a constant backdrop.
+                    float3 pool=lerp(center.rgb,total/weight,.55*fog);
+                    float energy=dot(pool,float3(.2126,.7152,.0722));
+                    float3 hazeTint=_DFWorldFogColor.rgb/max(.001,dot(_DFWorldFogColor.rgb,float3(.2126,.7152,.0722)));
+                    scattered=lerp(center.rgb,pool*.20+energy*hazeTint*.12,fog);
+                    scattered=lerp(center.rgb,scattered,smoothstep(0,.001,max(center.r,max(center.g,center.b))));
+                }
+                return half4(scattered,center.a);
             }
             ENDHLSL
         }

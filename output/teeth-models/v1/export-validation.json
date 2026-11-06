@@ -1,0 +1,32 @@
+[
+  {
+    "file": "Tooth_01.fbx",
+    "triangles": 124,
+    "uv": true,
+    "texture256": true
+  },
+  {
+    "file": "Tooth_02.fbx",
+    "triangles": 130,
+    "uv": true,
+    "texture256": true
+  },
+  {
+    "file": "Tooth_03.fbx",
+    "triangles": 120,
+    "uv": true,
+    "texture256": true
+  },
+  {
+    "file": "Tooth_04.fbx",
+    "triangles": 112,
+    "uv": true,
+    "texture256": true
+  },
+  {
+    "file": "Tooth_05.fbx",
+    "triangles": 128,
+    "uv": true,
+    "texture256": true
+  }
+]

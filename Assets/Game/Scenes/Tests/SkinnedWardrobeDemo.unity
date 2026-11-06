@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 33a36668fdab14bcf8d382a5a881b9cd, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.WardrobeInstance
 --- !u!4 &660433830
 Transform:
@@ -207,7 +207,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 22a9875e2533a4e988b3d773b52c7afa, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.SkinnedWardrobeBinding
   Renderer: {fileID: 863344173}
   BoneNames:
@@ -319,7 +319,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bde403265b9284007b4dc2a0d2064656, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.WardrobeDemo.SkinnedWardrobeDemoController
   Player: {fileID: 1535439275}
   Wardrobe: {fileID: 1535439263}
@@ -349,6 +349,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1049969954}
   - component: {fileID: 1049969953}
+  - component: {fileID: 1049969955}
   m_Layer: 0
   m_Name: Shirt demo light
   m_TagString: Untagged
@@ -436,6 +437,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1049969955
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1049969952}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1147151480
 GameObject:
   m_ObjectHideFlags: 0
@@ -560,6 +590,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2799183127634463469, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1315456325
+      objectReference: {fileID: 0}
     - target: {fileID: 3340310327021473687, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -614,7 +648,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: savedEquipment.Array.data[0].Item
-      value:
+      value: 
       objectReference: {fileID: 11400000, guid: 859fcdd6474d84ca8a35d1c6f154d7cc, type: 2}
     - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: savedEquipment.Array.data[0].SlotId
@@ -622,7 +656,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5545263225218322503, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: savedEquipment.Array.data[0].Instance
-      value:
+      value: 
       objectReference: {fileID: 660433828}
     - target: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
       propertyPath: m_Name
@@ -653,7 +687,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b77ce4bcca733419692b2a109e122a25, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Wardrobe.CharacterWardrobe
 --- !u!4 &1535439264 stripped
 Transform:

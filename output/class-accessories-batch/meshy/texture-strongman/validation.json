@@ -1,0 +1,58 @@
+[
+  {
+    "id": "S01",
+    "variant": "base",
+    "triangles": 186,
+    "source_triangles": 186,
+    "uv": true,
+    "texture_images": 1,
+    "dimensions": [
+      [
+        256,
+        256
+      ]
+    ]
+  },
+  {
+    "id": "S02",
+    "variant": "base",
+    "triangles": 160,
+    "source_triangles": 160,
+    "uv": true,
+    "texture_images": 1,
+    "dimensions": [
+      [
+        256,
+        256
+      ]
+    ]
+  },
+  {
+    "id": "S06",
+    "variant": "left",
+    "triangles": 230,
+    "source_triangles": 230,
+    "uv": true,
+    "texture_images": 1,
+    "dimensions": [
+      [
+        256,
+        256
+      ]
+    ]
+  },
+  {
+    "id": "S06",
+    "variant": "right",
+    "triangles": 230,
+    "source_triangles": 230,
+    "uv": true,
+    "texture_images": 1,
+    "dimensions": [
+      [
+        256,
+        256
+      ]
+    ]
+  }
+]

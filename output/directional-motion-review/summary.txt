@@ -1,0 +1,8 @@
+forward-2.6: oldrange[-0.978,0.985],mean0.047,saturated307/539,cross25; newrange[-0.978,0.985],mean0.047,saturated307/539,cross25
+forward-4.5: oldrange[-0.886,0.909],mean0.027,saturated279/539,cross44; newrange[-0.886,0.909],mean0.027,saturated279/539,cross44
+right-2.6: oldrange[-0.999,0.573],mean-0.542,saturated330/539,cross26; newrange[-0.743,0.716],mean-0.154,saturated0/539,cross26
+right-4.5: oldrange[-0.985,0.345],mean-0.553,saturated330/539,cross38; newrange[-0.708,0.597],mean-0.157,saturated0/539,cross44
+back-2.6: oldrange[-0.926,0.968],mean0.114,saturated451/539,cross36; newrange[-0.926,0.968],mean0.114,saturated451/539,cross36
+back-4.5: oldrange[-0.750,0.845],mean0.103,saturated468/539,cross60; newrange[-0.750,0.845],mean0.103,saturated468/539,cross60
+left-2.6: oldrange[-0.738,0.999],mean0.543,saturated408/539,cross25; newrange[-0.701,0.726],mean0.014,saturated0/539,cross25
+left-4.5: oldrange[-0.437,0.985],mean0.557,saturated416/539,cross43; newrange[-0.602,0.474],mean-0.004,saturated0/539,cross43

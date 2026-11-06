@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-03 21:34:52Z" end-time="2026-11-03 21:34:54Z" duration="2.1553546">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="410" result="Passed" start-time="2026-11-03 21:34:52Z" end-time="2026-11-03 21:34:54Z" duration="2.155355" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1484" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/Unity/DarkFantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="353" result="Passed" start-time="2026-11-03 21:34:52Z" end-time="2026-11-03 21:34:54Z" duration="1.955428" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="81291" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1485" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="353" result="Passed" start-time="2026-11-03 21:34:52Z" end-time="2026-11-03 21:34:54Z" duration="1.761331" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1487" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="339" result="Passed" start-time="2026-11-03 21:34:52Z" end-time="2026-11-03 21:34:54Z" duration="1.661030" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1219" name="NetworkEquipmentTests" fullname="DarkFantasy.EditorTests.NetworkEquipmentTests" classname="DarkFantasy.EditorTests.NetworkEquipmentTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-03 21:34:53Z" end-time="2026-11-03 21:34:54Z" duration="1.560940" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1220" name="HostClientLateJoinAuthorityChecksAndRespawn" fullname="DarkFantasy.EditorTests.NetworkEquipmentTests.HostClientLateJoinAuthorityChecksAndRespawn" methodname="HostClientLateJoinAuthorityChecksAndRespawn" classname="DarkFantasy.EditorTests.NetworkEquipmentTests" runstate="Runnable" seed="668213851" result="Passed" start-time="2026-11-03 21:34:53Z" end-time="2026-11-03 21:34:54Z" duration="1.354712" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

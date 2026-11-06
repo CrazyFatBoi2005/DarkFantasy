@@ -1,0 +1,1 @@
+frames=216 root_max_degrees=1.403858 body_max_degrees=14.23942

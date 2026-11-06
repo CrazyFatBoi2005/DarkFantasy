@@ -71,6 +71,10 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool hideHead;
 
         private Transform head;
+        private ProceduralRig postureRig;
+        private CharacterController capsule;
+        private Camera lens;
+        private readonly CameraWallClamp wallClamp = new CameraWallClamp();
         private Vector3 smoothedLocalEye;
         private Vector3 eyeVelocity;
         private float restEyeHeight;
@@ -85,6 +89,9 @@ namespace DarkFantasy.Locomotion
             {
                 mover = GetComponentInParent<PlayerZombieMover>();
             }
+
+            if (mover != null) { postureRig = mover.GetComponent<ProceduralRig>(); capsule = mover.GetComponent<CharacterController>(); }
+            lens = GetComponent<Camera>();
 
             if (rigAnimator == null && mover != null)
             {
@@ -209,59 +216,34 @@ namespace DarkFantasy.Locomotion
                                 + trim
                                 + Vector3.up * (restEyeHeight - headBoneRestHeight);
 
-            // The dial applies to the VERTICAL excursion only. Horizontally the lens follows the
-            // bone in full: at a sprint the hips lean and the skull rides 10-15 cm ahead of the
-            // capsule axis, and a lens blending only part of that is overtaken by the player's
-            // own face — the skull walks into the frame exactly when the game is at its fastest.
-            Vector3 excursion = boneLocal - localOffset;
-            excursion.y *= Mathf.Clamp01(headMotion);
-            Vector3 target = localOffset + excursion;
-
+            // Locomotion must not drag the viewpoint behind the animated shoulders.
+            // Keep the eye on the body frame; only posture height is animated.
+            float crawl = postureRig != null ? postureRig.CrawlWeight : 0f;
+            Vector3 target = localOffset;
+            float lowEye = capsule != null
+                ? capsule.center.y + capsule.height * .5f - .12f
+                : boneLocal.y;
+            target.y = Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
             if (!seeded)
             {
                 smoothedLocalEye = target;
                 seeded = true;
             }
+            // No horizontal inertia, including when turning the gaze.
+            smoothedLocalEye.x = target.x;
+            smoothedLocalEye.z = target.z;
+            smoothedLocalEye.y = Mathf.SmoothDamp(smoothedLocalEye.y, target.y,
+                ref eyeVelocity.y, .08f, Mathf.Infinity, Time.deltaTime);
 
-            smoothedLocalEye = Vector3.SmoothDamp(
-                smoothedLocalEye, target, ref eyeVelocity,
-                Mathf.Max(positionSmoothTime, 1e-4f), Mathf.Infinity, Time.deltaTime);
-
-            // The eye rides ahead of the face, OUTSIDE this body's own capsule, so it can end
-            // up inside whatever the body is pressed against — another player's now-skull-sized
-            // capsule, a wall. Pull it back along its own boom: spherecast from the skull axis
-            // (inside own capsule, which a cast ignores when it starts inside) toward the eye,
-            // and stop at the first thing solid. Cast against the SMOOTHED point so the boom
-            // length is what is actually about to render, and the clamp is applied after the
-            // filter rather than fed into it — an obstruction is a hard fact this frame, not a
-            // pose to ease across.
-            // 0.3, and the radius is doing three jobs. It is the STANDOFF — where the cast stops,
-            // the lens parks that far short, so the other head stays at a readable distance
-            // instead of a full-screen wall of face texture. It is what makes the hit RELIABLE:
-            // the eye line (0.85 x Height) rides ABOVE the top-sphere centre of another player's
-            // capsule, the boom grazes their dome tangentially, and a thin cast hits or misses
-            // with the bob phase — measured flip-flopping on the bench. And it covers the LEAN:
-            // two zombies sprinting at each other pitch their skulls 10-15 cm out past their own
-            // capsules, so the clearance has to absorb a head's worth of overhang from the other
-            // side too. Own capsule never interferes: the cast starts inside it, and a collider
-            // overlapping the start is skipped by Unity.
-            Vector3 pivotWorld = body.TransformPoint(eyeOffset + Vector3.up * restEyeHeight);
+            // The skull can lean outside the physical body. Sweep from its protected capsule instead.
+            // Clamp after smoothing: a wall is an immediate limit, never an eased camera target.
             Vector3 eyeWorld = body.TransformPoint(smoothedLocalEye);
-            Vector3 boom = eyeWorld - pivotWorld;
-            float boomLength = boom.magnitude;
-            if (boomLength > 1e-4f && Physics.SphereCast(
-                    pivotWorld, 0.3f, boom / boomLength, out RaycastHit blocked,
-                    boomLength, obstructionMask, QueryTriggerInteraction.Ignore))
-            {
-                // Floored at most of the face offset: pulled all the way to the pivot the lens
-                // sits INSIDE the skull and the frame fills with the body's inside-out shell —
-                // the fourteenth play test's "видит своё тело изнутри и голову". Better to let
-                // the lens kiss whatever it was retreating from in that last corner case than
-                // to ever show the inside of the player's own head.
-                float pulled = Mathf.Max(blocked.distance - 0.01f, eyeForward * 0.8f);
-                eyeWorld = pivotWorld + boom / boomLength * Mathf.Min(pulled, boomLength);
-            }
-
+            Vector3 anchor = CameraWallClamp.BodyAnchor(body, capsule, eyeWorld);
+            float near = lens != null ? lens.nearClipPlane : .03f;
+            float halfPlane = lens != null ? near * Mathf.Tan(lens.fieldOfView * Mathf.Deg2Rad * .5f)
+                * Mathf.Sqrt(1f + lens.aspect * lens.aspect) : .03f;
+            float radius = Mathf.Max(.04f, Mathf.Sqrt(near*near+halfPlane*halfPlane)+.005f);
+            eyeWorld = wallClamp.Resolve(body, anchor, eyeWorld, radius, obstructionMask);
             transform.position = eyeWorld;
             transform.rotation = LookRotation(body);
         }

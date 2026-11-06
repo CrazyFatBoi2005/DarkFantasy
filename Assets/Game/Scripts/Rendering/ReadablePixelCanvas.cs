@@ -1,0 +1,122 @@
+using AsciiRenderer;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace DarkFantasy.Rendering
+{
+    /// <summary>Optional presentation study: genuinely render the world at low resolution, leaving overlay UI native.</summary>
+    [DisallowMultipleComponent, RequireComponent(typeof(ReadableRendererPreview))]
+    public sealed class ReadablePixelCanvas : MonoBehaviour, IGameplayWorldTarget
+    {
+        public enum Framing { MatchDisplay, Tutorial8By7 }
+        [SerializeField, Min(64), Tooltip("World render height. The hacktic reference uses 224; widescreen keeps the display aspect.")]
+        private int lines = 224;
+        [SerializeField] private Framing framing = Framing.MatchDisplay;
+        [SerializeField, Tooltip("Use whole screen pixels per world pixel; may add black borders. Off follows the reference's aspect-fit scaling.")]
+        private bool integerScale;
+        [SerializeField, Range(0,3), Tooltip("Fixed grain amplitude in display colour levels. Zero keeps the world clean.")]
+        private float grain = .85f;
+        [SerializeField, Range(0,1), Tooltip("Colour grading of the 224-line world. Zero shows the original B lighting.")]
+        private float paletteStrength;
+        [SerializeField] private Shader presentation;
+        private Material displayMaterial;
+        private static readonly int GrainId = Shader.PropertyToID("_DFWorldPixelGrain");
+        private static readonly int PaletteId = Shader.PropertyToID("_DFWallStudyPalette");
+        private ReadableRendererPreview preview;
+        private Camera world, display;
+        private RenderTexture target;
+        private RawImage image;
+        private bool previousDynamic;
+        private Vector2Int lastDisplay;
+        private bool lastInteger;
+
+        public RenderTexture WorldTarget => target;
+        public bool OwnsGameplayTarget(RenderTexture current) => current != null && current == target && isActiveAndEnabled;
+
+        private void Awake() { world = GetComponent<Camera>(); preview = GetComponent<ReadableRendererPreview>(); }
+        private void OnEnable()
+        {
+            RenderPipelineManager.beginCameraRendering += SetWorldGrade;
+            RenderPipelineManager.endCameraRendering += ClearWorldGrade;
+        }
+        private void SetWorldGrade(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != world) return;
+            bool active = target && cam.targetTexture == target;
+            Shader.SetGlobalFloat(GrainId, active ? grain : 0f);
+            Shader.SetGlobalFloat(PaletteId, active ? paletteStrength : 0f);
+        }
+        private void ClearWorldGrade(ScriptableRenderContext ctx, Camera cam)
+        {
+            if (cam != world) return;
+            Shader.SetGlobalFloat(GrainId, 0f);
+            Shader.SetGlobalFloat(PaletteId, 0f);
+        }
+        private void LateUpdate()
+        {
+            if (!preview.UsesReadableRenderer || !world.isActiveAndEnabled || world.targetDisplay != 0
+                || (world.targetTexture && world.targetTexture != target)) { Release(); return; }
+
+            var size = new Vector2Int(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
+            int h = Mathf.Clamp(lines, 64, 1080);
+            int w = Mathf.Max(1, Mathf.RoundToInt(h * (framing == Framing.Tutorial8By7 ? 8f / 7f : (float)size.x / size.y)));
+            if (!target || target.width != w || target.height != h)
+            {
+                Release();
+                target = new RenderTexture(w, h, 24, SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf) ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32) {
+                    name = "Readable low-resolution world", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
+                    useMipMap = false, autoGenerateMips = false, antiAliasing = 1, useDynamicScale = false,
+                    hideFlags = HideFlags.DontSave
+                };
+                if (!target.Create()) { Destroy(target); target = null; return; }
+                previousDynamic = world.allowDynamicResolution;
+                world.allowDynamicResolution = false; world.targetTexture = target;
+                var presenter = new GameObject("Pixel world display") { hideFlags = HideFlags.DontSave };
+                presenter.transform.SetParent(transform, false);
+                display = presenter.AddComponent<Camera>();
+                display.cullingMask = 0; display.clearFlags = CameraClearFlags.SolidColor; display.backgroundColor = Color.black;
+                display.allowHDR = false; display.allowMSAA = false; display.GetUniversalAdditionalCameraData().renderPostProcessing = false;
+                var overlay = new GameObject("Pixel world backdrop", typeof(RectTransform), typeof(Canvas)) { hideFlags = HideFlags.DontSave };
+                overlay.transform.SetParent(presenter.transform, false);
+                var canvas = overlay.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = short.MinValue;
+                var screen = new GameObject("World pixels", typeof(RectTransform), typeof(RawImage)) { hideFlags = HideFlags.DontSave };
+                screen.transform.SetParent(overlay.transform, false);
+                image = screen.GetComponent<RawImage>(); image.texture = target; image.raycastTarget = false;
+                if (presentation) { displayMaterial = new Material(presentation) { hideFlags = HideFlags.DontSave }; image.material = displayMaterial; }
+                image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(.5f,.5f);
+                image.rectTransform.anchoredPosition = Vector2.zero;
+                lastDisplay = Vector2Int.zero;
+            }
+            if (size != lastDisplay || integerScale != lastInteger)
+            {
+                float scale = Mathf.Min((float)size.x / w, (float)size.y / h);
+                if (integerScale && scale >= 1) scale = Mathf.Floor(scale);
+                image.rectTransform.sizeDelta = new Vector2(w * scale, h * scale);
+                lastDisplay = size; lastInteger = integerScale;
+            }
+            display.depth = world.depth + 100;
+        }
+        private void OnDisable()
+        {
+            RenderPipelineManager.beginCameraRendering -= SetWorldGrade;
+            RenderPipelineManager.endCameraRendering -= ClearWorldGrade;
+            Shader.SetGlobalFloat(GrainId, 0f);
+            Shader.SetGlobalFloat(PaletteId, 0f);
+            Release();
+        }
+        private void Release()
+        {
+            if (!target) return;
+            if (world)
+            {
+                if (world.targetTexture == target) world.targetTexture = null;
+                world.allowDynamicResolution = previousDynamic;
+            }
+            if (display) { display.gameObject.SetActive(false); Destroy(display.gameObject); }
+            if (displayMaterial) { Destroy(displayMaterial); displayMaterial = null; }
+            target.Release(); Destroy(target); target = null; display = null; image = null;
+        }
+    }
+}

@@ -1,0 +1,47 @@
+00:00.259  blend            | Read blend: "/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/WoollyWanderer-corrected-review.blend"
+/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/render_corrected_walk.py:33: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  scene.world.use_nodes=True
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+
+FBX export starting... '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/WoollyWanderer-corrected-walking.fbx'
+(bpy.data.armatures['Armature'], 'POSE')
+export finished in 0.0257 sec.
+Info: Saved as "WoollyWanderer-walk-render.blend"
+REVIEW_BOUNDS [-0.2443261742591858, -0.6373099684715271, -0.0034485976211726665] [0.256698876619339, 0.3958863615989685, 0.7276339530944824]
+00:00.762  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0001.png'
+00:01.016  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0002.png'
+00:01.249  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0003.png'
+00:01.477  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0004.png'
+00:01.714  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0005.png'
+00:01.957  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0006.png'
+00:02.199  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0007.png'
+00:02.439  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0008.png'
+00:02.688  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0009.png'
+00:02.939  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0010.png'
+00:03.191  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0011.png'
+00:03.459  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0012.png'
+00:03.730  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0013.png'
+00:04.005  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0014.png'
+00:04.325  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0015.png'
+00:04.657  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0016.png'
+00:04.998  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0017.png'
+00:05.358  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0018.png'
+00:05.716  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0019.png'
+00:06.066  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0020.png'
+00:06.417  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0021.png'
+00:06.766  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0022.png'
+00:07.109  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0023.png'
+00:07.454  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0024.png'
+00:07.790  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0025.png'
+00:08.130  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0026.png'
+00:08.429  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0027.png'
+00:08.712  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0028.png'
+00:08.988  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0029.png'
+00:09.249  render           | Saved: '/Users/1nternetdirector/Unity/DarkFantasy/output/sheep-rig/walk-frames/frame-0030.png'
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Blender quit

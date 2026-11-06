@@ -1,0 +1,58 @@
+[
+  {
+    "id": "S06_L",
+    "triangles": 920,
+    "finite": true,
+    "winding_flipped": true,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "S06_R",
+    "triangles": 920,
+    "finite": true,
+    "winding_flipped": false,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "M06_L",
+    "triangles": 832,
+    "finite": true,
+    "winding_flipped": true,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "M06_R",
+    "triangles": 832,
+    "finite": true,
+    "winding_flipped": false,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "K06_L",
+    "triangles": 832,
+    "finite": true,
+    "winding_flipped": false,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "K06_R",
+    "triangles": 832,
+    "finite": true,
+    "winding_flipped": true,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "R07_L",
+    "triangles": 1072,
+    "finite": true,
+    "winding_flipped": false,
+    "status": "improved, residual intersections"
+  },
+  {
+    "id": "R07_R",
+    "triangles": 1072,
+    "finite": true,
+    "winding_flipped": true,
+    "status": "improved, residual intersections"
+  }
+]

@@ -16,6 +16,69 @@ namespace DarkFantasy.Tests
     public sealed class GloomSproutTests
     {
         [Test]
+        public void StandingArmsHangWithMedialPalmsAndMatchRecoveryIdle()
+        {
+            var model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath));
+            try
+            {
+                var animator = model.GetComponent<Animator>();
+                animator.Rebind(); animator.Update(0f);
+                var bones = animator.GetComponentsInChildren<Transform>(true);
+                using (var pose = new HybridLocomotionPose(animator,
+                    GloomSproutMotionSetup.LoadClip("Walking"), GloomSproutMotionSetup.LoadClip("Running"),
+                    bones, bones.Select(b => b.localPosition).ToArray(), bones.Select(b => b.localRotation).ToArray()))
+                {
+                    for (int frame = 0; frame < 180; frame++)
+                        pose.Apply(1f / 60f, true, 0f, .7f, 0f, 1f, 3f, true, 1f);
+                    foreach (bool left in new[] { true, false })
+                    {
+                        var hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                        var index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+                        var little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+                        var middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+                        Vector3 normal = model.transform.InverseTransformDirection(Vector3.Cross(
+                            index.position - hand.position, little.position - hand.position).normalized);
+                        Assert.That(Mathf.Abs(normal.x), Is.GreaterThan(.8f), "Palm plane must face inward/outward, not forward.");
+                        Assert.That(Vector3.Dot((middle.position - hand.position).normalized, model.transform.up), Is.LessThan(-.85f));
+                        Quaternion standing = hand.rotation;
+                        pose.Apply(0f, true, 0f, .7f, 0f, 1f, 3f, true, 1f, 0f, 0f, true);
+                        Assert.That(Quaternion.Angle(standing, hand.rotation), Is.LessThan(.1f), "Recovery target must match standing idle.");
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(model); }
+        }
+
+        [Test]
+        public void CarriedSphereStaysOutsideTorsoWithoutStretchOrAccumulation()
+        {
+            var root = new GameObject("Carry clearance fixture");
+            try
+            {
+                var upper = new GameObject("Upper").transform; upper.SetParent(root.transform); upper.position = new Vector3(.2f, 1f, 0f);
+                var elbow = new GameObject("Elbow").transform; elbow.SetParent(upper); elbow.position = new Vector3(.35f, .6f, 0f);
+                var hand = new GameObject("Hand").transform; hand.SetParent(elbow); hand.position = new Vector3(.45f, .2f, 0f);
+                var item = new GameObject("Carried sphere").transform; item.SetParent(hand); item.position = new Vector3(.2f, .2f, 0f);
+                float upperLength = Vector3.Distance(upper.position, elbow.position);
+                float forearmLength = Vector3.Distance(elbow.position, hand.position);
+                var clearance = new ArmPoseClearance(upper, elbow, hand);
+                Vector3 first = Vector3.zero;
+                for (int frame = 0; frame < 60; frame++)
+                {
+                    clearance.RestoreOwnOutput();
+                    clearance.Apply(Vector3.right, Vector3.up, Vector3.forward, Vector3.zero,
+                        Vector3.up, .2f, 18f, 1f / 60f, false, 1f, item, Vector3.zero, .09f);
+                    Assert.That(item.position.x, Is.GreaterThanOrEqualTo(.335f));
+                    Assert.That(Vector3.Distance(upper.position, elbow.position), Is.EqualTo(upperLength).Within(.0001f));
+                    Assert.That(Vector3.Distance(elbow.position, hand.position), Is.EqualTo(forearmLength).Within(.0001f));
+                    if (frame == 0) first = item.position;
+                    else Assert.That(Vector3.Distance(first, item.position), Is.LessThan(.002f));
+                }
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ArmClearanceSeparatesHandWithoutStretchOrAccumulation()
         {
             var root = new GameObject("Arm clearance regression");
@@ -161,7 +224,7 @@ namespace DarkFantasy.Tests
                 Assert.That(socket.lossyScale.x, Is.EqualTo(1f).Within(.001f));
                 Assert.That(instance.GetComponent<CharacterWardrobe>().ModelRoot, Is.EqualTo(animator.transform));
                 Assert.That(instance.GetComponent<ToothMouth>(), Is.Not.Null);
-                Assert.That(instance.GetComponentsInChildren<ToothSocket>(true).Length, Is.EqualTo(8));
+                Assert.That(instance.GetComponentsInChildren<ToothSocket>(true).Length, Is.EqualTo(33));
             }
             finally { Object.DestroyImmediate(instance); }
         }

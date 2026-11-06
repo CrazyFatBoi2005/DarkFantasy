@@ -1,0 +1,22 @@
+{
+  "tests": {
+    "total": 73,
+    "passed": 73,
+    "failed": 0
+  },
+  "particle_linear_signal": {
+    "wall_raw": 23.38,
+    "sky_raw": 24.14,
+    "wall_ascii": 26.45,
+    "sky_ascii": 24.37
+  },
+  "trajectory_green_signal": {
+    "near_raw": 152.0,
+    "far_raw": 3.33,
+    "near_ascii": 123.13,
+    "far_ascii": 3.33
+  },
+  "runtime_smoke_complete": true,
+  "runtime_errors_file_exists": false,
+  "review": "72 deterministic editor frames forward/back with camera motion; separate standalone 60 motion frames; not network multiplayer validation"
+}

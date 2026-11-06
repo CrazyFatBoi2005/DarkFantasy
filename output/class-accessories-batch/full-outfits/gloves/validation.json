@@ -1,0 +1,66 @@
+[
+  {
+    "id": "R07_R",
+    "vertices": 1038,
+    "triangles": 1072,
+    "winding_flipped_to_match_base": true,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "R07_L",
+    "vertices": 1038,
+    "triangles": 1072,
+    "winding_flipped_to_match_base": false,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "K06_L",
+    "vertices": 1248,
+    "triangles": 832,
+    "winding_flipped_to_match_base": false,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "M06_R",
+    "vertices": 696,
+    "triangles": 832,
+    "winding_flipped_to_match_base": false,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "S06_R",
+    "vertices": 591,
+    "triangles": 920,
+    "winding_flipped_to_match_base": false,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "S06_L",
+    "vertices": 591,
+    "triangles": 920,
+    "winding_flipped_to_match_base": true,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "M06_L",
+    "vertices": 696,
+    "triangles": 832,
+    "winding_flipped_to_match_base": true,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  },
+  {
+    "id": "K06_R",
+    "vertices": 1248,
+    "triangles": 832,
+    "winding_flipped_to_match_base": true,
+    "uv_valid": true,
+    "visual_fit": "provisional; skin intersections remain"
+  }
+]

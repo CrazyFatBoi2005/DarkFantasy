@@ -20,6 +20,8 @@ namespace DarkFantasy.Teeth
         [SerializeField] GameObject installedToothPrefab;
         [SerializeField] ToothSocket[] slots = Array.Empty<ToothSocket>();
         [SerializeField, Min(.1f)] float pickupDistance = 3f;
+        [Tooltip("Fraction of normalized tooth height embedded in the gum; roots stay inside the mouth.")]
+        [SerializeField, Range(0f, .8f)] float rootInsertion = .4f;
         readonly NetworkVariable<ulong> occupied = new NetworkVariable<ulong>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         ToothSlotState state;
@@ -146,10 +148,12 @@ namespace DarkFantasy.Teeth
                 {
                     visuals[i] = Instantiate(installedToothPrefab, slots[i].transform, false);
                     visuals[i].name = "Installed tooth";
-                    visuals[i].transform.localPosition = Vector3.zero;
+                    visuals[i].transform.localPosition = Vector3.down * rootInsertion;
                     visuals[i].transform.localRotation = Quaternion.identity;
                 }
                 else if (!wanted && visuals[i] != null) { DestroyObject(visuals[i]); visuals[i] = null; }
+                if (wanted && visuals[i] != null)
+                    visuals[i].transform.localPosition = Vector3.down * rootInsertion;
             }
         }
         void ClearVisuals()

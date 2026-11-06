@@ -1,0 +1,9 @@
+frames=165 radius=0.09000003 required=0.1321444 localNormal=(-0.06, 0.03, 1.00) palm=(0.00, 0.05, 0.00)
+Idle: oldHandMax=88 newHandMax=0 bodyMax=24 minSkinGap=0.004000008
+Walk: oldHandMax=98 newHandMax=0 bodyMax=41 minSkinGap=0.00798475
+Run: oldHandMax=96 newHandMax=0 bodyMax=15 minSkinGap=0.01153627
+attempt=0 Idle handTriangles=0 bodyTriangles=0
+attempt=0 Walk handTriangles=0 bodyTriangles=0
+attempt=0 Run handTriangles=0 bodyTriangles=0
+final offset=0.1321444 handTriangles=0 bodyTriangles=0
+centreLocal=(-0.005452, 0.058317, 0.130323)

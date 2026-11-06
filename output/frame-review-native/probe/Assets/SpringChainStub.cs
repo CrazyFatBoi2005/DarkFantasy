@@ -1,0 +1,1 @@
+namespace DarkFantasy.Locomotion { public class SpringChain { public struct BoneSpring { public UnityEngine.Transform Bone; } } }

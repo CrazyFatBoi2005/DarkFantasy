@@ -1,0 +1,21 @@
+{
+  "id": "K01",
+  "triangles": 99,
+  "source_sha256": "e23fe46604a848f01ab51fd6c2faf8fa6efb02a131da0fe6eca002911fa7ed54",
+  "geometry_changed": false,
+  "geometry_blocked": false,
+  "variants": {
+    "main": {
+      "triangles": 99,
+      "uv_layers": [
+        1
+      ],
+      "materials": [
+        1
+      ],
+      "image_nodes": 1
+    }
+  },
+  "geometry_review_required": true,
+  "geometry_review_note": "Visible source collar gap retained; review before fitting"
+}

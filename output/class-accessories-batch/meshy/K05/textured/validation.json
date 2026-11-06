@@ -1,0 +1,19 @@
+{
+  "id": "K05",
+  "triangles": 160,
+  "source_sha256": "aec873372fcf2b671e7bbdaa5af34c6caf1ac56799f25c331dc26e50b0d0d03f",
+  "geometry_changed": false,
+  "geometry_blocked": false,
+  "variants": {
+    "main": {
+      "triangles": 160,
+      "uv_layers": [
+        1
+      ],
+      "materials": [
+        1
+      ],
+      "image_nodes": 1
+    }
+  }
+}

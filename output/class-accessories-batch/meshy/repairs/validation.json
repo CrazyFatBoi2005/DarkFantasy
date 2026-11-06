@@ -1,0 +1,18 @@
+[
+  {
+    "id": "S02",
+    "triangles": 262,
+    "boundary_edges": 0,
+    "uv": true,
+    "original_preserved": true,
+    "method": "collapsed leather strip rebuilt to source dimensions; original buckle retained"
+  },
+  {
+    "id": "R04",
+    "triangles": 192,
+    "boundary_edges": 0,
+    "uv": true,
+    "original_preserved": true,
+    "method": "local hole fill"
+  }
+]

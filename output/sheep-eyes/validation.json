@@ -1,0 +1,39 @@
+{
+  "file": "cursed-eyes-pair-v1.png",
+  "mode": "RGBA",
+  "size": [
+    1774,
+    887
+  ],
+  "alpha_extrema": [
+    0,
+    255
+  ],
+  "transparent_pixels": 1259106,
+  "opaque_pixels": 631,
+  "total_pixels": 1573538,
+  "corner_alpha": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "visible_bbox": [
+    33,
+    21,
+    1760,
+    824
+  ],
+  "viewer_left_bbox": [
+    33,
+    21,
+    817,
+    824
+  ],
+  "viewer_right_bbox_local": [
+    59,
+    47,
+    873,
+    790
+  ]
+}

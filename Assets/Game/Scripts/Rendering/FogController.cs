@@ -47,6 +47,11 @@ namespace DarkFantasy.Rendering
         }
         private void Register()
         {
+            if(!gameObject.scene.IsValid()) return;
+#if UNITY_EDITOR
+            // Prefab editing must never take ownership of gameplay-camera globals.
+            if(UnityEditor.SceneManagement.EditorSceneManager.IsPreviewScene(gameObject.scene)) return;
+#endif
             if(!controllers.Contains(this)) controllers.Add(this);
             owner=controllers[controllers.Count-1];
             AsciiRuntimeController.FogManagedExternally=true;

@@ -1,0 +1,12 @@
+{
+  "source_triangles": 135,
+  "export_reimport_triangles": 135,
+  "uv_layers": 1,
+  "materials": 1,
+  "textures_resolved": true,
+  "geometry_changed": false,
+  "status": "texture review pending; not fitted",
+  "source_sha256": "c0ecd426c059d8fea22f4edba418e49c0ec8167af848ed7795987a5364b75341",
+  "visual_review": "Front and back renders inspected; shape unchanged.",
+  "geometry_note": "Source has opening beneath crossed straps, visible from opposite side; review before fitting."
+}

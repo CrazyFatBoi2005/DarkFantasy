@@ -5,6 +5,12 @@ using UnityEngine.UI;
 
 namespace AsciiRenderer
 {
+    /// <summary>Implemented by a camera component that presents its own world target to the player.</summary>
+    public interface IGameplayWorldTarget
+    {
+        bool OwnsGameplayTarget(RenderTexture target);
+    }
+
     /// <summary>Owns only the active main world camera's target. Offscreen portraits are untouched.</summary>
     [DisallowMultipleComponent]
     public sealed class AsciiFixedCanvas : MonoBehaviour
@@ -15,8 +21,9 @@ namespace AsciiRenderer
         public static bool IsGameplayView(Camera camera)
         {
             if (camera == null || !camera.isActiveAndEnabled || camera.cameraType != CameraType.Game) return false;
-            return camera.targetTexture == null || worldTargets.TryGetValue(camera, out var target)
-                && target != null && camera.targetTexture == target;
+            var current = camera.targetTexture;
+            return current == null || (worldTargets.TryGetValue(camera, out var target) && current == target)
+                || (camera.TryGetComponent<IGameplayWorldTarget>(out var presenter) && presenter.OwnsGameplayTarget(current));
         }
 
         AsciiRuntimeController controller;

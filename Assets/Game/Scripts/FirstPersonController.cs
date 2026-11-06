@@ -141,8 +141,15 @@ namespace DarkFantasy
             Move(keyboard);
         }
 
+        private DarkFantasy.Items.ItemHands placementHands;
         private void Look(Mouse mouse)
         {
+            if (placementHands == null) placementHands = GetComponent<DarkFantasy.Items.ItemHands>();
+            if (placementHands != null && placementHands.IsRotatingHeavyPlacement)
+            {
+                lookVelocity = Vector2.zero; lookAcceleration = Vector2.zero;
+                return;
+            }
             if (cameraPivot == null)
             {
                 return;

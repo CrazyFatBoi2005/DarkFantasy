@@ -1,0 +1,6 @@
+9 pickups: 8 accepted, ninth preserved. Count verified at every step.
+Variant 0: eight teeth installed
+Variant 1: eight teeth installed
+Variant 2: eight teeth installed
+Variant 3: eight teeth installed
+Variant 4: eight teeth installed

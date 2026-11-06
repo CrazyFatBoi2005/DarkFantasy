@@ -122,22 +122,24 @@ namespace DarkFantasy.EditorTools
         {
             float size = Mathf.Max(.05f, measuredHeadSize);
             var sockets = new List<ToothSocket>();
-            int perRow = Mathf.Clamp(layout.prototypeTeethPerRow, 1, 32);
             for (int row = 0; row < 2; row++)
             {
+                int perRow = Mathf.Clamp(row == 0 ? layout.upperTeeth : layout.lowerTeeth, 1, 32);
                 Transform parent = row == 1 && jaw != null ? jaw : head;
                 var root = new GameObject(SocketRoot + (row == 0 ? "_Upper" : "_Lower")).transform;
                 root.SetParent(parent, false);
                 for (int i = 0; i < perRow; i++)
                 {
-                    float x = perRow == 1 ? 0 : (i / (float)(perRow - 1) - .5f) * layout.rowWidth;
-                    float y = (row == 0 ? 1f : -1f) * layout.rowGap * .5f;
-                    float z = -Mathf.Abs(x / Mathf.Max(.01f, layout.rowWidth)) * layout.arcDepth;
+                    float angle = perRow == 1 ? 0 : (i / (float)(perRow - 1) - .5f) * Mathf.PI;
+                    float x = Mathf.Sin(angle) * layout.rowWidth * .5f;
+                    float y = (row == 0 ? 1f : -1f) * layout.rowGap * .5f + Mathf.Sin(i * 2.3f + row) * .003f;
+                    float z = (Mathf.Cos(angle) - 1f) * layout.arcDepth;
                     Vector3 p = layout.mouthOffset + new Vector3(x, y, z);
                     var go = new GameObject((row == 0 ? "Upper_" : "Lower_") + i.ToString("D2"));
                     go.transform.SetParent(root, false);
                     go.transform.position = head.position + (host.transform.right * p.x + host.transform.up * p.y + host.transform.forward * p.z) * size;
-                    go.transform.rotation = host.transform.rotation * (row == 0 ? Quaternion.Euler(0f, 0f, 180f) : Quaternion.identity);
+                    go.transform.rotation = host.transform.rotation * Quaternion.Euler(0f, angle * Mathf.Rad2Deg,
+                        (row == 0 ? 180f : 0f) + Mathf.Sin(i * 1.7f + row) * 7f);
                     Vector3 scale = root.lossyScale;
                     go.transform.localScale = new Vector3(size * layout.toothSize / Mathf.Max(1e-6f, Mathf.Abs(scale.x)),
                         size * layout.toothSize / Mathf.Max(1e-6f, Mathf.Abs(scale.y)), size * layout.toothSize / Mathf.Max(1e-6f, Mathf.Abs(scale.z)));

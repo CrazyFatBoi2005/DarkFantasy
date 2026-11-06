@@ -1,0 +1,32 @@
+if(UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)return "busy play";
+var scene=UnityEngine.SceneManagement.SceneManager.GetSceneByPath(DarkFantasy.EditorTools.FullClassOutfitsSetup.ScenePath);
+var roots=scene.GetRootGameObjects().Where(r=>r.GetComponent<DarkFantasy.Wardrobe.CharacterWardrobe>()!=null).OrderByDescending(r=>r.transform.position.x).ToArray();
+var panel=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<DarkFantasy.WardrobeDemo.FullClassOutfitsPreview>()).First();
+var camera=scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<UnityEngine.Camera>()).First();
+var capture=typeof(DarkFantasy.EditorTools.FullClassOutfitsSetup).GetMethod("Capture",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic);
+var report=new System.Collections.Generic.List<string>();
+string[] names={"strongman","mage","rogue","kostoprav"};
+for(int c=0;c<4;c++){
+ panel.Show(c);var w=roots[c].GetComponent<DarkFantasy.Wardrobe.CharacterWardrobe>();
+ var animator=w.ModelRoot.GetComponent<UnityEngine.Animator>();
+ var bones=animator.GetComponentsInChildren<UnityEngine.Transform>(true).Where(t=>t.GetComponentInParent<DarkFantasy.Wardrobe.WardrobeInstance>()==null).ToArray();
+ var positions=bones.Select(t=>t.localPosition).ToArray();var rotations=bones.Select(t=>t.localRotation).ToArray();var scales=bones.Select(t=>t.localScale).ToArray();
+ System.Action restore=()=>{for(int j=0;j<bones.Length;j++){bones[j].localPosition=positions[j];bones[j].localRotation=rotations[j];bones[j].localScale=scales[j];}};
+ try{
+ foreach(var motion in new[]{"Walking","Running"})foreach(var phase in new[]{.25f,.65f}){
+ restore();var clip=DarkFantasy.EditorTools.GloomSproutMotionSetup.LoadClip(motion);var p=animator.transform.localPosition;var q=animator.transform.localRotation;clip.SampleAnimation(animator.gameObject,clip.length*phase);animator.transform.localPosition=p;animator.transform.localRotation=q;
+ var skins=roots[c].GetComponentsInChildren<UnityEngine.SkinnedMeshRenderer>();var previews=new System.Collections.Generic.List<UnityEngine.GameObject>();var meshes=new System.Collections.Generic.List<UnityEngine.Mesh>();
+ try{
+ foreach(var skin in skins){var m=new UnityEngine.Mesh();skin.BakeMesh(m);meshes.Add(m);var o=new UnityEngine.GameObject("Pose snapshot");o.layer=31;o.transform.SetParent(skin.transform,false);o.AddComponent<UnityEngine.MeshFilter>().sharedMesh=m;o.AddComponent<UnityEngine.MeshRenderer>().sharedMaterials=skin.sharedMaterials;previews.Add(o);skin.enabled=false;}
+ panel.Show(c);camera.transform.position+=new UnityEngine.Vector3(.7f,0,0);camera.transform.LookAt(roots[c].transform.position+UnityEngine.Vector3.up*.9f);
+ capture.Invoke(null,new object[]{camera,"output/class-accessories-batch/full-outfits/review/"+names[c]+"-"+motion+"-"+UnityEngine.Mathf.RoundToInt(phase*100)+".png",900,1100});
+ report.Add(names[c]+" "+motion+" "+phase+": sampled and rendered, 7 items="+(w.GetEquippedItems().Count==7));
+ }finally{foreach(var skin in skins)skin.enabled=true;foreach(var o in previews)UnityEngine.Object.DestroyImmediate(o);foreach(var m in meshes)UnityEngine.Object.DestroyImmediate(m);}
+ }
+ restore();foreach(var slot in new[]{"left-hand","right-hand","left-foot","right-foot"}){var item=w.GetEquippedItems().First(x=>x.SlotId==slot);w.Unequip(slot);if(!w.Equip(item))throw new System.Exception(w.LastError);}
+ foreach(var t in roots[c].GetComponentsInChildren<UnityEngine.Transform>(true))t.gameObject.layer=31;
+ if(w.GetComponentsInChildren<DarkFantasy.Wardrobe.WardrobeInstance>().Length!=7)throw new System.Exception("Duplicate wardrobe items");report.Add(names[c]+": hands and feet remove/equip, exactly 7 instances.");
+ }finally{restore();}
+}
+panel.Show(-1);UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+System.IO.File.WriteAllLines("output/class-accessories-batch/full-outfits/review/motion-validation.txt",report);return report;

@@ -1,0 +1,10 @@
+{
+  "triangles": 8903,
+  "meshes": 19,
+  "materials": 1,
+  "atlas": "256x256 nearest-neighbor",
+  "height_m": 1.339,
+  "rigged": false,
+  "pose": "relaxed A-pose",
+  "source": "approved-turnaround.png"
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зомби-шут · 3D v2</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer@4.1.0/dist/model-viewer.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#181d25;color:#edece6;font:15px system-ui,sans-serif}header{padding:22px 28px;border-bottom:1px solid #ffffff15;display:flex;justify-content:space-between;gap:16px;align-items:center}h1{font-size:19px;margin:0 0 5px;font-weight:600}p{color:#aaaeb6;margin:0;font-size:13px}main{display:grid;grid-template-columns:1fr 320px;height:calc(100vh - 90px)}model-viewer{width:100%;height:100%;min-height:450px;background:radial-gradient(ellipse at 50% 60%,#3a4453,#1e252f 70%)}aside{padding:22px;border-left:1px solid #ffffff15;overflow:auto}aside img{width:100%;display:block;border-radius:8px;margin:12px 0}a{color:#caba87;text-decoration:none}button{background:#303846;color:#e8e8df;border:1px solid #ffffff22;border-radius:6px;padding:9px 13px;cursor:pointer;font:inherit}button:hover{background:#495365}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.note{line-height:1.6;margin:14px 0;font-size:13px;color:#aaaeb6}.links{display:flex;gap:18px;margin-top:20px}.status{color:#9bb690;font-size:12px}label{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px}@media(max-width:760px){main{grid-template-columns:1fr;height:auto}model-viewer{height:70vh}aside{border-top:1px solid #ffffff15}header{padding:18px}}
+</style>
+<header><div><h1>Зомби-шут <span style="color:#9caf82">/ v2</span></h1><p>Объёмная модель по утверждённому концепту</p></div><div id="status" class="status">Загрузка модели…</div></header>
+<main><model-viewer id="model" src="zombie-jester-v2.glb?rev=eyelid-shape-2" alt="Объёмный low-poly зомби-шут с большой головой" camera-controls camera-target="-0.04m 0.67m 0m" camera-orbit="28deg 80deg 3.2m" field-of-view="30deg" shadow-intensity="1" shadow-softness="0.6" exposure="1" interaction-prompt="none" environment-image="neutral" tone-mapping="neutral"></model-viewer>
+<aside><div class="controls"><button data-orbit="0deg 90deg 3.2m">Фронт</button><button data-orbit="45deg 85deg 3.2m">¾</button><button data-orbit="90deg 90deg 3.2m">Профиль</button><button data-orbit="180deg 90deg 3.2m">Спина</button><button data-orbit="0deg 5deg 3.2m">Сверху</button></div>
+<label><input type="checkbox" id="rotate"> Вращать автоматически</label>
+<p class="note">Потяни мышью, чтобы повернуть. Колесо — приблизить. Shift + перетаскивание — сдвинуть.</p>
+<a href="approved-turnaround.png" target="_blank">Утверждённый концепт ↗<img src="approved-turnaround.png" alt="Концепт: шесть ракурсов"></a>
+<p class="note">19 частей · один атлас 256 × 256<br>Статичная A-поза, без рига.</p>
+<div class="links"><a href="zombie-jester-v2-editable.blend" download>Blender ↓</a><a href="zombie-jester-v2.glb" download>GLB ↓</a><a href="zombie-jester-v2.fbx" download>FBX ↓</a></div></aside></main>
+<script>
+const model=document.querySelector('#model');
+document.querySelectorAll('[data-orbit]').forEach(b=>b.onclick=()=>{model.cameraOrbit=b.dataset.orbit;});
+document.querySelector('#rotate').onchange=e=>model.autoRotate=e.target.checked;
+model.addEventListener('load',()=>document.querySelector('#status').textContent='3D-модель загружена');
+model.addEventListener('error',()=>document.querySelector('#status').textContent='Не удалось загрузить модель');
+</script></html>

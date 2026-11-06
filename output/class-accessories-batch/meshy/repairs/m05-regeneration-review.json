@@ -1,0 +1,18 @@
+[
+  {
+    "id": "M05",
+    "meshes": 1,
+    "triangles": 836,
+    "vertices": 424,
+    "uv_layers": [
+      0
+    ],
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0,
+    "source_dimensions": [
+      0.9575200080871582,
+      0.484375,
+      0.6054689884185791
+    ]
+  }
+]

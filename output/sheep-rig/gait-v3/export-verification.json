@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "walk",
+    "bones": 19,
+    "vertices": 1582,
+    "triangles": 3162,
+    "fps": 24,
+    "range": [
+      2.0,
+      32.0
+    ],
+    "action": "Armature|Scene",
+    "has_texture_images": true
+  },
+  {
+    "kind": "run",
+    "bones": 19,
+    "vertices": 1582,
+    "triangles": 3162,
+    "fps": 36,
+    "range": [
+      2.0,
+      32.0
+    ],
+    "action": "Armature|Scene",
+    "has_texture_images": true
+  }
+]

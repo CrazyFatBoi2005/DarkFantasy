@@ -70,11 +70,11 @@ namespace DarkFantasy.EditorTests
             objects.Clear();
         }
 
-        [TestCase(0f, 0f)]
-        [TestCase(.4f, .5f)]
+        [TestCase(0f, .3f)]
+        [TestCase(.4f, .65f)]
         [TestCase(.8f, 1f)]
-        [TestCase(1.2f, .5f)]
-        [TestCase(1.6f, 0f)]
+        [TestCase(1.2f, .65f)]
+        [TestCase(1.6f, .3f)]
         [TestCase(2.4f, 1f)]
         public void PowerWaveHasExpectedPhase(float seconds, float expected) =>
             Assert.That(ThrowMath.PowerFraction(seconds, 1.6f), Is.EqualTo(expected).Within(.0001f));
@@ -83,7 +83,7 @@ namespace DarkFantasy.EditorTests
         public void WaveStaysWithinNormalisedRange()
         {
             for (int i = 0; i < 10000; i++)
-                Assert.That(ThrowMath.PowerFraction(i * .013f, 1.6f), Is.InRange(0f, 1f));
+                Assert.That(ThrowMath.PowerFraction(i * .013f, 1.6f), Is.InRange(.3f, 1f));
         }
 
         [Test]
@@ -126,8 +126,10 @@ namespace DarkFantasy.EditorTests
             Camera view = Make("Active view", Vector3.zero).AddComponent<Camera>();
             view.transform.SetParent(hands.transform);
             view.tag = "MainCamera";
-            Camera previousMain = Camera.main;
-            if (previousMain != null && previousMain != view) previousMain.enabled = false;
+            var previousMains = new List<Camera>();
+            foreach (Camera other in Camera.allCameras)
+                if (other != view && other.CompareTag("MainCamera"))
+                { previousMains.Add(other); other.enabled = false; }
             try
             {
                 foreach (float pitch in new[] { -60f, 0f, 60f })
@@ -146,7 +148,7 @@ namespace DarkFantasy.EditorTests
             }
             finally
             {
-                if (previousMain != null && previousMain != view) previousMain.enabled = true;
+                foreach (Camera other in previousMains) if (other != null) other.enabled = true;
             }
         }
 

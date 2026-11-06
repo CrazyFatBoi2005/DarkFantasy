@@ -1,0 +1,11 @@
+{
+  "all_50_images_load": true,
+  "local_persistence": true,
+  "comparison": true,
+  "zoom": true,
+  "family_filter": true,
+  "exports": true,
+  "screenshots": true,
+  "video_metadata_load": true,
+  "javascript_errors": []
+}

@@ -1,0 +1,3 @@
+KostopravBelt triangles=168 UV preserved=True
+KostopravBootLeft triangles=160 UV preserved=True
+KostopravBootRight triangles=160 UV preserved=True
