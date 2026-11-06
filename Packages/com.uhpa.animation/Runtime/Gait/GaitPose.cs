@@ -25,17 +25,18 @@ namespace UHPA.Gait
             float yaw = math.radians(s.PelvisYawDegrees)
                 * math.saturate(speed / (s.PelvisYawSpeedFraction * math.sqrt(s.Gravity * length))) * wave;
             float list = -math.radians(s.PelvisListDegrees) * wave;
-            float3 rest = new float3(0, -s.PelvisRestLowerFraction * length, 0);
+            float supportHeight = SupportHeight(body, state, input);
+            float3 rest = new float3(0, supportHeight - s.PelvisRestLowerFraction * length, 0);
             if (active)
             {
-                float supportHeight = SupportHeight(body, state, input);
                 float3 offset = new float3(sway, supportHeight + rest.y + bob, 0);
+                quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
                 float ceiling = offset.y;
-                ConstrainPelvis(ref ceiling, offset, state.LeftFoot, body.LeftLeg, body, s, input);
-                ConstrainPelvis(ref ceiling, offset, state.RightFoot, body.RightLeg, body, s, input);
+                ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
+                ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
                 offset.y = math.max(supportHeight - s.MaxPelvisDropFraction * length, ceiling);
                 state.PelvisOffsetInRoot = offset;
-                state.PelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
+                state.PelvisRotation = pelvisRotation;
             }
             float3 acceleration = (state.SmoothedVelocity - state.PreviousSmoothedVelocity) / dt;
             float forwardAcceleration = math.mul(math.inverse(input.RootRotation), acceleration).z;
@@ -61,8 +62,7 @@ namespace UHPA.Gait
                 state.PelvisOffsetInRoot = rest;
                 state.PelvisRotation = quaternion.identity;
             }
-            float armAmplitude = math.radians(run ? s.RunArmDegrees
-                : s.WalkArmDegrees * math.saturate(state.Froude / s.ArmFroude));
+            float armAmplitude = GaitMath.ArmAmplitudeRadians(state.Mode, state.Froude, s);
             float leftArm = active ? -armAmplitude * wave : 0f;
             state.LeftArmRadians = leftArm;
             state.RightArmRadians = -leftArm;
@@ -78,20 +78,23 @@ namespace UHPA.Gait
             if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted != 0) return right;
             if (state.RightFoot.Planted == 0 && state.LeftFoot.Planted != 0) return left;
             if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted == 0)
-                return math.dot(input.GroundPoint - input.RootPosition, up);
+                return GaitMath.GroundHeightInRoot(body, input);
             return (left + right) * .5f;
         }
 
-        private static void ConstrainPelvis(ref float ceiling, float3 offset, in UHPAFootGaitState foot,
+        private static void ConstrainPelvis(ref float ceiling, float3 offset, quaternion pelvisRotation,
+            in UHPAFootGaitState foot,
             in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted == 0) return;
-            float3 ankle = foot.ContactPosition + math.mul(input.RootRotation, limb.EndReference - limb.ContactReference);
+            // Budget against the same rolled ankle and rotated hip that the animation job will solve.
+            float3 ankle = FootOutput(foot, limb, body, s).Position;
             float3 localAnkle = math.mul(math.inverse(input.RootRotation), ankle - input.RootPosition);
-            float3 difference = limb.UpperReference + new float3(offset.x, 0, offset.z) - localAnkle;
+            float3 hip = body.HipsReference + math.mul(pelvisRotation, limb.UpperReference - body.HipsReference);
+            float3 difference = hip + new float3(offset.x, 0, offset.z) - localAnkle;
             float reach = body.MinimumLegReach * s.LegExtensionLimit;
             float height = math.sqrt(math.max(0f, reach * reach - difference.x * difference.x - difference.z * difference.z));
-            ceiling = math.min(ceiling, localAnkle.y + height - limb.UpperReference.y);
+            ceiling = math.min(ceiling, localAnkle.y + height - hip.y);
         }
 
         // spec §8: the sole anchor stays fixed; the ankle moves around the heel/metatarsal pivot.
@@ -150,15 +153,26 @@ namespace UHPA.Gait
                 - math.mul(surface, limb.EndReference - limb.ContactReference);
         }
 
-        // spec §10: shoulder and elbow rotations are in the anatomical root frame, not imported bone axes.
-        private static UHPAHandGaitOutput HandOutput(in UHPALimbData arm, float angle, float elbow, byte held)
+        // spec §10: the neutral reach is anatomical, independent of the imported A/T-pose.
+        private static UHPAHandGaitOutput HandOutput(in UHPALimbData arm, in UHPALimbData leg,
+            float side, float angle, float elbow, byte held)
         {
-            float3 elbowTarget = arm.MiddleReference
-                + math.mul(quaternion.RotateX(-elbow), arm.EndReference - arm.MiddleReference);
+            const float clearanceFraction = .06f;
+            const float forwardDegrees = 5f;
+            float reach = arm.UpperLength + arm.LowerLength;
+            // Law of cosines also preserves the requested flexion for unequal segment lengths.
+            float distance = math.sqrt(arm.UpperLength * arm.UpperLength + arm.LowerLength * arm.LowerLength
+                + 2f * arm.UpperLength * arm.LowerLength * math.cos(elbow));
+            distance = math.min(distance, .98f * reach);
+            float handX = side * (math.max(math.abs(arm.UpperReference.x), math.abs(leg.UpperReference.x))
+                + clearanceFraction * reach);
+            float lateral = handX - arm.UpperReference.x;
+            float verticalReach = math.sqrt(math.max(0f, distance * distance - lateral * lateral));
+            float pitch = math.radians(forwardDegrees);
+            float3 hanging = new float3(lateral, -verticalReach * math.cos(pitch), verticalReach * math.sin(pitch));
             return new UHPAHandGaitOutput
             {
-                TargetInRoot = arm.UpperReference
-                    + math.mul(quaternion.RotateX(-angle), elbowTarget - arm.UpperReference),
+                TargetInRoot = arm.UpperReference + math.mul(quaternion.RotateX(-angle), hanging),
                 Weight = held != 0 ? 0f : 1f,
                 ShoulderRadians = angle,
                 ElbowRadians = elbow
@@ -181,8 +195,8 @@ namespace UHPA.Gait
                 HeadRotation = math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
                     state.PelvisRotation)),
-                LeftHand = HandOutput(body.LeftArm, state.LeftArmRadians, elbow, input.LeftHandHeld),
-                RightHand = HandOutput(body.RightArm, state.RightArmRadians, elbow, input.RightHandHeld),
+                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld),
+                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld),
                 LeftStepCount = state.LeftFoot.StepCount,
                 RightStepCount = state.RightFoot.StepCount,
                 ResetCount = state.ResetCount,

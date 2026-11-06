@@ -28,6 +28,12 @@ namespace UHPA.Playground
         [SerializeField] private UHPAGaitProfile gaitCycleProfile;
         [SerializeField, Tooltip("Walking speed as a fraction of leg reach per second.")] private float walkSpeedFraction = .6f;
         [SerializeField, Tooltip("Running speed as a fraction of leg reach per second.")] private float runSpeedFraction = 1.4f;
+        [SerializeField, Range(.02f, .5f), Tooltip("New pipeline walking speed as a Froude number v^2/(g*L); human walking is about 0.15-0.3.")] private float walkFroude = .2f;
+        [SerializeField, Range(.5f, 3f), Tooltip("New pipeline running speed as a Froude number; a light human jog is about 0.6-1.2.")] private float runFroude = .8f;
+        // The old driver was tuned at 0.6 L/s (Froude ~0.01-0.03, a shuffle); the new gait is judged at human-like speeds.
+        private float RouteSpeed(bool running) => activeNew
+            ? Mathf.Sqrt((running ? runFroude : walkFroude) * 9.81f * legReach)
+            : legReach * (running ? runSpeedFraction : walkSpeedFraction);
         [SerializeField] private float turnDegreesPerSecond = 90;
         [SerializeField, Tooltip("Degrees per mouse pixel; mouse delta is already integrated over the frame.")] private float mouseTurnSensitivity = .15f;
         private bool activeNew;
@@ -170,7 +176,7 @@ namespace UHPA.Playground
             if(float.IsNaN(dt)||float.IsInfinity(dt)||dt<0)throw new ArgumentOutOfRangeException(nameof(dt));
             elapsed+=dt;bool moving=elapsed>=1&&elapsed<(activeRoute==2?1.37f:5f);
             var direction=activeRoute==4?Vector3.back:activeRoute==5?Vector3.right:Vector3.forward;
-            var desired=moving&&activeRoute!=0&&activeRoute!=6?direction*legReach*(activeRoute==3?runSpeedFraction:walkSpeedFraction):Vector3.zero;
+            var desired=moving&&activeRoute!=0&&activeRoute!=6?direction*RouteSpeed(activeRoute==3):Vector3.zero;
             float yaw=moving&&activeRoute==6?45:0;
             if(activeSupport){TickSupported(desired,yaw,dt);return;}
             bool running=activeRoute==3;
@@ -197,7 +203,7 @@ namespace UHPA.Playground
             if(Mouse.current!=null&&dt>0)yaw+=Mouse.current.delta.ReadValue().x*mouseTurnSensitivity/dt;
             if(keyboard.spaceKey.isPressed)return new LabMotionCommand(Vector3.zero,0);
             var direction=Vector3.ClampMagnitude(new Vector3(x,0,z),1);
-            return new LabMotionCommand(actor.transform.rotation*direction*legReach*(running?runSpeedFraction:walkSpeedFraction),yaw);
+            return new LabMotionCommand(actor.transform.rotation*direction*RouteSpeed(running),yaw);
         }
         private void FeedGait(in LabMotionSample motion,float dt,bool running=false)
         {

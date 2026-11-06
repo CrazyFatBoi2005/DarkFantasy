@@ -44,19 +44,28 @@ namespace UHPA.Gait
             var limb = left ? body.LeftLeg : body.RightLeg;
             float3 target;
             float3 normal;
+            float3 landingRoot = input.RootPosition;
             if (neutral)
                 target = Neutral(limb, body, s, input, left, out normal);
             else
             {
                 float3 c = limb.ContactReference;
-                float stanceTime = state.DutyFactor / math.max(state.Frequency, .01f);
-                float swingTime = (1f - state.DutyFactor) / math.max(state.Frequency, .01f);
+                // Phase advances by distance/stride; the cadence telemetry can be clamped independently.
+                float speed = math.length(state.SmoothedVelocity);
+                float cycleSeconds = state.Stride / math.max(speed, .01f);
+                float stanceTime = state.DutyFactor * cycleSeconds;
+                float swingTime = (1f - state.DutyFactor) * cycleSeconds;
+                float remainingSwingTime = (1f - foot.SwingProgress) * swingTime;
+                landingRoot += state.SmoothedVelocity * remainingSwingTime;
                 float3 localVelocity = math.mul(math.inverse(input.RootRotation), state.SmoothedVelocity);
                 float3 deltaVelocity = math.mul(math.inverse(input.RootRotation),
                     state.SmoothedVelocity - state.PreviousSmoothedVelocity);
                 quaternion turn = quaternion.RotateY(yawRate * swingTime * .5f);
-                float3 point = c + localVelocity * (stanceTime * .5f) + math.mul(turn, c) - c
-                    + s.CapturePointGain * deltaVelocity * math.sqrt(math.max(0f, body.HipsReference.y) / s.Gravity);
+                // c + half a stance is relative to the root AT landing, not the root at the last retarget.
+                float hipHeight = body.HipsReference.y
+                    - .5f * (body.LeftLeg.ContactReference.y + body.RightLeg.ContactReference.y);
+                float3 point = c + localVelocity * (remainingSwingTime + stanceTime * .5f) + math.mul(turn, c) - c
+                    + s.CapturePointGain * deltaVelocity * math.sqrt(math.max(0f, hipHeight) / s.Gravity);
                 float width = GaitMath.HipWidth(body);
                 point.x = left ? math.min(point.x, -width * s.MinimumHalfWidthFraction)
                     : math.max(point.x, width * s.MinimumHalfWidthFraction);
@@ -69,9 +78,54 @@ namespace UHPA.Gait
             }
             if (neutral && foot.SettleStepsRemaining > 1)
                 target = math.lerp(foot.LiftoffPoint, target, .5f);
+            target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
+                state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
             foot.LandingRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            CaptureAnchors(ref foot, input);
+        }
+
+        private static float3 LimitLandingReach(float3 contact, float3 normal, float3 landingRoot,
+            in UHPAFootPivotOverride pivots, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, bool running)
+        {
+            float3 up = math.mul(input.RootRotation, new float3(0, 1, 0));
+            // Intersect each material-pivot reach sphere with the sampled ground plane.
+            // This preserves surface contact while accounting for the ankle's heel/flat/toe trajectory.
+            for (int i = 0; i < 3; i++)
+            {
+                var landing = new UHPAFootGaitState
+                {
+                    ContactPosition = contact, Normal = normal, Planted = 1,
+                    ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal),
+                    Pivot = i == 0 ? UHPAFootPivot.Heel : i == 1 ? UHPAFootPivot.Ankle : UHPAFootPivot.Toe,
+                    RollRadians = i == 0 ? math.radians(running ? s.RunHeelDegrees : s.WalkHeelDegrees)
+                        : i == 1 ? 0f : -math.radians(running ? s.RunToeDegrees : s.WalkToeDegrees),
+                    Pivots = pivots
+                };
+                float support = math.dot(contact - landingRoot - math.mul(input.RootRotation, limb.ContactReference), up);
+                float3 hip = landingRoot + math.mul(input.RootRotation, limb.UpperReference
+                    + new float3(0, support - s.MaxPelvisDropFraction * body.MinimumLegReach, 0));
+                float3 ankleOffset = FootOutput(landing, limb, body, s).Position - contact;
+                float3 sphereCenter = hip - ankleOffset;
+                float planeDistance = math.dot(sphereCenter - contact, normal);
+                float reach = s.LegExtensionLimit * body.MinimumLegReach;
+                float radius = math.sqrt(math.max(0f, reach * reach - planeDistance * planeDistance));
+                float3 center = sphereCenter - normal * planeDistance;
+                float3 delta = contact - center;
+                float distance = math.length(delta);
+                if (distance > radius) contact = center + delta * (radius / distance);
+            }
+            return contact;
+        }
+
+        private static void LimitStoppingLanding(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, bool running)
+        {
+            if (foot.Planted != 0) return;
+            foot.LandingTarget = LimitLandingReach(foot.LandingTarget, foot.LandingNormal,
+                input.RootPosition, foot.Pivots, limb, body, s, input, running);
             CaptureAnchors(ref foot, input);
         }
 
@@ -149,6 +203,8 @@ namespace UHPA.Gait
             {
                 state.Transition = UHPAGaitTransition.Stopping;
                 state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+                LimitStoppingLanding(ref state.LeftFoot, body.LeftLeg, body, s, input, state.Mode == UHPAGaitMode.Run);
+                LimitStoppingLanding(ref state.RightFoot, body.RightLeg, body, s, input, state.Mode == UHPAGaitMode.Run);
             }
             if (state.Transition == UHPAGaitTransition.Stopping)
             {

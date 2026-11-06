@@ -94,6 +94,109 @@ namespace UHPA.Tests
             Assert.That(pose.LeftArm.BendHint.z, Is.EqualTo(-1));
         }
 
+        [TestCase(15f)]
+        [TestCase(85f)]
+        public void NeutralHandsHangClearOfHipsWithRelaxedElbowAndReachReserve(float elbowDegrees)
+        {
+            settings.WalkElbowDegrees = settings.RunElbowDegrees = elbowDegrees;
+            var source = new UHPAGaitMotionSource(baked, settings);
+            source.SetInput(Input());
+            var pose = new UHPAPoseInput();
+            source.Fill(ref pose, Input().DeltaTime);
+            CheckHang(source.Output.LeftHand, body.LeftArm, body.LeftLeg, -1f);
+            CheckHang(source.Output.RightHand, body.RightArm, body.RightLeg, 1f);
+            foreach (var target in new[] { pose.LeftArm, pose.RightArm })
+            {
+                Assert.That(math.distance(target.BendHint, new float3(0, 0, -1)), Is.LessThan(1e-6f));
+                Assert.That(target.Weight, Is.EqualTo(1));
+                Assert.That(target.RotationRelativeToLower, Is.EqualTo(1));
+                Assert.That(target.PositionRelativeToUpper, Is.EqualTo(1));
+                Assert.That(math.length(target.Position), Is.LessThanOrEqualTo(.98f * body.LeftArm.Reach + 1e-6f));
+            }
+            Assert.That(math.abs(math.dot(pose.LeftArm.Rotation.value,
+                body.LeftArm.EndRotationRelativeToMiddle.value)), Is.EqualTo(1).Within(1e-5f));
+            var held = Input();
+            held.LeftHandHeld = held.RightHandHeld = 1;
+            source.SetInput(held);
+            source.Fill(ref pose, held.DeltaTime);
+            Assert.That(pose.LeftArm.Weight, Is.Zero);
+            Assert.That(pose.RightArm.Weight, Is.Zero);
+        }
+
+        private static void CheckHang(in UHPAHandGaitOutput hand, in UHPALimbData arm,
+            in UHPALimbData leg, float side)
+        {
+            float3 delta = hand.TargetInRoot - arm.UpperReference;
+            float distance = math.length(delta);
+            Assert.That(-delta.y / distance, Is.GreaterThanOrEqualTo(.9f));
+            Assert.That(delta.z, Is.GreaterThan(0));
+            Assert.That(side * hand.TargetInRoot.x, Is.GreaterThanOrEqualTo(
+                math.abs(leg.UpperReference.x) + .06f * arm.Reach - 1e-6f));
+            Assert.That(side * (hand.TargetInRoot.x - arm.UpperReference.x), Is.GreaterThanOrEqualTo(0));
+            float flexion = math.acos(math.clamp((distance * distance
+                - arm.UpperLength * arm.UpperLength - arm.LowerLength * arm.LowerLength)
+                / (2f * arm.UpperLength * arm.LowerLength), -1f, 1f));
+            float requestedDistance = math.sqrt(arm.UpperLength * arm.UpperLength
+                + arm.LowerLength * arm.LowerLength
+                + 2f * arm.UpperLength * arm.LowerLength * math.cos(hand.ElbowRadians));
+            Assert.That(distance, Is.EqualTo(math.min(requestedDistance, .98f * arm.Reach)).Within(1e-5f));
+            Assert.That(flexion, Is.GreaterThanOrEqualTo(hand.ElbowRadians - 1e-4f));
+        }
+
+        [TestCase(UHPAGaitMode.Idle, 0f, 0f)]
+        [TestCase(UHPAGaitMode.Idle, .02f, 0f)]
+        [TestCase(UHPAGaitMode.Walk, 0f, 0f)]
+        [TestCase(UHPAGaitMode.Walk, .01361367f, 6f)]
+        [TestCase(UHPAGaitMode.Walk, .01700118f, 6f)]
+        [TestCase(UHPAGaitMode.Walk, .03320811f, 6f)]
+        [TestCase(UHPAGaitMode.Walk, .125f, 9f)]
+        [TestCase(UHPAGaitMode.Walk, .25f, 18f)]
+        [TestCase(UHPAGaitMode.Walk, .5f, 18f)]
+        [TestCase(UHPAGaitMode.Run, .6f, 35f)]
+        public void ArmAmplitudeKeepsRestAndSpecWithVisibleLowFroudeWalking(
+            UHPAGaitMode mode, float froude, float expectedDegrees)
+        {
+            Assert.That(math.degrees(GaitMath.ArmAmplitudeRadians(mode, froude, settings)),
+                Is.EqualTo(expectedDegrees).Within(1e-4f));
+        }
+
+        [Test]
+        public void WalkingHandsRotateOnlyAboutRootRightAndRespectOwnership()
+        {
+            var neutral = new UHPAGaitMotionSource(baked, settings);
+            var swinging = new UHPAGaitMotionSource(baked, settings);
+            var input = Input();
+            input.ActualVelocity = new float3(0, 0, 1.2f);
+            var pose = new UHPAPoseInput();
+            var neutralPose = new UHPAPoseInput();
+            float maxSwing = 0;
+            for (int i = 0; i < 360; i++)
+            {
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                input.LeftHandHeld = (byte)(i >= 180 ? 1 : 0);
+                input.RightHandHeld = (byte)(i < 180 ? 1 : 0);
+                neutral.SetInput(Input()); swinging.SetInput(input);
+                neutral.Fill(ref neutralPose, input.DeltaTime); swinging.Fill(ref pose, input.DeltaTime);
+                CheckSwing(neutral.Output.LeftHand, swinging.Output.LeftHand, body.LeftArm);
+                CheckSwing(neutral.Output.RightHand, swinging.Output.RightHand, body.RightArm);
+                maxSwing = math.max(maxSwing, math.abs(swinging.Output.LeftHand.ShoulderRadians));
+                Assert.That(pose.LeftArm.Weight, Is.EqualTo(input.LeftHandHeld != 0 ? 0 : 1));
+                Assert.That(pose.RightArm.Weight, Is.EqualTo(input.RightHandHeld != 0 ? 0 : 1));
+                Assert.That(pose.LeftArm.BendHint.z, Is.EqualTo(-1));
+                Assert.That(pose.RightArm.BendHint.z, Is.EqualTo(-1));
+            }
+            Assert.That(maxSwing, Is.GreaterThan(.05f), "The test must observe real swing.");
+        }
+
+        private static void CheckSwing(in UHPAHandGaitOutput neutral, in UHPAHandGaitOutput swinging,
+            in UHPALimbData arm)
+        {
+            float3 expected = arm.UpperReference + math.mul(quaternion.RotateX(-swinging.ShoulderRadians),
+                neutral.TargetInRoot - arm.UpperReference);
+            Assert.That(math.distance(expected, swinging.TargetInRoot), Is.LessThan(1e-5f));
+            Assert.That(swinging.TargetInRoot.x, Is.EqualTo(neutral.TargetInRoot.x).Within(1e-6f));
+        }
+
         [Test]
         public void ContractsAreBlittable()
         {
@@ -491,6 +594,115 @@ namespace UHPA.Tests
             float3 expected = math.mul(input.RootRotation, body.LeftLeg.ContactReference);
             expected.y = 0f;
             Assert.That(math.distance(state.LeftFoot.LandingTarget, expected), Is.LessThan(.001f * body.MinimumLegReach));
+        }
+
+        [Test]
+        public void OffsetVisualOriginKeepsTheSamePelvisHeightThroughFlightAndRest()
+        {
+            const float shift = .9261f;
+            rig.Binding[UHPA.Anatomy.BoneRole.Hips].position += Vector3.up * shift;
+            using (var shifted = UHPARigData.Bake(HumanoidMeasurements.Capture(rig.Binding)))
+            {
+                var originalState = new UHPAGaitState();
+                var shiftedState = new UHPAGaitState();
+                var input = Input();
+                int flightSamples = 0;
+                for (int i = 0; i < 1200; i++)
+                {
+                    float speed = i >= 120 && i < 720 ? math.sqrt(.8f * settings.Gravity * body.MinimumLegReach) : 0f;
+                    input.ActualVelocity = new float3(0, 0, speed);
+                    input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                    input.Running = (byte)(speed > 0f ? 1 : 0);
+                    var moved = input;
+                    moved.RootPosition.y -= shift;
+                    GaitCycle.Step(ref originalState, body, settings, input, out var a);
+                    GaitCycle.Step(ref shiftedState, shifted.Body, settings, moved, out var b);
+                    Assert.That(math.distance(a.PelvisOffsetInRoot, b.PelvisOffsetInRoot), Is.LessThan(1e-4f));
+                    Assert.That(math.distance(a.LeftFoot.Position, b.LeftFoot.Position), Is.LessThan(1e-4f));
+                    if (originalState.LeftFoot.Planted == 0 && originalState.RightFoot.Planted == 0) flightSamples++;
+                }
+                Assert.That(flightSamples, Is.GreaterThan(10));
+            }
+        }
+
+        [Test]
+        public void ExcessiveRunStrideRaisesCadenceWithoutExceedingPelvisDropBudget()
+        {
+            var state = new UHPAGaitState();
+            var input = Input();
+            float speed = math.sqrt(3f * settings.Gravity * body.MinimumLegReach);
+            int raisedCadence = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = 1;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                float ground = GaitMath.GroundHeightInRoot(body, input);
+                Assert.That(output.PelvisOffsetInRoot.y,
+                    Is.GreaterThanOrEqualTo(ground - settings.MaxPelvisDropFraction * body.MinimumLegReach - 1e-5f));
+                if (i < 240) continue;
+                if (state.Frequency > settings.RunFrequencyMax) raisedCadence++;
+                Assert.That(state.Stride, Is.LessThan(settings.RunStrideMaxFraction * body.MinimumLegReach));
+                foreach (bool left in new[] { true, false })
+                {
+                    var foot = left ? state.LeftFoot : state.RightFoot;
+                    if (foot.Planted == 0) continue;
+                    var leg = left ? body.LeftLeg : body.RightLeg;
+                    var target = left ? output.LeftFoot : output.RightFoot;
+                    float3 hip = input.RootPosition + body.HipsReference + output.PelvisOffsetInRoot
+                        + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
+                    Assert.That(math.distance(hip, target.Position), Is.LessThanOrEqualTo(leg.Reach + 1e-5f));
+                }
+            }
+            Assert.That(raisedCadence, Is.GreaterThan(100));
+        }
+
+        [Test]
+        public void RunningLandingLeadsTheRootAtTouchdownAndKeepsPlantedLegsReachable()
+        {
+            var state = new UHPAGaitState();
+            var input = Input();
+            float speed = math.sqrt(.8f * settings.Gravity * body.MinimumLegReach);
+            int landings = 0, plantedSamples = 0, flightSamples = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = 1;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                var previous = state;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                if (i < 240) continue;
+                CheckPlantedReach(state.LeftFoot, previous.LeftFoot, body.LeftLeg, output.LeftFoot,
+                    body, output, input, settings, ref plantedSamples);
+                CheckPlantedReach(state.RightFoot, previous.RightFoot, body.RightLeg, output.RightFoot,
+                    body, output, input, settings, ref plantedSamples);
+                if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted == 0) flightSamples++;
+                if (state.LeftFoot.StepCount == previous.LeftFoot.StepCount) continue;
+                float actualLead = state.LeftFoot.ContactPosition.z - input.RootPosition.z - body.LeftLeg.ContactReference.z;
+                float predictedLead = .5f * state.DutyFactor * state.Stride;
+                // One integration/sample interval and startup smoothing can shift touchdown slightly.
+                Assert.That(actualLead, Is.EqualTo(predictedLead).Within(.06f * body.MinimumLegReach));
+                landings++;
+            }
+            Assert.That(landings, Is.GreaterThan(3));
+            Assert.That(plantedSamples, Is.GreaterThan(100));
+            Assert.That(flightSamples, Is.GreaterThan(10));
+        }
+
+        private static void CheckPlantedReach(in UHPAFootGaitState foot, in UHPAFootGaitState previous,
+            in UHPALimbData leg, in UHPAFootGaitOutput target, in UHPABodyData body,
+            in UHPAGaitOutput output, in UHPAGaitInput input, in UHPAGaitSettings settings,
+            ref int samples)
+        {
+            if (foot.Planted == 0) return;
+            if (previous.Planted != 0 && previous.StepCount == foot.StepCount)
+                Assert.That(math.distance(foot.ContactPosition, previous.ContactPosition), Is.LessThan(1e-5f));
+            float3 hip = input.RootPosition + body.HipsReference + output.PelvisOffsetInRoot
+                + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
+            Assert.That(math.distance(hip, target.Position),
+                Is.LessThanOrEqualTo(settings.LegExtensionLimit * body.MinimumLegReach + 1e-5f));
+            samples++;
         }
 
         [Test]

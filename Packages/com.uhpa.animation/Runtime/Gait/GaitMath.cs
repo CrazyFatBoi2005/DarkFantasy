@@ -6,6 +6,49 @@ namespace UHPA.Gait
     /// <summary>Pure rules shared by the scheduler and numerical acceptance tests.</summary>
     public static class GaitMath
     {
+        public const float MinimumWalkingArmDegrees = 6f;
+
+        // Deviation from spec §10: very low-Fr walking still needs a visible free-arm swing.
+        public static float ArmAmplitudeRadians(UHPAGaitMode mode, float froude, in UHPAGaitSettings s)
+        {
+            if (mode == UHPAGaitMode.Idle || froude <= 0f) return 0f;
+            float degrees = mode == UHPAGaitMode.Run ? s.RunArmDegrees
+                : math.max(MinimumWalkingArmDegrees, s.WalkArmDegrees * math.saturate(froude / s.ArmFroude));
+            return math.radians(degrees);
+        }
+
+        // Ground samples are world points, while contact references can be far from the visual origin.
+        public static float GroundHeightInRoot(in UHPABodyData body, in UHPAGaitInput input)
+        {
+            float3 reference = (body.LeftLeg.ContactReference + body.RightLeg.ContactReference) * .5f;
+            float3 up = math.mul(input.RootRotation, new float3(0, 1, 0));
+            return math.dot(input.GroundPoint - input.RootPosition - math.mul(input.RootRotation, reference), up);
+        }
+
+        public static float MaximumReachableStride(in UHPABodyData body, in UHPAGaitSettings s,
+            float duty, float froude)
+        {
+            float sway = s.LateralSwayWidthFraction * HipWidth(body)
+                * (1f - math.saturate(froude / s.SwayFroude));
+            float left = StanceTravel(body.LeftLeg, body, s, sway);
+            float right = StanceTravel(body.RightLeg, body, s, sway);
+            return math.max(.05f * body.MinimumLegReach, 2f * math.min(left, right) / math.max(duty, .01f));
+        }
+
+        private static float StanceTravel(in UHPALimbData leg, in UHPABodyData body,
+            in UHPAGaitSettings s, float sway)
+        {
+            float reach = body.MinimumLegReach * s.LegExtensionLimit;
+            float hipMotion = math.length(leg.UpperReference - body.HipsReference)
+                * math.sin(math.radians(s.PelvisYawDegrees + s.PelvisListDegrees));
+            float vertical = math.max(0f, leg.UpperReference.y - leg.EndReference.y
+                - s.MaxPelvisDropFraction * body.MinimumLegReach + hipMotion);
+            float horizontal = math.sqrt(math.max(0f, reach * reach - vertical * vertical));
+            float neutral = math.length((leg.EndReference - leg.UpperReference).xz);
+            // Leave room for rolling ankles and hip motion; cadence absorbs the shorter stance span.
+            return .9f * math.max(0f, horizontal - neutral - hipMotion - sway);
+        }
+
         public static float SmootherStep(float u)
         {
             u = math.saturate(u);
@@ -31,7 +74,8 @@ namespace UHPA.Gait
         }
 
         // spec §3: geometric stride bounds take priority if cadence and stride cannot both fit.
-        // Frequency remains bounded telemetry; distance, not that bound, advances the moving cycle.
+        // This is nominal cadence; the scheduler can exceed its cap when body reach requires shorter strides.
+        // Distance, not that bound, advances the moving cycle.
         public static void StrideAndFrequency(float speed, float froude, float legLength,
             bool running, float3 velocityInRoot, in UHPAGaitSettings s, out float stride, out float frequency)
         {
