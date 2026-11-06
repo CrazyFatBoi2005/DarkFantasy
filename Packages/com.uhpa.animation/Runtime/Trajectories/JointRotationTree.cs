@@ -63,6 +63,12 @@ namespace UHPA.Trajectories
         private double EdgeLength(int child)=>SwingMath.Length(nodes[child].Position)*(nodes[child].Parent<0?parentScale:scales[nodes[child].Parent]);
         private double BranchChange(int node,int common,int frame,double span)
         {double result=0;for(int p=node;p!=common;p=nodes[p].Parent)result+=EdgeLength(p)*Chord(RelativeAngle(frame,nodes[p].Parent,span));return result;}
+        public JointWorldMotion WorldMotion(int node,float begin,float end)
+        {
+            Index(node);Interval(begin,end);double span=(double)end-begin;
+            double numeric=64*1.1920928955078125e-7*(depth[node]+2);
+            return new JointWorldMotion(BranchChange(node,-1,-1,span)+numeric*Math.Max(1,PositionRadius(node)),RelativeAngle(node,-1,span)+numeric);
+        }
         public Vector3 AnchorAt(int bone,int foot,float phase)
         {var b=Evaluate(bone,phase);var f=Evaluate(foot,phase);var result=Quaternion.Inverse(b.Pose.rotation)*(f.Pose.position-b.Pose.position)/(float)b.Scale;if(!SupportMath.Finite(result))throw new ArgumentException("Anchor exceeds local coordinates.");return result;}
         public FootAffineFrame RelativeFrame(int bone,int foot,Vector3 anchor,float phase)

@@ -1,5 +1,18 @@
 # DarkFantasy design context
 
+## UHPA
+
+Актуальный единый срез после 5.3b2f: [дизайн UHPA и состояние разработки — PDF](../uhpa/books/UHPA-Design-and-Status.pdf), [HTML](../uhpa/books/UHPA-Design-and-Status.html), [исходник](../uhpa/UHPA-design-and-status.md). Следующая инженерная цель не запущена по просьбе пользователя.
+
+- [UHPA — спецификация](../superpowers/specs/2026-11-05-uhpa-design.md): принятые требования, предлагаемая архитектура, повреждения, работа ИИ и критерии проверки. Требования, архитектурные предложения и общий порядок этапов согласованы.
+- [Поэтапный план разработки и внедрения](uhpa/development-roadmap.md): автономный модуль, игровые интеграции и последующая сетевая проверка.
+- [Подробные задачи этапов 1–3](../superpowers/plans/2026-11-05-uhpa-stages-1-3.md) — инженерная реализация завершена; художественная приёмка кандидатных профилей остаётся открытой.
+- [Ответы на опросник](uhpa/questionnaire-answers.json) и [словарь сессии](../session-glossary.json). [Инженерный отчёт этапов 1–3](../uhpa/autonomous-report.md): 55/55 EditMode, 50/50 PlayMode и 30/30 сценариев; профили остаются кандидатами до оценки человеком. [Запуск полигона](../uhpa/README.md).
+
+- [Здоровая походка, этап 4](../uhpa/healthy-locomotion.md): отдельная лаборатория, изображения, видео и настройка профиля. [Проверки этапа 4](../validation/uhpa/stage-4.md): 81 EditMode, 63 контроллерных и 21 прямой сценарий; [план реализации](../superpowers/plans/2026-11-06-uhpa-stage-4-locomotion.md).
+
+- [Контакты с окружением, этап 5](../superpowers/plans/2026-11-06-uhpa-stage-5-surfaces.md): [основание 5.1](../validation/uhpa/stage-5-1.md) и [поиск поверхности 5.2a](../validation/uhpa/stage-5-2a.md) и [ходьба на платформе 5.2b](../validation/uhpa/stage-5-2b.md) проверены; [запуск платформы со скриншотом и видео](../uhpa/moving-platforms.md). [Независимые опоры 5.3a](../validation/uhpa/stage-5-3a.md) также проверены; [статическая лаборатория](../uhpa/surface-contacts.md). [Движение по склону 5.3b1](../validation/uhpa/stage-5-3b1.md) проверено; [запуск и видео](../uhpa/slopes.md). [Проверка свободной траектории заданного объёма 5.3b2a](../validation/uhpa/stage-5-3b2a.md) также готова, без подключения к ногам; [иллюстрация](../uhpa/foot-path-clearance.md). Следом — контактные переходы, калибровка стоп и контроллер ступени.
+
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
 - [Accepted design](GDD.md): item targeting, E controls, oscillating throws, strength and shared rendering.

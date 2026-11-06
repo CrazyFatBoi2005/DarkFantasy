@@ -71,6 +71,11 @@ namespace UHPA.Trajectories
             }
             catch(ArgumentException){failure=JointProgramFailure.UnsupportedStructure;return false;}
         }
+        public JointWorldMotion WorldFootMotion(float begin,float end)
+        {
+            var motion=Tree.WorldMotion(foot,begin,end);
+            return new JointWorldMotion(motion.Displacement+2*positionBias[foot],motion.Angle);
+        }
         public JointProgramFailure ValidateCurrent(float phase)
         {
             if(!SupportMath.Finite(phase)||phase<0||phase>1)return JointProgramFailure.InvalidRequest;

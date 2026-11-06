@@ -1,0 +1,58 @@
+{
+    "cases": [
+        {
+            "fixture": "UHPA owned air calibration — GloomSprout",
+            "side": "left",
+            "passed": true,
+            "intervals": 16,
+            "samples": 80,
+            "queries": 16,
+            "outside": 0.0
+        },
+        {
+            "fixture": "UHPA owned air calibration — GloomSprout",
+            "side": "right",
+            "passed": true,
+            "intervals": 16,
+            "samples": 80,
+            "queries": 16,
+            "outside": 0.0
+        },
+        {
+            "fixture": "UHPA owned air calibration — zombie-rigged",
+            "side": "left",
+            "passed": true,
+            "intervals": 8,
+            "samples": 40,
+            "queries": 8,
+            "outside": 0.0
+        },
+        {
+            "fixture": "UHPA owned air calibration — zombie-rigged",
+            "side": "right",
+            "passed": true,
+            "intervals": 8,
+            "samples": 40,
+            "queries": 8,
+            "outside": 0.0
+        },
+        {
+            "fixture": "UHPA owned air calibration — IndependentMannequin",
+            "side": "left",
+            "passed": true,
+            "intervals": 16,
+            "samples": 80,
+            "queries": 16,
+            "outside": 0.0
+        },
+        {
+            "fixture": "UHPA owned air calibration — IndependentMannequin",
+            "side": "right",
+            "passed": true,
+            "intervals": 16,
+            "samples": 80,
+            "queries": 16,
+            "outside": 0.0
+        }
+    ]
+}
