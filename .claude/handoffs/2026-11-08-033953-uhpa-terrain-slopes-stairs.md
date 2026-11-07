@@ -35,13 +35,13 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 
 ## Codebase Understanding
 
-### Architecture Overview
+## Architecture Overview
 
 - The gait core (`Packages/com.uhpa.animation/Runtime/Gait`) is host-agnostic: the host supplies `UHPAGaitInput` with ground hits, swing profiles and landing heel/toe hits.
 - `GaitCycle.Step` integrates at 240 Hz sub-steps interpolated between host frames. Per-frame probe data must act once per frame: heel/toe hits are invalidated for sub-steps after the first.
 - **Probing currently lives in the playground host** (`GaitShowcaseLoop.CollectTerrain/FeedTerrain`), not in the package. This is the universality gap the user asked about.
 
-### Critical Files
+## Critical Files
 
 | File | Purpose | Relevance |
 |------|---------|-----------|
@@ -56,14 +56,14 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 | Assets/UHPAPlayground/Tests/PlayMode/Showcase/TerrainShowcaseTests.cs | Real-rig acceptance | Regression |
 | docs/uhpa/notes/phase-b-terrain.md | Implementation note with measurements and open items | Canonical summary |
 
-### Key Patterns Discovered
+## Key Patterns Discovered
 
 - The headless harness (test rig, analytic probes) missed real-rig defects: stride ratchet, sub-step re-application, tread-sized margins, a non-neutral bind ankle. Always measure on the terrain showcase with Watcher and the mannequin too.
 - Measurement workflow: a scratchpad script `both.sh` runs the harness plus the showcase test with asserts disabled and prints a per-body summary. Recreate it if needed: run both test filters, temporarily insert `continue;` before the final asserts, then print the `[TerrainShowcase]` log lines.
 
 ## Work Completed
 
-### Tasks Finished
+## Tasks Finished
 
 - [x] Stair descent: the heel clears the nosings.
 - [x] Slopes no longer misread as stairs. This was a gait reset loop on every slope ≥ 10°; the old slope tests passed vacuously.
@@ -72,7 +72,7 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 - [x] Real-rig stair fixes: tread estimate, sub-step probes, margins, edge-bounded lift, liftoff-surface clearance, shift tolerance.
 - [x] Docs: the implementation note and the showcase section.
 
-### Files Modified
+## Files Modified
 
 | File | Changes | Rationale |
 |------|---------|-----------|
@@ -81,7 +81,7 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 | Showcase runtime and editor | Terrain mode, menu `UHPA/Playground/Open Terrain Showcase` | Spec §8 |
 | Assets/UHPAPlayground/Scenes/TerrainShowcase.unity | New saved scene | User testing |
 
-### Decisions Made
+## Decisions Made
 
 | Decision | Options Considered | Rationale |
 |----------|-------------------|-----------|
@@ -93,37 +93,37 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 
 ## Pending Work
 
-### Immediate Next Steps
+## Immediate Next Steps
 
 1. When the user writes "я тут": ask them to open the terrain showcase (path in Important Context), press Play, keys 1–5, Tab. Collect feedback in Russian, no videos.
 2. **Universality gap.** Move terrain probe collection (contact, 8-sample profile, heel/toe) from `GaitShowcaseLoop` into a package runtime component or helper. Any hero then gets terrain by adding it, with one shared `UHPASurfaceQueryBatch`. The showcase should then use it.
 3. Remaining spec items: across-slope stance (§4), downhill run → walk (§4), landing/height change (§5), step-to gait for rise > 0.45 L (§5), `UHPATerrainFeedback` (§7).
 
-### Blockers/Open Questions
+## Blockers/Open Questions
 
 - [ ] Visual acceptance by the user is pending. Smoothness of the near-vertical stair step-down (edge lift released within 0.005 L) is unverified by eye.
 - [ ] Engineering thresholds (0.002 L shift, 0.005 L margin and release, quarter-foot shift, 3× catch-up) are ours, not published values. Validate them on other models.
 
-### Deferred Items
+## Deferred Items
 
 - Zombie crawl knee showcase test (zombie likely dropped by the CEO).
 - Inertialization layer, justified slide threshold, constants cleanup, GaitCycle Burst job, turn polish (from the previous handoff).
 
 ## Context for Resuming Agent
 
-### Important Context
+## Important Context
 
 - Reply to the user **only in Russian**, explain jargon in parentheses, never send videos, verify with measurements only, then call them with exact steps.
 - The user's open Unity project is `/Users/mike/.herdr/worktrees/Dark Fantasy/feature-uhpa-healthy-lab`. Deploy with `git merge --ff-only feature/uhpa-foundation` there. Leave its local `ProjectSettings.asset` change alone.
 - Terrain showcase: menu **UHPA → Playground → Open Terrain Showcase**, or open `Assets/UHPAPlayground/Scenes/TerrainShowcase.unity`. Stations: 1–3 slopes 10/20/30°, 4 low stairs (rise 0.25 L), 5 high stairs (0.4 L). Lanes: Watcher, mannequin, Watcher ×0.6.
 - The user challenged the principles (universal engine, easy hero onboarding, best practice). They were told honestly that probing is still in the showcase host and will move into the package next, and that some thresholds are engineering choices.
 
-### Assumptions Made
+## Assumptions Made
 
 - World Y is up for swing profile heights.
 - The flat foot orientation is `EndRotationInRoot`, as for all foot placement.
 
-### Potential Gotchas
+## Potential Gotchas
 
 - Batch Unity runs modify `ProjectSettings/ProjectSettings.asset` and `output/uhpa/latest-matrix.txt`; restore them with git checkout.
 - PlayMode runs create untracked `Assets/UHPAPlayground/Tests/Generated/HealthyRunnerContext N.unity`. Delete **only untracked** ones (`git status` `??`): numbers 1–33 are tracked, and a glob once deleted them.
@@ -132,15 +132,15 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 
 ## Environment State
 
-### Tools/Services Used
+## Tools/Services Used
 
 - Unity 6000.5.10f1 batch mode (`-runTests`, `-executeMethod`), Herdr worktrees, MCP for Unity (HTTP 127.0.0.1:8080, background process).
 
-### Active Processes
+## Active Processes
 
 - Background MCP for Unity server and the Herdr server started earlier in the session.
 
-### Environment Variables
+## Environment Variables
 
 - UHPA_MCP_URL (name only).
 
