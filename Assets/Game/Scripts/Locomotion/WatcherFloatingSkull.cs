@@ -28,19 +28,26 @@ namespace DarkFantasy.Locomotion
         public void SetMouthOpen(float amount) => mouthOpen = Mathf.Clamp01(amount);
         public void Configure(RigDefinition profile, Transform head, Transform cranium, Transform mandible)
         {
-            anatomy=profile;skull=cranium;jaw=mandible;
+            anatomy=profile;anchor=head;skull=cranium;jaw=mandible;seeded=false;
             restOffset=Quaternion.Inverse(head.rotation)*(skull.position-head.position);
             restRotation=Quaternion.Inverse(head.rotation)*skull.rotation;
             closedJaw=jaw.localRotation;
         }
-        void OnEnable()
+        void OnEnable() => ResetMotion();
+        public void ResetMotion()
         {
             seeded=false;velocity=Vector3.zero;
             if (!anatomy || !skull || !jaw) return;
             if (RigBinder.TryBind(transform,anatomy,out var binding,out _)) anchor=binding[BoneRole.Head];
             else Debug.LogError("Watcher head: invalid anatomical mapping.",this);
         }
-        void LateUpdate()
+        public void SetMotion(float lag, float travel)
+        {
+            response=Mathf.Clamp(lag,.04f,.4f);
+            maxLag=Mathf.Clamp(travel,0,.15f);
+        }
+        void LateUpdate() => EvaluateMotion(Time.deltaTime);
+        public void EvaluateMotion(float deltaTime)
         {
             if(!anchor) return;
             var goal=anchor.position+anchor.rotation*restOffset;
@@ -48,9 +55,9 @@ namespace DarkFantasy.Locomotion
             if(!seeded || (goal-lastTarget).sqrMagnitude>1){
                 worldPosition=goal;worldRotation=orientation;velocity=Vector3.zero;seeded=true;
             }else{
-                var next=Vector3.SmoothDamp(worldPosition,goal,ref velocity,response,Mathf.Infinity,Time.deltaTime);
+                var next=Vector3.SmoothDamp(worldPosition,goal,ref velocity,response,Mathf.Infinity,deltaTime);
                 worldPosition=goal+Vector3.ClampMagnitude(next-goal,maxLag);
-                worldRotation=Quaternion.Slerp(worldRotation,orientation,1-Mathf.Exp(-2*Time.deltaTime/response));
+                worldRotation=Quaternion.Slerp(worldRotation,orientation,1-Mathf.Exp(-2*deltaTime/response));
             }
             skull.SetPositionAndRotation(worldPosition,worldRotation);
             lastTarget=goal;

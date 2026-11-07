@@ -93,6 +93,8 @@ namespace DarkFantasy.EditorTools
         private static void Sample(ProceduralRig rig)
         {
             Animator animator = rig.GetComponentInChildren<Animator>();
+            // UHPA temporarily detaches the humanoid avatar while owning the generic stream.
+            if (!rig.enabled || animator == null || !animator.isHuman) return;
             Transform left = animator != null ? animator.GetBoneTransform(HumanBodyBones.LeftFoot) : null;
             Transform right = animator != null ? animator.GetBoneTransform(HumanBodyBones.RightFoot) : null;
             if (left == null || right == null)

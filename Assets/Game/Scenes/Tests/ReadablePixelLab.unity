@@ -4099,7 +4099,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 2.65361
+  m_Intensity: 2.7963064
   m_Range: 6.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -9465,7 +9465,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 0.75146306
+  m_Intensity: 0.76088583
   m_Range: 3.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -9963,7 +9963,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 3.8377779
+  m_Intensity: 3.9133682
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -26658,6 +26658,7 @@ GameObject:
   - component: {fileID: 1192294884}
   - component: {fileID: 1192294885}
   - component: {fileID: 1192294886}
+  - component: {fileID: 1192294887}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -27294,6 +27295,22 @@ MonoBehaviour:
   fallbackDexterity: 0
   fallbackClassModifier: 0
   oneHandSpeedFactor: 0.65
+--- !u!114 &1192294887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192294866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 984cdf065b0d34803a953d00888ef898, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherUhpaLocomotion
+  anatomy: {fileID: 11400000, guid: 74b7516450b574283b4b8e039e9bb7ba, type: 2}
+  model: {fileID: 1695829429}
+  useUhpa: 1
+  characterStyle: {fileID: 11400000, guid: 77895f9a2081d42bda476108fa5d7ff5, type: 2}
 --- !u!1 &1197407405
 GameObject:
   m_ObjectHideFlags: 0

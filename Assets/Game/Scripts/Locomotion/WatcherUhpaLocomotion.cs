@@ -1,0 +1,128 @@
+using DarkFantasy.Items;
+using DarkFantasy.Stealth;
+using UHPA.Animation;
+using UHPA.Anatomy;
+using UHPA.Gait;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace DarkFantasy.Locomotion
+{
+    // Decide ownership after gameplay input, before the legacy pose and floating skull.
+    [DefaultExecutionOrder(50), DisallowMultipleComponent]
+    public sealed class WatcherUhpaLocomotion : MonoBehaviour
+    {
+        [SerializeField] private RigDefinition anatomy;
+        [SerializeField] private Animator model;
+        [Header("First migration slice")]
+        [Tooltip("UHPA owns healthy, grounded locomotion with empty hands. Other states use the legacy rig.")]
+        [SerializeField] private bool useUhpa = true;
+        private PlayerZombieMover mover;
+        private ProceduralRig legacy;
+        private ZombieRagdoll ragdoll;
+        private StealthTarget stealth;
+        private ItemHands hands;
+        private UHPACharacter character;
+        private WatcherStyleMotionSource gait;
+        [SerializeField] private WatcherGaitProfile characterStyle;
+        private int styleRevision = -1;
+        public void SetStyleProfile(WatcherGaitProfile profile) { characterStyle=profile; styleRevision=-1; }
+        private bool failed;
+        public bool UhpaOwnsPose => character != null && character.enabled && character.Graph != null;
+
+        public void Configure(Animator target, RigDefinition profile) { model = target; anatomy = profile; }
+        public static bool CanUseUhpa(bool grounded, bool crawling, bool carrying, bool physics)
+            => grounded && !crawling && !carrying && !physics;
+
+        private void Start()
+        {
+            mover = GetComponent<PlayerZombieMover>();
+            legacy = GetComponent<ProceduralRig>();
+            ragdoll = GetComponent<ZombieRagdoll>();
+            stealth = GetComponent<StealthTarget>();
+            hands = GetComponent<ItemHands>();
+        }
+
+        private bool PhysicsOwnsPose => ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
+
+        private void LateUpdate()
+        {
+            if (mover == null || legacy == null || model == null || anatomy == null) return;
+            bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded,
+                stealth != null && stealth.SneakRequested, hands != null && hands.Held != null, PhysicsOwnsPose);
+            if (!eligible)
+            {
+                Release();
+                return;
+            }
+            if (!UhpaOwnsPose && !Acquire()) return;
+            if (characterStyle && styleRevision!=characterStyle.Revision)
+            {
+                gait.SetStyle(characterStyle.Style);
+                var skull=model.GetComponent<WatcherFloatingSkull>();
+                if(skull) skull.SetMotion(characterStyle.Style.headLag,characterStyle.Style.headTravel);
+                styleRevision=characterStyle.Revision;
+            }
+            gait.SetInput(new UHPAGaitInput
+            {
+                RootPosition = model.transform.position, RootRotation = model.transform.rotation,
+                ActualVelocity = mover.WorldVelocity, YawRate = mover.YawRate,
+                GroundPoint = mover.GroundPoint, GroundNormal = mover.GroundNormal,
+                SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
+                HasGroundedSample = 1, Grounded = 1,
+                Running = (byte)(Vector3.ProjectOnPlane(mover.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
+            });
+            character.Tick(Time.deltaTime);
+            character.Graph.Evaluate(Time.deltaTime);
+        }
+
+        private bool Acquire()
+        {
+            legacy.enabled = false;
+            // Calibration must not capture the crouch/recovery pose at a handoff.
+            foreach (var bone in anatomy.Bones)
+            {
+                var joint = model.transform.Find(bone.Path);
+                if (!joint) continue;
+                joint.localPosition = bone.RestPosition;
+                joint.localRotation = bone.RestRotation;
+            }
+            if (!character)
+            {
+                // AddComponent calls OnEnable immediately on an active object.
+                bool active = model.gameObject.activeSelf;
+                model.gameObject.SetActive(false);
+                character = model.gameObject.AddComponent<UHPACharacter>();
+                character.Initialize(anatomy);
+                character.AutomaticUpdate = false;
+                model.gameObject.SetActive(active);
+            }
+            else character.enabled = true;
+            if (character.Graph == null)
+            {
+                failed = true;
+                Release();
+                Debug.LogError("[DarkFantasy] Watcher UHPA binding failed; using legacy locomotion.", this);
+                return false;
+            }
+            character.AutomaticUpdate = false;
+            character.Graph.SetManualUpdate(true);
+            gait = new WatcherStyleMotionSource(character.RigData, characterStyle ? characterStyle.Style : WatcherGaitStyle.Default);
+            styleRevision=-1;
+            character.SetMotionSource(gait);
+            return true;
+        }
+
+        private void Release()
+        {
+            if (character && character.enabled) character.enabled = false;
+            gait = null;
+            if (legacy && !PhysicsOwnsPose) legacy.enabled = true;
+        }
+        private void OnDisable() => Release();
+        private void OnDestroy()
+        {
+            if (character) Destroy(character);
+        }
+    }
+}

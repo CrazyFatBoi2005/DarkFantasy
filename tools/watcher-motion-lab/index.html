@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watcher — мастерская движения</title>
+<style>
+:root{--bg:#171c19;--panel:#202620;--ink:#e9e5d7;--muted:#a5af9f;--line:#3a4238;--accent:#dbed8d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px 'Trebuchet MS',sans-serif}
+button,input,select{font:inherit}button,select{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:4px;padding:10px 13px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--accent);color:var(--accent)}button:disabled{opacity:.4;cursor:wait}
+header{height:82px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;border-bottom:1px solid var(--line)}
+.wordmark{font-family:Georgia,serif;font-size:26px;letter-spacing:-1px}.wordmark i{color:var(--accent);font-style:normal}
+.eyebrow{font:10px monospace;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.top-right{display:flex;align-items:center;gap:16px}.status{font-size:12px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#8c8576}.online .dot{background:var(--accent)}
+main{display:grid;grid-template-columns:minmax(360px,1fr) 365px;max-width:1600px;margin:auto;min-height:calc(100vh - 82px)}
+.stage{padding:26px 30px;position:sticky;top:0;height:calc(100vh - 82px);display:flex;flex-direction:column}
+.stage-top{display:flex;align-items:start;justify-content:space-between;gap:12px}h1{font:36px Georgia,serif;margin:6px 0 12px;font-weight:normal;letter-spacing:-1px}
+.description{color:var(--muted);font-size:12px;line-height:1.6;max-width:440px}.views{display:flex;gap:5px;flex-wrap:wrap}.views button{padding:7px 9px;font-size:11px}
+.viewport{flex:1;min-height:240px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:12px 0;background:#101512;border:1px solid #2d352d}
+.viewport img{width:100%;height:100%;object-fit:contain;position:absolute;touch-action:none;cursor:grab}
+.viewport img:active{cursor:grabbing}.viewport.offline img{opacity:.25}
+.overlay{gap:12px;position:absolute;bottom:17px;left:18px;right:18px;display:flex;justify-content:space-between;pointer-events:none;font:10px monospace;color:#b4bbaa;letter-spacing:1px}
+.connect{position:absolute;z-index:2;text-align:center;max-width:300px;padding:24px;background:#192119eb;border:1px solid var(--line);line-height:1.6}
+.connect strong{display:block;font:24px Georgia,serif;margin-bottom:10px}.connect button{margin-top:15px;background:var(--accent);color:#192119}
+.transport{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding-top:12px}.transport button{min-width:108px}
+.small-label{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:7px}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer;height:18px}
+.cycle{height:2px;background:var(--line);margin:16px 0 7px}.cycle span{display:block;height:2px;width:0;background:var(--accent)}
+.stage-footer{display:flex;justify-content:space-between;font:10px monospace;color:var(--muted)}
+aside{border-left:1px solid var(--line);padding:25px 25px 110px;background:var(--panel)}
+h2{font:24px Georgia,serif;font-weight:normal;margin:4px 0 8px}
+.presets{display:flex;gap:5px;margin:18px 0}.presets button{padding:9px 8px;flex:1;font-size:11px}
+.group{border-top:1px solid var(--line);padding:18px 0 9px}.group-title{display:flex;justify-content:space-between;font-size:12px;margin-bottom:17px;color:var(--accent)}
+.control{margin:0 0 16px}.control label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.control output{font:11px monospace;color:var(--accent);font-variant-numeric:tabular-nums}.help{color:var(--muted);font-size:11px;line-height:1.6;margin:4px 0 18px}
+.savebar{position:fixed;bottom:0;right:0;width:365px;padding:16px 25px;background:#202620f2;border-top:1px solid var(--line);z-index:5}
+.savebar button{width:100%;background:var(--accent);color:#172017;border:none;font-weight:bold}.savebar p{margin:8px 0 0;font-size:10px;color:var(--muted);text-align:center}
+.tools{display:flex;gap:7px;flex-wrap:wrap}.tools button{font-size:11px;padding:8px}
+select{background:var(--panel)}a{color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#notice{min-height:20px;color:var(--accent);font-size:11px;line-height:1.5;margin-top:12px}
+@media(min-width:1600px){.savebar{right:calc((100vw - 1600px)/2)}}
+@media(max-width:850px){header{padding:0 16px;height:65px}.wordmark{font-size:22px}.top-right .eyebrow{display:none}main{display:block}.stage{height:58vh;min-height:360px;position:sticky;top:0;padding:12px 16px;background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}.stage .description{display:none}.stage .viewport{min-height:140px}.stage h1{font-size:23px;margin:5px 0}.stage-footer{display:none}.stage .eyebrow{font-size:9px}.stage .overlay{font-size:8px}.transport button{min-width:86px;padding:9px}.transport select{max-width:110px;padding:8px}.stage-top{display:block}.views{margin-top:10px}h1{font-size:30px}aside{border-left:0;padding:22px 20px 130px}.savebar{width:100%;right:0}.transport{gap:12px}.status{font-size:10px}}
+</style>
+<header><div class="wordmark">Dark Fantasy <i>/</i> Motion</div><div class="top-right"><span class="eyebrow">Character atelier / 01</span><span id="connection" class="status"><i class="dot"></i>Проверяем Unity</span></div></header>
+<main>
+<section class="stage">
+<div class="stage-top"><div><div class="eyebrow">Watcher · парящий череп</div><h1>Характер в движении</h1><div class="description">Настрой походку скелета. Стопы решает UHPA, характер задаёшь ты.</div></div>
+<div class="views" aria-label="Ракурс"><button data-view="0">Спереди</button><button data-view="90">Сбоку</button><button data-view="180">Сзади</button><button data-view="25">¾</button></div></div>
+<div class="viewport offline" id="viewport"><img id="frame" alt="Живой предпросмотр модели Watcher в Unity" draggable="false">
+<div class="connect" id="connect"><strong>Наша модель. Живой риг.</strong>Открой проект в Unity и выйди из Play Mode. Предпросмотр работает в отдельной студии.<br><button id="start">Подключить предпросмотр</button></div>
+<div class="overlay"><span>UNITY · LIVE MODEL</span><span>Тяни для вращения · колесо — масштаб</span></div></div>
+<div class="transport"><button id="pause" aria-pressed="false">Ⅱ Пауза</button><div><label class="small-label" for="speed"><span>Скорость движения</span><output id="speedValue">1.00 м/с</output></label><input id="speed" type="range" min="0" max="2.5" step=".05" value="1"></div><select id="playback" aria-label="Скорость воспроизведения"><option value="1">1× время</option><option value=".5">½ замедление</option><option value=".25">¼ замедление</option></select></div>
+<div class="cycle"><span id="phase"></span></div><div class="stage-footer"><span id="mode">ХОДЬБА · ПУСТЫЕ РУКИ</span><span id="telemetry">Ожидание кадров</span></div>
+</section>
+<aside><div class="eyebrow">Авторский профиль</div><h2>Watcher</h2><p class="help">Меняй черновик свободно. В игру настройки попадут только после сохранения.</p>
+<div class="presets"><button data-preset="watcher">Тягучий</button><button data-preset="alert">Собранный</button><button data-preset="loose">Расхлябанный</button></div>
+<div id="controls"></div>
+<div class="group"><div class="group-title">Работа с профилем <span>04</span></div><div class="tools"><button id="restore">Вернуть сохранённое</button><button id="export">Экспорт JSON</button><button id="import">Импорт</button><input type="file" id="file" accept=".json,application/json" hidden></div><p class="help">Студийный свет показывает форму без темноты игрового рендера. Здесь настраивается обычная походка; предметы, ползание и падения пока используют прежнюю анимацию.</p><div id="notice" role="status" aria-live="polite"></div><button id="stop">Закрыть студию</button></div>
+</aside></main>
+<div class="savebar"><button id="save" disabled>Сохранить для игры</button><p id="saveStatus">Профиль: WatcherGait.asset</p></div>
+<script>
+const defaults={stride:.85,lift:.055,contact:.66,bob:.015,sway:.12,twist:5,lean:5,arms:12,elbow:22,asymmetry:.12,shoulderTilt:2,headLag:.18,headTravel:.08};
+const groups=[
+["Шаг и опора","01",[
+["stride","Длина шага",.65,1.25,.01,"×"],["lift","Подъём стопы",.015,.18,.005,""],["contact","Доля шага на опоре",.5,.8,.01,""],["bob","Пружинистость корпуса",0,.06,.001,""]]],
+["Корпус и руки","02",[
+["sway","Перенос веса в стороны",0,.4,.01,""],["twist","Разворот таза",0,12,.5,"°"],["lean","Наклон вперёд",0,15,.5,"°"],["arms","Размах рук",0,45,1,"°"],["elbow","Сгиб локтя",5,65,1,"°"],["asymmetry","Асимметрия рук",-.3,.3,.01,""],["shoulderTilt","Перекос плеч", -8,8,.5,"°"]]],
+["Парящая голова","03",[
+["headLag","Инерция головы",.04,.4,.01,"с"],["headTravel","Максимальное отставание",0,.15,.005,"м"]]]];
+const $=id=>document.getElementById(id);
+let style={...defaults}, saved={...defaults}, active=false, loaded=false, changed=false, pendingSave=null, timer, sending=false, queued=null;
+const draftKey="darkfantasy.watcher.motion.v1";
+const controls={};
+for(const [title,n,rows] of groups){const group=document.createElement("div");group.className="group";group.innerHTML='<div class="group-title">'+title+'<span>'+n+'</span></div>';for(const [key,label,min,max,step,unit] of rows){const div=document.createElement("div");div.className="control";div.innerHTML='<label for="'+key+'">'+label+'<output></output></label><input id="'+key+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'">';const input=div.querySelector("input"),out=div.querySelector("output");controls[key]={input,out,unit,step,min,max};input.addEventListener("input",()=>{style[key]=+input.value;changed=true;renderValues();schedule();});group.appendChild(div);} $("controls").appendChild(group);}
+const view={speed:1,playback:1,azimuth:25,elevation:8,zoom:3.3,paused:false};
+function renderValues(){for(const [key,c] of Object.entries(controls)){c.input.value=style[key];c.out.textContent=Number(style[key]).toFixed(c.step<.01?3:c.step<1?2:0)+(c.unit?" "+c.unit:"");}localStorage.setItem(draftKey,JSON.stringify(style));$("saveStatus").textContent=changed?"Есть несохранённые изменения":"Профиль: WatcherGait.asset";}
+function sameStyle(a,b){return Object.keys(defaults).every(k=>Math.abs(a[k]-b[k])<.00001);}
+function notice(text){$("notice").textContent=text;}
+function schedule(){clearTimeout(timer);timer=setTimeout(()=>send("update"),90);}
+async function send(action){const payload={action,style:{...style},...view};if(sending){queued=payload;return;}await dispatch(payload);}
+async function dispatch(payload){sending=true;try{const r=await fetch("/api/control",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});if(!r.ok)throw Error("Не удалось передать настройки");const data=await r.json();if(payload.action==="save"){pendingSave={revision:data.revision,style:payload.style};notice("Сохраняем профиль в Unity…");}}catch(e){notice(e.message);}finally{sending=false;if(queued){const next=queued;queued=null;dispatch(next);}}}
+$("start").onclick=()=>send("start");
+$("stop").onclick=()=>send("stop");
+$("pause").onclick=()=>{view.paused=!view.paused;$("pause").textContent=view.paused?"▶ Продолжить":"Ⅱ Пауза";$("pause").setAttribute("aria-pressed",view.paused);send("update");};
+$("speed").oninput=()=>{view.speed=+$("speed").value;$("speedValue").textContent=view.speed.toFixed(2)+" м/с";$("mode").textContent=view.speed===0?"СТОЙКА · ПУСТЫЕ РУКИ":view.speed>1.6?"БЕГ · ПУСТЫЕ РУКИ":"ХОДЬБА · ПУСТЫЕ РУКИ";schedule();};
+$("playback").onchange=()=>{view.playback=+$("playback").value;send("update");};
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view.azimuth=+b.dataset.view;send("update");});
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{style={...defaults,...({watcher:{},alert:{stride:.95,lift:.08,contact:.59,bob:.022,sway:.06,lean:2,arms:20,elbow:35,asymmetry:0,shoulderTilt:0,headLag:.07,headTravel:.025},loose:{stride:.75,lift:.04,contact:.73,bob:.035,sway:.3,twist:9,lean:9,arms:30,elbow:12,asymmetry:.25,shoulderTilt:5,headLag:.3,headTravel:.13}}[b.dataset.preset])};changed=true;renderValues();send("update");});
+$("restore").onclick=()=>{style={...saved};changed=false;renderValues();send("update");notice("Восстановлен сохранённый профиль");};
+$("save").onclick=()=>{clearTimeout(timer);send("save");};
+$("export").onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,character:"Watcher",style},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="watcher-gait.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$("import").onclick=()=>$("file").click();
+$("file").onchange=async()=>{try{const file=$("file").files[0];if(!file||file.size>16384)throw Error("Выбери небольшой JSON профиля");const data=JSON.parse(await file.text()),v=data.style;if(!v||Object.keys(controls).some(k=>typeof v[k]!=="number"||!Number.isFinite(v[k])||v[k]<controls[k].min||v[k]>controls[k].max))throw Error("Значения профиля не подходят");style=Object.fromEntries(Object.keys(defaults).map(k=>[k,v[k]]));changed=true;renderValues();send("update");notice("Импортирован черновик. Сохрани, чтобы применить в игре.");}catch(e){notice(e.message);}finally{$("file").value="";}};
+let drag=null;
+$("frame").onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};$("frame").setPointerCapture(e.pointerId);};
+$("frame").onpointermove=e=>{if(!drag)return;view.azimuth=((view.azimuth+(e.clientX-drag.x)*.4+540)%360)-180;view.elevation=Math.max(-10,Math.min(45,view.elevation-(e.clientY-drag.y)*.2));drag={x:e.clientX,y:e.clientY};schedule();};
+$("frame").onpointerup=$("frame").onpointercancel=()=>{drag=null;};
+$("frame").addEventListener("wheel",e=>{e.preventDefault();view.zoom=Math.max(2,Math.min(5,view.zoom+e.deltaY*.002));schedule();},{passive:false});
+async function pollStatus(){try{const r=await fetch("/api/status");const s=await r.json();active=s.active&&s.fresh;$("connection").className="status"+(active?" online":"");$("connection").innerHTML='<i class="dot"></i>'+(active?"Unity подключена":"Предпросмотр выключен");$("viewport").classList.toggle("offline",!active);$("connect").hidden=active;$("save").disabled=!active;$("phase").style.width=((s.phase||0)%1*100)+"%";$("telemetry").textContent=active?("Кадров расчёта: "+s.evaluations):"Ожидание Unity";
+if(s.savedStyle){saved={...s.savedStyle};if(!loaded){loaded=true;try{const draft=JSON.parse(localStorage.getItem(draftKey));if(draft&&Object.keys(defaults).every(k=>typeof draft[k]==="number"&&Number.isFinite(draft[k])&&draft[k]>=controls[k].min&&draft[k]<=controls[k].max)){style=draft;changed=!sameStyle(style,saved);}else style={...saved};}catch{style={...saved};}renderValues();if(active&&changed)send("update");}}
+if(pendingSave&&s.savedRevision===pendingSave.revision){changed=!sameStyle(style,pendingSave.style);pendingSave=null;renderValues();notice("Сохранено. Этот профиль подключён к Watcher в игре.");}
+}catch{$("connection").textContent="Нет связи с локальной страницей";active=false;$("save").disabled=true;$("connect").hidden=false;}setTimeout(pollStatus,500);}
+let oldUrl;
+async function pollFrame(){if(active&&!document.hidden)try{const r=await fetch("/frame.jpg?t="+Date.now());if(r.ok){const url=URL.createObjectURL(await r.blob());$("frame").src=url;if(oldUrl)URL.revokeObjectURL(oldUrl);oldUrl=url;}}catch{}setTimeout(pollFrame,80);}
+for(const [k,c] of Object.entries(controls)){c.input.value=style[k];c.out.textContent=style[k];}
+pollStatus();pollFrame();
+</script>
+</html>
