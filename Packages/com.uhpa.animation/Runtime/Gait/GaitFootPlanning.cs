@@ -161,15 +161,24 @@ namespace UHPA.Gait
         /// contact by more than the sole clearance margin, a riser is behind the heel (ahead of the toe):
         /// move the landing away from it by a quarter sole length per update until the sole is supported.
         /// </summary>
-        private static void UpdateLandingShift(ref UHPAFootGaitState foot, in UHPAGroundHit heel, in UHPAGroundHit toe,
-            in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s)
+        private static void UpdateLandingShift(ref UHPAFootGaitState foot, in UHPAGroundHit contact, in UHPAGroundHit heel,
+            in UHPAGroundHit toe, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, float tread)
         {
-            if (heel.Valid == 0 || toe.Valid == 0) return;
-            float3 up = math.normalizesafe(foot.LandingNormal, new float3(0, 1, 0));
+            if (heel.Valid == 0 || toe.Valid == 0 || contact.Valid == 0) return;
             float tolerance = .005f * body.MinimumLegReach;
-            float step = .5f * GaitMath.FootHalfLength(limb, s, body);
-            if (math.dot(heel.Point - foot.LandingTarget, up) > tolerance) foot.LandingShift += step;
-            else if (math.dot(toe.Point - foot.LandingTarget, up) > tolerance) foot.LandingShift -= step;
+            float half = GaitMath.FootHalfLength(limb, s, body);
+            float step = .5f * half;
+            // Compared with the hit under the contact, probed in the same frame at the same planned landing:
+            // the three agree with each other even when the stored target height is stale (comparing with
+            // the target made the shift chase an old height off the flight).
+            float3 up = math.normalizesafe(contact.Normal, new float3(0, 1, 0));
+            float shift = foot.LandingShift;
+            if (math.dot(heel.Point - contact.Point, up) > tolerance) shift += step;
+            else if (math.dot(toe.Point - contact.Point, up) > tolerance) shift -= step;
+            // Bounded to one foot length, or one tread when stairs are known (a whole-tread shift always
+            // reaches a tread), either way: beyond that the stride, not the shift, must change.
+            float bound = math.max(2f * half, tread);
+            foot.LandingShift = math.clamp(shift, -bound, bound);
         }
 
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
@@ -188,8 +197,8 @@ namespace UHPA.Gait
                 {
                     if (u < s.RetargetUntil)
                     {
-                        UpdateLandingShift(ref foot, left ? input.LeftHeelHit : input.RightHeelHit,
-                            left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s);
+                        UpdateLandingShift(ref foot, left ? input.LeftGroundHit : input.RightGroundHit, left ? input.LeftHeelHit : input.RightHeelHit,
+                            left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
                         Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
                     }
                     else foot.TargetFrozen = 1;
@@ -200,11 +209,23 @@ namespace UHPA.Gait
                     // the edge). Supporting the whole sole outranks freezing: nudge the frozen target away from
                     // the riser by the same quarter-sole step, without re-planning anything else.
                     float before = foot.LandingShift;
-                    UpdateLandingShift(ref foot, left ? input.LeftHeelHit : input.RightHeelHit,
-                        left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s);
+                    UpdateLandingShift(ref foot, left ? input.LeftGroundHit : input.RightGroundHit, left ? input.LeftHeelHit : input.RightHeelHit,
+                        left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
                     if (foot.LandingShift != before)
                     {
                         foot.LandingTarget += math.mul(input.RootRotation, new float3(0f, 0f, foot.LandingShift - before));
+                        CaptureAnchors(ref foot, input);
+                    }
+                    // A nudged (or long-moved) frozen target keeps the height probed at its old spot, which can
+                    // belong to another tread. The host probes under the frozen target every frame, so a fresh
+                    // hit right under it sets the height.
+                    var hit = left ? input.LeftGroundHit : input.RightGroundHit;
+                    float tolerance = .005f * body.MinimumLegReach;
+                    if (hit.Valid != 0 && math.length((hit.Point - foot.LandingTarget).xz) <= tolerance
+                        && math.abs(hit.Point.y - foot.LandingTarget.y) > tolerance)
+                    {
+                        foot.LandingTarget.y = hit.Point.y;
+                        foot.LandingNormal = math.normalize(hit.Normal);
                         CaptureAnchors(ref foot, input);
                     }
                 }
@@ -263,23 +284,35 @@ namespace UHPA.Gait
             // The whole sole travels at the contact's height, so surface under the sole is compared with the
             // chord height at the foot's current chord position, not at the sample.
             float chordHere = math.lerp(foot.LiftoffPoint.y, foot.LandingTarget.y, blend);
-            float epsilon = 1e-4f * body.MinimumLegReach;
-            for (int j = 0; j < UHPASwingProfile.Samples; j++)
+            // Edges: a raised sample only bounds its riser to within one spacing. Two exact facts narrow it:
+            // the liftoff toe and the landing heel stand on their own treads (landings are moved off risers
+            // by the sole probes, terrain §2). So a riser behind the foot lies before the landing heel spot,
+            // and one ahead lies beyond the liftoff toe spot. Full lift until the heel (toe) passes that
+            // edge, gone within the last 0.005 L of travel (the landing heel may sit 1 cm from a riser):
+            // zero at liftoff and touchdown without fading the lift while the heel is still over a higher
+            // tread (that let the heel cut 0.2 L into a step). The step down is then nearly vertical, as in
+            // stair descent; blend slows to zero at touchdown, so it is not a jump in time.
+            float fade = math.min(.25f * spacing, .005f * body.MinimumLegReach / chordLength);
+            // The liftoff and landing treads are known samples too (parameters 0 and 1): walking down, the
+            // heel can still be over the liftoff tread behind the first profile sample; walking up, the toe
+            // reaches the landing tread before the last one.
+            for (int j = -1; j <= UHPASwingProfile.Samples; j++)
             {
-                float bj = UHPASwingProfile.Parameter(j);
-                float excess = profile.Height(j) - chordHere;
+                float bj = j < 0 ? 0f : j == UHPASwingProfile.Samples ? 1f : UHPASwingProfile.Parameter(j);
+                float height = j < 0 ? foot.LiftoffPoint.y : j == UHPASwingProfile.Samples ? foot.LandingTarget.y : profile.Height(j);
+                float excess = height - chordHere;
                 if (excess <= 0f) continue;
-                // A raised sample only says the surface is high there; its edge may lie up to one spacing
-                // further out (the next sample may be lower). Full effect while that interval overlaps the sole
-                // [blend - heel, blend + toe], fading over the following spacing.
-                float outside = bj < blend ? blend - heel - bj : bj - blend - toe;
-                float weight = math.saturate(2f - outside / spacing);
-                // Continuity at liftoff and touchdown (terrain §2): a sample no higher than the liftoff
-                // (landing) tread already has no excess there, so it keeps full effect - walking down, the
-                // chord drops below the sole's own tread at once. Only samples above that tread fade in
-                // (out) over the first (last) spacing.
-                if (profile.Height(j) > foot.LiftoffPoint.y + epsilon) weight *= GaitMath.SmootherStep(blend / spacing);
-                if (profile.Height(j) > foot.LandingTarget.y + epsilon) weight *= GaitMath.SmootherStep((1f - blend) / spacing);
+                float weight;
+                if (bj <= blend)
+                {
+                    float edge = math.min(bj + spacing, 1f - heel);
+                    weight = math.saturate((edge - (blend - heel)) / fade);
+                }
+                else
+                {
+                    float edge = math.max(bj - spacing, toe);
+                    weight = math.saturate(((blend + toe) - edge) / fade);
+                }
                 lift = math.max(lift, excess * weight);
             }
             return lift;

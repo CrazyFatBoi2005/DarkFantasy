@@ -1,0 +1,127 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using NUnit.Framework;
+using UHPA.Gait;
+using UHPA.Playground.Showcase;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace UHPA.Playground.Tests.Showcase
+{
+    /// <summary>
+    /// Terrain showcase (spec terrain §8/§9) with the real rigs and batched physics probes: every body
+    /// walks its slope or flight up and down without a gait reset, its sole landmarks stay out of the
+    /// course, and its ankles stay in range.
+    /// </summary>
+    public sealed class TerrainShowcaseTests
+    {
+        private Scene temporaryScene;
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (temporaryScene.IsValid() && temporaryScene.isLoaded)
+            {
+                var unloading = SceneManager.UnloadSceneAsync(temporaryScene);
+                if (unloading != null) yield return unloading;
+            }
+            temporaryScene = default;
+        }
+
+        private GaitShowcaseDirector Build()
+        {
+            var setup = Type.GetType("UHPA.Playground.Editor.GaitShowcaseSceneSetup, UHPA.Playground.Showcase.Editor", true);
+            var build = setup.GetMethod("BuildTerrainScene", new[] { typeof(bool) });
+            Assert.That(build, Is.Not.Null);
+            temporaryScene = (Scene)build.Invoke(null, new object[] { true });
+            Assert.That(temporaryScene.path, Is.Empty, "The test must not open or overwrite the saved showcase asset.");
+            GaitShowcaseDirector director = null;
+            foreach (var root in temporaryScene.GetRootGameObjects())
+            {
+                director = root.GetComponentInChildren<GaitShowcaseDirector>();
+                if (director != null) break;
+            }
+            Assert.That(director, Is.Not.Null);
+            Assert.That(director.Terrain, Is.True);
+            director.ManualStepping = true;
+            director.Initialize();
+            return director;
+        }
+
+        [UnityTest]
+        public IEnumerator EveryBodyClimbsAndDescendsItsCourseCleanly()
+        {
+            var director = Build();
+            var bodies = director.Bodies;
+            Assert.That(bodies.Length, Is.EqualTo(15));
+            var lowest = new float[bodies.Length];
+            var maxDorsi = new float[bodies.Length];
+            var topReached = new bool[bodies.Length];
+            var resets = new int[bodies.Length];
+            var nonFinite = new int[bodies.Length];
+            var settings = UHPAGaitSettings.Default;
+            foreach (var body in bodies)
+            {
+                Assert.That(body.Failure, Is.Null, body.name);
+                Assert.That(body.IsTerrain, Is.True, body.name);
+            }
+            const float dt = 1f / 60;
+            // Long enough for the slowest body to walk up and turn: (course + 5 legs) / (0.6 walk) + turn.
+            for (int frame = 0; frame < 1500; frame++)
+            {
+                director.Tick(dt);
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    var body = bodies[i];
+                    var output = body.GaitSource.Output;
+                    var state = body.GaitSource.State;
+                    nonFinite[i] = output.NonFiniteInputCount;
+                    resets[i] = state.ResetCount;
+                    var data = body.Character.RigData.Body;
+                    float footLength = settings.FootLengthHeightFraction * data.Height;
+                    var course = body.Course;
+                    if (body.transform.position.y >= body.LaneOrigin.y + course.RootHeight(course.Run) - 1e-3f) topReached[i] = true;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var foot = side == 0 ? output.LeftFoot : output.RightFoot;
+                        var limb = side == 0 ? data.LeftLeg : data.RightLeg;
+                        quaternion sole = math.mul(foot.Rotation, math.inverse(limb.EndRotationInRoot));
+                        for (int point = 0; point < 4; point++)
+                        {
+                            Vector3 world = (Vector3)(foot.Position + math.mul(sole, FootClearance.SoleOffset(limb, footLength, point)));
+                            float z = world.z - body.LaneOrigin.z;
+                            float above = world.y - body.LaneOrigin.y - course.Height(z);
+                            // Only points over the course itself (lanes are separate, the floor is flat).
+                            lowest[i] = Mathf.Min(lowest[i], above);
+                        }
+                        if ((side == 0 ? state.LeftFoot : state.RightFoot).Planted == 0 || frame < 60) continue;
+                        quaternion toRoot = math.inverse(body.Character.transform.rotation);
+                        float3 rootPosition = body.Character.transform.position;
+                        float3 hip = data.HipsReference + output.PelvisOffsetInRoot
+                            + math.mul(output.PelvisRotation, limb.UpperReference - data.HipsReference);
+                        float dorsi = math.degrees(GaitMath.AnkleDorsiflexion(limb, hip,
+                            math.mul(toRoot, foot.Position - rootPosition), math.mul(toRoot, foot.Rotation)));
+                        maxDorsi[i] = Mathf.Max(maxDorsi[i], dorsi);
+                    }
+                }
+            }
+            for (int i = 0; i < bodies.Length; i++)
+                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}");
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                var body = bodies[i];
+                float leg = body.LegReach;
+                Assert.That(nonFinite[i], Is.Zero, body.name);
+                Assert.That(resets[i], Is.Zero, body.name + " gait reset");
+                Assert.That(topReached[i], Is.True, body.name + " never reached the top");
+                Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
+                Assert.That(maxDorsi[i], Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 8f), body.name + " ankle range");
+            }
+            yield return null;
+        }
+    }
+}
+#endif

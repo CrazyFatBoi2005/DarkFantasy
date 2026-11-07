@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UHPA.Anatomy;
+using UHPA.Contacts.Batched;
 using UHPA.Gait;
 using UHPA.Locomotion;
 using UnityEngine;
@@ -15,6 +16,10 @@ namespace UHPA.Playground.Showcase
         [SerializeField] private DamageRiskMatrix fixtures;
         [SerializeField] private UHPAGaitProfile gaitProfile;
         [SerializeField] private Font labelFont;
+        [SerializeField, Tooltip("Terrain showcase (spec terrain §8): slopes and stairs instead of the flat gait stations.")]
+        private bool terrain;
+        private UHPASurfaceQueryBatch surfaceBatch;
+        public bool Terrain => terrain;
         private TMP_FontAsset runtimeFont;
         private Label[] labels;
         [Header("World labels")]
@@ -47,6 +52,14 @@ namespace UHPA.Playground.Showcase
             "Вперёд – назад", "Боком", "Разгон", "Покой", "Ползание"
         };
         private static readonly string[] Names = { "Watcher", "зомби", "манекен" };
+        private static readonly string[] TerrainTitles =
+        {
+            "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)"
+        };
+        // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
+        private static readonly int[] TerrainModels = { 0, 2, 0 };
+        private static readonly string[] TerrainNames = { "Watcher", "манекен", "Watcher · медленно" };
+        private static readonly float[] TerrainSpeeds = { 1f, 1f, .6f };
 
         public void Configure(DamageRiskMatrix matrix, UHPAGaitProfile profile)
         {
@@ -54,6 +67,7 @@ namespace UHPA.Playground.Showcase
             StationSpacing = MeasureSpacing(matrix);
         }
         public void ConfigureFont(Font font) => labelFont = font;
+        public void ConfigureTerrain(bool value) => terrain = value;
 
         private static void Measure(DamageRiskMatrix matrix, out float height, out float reach)
         {
@@ -90,6 +104,7 @@ namespace UHPA.Playground.Showcase
             GaitShowcaseLoop.CrawlTurnSeconds = 5f;
             if (initialized) return;
             initialized = true;
+            if (terrain) { InitializeTerrain(); return; }
             if (fixtures == null || fixtures.Fixtures.Count != 3)
                 throw new InvalidOperationException("Gait Showcase requires the three lab fixtures.");
             Measure(fixtures, out var h, out var l);
@@ -133,6 +148,122 @@ namespace UHPA.Playground.Showcase
             UnityEngine.Physics.SyncTransforms();
             view = GetComponentInChildren<Camera>();
         }
+        /// <summary>Course of a terrain station in leg reaches (spec terrain §8; same courses as TerrainGaitTests).</summary>
+        public static TerrainCourse TerrainStationCourse(int station, float leg)
+        {
+            switch (station)
+            {
+                case 0: return TerrainCourse.Slope(10, 4 * leg);
+                case 1: return TerrainCourse.Slope(20, 4 * leg);
+                case 2: return TerrainCourse.Slope(30, 4 * leg);
+                case 3: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
+                default: return TerrainCourse.Stairs(.4f * leg, .45f * leg, 6);
+            }
+        }
+
+        private void InitializeTerrain()
+        {
+            if (fixtures == null || fixtures.Fixtures.Count != 3)
+                throw new InvalidOperationException("Terrain Showcase requires the three lab fixtures.");
+            Measure(fixtures, out var h, out var l);
+            StationSpacing = MeasureSpacing(fixtures);
+            float lane = Mathf.Max(2 * h, 2.5f * Mathf.Sqrt(.2f * 9.81f * l));
+            // Courses are sized by the main body's leg (Watcher, fixture 0): the stair rises are fractions of
+            // that leg, and the spec's one-tread-per-step rule holds up to 0.45 of the stepping leg.
+            var main = fixtures.Fixtures[0];
+            if (main.Prefab != null && main.Profile != null
+                && RigBinder.TryBind(main.Prefab.transform.Find("Visual"), main.Profile, out var mainRig, out _))
+                l = HumanoidMeasurements.Capture(mainRig).MinimumLegReach;
+            if (labelFont != null)
+            {
+                runtimeFont = TMP_FontAsset.CreateFontAsset(labelFont);
+                runtimeFont.TryAddCharacters("0123456789 ·–(),°" + string.Join("", TerrainTitles) + string.Join("", TerrainNames), out _);
+            }
+            int stations = TerrainTitles.Length;
+            Bodies = new GaitShowcaseLoop[stations * 3];
+            labels = new Label[stations + Bodies.Length];
+            Material material = null;
+            var floor = transform.Find("Flat showcase floor");
+            if (floor != null && floor.TryGetComponent<Renderer>(out var floorRenderer)) material = floorRenderer.sharedMaterial;
+            int actorIndex = 0;
+            for (int station = 0; station < stations; station++)
+            {
+                var center = OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0, (station / 3 - .5f) * StationSpacing);
+                var course = TerrainStationCourse(station, l);
+                var start = center + Vector3.back * (course.Run * .5f);
+                BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
+                labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
+                    center + Vector3.up * (course.Top + h * 2.5f), Color.white, null, center);
+                for (int body = 0; body < 3; body++)
+                {
+                    int model = TerrainModels[body];
+                    var fixture = fixtures.Fixtures[model];
+                    var origin = start + Vector3.right * ((body - 1) * lane);
+                    var actor = fixture.Prefab != null ? Instantiate(fixture.Prefab, transform) : new GameObject("Missing lab fixture");
+                    actor.transform.SetParent(transform, true);
+                    actor.name = (station + 1) + " · " + TerrainNames[body];
+                    actor.transform.SetPositionAndRotation(origin, Quaternion.identity);
+                    var loop = actor.AddComponent<GaitShowcaseLoop>();
+                    loop.ConfigureTerrain(course, TerrainSpeeds[body]);
+                    Bodies[actorIndex] = loop;
+                    loop.Initialize(fixture, gaitProfile, station, body, TerrainTitles[station], TerrainNames[body], center, StationSpacing * .5f, origin);
+                    string caption = loop.IsBound ? TerrainNames[body] : TerrainNames[body] + "\n" + loop.Failure;
+                    labels[stations + actorIndex++] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f, .88f, 1) : Color.red, loop, origin);
+                }
+            }
+            UnityEngine.Physics.SyncTransforms();
+            surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(), Bodies.Length * 22);
+            view = GetComponentInChildren<Camera>();
+        }
+
+        // Static colliders that are both the visible terrain and what the feet probe. Slopes are one
+        // rotated box; stairs are one box per step from the floor; a plateau follows the course.
+        private void BuildCourse(in TerrainCourse course, Vector3 start, float width, Material material, string name)
+        {
+            var root = new GameObject(name + " course").transform;
+            root.SetParent(transform, true);
+            float plateau = StationSpacing * .5f - course.Run * .5f;
+            float top = course.Top;
+            if (course.IsStairs)
+            {
+                for (int k = 1; k <= course.Steps; k++)
+                    Box(root, start + new Vector3(0, k * course.Rise * .5f, (k - .5f) * course.Tread),
+                        new Vector3(width, k * course.Rise, course.Tread), Quaternion.identity, material, "Step " + k);
+            }
+            else
+            {
+                float length = course.Run / Mathf.Cos(course.SlopeRadians), thickness = Mathf.Max(.2f, top);
+                var rotation = Quaternion.Euler(-course.SlopeRadians * Mathf.Rad2Deg, 0, 0);
+                // The box's top face passes through the course start (floor level) and its top end.
+                var surfaceMid = start + new Vector3(0, top * .5f, course.Run * .5f);
+                Box(root, surfaceMid - rotation * Vector3.up * (thickness * .5f), new Vector3(width, thickness, length), rotation, material, "Slope");
+            }
+            Box(root, start + new Vector3(0, top * .5f, course.Run + plateau * .5f), new Vector3(width, top, plateau), Quaternion.identity, material, "Plateau");
+        }
+
+        private static void Box(Transform parent, Vector3 position, Vector3 size, Quaternion rotation, Material material, string name)
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.transform.SetParent(parent, true);
+            box.transform.SetPositionAndRotation(position, rotation);
+            box.transform.localScale = size;
+            if (material != null) box.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        // One batch for every body per frame (spec terrain principles): move all roots, queue all probes,
+        // run the casts once, then step every gait with its results.
+        private void TickTerrain(float dt)
+        {
+            for (int i = 0; i < Bodies.Length; i++) Bodies[i].MoveTerrain(dt);
+            UnityEngine.Physics.SyncTransforms();
+            surfaceBatch.Clear();
+            for (int i = 0; i < Bodies.Length; i++) Bodies[i].CollectTerrain(surfaceBatch);
+            surfaceBatch.Schedule();
+            surfaceBatch.Complete();
+            for (int i = 0; i < Bodies.Length; i++) Bodies[i].FeedTerrain(surfaceBatch, dt);
+        }
+
         // The saved Phase A scene has only two rows of floor; keep it usable without rewriting the asset.
         private void CreateCrawlFloor(Vector3 center)
         {
@@ -167,6 +298,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!initialized) Initialize();
             if (dt <= 0) return;
+            if (terrain) { TickTerrain(dt); return; }
             for (int i = 0; i < Bodies.Length; i++) Bodies[i].Tick(dt);
         }
         private void LateUpdate()
@@ -213,6 +345,8 @@ namespace UHPA.Playground.Showcase
         }
         private void OnDestroy()
         {
+            surfaceBatch?.Dispose();
+            surfaceBatch = null;
             if (runtimeFont == null) return;
             if (runtimeFont.material != null) Destroy(runtimeFont.material);
             var atlases = runtimeFont.atlasTextures;

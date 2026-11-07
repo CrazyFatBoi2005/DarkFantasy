@@ -1,6 +1,8 @@
 using System;
 using UHPA.Anatomy;
 using UHPA.Animation;
+using UHPA.Contacts;
+using UHPA.Contacts.Batched;
 using UHPA.Gait;
 using UHPA.Locomotion;
 using Unity.Mathematics;
@@ -18,6 +20,20 @@ namespace UHPA.Playground.Showcase
         private UHPAGaitSettings settings;
         private Vector3 laneOrigin;
         private double elapsed;
+        // Terrain mode (spec terrain §8): the root rides the course kinematically and the feet probe the
+        // real colliders through the director's single UHPASurfaceQueryBatch.
+        private bool terrain;
+        private TerrainCourse course;
+        private float terrainSpeedFactor = 1f;
+        private Vector3 terrainVelocity;
+        private float terrainYawRate;
+        private int queryOwner;
+        private readonly int[] footSlots = new int[2];
+        private readonly int[] soleSlots = new int[4];
+        private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        public bool IsTerrain => terrain;
+        public TerrainCourse Course => course;
+        public Vector3 LaneOrigin => laneOrigin;
         public int StationIndex { get; private set; }
         public int BodyIndex { get; private set; }
         public string BodyName { get; private set; }
@@ -96,6 +112,7 @@ namespace UHPA.Playground.Showcase
                 if (Character.Graph == null) throw new InvalidOperationException("UHPA graph binding failed");
                 Character.Graph.SetManualUpdate(true);
                 settings = profile == null ? UHPAGaitSettings.Default : profile.Capture();
+                if (terrain) { RestartLoop(); return; }
                 capsule = gameObject.AddComponent<CharacterController>();
                 capsule.enabled = false;
                 capsule.height = rig.Height * 1.1f; capsule.radius = rig.Height * .15f;
@@ -121,10 +138,26 @@ namespace UHPA.Playground.Showcase
                 UnityEngine.Physics.IgnoreCollision(capsule, other.capsule);
         }
 
+        /// <summary>Terrain mode: call before Initialize. speedFactor scales the walking speed.</summary>
+        public void ConfigureTerrain(in TerrainCourse terrainCourse, float speedFactor)
+        {
+            terrain = true; course = terrainCourse; terrainSpeedFactor = speedFactor;
+        }
+
         public void RestartLoop()
         {
             if (!IsBound) return;
             elapsed = 0;
+            if (terrain)
+            {
+                TerrainPath(0, out var start, out var startYaw);
+                transform.SetPositionAndRotation(start, Quaternion.Euler(0, startYaw, 0));
+                terrainVelocity = Vector3.zero; terrainYawRate = 0;
+                GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
+                Character.SetMotionSource(GaitSource);
+                FeedTerrain(null, 0);
+                return;
+            }
             SamplePath(StationIndex, 0, LegReach, out var offset, out var yaw);
             capsule.enabled = false;
             transform.SetPositionAndRotation(laneOrigin + offset, Quaternion.Euler(0, yaw, 0));
@@ -137,7 +170,7 @@ namespace UHPA.Playground.Showcase
 
         public void Tick(float dt)
         {
-            if (!IsBound || dt <= 0) return;
+            if (!IsBound || dt <= 0 || terrain) return;
             elapsed += dt * RouteSpeedScale;
             SamplePath(StationIndex, PathClock, LegReach, out var offset, out var yaw);
             var target = laneOrigin + offset;
@@ -159,6 +192,122 @@ namespace UHPA.Playground.Showcase
                 CrawlRequested = (byte)(StationIndex == 8 ? 1 : 0), RightHandHeld = (byte)(RightHandItem ? 1 : 0),
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             });
+            Character.Tick(dt);
+            Character.Graph.Evaluate(dt);
+        }
+
+
+        // Closed route: flat approach, up the course, plateau, stop, turn on the spot, back down, stop, turn.
+        // Speed ramps in and out over 0.8 s (no instantaneous starts or stops).
+        private void TerrainPath(double seconds, out Vector3 position, out float yaw)
+        {
+            float walk = WalkSpeed * terrainSpeedFactor, ramp = .8f, pause = 1f;
+            float turn = Mathf.Max(.1f, StandingTurnSeconds);
+            float start = -2.5f * LegReach, end = course.Run + 2.5f * LegReach, span = end - start;
+            float legSeconds = span / walk + ramp;
+            float half = legSeconds + pause + turn + pause;
+            float t = (float)(seconds % (2 * half)), u = t % half;
+            bool back = t >= half;
+            float travelled = u < legSeconds ? CrawlRamp(u, legSeconds, ramp, walk) : span;
+            float z = back ? end - travelled : start + travelled;
+            float spin = u < legSeconds + pause ? 0 : Mathf.Clamp01((u - legSeconds - pause) / turn);
+            spin = spin * spin * spin * (spin * (spin * 6 - 15) + 10);
+            yaw = (back ? 180 : 0) + 180 * spin;
+            position = laneOrigin + new Vector3(0, course.RootHeight(z), z);
+        }
+
+        /// <summary>Terrain pass 1: move the root along the course.</summary>
+        public void MoveTerrain(float dt)
+        {
+            if (!IsBound || dt <= 0) return;
+            elapsed += dt * RouteSpeedScale;
+            TerrainPath(elapsed, out var position, out var yaw);
+            terrainVelocity = (position - transform.position) / dt;
+            terrainYawRate = Mathf.DeltaAngle(transform.eulerAngles.y, yaw) / dt;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+        }
+
+        private SupportProbeRequest Probe(Vector3 candidate) => new SupportProbeRequest(
+            rig[BoneRole.Hips].position, candidate, rig.Root.rotation, Vector3.zero, Vector3.up,
+            rig.Height, rig.Height * 2, 0, rig.Height * 4, 60);
+
+        /// <summary>
+        /// Terrain pass 2: queue this body's probes (terrain spec §1/§2): each foot's planted contact or
+        /// landing target, and for a swinging foot the 8 surface samples under its swing chord plus the
+        /// heel and toe of its landing pose. Planned from the previous update's gait state.
+        /// </summary>
+        public void CollectTerrain(UHPASurfaceQueryBatch batch)
+        {
+            if (!IsBound) return;
+            if (queryOwner == 0) queryOwner = batch.RegisterOwner(GetComponentsInChildren<Collider>(true));
+            var state = GaitSource.State;
+            var bodyData = Character.RigData.Body;
+            for (int side = 0; side < 2; side++)
+            {
+                bool left = side == 0;
+                var limb = left ? bodyData.LeftLeg : bodyData.RightLeg;
+                var foot = left ? state.LeftFoot : state.RightFoot;
+                Vector3 point = state.Initialized == 0
+                    ? rig.Root.position + rig.Root.rotation * (Vector3)limb.ContactReference
+                    : (Vector3)(foot.Planted != 0 ? foot.ContactPosition : foot.LandingTarget);
+                footSlots[side] = batch.Add(queryOwner, Probe(point));
+                bool swinging = state.Initialized != 0 && foot.Planted == 0;
+                for (int k = 0; k < UHPASwingProfile.Samples; k++)
+                    profileSlots[side * UHPASwingProfile.Samples + k] = swinging
+                        ? batch.Add(queryOwner, Probe(Vector3.Lerp(foot.LiftoffPoint, foot.LandingTarget, UHPASwingProfile.Parameter(k)))) : -1;
+                if (swinging)
+                {
+                    GaitCycle.LandingSolePoints(foot, limb, bodyData, settings, out var heel, out var toe);
+                    soleSlots[side * 2] = batch.Add(queryOwner, Probe(heel));
+                    soleSlots[side * 2 + 1] = batch.Add(queryOwner, Probe(toe));
+                }
+                else soleSlots[side * 2] = soleSlots[side * 2 + 1] = -1;
+            }
+        }
+
+        private static UHPAGroundHit Hit(UHPASurfaceQueryBatch batch, int slot)
+        {
+            if (batch == null || slot < 0) return default;
+            var result = batch.GetResult(slot);
+            return result.Succeeded ? new UHPAGroundHit { Point = result.Hit.Point, Normal = result.Hit.Normal, Valid = 1 } : default;
+        }
+
+        private static UHPASwingProfile Profile(UHPASurfaceQueryBatch batch, int[] slots, int offset)
+        {
+            var profile = new UHPASwingProfile { Valid = 1 };
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                var hit = Hit(batch, slots[offset + k]);
+                if (hit.Valid == 0) return default;
+                if (k < 4) profile.HeightsA[k] = hit.Point.y; else profile.HeightsB[k - 4] = hit.Point.y;
+            }
+            return profile;
+        }
+
+        /// <summary>Terrain pass 3: read this body's probe results and step the gait.</summary>
+        public void FeedTerrain(UHPASurfaceQueryBatch batch, float dt)
+        {
+            if (!IsBound) return;
+            var position = transform.position;
+            float z = position.z - laneOrigin.z;
+            var input = new UHPAGaitInput
+            {
+                RootPosition = rig.Root.position, RootRotation = rig.Root.rotation,
+                ActualVelocity = terrainVelocity, YawRate = math.radians(terrainYawRate),
+                GroundPoint = position, GroundNormal = (float3)course.RootNormal(z),
+                HasGroundedSample = 1, Grounded = 1,
+                SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
+            };
+            if (batch != null)
+            {
+                input.LeftGroundHit = Hit(batch, footSlots[0]);
+                input.RightGroundHit = Hit(batch, footSlots[1]);
+                input.LeftHeelHit = Hit(batch, soleSlots[0]); input.LeftToeHit = Hit(batch, soleSlots[1]);
+                input.RightHeelHit = Hit(batch, soleSlots[2]); input.RightToeHit = Hit(batch, soleSlots[3]);
+                if (profileSlots[0] >= 0) input.LeftSwingProfile = Profile(batch, profileSlots, 0);
+                if (profileSlots[UHPASwingProfile.Samples] >= 0) input.RightSwingProfile = Profile(batch, profileSlots, UHPASwingProfile.Samples);
+            }
+            GaitSource.SetInput(input);
             Character.Tick(dt);
             Character.Graph.Evaluate(dt);
         }

@@ -83,6 +83,14 @@ namespace UHPA.Gait
             {
                 var sample = Interpolate(before, current, (float)(i - 1) / intervals, (float)i / intervals);
                 sample.DeltaTime = dt;
+                if (i > 1)
+                {
+                    // Landing sole probes answer one question per host frame: each may shift a landing once.
+                    // Re-applied on every 240 Hz sub-step, one stale probe walked a landing metres down a
+                    // flight (Watcher: -3.5 m over 6 steps) before the host could probe the new spot.
+                    sample.LeftHeelHit.Valid = sample.LeftToeHit.Valid = 0;
+                    sample.RightHeelHit.Valid = sample.RightToeHit.Valid = 0;
+                }
                 Integrate(ref state, body, settings, sample);
                 CrawlCycle.Integrate(ref state.Crawl, body, settings, sample);
             }
@@ -303,7 +311,13 @@ namespace UHPA.Gait
             }
             if (edges >= 2 && tread > 0f)
             {
-                state.StairTread = state.StairTread > 0f ? math.min(state.StairTread, tread) : tread;
+                // Each estimate is quantised to the profile spacing (error up to one spacing either way).
+                // Taking the minimum ratcheted the stride down (0.41 m treads read 0.27 -> 0.16 -> 0.09 m)
+                // until the feet fell behind the body and the gait reset. Keep the largest estimate of the
+                // current flight; it converges as shorter chords sample more finely. Treads shorter than the
+                // foot are not stepped one per step (terrain §5), so the estimate stays above a foot length.
+                tread = math.max(tread, 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body));
+                state.StairTread = math.max(state.StairTread, tread);
                 state.StairSeconds = 0f;
             }
         }
@@ -318,13 +332,17 @@ namespace UHPA.Gait
             quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
             float length = s.FootLengthHeightFraction * body.Height;
             float3 contact = limb.ContactReference - limb.EndReference;
-            // Extended by one swing-profile spacing: edges closer than the profile's resolution cannot be
-            // cleared by the profile-driven lift, so the landing keeps at least that margin from a riser.
-            float margin = math.length((foot.LandingTarget - foot.LiftoffPoint).xz) / (UHPASwingProfile.Samples + 1f);
+            // The sole ends plus 0.005 L: the swing lift releases a riser edge within that last 0.005 L of
+            // travel (ObstacleLift), so a landing must keep at least that from a riser. Only a raised surface
+            // under these points moves a landing (a riser must never enter the sole; overhanging a drop-off
+            // is allowed, terrain §5). The former margin of one profile spacing (~0.14 m) made the probed sole
+            // longer than a 0.34 m tread, so no landing could satisfy it.
+            float margin = .005f * body.MinimumLegReach;
             float3 back = math.mul(sole, FootClearance.SoleOffset(limb, length, 0) - contact);
             float3 front = math.mul(sole, FootClearance.SoleOffset(limb, length, 1) - contact);
-            heel = foot.LandingTarget + back + math.normalizesafe(new float3(back.x, 0f, back.z)) * margin;
-            toe = foot.LandingTarget + front + math.normalizesafe(new float3(front.x, 0f, front.z)) * margin;
+            float3 along = math.normalizesafe(front - back);
+            heel = foot.LandingTarget + back - along * margin;
+            toe = foot.LandingTarget + front + along * margin;
         }
 
         private static bool ValidProfile(in UHPASwingProfile profile)
