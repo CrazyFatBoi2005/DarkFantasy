@@ -1,0 +1,174 @@
+using NUnit.Framework;
+using UHPA.Baked;
+using UHPA.Gait;
+using UHPA.Locomotion;
+using Unity.Mathematics;
+
+namespace UHPA.Tests
+{
+    /// <summary>
+    /// Headless terrain harness (spec docs/uhpa/specs/terrain-phase-b.md): analytic slopes and stairs,
+    /// per-foot ground hits probed like the terrain lab (planted contact or landing target), and sole
+    /// landmark clearance against the true surface.
+    /// </summary>
+    public sealed class TerrainGaitTests
+    {
+        private HumanoidTestRig rig;
+        private UHPARigData baked;
+        private UHPABodyData body;
+        private UHPAGaitSettings settings;
+
+        [SetUp]
+        public void SetUp()
+        {
+            rig = new HumanoidTestRig();
+            baked = UHPARigData.Bake(HumanoidMeasurements.Capture(rig.Binding));
+            body = baked.Body;
+            settings = UHPAGaitSettings.Default;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            baked?.Dispose();
+            rig?.Dispose();
+        }
+
+        internal struct Surface
+        {
+            public float SlopeRadians;     // slope along +Z (0 for stairs)
+            public float Rise, Tread;      // stairs from Start along +Z (Rise 0 = none)
+            public float Start;
+            public int Steps;
+
+            public float Height(float z)
+            {
+                if (Rise <= 0f) return z * math.tan(SlopeRadians);
+                if (z < Start) return 0f;
+                int k = math.min(Steps, (int)math.floor((z - Start) / Tread) + 1);
+                return k * Rise;
+            }
+
+            public float3 Normal(float z) => Rise > 0f ? new float3(0, 1, 0)
+                : math.normalize(new float3(0, 1, -math.tan(SlopeRadians)));
+
+            // What a capsule controller rides on: the slope itself, or the line through the stair nosings.
+            public float RootHeight(float z)
+            {
+                if (Rise <= 0f) return Height(z);
+                float run = Steps * Tread;
+                return math.clamp((z - Start) / Tread * Rise, 0f, Steps * Rise) * (z < Start + run ? 1f : 1f);
+            }
+
+            public float3 RootNormal(float z)
+            {
+                if (Rise <= 0f) return Normal(z);
+                bool onFlight = z > Start && z < Start + Steps * Tread;
+                return onFlight ? math.normalize(new float3(0, 1, -Rise / Tread)) : new float3(0, 1, 0);
+            }
+        }
+
+        internal struct Metrics
+        {
+            public float WorstPenetration;     // deepest sole landmark below the surface (m)
+            public float WorstSwingPenetration;// same, swinging feet only (toe into a riser)
+            public float WorstReachRatio;      // hip-to-ankle over leg reach
+            public float WorstPlantedReach;    // same, planted feet only
+            public float PelvisDropMax;        // largest pelvis drop below the root (fraction of leg)
+            public int Steps;
+        }
+
+        private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200)
+        {
+            var state = new UHPAGaitState();
+            var input = new UHPAGaitInput
+            {
+                RootRotation = backwards ? quaternion.RotateY(math.PI) : quaternion.identity,
+                GroundNormal = new float3(0, 1, 0),
+                SupportRotation = quaternion.identity,
+                SupportDeltaRotation = quaternion.identity,
+                DeltaTime = 1f / 120f
+            };
+            float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            float direction = backwards ? -1f : 1f;
+            float z = backwards ? surface.Start + surface.Steps * surface.Tread + 2f * body.MinimumLegReach : -2f * body.MinimumLegReach;
+            if (surface.Rise <= 0f) z = backwards ? 3f * body.MinimumLegReach : -3f * body.MinimumLegReach;
+            input.RootPosition = new float3(0, surface.RootHeight(z), z);
+            GaitCycle.Initialize(ref state, body, settings, Probe(input, state, surface));
+            var metrics = new Metrics();
+            float lift = settings.FootLengthHeightFraction * body.Height;
+            int steps = 0;
+            for (int frame = 0; frame < frames; frame++)
+            {
+                z += direction * speed * input.DeltaTime;
+                var previous = input.RootPosition;
+                input.RootPosition = new float3(0, surface.RootHeight(z), z);
+                input.ActualVelocity = (input.RootPosition - previous) / input.DeltaTime;
+                input.GroundPoint = input.RootPosition;
+                input.GroundNormal = surface.RootNormal(z);
+                var probed = Probe(input, state, surface);
+                int before = state.LeftFoot.StepCount + state.RightFoot.StepCount;
+                GaitCycle.Step(ref state, body, settings, probed, out var output);
+                steps += state.LeftFoot.StepCount + state.RightFoot.StepCount - before;
+                if (frame < 240) continue;
+                metrics.PelvisDropMax = math.max(metrics.PelvisDropMax, -output.PelvisOffsetInRoot.y / body.MinimumLegReach);
+                Check(output.LeftFoot, state.LeftFoot, body.LeftLeg, surface, lift, ref metrics);
+                Check(output.RightFoot, state.RightFoot, body.RightLeg, surface, lift, ref metrics);
+                foreach (bool left in new[] { true, false })
+                {
+                    var leg = left ? body.LeftLeg : body.RightLeg;
+                    float3 hip = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot
+                        + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference));
+                    float3 ankle = (left ? output.LeftFoot : output.RightFoot).Position;
+                    metrics.WorstReachRatio = math.max(metrics.WorstReachRatio, math.distance(hip, ankle) / leg.Reach);
+                    var fs = left ? state.LeftFoot : state.RightFoot;
+                    if (fs.Planted != 0)
+                        metrics.WorstPlantedReach = math.max(metrics.WorstPlantedReach, math.distance(hip, ankle) / leg.Reach);
+
+                }
+            }
+            metrics.Steps = steps;
+            return metrics;
+        }
+
+        private static UHPAGaitInput Probe(UHPAGaitInput input, in UHPAGaitState state, Surface surface)
+        {
+            input.LeftGroundHit = Hit(state.Initialized != 0 ? (state.LeftFoot.Planted != 0 ? state.LeftFoot.ContactPosition : state.LeftFoot.LandingTarget) : input.RootPosition, surface);
+            input.RightGroundHit = Hit(state.Initialized != 0 ? (state.RightFoot.Planted != 0 ? state.RightFoot.ContactPosition : state.RightFoot.LandingTarget) : input.RootPosition, surface);
+            return input;
+        }
+
+        private static UHPAGroundHit Hit(float3 point, Surface surface)
+            => new UHPAGroundHit { Point = new float3(point.x, surface.Height(point.z), point.z), Normal = surface.Normal(point.z), Valid = 1 };
+
+        private static void Check(in UHPAFootGaitOutput foot, in UHPAFootGaitState footState, in UHPALimbData limb,
+            Surface surface, float fallbackLength, ref Metrics metrics)
+        {
+            quaternion sole = math.mul(foot.Rotation, math.inverse(limb.EndRotationInRoot));
+            for (int point = 0; point < 4; point++)
+            {
+                float3 world = foot.Position + math.mul(sole, FootClearance.SoleOffset(limb, fallbackLength, point));
+                // Height above the true surface, measured along the surface normal under the point.
+                float depth = math.dot(world - new float3(world.x, surface.Height(world.z), world.z), surface.Normal(world.z));
+                if (depth < -metrics.WorstPenetration) metrics.WorstPenetration = -depth;
+                if (footState.Planted == 0 && depth < -metrics.WorstSwingPenetration) metrics.WorstSwingPenetration = -depth;
+            }
+        }
+
+        [TestCase(10f, false)]
+        [TestCase(10f, true)]
+        [TestCase(20f, false)]
+        [TestCase(20f, true)]
+        [TestCase(30f, false)]
+        [TestCase(30f, true)]
+        public void SlopesKeepSolesOutOfTheGroundAndBothLegsWithinReach(float degrees, bool down)
+        {
+            // Spec terrain §4: up to 30 deg. The pelvis follows the lower foot, so the trailing leg
+            // stays reachable through liftoff (averaging planted feet left it at 1.30 of its reach).
+            // Swing targets may brush full extension late in a downhill swing; the IK clamps those.
+            var m = Run(new Surface { SlopeRadians = math.radians(degrees) }, .2f, down);
+            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * body.MinimumLegReach));
+            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
+        }
+    }
+}

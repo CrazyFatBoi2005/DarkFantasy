@@ -148,18 +148,22 @@ namespace UHPA.Gait
             ceiling = math.min(ceiling, math.lerp(offset.y, bound, weight * GaitMath.SmootherStep(foot.SwingProgress)));
         }
 
+        // Spec terrain §4/§6: the pelvis height follows the LOWER foot. A swinging foot counts at its
+        // unlifted surface point (liftoff -> landing), so the height is continuous across liftoff and
+        // touchdown. Averaging planted feet let the pelvis rise to the upper foot on a slope; at the
+        // trailing foot's liftoff it jumped up and left the swinging leg out of reach.
         private static float SupportHeight(in UHPABodyData body, in UHPAGaitState state, in UHPAGaitInput input)
         {
             float3 up = math.mul(input.RootRotation, new float3(0, 1, 0));
-            float left = math.dot(state.LeftFoot.ContactPosition - input.RootPosition
-                - math.mul(input.RootRotation, body.LeftLeg.ContactReference), up);
-            float right = math.dot(state.RightFoot.ContactPosition - input.RootPosition
-                - math.mul(input.RootRotation, body.RightLeg.ContactReference), up);
-            if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted != 0) return right;
-            if (state.RightFoot.Planted == 0 && state.LeftFoot.Planted != 0) return left;
-            if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted == 0)
-                return GaitMath.GroundHeightInRoot(body, input);
-            return (left + right) * .5f;
+            return math.min(FootSupportHeight(state.LeftFoot, body.LeftLeg, input, up),
+                FootSupportHeight(state.RightFoot, body.RightLeg, input, up));
+        }
+
+        private static float FootSupportHeight(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitInput input, float3 up)
+        {
+            float3 point = foot.Planted != 0 ? foot.ContactPosition
+                : math.lerp(foot.LiftoffPoint, foot.LandingTarget, GaitMath.SmootherStep(foot.SwingProgress));
+            return math.dot(point - input.RootPosition - math.mul(input.RootRotation, limb.ContactReference), up);
         }
 
         private static void ConstrainPelvis(ref float ceiling, float3 offset, quaternion pelvisRotation,
