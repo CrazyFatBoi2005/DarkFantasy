@@ -292,8 +292,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 5.9749966
-  m_Range: 3.5
+  m_Intensity: 3.902355
+  m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
   m_CookieSize2D: {x: 0.5, y: 0.5}
@@ -480,15 +480,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.Fire
   profile: {fileID: 11400000, guid: 07d3fee3410df44c2a7620d758d9d6c9, type: 2}
-  intensity: 1
+  intensity: 0.64
   timeOffset: 0
   overrideRenderingMode: 0
   renderingMode: 0
   litOnStart: 1
   sourceLight: {fileID: 1927353896455665871}
-  lightIntensity: 6
-  lightRange: 3.5
+  lightIntensity: 3.9
+  lightRange: 8
   syncLightColor: 1
   lightColor: {r: 1, g: 0.72, b: 0.45, a: 1}
   flickerAmount: 0.06
-  flickerSpeed: 4
+  flickerSpeed: 2.6

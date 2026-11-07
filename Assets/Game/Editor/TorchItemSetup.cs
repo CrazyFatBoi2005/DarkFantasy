@@ -130,10 +130,7 @@ namespace DarkFantasy.EditorTools
             lightObject.transform.SetParent(root.transform, false);
             lightObject.transform.localPosition = Vector3.up * (halfHeight * 1.1f);
             Light light = lightObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(1f, .72f, .45f);
-            light.intensity = 10f;
-            light.range = 4.5f;
+            DarkTorchLighting.ConfigureTorch(light);
 
             CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
             capsule.direction = 1;

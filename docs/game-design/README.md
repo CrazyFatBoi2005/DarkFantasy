@@ -22,6 +22,19 @@
 
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
+## Новое визуальное направление — 2026-11-05
+
+- [Игровой Watcher в тестовой сцене](watcher-playable.md): риг, парящий череп, челюсть и проверка в движении.
+
+- **Актуальный выбор общей базы игрока:** [75 тел P01–P75](../../design/concepts/player-redesign/player-base-selection/75%20тел%20игрока.html). P51–P75 показывают вид спереди, профиль и сцену с фонарём. Отдельные командная и организаторская ссылки отправлены пользователю. Голоса хранятся на сервере. 7 ноября команда остановилась на **P54 «Пятник»** как основе для [мастер-референса](../../design/concepts/player-redesign/meshy-master-r2/master-sheet.png): компактные угловатые суставы, меньше намёка на мускулатуру.
+
+- **Предыдущие сценки с обитателями (не отбор базы):** [«Поминальный двор» — 50 игровых PSX-образов и голосование](../../design/concepts/player-redesign/psx-vote/Поминальный%20двор%20—%2050%20напарников.html). Серия M не используется в голосовании за модель игрока.
+- [Предыдущий поиск Z01–Z50](../../design/concepts/player-redesign/review/index.html) отклонён как слишком однотипный; [исследование с источниками](../../design/concepts/player-redesign/research/research.md) сохранено.
+
+- [Новая модель игрока: исследование, 50 концептов, командный выбор, 3D](player-model-redesign-plan.md). Для подготовки референса выбран P54; готовая 3D-модель ещё не утверждена.
+- [Новый рендер с ориентиром YAPYAP](render-rebuild-yapyap.md). ASCII сохраняется как отдельный вариант, но больше не обязателен; игровые эффекты знания/вопросов и другие принципы переносятся.
+- [Что делает картинку похожей на PSX](psx-render-reference.md): четыре кадра с разбором, разница между текстурой и разрешением кадра, критерии проверки в движении.
+
 - [Accepted design](GDD.md): item targeting, E controls, oscillating throws, strength and shared rendering.
 - [Decisions and rationale](decisions.md).
 - [Open questions and playtest hypotheses](open-questions.md).
@@ -94,3 +107,7 @@ This index records decisions supported by the current project and the item/throw
 - [Источники света: примерка, хват и качание фонаря](light-source-fitting.md): три подбираемых предмета; 2D-огонь поручен другому агенту.
 
 - [Скрытность и обзор NPC](stealth.md): обзор от головы, проверки, подозрение, классы и лаборатория.
+
+- [Общий скилл стиля моделей](../../.agents/skills/darkfantasy-model-style/SKILL.md): эталон семейства, виды для Meshy и проверка сетки в игровом свете. [Исторические бюджеты PS1 с источниками](psx-render-reference.md#как-делали-модели-числа-с-контекстом).
+- [Мудборд: игры Майка Клубники](../../output/moodboards-approved-selection/mike-klubnika/index.html) — игровой кадр и приём для каждой позиции каталога, первоисточники и разбор для нашего света и теней.
+- [Левел-дизайн: рабочая зона, порог, свет и видимость](location-direction-proposals.md#принятые-принципы-постановки-локаций--6-ноября-2026) · [Разбор цвета Concrete Tremor](psx-render-reference.md#цвет-concrete-tremor-постеризация-и-цветные-тени).

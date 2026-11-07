@@ -245,6 +245,10 @@ namespace DarkFantasy.Locomotion
                     "Enable Read/Write in the model importer for exact numbers.", skin);
             }
 
+            // A floating skull is intentionally absent from the skinned body mesh.
+            var floating = animator.GetComponent<WatcherFloatingSkull>();
+            if (floating != null && floating.SkullRenderer != null)
+                topY = Mathf.Max(topY, floating.SkullRenderer.bounds.max.y);
             m.Height = topY - soleY;
             m.LegLength = hips.position.y - soleY;
             m.Thigh = lUpLeg != null && lLoLeg != null ? Vector3.Distance(lUpLeg.position, lLoLeg.position) : 0f;

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2046af2c862b413988fad6ce70f949a, type: 3}
+  m_Name: WatcherGait
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherGaitProfile
+  style:
+    stride: 1.0660197
+    lift: 0.15840943
+    contact: 0.54997724
+    bob: 0
+    sway: 0.20267421
+    twist: 2.0397303
+    lean: 6.6001453
+    arms: 27.053814
+    elbow: 31.600876
+    asymmetry: 0.09733131
+    shoulderTilt: 0.18650055
+    headLag: 0.18478037
+    headTravel: 0.028995352

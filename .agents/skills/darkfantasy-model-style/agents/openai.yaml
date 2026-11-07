@@ -1,0 +1,4 @@
+interface:
+  display_name: "DarkFantasy: стиль моделей"
+  short_description: "Единый стиль концептов и 3D-моделей для DarkFantasy"
+  default_prompt: "Используй $darkfantasy-model-style, чтобы подготовить мастер объекта для Meshy и критерии сравнения модели в игровом свете."

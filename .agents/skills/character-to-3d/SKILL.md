@@ -5,6 +5,8 @@ description: Turn an approved 2D character concept into a textured low-poly mesh
 
 # Concept → mesh
 
+Для ассетов нового 224p-рендера применять общий [стандарт концепта и модели DarkFantasy](../darkfantasy-model-style/SKILL.md). Проверка в 224 строки первична; прежняя ASCII-проверка нужна при работе над этим режимом.
+
 Verified end to end on the zombie (2026-07-26). Cost: **30 higgsfield credits**, ~8 minutes.
 
 **Before any paid generation, ask the user.** Every call, not once per session. Free steps — image generation through Codex, uploads, `get_cost`, `job_status` — need no confirmation; submitting a paid job does. See the `ask-before-higgsfield` memory.

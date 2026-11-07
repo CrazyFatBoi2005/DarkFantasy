@@ -170,3 +170,7 @@ design/concepts/*.glb   lfs
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Generated 3D source and exported models across all project folders
+*.glb lfs
+*.gltf lfs

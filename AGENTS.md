@@ -13,7 +13,7 @@ Skill paths below are relative to the repository root.
 
 ## Automatic review after feature approval
 
-- When the user approves an implemented feature, automatically read and apply `.agents/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
+- When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
 - Interpret approval in context: acceptance of the finished feature (for example, “одобряю”, “всё работает, принимаю”, or “готово, отлично”) triggers this workflow; approval of a concept, plan, or work in progress does not. Respect an explicit request to skip, defer, or perform review only.
 - Preserve the approved behavior and scope. Ask only for material product decisions or changes beyond that scope. Report fixes, actual verification results, and any remaining limitations. Approval does not authorize commit, push, merge, or deployment. Do not repeat a completed review for the same unchanged feature solely because the user acknowledges the review report.
 - If the skill is unavailable at the specified path, locate the installed `feature-review-and-fix` skill; if it cannot be found, report the blocker rather than claiming the review ran.
@@ -29,3 +29,15 @@ Skill paths below are relative to the repository root.
 - Persist facts and decisions supported by the conversation or verified project state. Do not treat suggestions as approved design, claim unperformed tests, or store credentials. Keep documents concise and link to canonical material instead of duplicating it.
 
 These project rules supplement inherited instructions, including CodeGraph and Herdr requirements.
+
+## Team onboarding and shared files
+- Start with docs/team/README.md. Canonical skills live in .agents/skills; legacy .claude/skills entries point there.
+- Each person works in a separate checkout. Duplicate test scenes inside Unity so each copy gets a new GUID and .meta. Coordinate edits to shared prefabs, scripts, materials and project settings.
+- Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
+- Version and paths in historical examples are not authoritative: use ProjectSettings/ProjectVersion.txt and the current checkout root. Historical test counts are not acceptance criteria.
+
+## Herdr branch workflow
+All branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it. Remove Herdr worktrees after merge and push when no work remains.
+
+## CodeGraph
+When .codegraph exists at the repository root, use CodeGraph before code searches. Otherwise do not index automatically.

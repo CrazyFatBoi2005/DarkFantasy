@@ -12,7 +12,7 @@ namespace UHPA.Gait
         private static readonly ProfilerMarker StepMarker = new ProfilerMarker("UHPA.Gait.Step");
         private static readonly ProfilerMarker FillMarker = new ProfilerMarker("UHPA.Gait.Fill");
         private readonly UHPABodyData body;
-        private readonly UHPAGaitSettings settings;
+        private UHPAGaitSettings settings;
         private readonly bool hasChest, hasNeck;
         private UHPAGaitInput input;
         private UHPAGaitState state;
@@ -36,6 +36,14 @@ namespace UHPA.Gait
             input.RootRotation = quaternion.identity;
             input.GroundNormal = new float3(0, 1, 0);
             input.SupportRotation = input.SupportDeltaRotation = quaternion.identity;
+        }
+
+        /// <summary>Change authoring controls without losing phase or planted-foot state.</summary>
+        public void SetSettings(in UHPAGaitSettings value)
+        {
+            var validated = value;
+            UHPAGaitValidation.Validate(ref validated);
+            settings = validated;
         }
 
         public void SetInput(in UHPAGaitInput sample)

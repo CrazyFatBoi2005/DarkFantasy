@@ -13,7 +13,7 @@ namespace DarkFantasy.EditorTools
         public static void ConfigureTorch(Light light)
         {
             light.type=LightType.Point; light.color=new Color(1f,.72f,.45f);
-            light.intensity=10f; light.range=4.5f; light.shadows=LightShadows.None;
+            light.intensity=3.9f; light.range=8f; light.shadows=LightShadows.None;
         }
         public static void ApplyToScene(Scene scene)
         {

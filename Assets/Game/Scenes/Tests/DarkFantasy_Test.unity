@@ -2640,7 +2640,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 4.030751
+  m_Intensity: 3.8952606
   m_Range: 3
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -6181,7 +6181,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 1.1809697
+  m_Intensity: 1.1908416
   m_Range: 1.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -6647,7 +6647,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 6.0469074
+  m_Intensity: 5.9749966
   m_Range: 3.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -17075,7 +17075,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 954534546}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3f7c239c0f168db429492a19f6029a63, type: 3}
   m_Name: 
@@ -19613,6 +19613,8 @@ MonoBehaviour:
   crawlChestPitch: 18
   crawlPalmLift: 0.035
   crawlHandStepSeconds: 0.35
+  crawlHeadRest: {x: 0, y: 0, z: 0, w: 1}
+  crawlHeadResponse: 0.12
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
   carriedTorsoMargin: 1.5
@@ -20112,11 +20114,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.ItemCarryPose
   wristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  crawlWristOffset: {x: 0.8, y: 0.25, z: 0.45}
   shoulderForwardDegrees: 60
   blendSeconds: 0.22
   positionResponse: 0.1
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
+  forearmTwistShare: 0.5
 --- !u!114 &1192294886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23304,6 +23308,8 @@ MonoBehaviour:
   crawlChestPitch: 18
   crawlPalmLift: 0.035
   crawlHandStepSeconds: 0.35
+  crawlHeadRest: {x: 0, y: 0, z: 0, w: 1}
+  crawlHeadResponse: 0.12
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
   carriedTorsoMargin: 1.5
@@ -27827,6 +27833,63 @@ Transform:
   - {fileID: 898097009}
   m_Father: {fileID: 1512646797}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1874489362
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.72217155
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.69171405
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1134026345583421302, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3501397568364493323, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
+      propertyPath: m_Name
+      value: P54 Watcher
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: ee1a561b8da9746abb6860ce0392931f, type: 3}
 --- !u!1 &1880868465
 GameObject:
   m_ObjectHideFlags: 0
@@ -30535,6 +30598,8 @@ MonoBehaviour:
   crawlChestPitch: 18
   crawlPalmLift: 0.035
   crawlHandStepSeconds: 0.35
+  crawlHeadRest: {x: 0, y: 0, z: 0, w: 1}
+  crawlHeadResponse: 0.12
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
   carriedTorsoMargin: 1.5
@@ -31328,6 +31393,8 @@ MonoBehaviour:
   crawlChestPitch: 18
   crawlPalmLift: 0.035
   crawlHandStepSeconds: 0.35
+  crawlHeadRest: {x: 0, y: 0, z: 0, w: 1}
+  crawlHeadResponse: 0.12
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
   carriedTorsoMargin: 1.5
@@ -32521,3 +32588,4 @@ SceneRoots:
   - {fileID: 1315414634}
   - {fileID: 389311107}
   - {fileID: 900933272}
+  - {fileID: 1874489362}

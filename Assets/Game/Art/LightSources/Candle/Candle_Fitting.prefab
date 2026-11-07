@@ -136,18 +136,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.Fire
   profile: {fileID: 11400000, guid: 269cc85abfdc24562a140c6badbfc42b, type: 2}
-  intensity: 1
+  intensity: 0.64
   timeOffset: 0
   overrideRenderingMode: 0
   renderingMode: 0
   litOnStart: 1
   sourceLight: {fileID: 7633515714137575417}
-  lightIntensity: 1.2
-  lightRange: 1.8
+  lightIntensity: 0.75
+  lightRange: 3.2
   syncLightColor: 1
   lightColor: {r: 1, g: 0.72, b: 0.45, a: 1}
   flickerAmount: 0.06
-  flickerSpeed: 4
+  flickerSpeed: 2.6
 --- !u!1 &6787876022315490843
 GameObject:
   m_ObjectHideFlags: 0
@@ -409,8 +409,8 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 1.185193
-  m_Range: 1.8
+  m_Intensity: 0.7328154
+  m_Range: 3.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
   m_CookieSize2D: {x: 0.5, y: 0.5}

@@ -188,7 +188,7 @@ namespace DarkFantasy.EditorTools
             if (PrefabUtility.IsPartOfPrefabInstance(host)) PrefabUtility.RecordPrefabInstancePropertyModifications(host);
         }
 
-        private static Dictionary<Object, Object> MapHumanoid(Animator oldAnimator, Animator animator, SkinnedMeshRenderer oldSkin, SkinnedMeshRenderer skin)
+        internal static Dictionary<Object, Object> MapHumanoid(Animator oldAnimator, Animator animator, SkinnedMeshRenderer oldSkin, SkinnedMeshRenderer skin)
         {
             var map = new Dictionary<Object, Object> { [oldAnimator] = animator, [oldSkin] = skin,
                 [oldAnimator.gameObject] = animator.gameObject, [oldAnimator.transform] = animator.transform };
@@ -204,7 +204,7 @@ namespace DarkFantasy.EditorTools
             return map;
         }
 
-        private static void TransferSocket(Transform socket, Dictionary<Object, Object> map)
+        internal static void TransferSocket(Transform socket, Dictionary<Object, Object> map)
         {
             var anchor = socket.parent;
             while (anchor != null && !map.ContainsKey(anchor)) anchor = anchor.parent;
@@ -219,7 +219,7 @@ namespace DarkFantasy.EditorTools
             socket.localScale = Divide(worldScale, target.lossyScale);
         }
 
-        private static void RemapReferences(GameObject host, Dictionary<Object, Object> map)
+        internal static void RemapReferences(GameObject host, Dictionary<Object, Object> map)
         {
             foreach (var component in host.GetComponentsInChildren<Component>(true))
             {
@@ -244,7 +244,7 @@ namespace DarkFantasy.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void EnsureGrip(GameObject host, Animator animator, RigMetrics metrics)
+        internal static void EnsureGrip(GameObject host, Animator animator, RigMetrics metrics)
         {
             var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             var socket = hand.Find("ItemSocket_R");
@@ -260,7 +260,7 @@ namespace DarkFantasy.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void EnsureWardrobe(GameObject host, Animator animator, RigMetrics metrics)
+        internal static void EnsureWardrobe(GameObject host, Animator animator, RigMetrics metrics)
         {
             var slots = new[] { ("head", HumanBodyBones.Head), ("left-hand", HumanBodyBones.LeftHand),
                 ("right-hand", HumanBodyBones.RightHand), ("left-foot", HumanBodyBones.LeftFoot),

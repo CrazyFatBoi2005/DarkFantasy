@@ -31,3 +31,14 @@ Review conceptual renders and approve or revise the world direction. Inspect the
 ## Hub refinement — proposals following the inhabitant decision
 
 Use the alchemist’s workspace as the clearest sign of living improvisation. Give zombie inhabitants remnants of occupations through clothing, tools and workstations. Optional behavioral idea: imperfect repeated routines that echo learned patterns; zombie awareness and connection to oracles remain undecided. Do not assume every hub inhabitant is a zombie; all subjects of the alchemist are zombies, while other groups include the fairy Tooth Mafia. Earlier concept art is a preliminary mood reference and does not establish the hub population.
+
+## Принятые принципы постановки локаций — 6 ноября 2026
+
+Ориентир — [мудборд Майка Клубники](../../output/moodboards-approved-selection/mike-klubnika/index.html). Это правила постановки, а не утверждение перепланировки отдельных сцен.
+
+- **Покажи работу, скрой её последствия.** У засова или верстака должны читаться рука, инструмент и цель действия. Следующее помещение можно скрыть самой дверью, поворотом или высотой парапета. Проверка: игрок понимает, чем заняться, но не видит всю локацию от входа.
+- **Сначала создай место, в котором спокойно.** Тёплая рабочая зона, понятный реквизит и знакомый голос делают безопасную сторону порога убедительной. По другую сторону оставить меньше цветовых и световых ориентиров. Это конкретный приём из [авторского разбора Control Room Alpha](https://mikeklubnika.com/logs/log_2).
+- **Разделяй видимость по планам.** Предмет в руке читается сразу; лицо попадает на край света; дальняя стена может исчезать. Оставить один освещённый край проёма, чтобы темнота не выглядела плоской чёрной заглушкой. Проверь сцену при повороте головы и при обратном проходе.
+- **Используй светлые комнаты как контраст.** Повтор одинаковых дверей, слишком высокий потолок или пустой участок между знакомыми объектами создают тревогу и без густого тумана. Нарушить повтор в одной значимой точке — там, куда игроку стоит посмотреть.
+
+Не смешивать эти правила с обработкой цвета: геометрия и свет определяют, **что видно**; палитра и фактура — **как это выглядит**. При проверке оставить HUD и траекторию броска читаемыми.
