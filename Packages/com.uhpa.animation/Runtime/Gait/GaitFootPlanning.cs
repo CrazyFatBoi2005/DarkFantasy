@@ -90,6 +90,16 @@ namespace UHPA.Gait
             }
             if (neutral && foot.SettleStepsRemaining > 1)
                 target = math.lerp(foot.LiftoffPoint, target, .5f);
+            // The hit was probed at the previous target. Moved further than half a foot (across a riser), its
+            // height belongs to another tread: keep the previous height until the host probes the new spot.
+            // Taking it made the landing jump 0.6 m for one frame and back (110 g at the foot up stairs).
+            var hit = left ? input.LeftGroundHit : input.RightGroundHit;
+            if (foot.Planted == 0 && hit.Valid != 0
+                && math.length((target - hit.Point).xz) > GaitMath.FootHalfLength(limb, s, body))
+            {
+                target.y = foot.LandingTarget.y;
+                normal = foot.LandingNormal;
+            }
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
@@ -149,6 +159,7 @@ namespace UHPA.Gait
             foot.TargetFrozen = 0;
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
+            foot.HeldLift = foot.HeldLiftProgress = 0f;
             foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
             foot.LiftoffPoint = foot.ContactPosition;
             foot.LiftoffRotation = foot.ContactRotation;
@@ -257,10 +268,22 @@ namespace UHPA.Gait
             float height = s.FootLiftFraction * body.MinimumLegReach
                 * (s.LiftSpeedBase + (1f - s.LiftSpeedBase) * math.min(1f, state.Froude / s.LiftFroude))
                 * (state.Mode == UHPAGaitMode.Run ? s.RunLiftFactor : 1f);
+            float lift = ObstacleLift(foot, profile, limb, body, s, GaitMath.SmootherStep(u), u);
+            // Lowering is never faster than a linear descent to zero at touchdown: a re-plan that changes the
+            // landing tread mid-swing dropped the foot 0.27 m in a frame. Holding the foot higher for a moment
+            // cannot cut into the surface; raising stays immediate (clearance first).
+            if (u > foot.HeldLiftProgress && foot.HeldLiftProgress < 1f)
+            {
+                float allowed = foot.HeldLift * (1f - (u - foot.HeldLiftProgress) / (1f - foot.HeldLiftProgress));
+                lift = math.max(lift, allowed);
+            }
+            foot.HeldLift = lift;
+            foot.HeldLiftProgress = u;
             foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
                 foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
-                + new float3(0f, ObstacleLift(foot, profile, limb, body, s, GaitMath.SmootherStep(u)), 0f);
+                + new float3(0f, lift, 0f);
             foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body);
+            foot.LandingTreadStart = LandingSurfaceStart(foot, profile, body);
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
             foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
                 GaitMath.SmootherStep(u)), foot.LiftoffNormal);
@@ -290,8 +313,26 @@ namespace UHPA.Gait
             return 1f;
         }
 
+        // Mirror of LiftoffSurfaceEnd: the parameter after the last profile sample off the landing surface
+        // plane. Beyond it the sole is over the surface it will land on.
+        private static float LandingSurfaceStart(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body)
+        {
+            if (profile.Valid == 0) return 1f;
+            float3 n = math.normalizesafe(foot.LandingNormal, new float3(0, 1, 0));
+            if (n.y < 1e-3f) return 1f;
+            float tolerance = .005f * body.MinimumLegReach;
+            for (int k = UHPASwingProfile.Samples - 1; k >= 0; k--)
+            {
+                float bj = UHPASwingProfile.Parameter(k);
+                float3 delta = math.lerp(foot.LiftoffPoint, foot.LandingTarget, bj) - foot.LandingTarget;
+                float plane = foot.LandingTarget.y - (n.x * delta.x + n.z * delta.z) / n.y;
+                if (math.abs(profile.Height(k) - plane) > tolerance) return bj;
+            }
+            return 0f;
+        }
+
         private static float ObstacleLift(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPALimbData limb,
-            in UHPABodyData body, in UHPAGaitSettings s, float blend)
+            in UHPABodyData body, in UHPAGaitSettings s, float blend, float u)
         {
             if (profile.Valid == 0) return 0f;
             // The sole is horizontal: its heel trails and its toe leads the contact by their real offsets
@@ -309,12 +350,14 @@ namespace UHPA.Gait
             // Edges: a raised sample only bounds its riser to within one spacing. Two exact facts narrow it:
             // the liftoff toe and the landing heel stand on their own treads (landings are moved off risers
             // by the sole probes, terrain §2). So a riser behind the foot lies before the landing heel spot,
-            // and one ahead lies beyond the liftoff toe spot. Full lift until the heel (toe) passes that
-            // edge, gone within the last 0.005 L of travel (the landing heel may sit 1 cm from a riser):
-            // zero at liftoff and touchdown without fading the lift while the heel is still over a higher
-            // tread (that let the heel cut 0.2 L into a step). The step down is then nearly vertical, as in
-            // stair descent; blend slows to zero at touchdown, so it is not a jump in time.
-            float fade = math.min(.25f * spacing, .005f * body.MinimumLegReach / chordLength);
+            // and one ahead lies beyond the liftoff toe spot.
+            // Ahead, the toe reaches full height by the earliest possible riser position, approaching it no
+            // steeper than 45 deg (the rise spread over a horizontal distance equal to its height). Behind,
+            // the heel holds full height until the latest possible riser position and descends over the same
+            // 45 deg distance, ending by touchdown. Switching the lift within 0.005 L of travel, as before,
+            // jerked the foot (up to 450 g at 60 Hz on stairs).
+            float minimum = .005f * body.MinimumLegReach / chordLength;
+            float epsilon = .005f * body.MinimumLegReach;
             // The liftoff and landing treads are known samples too (parameters 0 and 1): walking down, the
             // heel can still be over the liftoff tread behind the first profile sample; walking up, the toe
             // reaches the landing tread before the last one.
@@ -327,13 +370,28 @@ namespace UHPA.Gait
                 float weight;
                 if (bj <= blend)
                 {
+                    // Ramp lengths come from fixed heights (above the landing tread behind, above the liftoff
+                    // tread ahead): sized from the current excess, which shrinks as the chord climbs, the
+                    // window ran ahead of the toe and the lift dropped 14 cm in a frame.
+                    float ramp = math.max(0f, height - foot.LandingTarget.y) / chordLength;
                     float edge = math.min(bj + spacing, 1f - heel);
-                    weight = math.saturate((edge - (blend - heel)) / fade);
+                    float end = math.min(edge + ramp, 1f - heel);
+                    float begin = math.min(edge, end - minimum);
+                    weight = 1f - GaitMath.SmootherStep(((blend - heel) - begin) / math.max(end - begin, 1e-6f));
                 }
                 else
                 {
+                    float ramp = math.max(0f, height - foot.LiftoffPoint.y) / chordLength;
                     float edge = math.max(bj - spacing, toe);
-                    weight = math.saturate(((blend + toe) - edge) / fade);
+                    float begin = math.max(edge - ramp, toe);
+                    float end = math.max(edge, begin + minimum);
+                    weight = GaitMath.SmootherStep(((blend + toe) - begin) / math.max(end - begin, 1e-6f));
+                    // A true obstacle (above the straight liftoff-to-landing chord, unlike an even slope) is
+                    // also cleared in time: the foot lifts over it by the normal swing peak (SwingPeak), as
+                    // people lift the foot first when climbing stairs. Horizontal progress barely moves early
+                    // in the swing, so the spatial window alone raised the foot 0.25 m within one frame.
+                    if (height - math.lerp(foot.LiftoffPoint.y, foot.LandingTarget.y, bj) > epsilon)
+                        weight = math.max(weight, GaitMath.SmootherStep(u / math.max(s.SwingPeak, 1e-3f)));
                 }
                 lift = math.max(lift, excess * weight);
             }

@@ -61,6 +61,10 @@ namespace UHPA.Playground.Tests.Showcase
             var maxDorsi = new float[bodies.Length];
             var topReached = new bool[bodies.Length];
             var resets = new int[bodies.Length];
+            // Foot target acceleration at 60 Hz, outside stops (the stop step has its own known snap).
+            var footPrevious = new Vector3[bodies.Length, 2];
+            var footVelocity = new Vector3[bodies.Length, 2];
+            var footPeak = new float[bodies.Length];
             var nonFinite = new int[bodies.Length];
             var settings = UHPAGaitSettings.Default;
             foreach (var body in bodies)
@@ -79,6 +83,16 @@ namespace UHPA.Playground.Tests.Showcase
                     var output = body.GaitSource.Output;
                     var state = body.GaitSource.State;
                     nonFinite[i] = output.NonFiniteInputCount;
+                    bool stopping = state.Transition == UHPAGaitTransition.Stopping || state.Transition == UHPAGaitTransition.Settling;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var position = (Vector3)(side == 0 ? output.LeftFoot.Position : output.RightFoot.Position);
+                        var velocity = (position - footPrevious[i, side]) / dt;
+                        if (frame > 60 && !stopping)
+                            footPeak[i] = Mathf.Max(footPeak[i], (velocity - footVelocity[i, side]).magnitude / dt / 9.81f);
+                        footPrevious[i, side] = position;
+                        footVelocity[i, side] = velocity;
+                    }
                     resets[i] = state.ResetCount;
                     var data = body.Character.RigData.Body;
                     float footLength = settings.FootLengthHeightFraction * data.Height;
@@ -109,7 +123,7 @@ namespace UHPA.Playground.Tests.Showcase
                 }
             }
             for (int i = 0; i < bodies.Length; i++)
-                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}");
+                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}, foot peak {footPeak[i]:F0} g");
             for (int i = 0; i < bodies.Length; i++)
             {
                 var body = bodies[i];
@@ -120,6 +134,10 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
                 // One-frame catch-up lag of the heel rise (worst 45.0 deg at the concave foot of the 30 deg slope).
                 Assert.That(maxDorsi[i], Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 6f), body.name + " ankle range");
+                // Regression guard, not a quality target: landing-plane clamping and frame-sized edge switches
+                // produced up to 450 g; now at most 113 g (the remaining peak is the instant lift when a riser
+                // stands right before the toe at liftoff).
+                Assert.That(footPeak[i], Is.LessThanOrEqualTo(150f), body.name + " foot acceleration peak");
             }
             yield return null;
         }

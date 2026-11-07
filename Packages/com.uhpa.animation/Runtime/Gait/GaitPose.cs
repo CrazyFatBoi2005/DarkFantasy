@@ -212,10 +212,15 @@ namespace UHPA.Gait
             float margin = foot.Planted != 0 ? 0f : .005f * body.MinimumLegReach
                 * GaitMath.SmootherStep(foot.SwingProgress / .05f)
                 * GaitMath.SmootherStep((1f-foot.SwingProgress) / .05f);
-            // A host hit is authoritative even when swing interpolation is above another plane.
-            float3 clearanceNormal = groundHit.Valid != 0 ? math.normalize(groundHit.Normal) : foot.Normal;
-            if (groundHit.Valid != 0) plane = groundHit.Point;
-            if (groundHit.Valid != 0 || foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
+            // A host hit is authoritative even when swing interpolation is above another plane - except for
+            // a swinging foot of a terrain host (swing profile present, LiftoffTreadEnd > 0): its hit is the
+            // landing spot, and that plane extended back under the liftoff tread threw the foot up to the
+            // landing height at liftoff (0.7 m in two frames, 450 g, up stairs and slopes). There the swing
+            // profile lift and the liftoff-surface clearance below cover the terrain.
+            bool useHit = groundHit.Valid != 0 && (foot.Planted != 0 || foot.LiftoffTreadEnd <= 0f);
+            float3 clearanceNormal = useHit ? math.normalize(groundHit.Normal) : foot.Normal;
+            if (useHit) plane = groundHit.Point;
+            if (useHit || foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
                 position = FootClearance.Lift(position,rotation,limb,s.FootLengthHeightFraction*body.Height,
                     plane,clearanceNormal,margin);
             if (foot.Planted == 0 && foot.LiftoffTreadEnd > 0f)
@@ -235,6 +240,13 @@ namespace UHPA.Gait
                 if (hold > 0f)
                     position = math.lerp(position, FootClearance.Lift(position, rotation, limb, footLength,
                         foot.LiftoffPoint, math.normalizesafe(foot.LiftoffNormal, new float3(0, 1, 0)), margin), hold);
+                // Landing side: the toe-first touchdown pitch (ankle range on steep ascents) dipped the toe
+                // 2-5 cm into the landing tread. Once the toe reaches the landing surface (ramping in over the
+                // spacing before it, where its riser may be), the pitched sole stays above that plane.
+                float landingHold = math.saturate((reach - (foot.LandingTreadStart - spacing)) / spacing);
+                if (landingHold > 0f)
+                    position = math.lerp(position, FootClearance.Lift(position, rotation, limb, footLength,
+                        foot.LandingTarget, math.normalizesafe(foot.LandingNormal, new float3(0, 1, 0)), margin), landingHold);
             }
             return new UHPAFootGaitOutput
             {

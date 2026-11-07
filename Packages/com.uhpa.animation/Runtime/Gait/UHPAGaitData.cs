@@ -90,6 +90,10 @@ namespace UHPA.Gait
         public float LandingShift;
         // Swing chord parameter where the surface first leaves the liftoff surface plane (0 = unknown).
         public float LiftoffTreadEnd;
+        // Swing chord parameter where the landing surface plane begins (last profile sample off it; 0 = all on it).
+        public float LandingTreadStart;
+        // Obstacle lift of the last swing update and its swing progress (lowering is rate-limited).
+        public float HeldLift, HeldLiftProgress;
         /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
         public float SwingSpan;
         public float Phase;
