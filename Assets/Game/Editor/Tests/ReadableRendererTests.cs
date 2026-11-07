@@ -3,16 +3,19 @@ using DarkFantasy.Knowledge;
 using DarkFantasy.EditorTools;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy.EditorTests
 {
     public class ReadableRendererTests
     {
-        [Test]
-        public void UnknownSurfaceHidesOriginalColourAndRespectsOcclusion()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UnknownSurfaceHidesOriginalColourAndRespectsOcclusion(bool externalLight)
         {
             var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             Assert.That(pipeline, Is.Not.Null);
@@ -27,13 +30,27 @@ namespace DarkFantasy.EditorTests
             var rt = new RenderTexture(128, 128, 24, RenderTextureFormat.ARGB32);
             var pixels = new Texture2D(128, 128, TextureFormat.RGB24, false);
             var previous = RenderTexture.active;
+            var previewScene = EditorSceneManager.NewPreviewScene();
+            GameObject outsideLamp = null;
             try
             {
+                // Distance cannot isolate a directional light. Keep the fixture and its camera
+                // in a preview scene so the test runner's default sun cannot illuminate it.
+                SceneManager.MoveGameObjectToScene(root, previewScene);
                 root.transform.position = new Vector3(20000, 20000, 20000);
+                if (externalLight)
+                {
+                    outsideLamp = new GameObject("External light isolation regression", typeof(Light));
+                    var outsideLight = outsideLamp.GetComponent<Light>();
+                    outsideLight.type = LightType.Directional;
+                    outsideLight.intensity = 10;
+                    outsideLight.transform.rotation = Quaternion.Euler(0, 180, 0);
+                }
                 var cameraGO = new GameObject("Regression camera", typeof(Camera));
                 cameraGO.transform.SetParent(root.transform, false);
                 var camera = cameraGO.GetComponent<Camera>();
                 camera.enabled = false;
+                camera.scene = previewScene;
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.backgroundColor = Color.black;
                 camera.farClipPlane = 10;
@@ -90,6 +107,8 @@ namespace DarkFantasy.EditorTests
             {
                 RenderTexture.active = previous;
                 Object.DestroyImmediate(root);
+                if (outsideLamp) Object.DestroyImmediate(outsideLamp);
+                EditorSceneManager.ClosePreviewScene(previewScene);
                 Object.DestroyImmediate(material);
                 Object.DestroyImmediate(wallMaterial);
                 Object.DestroyImmediate(pixels);
