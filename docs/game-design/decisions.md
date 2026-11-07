@@ -159,3 +159,7 @@ User requested raising the throw cycle floor to30% to avoid near-zero throws. Sh
 
 ### 2026-11-06 — Painted Tile (B) as the renderer study baseline
 B was selected after the material comparison. Keep its matte lighting, stone columns and patterned floor; continue developing motion in the renderer itself. The exact amount of vertex stepping, affine distortion and authored idle motion is still a proposal pending review.
+
+## 2026-11-07 — принята палитра C «Пепельная ночь»
+
+После сравнения одного кадра ReadablePixelLab со скелетом пользователь поручил оставить C вместо прежней палитры. В ReadableTone.shader заменены восемь опорных цветов: #050609 #12151D #2C2D35 #424348 #595B59 #85867E #BDBAA9 #F1E6CC. Холодные тени, пепельные полутона, костяной свет. Начало накопления ramp = stops[0] сохраняет ненулевой теневой цвет. Сила палитры и освещение не менялись; дополнительные четыре акцента не внедрялись. Это замена ряда там, где включена палитровая обработка, не включение её во всех сценах. Сравнение: output/palette-c-comparison/comparison.png. Проверка постоянного шейдера: output/palette-c-accepted/original.png (имя original здесь означает основной шейдер, уже C). ShaderHasError=false. ReadableRendererTests: 1/1 упал на яркости неизвестной поверхности (5 при пороге 3); повтор на старом шейдере дал идентичный результат — существующая проблема.

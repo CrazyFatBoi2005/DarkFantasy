@@ -1,5 +1,7 @@
 # DarkFantasy design context
 
+- **[Утверждённая палитра C — «Пепельная ночь»](color-palette.md):** точные цвета, изображение палитры, сравнение в Unity и правила применения. Основной ReadableTone уже использует C.
+
 ## UHPA
 
 Актуальный порядок работ: [роадмап UHPA](../uhpa/ROADMAP.md) и [фаза A](../uhpa/plans/phase-a-foundation.md). Требования и ограничения: [дизайн и состояние](../uhpa/UHPA-design-and-status.md); прежние проверки: [история этапов](../uhpa/notes/history-stages-1-5.md).
