@@ -45,8 +45,18 @@ namespace UHPA.Gait
             float3 target;
             float3 normal;
             float3 landingRoot = input.RootPosition;
+            var landingInput = input;
             if (neutral)
-                target = Neutral(limb, body, s, input, left, out normal);
+            {
+                // Turning on the spot: aim at the neutral stance of the body as it will be at touchdown
+                // (a step lasts the swing share of 2 x TurnStepRadians / yaw rate), so the foot lands on
+                // its own side of the turned body rather than where the body faced at liftoff.
+                float cycleSeconds = 2f * GaitMath.TurnStepRadians / math.max(math.abs(yawRate), 1e-3f);
+                float remaining = (1f - foot.SwingProgress) * (1f - state.DutyFactor) * cycleSeconds;
+                float3 up = math.normalizesafe(input.GroundNormal, new float3(0, 1, 0));
+                landingInput.RootRotation = math.mul(quaternion.AxisAngle(up, yawRate * remaining), input.RootRotation);
+                target = Neutral(limb, body, s, landingInput, left, out normal);
+            }
             else
             {
                 float3 c = limb.ContactReference;
@@ -82,7 +92,7 @@ namespace UHPA.Gait
                 state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
-            foot.LandingRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            foot.LandingRotation = GaitMath.SurfaceRotation(landingInput.RootRotation, limb.EndRotationInRoot, normal);
             CaptureAnchors(ref foot, input);
         }
 
@@ -144,7 +154,7 @@ namespace UHPA.Gait
         }
 
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
-            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw)
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw, float yawDelta)
         {
             float phase = math.frac(state.Phase + (left ? 0f : .5f));
             foot.Phase = phase;
@@ -164,6 +174,18 @@ namespace UHPA.Gait
             }
             else if (foot.Planted == 0)
                 Plant(ref foot, input);
+            else if (foot.Pivot == UHPAFootPivot.Ankle
+                && math.length(state.SmoothedVelocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach))
+            {
+                // Only while the sole is flat (the material contact is the pivot); during heel or toe
+                // rolls the heel/toe is the no-slip point and the foot keeps its heading.
+                // Turning on the spot: the stance foot pivots with the body about its fixed contact (pivot
+                // turns, ~42% of 180 deg turns in the same study) instead of holding its heading while the
+                // trunk turns up to a step's worth over it, which wrung the leg and let the feet cross.
+                foot.ContactRotation = math.mul(quaternion.AxisAngle(math.normalizesafe(foot.Normal, new float3(0, 1, 0)), yawDelta),
+                    foot.ContactRotation);
+                CaptureAnchors(ref foot, input);
+            }
         }
 
         private static void EvaluateSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,

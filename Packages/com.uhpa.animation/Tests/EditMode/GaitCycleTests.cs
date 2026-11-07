@@ -585,7 +585,7 @@ namespace UHPA.Tests
         }
 
         [Test]
-        public void TurnWaitsForHeadingThresholdAndTargetsCurrentNeutral()
+        public void TurnWaitsForHeadingThresholdAndTargetsNeutralAtTouchdown()
         {
             var state = new UHPAGaitState();
             var input = Input();
@@ -602,7 +602,12 @@ namespace UHPA.Tests
                 GaitCycle.Step(ref state, body, settings, input, out _);
             }
             Assert.That(state.LeftFoot.Planted, Is.Zero);
-            float3 expected = math.mul(input.RootRotation, body.LeftLeg.ContactReference);
+            // The foot aims at the neutral stance of the body as it will face at touchdown: the rest of
+            // the swing lasts its share of one turning cycle (two steps of GaitMath.TurnStepRadians).
+            float remaining = (1f - state.LeftFoot.SwingProgress) * (1f - state.DutyFactor)
+                * 2f * GaitMath.TurnStepRadians / input.YawRate;
+            float3 expected = math.mul(math.mul(quaternion.RotateY(input.YawRate * remaining), input.RootRotation),
+                body.LeftLeg.ContactReference);
             expected.y = 0f;
             Assert.That(math.distance(state.LeftFoot.LandingTarget, expected), Is.LessThan(.001f * body.MinimumLegReach));
         }

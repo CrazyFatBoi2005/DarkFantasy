@@ -22,6 +22,23 @@ namespace UHPA.Gait
         }
 
         /// <summary>
+        /// Body yaw per step when turning on the spot: healthy young adults turn 180 deg in 2-3 steps
+        /// (median 2 for direct, 3 for pivot/step turns; Southampton turning study), i.e. 180/2.5.
+        /// </summary>
+        public const float TurnStepRadians = math.PI / 2.5f;
+
+        /// <summary>
+        /// Gait phase advance (cycles) for a root displacement and yaw. A cycle is two steps; turning
+        /// adds steps at TurnStepRadians per step, or the hip-arc distance when that is larger. The
+        /// hip arc alone gave ~1 step per 180 deg on the spot, so the legs twisted and crossed.
+        /// </summary>
+        public static float PhaseAdvance(float distance, float turn, in UHPABodyData body, float stride)
+        {
+            stride = math.max(stride, 1e-4f);
+            return distance / stride + turn * math.max(HipWidth(body) * .5f / stride, .5f / TurnStepRadians);
+        }
+
+        /// <summary>
         /// 0 walking, 1 running. Duty factor 0.5 is the walk/run boundary (double support vanishes) and the
         /// profile's slow-run duty is full running. Duty eases continuously across mode switches, and
         /// SmootherStep keeps the blended quantities' rates continuous.

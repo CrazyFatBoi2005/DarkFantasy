@@ -72,7 +72,7 @@ namespace UHPA.Gait
             float jump = math.distance(current.RootPosition, carriedRoot);
             quaternion carriedRotation = CarryRotation(state.PreviousRootRotation, current);
             float turn = math.abs(GaitMath.SignedYaw(carriedRotation, current.RootRotation, current.GroundNormal));
-            float advance = (distance + turn * GaitMath.HipWidth(body) * .5f) / math.max(state.Stride, 1e-4f);
+            float advance = GaitMath.PhaseAdvance(distance, turn, body, state.Stride);
             if (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax)
                 BeginReset(ref state, body, settings, before);
 
@@ -162,10 +162,9 @@ namespace UHPA.Gait
                     StopStep(ref state, body, s, input);
                 if (state.Transition == UHPAGaitTransition.Starting || state.Transition == UHPAGaitTransition.Moving)
                 {
-                    state.Phase = math.frac(state.Phase + (math.length(motion)
-                        + math.abs(yawDelta) * GaitMath.HipWidth(body) * .5f) / math.max(state.Stride, 1e-4f));
-                    CycleFoot(ref state.LeftFoot, true, ref state, body, s, input, yawRate);
-                    CycleFoot(ref state.RightFoot, false, ref state, body, s, input, yawRate);
+                    state.Phase = math.frac(state.Phase + GaitMath.PhaseAdvance(math.length(motion), math.abs(yawDelta), body, state.Stride));
+                    CycleFoot(ref state.LeftFoot, true, ref state, body, s, input, yawRate, yawDelta);
+                    CycleFoot(ref state.RightFoot, false, ref state, body, s, input, yawRate, yawDelta);
                     state.Transition = UHPAGaitTransition.Moving;
                 }
             }
