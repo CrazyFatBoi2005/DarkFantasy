@@ -38,6 +38,10 @@ namespace UHPA.Playground.Showcase
         public UHPAGaitMotionSource GaitSource { get; private set; }
         /// <summary>Showcase-wide route speed multiplier (tuning panel).</summary>
         public static float RouteSpeedScale = 1f;
+        /// <summary>Seconds per 180 deg turn on the spot (station 4); healthy adults take about 1.0-1.3 s.</summary>
+        public static float StandingTurnSeconds = 1.25f;
+        /// <summary>Seconds per 180 deg crawl turn (station 9).</summary>
+        public static float CrawlTurnSeconds = 5f;
 
         /// <summary>Live settings change from the tuning panel; the gait phase is kept.</summary>
         public void ApplySettings(in UHPAGaitSettings value)
@@ -180,10 +184,11 @@ namespace UHPA.Playground.Showcase
             }
             else if (station == 3)
             {
-                // 180 deg in 1.25 s: healthy adults turn in place in about 1.0-1.3 s.
-                const float turnSeconds = 1.25f, rate = 180f / turnSeconds;
-                float t = (float)(seconds % 7);
-                yaw = t < turnSeconds ? t * rate : t < 3.5f ? 180 : t < 3.5f + turnSeconds ? 180 - (t - 3.5f) * rate : 0;
+                // 180 deg in StandingTurnSeconds (default 1.25 s), 2.25 s pause, back, 2.25 s pause.
+                float turnSeconds = Mathf.Max(.1f, StandingTurnSeconds), rate = 180f / turnSeconds, pause = 2.25f;
+                float t = (float)(seconds % (2 * (turnSeconds + pause)));
+                float back = turnSeconds + pause;
+                yaw = t < turnSeconds ? t * rate : t < back ? 180 : t < back + turnSeconds ? 180 - (t - back) * rate : 0;
             }
             else if (station == 4)
             {
@@ -204,7 +209,8 @@ namespace UHPA.Playground.Showcase
                 // Crawl legs ramp speed in and out (no instantaneous stops) and turn slowly in place:
                 // a 90 deg/s pivot made every support step twice as often as straight crawling.
                 float crawl = Mathf.Sqrt(.03f * 9.81f * leg);
-                const float leg1 = 6f, turn = 5f, ramp = .8f;
+                const float leg1 = 6f, ramp = .8f;
+                float turn = Mathf.Max(.5f, CrawlTurnSeconds);
                 float t = (float)(seconds % (2 * (leg1 + turn)));
                 float span = crawl * (leg1 - ramp);
                 float distance = t < leg1 ? CrawlRamp(t, leg1, ramp, crawl)

@@ -107,6 +107,10 @@ namespace UHPA.Playground.Showcase
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("Скорость маршрутов ×" + GaitShowcaseLoop.RouteSpeedScale.ToString("0.00"));
             GaitShowcaseLoop.RouteSpeedScale = GUILayout.HorizontalSlider(GaitShowcaseLoop.RouteSpeedScale, .25f, 2f);
+            GUILayout.Label("Разворот стоя (станция 4): секунд на 180°   " + GaitShowcaseLoop.StandingTurnSeconds.ToString("0.00"));
+            GaitShowcaseLoop.StandingTurnSeconds = GUILayout.HorizontalSlider(GaitShowcaseLoop.StandingTurnSeconds, .5f, 3f);
+            GUILayout.Label("Разворот ползком (станция 9): секунд на 180°   " + GaitShowcaseLoop.CrawlTurnSeconds.ToString("0.0"));
+            GaitShowcaseLoop.CrawlTurnSeconds = GUILayout.HorizontalSlider(GaitShowcaseLoop.CrawlTurnSeconds, 1.5f, 10f);
             bool changed = false;
             object boxed = settings;
             foreach (var entry in entries)
@@ -123,6 +127,8 @@ namespace UHPA.Playground.Showcase
             {
                 settings = profile != null ? profile.Capture() : UHPAGaitSettings.Default;
                 GaitShowcaseLoop.RouteSpeedScale = 1f;
+                GaitShowcaseLoop.StandingTurnSeconds = 1.25f;
+                GaitShowcaseLoop.CrawlTurnSeconds = 5f;
                 Apply();
                 feedback = "Сброшено к профилю.";
             }

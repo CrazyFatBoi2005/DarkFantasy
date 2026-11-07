@@ -86,6 +86,8 @@ namespace UHPA.Playground.Showcase
             if (tuning == null) tuning = gameObject.AddComponent<GaitShowcaseTuning>();
             tuning.Bind(this, gaitProfile);
             GaitShowcaseLoop.RouteSpeedScale = 1f;
+            GaitShowcaseLoop.StandingTurnSeconds = 1.25f;
+            GaitShowcaseLoop.CrawlTurnSeconds = 5f;
             if (initialized) return;
             initialized = true;
             if (fixtures == null || fixtures.Fixtures.Count != 3)
