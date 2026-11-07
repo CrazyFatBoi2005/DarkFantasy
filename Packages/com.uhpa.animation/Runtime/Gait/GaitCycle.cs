@@ -130,6 +130,10 @@ namespace UHPA.Gait
             GaitMath.StrideAndFrequency(speed, state.Froude, length, running, localVelocity, s,
                 out float stride, out float frequency);
             state.Stride = math.lerp(state.Stride, stride, response);
+            // Turning on the spot steps at |yaw rate| / (2 TurnStepRadians) cycles per second; without it
+            // the swing time came from the zero walking speed (slowest cadence, 0.58 s instead of 0.35 s),
+            // so the swing still open when a turn ended and the settle steps dragged on.
+            frequency = math.max(frequency, math.abs(yawRate) * .5f / GaitMath.TurnStepRadians);
             state.Frequency = math.lerp(state.Frequency, frequency, response);
             float reachableStride = GaitMath.MaximumReachableStride(body, s, state.DutyFactor, state.Froude);
             if (state.Stride > reachableStride)

@@ -225,6 +225,14 @@ namespace UHPA.Gait
             {
                 state.Transition = UHPAGaitTransition.Stopping;
                 state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+                // A swing aimed at where a turning body would face at touchdown overshoots once the turn
+                // stops (~40 deg at 144 deg/s) and then needs an extra settle step: re-aim it at the neutral
+                // stance of the body as it now stands (yaw rate 0 means no turn prediction).
+                if (math.length(state.SmoothedVelocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach))
+                {
+                    if (state.LeftFoot.Planted == 0) Retarget(ref state.LeftFoot, true, state, body, s, input, 0f, true);
+                    if (state.RightFoot.Planted == 0) Retarget(ref state.RightFoot, false, state, body, s, input, 0f, true);
+                }
                 LimitStoppingLanding(ref state.LeftFoot, body.LeftLeg, body, s, input, state.Mode == UHPAGaitMode.Run);
                 LimitStoppingLanding(ref state.RightFoot, body.RightLeg, body, s, input, state.Mode == UHPAGaitMode.Run);
             }
