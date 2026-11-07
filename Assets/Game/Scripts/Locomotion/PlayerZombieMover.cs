@@ -456,6 +456,13 @@ namespace DarkFantasy.Locomotion
             IntegrateLook(accepting ? mouse.delta.ReadValue() : Vector2.zero, dt);
         }
 
+        public void SetEventFocusLook(Quaternion worldView)
+        {
+            lookYaw = Mathf.DeltaAngle(transform.eulerAngles.y, worldView.eulerAngles.y);
+            pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, worldView.eulerAngles.x), -pitchLimit, pitchLimit);
+            lookVelocity = lookAcceleration = Vector2.zero;
+        }
+
         private void IntegrateLook(Vector2 mouseDelta, float dt)
         {
             // Shared by normal and recovery input, including the same sensitivity and easing.

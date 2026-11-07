@@ -66,6 +66,12 @@ namespace DarkFantasy.Locomotion
         [Tooltip("What the lens refuses to enter. The eye point rides ahead of the face, outside this body's own capsule, so pressed face-to-face with another player — whose capsule now covers their skull — or nose-first into a wall, the lens would clip inside them. A spherecast from the skull axis pulls it back to the obstruction instead. Own capsule is skipped automatically: the cast starts inside it.")]
         [SerializeField] private LayerMask obstructionMask = ~0;
 
+        [Header("Watcher stair smoothing")]
+        [Tooltip("World-space vertical response on grounded steps. Does not delay horizontal movement or jump displacement.")]
+        [SerializeField, Range(.05f,.4f)] private float groundedHeightResponse = .18f;
+        private WatcherUhpaLocomotion watcher;
+        private GroundedCameraHeight groundHeight;
+
         [Header("Body")]
         [Tooltip("Emergency-only: shrink the head bone out of the lens. OFF by design — one body, seen whole by everyone, own shadow included. Turn on only if a model change buries the lens and the forward factor cannot reach the face surface.")]
         [SerializeField] private bool hideHead;
@@ -91,6 +97,7 @@ namespace DarkFantasy.Locomotion
             }
 
             if (mover != null) { postureRig = mover.GetComponent<ProceduralRig>(); capsule = mover.GetComponent<CharacterController>(); }
+            watcher = mover != null ? mover.GetComponent<WatcherUhpaLocomotion>() : null;
             lens = GetComponent<Camera>();
 
             if (rigAnimator == null && mover != null)
@@ -138,6 +145,7 @@ namespace DarkFantasy.Locomotion
             // offset describes a pose from minutes ago, and easing out of it is the camera
             // swimming to its mount on the first frames back.
             seeded = false;
+            groundHeight = default;
             eyeVelocity = Vector3.zero;
         }
 
@@ -238,6 +246,9 @@ namespace DarkFantasy.Locomotion
             // The skull can lean outside the physical body. Sweep from its protected capsule instead.
             // Clamp after smoothing: a wall is an immediate limit, never an eased camera target.
             Vector3 eyeWorld = body.TransformPoint(smoothedLocalEye);
+            if (watcher != null)
+                eyeWorld.y = groundHeight.Step(eyeWorld.y, body.position, mover.IsGrounded,
+                    groundedHeightResponse, Time.deltaTime);
             Vector3 anchor = CameraWallClamp.BodyAnchor(body, capsule, eyeWorld);
             float near = lens != null ? lens.nearClipPlane : .03f;
             float halfPlane = lens != null ? near * Mathf.Tan(lens.fieldOfView * Mathf.Deg2Rad * .5f)
@@ -288,4 +299,29 @@ namespace DarkFantasy.Locomotion
             return true;
         }
     }
+
+    // Filter only grounded world height: local-only damping inherits every capsule stair snap.
+    public struct GroundedCameraHeight
+    {
+        private bool seeded, wasGrounded;
+        private float height, velocity;
+        private Vector3 previousRoot;
+        public float Step(float target, Vector3 root, bool grounded, float response, float dt)
+        {
+            if (!seeded || (root-previousRoot).sqrMagnitude>1f)
+            {
+                seeded=true;height=target;velocity=0;
+            }
+            else if (dt>0)
+            {
+                // Carry airborne root displacement immediately; ease only the remaining eye offset.
+                if (!grounded) height+=root.y-previousRoot.y;
+                if (grounded!=wasGrounded) velocity=0;
+                height=Mathf.SmoothDamp(height,target,ref velocity,grounded?response:.08f,Mathf.Infinity,dt);
+            }
+            previousRoot=root;wasGrounded=grounded;
+            return height;
+        }
+    }
+
 }

@@ -2,6 +2,7 @@ using UHPA.Animation;
 using UHPA.Gait;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Locomotion
 {
@@ -22,9 +23,66 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Range(.1f,1.5f)] private float playback=1;
         [SerializeField, Range(1.5f,5)] private float radius=2.5f;
         [SerializeField] private bool paused;
+        [Header("Preview camera")]
+        [SerializeField] private bool firstPerson;
+        [SerializeField, Range(45,100)] private float firstPersonFov=70;
+        [SerializeField, Range(.02f,.2f)] private float stairHeightResponse=.16f;
+        private float lookPitch,lookYaw,originalFov,cameraHeight,cameraHeightVelocity;
+        private bool cameraHeightReady;
+        [SerializeField, Range(.05f,.4f)] private float eyeHeightResponse=.18f;
+        private int originalCameraMask,headLayer=-1;
+        private Transform[] headParts;
+        private int[] headLayers;
+        public bool FirstPerson => firstPerson;
+        public void SetFirstPerson(bool value) {firstPerson=value;lookPitch=lookYaw=0;cameraHeightReady=false;}
         [Header("Live character controls")]
         [SerializeField] private WatcherGaitStyle style=WatcherGaitStyle.Default;
         private WatcherStyleMotionSource motion;
+        private WatcherGroundProbe terrainProbe;
+        private GameObject course;
+        private int terrainMode;
+        private float routeDistance, rootHeight, heightVelocity,turnElapsed=-1;
+        private int routeDirection=1;
+        [SerializeField, Range(.3f,2)] private float turnaroundSeconds=.8f;
+        public void SetTerrain(int mode)
+        {
+            terrainMode=Mathf.Clamp(mode,0,2); routeDistance=0;rootHeight=0;heightVelocity=0;routeDirection=1;turnElapsed=-1;
+            if(course) {course.SetActive(false);Destroy(course);}
+            if(terrainMode==0)return;
+            cameraAngle=90;
+            course=new GameObject("Watcher temporary terrain course");
+            if(terrainMode==1)
+            {
+                var ramp=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ramp.name="15 degree slope";ramp.transform.SetParent(course.transform);
+                ramp.transform.localScale=new Vector3(3,.2f,6);
+                ramp.transform.rotation=Quaternion.Euler(-15,0,0);
+                ramp.transform.position=new Vector3(0,.7f,0);
+            }
+            else for(int i=0;i<6;i++)
+            {
+                var step=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                step.name="Step "+(i+1);step.transform.SetParent(course.transform);
+                float h=(i+1)*.15f;
+                step.transform.localScale=new Vector3(3,h,.55f);
+                step.transform.position=new Vector3(0,h*.5f,-1.65f+(i+.5f)*.55f);
+            }
+            if(terrainMode==2)
+            {
+                var landing=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                landing.name="Upper landing";landing.transform.SetParent(course.transform);
+                landing.transform.localScale=new Vector3(3,.9f,2);
+                landing.transform.position=new Vector3(0,.45f,2.65f);
+            }
+            Physics.SyncTransforms();
+        }
+        private void OnDestroy()
+        {
+            if(course)Destroy(course);
+            if(headParts!=null)for(int i=0;i<headParts.Length;i++)if(headParts[i])headParts[i].gameObject.layer=headLayers[i];
+            if(view){view.cullingMask=originalCameraMask;view.fieldOfView=originalFov;}
+        }
+
         private float angle, cameraAngle=25;
         private bool dirty=true;
         private Vector2 scroll;
@@ -54,9 +112,17 @@ namespace DarkFantasy.Locomotion
         {
             if(!character || character.Graph==null) {Debug.LogError("[DarkFantasy] Motion lab has no live UHPA graph.",this);enabled=false;return;}
             LoadProfile();
+            originalFov=view.fieldOfView;originalCameraMask=view.cullingMask;
+            headLayer=LayerMask.NameToLayer("OwnerSkull");
+            if(skull.SkullRenderer && headLayer>=0)
+            {
+                headParts=skull.SkullRenderer.GetComponentsInChildren<Transform>(true);headLayers=new int[headParts.Length];
+                for(int i=0;i<headParts.Length;i++){headLayers[i]=headParts[i].gameObject.layer;headParts[i].gameObject.layer=headLayer;}
+            }
             skull.ResetMotion();
             character.AutomaticUpdate=false;character.Graph.SetManualUpdate(true);
             motion=new WatcherStyleMotionSource(character.RigData,style);
+            terrainProbe=new WatcherGroundProbe(character.transform,groundMask,2.5f,5);
             motion.GroundProbe=new WatcherGroundProbe(character.transform,groundMask,probeHeight,probeDistance);character.SetMotionSource(motion);
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         }
@@ -68,18 +134,68 @@ namespace DarkFantasy.Locomotion
             do {float dt=Mathf.Min(remaining,1f/60);Step(dt);remaining-=dt;} while(remaining>0);
             var focus=character.transform.position+Vector3.up*.85f;
             view.rect=new Rect(.34f,0,.66f,1);
-            view.transform.position=focus+character.transform.rotation*Quaternion.Euler(8,cameraAngle,0)*Vector3.forward*3.6f;
-            view.transform.LookAt(focus);
+            view.cullingMask=firstPerson && headLayer>=0?originalCameraMask&~(1<<headLayer):originalCameraMask;
+            view.fieldOfView=firstPerson?firstPersonFov:originalFov;
+            if(firstPerson)
+            {
+                var mouse=Mouse.current;
+                if(mouse!=null && mouse.rightButton.isPressed && mouse.position.ReadValue().x>Screen.width*.34f)
+                {
+                    var delta=mouse.delta.ReadValue();lookYaw=Mathf.Clamp(lookYaw+delta.x*.15f,-100,100);
+                    lookPitch=Mathf.Clamp(lookPitch-delta.y*.15f,-70,80);
+                }
+                var eye=skull.SkullRenderer?skull.SkullRenderer.bounds.center:character.transform.position+Vector3.up*1.65f;
+                if(!cameraHeightReady){cameraHeight=eye.y;cameraHeightVelocity=0;cameraHeightReady=true;}
+                else if(!paused && Time.deltaTime>0)cameraHeight=Mathf.SmoothDamp(cameraHeight,eye.y,ref cameraHeightVelocity,
+                    eyeHeightResponse,Mathf.Infinity,Time.deltaTime*playback);
+                eye.y=cameraHeight;
+                view.transform.position=eye+character.transform.forward*.06f;
+                view.transform.rotation=character.transform.rotation*Quaternion.Euler(lookPitch,lookYaw,0);
+            }
+            else
+            {
+                view.transform.position=focus+character.transform.rotation*Quaternion.Euler(8,cameraAngle,0)*Vector3.forward*3.6f;
+                view.transform.LookAt(focus);
+            }
         }
         private void Step(float dt)
         {
             angle=Mathf.Repeat(angle+speed/Mathf.Max(1.5f,radius)*dt,Mathf.PI*2);
             Vector3 root=new Vector3(Mathf.Sin(angle)*radius,0,Mathf.Cos(angle)*radius);
             Vector3 tangent=new Vector3(Mathf.Cos(angle),0,-Mathf.Sin(angle));
+            float yaw=speed/radius;
+            Vector3 normal=Vector3.up;
+            Vector3 velocity=tangent*speed;
+            if(terrainMode!=0)
+            {
+                float heading=routeDirection>0?0:180;
+                float routeSpeed=speed;
+                if(turnElapsed>=0)
+                {
+                    turnElapsed+=dt;routeSpeed=0;
+                    heading+=Mathf.SmoothStep(0,180,Mathf.Clamp01(turnElapsed/turnaroundSeconds));
+                    if(turnElapsed>=turnaroundSeconds){routeDirection=-routeDirection;turnElapsed=-1;}
+                }
+                else
+                {
+                    routeDistance+=routeDirection*speed*dt;
+                    if(routeDistance>=5.4f || routeDistance<0){routeDistance=Mathf.Clamp(routeDistance,0,5.4f);turnElapsed=0;routeSpeed=0;}
+                }
+                float direction=routeDirection;
+                float z=-2.7f+routeDistance;
+                var turn=Quaternion.Euler(0,heading,0);
+                yaw=dt>0?Mathf.DeltaAngle(character.transform.eulerAngles.y,heading)*Mathf.Deg2Rad/dt:0;
+                var hit=terrainProbe.Sample(new Vector3(0,0,z));
+                float target=hit.Valid!=0?hit.Point.y:0;
+                if(dt>0)rootHeight=Mathf.SmoothDamp(rootHeight,target,ref heightVelocity,stairHeightResponse,Mathf.Infinity,dt);
+                root=new Vector3(0,rootHeight,z);tangent=turn*Vector3.forward;
+                velocity=Vector3.forward*(direction*routeSpeed)+Vector3.up*heightVelocity;
+                normal=hit.Valid!=0?(Vector3)hit.Normal:Vector3.up;
+            }
             character.transform.SetPositionAndRotation(root,Quaternion.LookRotation(tangent));
             motion.SetInput(new UHPAGaitInput {
-                RootPosition=root,RootRotation=character.transform.rotation,ActualVelocity=tangent*speed,
-                YawRate=speed/radius,GroundPoint=root,GroundNormal=new float3(0,1,0),
+                RootPosition=root,RootRotation=character.transform.rotation,ActualVelocity=velocity,
+                YawRate=yaw,GroundPoint=root,GroundNormal=normal,
                 SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,
                 HasGroundedSample=1,Grounded=1,Running=(byte)(speed>1.6f?1:0)});
             character.Tick(dt);character.Graph.Evaluate(dt);
@@ -98,9 +214,16 @@ namespace DarkFantasy.Locomotion
             GUILayout.Label("Play → меняйте ползунки или Inspector");
             GUILayout.BeginHorizontal();
             if(GUILayout.Button(paused?"Продолжить":"Пауза"))paused=!paused;
-            if(GUILayout.Button("Спереди"))cameraAngle=0;
-            if(GUILayout.Button("Сбоку"))cameraAngle=90;
-            if(GUILayout.Button("¾"))cameraAngle=25;
+            if(GUILayout.Button("Спереди")){SetFirstPerson(false);cameraAngle=0;}
+            if(GUILayout.Button("Сбоку")){SetFirstPerson(false);cameraAngle=90;}
+            if(GUILayout.Button("¾")){SetFirstPerson(false);cameraAngle=25;}
+            GUILayout.EndHorizontal();
+            if(GUILayout.Button(firstPerson?"От первого лица ✓":"От первого лица"))SetFirstPerson(!firstPerson);
+            if(firstPerson)GUILayout.Label("Зажми ПКМ над сценой, чтобы осмотреться");
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("Ровный пол"))SetTerrain(0);
+            if(GUILayout.Button("Уклон 15°"))SetTerrain(1);
+            if(GUILayout.Button("Ступени 15 см"))SetTerrain(2);
             GUILayout.EndHorizontal();
             speed=Slider("Скорость, м/с",speed,0,2.5f);
             playback=Slider("Время / замедление",playback,.1f,1.5f);
@@ -109,6 +232,9 @@ namespace DarkFantasy.Locomotion
             style.stride=Slider("Длина шага",style.stride,.65f,1.25f);
             style.lift=Slider("Подъём стопы",style.lift,.015f,.18f);
             style.contact=Slider("Время на опоре",style.contact,.5f,.8f);
+            style.heelRollEnd=Slider("Длительность переката пятки",style.heelRollEnd,.01f,.4f);
+            style.toeRollStart=Slider("Начало подъёма носка",style.toeRollStart,.5f,.99f);
+            style.kneeExtensionSpeed=Slider("Скорость распрямления колена, °/с",style.kneeExtensionSpeed,120,720);
             style.bob=Slider("Пружинистость корпуса",style.bob,0,.06f);
             style.sway=Slider("Перенос веса",style.sway,0,.4f);
             style.twist=Slider("Разворот таза, °",style.twist,0,12);
@@ -125,7 +251,7 @@ namespace DarkFantasy.Locomotion
             if(GUILayout.Button("СОХРАНИТЬ ПРОФИЛЬ ДЛЯ ИГРЫ",GUILayout.Height(32)))SaveProfile();
             if(GUILayout.Button("Вернуть сохранённое"))LoadProfile();
             GUILayout.Label(feedback);
-            GUILayout.Label("Пустые руки · ровный пол · UHPA + профиль");
+            GUILayout.Label("Пустые руки · тест поверхности · UHPA + профиль");
             GUILayout.EndArea();GUI.matrix=old;
         }
         private static float Slider(string title,float value,float min,float max)

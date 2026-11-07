@@ -1,0 +1,98 @@
+[
+  {
+    "item": "torch",
+    "route": "flat",
+    "frames": 91,
+    "min_foot_gap_m": 0.00400015,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.0
+  },
+  {
+    "item": "torch",
+    "route": "ascent",
+    "frames": 191,
+    "min_foot_gap_m": 0.003976047,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.015983999999999998
+  },
+  {
+    "item": "torch",
+    "route": "descent",
+    "frames": 188,
+    "min_foot_gap_m": 0.004000008,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.018399000000000054
+  },
+  {
+    "item": "lantern",
+    "route": "flat",
+    "frames": 91,
+    "min_foot_gap_m": 0.00400015,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.0
+  },
+  {
+    "item": "lantern",
+    "route": "ascent",
+    "frames": 191,
+    "min_foot_gap_m": 0.003976047,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.015983999999999998
+  },
+  {
+    "item": "lantern",
+    "route": "descent",
+    "frames": 188,
+    "min_foot_gap_m": 0.004000008,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.018399000000000054
+  },
+  {
+    "item": "candle",
+    "route": "flat",
+    "frames": 91,
+    "min_foot_gap_m": 0.00400015,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.0
+  },
+  {
+    "item": "candle",
+    "route": "ascent",
+    "frames": 191,
+    "min_foot_gap_m": 0.003976047,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.015983999999999998
+  },
+  {
+    "item": "candle",
+    "route": "descent",
+    "frames": 188,
+    "min_foot_gap_m": 0.004000008,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.018399000000000054
+  },
+  {
+    "item": "empty",
+    "route": "flat",
+    "frames": 91,
+    "min_foot_gap_m": 0.00400015,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.0
+  },
+  {
+    "item": "empty",
+    "route": "ascent",
+    "frames": 191,
+    "min_foot_gap_m": 0.003976047,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.015983999999999998
+  },
+  {
+    "item": "empty",
+    "route": "descent",
+    "frames": 188,
+    "min_foot_gap_m": 0.004000008,
+    "uhpa_misses": 0,
+    "max_eye_height_delta_m": 0.018399000000000054
+  }
+]

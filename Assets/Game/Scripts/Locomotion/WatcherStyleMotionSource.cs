@@ -13,7 +13,8 @@ namespace DarkFantasy.Locomotion
         private WatcherGaitStyle style;
         private UHPAGaitSettings settings;
         private float motionWeight, pelvisHeight, pelvisVelocity;
-        private bool pelvisSeeded;
+        private bool pelvisSeeded, kneesSeeded;
+        private float leftFlexion,rightFlexion,kneeHistorySeconds;
         private UHPAGaitInput input;
         public WatcherGroundProbe GroundProbe { get; set; }
         public float Phase => gait.State.Phase;
@@ -33,6 +34,8 @@ namespace DarkFantasy.Locomotion
         }
         public void SetInput(in UHPAGaitInput value)
         {
+            if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition)>1f)
+            {pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;}
             input=value;
             if(GroundProbe!=null)
             {
@@ -57,9 +60,15 @@ namespace DarkFantasy.Locomotion
         {
             gait.Fill(ref pose,dt);
             motionWeight=Mathf.Lerp(motionWeight,math.saturate(math.length(input.ActualVelocity)/.8f),1-Mathf.Exp(-Mathf.Max(0,dt)/.15f));
-            GroundProbe?.Conform(ref pose.LeftLeg,body.LeftLeg,input,gait.Output.LeftFoot.Planted!=0);
-            GroundProbe?.Conform(ref pose.RightLeg,body.RightLeg,input,gait.Output.RightFoot.Planted!=0);
+            GroundProbe?.Conform(ref pose.LeftLeg,body.LeftLeg,input,gait.Output.LeftFoot.Planted!=0,dt);
+            GroundProbe?.Conform(ref pose.RightLeg,body.RightLeg,input,gait.Output.RightFoot.Planted!=0,dt);
             RaiseOntoSupport(ref pose,dt);
+            if(kneesSeeded && dt>0)
+            {
+                SoftenSwing(ref pose.LeftLeg,body.LeftLeg,pose,gait.State.LeftFoot,leftFlexion,kneeHistorySeconds+dt);
+                SoftenSwing(ref pose.RightLeg,body.RightLeg,pose,gait.State.RightFoot,rightFlexion,kneeHistorySeconds+dt);
+            }
+            RememberKnees(pose,dt);
             pose.ChestRotation=math.mul(pose.ChestRotation,quaternion.RotateZ(math.radians(style.shoulderTilt)));
 
             var inverse=math.inverse(input.RootRotation);
@@ -74,31 +83,87 @@ namespace DarkFantasy.Locomotion
                 amplitude*wave*(1+style.asymmetry),elbow,carried);
             pose.RightArm=Hand(body.RightArm,body.RightLeg,body.RightArmClearance,1,
                 -amplitude*wave*(1-style.asymmetry),elbow,carried);
+            // Preserve UHPA hand ownership masks: later carry/throw layers solve the actual grip.
+            if(input.LeftHandHeld!=0)pose.LeftArm.Weight=0;
+            if(input.RightHandHeld!=0)pose.RightArm.Weight=0;
+        }
+
+        public static float KneeFlexion(in UHPALimbData leg,float distance)
+        {
+            float a=math.distance(leg.UpperReference,leg.MiddleReference);
+            float b=math.distance(leg.MiddleReference,leg.EndReference);
+            return math.degrees(math.acos(math.clamp((distance*distance-a*a-b*b)/(2*a*b),-1,1)));
+        }
+
+        private float3 Hip(in UHPALimbData leg,in UHPAPoseInput pose)
+            => body.HipsReference+math.rotate(pose.PelvisRotation,leg.UpperReference-body.HipsReference);
+
+        private void SoftenSwing(ref UHPALimbTarget foot,in UHPALimbData leg,in UHPAPoseInput pose,
+            in UHPAFootGaitState state,float previousFlexion,float dt)
+        {
+            if(state.Planted!=0)return;
+            float3 hip=Hip(leg,pose)+pose.PelvisOffset;
+            float3 delta=foot.Position-hip;float distance=math.length(delta);
+            float minimum=KneeFlexion(leg,leg.Reach*.99f);
+            float angle=ExtensionFloor(previousFlexion,minimum,style.kneeExtensionSpeed,dt);
+            float reach=math.sqrt(math.max(0,leg.UpperLength*leg.UpperLength+leg.LowerLength*leg.LowerLength
+                +2*leg.UpperLength*leg.LowerLength*math.cos(math.radians(angle))));
+            // Correct only the airborne leg. Release smoothly into the planned landing;
+            // two knee rate constraints must never push the shared pelvis down cumulatively.
+            float release=1-math.smoothstep(.7f,1f,state.SwingProgress);
+            float correction=math.min(.08f*leg.Reach,math.max(0,distance-reach))*release;
+            foot.Position-=math.normalizesafe(delta)*correction;
+        }
+
+        private void RememberKnees(in UHPAPoseInput pose,float dt)
+        {
+            kneeHistorySeconds+=math.max(0,dt);
+            // Re-solving acos every tiny render frame ratchets its rounding error into hip height.
+            if(kneesSeeded && kneeHistorySeconds<1f/120)return;
+            kneeHistorySeconds=0;
+            leftFlexion=KneeFlexion(body.LeftLeg,math.distance(Hip(body.LeftLeg,pose)+pose.PelvisOffset,pose.LeftLeg.Position));
+            rightFlexion=KneeFlexion(body.RightLeg,math.distance(Hip(body.RightLeg,pose)+pose.PelvisOffset,pose.RightLeg.Position));
+            kneesSeeded=true;
+        }
+
+        public static float ExtensionFloor(float previous,float minimum,float speed,float dt)
+        {
+            float eased=minimum+math.max(0,previous-minimum)*math.exp(-math.max(0,dt)/.06f);
+            return math.max(eased,previous-speed*math.max(0,dt));
+        }
+
+        public static float SmoothSupportCeiling(float left,float right,float distance)
+        {
+            float width=math.max(.0001f,distance);
+            return math.min(left,right)-width*math.log(1+math.exp(-math.abs(left-right)/width));
         }
 
         private void RaiseOntoSupport(ref UHPAPoseInput pose,float dt)
         {
-            float ceiling=math.min(SupportCeiling(body.LeftLeg,pose.LeftLeg.Position,pose),
-                SupportCeiling(body.RightLeg,pose.RightLeg.Position,pose));
+            float left=SupportCeiling(body.LeftLeg,pose.LeftLeg.Position,pose);
+            float right=SupportCeiling(body.RightLeg,pose.RightLeg.Position,pose);
+            float ceiling=math.min(left,right);
             if(!math.isfinite(ceiling)) {pelvisSeeded=false;return;}
             // Keep a small extension reserve. The old base could only LOWER the pelvis
             // from an already crouched reference, so the support knee never straightened.
             float amplitude=(gait.State.Mode==UHPAGaitMode.Run?settings.RunBobFraction:settings.WalkBobFraction)*body.MinimumLegReach*motionWeight;
             // Keep the authored bob continuous across touchdown; no single/double-support jump.
             float bob=amplitude*.075f*(1+math.cos(4*math.PI*gait.State.Phase));
-            float desired=ceiling-bob;
+            float desired=SmoothSupportCeiling(left,right,.015f)-bob;
+            // Smooth the world-space hip height so a controller's stair rise is not added a second time.
+            desired+=input.RootPosition.y;ceiling+=input.RootPosition.y;
             if(!pelvisSeeded) {pelvisHeight=desired;pelvisVelocity=0;pelvisSeeded=true;}
             else if(dt>0) pelvisHeight=Mathf.SmoothDamp(pelvisHeight,desired,ref pelvisVelocity,.12f,Mathf.Infinity,dt);
             // Never smooth above the reachable support ceiling.
             pelvisHeight=math.min(pelvisHeight,ceiling);
-            pose.PelvisOffset.y=pelvisHeight;
+            pose.PelvisOffset.y=pelvisHeight-input.RootPosition.y;
         }
 
         private float SupportCeiling(in UHPALimbData leg,float3 ankle,in UHPAPoseInput pose)
         {
             float3 hip=body.HipsReference+math.rotate(pose.PelvisRotation,leg.UpperReference-body.HipsReference);
             float3 delta=hip+new float3(pose.PelvisOffset.x,0,pose.PelvisOffset.z)-ankle;
-            float reach=leg.Reach*.997f;
+            float reach=leg.Reach*.99f;
             return ankle.y+math.sqrt(math.max(0,reach*reach-math.lengthsq(delta.xz)))-hip.y;
         }
 
@@ -108,10 +173,12 @@ namespace DarkFantasy.Locomotion
             float midline=(body.LeftArm.UpperReference.x+body.RightArm.UpperReference.x)*.5f;
             float lateral=side*(side*math.max(math.abs(arm.UpperReference.x),math.abs(leg.UpperReference.x))-midline)+.06f*arm.Reach;
             ArmClearanceTargets.Resolve(arm,clearance,side,midline,lateral,angle,elbow,out var hand,out var bend);
+            // Watcher binds with palms facing medially; the generic palm-down inference is wrong for this model.
             return new UHPALimbTarget {
                 Position=math.rotate(carried,hand-arm.UpperReference),PositionRelativeToUpper=1,
                 BendHint=math.rotate(carried,bend-arm.UpperReference),
-                Rotation=PalmOrientation.ToLowerRelative(arm,bend-arm.UpperReference,hand-arm.UpperReference,carried,side),
+                Rotation=PalmOrientation.ToLowerRelative(arm,bend-arm.UpperReference,hand-arm.UpperReference,carried,side,
+                    math.rotate(math.inverse(arm.EndRotationInRoot),new float3(-side,0,0))),
                 RotationRelativeToLower=1,Weight=1 };
         }
     }

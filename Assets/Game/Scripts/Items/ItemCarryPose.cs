@@ -12,14 +12,43 @@ namespace DarkFantasy.Items
         [SerializeField, Tooltip("One-handed crawl target in arm lengths, beside the head to clear the face and floor.")]
         private Vector3 crawlWristOffset = new Vector3(.8f, .25f, .45f);
         [SerializeField, Range(0f, 75f), Tooltip("Clavicle protraction while carrying; preserves bone lengths.")]
-        private float shoulderForwardDegrees = 60f;
+        private float shoulderForwardDegrees = 25f;
         [SerializeField, Min(.02f)] private float blendSeconds = .22f;
         [SerializeField, Min(.01f)] private float positionResponse = .1f;
-        [SerializeField, Range(0f, 30f)] private float gazePitchInfluence = 10f;
+        [SerializeField, Range(0f, 75f)] private float gazePitchInfluence = 10f;
         [SerializeField, Tooltip("Elbow bend direction in body axes.")]
         private Vector3 elbowPole = new Vector3(1f, -.55f, -.2f);
         [SerializeField, Range(0f, 1f), Tooltip("Share axial hand rotation with the forearm instead of twisting only the wrist skin.")]
         private float forearmTwistShare = .5f;
+
+        [Header("First-person display target")]
+        [SerializeField, Tooltip("Common viewport X/Y and camera-space depth in metres. Profiles add a small trim.")]
+        private Vector3 displayViewport = new Vector3(.79f, .5f, .30f);
+        public Vector3 BaseDisplayViewport => displayViewport;
+        [Header("Soft wrist sway")]
+        [SerializeField, Tooltip("Maximum walk pitch/yaw/roll in degrees, scaled by each item's Carry Sway.")]
+        private Vector3 walkSwayDegrees = new Vector3(1.2f, .6f, 1f);
+        [SerializeField, Min(.01f)] private float swayResponse = .16f;
+        [SerializeField, Range(0f, 3f)] private float turnSwayDegrees = 1.5f;
+        private Vector3 swayAngles;
+        private Quaternion previousView;
+        private HeldItem swayItem;
+        private Locomotion.PlayerZombieMover swayMover;
+        private Locomotion.WatcherUhpaLocomotion swayGait;
+        public static Vector3 ResolveSwayAngles(float phase, float speed, Vector2 turnRate, Vector3 walkDegrees, float turnDegrees)
+        {
+            float t = phase * Mathf.PI * 2f;
+            var walk = Vector3.Scale(walkDegrees, new Vector3(Mathf.Sin(t * 2f), Mathf.Sin(t), Mathf.Cos(t))) * Mathf.Clamp01(speed);
+            return walk + new Vector3(Mathf.Clamp(-turnRate.x / 120f, -1f, 1f), Mathf.Clamp(-turnRate.y / 120f, -1f, 1f), 0f) * turnDegrees;
+        }
+        public Vector3 DisplayViewport(GripPoseProfile profile)
+        {
+            var p = displayViewport + (profile ? profile.DisplayTrim : Vector3.zero);
+            return new Vector3(Mathf.Clamp01(p.x), Mathf.Clamp01(p.y), Mathf.Max(.1f, p.z));
+        }
+        public static Vector3 SolveDisplayWrist(Vector3 displayWorld, Quaternion socketRotation,
+            Vector3 displayInSocket, Quaternion wristRotation, Vector3 socketOffsetInWrist)
+            => displayWorld - socketRotation * displayInSocket - wristRotation * socketOffsetInWrist;
 
         private ItemHands hands;
         private ItemThrowMotion throwing;
@@ -27,7 +56,7 @@ namespace DarkFantasy.Items
         private Transform upper, lower, hand, shoulder;
         private Quaternion cleanShoulder, outputShoulder;
         private readonly Quaternion[] clean = new Quaternion[3], output = new Quaternion[3];
-        private bool applied, seeded;
+        private bool applied, seeded, displayWasActive;
         private float weight;
         private Vector3 smoothedTarget;
         private Quaternion restUpper, restLower, restHand;
@@ -37,6 +66,8 @@ namespace DarkFantasy.Items
             hands = GetComponent<ItemHands>();
             throwing = GetComponent<ItemThrowMotion>();
             posture = GetComponent<Locomotion.ProceduralRig>();
+            swayMover = GetComponent<Locomotion.PlayerZombieMover>();
+            swayGait = GetComponent<Locomotion.WatcherUhpaLocomotion>();
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
             shoulder = animator.GetBoneTransform(HumanBodyBones.RightShoulder);
@@ -64,7 +95,7 @@ namespace DarkFantasy.Items
         }
         private void Update() { Restore(); }
         private void LateUpdate() { Tick(Time.deltaTime); }
-        private void OnDisable() { Restore(); weight = 0f; seeded = false; }
+        private void OnDisable() { Restore(); weight = 0f; seeded = false; swayItem = null; swayAngles = Vector3.zero; }
         private void Restore()
         {
             if (!applied) return;
@@ -85,11 +116,11 @@ namespace DarkFantasy.Items
             if (throwing == null) throwing = GetComponent<ItemThrowMotion>();
             HeldItem item = hands.Held;
             bool active = hands.isActiveAndEnabled && item != null && item.IsHeld && item.HandCount == 1;
-            if (throwing != null && throwing.ControlsArmPose) { weight = 0f; seeded = false; return; }
+            if (throwing != null && throwing.ControlsArmPose) { weight = 0f; seeded = false; swayItem = null; return; }
             weight = Mathf.MoveTowards(weight, active ? 1f : 0f, Mathf.Max(0f, deltaTime) / blendSeconds);
-            if (weight <= 0f) { seeded = false; return; }
+            if (weight <= 0f) { seeded = false; swayItem = null; return; }
             // Once released, let locomotion take over; never alter the released object's transform.
-            if (!active) { seeded = false; return; }
+            if (!active) { seeded = false; swayItem = null; return; }
             Transform socket = hands.RightSocket;
             if (socket == null) return;
             clean[0] = upper.localRotation; clean[1] = lower.localRotation; clean[2] = hand.localRotation;
@@ -113,21 +144,59 @@ namespace DarkFantasy.Items
             float pitch = camera != null ? Mathf.Clamp(Mathf.Asin(Mathf.Clamp(camera.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg,
                 -gazePitchInfluence, gazePitchInfluence) : 0f;
             forward = Quaternion.AngleAxis(-pitch, right) * forward;
-            Vector3 offset = Vector3.Lerp(wristOffset, crawlWristOffset, posture != null ? posture.CrawlWeight : 0f);
+            Vector3 offset = Vector3.Lerp(item.ResolveCarryWristOffset(wristOffset), crawlWristOffset, posture != null ? posture.CrawlWeight : 0f);
             Vector3 target = upper.position + (right * offset.x + transform.up * offset.y + forward * offset.z) * length;
-            Vector3 local = transform.InverseTransformPoint(target);
-            if (!seeded) { smoothedTarget = local; seeded = true; }
-            smoothedTarget = Vector3.Lerp(smoothedTarget, local, 1f - Mathf.Exp(-Mathf.Max(0f, deltaTime) / positionResponse));
+            if (item.StabilizeCarryEyeHeight && camera != null && (posture == null || posture.CrawlWeight < .01f))
+                target.y = camera.transform.position.y + item.CarryEyeHeightOffset + forward.y * length;
             Quaternion gripInItem = Quaternion.Inverse(item.transform.rotation) * item.Grip.rotation;
             Quaternion socketInHand = Quaternion.Inverse(hand.rotation) * socket.rotation;
             Quaternion itemRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, transform.up), transform.up) * item.CarryRotation;
             Quaternion wristRotation = itemRotation * gripInItem * Quaternion.Inverse(socketInHand);
+            if (item.GripProfile)
+                wristRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, transform.up), transform.up)
+                    * Quaternion.Euler(item.GripProfile.WristEuler) * Quaternion.Inverse(socketInHand);
+            var profile = item.GripProfile;
+            bool displayActive = camera && profile && profile.DisplayAnchorEnabled && (posture == null || posture.CrawlWeight < .01f);
+            Quaternion sway = Quaternion.identity;
+            if (camera)
+            {
+                if (swayItem != item) { swayItem = item; previousView = camera.transform.rotation; swayAngles = Vector3.zero; }
+                var delta = Quaternion.Inverse(previousView) * camera.transform.rotation;
+                previousView = camera.transform.rotation;
+                var rate = deltaTime > .0001f ? new Vector2(Mathf.DeltaAngle(0, delta.eulerAngles.x), Mathf.DeltaAngle(0, delta.eulerAngles.y)) / deltaTime : Vector2.zero;
+                float speed = swayMover ? Vector3.ProjectOnPlane(swayMover.WorldVelocity, Vector3.up).magnitude / Mathf.Max(.1f, swayMover.WalkSpeed) : 0f;
+                float phase = swayGait && swayGait.UhpaOwnsPose ? swayGait.CarryGaitPhase : 0f;
+                var desired = ResolveSwayAngles(phase, speed, rate, walkSwayDegrees, turnSwayDegrees) * item.CarrySway;
+                if (posture && posture.CrawlWeight > .01f) desired = Vector3.zero;
+                swayAngles = Vector3.Lerp(swayAngles, desired, 1f - Mathf.Exp(-Mathf.Max(0f, deltaTime) / Mathf.Max(.01f, swayResponse)));
+                sway = Quaternion.Euler(swayAngles);
+            }
+            if (displayActive)
+            {
+                // Rotate around the authored display point, then solve the real wrist backwards.
+                // Both item and fingers follow the same hand; neither saved contact is edited.
+                Quaternion socketRotation = camera.transform.rotation * sway * profile.DisplaySocketRotation;
+                wristRotation = socketRotation * Quaternion.Inverse(socketInHand);
+                // Inverse of the existing item -> socket attachment. The item remains parented
+                // to the real hand; IK moves the hand to satisfy the display anchor.
+                Vector3 displayInSocket = profile.ItemPosition + profile.ItemRotation * Vector3.Scale(profile.DisplayPoint, item.transform.localScale);
+                Vector3 wristToSocket = Quaternion.Inverse(hand.rotation) * (socket.position - hand.position);
+                target = SolveDisplayWrist(camera.ViewportToWorldPoint(DisplayViewport(profile)), socketRotation,
+                    Vector3.Scale(socket.lossyScale, displayInSocket), wristRotation, wristToSocket);
+            }
+            // Smooth edits in camera space so camera turns do not drag the display anchor.
+            Transform targetFrame = displayActive ? camera.transform : transform;
+            if (displayActive != displayWasActive) seeded = false;
+            displayWasActive = displayActive;
+            Vector3 local = targetFrame.InverseTransformPoint(target);
+            if (!seeded) { smoothedTarget = local; seeded = true; }
+            smoothedTarget = Vector3.Lerp(smoothedTarget, local, 1f - Mathf.Exp(-Mathf.Max(0f, deltaTime) / positionResponse));
             // A positional IK solve cannot remove the gait's axial twist. Seed from the
             // mesh bind frame so walking cannot flatten the elbow while the wrist stays fixed.
             upper.localRotation = restUpper;
             lower.localRotation = restLower;
             hand.localRotation = restHand;
-            SolveArm(upper, lower, hand, transform.TransformPoint(smoothedTarget), transform.TransformDirection(elbowPole));
+            SolveArm(upper, lower, hand, targetFrame.TransformPoint(smoothedTarget), transform.TransformDirection(item.GripProfile ? item.GripProfile.ElbowPole : elbowPole));
             ShareWristTwist(lower, hand, wristRotation, forearmTwistShare);
             hand.rotation = wristRotation;
             float blend = weight * weight * (3f - 2f * weight);

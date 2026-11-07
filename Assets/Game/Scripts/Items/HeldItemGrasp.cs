@@ -22,6 +22,9 @@ namespace DarkFantasy.Items
         [Tooltip("Skin thickness around the finger bones for contact against held bounds.")]
         [SerializeField, Min(0f)] private float skinMargin = .006f;
 
+        [SerializeField, Tooltip("Extra thumb opening beyond the imported rest pose, per joint in degrees.")]
+        private Vector3 workshopThumbOpening = new Vector3(30f, 10f, 0f);
+
         private ItemHands hands;
         private ItemThrowMotion throwMotion;
         private Transform hand, leftHand;
@@ -33,6 +36,59 @@ namespace DarkFantasy.Items
         private readonly Quaternion[] grip = new Quaternion[30];
         private readonly Vector3[] curlAxes = new Vector3[10];
         private bool applied;
+        private GripPoseProfile lastProfile;
+        private readonly Quaternion[] restFingers = new Quaternion[15];
+        public void CaptureRestTo(GripPoseProfile profile)
+        {
+            if (!profile) return;
+            for (int i = 0; i < 15; i++) profile.SetFinger(i, GripPoseProfile.SignedEuler(restFingers[i].eulerAngles));
+        }
+        public void GetPalmFrame(Transform socket, out Vector3 position, out Quaternion rotation)
+        {
+            var centre = (bones[0].position + bones[3].position + bones[9].position) / 3f;
+            var along = (centre - hand.position).normalized;
+            var across = Vector3.ProjectOnPlane(bones[0].position - bones[9].position, along).normalized;
+            var normal = Vector3.Cross(across, along).normalized;
+            position = socket.InverseTransformPoint(Vector3.Lerp(hand.position, centre, .95f));
+            rotation = Quaternion.Inverse(socket.rotation) * Quaternion.LookRotation(normal, along);
+        }
+        public void PrepareSqueeze(GripPoseProfile profile)
+        {
+            if (!profile || profile.SqueezeCalibrated) return;
+            var original = new Quaternion[15]; var open = new Vector3[15]; var closed = new Vector3[15];
+            for (int i = 0; i < 15; i++)
+            {
+                if (!bones[i]) continue;
+                original[i] = bones[i].localRotation; bones[i].localRotation = restFingers[i];
+                open[i] = GripPoseProfile.SignedEuler(restFingers[i].eulerAngles);
+            }
+            var normal = Vector3.Cross(bones[0].position - hand.position, bones[9].position - hand.position).normalized;
+            for (int f = 0; f < 5; f++)
+            {
+                int root = f * 3; if (!bones[root] || !bones[root+1]) continue;
+                var direction = bones[root+1].position - bones[root].position;
+                // On the right hand this cross product points out of the palm.
+                var toward = f == 4 ? bones[3].position - bones[root].position : -normal;
+                var axis = Vector3.Cross(direction, toward).normalized;
+                var angles = f == 4 ? new Vector3(30,35,20) : new Vector3(45,55,25);
+                for (int j = 0; j < 3; j++)
+                {
+                    int i = root+j; if (!bones[i]) continue;
+                    if (f == 4)
+                        open[i] = GripPoseProfile.SignedEuler((restFingers[i] * Quaternion.AngleAxis(-workshopThumbOpening[j], bones[i].InverseTransformDirection(axis))).eulerAngles);
+                    closed[i] = GripPoseProfile.SignedEuler((restFingers[i] * Quaternion.AngleAxis(angles[j], bones[i].InverseTransformDirection(axis))).eulerAngles);
+                }
+            }
+            for (int i = 0; i < 15; i++) if (bones[i]) bones[i].localRotation = original[i];
+            profile.InitializeSqueeze(open, closed);
+        }
+        public void CaptureTo(GripPoseProfile profile)
+        {
+            if (!profile) return;
+            for (int i = 0; i < 15; i++)
+                if (bones[i]) profile.SetFinger(i, GripPoseProfile.SignedEuler(bones[i].localEulerAngles));
+        }
+        public void RebuildAutomaticGrip() { Restore(); if (item != null) BuildGrip(); }
         private float blend;
         private static readonly HumanBodyBones[] ids = {
             HumanBodyBones.RightIndexProximal, HumanBodyBones.RightIndexIntermediate, HumanBodyBones.RightIndexDistal,
@@ -56,6 +112,19 @@ namespace DarkFantasy.Items
             hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
             leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
             for (int i = 0; i < bones.Length; i++) bones[i] = animator.GetBoneTransform(ids[i]);
+            for (int i = 0; i < 15; i++)
+            {
+                restFingers[i] = bones[i] ? bones[i].localRotation : Quaternion.identity;
+                if (!bones[i]) continue;
+                foreach (var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    if (!skin.sharedMesh) continue;
+                    int child = System.Array.IndexOf(skin.bones,bones[i]), parent = System.Array.IndexOf(skin.bones,bones[i].parent);
+                    var poses=skin.sharedMesh.bindposes;
+                    if (child < 0 || parent < 0 || child >= poses.Length || parent >= poses.Length) continue;
+                    restFingers[i]=(poses[parent]*poses[child].inverse).rotation; break;
+                }
+            }
         }
 
         // Remove only our own previous output before an Animator or procedural layer writes.
@@ -84,8 +153,11 @@ namespace DarkFantasy.Items
                 item = next;
                 if (item != null) { gripLeft = item.HandCount == 2; BuildGrip(); }
             }
+            if (item != null) lastProfile = item.GripProfile;
+            if (item != null && item.GripProfile && item.GripProfile.AuthoredFingers)
+                for (int i = 0; i < 15; i++) grip[i] = Quaternion.Euler(item.GripProfile.GetFinger(i));
             blend = Mathf.MoveTowards(blend, item != null ? 1f : 0f,
-                Mathf.Max(0f, deltaTime) / (item != null ? closeSeconds : openSeconds));
+                Mathf.Max(0f, deltaTime) / (item != null ? (lastProfile ? lastProfile.CloseSeconds : closeSeconds) : (lastProfile ? lastProfile.OpenSeconds : openSeconds)));
             if (blend <= 0f) return;
             float weight = blend * blend * (3f - 2f * blend);
             if (throwMotion != null) weight *= 1f - throwMotion.OpenFraction;

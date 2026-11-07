@@ -9,8 +9,13 @@ namespace UHPA.Gait
     {
         public static quaternion ToLowerRelative(in UHPALimbData arm, float3 elbowOffset,
             float3 handOffset, quaternion carried, float side)
+            => ToLowerRelative(arm,elbowOffset,handOffset,carried,side,arm.PalmNormalLocal);
+
+        // A host can supply a calibrated palm normal when the imported rest pose is not palm-down.
+        public static quaternion ToLowerRelative(in UHPALimbData arm, float3 elbowOffset,
+            float3 handOffset, quaternion carried, float side, float3 palmNormalLocal)
         {
-            if (math.lengthsq(arm.PalmNormalLocal) < 1e-6f)
+            if (math.lengthsq(palmNormalLocal) < 1e-6f)
                 return arm.EndRotationRelativeToMiddle;
             float3 axis = math.normalizesafe(math.rotate(carried,handOffset-elbowOffset),new float3(0,0,1));
             // Match the lower rotation the job solves from the carried bind pose. Returning
@@ -19,7 +24,7 @@ namespace UHPA.Gait
             quaternion lower = math.mul(BurstTwoSegmentSolver.FromToRotation(
                 math.rotate(incomingLower,arm.LowerAxisLocal),axis),incomingLower);
             quaternion hand = math.mul(lower,arm.EndRotationRelativeToMiddle);
-            float3 normal = math.rotate(hand,arm.PalmNormalLocal);
+            float3 normal = math.rotate(hand,palmNormalLocal);
             normal = math.normalizesafe(normal-axis*math.dot(normal,axis));
             float3 medial = new float3(-side,0,0);
             float3 desired = math.normalizesafe(medial-axis*math.dot(medial,axis),normal);

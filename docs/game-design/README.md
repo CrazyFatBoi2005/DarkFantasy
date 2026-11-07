@@ -113,3 +113,7 @@ This index records decisions supported by the current project and the item/throw
 - [Общий скилл стиля моделей](../../.agents/skills/darkfantasy-model-style/SKILL.md): эталон семейства, виды для Meshy и проверка сетки в игровом свете. [Исторические бюджеты PS1 с источниками](psx-render-reference.md#как-делали-модели-числа-с-контекстом).
 - [Мудборд: игры Майка Клубники](../../output/moodboards-approved-selection/mike-klubnika/index.html) — игровой кадр и приём для каждой позиции каталога, первоисточники и разбор для нашего света и теней.
 - [Левел-дизайн: рабочая зона, порог, свет и видимость](location-direction-proposals.md#принятые-принципы-постановки-локаций--6-ноября-2026) · [Разбор цвета Concrete Tremor](psx-render-reference.md#цвет-concrete-tremor-постеризация-и-цветные-тени).
+
+- [Мастерская хватов](grip-workshop.md): контакты ладони, пальцы, точки отображения и покачивание.
+- [Согласованная реакция материалов на свет](material-light-consistency.md): исправление полос факела и общий стандарт.
+- [Проверка движения спиной](../uhpa/watcher-backward-validation.md):12 сценариев с предметами и пустыми руками.
