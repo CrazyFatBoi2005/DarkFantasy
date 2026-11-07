@@ -15,10 +15,9 @@ namespace UHPA.Gait
                 && state.Transition != UHPAGaitTransition.Returning;
             float wave = math.sin(2f * math.PI * state.Phase);
             bool run = state.Mode == UHPAGaitMode.Run;
-            float amplitude = (run ? s.RunBobFraction : s.WalkBobFraction
-                * math.saturate(state.Froude / s.WalkBobFroude)) * length;
-            float bob = -amplitude * math.cos(4f * math.PI
-                * (state.Phase - (run ? state.DutyFactor * .5f : 0f)));
+            // Walking bob only; running height comes from the spring-mass model below.
+            float bob = -s.WalkBobFraction * math.saturate(state.Froude / s.WalkBobFroude) * length
+                * math.cos(4f * math.PI * state.Phase);
             float sway = -s.LateralSwayWidthFraction * GaitMath.HipWidth(body)
                 * (1f - math.saturate(state.Froude / s.SwayFroude)) * wave;
             float speed = math.length(state.SmoothedVelocity);
@@ -31,10 +30,19 @@ namespace UHPA.Gait
             {
                 float3 offset = new float3(sway, rest.y + bob, 0);
                 quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
-                if (run) offset.y = RunningPelvisHeight(state, body, s, input, offset, pelvisRotation, supportHeight);
+                // Blend walking into spring-mass running as double support vanishes: duty 0.5 is the
+                // walk/run boundary and the profile's slow-run duty is full running. Duty eases
+                // continuously across mode switches, and SmootherStep keeps the vertical velocity continuous.
+                float running = GaitMath.SmootherStep((.5f - state.DutyFactor) / (.5f - s.RunDutySlow));
+                if (running > 0f)
+                    offset.y = math.lerp(offset.y,
+                        RunningPelvisHeight(state, body, s, input, offset, pelvisRotation, supportHeight), running);
                 float ceiling = offset.y;
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
+                // Walking only: the spring-mass running curve is already anchored at touchdown.
+                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.LeftFoot, body.LeftLeg, body, s, input);
+                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.RightFoot, body.RightLeg, body, s, input);
                 offset.y = math.max(supportHeight - s.MaxPelvisDropFraction * length, ceiling);
                 state.PelvisOffsetInRoot = offset;
                 state.PelvisRotation = pelvisRotation;
@@ -117,6 +125,28 @@ namespace UHPA.Gait
                 RollRadians = math.radians(s.RunHeelDegrees)
             };
             ConstrainPelvis(ref touchdown, offset, pelvisRotation, landing, limb, body, s, input);
+        }
+
+        // A planted-only reach bound appears at heel strike and snaps the pelvis down (UE5 Foot Placement
+        // smooths the same planted-leg swap). Instead the swinging leg's bound at its planned touchdown
+        // (landing target, heel-strike roll, root advanced by the remaining swing time) fades in over the
+        // swing, reaching its full value exactly when the foot plants, so the bound has no jump.
+        private static void AnticipateTouchdown(ref float ceiling, float3 offset, quaternion pelvisRotation,
+            float weight, in UHPAGaitState state, in UHPAFootGaitState foot, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (foot.Planted != 0 || weight <= 0f) return;
+            var landing = new UHPAFootGaitState
+            {
+                ContactPosition = foot.LandingTarget, ContactRotation = foot.LandingRotation,
+                Normal = foot.LandingNormal, Planted = 1, Pivot = UHPAFootPivot.Heel, Pivots = foot.Pivots,
+                RollRadians = math.radians(state.Mode == UHPAGaitMode.Run ? s.RunHeelDegrees : s.WalkHeelDegrees)
+            };
+            var touchdown = input;
+            touchdown.RootPosition += state.SmoothedVelocity * (1f - foot.SwingProgress) * foot.SwingSeconds;
+            float bound = offset.y;
+            ConstrainPelvis(ref bound, offset, pelvisRotation, landing, limb, body, s, touchdown);
+            ceiling = math.min(ceiling, math.lerp(offset.y, bound, weight * GaitMath.SmootherStep(foot.SwingProgress)));
         }
 
         private static float SupportHeight(in UHPABodyData body, in UHPAGaitState state, in UHPAGaitInput input)

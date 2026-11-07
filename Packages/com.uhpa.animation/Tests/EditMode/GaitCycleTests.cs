@@ -739,6 +739,63 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void WalkRunTransitionsKeepPelvisHeightContinuous()
+        {
+            // Accelerate from a slow walk into a run and back; duty factor eases across 0.5 after each
+            // mode switch, so the walk/run height blend must stay continuous through switch and easing.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float older = 0, previous = 0, worst = 0;
+            int runFrames = 0, frames = 1440;
+            for (int i = 0; i < frames; i++)
+            {
+                float t = (float)i / frames;
+                float froude = math.lerp(.2f, 1.2f, math.sin(math.PI * t));
+                float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                if (state.Mode == UHPAGaitMode.Run) runFrames++;
+                float y = output.PelvisOffsetInRoot.y;
+                // Frames with running weight (duty below 0.5) cover both switches and the duty easing;
+                // walking-only frames are covered by the walking tests.
+                if (i >= 2 && state.DutyFactor < .5f)
+                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                older = previous;
+                previous = y;
+            }
+            Assert.That(runFrames, Is.GreaterThan(120));
+            // A switch snap was ~1850 m/s2. The transition may not be rougher than steady gait on either
+            // side: the running bound (3 g) or steady walking just below the run threshold, whose
+            // double-support leg swap is a separate walking-model limitation.
+            float walking = SteadyPelvisAcceleration(.9f * settings.RunExitFroude, false);
+            Assert.That(worst, Is.LessThanOrEqualTo(math.max(3f * settings.Gravity, walking)));
+        }
+
+        private float SteadyPelvisAcceleration(float froude, bool run)
+        {
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            float older = 0, previous = 0, worst = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = (byte)(run ? 1 : 0);
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                float y = output.PelvisOffsetInRoot.y;
+                if (i >= 242)
+                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                older = previous;
+                previous = y;
+            }
+            return worst;
+        }
+
+        [Test]
         public void RunningLandingLeadsTheRootAtTouchdownAndKeepsPlantedLegsReachable()
         {
             var state = new UHPAGaitState();
