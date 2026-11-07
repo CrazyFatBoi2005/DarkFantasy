@@ -52,18 +52,18 @@ namespace UHPA.Tests
             public float3 Normal(float z) => Rise > 0f ? new float3(0, 1, 0)
                 : math.normalize(new float3(0, 1, -math.tan(SlopeRadians)));
 
-            // What a capsule controller rides on: the slope itself, or the line through the stair nosings.
+            // What a capsule controller rides on: the slope itself, or the ramp through the stair nosings
+            // (step k's nosing is at z = Start + (k - 1) Tread, height k Rise).
             public float RootHeight(float z)
             {
                 if (Rise <= 0f) return Height(z);
-                float run = Steps * Tread;
-                return math.clamp((z - Start) / Tread * Rise, 0f, Steps * Rise) * (z < Start + run ? 1f : 1f);
+                return math.clamp((z - Start) / Tread + 1f, 0f, Steps) * Rise;
             }
 
             public float3 RootNormal(float z)
             {
                 if (Rise <= 0f) return Normal(z);
-                bool onFlight = z > Start && z < Start + Steps * Tread;
+                bool onFlight = z > Start - Tread && z < Start + (Steps - 1) * Tread;
                 return onFlight ? math.normalize(new float3(0, 1, -Rise / Tread)) : new float3(0, 1, 0);
             }
         }
@@ -179,6 +179,19 @@ namespace UHPA.Tests
                 if (depth < -metrics.WorstPenetration) metrics.WorstPenetration = -depth;
                 if (footState.Planted == 0 && depth < -metrics.WorstSwingPenetration) metrics.WorstSwingPenetration = -depth;
             }
+        }
+
+        [TestCase(.25f)]
+        [TestCase(.4f)]
+        public void StairDescentKeepsHeelsClearOfTheNosings(float rise)
+        {
+            // Spec terrain §2/§3: walking down, the trailing heel passes over each nosing. A raised profile
+            // sample only bounds the edge to within one sample spacing, so the lift holds until that whole
+            // interval is behind the heel (without it the heel cut 0.16 L into the last step).
+            float L = body.MinimumLegReach;
+            var m = Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, true);
+            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
+            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
         }
 
         [TestCase(.25f)]

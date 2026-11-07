@@ -294,8 +294,13 @@ namespace UHPA.Gait
             quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
             float length = s.FootLengthHeightFraction * body.Height;
             float3 contact = limb.ContactReference - limb.EndReference;
-            heel = foot.LandingTarget + math.mul(sole, FootClearance.SoleOffset(limb, length, 0) - contact);
-            toe = foot.LandingTarget + math.mul(sole, FootClearance.SoleOffset(limb, length, 1) - contact);
+            // Extended by one swing-profile spacing: edges closer than the profile's resolution cannot be
+            // cleared by the profile-driven lift, so the landing keeps at least that margin from a riser.
+            float margin = math.length((foot.LandingTarget - foot.LiftoffPoint).xz) / (UHPASwingProfile.Samples + 1f);
+            float3 back = math.mul(sole, FootClearance.SoleOffset(limb, length, 0) - contact);
+            float3 front = math.mul(sole, FootClearance.SoleOffset(limb, length, 1) - contact);
+            heel = foot.LandingTarget + back + math.normalizesafe(new float3(back.x, 0f, back.z)) * margin;
+            toe = foot.LandingTarget + front + math.normalizesafe(new float3(front.x, 0f, front.z)) * margin;
         }
 
         private static bool ValidProfile(in UHPASwingProfile profile)

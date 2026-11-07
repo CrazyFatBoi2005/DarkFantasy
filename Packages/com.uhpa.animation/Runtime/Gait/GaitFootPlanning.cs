@@ -194,6 +194,20 @@ namespace UHPA.Gait
                     }
                     else foot.TargetFrozen = 1;
                 }
+                else
+                {
+                    // A frozen target may still sit with its heel/toe over a riser (the last re-plan landed on
+                    // the edge). Supporting the whole sole outranks freezing: nudge the frozen target away from
+                    // the riser by the same quarter-sole step, without re-planning anything else.
+                    float before = foot.LandingShift;
+                    UpdateLandingShift(ref foot, left ? input.LeftHeelHit : input.RightHeelHit,
+                        left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s);
+                    if (foot.LandingShift != before)
+                    {
+                        foot.LandingTarget += math.mul(input.RootRotation, new float3(0f, 0f, foot.LandingShift - before));
+                        CaptureAnchors(ref foot, input);
+                    }
+                }
                 EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             }
             else if (foot.Planted == 0)
@@ -237,24 +251,38 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, float blend)
         {
             if (profile.Valid == 0) return 0f;
-            float chordLength = math.max(math.length(foot.LandingTarget - foot.LiftoffPoint), 1e-4f);
-            float half = GaitMath.FootHalfLength(limb, s, body) / chordLength;
+            // The sole is horizontal: its heel trails and its toe leads the contact by their real offsets
+            // (the contact reference need not be mid-sole), measured on the horizontal chord.
+            float chordLength = math.max(math.length((foot.LandingTarget - foot.LiftoffPoint).xz), 1e-4f);
+            float length = s.FootLengthHeightFraction * body.Height;
+            float3 contact = limb.ContactReference - limb.EndReference;
+            float heel = math.max(0f, -(FootClearance.SoleOffset(limb, length, 0) - contact).z) / chordLength;
+            float toe = math.max(0f, (FootClearance.SoleOffset(limb, length, 1) - contact).z) / chordLength;
             float spacing = 1f / (UHPASwingProfile.Samples + 1f);
             float lift = 0f;
             // The whole sole travels at the contact's height, so surface under the sole is compared with the
             // chord height at the foot's current chord position, not at the sample.
             float chordHere = math.lerp(foot.LiftoffPoint.y, foot.LandingTarget.y, blend);
+            float epsilon = 1e-4f * body.MinimumLegReach;
             for (int j = 0; j < UHPASwingProfile.Samples; j++)
             {
                 float bj = UHPASwingProfile.Parameter(j);
                 float excess = profile.Height(j) - chordHere;
                 if (excess <= 0f) continue;
-                // Full effect while the sample lies under the sole, fading over one sample spacing beyond it.
-                float weight = math.saturate((half + spacing - math.abs(blend - bj)) / spacing);
+                // A raised sample only says the surface is high there; its edge may lie up to one spacing
+                // further out (the next sample may be lower). Full effect while that interval overlaps the sole
+                // [blend - heel, blend + toe], fading over the following spacing.
+                float outside = bj < blend ? blend - heel - bj : bj - blend - toe;
+                float weight = math.saturate(2f - outside / spacing);
+                // Continuity at liftoff and touchdown (terrain §2): a sample no higher than the liftoff
+                // (landing) tread already has no excess there, so it keeps full effect - walking down, the
+                // chord drops below the sole's own tread at once. Only samples above that tread fade in
+                // (out) over the first (last) spacing.
+                if (profile.Height(j) > foot.LiftoffPoint.y + epsilon) weight *= GaitMath.SmootherStep(blend / spacing);
+                if (profile.Height(j) > foot.LandingTarget.y + epsilon) weight *= GaitMath.SmootherStep((1f - blend) / spacing);
                 lift = math.max(lift, excess * weight);
             }
-            // Zero at liftoff and touchdown (the sole rests on its own supported tread there, terrain §2).
-            return lift * GaitMath.SmootherStep(blend / spacing) * GaitMath.SmootherStep((1f - blend) / spacing);
+            return lift;
         }
 
         private static void Plant(ref UHPAFootGaitState foot, in UHPAGaitInput input)
