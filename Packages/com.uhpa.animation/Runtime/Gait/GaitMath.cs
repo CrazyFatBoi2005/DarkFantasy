@@ -168,9 +168,11 @@ namespace UHPA.Gait
         }
 
         /// <summary>
-        /// Ankle dorsiflexion (radians, shin tilted over the foot; negative = plantar flexion) relative to
-        /// the bind pose, for a two-segment leg solved in its bend plane like the animation IK. All inputs in
-        /// root space: hip (thigh root), ankle and the foot bone rotation.
+        /// Ankle dorsiflexion (radians, shin tilted over the foot; negative = plantar flexion) for a
+        /// two-segment leg solved in its bend plane like the animation IK. Zero is the anatomical neutral:
+        /// shin perpendicular to the flat sole (the foot's flat orientation is EndRotationInRoot, as for foot
+        /// placement), not the bind pose, which may stand with bent ankles. All inputs in root space: hip
+        /// (thigh root), ankle and the foot bone rotation.
         /// </summary>
         public static float AnkleDorsiflexion(in UHPALimbData leg, float3 hip, float3 ankle, quaternion footRotation)
         {
@@ -183,7 +185,7 @@ namespace UHPA.Gait
             float along = (a * a - b * b + distance * distance) / (2f * distance);
             float3 knee = hip + axis * along + bend * math.sqrt(math.max(0f, a * a - along * along));
             float3 shin = math.mul(math.inverse(footRotation), math.normalizesafe(knee - ankle));
-            float3 bindShin = math.mul(math.inverse(leg.EndRotationInRoot), math.normalizesafe(leg.MiddleReference - leg.EndReference));
+            float3 bindShin = math.mul(math.inverse(leg.EndRotationInRoot), new float3(0, 1, 0));
             float3 lateral = math.mul(math.inverse(leg.EndRotationInRoot), new float3(1, 0, 0));
             float3 from = math.normalizesafe(bindShin - lateral * math.dot(bindShin, lateral));
             float3 to = math.normalizesafe(shin - lateral * math.dot(shin, lateral));

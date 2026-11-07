@@ -88,6 +88,8 @@ namespace UHPA.Gait
         public byte LiftPending;
         /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
         public float LandingShift;
+        // Swing chord parameter where the surface first leaves the liftoff surface plane (0 = unknown).
+        public float LiftoffTreadEnd;
         /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
         public float SwingSpan;
         public float Phase;

@@ -231,24 +231,59 @@ namespace UHPA.Gait
             // so one step of this bound never undershoots. The pelvis is the previous update's. Swinging
             // feet obey it too: the foot then reaches touchdown flat or toe-first on a steep incline instead
             // of heel-first with its toes up (58 deg at heel strike on 30 deg).
+            float bound = float.MaxValue;
+            // Not during a soft reset: a root jump changes the hip-to-foot geometry at once, and following
+            // it would move the rendered ankle the reset exists to preserve.
+            if (state.Transition != UHPAGaitTransition.Resetting)
             {
-                var output = FootOutput(foot, limb, body, s);
-                quaternion toRoot = math.inverse(input.RootRotation);
-                float3 hip = body.HipsReference + state.PelvisOffsetInRoot
-                    + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
-                float dorsiflexion = GaitMath.AnkleDorsiflexion(limb, hip,
-                    math.mul(toRoot, output.Position - input.RootPosition), math.mul(toRoot, output.Rotation));
-                float excess = dorsiflexion - math.radians(s.AnkleDorsiflexionDegrees);
-                target = math.min(target, foot.RollRadians - excess);
+                float limit = math.radians(s.AnkleDorsiflexionDegrees);
+                if (foot.Planted != 0)
+                {
+                    bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
+                    target = math.min(target, bound);
+                }
+                else
+                {
+                    // A swinging foot is checked in its touchdown pose (landing target, heel-strike roll, root
+                    // advanced to touchdown), blended in over the swing, so a steep uphill touchdown is flat or
+                    // toe-first. Bounding the mid-swing pose pitched the toes down while the knee was lifted,
+                    // and missed the heel strike itself (45 deg on 30 deg uphill).
+                    float heel = math.radians(state.Mode == UHPAGaitMode.Run ? s.RunHeelDegrees : s.WalkHeelDegrees);
+                    var landing = new UHPAFootGaitState
+                    {
+                        ContactPosition = foot.LandingTarget, ContactRotation = foot.LandingRotation,
+                        Normal = foot.LandingNormal, Planted = 1, Pivot = UHPAFootPivot.Heel, Pivots = foot.Pivots,
+                        RollRadians = heel
+                    };
+                    float3 root = input.RootPosition + state.SmoothedVelocity * (1f - foot.SwingProgress) * foot.SwingSeconds;
+                    float excess = Dorsiflexion(landing, limb, state, body, s, input, root) - limit;
+                    if (excess > 0f)
+                        target = math.lerp(target, math.min(target, heel - excess), GaitMath.SmootherStep(foot.SwingProgress));
+                }
             }
             float maxChange = math.radians(s.RollRateDegrees) * dt;
-            foot.RollRadians += math.clamp(target - foot.RollRadians, -maxChange, maxChange);
+            // Catching up with the ankle range is three times faster than the phase roll: at the phase rate
+            // the heel rise lagged the pelvis dropping down stairs by 8-15 deg (56 deg measured). Applying the
+            // bound outright instead made the roll chatter (it over-corrects, then the phase slew pushes back)
+            // and broke the arm/leg antiphase of a short-legged lab body on flat ground.
+            float down = target < foot.RollRadians && target >= bound - 1e-6f ? 3f * maxChange : maxChange;
+            foot.RollRadians += math.clamp(target - foot.RollRadians, -down, maxChange);
             // The requested phase can change before the slew-limited angle crosses zero.
             // A negative roll about the heel (or positive about the toe) drives the opposite end underground.
             if (foot.Planted != 0)
                 pivot = foot.RollRadians > 1e-7f ? UHPAFootPivot.Heel
                     : foot.RollRadians < -1e-7f ? UHPAFootPivot.Toe : UHPAFootPivot.Ankle;
             foot.Pivot = pivot;
+        }
+
+        private static float Dorsiflexion(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float3 root)
+        {
+            var output = FootOutput(foot, limb, body, s);
+            quaternion toRoot = math.inverse(input.RootRotation);
+            float3 hip = body.HipsReference + state.PelvisOffsetInRoot
+                + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
+            return GaitMath.AnkleDorsiflexion(limb, hip, math.mul(toRoot, output.Position - root), math.mul(toRoot, output.Rotation));
         }
 
         private static bool FiniteOutput(in UHPAGaitOutput output)

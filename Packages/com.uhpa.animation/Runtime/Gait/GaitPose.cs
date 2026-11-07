@@ -218,6 +218,24 @@ namespace UHPA.Gait
             if (groundHit.Valid != 0 || foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
                 position = FootClearance.Lift(position,rotation,limb,s.FootLengthHeightFraction*body.Height,
                     plane,clearanceNormal,margin);
+            if (foot.Planted == 0 && foot.LiftoffTreadEnd > 0f)
+            {
+                // The clearance plane above is the landing surface. Walking down (stairs, the foot of a slope)
+                // the toe-off pitch dipped the toe 5-7 mm into the surface it was leaving, which lies above the
+                // landing plane. Keep the sole clear of the liftoff surface plane too until the toe passes the
+                // first profile sample off that plane, released over one spacing beyond it (over-holding there
+                // only lifts the foot).
+                float footLength = s.FootLengthHeightFraction * body.Height;
+                float chord = math.max(math.length((foot.LandingTarget - foot.LiftoffPoint).xz), 1e-4f);
+                float toe = math.max(0f, (FootClearance.SoleOffset(limb, footLength, 1)
+                    - (limb.ContactReference - limb.EndReference)).z) / chord;
+                float spacing = 1f / (UHPASwingProfile.Samples + 1f);
+                float reach = GaitMath.SmootherStep(foot.SwingProgress) + toe;
+                float hold = math.saturate((foot.LiftoffTreadEnd + spacing - reach) / spacing);
+                if (hold > 0f)
+                    position = math.lerp(position, FootClearance.Lift(position, rotation, limb, footLength,
+                        foot.LiftoffPoint, math.normalizesafe(foot.LiftoffNormal, new float3(0, 1, 0)), margin), hold);
+            }
             return new UHPAFootGaitOutput
             {
                 Position = position,

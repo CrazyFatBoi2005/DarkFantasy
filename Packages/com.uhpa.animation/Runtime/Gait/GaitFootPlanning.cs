@@ -165,7 +165,10 @@ namespace UHPA.Gait
             in UHPAGroundHit toe, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, float tread)
         {
             if (heel.Valid == 0 || toe.Valid == 0 || contact.Valid == 0) return;
-            float tolerance = .005f * body.MinimumLegReach;
+            // Below the terrain acceptance (no sole point more than 0.003 L under the surface, spec §9), so
+            // an accepted landing meets it: at a concave floor-to-slope corner the heel hung 2.6 mm (0.0034 L)
+            // under the floor with the former 0.005 L.
+            float tolerance = .002f * body.MinimumLegReach;
             float half = GaitMath.FootHalfLength(limb, s, body);
             float step = .5f * half;
             // Compared with the hit under the contact, probed in the same frame at the same planned landing:
@@ -257,6 +260,7 @@ namespace UHPA.Gait
             foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
                 foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
                 + new float3(0f, ObstacleLift(foot, profile, limb, body, s, GaitMath.SmootherStep(u)), 0f);
+            foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body);
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
             foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
                 GaitMath.SmootherStep(u)), foot.LiftoffNormal);
@@ -268,6 +272,24 @@ namespace UHPA.Gait
         /// (heel and toe lead and trail the contact point along the chord) and interpolated over the
         /// chord parameter; the ordinary swing lift stays on top as the clearance.
         /// </summary>
+        // First profile sample off the liftoff surface plane (a slope counts as one plane): until the toe
+        // passes it, the sole is still over the surface it left (terrain §2/§3).
+        private static float LiftoffSurfaceEnd(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body)
+        {
+            if (profile.Valid == 0) return 0f;
+            float3 n = math.normalizesafe(foot.LiftoffNormal, new float3(0, 1, 0));
+            if (n.y < 1e-3f) return 0f;
+            float tolerance = .005f * body.MinimumLegReach;
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                float bj = UHPASwingProfile.Parameter(k);
+                float3 delta = math.lerp(foot.LiftoffPoint, foot.LandingTarget, bj) - foot.LiftoffPoint;
+                float plane = foot.LiftoffPoint.y - (n.x * delta.x + n.z * delta.z) / n.y;
+                if (math.abs(profile.Height(k) - plane) > tolerance) return bj;
+            }
+            return 1f;
+        }
+
         private static float ObstacleLift(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPALimbData limb,
             in UHPABodyData body, in UHPAGaitSettings s, float blend)
         {

@@ -118,7 +118,8 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(resets[i], Is.Zero, body.name + " gait reset");
                 Assert.That(topReached[i], Is.True, body.name + " never reached the top");
                 Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
-                Assert.That(maxDorsi[i], Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 8f), body.name + " ankle range");
+                // One-frame catch-up lag of the heel rise (worst 45.0 deg at the concave foot of the 30 deg slope).
+                Assert.That(maxDorsi[i], Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 6f), body.name + " ankle range");
             }
             yield return null;
         }

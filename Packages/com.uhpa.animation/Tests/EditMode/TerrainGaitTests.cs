@@ -195,16 +195,17 @@ namespace UHPA.Tests
 
         // Shared acceptance for every terrain run (spec terrain §4/§9): the gait never resets itself (a reset
         // left the slope tests passing with no steps at all), soles stay out of the surface, planted legs stay
-        // within reach, and the ankle stays within its range. Dorsiflexion may overshoot its limit only by the
-        // roll slew lag while the pelvis drops fast (47 deg measured on high stairs down, limit 40); plantar
-        // flexion stays within the 50 deg normal range (AAOS).
+        // within reach, and the ankle stays within its range: the heel rise catches up with the dorsiflexion
+        // limit at three times the phase roll rate, so a planted ankle can overshoot it for a frame (worst
+        // measured on the real rigs: 45.0 deg for one frame at the concave foot of the 30 deg slope, limit
+        // 40). Plantar flexion stays within the 50 deg normal range (AAOS).
         private void AssertTerrain(in Metrics m)
         {
             Assert.That(m.Resets, Is.Zero, "gait reset on terrain");
             Assert.That(m.Steps, Is.GreaterThanOrEqualTo(15), "too few steps");
             Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * body.MinimumLegReach));
             Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
-            Assert.That(m.MaxDorsi, Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 8f));
+            Assert.That(m.MaxDorsi, Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 6f));
             Assert.That(m.MinDorsi, Is.GreaterThanOrEqualTo(-50f));
         }
 
