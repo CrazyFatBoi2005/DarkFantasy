@@ -51,8 +51,8 @@ namespace UHPA.Gait
 
         /// <summary>
         /// Body-specific trunk pitch: the shoulders sit at a height from which the arm reaches its palm
-        /// over the whole stance (palm travel = palm duty x stride relative to the shoulder) within the
-        /// profile's extension limit, and no higher than the stance arm length (151 deg elbow). One
+        /// over the whole stance (palm travel = palm duty x stride relative to the shoulder) at the
+        /// stance arm length (151 deg elbow, Righetti et al. 2015) at touchdown and liftoff. One
         /// pitch for every body put Watcher's shoulders at its full reach even over a vertical arm, so
         /// the whole-body solve kept re-pitching the trunk (visible chest and head jerks).
         /// </summary>
@@ -63,8 +63,12 @@ namespace UHPA.Gait
             for (int side = 0; side < 2; side++)
             {
                 var arm = side == 0 ? body.LeftArm : body.RightArm;
-                float max = MaximumArmDistance(arm);
-                float height = math.min(PreferredArmDistance(arm), math.sqrt(math.max(0f, max * max - halfTravel * halfTravel)));
+                // Plan at the comfortable stance arm (151 deg elbow) at both ends of the stance; the
+                // extension limit stays the hard bound for disturbances. Planning to the limit put the
+                // arm at 95-99% of its reach at every touchdown, so tiny bobs re-planned the palm (an
+                // extra hand step per cycle).
+                float preferred = PreferredArmDistance(arm);
+                float height = math.sqrt(math.max(0f, preferred * preferred - halfTravel * halfTravel));
                 target = math.min(target, height + CrawlContact.PalmDepth(arm, body, settings));
             }
             // Shoulder height falls monotonically as the trunk pitches from upright towards horizontal.

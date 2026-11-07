@@ -198,9 +198,11 @@ namespace UHPA.Gait
             // controller's yaw rate flickered. Forecast at most one stance at the profile's crawl speed.
             float stance = math.min(duty/safeRate, NominalStanceSeconds(body, settings, input, duty));
             float depth = palm ? CrawlContact.PalmDepth(limb, body, settings) : limb.MiddleContactDepth;
-            // Palm landing stays within the anatomical arm reach (profile elbow extension limit)
-            // for the whole predicted stance. Knees return before the reach discs (see below).
-            float radius = palm ? CrawlBodySolver.MaximumArmDistance(limb) : limb.UpperLength;
+            // Palm landing stays within the stance arm for the whole predicted stance (radius below).
+            // Knees return before the reach discs (see below).
+            // Palms are planned within the comfortable stance arm (151 deg elbow); the extension limit
+            // is kept for re-planning under disturbances, so planned stances do not sit on the trigger.
+            float radius = palm ? CrawlBodySolver.PreferredArmDistance(limb) : limb.UpperLength;
             float3 normal = input.GroundNormal;
             float3 start = PredictUpper(body,state,input,left,palm,swing)-normal*depth;
             float3 end = PredictUpper(body,state,input,left,palm,swing+stance)-normal*depth;
