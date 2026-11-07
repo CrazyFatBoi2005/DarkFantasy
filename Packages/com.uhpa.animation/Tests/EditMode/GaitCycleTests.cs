@@ -508,6 +508,49 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void WalkingOffAfterATurnKeepsTheOpenSwing()
+        {
+            // Walk, stop, turn 180 deg on the spot, then walk off after a varying pause (the gait showcase
+            // route). A settle step still in the air must continue its swing; restarting the cycle used to put
+            // that foot's phase into stance and plant it at once (swing progress 0.06 -> 1 in a frame).
+            float speed = math.sqrt(.2f * settings.Gravity * body.MinimumLegReach);
+            float dt = 1f / 120f;
+            int turnFrames = (int)(1.25f / dt);
+            for (int pause = 6; pause <= 120; pause += 6)
+            {
+                var state = new UHPAGaitState();
+                var input = Input(dt);
+                GaitCycle.Initialize(ref state, body, settings, input);
+                float3 position = 0f;
+                float yaw = 0f;
+                int stopAt = 240, turnAt = stopAt + 120, walkAt = turnAt + turnFrames + pause;
+                for (int i = 1; i <= walkAt + 240; i++)
+                {
+                    bool walking = i < stopAt || i >= walkAt;
+                    bool turning = i >= turnAt && i < turnAt + turnFrames;
+                    float yawRate = turning ? math.PI / (turnFrames * dt) : 0f;
+                    yaw += yawRate * dt;
+                    var rotation = quaternion.RotateY(yaw);
+                    float3 velocity = walking ? math.mul(rotation, new float3(0, 0, speed)) : 0f;
+                    position += velocity * dt;
+                    input.RootPosition = position;
+                    input.RootRotation = rotation;
+                    input.ActualVelocity = velocity;
+                    input.YawRate = yawRate;
+                    var before = state;
+                    GaitCycle.Step(ref state, body, settings, input, out _);
+                    foreach (bool left in new[] { true, false })
+                    {
+                        var was = left ? before.LeftFoot : before.RightFoot;
+                        var now = left ? state.LeftFoot : state.RightFoot;
+                        if (was.Planted == 0 && now.Planted != 0)
+                            Assert.That(was.SwingProgress, Is.GreaterThan(.5f), $"pause {pause} frame {i}: swing planted early");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void RootJumpResetsSoftlyAndAlwaysEmitsFinitePose()
         {
             var state = new UHPAGaitState();

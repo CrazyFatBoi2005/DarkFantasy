@@ -180,7 +180,9 @@ namespace UHPA.Gait
                         Start(ref state, body);
                     else if (state.Transition == UHPAGaitTransition.Stopping || state.Transition == UHPAGaitTransition.Settling)
                     {
-                        // Resuming an unfinished stop changes cadence, not the existing cycle phase.
+                        // Resuming an unfinished stop changes cadence, not the existing cycle phase - unless a
+                        // settle step is in the air, whose own progress then defines the phase.
+                        ContinueOpenSwing(ref state);
                         state.Transition = UHPAGaitTransition.Moving;
                         state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
                     }
@@ -213,8 +215,20 @@ namespace UHPA.Gait
             bool left = math.dot(state.LeftFoot.ContactPosition - state.RightFoot.ContactPosition, direction)
                 <= 1e-5f * body.MinimumLegReach;
             state.Phase = math.frac(state.DutyFactor + (left ? 0f : .5f));
+            ContinueOpenSwing(ref state);
             state.Transition = UHPAGaitTransition.Starting;
             state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
+        }
+
+        // A foot still in the air when the cycle (re)starts keeps its swing: the phase continues that swing
+        // from its progress. Otherwise its phase could fall into stance and plant it at once (swing progress
+        // 0.06 -> 1 in a frame when a turn or walk started during a settle step: 48-130 g at the foot).
+        private static void ContinueOpenSwing(ref UHPAGaitState state)
+        {
+            bool left = state.LeftFoot.Planted == 0;
+            if (!left && state.RightFoot.Planted != 0) return;
+            float u = math.saturate(left ? state.LeftFoot.SwingProgress : state.RightFoot.SwingProgress);
+            state.Phase = math.frac(state.DutyFactor + u * (1f - state.DutyFactor) - (left ? 0f : .5f));
         }
 
         private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitState state,
