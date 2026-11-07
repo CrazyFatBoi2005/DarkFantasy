@@ -129,8 +129,12 @@ namespace UHPA.Gait
                 // whenever a diagonal pair swung). Landings are planned reachable from the nominal body.
                 LeftKneeWeight = 1f,
                 RightKneeWeight = 1f,
-                LeftPalmWeight = input.LeftHandHeld != 0 ? 0f : 1f,
-                RightPalmWeight = input.RightHandHeld != 0 ? 0f : 1f,
+                // A palm carries load like a stance ground reaction: a half-sine over its stance (sine-wave
+                // force model, Morin et al. 2005), squared for a smooth start, zero in swing. With full weight
+                // the trunk followed the swinging hand's path; with a swing fade-in the trunk re-pitched to
+                // each new palm within a quarter cycle (Watcher pitch jerks).
+                LeftPalmWeight = input.LeftHandHeld != 0 ? 0f : CrawlCycle.StanceLoad(state.LeftPalm, CrawlCycle.Duty(false, true)),
+                RightPalmWeight = input.RightHandHeld != 0 ? 0f : CrawlCycle.StanceLoad(state.RightPalm, CrawlCycle.Duty(false, true)),
                 Scale = math.max(body.MinimumLegReach, 1e-4f),
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);

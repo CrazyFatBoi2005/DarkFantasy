@@ -147,6 +147,15 @@ namespace UHPA.Gait
             ? support.LastPlantPosition
             : math.lerp(support.LiftoffPoint, support.LandingTarget, GaitMath.SmootherStep(support.SwingProgress));
 
+        /// <summary>Stance load share: sin^2(pi x stance progress) while planted (peak mid-stance), 0 in swing.</summary>
+        public static float StanceLoad(in UHPAFootGaitState support, float duty)
+        {
+            if (support.Planted == 0 || support.LiftPending != 0) return 0f;
+            float s = support.Phase >= duty ? 0f : support.Phase / math.max(duty, 1e-4f);
+            float load = math.sin(math.PI * s);
+            return load * load;
+        }
+
         /// <summary>Load weight of a support for the body solve: 1 planted, fading to 0 at mid-swing.</summary>
         public static float SupportWeight(in UHPAFootGaitState support) => 1f - SwingActivity(support);
 

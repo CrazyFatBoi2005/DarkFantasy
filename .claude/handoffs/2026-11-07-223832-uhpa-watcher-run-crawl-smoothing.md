@@ -96,7 +96,7 @@ User (Russian-speaking lead of DarkFantasy) reported choppy run, sliding/crossin
 
 ## Immediate Next Steps
 
-1. Watcher crawl trunk pitch jerks (p99 ~1900 deg/s2, held variant ~955): all spikes are pitch, while a diagonal pair swings with the palm at u 0.8-0.9 — the SmootherStep peak deceleration of the swing palm's base point, which the soft stance-arm residual makes the trunk follow. Needs a design that decouples the trunk from the swinging hand without reintroducing support-weight chasing. Already tried and rejected (worse): hard thigh compression, knee-derived pelvis height, load-weighted swing knees, planted-only arm bound, kinematic Newton pose.
+1. Watcher crawl trunk pitch fixed: palms weight the trunk solve by a stance load profile (sin^2 over stance, zero in swing); pitch accel p99 1919 -> 770 deg/s2 (mannequin level). User: crawl is fine, move on.
 2. Done (c6f022d3): CrawlStaysSmoothThroughStopsAndTurnsOnTheSpot, PalmsArePlannedWithinTheStanceArm; turn tests in GaitCycleTests (90abef60). Showcase live tuning panel on Tab (bda6bc11), accepted by the user.
 3. Turn-in-place (station 4) accepted by the user after f538faad (turn to rest 3.2 -> 2.1 s); partly fixed (9fa7f91e + predictive start): 2.5 steps per 180 deg, flat stance foot pivots with the body, swings aim at the body at touchdown, steps start before the stance feet lag 25 deg. Watcher stance heading lag max 125 -> 41 deg, crossing frames 52 -> 16. Remaining: residual crossing, heel/toe phases do not pivot (would need ball-pivot with the toe as the no-slip point), settle after a turn takes two slow steps (~0.6 s each).
 
