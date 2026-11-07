@@ -159,7 +159,7 @@ namespace UHPA.Gait
                 ContactNormal = normal,
                 ContactDepth = depth,
                 Rotation = math.slerp(arm.EndRotationInRoot,rotation,blend),
-                BendHint = new float3(side*.25f,0,-1),
+                BendHint = new float3(side*.5f,0,-1),
                 Weight = baseline.Weight
             };
         }

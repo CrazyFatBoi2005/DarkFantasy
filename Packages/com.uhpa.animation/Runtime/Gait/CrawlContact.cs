@@ -17,6 +17,17 @@ namespace UHPA.Gait
             => math.rotate(rotation, palmNormalLocal) * depth;
 
         public const float FootPlantarFlexionDegrees = 50f;
+        // Part of the shin (from the knee) that can carry the kneeling contact: in crawling the shin
+        // lies along the floor, so the contact may sit anywhere on most of it.
+        public const float KneeRollFraction = .8f;
+
+        /// <summary>Evaluated rolling knee contact: the shin's floor-side point nearest the anchor.</summary>
+        public static float3 RollingKneeContact(float3 knee, float3 ankle, float3 anchor, float3 normal, float depth, float rollMax)
+        {
+            float3 shin = math.normalizesafe(ankle - knee, new float3(0, 0, -1));
+            float t = math.clamp(math.dot(anchor - knee, shin), 0f, rollMax);
+            return knee + shin * t + KneeOffset(shin, normal, depth);
+        }
 
         /// <summary>
         /// Kneeling foot: the shin trails back and the ankle is plantar-flexed so the foot extends

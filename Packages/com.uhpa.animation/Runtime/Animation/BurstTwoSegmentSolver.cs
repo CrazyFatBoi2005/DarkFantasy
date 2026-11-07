@@ -102,6 +102,40 @@ namespace UHPA.Animation
             };
         }
 
+        /// <summary>
+        /// Kneeling leg with a rolling shin contact: the floor touches the front of the upper shin,
+        /// so the knee joint may sit up to <paramref name="rollMax"/> ahead of the contact along the
+        /// floor while the contact stays put. The joint is placed on that segment at thigh length
+        /// from the hip (the branch behind the hip), clamped to the segment; this is continuous in
+        /// all inputs, unlike projecting a fixed knee point onto the thigh-sphere/floor circle.
+        /// </summary>
+        public static BurstLimbSolution SolveRollingKnee(in BurstLimbGeometry limb, in BurstLimbTarget contact,
+            float3 trailingDirection, float3 normal, float depth, float rollMax)
+        {
+            if (!Finite(trailingDirection) || !Finite(normal) || !math.isfinite(depth) || !math.isfinite(rollMax))
+                return default;
+            float3 up = math.normalizesafe(normal, new float3(0, 1, 0));
+            float3 shin = math.normalizesafe(trailingDirection, new float3(0, 0, -1));
+            float3 forward = -(shin - up * math.dot(shin, up));
+            forward = math.normalizesafe(forward, math.normalizesafe(math.cross(new float3(1, 0, 0), up), new float3(0, 0, 1)));
+            float3 origin = contact.Position + up * depth;
+            float3 relative = limb.Root - origin;
+            float along = math.dot(relative, forward);
+            float radial = limb.UpperLength * limb.UpperLength - math.lengthsq(relative - forward * along);
+            // Only the far end is clamped: a hip closer than thigh length moves the joint behind the
+            // contact along the floor (exact, never through it) rather than overshooting downwards.
+            float roll = math.min(radial >= 0f ? along - math.sqrt(radial) : along, math.max(0f, rollMax));
+            var jointTarget = contact;
+            jointTarget.Position = origin + forward * roll;
+            var solved = SolveMiddle(limb, jointTarget, trailingDirection);
+            if (solved.Valid)
+            {
+                solved.Error = math.distance(solved.Joint, jointTarget.Position);
+                solved.Unreachable = solved.Error > 1e-3f * limb.UpperLength;
+            }
+            return solved;
+        }
+
         public static BurstLimbSolution SolveMiddleContact(in BurstLimbGeometry limb, in BurstLimbTarget contact,
             float3 trailingDirection, float3 normal, float depth)
         {

@@ -181,8 +181,10 @@ namespace UHPA.Playground.Tests.Showcase
                 var knee = actor.Rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg];
                 var foot = actor.Rig[left ? BoneRole.LeftFoot : BoneRole.RightFoot];
                 var leg = left ? actor.Character.RigData.Body.LeftLeg : actor.Character.RigData.Body.RightLeg;
-                return knee.position + (Vector3)CrawlContact.KneeOffset(foot.position-knee.position,
-                    new float3(0,1,0),leg.MiddleContactDepth);
+                var output = actor.GaitSource.Output;
+                var anchor = (Vector3)(left ? output.LeftKnee.ContactPosition : output.RightKnee.ContactPosition);
+                return (Vector3)CrawlContact.RollingKneeContact(knee.position, foot.position, anchor,
+                    new float3(0,1,0), leg.MiddleContactDepth, CrawlContact.KneeRollFraction * leg.LowerLength);
             }
             var hand = actor.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand];
             var arm = left ? actor.Character.RigData.Body.LeftArm : actor.Character.RigData.Body.RightArm;

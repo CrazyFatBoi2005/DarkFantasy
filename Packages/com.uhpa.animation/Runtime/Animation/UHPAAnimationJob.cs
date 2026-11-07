@@ -112,9 +112,10 @@ namespace UHPA.Animation
                 {
                     var kneeTarget = worldTarget;
                     kneeTarget.Position = Input.RootPosition + math.rotate(Input.RootRotation, target.MiddlePosition);
-                    var crawl = BurstTwoSegmentSolver.SolveMiddleContact(geometry, kneeTarget,
+                    var crawl = BurstTwoSegmentSolver.SolveRollingKnee(geometry, kneeTarget,
                         math.rotate(Input.RootRotation, target.TrailingDirection),
-                        math.rotate(Input.RootRotation,target.ContactNormal), target.ContactDepth);
+                        math.rotate(Input.RootRotation,target.ContactNormal), target.ContactDepth,
+                        UHPA.Gait.CrawlContact.KneeRollFraction * limb.LowerLength);
                     float blend = math.saturate(target.MiddleTargetWeight);
                     if (crawl.Valid && solution.Valid)
                     {
@@ -141,7 +142,8 @@ namespace UHPA.Animation
                 quaternion endRotation = target.RotationRelativeToLower != 0
                     ? math.mul(solution.LowerRotation, target.Rotation) : solution.EndRotation;
                 end.SetRotation(stream, math.slerp(incomingEnd, endRotation, limbWeight));
-                if (target.ContactDepth > 0f && (i >= 2 || target.MiddleTargetWeight >= .999f))
+                // Knees roll on the shin (exact by construction); only palms need the floor pass.
+                if (target.ContactDepth > 0f && i >= 2)
                 {
                     // Use evaluated stream geometry: imported helper transforms and reach clamps
                     // can put the solved material point below an otherwise valid planner anchor.
