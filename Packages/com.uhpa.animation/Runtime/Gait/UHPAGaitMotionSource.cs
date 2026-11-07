@@ -171,7 +171,8 @@ namespace UHPA.Gait
             {
                 Position = math.lerp(walkTarget,target,blend),
                 ContactNormal = normal,
-                ContactDepth = depth,
+                // Only a planted palm is a floor contact; an airborne palm is a free hand target.
+                ContactDepth = palm.Planted != 0 ? depth : 0f,
                 Rotation = math.slerp(arm.EndRotationInRoot,rotation,blend),
                 BendHint = new float3(side*.5f,0,-1),
                 Weight = baseline.Weight

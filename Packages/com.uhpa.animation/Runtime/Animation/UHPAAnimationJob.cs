@@ -108,6 +108,16 @@ namespace UHPA.Animation
                         ? quaternion.identity : math.mul(Input.RootRotation, target.Rotation),
                     BendDirection = math.rotate(Input.RootRotation, target.BendHint)
                 };
+                if (i >= 2 && target.ContactDepth <= 0f)
+                {
+                    // A non-contact hand target (swing, carry, airborne palm) cannot sit beyond the
+                    // anatomical reach of the evaluated shoulder: keep it on the reach sphere, so
+                    // Unreachable keeps meaning a contact the planner could not reach.
+                    float3 fromRoot = worldTarget.Position - geometry.Root;
+                    float limit = BurstTwoSegmentSolver.MaximumReach(geometry);
+                    float span = math.length(fromRoot);
+                    if (span > limit && span > 1e-6f) worldTarget.Position = geometry.Root + fromRoot * (limit / span);
+                }
                 var solution = BurstTwoSegmentSolver.Solve(geometry, worldTarget);
                 if (i < 2 && target.MiddleTargetWeight > 0f)
                 {

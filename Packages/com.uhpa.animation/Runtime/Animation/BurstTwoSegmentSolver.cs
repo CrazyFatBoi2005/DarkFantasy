@@ -123,6 +123,14 @@ namespace UHPA.Animation
             };
         }
 
+        /// <summary>Upper-to-end distance at the joint's extension limit (minimum flexion).</summary>
+        public static float MaximumReach(in BurstLimbGeometry limb)
+        {
+            float interior = math.PI - math.clamp(limb.FlexionLimitsRadians.x, 0f, math.PI);
+            return math.sqrt(math.max(0f, limb.UpperLength * limb.UpperLength + limb.LowerLength * limb.LowerLength
+                - 2f * limb.UpperLength * limb.LowerLength * math.cos(interior)));
+        }
+
         /// <summary>
         /// Kneeling leg with a rolling shin contact: the floor touches the front of the upper shin,
         /// so the knee joint may sit up to <paramref name="rollMax"/> ahead of the contact along the
