@@ -6,7 +6,7 @@ namespace UHPA.Gait
 {
     /// <summary>
     /// Whole-body crawl pose: pelvis position and full orientation (6 DOF) solved together against
-    /// all four supports, instead of per-limb rules. Damped Gauss-Newton on a small residual set:
+    /// all four supports, instead of per-limb rules. Levenberg-Marquardt on a small residual set:
     /// planted knees at exact thigh length, free palms at a slightly bent arm, and soft priors
     /// toward the nominal crawl posture. Supports in swing fade out towards mid-swing and back in
     /// for landing, and every frame starts from the previous solution, so the result is
@@ -30,7 +30,7 @@ namespace UHPA.Gait
         public static float MaximumArmDistance(in UHPALimbData arm)
             => ArmDistance(arm, math.PI - math.clamp(arm.FlexionLimitsRadians.x, 0f, math.PI));
         public const float NominalThighDegrees = 10f;
-        private const int Parameters = 6, Residuals = 18, Iterations = 6;
+        private const int Parameters = 6, Residuals = 18;
         private const float Step = 1e-4f;
         private const float KneeStiffness = 5f;
         // Solver weights, relative to a 1 m knee-length mismatch (residual units are metres).
@@ -69,8 +69,11 @@ namespace UHPA.Gait
             var problem = new Problem
             {
                 Body = body,
-                LeftKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftKnee) - input.RootPosition) + normal * body.LeftLeg.MiddleContactDepth,
-                RightKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightKnee) - input.RootPosition) + normal * body.RightLeg.MiddleContactDepth,
+                // Knee joints where the IK puts them: contact + depth + the scheduled roll along the ground.
+                LeftKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftKnee) - input.RootPosition) + normal * body.LeftLeg.MiddleContactDepth
+                    + CrawlCycle.KneeRollOffset(state, state.LeftKnee, body.LeftLeg, input),
+                RightKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightKnee) - input.RootPosition) + normal * body.RightLeg.MiddleContactDepth
+                    + CrawlCycle.KneeRollOffset(state, state.RightKnee, body.RightLeg, input),
                 LeftWrist = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftPalm) - input.RootPosition) + normal * CrawlContact.PalmDepth(body.LeftArm, body, settings),
                 RightWrist = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightPalm) - input.RootPosition) + normal * CrawlContact.PalmDepth(body.RightArm, body, settings),
                 // Swinging knees at their lifted path point (joint height): the thigh must be able to
@@ -96,45 +99,7 @@ namespace UHPA.Gait
             float3 o = state.BodySolved != 0 ? state.BodyOffset : problem.Desired;
             float3 w = state.BodySolved != 0 ? state.BodyRotation : float3.zero;
             x.Add(o.x); x.Add(o.y); x.Add(o.z); x.Add(w.x); x.Add(w.y); x.Add(w.z);
-
-            // Residual buffers: FixedList128Bytes holds 31 floats (Residuals must stay below that).
-            var r = new FixedList128Bytes<float>();
-            var shifted = new FixedList128Bytes<float>();
-            var jacobian = new FixedList512Bytes<float>(); // 127 floats >= Residuals * Parameters
-            var normalMatrix = new FixedList512Bytes<float>();
-            var gradient = new FixedList64Bytes<float>();
-            for (int iteration = 0; iteration < Iterations; iteration++)
-            {
-                problem.Evaluate(x, ref r);
-                jacobian.Clear();
-                for (int k = 0; k < Residuals * Parameters; k++) jacobian.Add(0f);
-                for (int p = 0; p < Parameters; p++)
-                {
-                    var probe = x; probe[p] = probe[p] + Step;
-                    problem.Evaluate(probe, ref shifted);
-                    for (int k = 0; k < Residuals; k++) jacobian[k * Parameters + p] = (shifted[k] - r[k]) / Step;
-                }
-                normalMatrix.Clear(); gradient.Clear();
-                for (int a = 0; a < Parameters; a++)
-                {
-                    float g = 0f;
-                    for (int k = 0; k < Residuals; k++) g += jacobian[k * Parameters + a] * r[k];
-                    gradient.Add(-g);
-                    for (int b = 0; b < Parameters; b++)
-                    {
-                        float sum = 0f;
-                        for (int k = 0; k < Residuals; k++) sum += jacobian[k * Parameters + a] * jacobian[k * Parameters + b];
-                        normalMatrix.Add(sum + (a == b ? 1e-6f : 0f));
-                    }
-                }
-                if (!SolveLinear(ref normalMatrix, ref gradient, Parameters)) break;
-                for (int p = 0; p < Parameters; p++)
-                {
-                    // Cap each step (metres / radians, scaled) so a poor warm start cannot jump.
-                    float limit = p < 3 ? .1f * problem.Scale : .2f;
-                    x[p] = x[p] + math.clamp(gradient[p], -limit, limit);
-                }
-            }
+            Minimize(ref problem, ref x);
             offset = new float3(x[0], x[1], x[2]);
             float3 rv = new float3(x[3], x[4], x[5]);
             if (!math.all(math.isfinite(offset)) || !math.all(math.isfinite(rv)))
@@ -148,6 +113,108 @@ namespace UHPA.Gait
             rotation = Rotation(rv);
         }
 
+        // Levenberg-Marquardt with gain-ratio step acceptance (Madsen, Nielsen & Tingleff 2004, "Methods
+        // for Non-Linear Least Squares Problems", Alg. 3.16, with their default tau and nu). A step is
+        // kept only if it lowers the cost, so the iterate cannot overshoot and settle on alternating
+        // sides of the minimum from frame to frame (plain fixed-count Gauss-Newton did, visibly).
+        private const int MaxIterations = 20;
+        private const float Tau = 1e-3f;
+
+        private static void Minimize(ref Problem problem, ref FixedList64Bytes<float> x)
+        {
+            // Residual buffers: FixedList128Bytes holds 31 floats (Residuals must stay below that).
+            var r = new FixedList128Bytes<float>();
+            var shifted = new FixedList128Bytes<float>();
+            var jacobian = new FixedList512Bytes<float>(); // 127 floats >= Residuals * Parameters
+            var hessian = new FixedList512Bytes<float>();
+            var system = new FixedList512Bytes<float>();
+            var gradient = new FixedList64Bytes<float>();
+            var step = new FixedList64Bytes<float>();
+            var candidate = new FixedList64Bytes<float>();
+            problem.Evaluate(x, ref r);
+            float cost = Cost(r);
+            float mu = -1f, nu = 2f;
+            // Convergence tolerances relative to body size (metres) and to the cost gradient.
+            float stepTolerance = 1e-6f * problem.Scale;
+            for (int iteration = 0; iteration < MaxIterations; iteration++)
+            {
+                Linearize(ref problem, x, r, ref shifted, ref jacobian, ref hessian, ref gradient);
+                if (mu < 0f)
+                {
+                    float largest = 0f;
+                    for (int p = 0; p < Parameters; p++) largest = math.max(largest, hessian[p * Parameters + p]);
+                    mu = Tau * largest;
+                }
+                bool accepted = false;
+                while (!accepted)
+                {
+                    system.Clear(); step.Clear();
+                    for (int k = 0; k < Parameters * Parameters; k++) system.Add(hessian[k]);
+                    for (int p = 0; p < Parameters; p++) { system[p * Parameters + p] += mu; step.Add(gradient[p]); }
+                    if (!SolveLinear(ref system, ref step, Parameters)) return;
+                    float length = 0f;
+                    for (int p = 0; p < Parameters; p++) length += step[p] * step[p];
+                    if (math.sqrt(length) < stepTolerance) return;
+                    candidate = x;
+                    for (int p = 0; p < Parameters; p++) candidate[p] = candidate[p] + step[p];
+                    problem.Evaluate(candidate, ref shifted);
+                    float trial = Cost(shifted);
+                    // Gain ratio: actual over predicted decrease, predicted = h'(mu h + g) / 2.
+                    float predicted = 0f;
+                    for (int p = 0; p < Parameters; p++) predicted += step[p] * (mu * step[p] + gradient[p]);
+                    float rho = predicted > 0f ? (cost - trial) / (.5f * predicted) : -1f;
+                    if (rho > 0f && math.all(math.isfinite(new float3(trial, candidate[0], candidate[3]))))
+                    {
+                        x = candidate; r = shifted; cost = trial;
+                        float t = 2f * rho - 1f;
+                        mu *= math.max(1f / 3f, 1f - t * t * t);
+                        nu = 2f;
+                        accepted = true;
+                    }
+                    else
+                    {
+                        mu *= nu; nu *= 2f;
+                        if (!math.isfinite(mu) || mu > 1e12f) return;
+                    }
+                }
+            }
+        }
+
+        private static float Cost(in FixedList128Bytes<float> r)
+        {
+            float sum = 0f;
+            for (int k = 0; k < r.Length; k++) sum += r[k] * r[k];
+            return .5f * sum;
+        }
+
+        // Forward-difference Jacobian; returns J'J and the descent direction -J'r.
+        private static void Linearize(ref Problem problem, in FixedList64Bytes<float> x, in FixedList128Bytes<float> r,
+            ref FixedList128Bytes<float> shifted, ref FixedList512Bytes<float> jacobian,
+            ref FixedList512Bytes<float> hessian, ref FixedList64Bytes<float> gradient)
+        {
+            jacobian.Clear();
+            for (int k = 0; k < Residuals * Parameters; k++) jacobian.Add(0f);
+            for (int p = 0; p < Parameters; p++)
+            {
+                var probe = x; probe[p] = probe[p] + Step;
+                problem.Evaluate(probe, ref shifted);
+                for (int k = 0; k < Residuals; k++) jacobian[k * Parameters + p] = (shifted[k] - r[k]) / Step;
+            }
+            hessian.Clear(); gradient.Clear();
+            for (int a = 0; a < Parameters; a++)
+            {
+                float g = 0f;
+                for (int k = 0; k < Residuals; k++) g += jacobian[k * Parameters + a] * r[k];
+                gradient.Add(-g);
+                for (int b = 0; b < Parameters; b++)
+                {
+                    float sum = 0f;
+                    for (int k = 0; k < Residuals; k++) sum += jacobian[k * Parameters + a] * jacobian[k * Parameters + b];
+                    hessian.Add(sum);
+                }
+            }
+        }
+
         private struct Problem
         {
             public UHPABodyData Body;
@@ -157,8 +224,10 @@ namespace UHPA.Gait
             public float3 PreviousOffset, PreviousRotation;
             public float TemporalWeight;
 
+            // Takes over exactly as the knee stops carrying load (1 - support weight), so liftoff does
+            // not switch a full-stiffness bound on in one frame.
             private float Clearance(float3 hips, quaternion q, in UHPALimbData leg, float3 joint, float plantedWeight)
-                => (plantedWeight < 1f ? KneeStiffness : 0f)
+                => (1f - plantedWeight) * KneeStiffness
                     * math.max(0f, leg.UpperLength - math.distance(hips + math.rotate(q, HipLocal(leg, Body)), joint));
 
             public void Evaluate(in FixedList64Bytes<float> x, ref FixedList128Bytes<float> r)

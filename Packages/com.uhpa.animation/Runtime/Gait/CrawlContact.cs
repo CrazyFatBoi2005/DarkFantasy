@@ -27,6 +27,28 @@ namespace UHPA.Gait
         // residual pelvis mismatch. The knee itself stays planted; the thigh rotates over it.
         public const float KneeRollFraction = .15f;
 
+        /// <summary>Ground direction the knee joint rolls towards: opposite the trailing shin.</summary>
+        public static float3 RollDirection(float3 trailingDirection, float3 up)
+        {
+            float3 shin = math.normalizesafe(trailingDirection, new float3(0, 0, -1));
+            float3 forward = -(shin - up * math.dot(shin, up));
+            return math.normalizesafe(forward, math.normalizesafe(math.cross(new float3(1, 0, 0), up), new float3(0, 0, 1)));
+        }
+
+        /// <summary>
+        /// Scheduled knee roll: over stance the contact rolls monotonically from the knee cap (0) to the
+        /// roll limit while the body passes over the knee (it lands ahead of the hip and lifts off
+        /// behind, symmetrically), and returns over the swing. A delayed liftoff holds the limit.
+        /// </summary>
+        public static float KneeRoll(in UHPAFootGaitState knee, float duty, float limit)
+        {
+            if (knee.Planted == 0) return limit * (1f - UHPA.Gait.GaitMath.SmootherStep(knee.SwingProgress));
+            if (knee.LiftPending != 0) return limit;
+            // Landed before its phase wrapped to stance: the stance (and its roll) starts at zero.
+            if (knee.Phase >= duty) return 0f;
+            return limit * math.saturate(knee.Phase / math.max(duty, 1e-4f));
+        }
+
         /// <summary>Evaluated rolling knee contact: the shin's floor-side point nearest the anchor.</summary>
         public static float3 RollingKneeContact(float3 knee, float3 ankle, float3 anchor, float3 normal, float depth, float rollMax)
         {

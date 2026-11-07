@@ -22,6 +22,8 @@ namespace UHPA.Gait
         public const float DiagonalLag = .1f;
         /// <summary>Shortest crawl swing (Righetti et al. 2015: swing 0.3-0.55 s).</summary>
         public const float MinimumSwingSeconds = .3f;
+        /// <summary>Longest crawl swing (same source): a slowing body does not stretch the swing.</summary>
+        public const float MaximumSwingSeconds = .55f;
         public const float PalmWidening = .1f;
 
         public static float Duty(bool threeSupports) => threeSupports ? ThreeSupportDuty : FourSupportDuty;
@@ -103,6 +105,9 @@ namespace UHPA.Gait
             if (blend <= 0f) return;
             output.LeftKnee = Contact(state.LeftKnee);
             output.RightKnee = Contact(state.RightKnee);
+            // IK knee targets carry the scheduled roll (the anchor stays in ContactPosition).
+            output.LeftKnee.Position += math.rotate(input.RootRotation, KneeRollOffset(state, state.LeftKnee, body.LeftLeg, input));
+            output.RightKnee.Position += math.rotate(input.RootRotation, KneeRollOffset(state, state.RightKnee, body.RightLeg, input));
             output.LeftPalm = Contact(state.LeftPalm);
             output.RightPalm = Contact(state.RightPalm);
             output.LeftPalm.Weight = input.LeftHandHeld != 0 ? 0f : 1f;
@@ -151,13 +156,14 @@ namespace UHPA.Gait
         public static float3 PredictUpper(in UHPABodyData body, in UHPACrawlState state,
             in UHPAGaitInput input, bool left, bool palm, float seconds)
         {
-            // Knees plan from the root-anchored nominal pelvis (the solved pelvis follows the knees, so
-            // planning from it would feed back). Palms plan from the last whole-body solution.
+            // Every support plans from the root-anchored nominal pelvis. The solved pelvis follows the
+            // supports, so planning from it feeds back: with palms it did, the pelvis surged ~10 cm ahead
+            // as a palm's load weight rose late in its swing, dragged the landing target with it, and
+            // snapped back at touchdown.
             var leg = left ? body.LeftLeg : body.RightLeg;
             float groundY = math.dot(input.GroundPoint - input.RootPosition, input.GroundNormal);
             float3 offset = new float3(0, CrawlBodySolver.DesiredOffsetY(body, groundY), 0);
             quaternion pelvis = CrawlBodySolver.Nominal;
-            if (palm && state.BodySolved != 0) { offset = state.BodyOffset; pelvis = CrawlBodySolver.Rotation(state.BodyRotation); }
             float3 upper = palm ? math.rotate(pelvis, CrawlBodySolver.ShoulderLocal(body, left))
                 : math.rotate(pelvis, CrawlBodySolver.HipLocal(leg, body));
             quaternion rotation = math.mul(input.RootRotation,quaternion.RotateY(
@@ -175,10 +181,21 @@ namespace UHPA.Gait
             float speed = math.length(GaitMath.Planar(input.ActualVelocity-input.SupportVelocity,input.GroundNormal));
             float rate = (speed+math.abs(input.YawRate-input.SupportYawRate)*TurningRadius(body))
                 / math.max(state.Stride,settings.CrawlStrideFraction*body.MinimumLegReach);
-            float swing = rate > 1e-5f ? swingPhase/rate : 0;
+            // Predicted travel is velocity * phase / rate <= stride * phase, so a continuous floor on the
+            // rate makes it fade to zero as the actor stops; a hard cut-off (old: 0 below 1e-5) flipped
+            // the landing target between "far" and "here" while the speed hovered around it.
+            float safeRate = math.max(rate, 1e-5f);
+            // The swing ends within MaximumSwingSeconds even when the body nearly stops (see Update), so
+            // the forecast horizon is bounded too; unbounded, a tiny yaw rate made the whole remaining
+            // swing a turn and the landing target jumped whenever the controller's yaw rate changed.
             bool three = state.DutyFactor >= ThreeSupportDuty - 1e-4f;
             float duty = state.DutyFactor > 0f ? (three ? ThreeSupportDuty : Duty(false, palm)) : Duty(false, palm);
-            float stance = rate > 1e-5f ? duty/rate : 0;
+            float swing = math.min(swingPhase/safeRate, MaximumSwingSeconds*swingPhase/math.max(1f-duty, 1e-3f));
+            // Stance length is phase-locked and unbounded while the body is nearly still; extrapolating the
+            // instantaneous yaw rate over it gives about +-duty*stride/R radians for ANY non-zero yaw rate
+            // (the turn itself advances the phase) and none at zero, so the target jumped whenever the
+            // controller's yaw rate flickered. Forecast at most one stance at the profile's crawl speed.
+            float stance = math.min(duty/safeRate, NominalStanceSeconds(body, settings, input, duty));
             float depth = palm ? CrawlContact.PalmDepth(limb, body, settings) : limb.MiddleContactDepth;
             // Palm landing stays within the anatomical arm reach (profile elbow extension limit)
             // for the whole predicted stance. Knees return before the reach discs (see below).
@@ -215,14 +232,33 @@ namespace UHPA.Gait
                 centres.Add(upper-normal*altitude);
                 radii.Add(math.sqrt(math.max(0,radius*radius-altitude*altitude)));
             }
-            for (int pass=0;pass<8;pass++)
+            // Simultaneous (Cimmino) projection: each pass moves to the mean of the projections onto all
+            // discs. It converges into the intersection when one exists and otherwise to the least-squares
+            // compromise, varying continuously with the forecast. Cyclic projection (the previous loop)
+            // oscillates between two points when the discs do not overlap, e.g. turning almost in place.
+            for (int pass=0;pass<32;pass++)
+            {
+                float3 sum = float3.zero;
+                int outside = 0;
                 for (int sample=0;sample<centres.Length;sample++)
                 {
                     float3 delta = point-centres[sample];
                     float distance = math.length(delta);
-                    if (distance>radii[sample]) point=centres[sample]+delta*(radii[sample]/math.max(distance,1e-6f));
+                    if (distance>radii[sample]) { sum += centres[sample]+delta*(radii[sample]/math.max(distance,1e-6f)); outside++; }
+                    else sum += point;
                 }
+                if (outside == 0) break;
+                point = sum/centres.Length;
+            }
             return point;
+        }
+
+        /// <summary>Stance duration at the profile's crawl speed (the forecast horizon cap).</summary>
+        public static float NominalStanceSeconds(in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input, float duty)
+        {
+            float stride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            float speed = math.max(SpeedCap(body, settings, input), 1e-4f);
+            return duty * stride / speed;
         }
 
         private static float3 Nominal(in UHPABodyData body,in UHPAGaitInput input,bool left,bool palm)
@@ -274,7 +310,8 @@ namespace UHPA.Gait
             {
                 var limb = left ? body.LeftArm : body.RightArm;
                 float3 wrist = support.LastPlantPosition+input.GroundNormal*CrawlContact.PalmDepth(limb, body, settings);
-                float remaining = math.max(0,duty-phase)*input.DeltaTime/advance;
+                float remaining = math.min(math.max(0,duty-phase)*input.DeltaTime/advance,
+                    math.max(0,duty-phase)/duty*NominalStanceSeconds(body, settings, input, duty));
                 // Release only at the physical limit: a near-straight arm (elbow up to ~170 deg) at
                 // the end of stance is normal in crawling; the old margin lifted palms mid-stance.
                 float radius = CrawlBodySolver.MaximumArmDistance(limb);
@@ -304,8 +341,10 @@ namespace UHPA.Gait
             if (support.Planted == 0)
             {
                 // A stopped actor settles its lifted support rather than freezing above the floor.
+                // Phase-driven, but never slower than the longest human swing: a slowing or stopped body
+                // still sets its lifted support down instead of holding it in the air.
                 support.SwingProgress = math.min(1f,support.SwingProgress
-                    + (advance > 1e-8f ? advance/math.max(support.SwingSpan, 1e-4f) : input.DeltaTime/.15f));
+                    + math.max(advance/math.max(support.SwingSpan, 1e-4f), input.DeltaTime/MaximumSwingSeconds));
                 float u = support.SwingProgress;
                 if (palm)
                     support.LandingTarget = Project(Landing(body,crawl,settings,input,left,true,(1f-u)*support.SwingSpan),hit,input);
@@ -349,6 +388,17 @@ namespace UHPA.Gait
                 return (palm || freePalm) && (!palm && left || lk) && (!palm && !left || rk);
             }
             return (lh && rk) || (rh && lk);
+        }
+
+        internal static float KneeRoll(in UHPACrawlState state, in UHPAFootGaitState knee, in UHPALimbData leg)
+            => CrawlContact.KneeRoll(knee, state.DutyFactor, CrawlContact.KneeRollFraction * leg.LowerLength);
+
+        /// <summary>Scheduled roll as a root-frame offset along the ground (same direction as the IK).</summary>
+        internal static float3 KneeRollOffset(in UHPACrawlState state, in UHPAFootGaitState knee, in UHPALimbData leg, in UHPAGaitInput input)
+        {
+            float3 normal = math.normalizesafe(math.rotate(math.inverse(input.RootRotation), input.GroundNormal), new float3(0, 1, 0));
+            CrawlContact.KneelingFoot(leg, out _, out float3 trailing);
+            return CrawlContact.RollDirection(trailing, normal) * KneeRoll(state, knee, leg);
         }
 
         private static UHPAFootGaitOutput Contact(in UHPAFootGaitState support) => new UHPAFootGaitOutput

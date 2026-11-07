@@ -138,42 +138,21 @@ namespace UHPA.Animation
         /// from the hip (the branch behind the hip), clamped to the segment; this is continuous in
         /// all inputs, unlike projecting a fixed knee point onto the thigh-sphere/floor circle.
         /// </summary>
+        /// <summary>
+        /// Planted knee rolling on its shin. <paramref name="contact"/> is the rolled contact: the gait
+        /// shifts it by the scheduled roll (CrawlContact.KneeRoll), so the joint target is simply the
+        /// contact raised by the depth. Picking one of the two thigh-sphere intersections instead
+        /// flipped by twice their spacing whenever the hip passed over the knee slightly low; the shared
+        /// target keeps the pelvis solve and the IK consistent.
+        /// </summary>
         public static BurstLimbSolution SolveRollingKnee(in BurstLimbGeometry limb, in BurstLimbTarget contact,
-            float3 trailingDirection, float3 normal, float depth, float rollMax)
+            float3 trailingDirection, float3 normal, float depth)
         {
-            if (!Finite(trailingDirection) || !Finite(normal) || !math.isfinite(depth) || !math.isfinite(rollMax))
+            if (!Finite(trailingDirection) || !Finite(normal) || !math.isfinite(depth))
                 return default;
             float3 up = math.normalizesafe(normal, new float3(0, 1, 0));
-            float3 shin = math.normalizesafe(trailingDirection, new float3(0, 0, -1));
-            float3 forward = -(shin - up * math.dot(shin, up));
-            forward = math.normalizesafe(forward, math.normalizesafe(math.cross(new float3(1, 0, 0), up), new float3(0, 0, 1)));
-            float3 origin = contact.Position + up * depth;
-            float3 relative = limb.Root - origin;
-            float along = math.dot(relative, forward);
-            float radial = limb.UpperLength * limb.UpperLength - math.lengthsq(relative - forward * along);
-            // Of the two thigh-sphere intersections pick the one nearest the roll segment [0, rollMax]
-            // (the joint over the planted contact), then clamp into the segment.
-            float limit = math.max(0f, rollMax);
-            float roll;
-            if (radial >= 0f)
-            {
-                float w = math.sqrt(radial);
-                float behind = along - w, ahead = along + w;
-                float db = math.max(0f, math.max(-behind, behind - limit));
-                float da = math.max(0f, math.max(-ahead, ahead - limit));
-                float nearest = db <= da ? behind : ahead;
-                roll = math.clamp(nearest, 0f, limit);
-                // Clamping inside the thigh sphere would make the rigid thigh overshoot through the
-                // floor; there keep the exact intersection (joint slightly off the roll segment).
-                // Only small excursions (a planted knee's residual); a swinging knee passing under the
-                // hip would otherwise flip between the two far intersections.
-                if (roll != nearest && math.abs(nearest - roll) <= .5f * limit
-                    && math.lengthsq(origin + forward * roll - limb.Root) < limb.UpperLength * limb.UpperLength)
-                    roll = nearest;
-            }
-            else roll = math.clamp(along, 0f, limit);
             var jointTarget = contact;
-            jointTarget.Position = origin + forward * roll;
+            jointTarget.Position = contact.Position + up * depth;
             var solved = SolveMiddle(limb, jointTarget, trailingDirection);
             if (solved.Valid)
             {

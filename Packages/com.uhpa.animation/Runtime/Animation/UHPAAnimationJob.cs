@@ -125,8 +125,7 @@ namespace UHPA.Animation
                     kneeTarget.Position = Input.RootPosition + math.rotate(Input.RootRotation, target.MiddlePosition);
                     var crawl = BurstTwoSegmentSolver.SolveRollingKnee(geometry, kneeTarget,
                         math.rotate(Input.RootRotation, target.TrailingDirection),
-                        math.rotate(Input.RootRotation,target.ContactNormal), target.ContactDepth,
-                        UHPA.Gait.CrawlContact.KneeRollFraction * limb.LowerLength);
+                        math.rotate(Input.RootRotation,target.ContactNormal), target.ContactDepth);
                     float blend = math.saturate(target.MiddleTargetWeight);
                     if (crawl.Valid && solution.Valid)
                     {
