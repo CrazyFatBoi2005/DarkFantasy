@@ -99,8 +99,10 @@ namespace UHPA.Gait
             output.TorsoLeanRadians = math.lerp(output.TorsoLeanRadians,math.radians(18f),blend);
             output.TorsoCounterYawRadians *= 1f-blend;
             output.HeadRotation = math.slerp(output.HeadRotation,quaternion.RotateX(math.radians(-80f)),blend);
-            output.LeftHand.Weight = input.LeftHandHeld != 0 ? 0f : output.LeftHand.Weight;
-            output.RightHand.Weight = input.RightHandHeld != 0 ? 0f : output.RightHand.Weight;
+            // A held item keeps its arm under IK: the pose source tucks it into a carry pose.
+            // Upright gait leaves a held arm unowned, so ownership fades in with the crawl.
+            if (input.LeftHandHeld != 0) output.LeftHand.Weight = blend;
+            if (input.RightHandHeld != 0) output.RightHand.Weight = blend;
             output.LeftFoot.ContactPosition = math.lerp(output.LeftFoot.ContactPosition, output.LeftKnee.ContactPosition,blend);
             output.RightFoot.ContactPosition = math.lerp(output.RightFoot.ContactPosition, output.RightKnee.ContactPosition,blend);
             if (blend >= .999f)
@@ -118,10 +120,10 @@ namespace UHPA.Gait
         {
             quaternion inverse = math.inverse(input.RootRotation);
             quaternion pitch = quaternion.RotateX(math.radians(72f));
-            float3 left = math.rotate(inverse,state.LeftKnee.ContactPosition-input.RootPosition)
+            float3 left = math.rotate(inverse,KneeBase(state.LeftKnee)-input.RootPosition)
                 - CrawlContact.KneeOffset(new float3(0,0,-1), math.rotate(inverse,input.GroundNormal), body.LeftLeg.MiddleContactDepth)
                 - math.rotate(pitch,body.LeftLeg.UpperReference-body.HipsReference);
-            float3 right = math.rotate(inverse,state.RightKnee.ContactPosition-input.RootPosition)
+            float3 right = math.rotate(inverse,KneeBase(state.RightKnee)-input.RootPosition)
                 - CrawlContact.KneeOffset(new float3(0,0,-1), math.rotate(inverse,input.GroundNormal), body.RightLeg.MiddleContactDepth)
                 - math.rotate(pitch,body.RightLeg.UpperReference-body.HipsReference);
             float lr = math.sqrt(math.max(0f,body.LeftLeg.UpperLength*body.LeftLeg.UpperLength
@@ -129,30 +131,47 @@ namespace UHPA.Gait
             float rr = math.sqrt(math.max(0f,body.RightLeg.UpperLength*body.RightLeg.UpperLength
                 - ((body.HipsReference.x-right.x)*(body.HipsReference.x-right.x))));
             float2 a = left.yz, b = right.yz;
-            float2 desired = (body.HipsReference+offset).yz;
-            bool lp = state.LeftKnee.Planted != 0, rp = state.RightKnee.Planted != 0;
-            float2 solved = desired;
-            float d = math.distance(a,b);
-            if (lp && rp && d > 1e-5f && d <= lr+rr && d >= math.abs(lr-rr))
-            {
-                float along = (lr*lr-rr*rr+d*d)/(2f*d);
-                float h = math.sqrt(math.max(0f,lr*lr-along*along));
-                float2 axis = (b-a)/d;
-                float2 perpendicular = new float2(-axis.y,axis.x);
-                float2 centre = a+axis*along;
-                float2 first = centre+perpendicular*h, second = centre-perpendicular*h;
-                solved = first.x >= second.x ? first : second;
-            }
-            else if (lp || rp)
-            {
-                float2 centre = lp ? a : b;
-                float radius = lp ? lr : rr;
-                float z = math.clamp(desired.y,centre.y-radius*.8f,centre.y+radius*.8f);
-                solved = new float2(centre.x+math.sqrt(math.max(0f,radius*radius-((z-centre.y)*(z-centre.y)))),z);
-            }
+            // Rigid thighs on floor knees put the hip joints on two circles. The swinging knee
+            // contributes its ground-level swing path (continuous, zero velocity at liftoff and
+            // landing), so the pelvis glides between double-support solutions instead of snapping
+            // when a knee lifts or plants. Mid-swing that knee passes the planted one: the chord
+            // direction becomes sub-millimetre noise and the exact intersection divides the radius
+            // difference by a vanishing distance. Both chord terms are regularised there, but the
+            // radius term only while a knee is airborne (fading to exact at landing): with nearly
+            // vertical thighs a 1 mm radial error slides a planted knee by over a centimetre.
+            float2 chord = b-a;
+            float d2 = math.lengthsq(chord);
+            float scale = .1f*.5f*(lr+rr);
+            float airborne = math.max(SwingActivity(state.LeftKnee),SwingActivity(state.RightKnee));
+            float asymmetry = 2f*math.abs(lr-rr);
+            float radiusRegularised = 1f/(d2+asymmetry*asymmetry+airborne*scale*scale+1e-12f);
+            float tiltRegularised = 1f/(d2+scale*scale);
+            float2 up = new float2(1f,0f);
+            float2 centre = .5f*(a+b)+chord*(.5f*(lr*lr-rr*rr)*radiusRegularised);
+            float2 perpendicular = math.normalizesafe(up-chord*(math.dot(up,chord)*tiltRegularised),up);
+            float2 solved = centre+perpendicular*math.sqrt(math.max(0f,
+                .5f*(lr*lr-math.lengthsq(centre-a)+rr*rr-math.lengthsq(centre-b))));
+            // The regularisation may only bend the airborne knee's constraint: the planted knee's
+            // circle stays exact. At liftoff/landing the solution is already on both circles, so
+            // this projection is a no-op there and keeps the pelvis continuous.
+            bool leftPlanted = state.LeftKnee.Planted != 0, rightPlanted = state.RightKnee.Planted != 0;
+            if (leftPlanted && !rightPlanted) solved = a+math.normalizesafe(solved-a,up)*lr;
+            else if (rightPlanted && !leftPlanted) solved = b+math.normalizesafe(solved-b,up)*rr;
             offset.y = solved.x-body.HipsReference.y;
             offset.z = solved.y-body.HipsReference.z;
         }
+
+        private static float SwingActivity(in UHPAFootGaitState knee)
+        {
+            if (knee.Planted != 0) return 0f;
+            float s = math.sin(math.PI*math.saturate(knee.SwingProgress));
+            return s*s;
+        }
+
+        // Ground-level knee point: the planted anchor, or the swing path without its lift arc.
+        private static float3 KneeBase(in UHPAFootGaitState knee) => knee.Planted != 0
+            ? knee.LastPlantPosition
+            : math.lerp(knee.LiftoffPoint, knee.LandingTarget, GaitMath.SmootherStep(knee.SwingProgress));
 
         public static float TurningRadius(in UHPABodyData body)
             => math.max(GaitMath.HipWidth(body)*.5f, math.max(math.length(body.CrawlLeftShoulderOffset.xz),
@@ -163,7 +182,9 @@ namespace UHPA.Gait
         {
             float height = math.min(.5f*body.MinimumLegReach,math.min(body.LeftLeg.UpperLength,body.RightLeg.UpperLength)*.86f);
             float3 offset = new float3(0,height-body.HipsReference.y,0);
-            if (state.LeftKnee.Planted != 0 || state.RightKnee.Planted != 0)
+            // Knees are planned from the root-anchored hip: the pelvis is derived from the knees,
+            // so planning knees from that pelvis would feed back and drift away from the root.
+            if (palm && (state.LeftKnee.Planted != 0 || state.RightKnee.Planted != 0))
                 ConstrainPelvis(ref offset,state,body,input);
             float3 upper = palm ? (left ? body.CrawlLeftShoulderOffset : body.CrawlRightShoulderOffset)
                 : math.rotate(quaternion.RotateX(math.radians(72)),

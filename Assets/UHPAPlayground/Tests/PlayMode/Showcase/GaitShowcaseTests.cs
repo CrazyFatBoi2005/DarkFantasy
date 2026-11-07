@@ -176,7 +176,7 @@ namespace UHPA.Playground.Tests.Showcase
                 case 4: return 5 + 3 / .7f;
                 case 5: return 7;
                 case 6: return 24;
-                case 8: return 12;
+                case 8: return 22;
                 default: return 1;
             }
         }
@@ -190,7 +190,7 @@ namespace UHPA.Playground.Tests.Showcase
                 case 4: return new[] { 0d, 3, 4, 4 + 3 / .7f, period };
                 case 5: return new[] { 0d, 2.5, 3.5, 6, period };
                 case 6: return new[] { 0d, 1, 2.5, 4, 6, 8, 12, 13, 14.5, 16, 18, 20, period };
-                case 8: return new[] { 0d, 4, 6, 10, period };
+                case 8: return new[] { 0d, .8, 5.2, 6, 11, 11.8, 16.2, 17, period };
                 default: return new[] { 0d, period };
             }
         }

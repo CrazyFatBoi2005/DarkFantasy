@@ -42,6 +42,15 @@ namespace UHPA.Playground.Showcase
             ? Math.Sqrt(settings.CrawlFroude * settings.Gravity / (.03f * 9.81f))
                 * (RightHandItem ? settings.CrawlHeldSpeedFactor : 1f) : 1d);
 
+        // Distance along a straight crawl leg whose speed ramps linearly in and out over `ramp` seconds.
+        private static float CrawlRamp(float t, float duration, float ramp, float speed)
+        {
+            if (t < ramp) return speed * t * t / (2 * ramp);
+            if (t < duration - ramp) return speed * (t - ramp * .5f);
+            float left = duration - t;
+            return speed * (duration - ramp) - speed * left * left / (2 * ramp);
+        }
+
         public void Initialize(LabRigFixture fixture, UHPAGaitProfile profile, int station, int body,
             string title, string bodyName, Vector3 center, float extent, Vector3 origin, bool rightHandItem = false)
         {
@@ -181,11 +190,20 @@ namespace UHPA.Playground.Showcase
             }
             else if (station == 8)
             {
+                // Crawl legs ramp speed in and out (no instantaneous stops) and turn slowly in place:
+                // a 90 deg/s pivot made every support step twice as often as straight crawling.
                 float crawl = Mathf.Sqrt(.03f * 9.81f * leg);
-                float t = (float)(seconds % 12);
-                float distance = t < 4 ? crawl * t : t < 6 ? crawl * 4 : t < 10 ? crawl * (10 - t) : 0;
-                offset.z = distance - crawl * 2;
-                yaw = t < 4 ? 0 : t < 6 ? (t - 4) * 90 : t < 10 ? 180 : 180 + (t - 10) * 90;
+                const float leg1 = 6f, turn = 5f, ramp = .8f;
+                float t = (float)(seconds % (2 * (leg1 + turn)));
+                float span = crawl * (leg1 - ramp);
+                float distance = t < leg1 ? CrawlRamp(t, leg1, ramp, crawl)
+                    : t < leg1 + turn ? span
+                    : t < 2 * leg1 + turn ? span - CrawlRamp(t - leg1 - turn, leg1, ramp, crawl) : 0;
+                offset.z = distance - span * .5f;
+                float turnT = t < leg1 ? 0 : t < leg1 + turn ? (t - leg1) / turn
+                    : t < 2 * leg1 + turn ? 1 : 1 + (t - 2 * leg1 - turn) / turn;
+                float whole = Mathf.Floor(turnT), part = turnT - whole;
+                yaw = 180 * (whole + part * part * part * (part * (part * 6 - 15) + 10));
             }
             else if (station == 6)
             {

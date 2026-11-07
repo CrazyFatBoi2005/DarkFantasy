@@ -55,6 +55,8 @@ namespace UHPA.Playground.Tests.Showcase
             var armClamps = new int[count];
             var anchors = new Vector3[count, 4];
             var previousPlanted = new bool[count, 4];
+            var previousHip = new Vector3[count];
+            var olderHip = new Vector3[count];
             for (int i = 0; i < count; i++)
             {
                 Assert.That(bodies[i].IsBound, Is.True, bodies[i].Failure);
@@ -90,6 +92,25 @@ namespace UHPA.Playground.Tests.Showcase
                         * Quaternion.Inverse((Quaternion)body.HipsRotationInRoot);
                     Assert.That(Mathf.DeltaAngle(0, pelvisDelta.eulerAngles.x), Is.InRange(62f, 82f), actor.name);
                     float hipHeight = actor.Rig.Root.InverseTransformDirection(hips.position - actor.Rig.Root.position).y;
+                    // Root-frame pelvis must move smoothly: a snap when a knee plants or lifts shows up
+                    // as a large second difference; the smooth swing surge stays well below it.
+                    Vector3 hipLocal = actor.Rig.Root.InverseTransformPoint(hips.position);
+                    if (frame > 61)
+                        Assert.That((hipLocal - 2f * previousHip[i] + olderHip[i]).magnitude, Is.LessThanOrEqualTo(.06f * actor.LegReach),
+                            actor.name + " pelvis snap, frame " + frame);
+                    olderHip[i] = previousHip[i];
+                    previousHip[i] = hipLocal;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        // Kneeling shin lies close to the floor (top of the foot down), not a raised frog foot.
+                        var kneeBone = actor.Rig[side == 0 ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg];
+                        var ankle = actor.Rig[side == 0 ? BoneRole.LeftFoot : BoneRole.RightFoot];
+                        var crawlState = actor.GaitSource.State.Crawl;
+                        if ((side == 0 ? crawlState.LeftKnee.Planted : crawlState.RightKnee.Planted) == 0) continue;
+                        Vector3 shin = ankle.position - kneeBone.position;
+                        Assert.That(Vector3.Angle(shin, Vector3.ProjectOnPlane(shin, Vector3.up)), Is.LessThanOrEqualTo(30f),
+                            actor.name + " shin pitch, side " + side);
+                    }
                     Assert.That(hipHeight, Is.LessThanOrEqualTo(.6f * body.HipsReference.y), actor.name);
                     for (int support = 0; support < 4; support++)
                     {
@@ -120,7 +141,15 @@ namespace UHPA.Playground.Tests.Showcase
                     if (actor.RightHandItem)
                     {
                         Assert.That(output.RightPalm.Weight, Is.Zero);
-                        Assert.That(output.RightHand.Weight, Is.Zero);
+                        // Carry pose: wrist tucked below the shoulder and clear of the floor.
+                        var wrist = actor.Rig[BoneRole.RightHand];
+                        var shoulder = actor.Rig[BoneRole.RightUpperArm];
+                        float armReach = body.RightArm.Reach;
+                        Assert.That(wrist.position.y, Is.GreaterThanOrEqualTo(.12f * armReach), actor.name + " carried hand floor");
+                        Assert.That(wrist.position.y, Is.LessThan(shoulder.position.y), actor.name + " carried hand below shoulder");
+                        Vector3 forward = actor.Rig.Root.forward;
+                        Assert.That(Vector3.Dot(wrist.position - shoulder.position, forward), Is.LessThan(.1f * armReach),
+                            actor.name + " carried hand not thrust forward");
                     }
                 }
             }

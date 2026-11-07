@@ -82,7 +82,7 @@ namespace UHPA.Gait
 
         public static UHPAGaitSettings Default => new UHPAGaitSettings
         {
-            CrawlFroude = .03f, CrawlStrideFraction = .35f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
+            CrawlFroude = .015f, CrawlStrideFraction = .35f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
             SpeedResponseSeconds = 0.12f,
             Gravity = 9.81f,
             RunEnterFroude = 0.55f,

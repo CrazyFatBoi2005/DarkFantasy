@@ -89,7 +89,9 @@ namespace UHPA.Gait
         };
 
         private UHPALimbTarget Foot(in UHPAFootGaitOutput foot, in UHPAFootGaitOutput knee, in UHPALimbData leg, in UHPAGaitInput accepted, quaternion inverseRoot)
-            => new UHPALimbTarget
+        {
+            CrawlContact.KneelingFoot(leg, out quaternion kneelingRotation, out float3 trailing);
+            return new UHPALimbTarget
             {
                 Position = math.mul(inverseRoot, foot.Position - accepted.RootPosition),
                 MiddlePosition = math.mul(inverseRoot, knee.Position-accepted.RootPosition),
@@ -97,16 +99,16 @@ namespace UHPA.Gait
                 ContactNormal = math.rotate(inverseRoot, leg.UpperRole == body.LeftLeg.UpperRole
                     ? HitNormal(accepted.LeftGroundHit, accepted.GroundNormal) : HitNormal(accepted.RightGroundHit, accepted.GroundNormal)),
                 ContactDepth = output.CrawlBlend > 0f ? leg.MiddleContactDepth : 0f,
-                // Lift the ankle by its measured sole depth so the trailing toe stays above the floor.
-                TrailingDirection = new float3(0,
-                    math.max(0f,leg.EndReference.y-leg.ContactReference.y)
-                        / math.sqrt(math.max(1e-8f, leg.LowerLength*leg.LowerLength
-                            - (leg.EndReference.y-leg.ContactReference.y)*(leg.EndReference.y-leg.ContactReference.y))), -1),
-                Rotation = math.slerp(math.mul(inverseRoot, foot.Rotation),leg.EndRotationInRoot,output.CrawlBlend),
+                TrailingDirection = trailing,
+                Rotation = math.slerp(math.mul(inverseRoot, foot.Rotation),kneelingRotation,output.CrawlBlend),
                 BendHint = new float3(0, 0, 1),
                 Weight = foot.Weight
             };
+        }
 
+
+        private const float CarryDropFraction = .5f, CarryOutFraction = .08f, CarryBackFraction = .2f,
+            CarryFloorFraction = .2f, CarryReachFraction = .8f;
 
         private UHPALimbTarget CrawlHand(UHPALimbTarget baseline, in UHPAFootGaitOutput palm,
             in UHPALimbData arm, float side, in UHPAGaitInput accepted, quaternion inverseRoot)
@@ -125,6 +127,32 @@ namespace UHPA.Gait
                 + math.rotate(math.mul(output.PelvisRotation,quaternion.RotateX(output.TorsoLeanRadians)),
                     arm.UpperReference-body.HipsReference);
             float3 walkTarget = shoulder+baseline.Position;
+            if (palm.Weight <= 0f)
+            {
+                // Held item: forearm forward under the chest, elbow back and out, hand clear of
+                // the floor and inside the reach margin. Same shoulder estimate as the palm.
+                float reach = arm.Reach;
+                float3 carry = shoulder - normal*(CarryDropFraction*reach)
+                    + new float3(side*CarryOutFraction*reach,0,-CarryBackFraction*reach);
+                float3 groundInRoot = math.rotate(inverseRoot,(ground.Valid != 0 ? ground.Point : accepted.GroundPoint)
+                    - accepted.RootPosition);
+                float altitude = math.dot(carry-groundInRoot,normal);
+                float minimum = CarryFloorFraction*reach;
+                if (altitude < minimum) carry += normal*(minimum-altitude);
+                float3 fromShoulder = carry-shoulder;
+                float length = math.length(fromShoulder);
+                float limit = CarryReachFraction*reach;
+                if (length > limit) carry = shoulder+fromShoulder*(limit/length);
+                float3 inward = new float3(-side,0,0);
+                quaternion carryRotation = math.mul(BurstTwoSegmentSolver.FromToRotation(bindPalm,inward),arm.EndRotationInRoot);
+                return new UHPALimbTarget
+                {
+                    Position = math.lerp(walkTarget,carry,blend),
+                    Rotation = math.slerp(arm.EndRotationInRoot,carryRotation,blend),
+                    BendHint = new float3(side*.8f,0,-.6f),
+                    Weight = baseline.Weight
+                };
+            }
             return new UHPALimbTarget
             {
                 Position = math.lerp(walkTarget,target,blend),

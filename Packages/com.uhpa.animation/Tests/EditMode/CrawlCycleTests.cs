@@ -125,7 +125,7 @@ namespace UHPA.Tests
         }
 
         [Test]
-        public void RightHandItemKeepsArmUnownedAndUsesThreeSupportsAtSeventyPercentSpeed()
+        public void RightHandItemTucksArmAndUsesThreeSupportsAtSeventyPercentSpeed()
         {
             var free = Input();
             var held = free;
@@ -141,7 +141,8 @@ namespace UHPA.Tests
             }
             Assert.That(state.LastOutput.Mode, Is.EqualTo(UHPAGaitMode.Crawl));
             Assert.That(state.LastOutput.CrawlRejected, Is.EqualTo(UHPACrawlRejectedReason.None));
-            Assert.That(state.LastOutput.RightHand.Weight, Is.Zero);
+            // The held arm stays IK-owned (carry pose), but it is not a support.
+            Assert.That(state.LastOutput.RightHand.Weight, Is.EqualTo(1f).Within(1e-6f));
             Assert.That(state.LastOutput.RightPalm.Weight, Is.Zero);
             Assert.That(state.LastOutput.LeftPalm.Weight, Is.GreaterThan(0));
             Assert.That(state.LastOutput.LeftFoot.Weight, Is.GreaterThan(0));
