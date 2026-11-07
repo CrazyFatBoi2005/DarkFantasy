@@ -36,6 +36,15 @@ namespace UHPA.Playground.Showcase
         public UHPACharacter Character { get; private set; }
         public RigBinding Rig => rig;
         public UHPAGaitMotionSource GaitSource { get; private set; }
+        /// <summary>Showcase-wide route speed multiplier (tuning panel).</summary>
+        public static float RouteSpeedScale = 1f;
+
+        /// <summary>Live settings change from the tuning panel; the gait phase is kept.</summary>
+        public void ApplySettings(in UHPAGaitSettings value)
+        {
+            settings = value;
+            GaitSource?.SetSettings(value);
+        }
         public double TravelledCircleRadians => StationIndex < 2 ? elapsed * WalkSpeed * (StationIndex == 1 ? 2 : 1) / (6 * LegReach) : 0;
         private float WalkSpeed => Mathf.Sqrt(.2f * 9.81f * LegReach);
         private double PathClock => elapsed * (StationIndex == 8
@@ -125,7 +134,7 @@ namespace UHPA.Playground.Showcase
         public void Tick(float dt)
         {
             if (!IsBound || dt <= 0) return;
-            elapsed += dt;
+            elapsed += dt * RouteSpeedScale;
             SamplePath(StationIndex, PathClock, LegReach, out var offset, out var yaw);
             var target = laneOrigin + offset;
             var velocity = Vector3.ProjectOnPlane(target - transform.position, Vector3.up) / dt;

@@ -34,6 +34,40 @@ namespace UHPA.Playground.Tests.Showcase
         }
 
         [UnityTest]
+        public IEnumerator TuningPanelAppliesSettingsToEveryBodyWithoutResettingTheGait()
+        {
+            var setup = Type.GetType("UHPA.Playground.Editor.GaitShowcaseSceneSetup, UHPA.Playground.Showcase.Editor", true);
+            temporaryScene = (Scene)setup.GetMethod("BuildScene", new[] { typeof(bool) }).Invoke(null, new object[] { true });
+            GaitShowcaseDirector director = null;
+            foreach (var root in temporaryScene.GetRootGameObjects())
+                if ((director = root.GetComponentInChildren<GaitShowcaseDirector>()) != null) break;
+            director.ManualStepping = true;
+            director.Initialize();
+            var tuning = director.GetComponent<GaitShowcaseTuning>();
+            Assert.That(tuning, Is.Not.Null, "The showcase must offer live tuning.");
+            for (int frame = 0; frame < 90; frame++) director.Tick(1f / 60f);
+            var phases = new float[director.Bodies.Length];
+            var resets = new int[director.Bodies.Length];
+            for (int i = 0; i < phases.Length; i++)
+            {
+                phases[i] = director.Bodies[i].GaitSource.State.Phase;
+                resets[i] = director.Bodies[i].GaitSource.State.ResetCount;
+            }
+            float lift = tuning.Value("FootLiftFraction") * 1.5f;
+            tuning.SetValue("FootLiftFraction", lift);
+            Assert.That(tuning.Value("FootLiftFraction"), Is.EqualTo(lift).Within(1e-6f));
+            for (int i = 0; i < phases.Length; i++)
+            {
+                Assert.That(director.Bodies[i].GaitSource.State.Phase, Is.EqualTo(phases[i]), director.Bodies[i].name);
+                Assert.That(director.Bodies[i].GaitSource.State.ResetCount, Is.EqualTo(resets[i]), director.Bodies[i].name);
+            }
+            for (int frame = 0; frame < 60; frame++) director.Tick(1f / 60f);
+            foreach (var body in director.Bodies)
+                Assert.That(body.GaitSource.State.NonFiniteInputCount, Is.Zero, body.name);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator AllThirtyBodiesEvaluateFinitePosesInsideStationsForTenSeconds()
         {
             // The runtime test assembly cannot reference an Editor-only builder assembly.
