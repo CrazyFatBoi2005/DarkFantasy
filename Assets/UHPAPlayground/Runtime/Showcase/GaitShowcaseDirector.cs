@@ -46,7 +46,7 @@ namespace UHPA.Playground.Showcase
             "Ходьба по кругу", "Бег по кругу", "Старт – стоп", "Разворот на месте",
             "Вперёд – назад", "Боком", "Разгон", "Покой", "Ползание"
         };
-        private static readonly string[] Names = { "GloomSprout", "зомби", "манекен" };
+        private static readonly string[] Names = { "Watcher", "зомби", "манекен" };
 
         public void Configure(DamageRiskMatrix matrix, UHPAGaitProfile profile)
         {

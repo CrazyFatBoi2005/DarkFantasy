@@ -9,6 +9,9 @@ namespace UHPA.Animation
         public quaternion UpperRotation, LowerRotation;
         public float3 UpperAxis, LowerAxis;
         public float2 FlexionLimitsRadians;
+        // Knee/elbow front direction in the upper bone's local frame (zero = unknown). Used to fix the
+        // twist about the upper bone so the hinge faces the bend instead of a minimal-arc roll.
+        public float3 BendAxisLocal;
     }
 
     public struct BurstLimbTarget
@@ -92,7 +95,25 @@ namespace UHPA.Animation
             float3 end = knee + shin * limb.LowerLength;
             float error = math.distance(knee, target.Position);
             quaternion upper = math.mul(FromToRotation(math.rotate(limb.UpperRotation, limb.UpperAxis), thigh), limb.UpperRotation);
-            quaternion lower = math.mul(FromToRotation(math.rotate(limb.LowerRotation, limb.LowerAxis), shin), limb.LowerRotation);
+            // Twist about the thigh so the knee front faces away from the folded shin (hinge plane),
+            // rather than whatever roll the minimal swing from the incoming pose leaves (which
+            // wrings the skin like a candy wrapper on large swings).
+            if (math.lengthsq(limb.BendAxisLocal) > 1e-8f)
+            {
+                float3 front = math.rotate(upper, limb.BendAxisLocal);
+                front -= thigh * math.dot(front, thigh);
+                float3 desired = -(shin - thigh * math.dot(shin, thigh));
+                if (math.lengthsq(front) > 1e-8f && math.lengthsq(desired) > 1e-8f)
+                {
+                    front = math.normalize(front); desired = math.normalize(desired);
+                    float twist = math.atan2(math.dot(math.cross(front, desired), thigh), math.dot(front, desired));
+                    upper = math.mul(quaternion.AxisAngle(thigh, twist), upper);
+                }
+            }
+            // The lower bone follows the twisted upper bone (incoming relative rotation), so the
+            // knee does not counter-roll against the thigh.
+            quaternion lowerBase = math.mul(upper, math.mul(math.inverse(limb.UpperRotation), limb.LowerRotation));
+            quaternion lower = math.mul(FromToRotation(math.rotate(lowerBase, limb.LowerAxis), shin), lowerBase);
             return new BurstLimbSolution
             {
                 Root = limb.Root, Joint = knee, End = end,

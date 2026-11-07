@@ -131,9 +131,9 @@ namespace UHPA.Gait
             float depth = CrawlContact.PalmDepth(arm, body, settings);
             float3 palmOffset = CrawlContact.PalmOffset(rotation, arm.PalmNormalLocal, depth);
             float3 target = math.rotate(inverseRoot,palm.Position-accepted.RootPosition)-palmOffset;
+            // Same shoulder model as the whole-body solve (spine/chest bend baked into the offset).
             float3 shoulder = body.HipsReference + output.PelvisOffsetInRoot
-                + math.rotate(math.mul(output.PelvisRotation,quaternion.RotateX(output.TorsoLeanRadians)),
-                    arm.UpperReference-body.HipsReference);
+                + math.rotate(output.PelvisRotation, CrawlBodySolver.ShoulderLocal(body, side < 0));
             float3 walkTarget = shoulder+baseline.Position;
             // A swinging palm's path may pass beyond what the arm can physically reach from the
             // current shoulder; keep the wrist target on the reachable sphere (profile limit).

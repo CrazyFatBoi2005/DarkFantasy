@@ -1,3 +1,4 @@
+using UHPA.Anatomy;
 using System;
 using UHPA.Gait;
 using UHPA.Playground.Showcase;
@@ -41,6 +42,21 @@ namespace UHPA.Playground.Editor
                 throw new InvalidOperationException("Could not save Gait Showcase scene.");
             AssetDatabase.SaveAssets();
             Debug.Log("[UHPA] Gait Showcase saved: 9 stations, 30 runtime actors. Press Play to inspect.");
+        }
+
+        [MenuItem("UHPA/Playground/Rebuild Gait Showcase")]
+        public static void Rebuild()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before rebuilding Gait Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                AssetDatabase.DeleteAsset(ScenePath);
+            }
+            Open();
         }
 
         /// <summary>Creates an unsaved scene; tests own and close this scene without touching ScenePath.</summary>
@@ -130,12 +146,32 @@ namespace UHPA.Playground.Editor
             }
         }
 
+        // The main game body (Watcher) leads the showcase; zombie and mannequin stay as comparison
+        // bodies. Stored as an asset so the scene keeps its reference after reload.
+        public const string ShowcaseFixturesPath = "Assets/UHPAPlayground/Data/ShowcaseFixtures.asset";
+        private const string WatcherPrefabPath = "Assets/Game/Art/Watcher/WatcherShowcase.prefab";
+        private const string WatcherModelPath = "Assets/Game/Art/Watcher/WatcherPlayer.fbx";
+        private const string WatcherAnatomyPath = "Assets/Game/Art/Watcher/WatcherAnatomy.asset";
+
         private static DamageRiskMatrix RequireFixtures()
         {
-            var matrix = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
-            if (matrix == null || matrix.Fixtures.Count != 3)
+            var lab = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
+            if (lab == null || lab.Fixtures.Count != 3)
                 throw new InvalidOperationException("Gait Showcase requires the three lab fixtures. Build lab fixtures first.");
-            return matrix;
+            var watcher = AssetDatabase.LoadAssetAtPath<GameObject>(WatcherPrefabPath);
+            var anatomy = AssetDatabase.LoadAssetAtPath<RigDefinition>(WatcherAnatomyPath);
+            if (watcher == null || anatomy == null)
+                throw new InvalidOperationException("Gait Showcase requires the Watcher showcase prefab: run Dark Fantasy > Watcher > Build UHPA Showcase Prefab.");
+            var showcase = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(ShowcaseFixturesPath);
+            if (showcase == null)
+            {
+                showcase = ScriptableObject.CreateInstance<DamageRiskMatrix>();
+                AssetDatabase.CreateAsset(showcase, ShowcaseFixturesPath);
+            }
+            showcase.Configure(new[] { new LabRigFixture("Watcher", WatcherModelPath, watcher, anatomy), lab.Fixtures[1], lab.Fixtures[2] }, lab.Limits);
+            EditorUtility.SetDirty(showcase);
+            AssetDatabase.SaveAssetIfDirty(showcase);
+            return showcase;
         }
 
         private static void SetMaterial(GameObject target, string path)

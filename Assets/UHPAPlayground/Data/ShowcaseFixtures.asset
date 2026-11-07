@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16ff190f9c88812448203c43a144f1a3, type: 3}
+  m_Name: ShowcaseFixtures
+  m_EditorClassIdentifier: UHPA.Playground::UHPA.Playground.DamageRiskMatrix
+  fixtures:
+  - fixtureName: Watcher
+    sourcePath: Assets/Game/Art/Watcher/WatcherPlayer.fbx
+    prefab: {fileID: 5204123881315929547, guid: f1080aa9a8010472d8aea11f247af37d, type: 3}
+    profile: {fileID: 11400000, guid: 74b7516450b574283b4b8e039e9bb7ba, type: 2}
+  - fixtureName: zombie-rigged
+    sourcePath: Assets/Game/Art/Models/zombie-rigged.fbx
+    prefab: {fileID: 4060670891157779181, guid: 3a31eae0fa1a8c9419db8594c59162af, type: 3}
+    profile: {fileID: 11400000, guid: 8a3bc329e8eca524a81c4e90a4c56710, type: 2}
+  - fixtureName: IndependentMannequin
+    sourcePath: Assets/UHPAPlayground/Fixtures/IndependentMannequin/IndependentMannequin.prefab
+    prefab: {fileID: 5418106773482031359, guid: 31c36d8f3d668ff4cbeb0cf7aaf61470, type: 3}
+    profile: {fileID: 11400000, guid: 55d8bfb902d717541bc92585dc3c706a, type: 2}
+  limits: {fileID: 11400000, guid: 7c1874f0eaa86a14eb386b160294f2d7, type: 2}

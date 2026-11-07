@@ -97,7 +97,8 @@ namespace UHPA.Animation
                     UpperLength = limb.UpperLength, LowerLength = limb.LowerLength,
                     UpperAxis = limb.UpperAxisLocal, LowerAxis = limb.LowerAxisLocal,
                     UpperRotation = upper.GetRotation(stream), LowerRotation = middle.GetRotation(stream),
-                    FlexionLimitsRadians = limb.FlexionLimitsRadians
+                    FlexionLimitsRadians = limb.FlexionLimitsRadians,
+                    BendAxisLocal = math.rotate(math.inverse(limb.UpperRotationInRoot), limb.BendDirectionInRoot)
                 };
                 var worldTarget = new BurstLimbTarget
                 {

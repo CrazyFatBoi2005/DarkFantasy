@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: WatcherAnatomy
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 3
+  revision: 4
   fingerprint: 7cdb26bf47e775aa6e68aa17c063f031
-  provenance: 'Watcher: mesh-weighted sole bounds and ground contacts'
+  provenance: Mesh crawl contact depth calibration
   bones:
   - role: 0
     path: SmartRigArmature/mixamorig:Hips
@@ -246,3 +246,5 @@ MonoBehaviour:
     lateral: []
     front: []
     back: []
+  crawlContactDepths: {x: 0.075593136, y: 0.075593136, z: 0.05473683, w: 0.048676565}
+  kneelingAnkleHeights: {x: 0.01137182, y: 0.016797751}
