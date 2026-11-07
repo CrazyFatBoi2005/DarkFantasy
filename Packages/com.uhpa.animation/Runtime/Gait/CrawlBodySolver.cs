@@ -30,9 +30,12 @@ namespace UHPA.Gait
         public static float MaximumArmDistance(in UHPALimbData arm)
             => ArmDistance(arm, math.PI - math.clamp(arm.FlexionLimitsRadians.x, 0f, math.PI));
         public const float NominalThighDegrees = 10f;
-        private const int Parameters = 6, Residuals = 12, Iterations = 6;
+        private const int Parameters = 6, Residuals = 18, Iterations = 6;
         private const float Step = 1e-4f;
         private const float KneeStiffness = 5f;
+        // Solver weights, relative to a 1 m knee-length mismatch (residual units are metres).
+        private const float PelvisPitchStiffness = .5f, PelvisTwistStiffness = 0.8f;
+        private const float TemporalPosition = 1.5f, TemporalRotation = 4f;
 
         public static quaternion Nominal => quaternion.RotateX(math.radians(NominalPitchDegrees));
 
@@ -82,15 +85,22 @@ namespace UHPA.Gait
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);
             problem.Desired = new float3(0f, DesiredOffsetY(body, kneePlane), 0f);
+            // Temporal damping toward the previous solution (damped least squares across frames):
+            // warm start alone does not stop the pelvis from snapping between near-equal optima.
+            problem.HasPrevious = state.BodySolved;
+            problem.PreviousOffset = state.BodyOffset;
+            problem.PreviousRotation = state.BodyRotation;
+            problem.TemporalWeight = math.saturate(input.DeltaTime > 0f ? (1f / 60f) / input.DeltaTime : 1f);
 
             var x = new FixedList64Bytes<float>();
             float3 o = state.BodySolved != 0 ? state.BodyOffset : problem.Desired;
             float3 w = state.BodySolved != 0 ? state.BodyRotation : float3.zero;
             x.Add(o.x); x.Add(o.y); x.Add(o.z); x.Add(w.x); x.Add(w.y); x.Add(w.z);
 
-            var r = new FixedList64Bytes<float>();
-            var shifted = new FixedList64Bytes<float>();
-            var jacobian = new FixedList512Bytes<float>();
+            // Residual buffers: FixedList128Bytes holds 31 floats (Residuals must stay below that).
+            var r = new FixedList128Bytes<float>();
+            var shifted = new FixedList128Bytes<float>();
+            var jacobian = new FixedList512Bytes<float>(); // 127 floats >= Residuals * Parameters
             var normalMatrix = new FixedList512Bytes<float>();
             var gradient = new FixedList64Bytes<float>();
             for (int iteration = 0; iteration < Iterations; iteration++)
@@ -117,7 +127,7 @@ namespace UHPA.Gait
                         normalMatrix.Add(sum + (a == b ? 1e-6f : 0f));
                     }
                 }
-                if (!SolveLinear(ref normalMatrix, ref gradient)) break;
+                if (!SolveLinear(ref normalMatrix, ref gradient, Parameters)) break;
                 for (int p = 0; p < Parameters; p++)
                 {
                     // Cap each step (metres / radians, scaled) so a poor warm start cannot jump.
@@ -143,8 +153,15 @@ namespace UHPA.Gait
             public UHPABodyData Body;
             public float3 LeftKnee, RightKnee, LeftSwingKnee, RightSwingKnee, LeftWrist, RightWrist, Desired;
             public float LeftKneeWeight, RightKneeWeight, LeftPalmWeight, RightPalmWeight, Scale;
+            public byte HasPrevious;
+            public float3 PreviousOffset, PreviousRotation;
+            public float TemporalWeight;
 
-            public void Evaluate(in FixedList64Bytes<float> x, ref FixedList64Bytes<float> r)
+            private float Clearance(float3 hips, quaternion q, in UHPALimbData leg, float3 joint, float plantedWeight)
+                => (plantedWeight < 1f ? KneeStiffness : 0f)
+                    * math.max(0f, leg.UpperLength - math.distance(hips + math.rotate(q, HipLocal(leg, Body)), joint));
+
+            public void Evaluate(in FixedList64Bytes<float> x, ref FixedList128Bytes<float> r)
             {
                 r.Clear();
                 float3 o = new float3(x[0], x[1], x[2]);
@@ -153,6 +170,8 @@ namespace UHPA.Gait
                 float3 hips = Body.HipsReference + o;
                 r.Add(LeftKneeWeight * Knee(hips, q, Body.LeftLeg, LeftKnee));
                 r.Add(RightKneeWeight * Knee(hips, q, Body.RightLeg, RightKnee));
+                // Airborne knees: the hip may not come closer than a thigh length to the swing path
+                // point, or the rigid thigh would drive the knee through the floor.
                 r.Add(Clearance(hips, q, Body.LeftLeg, LeftSwingKnee, LeftKneeWeight));
                 r.Add(Clearance(hips, q, Body.RightLeg, RightSwingKnee, RightKneeWeight));
                 r.Add(LeftPalmWeight * Palm(hips + math.rotate(q, ShoulderLocal(Body, true)), LeftWrist, Body.LeftArm));
@@ -160,7 +179,13 @@ namespace UHPA.Gait
                 // Posture priors: stay over the root, near the nominal height, little roll/yaw.
                 float3 d = o - Desired;
                 r.Add(.4f * d.x); r.Add(.15f * d.y); r.Add(.4f * d.z);
-                r.Add(.25f * Scale * rv.x); r.Add(.25f * Scale * rv.y); r.Add(.25f * Scale * rv.z);
+                // Pelvis orientation is stiff (Epic FBIK pelvis stiffness ~0.8): pitch may follow the
+                // supports, yaw and roll stay near neutral so the torso does not wobble.
+                r.Add(PelvisPitchStiffness * Scale * rv.x); r.Add(PelvisTwistStiffness * Scale * rv.y); r.Add(PelvisTwistStiffness * Scale * rv.z);
+                float temporal = HasPrevious != 0 ? TemporalWeight : 0f;
+                float3 dOffset = o - PreviousOffset, dRotation = rv - PreviousRotation;
+                r.Add(temporal * TemporalPosition * dOffset.x); r.Add(temporal * TemporalPosition * dOffset.y); r.Add(temporal * TemporalPosition * dOffset.z);
+                r.Add(temporal * TemporalRotation * Scale * dRotation.x); r.Add(temporal * TemporalRotation * Scale * dRotation.y); r.Add(temporal * TemporalRotation * Scale * dRotation.z);
             }
 
             // Planted knees are near-hard constraints (a rigid thigh on a fixed knee); posture priors
@@ -170,12 +195,6 @@ namespace UHPA.Gait
 
             // Soft pull to the stance elbow angle; past the anatomical extension limit the arm acts
             // like the knee (near-hard), so the body moves instead of the hand leaving reach.
-            // A rigid thigh cannot reach a point closer than its length without driving the knee
-            // through the floor: while airborne, the hip must stay at least a thigh away.
-            private float Clearance(float3 hips, quaternion q, in UHPALimbData leg, float3 joint, float plantedWeight)
-                => (1f - plantedWeight) * KneeStiffness
-                    * math.max(0f, leg.UpperLength - math.distance(hips + math.rotate(q, HipLocal(leg, Body)), joint));
-
             private static float Palm(float3 shoulder, float3 wrist, in UHPALimbData arm)
             {
                 float d = math.distance(shoulder, wrist);
@@ -185,10 +204,10 @@ namespace UHPA.Gait
             }
         }
 
-        // Gaussian elimination with partial pivoting on a dense 6x6 system (row-major in m).
-        private static bool SolveLinear(ref FixedList512Bytes<float> m, ref FixedList64Bytes<float> b)
+        // Gaussian elimination with partial pivoting on a dense n x n system (row-major in m); the KKT
+        // matrix is indefinite, which partial pivoting handles for these small, well-scaled systems.
+        private static bool SolveLinear(ref FixedList512Bytes<float> m, ref FixedList64Bytes<float> b, int n)
         {
-            const int n = Parameters;
             for (int c = 0; c < n; c++)
             {
                 int pivot = c; float best = math.abs(m[c * n + c]);

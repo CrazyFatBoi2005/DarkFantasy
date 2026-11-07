@@ -213,6 +213,27 @@ namespace UHPA.Gait
                 NonFiniteInputCount = state.NonFiniteInputCount,
                 Mode = state.Mode
             };
+            // A swinging foot travels straight from liftoff to landing; during turns that line can
+            // pass through the stance leg. Hold it at least half a hip width laterally from the other
+            // foot (the same clearance the landing planner enforces), in the root frame.
+            float clearance = .5f * GaitMath.HipWidth(body);
+            if (output.LeftFoot.Planted == 0 && output.RightFoot.Planted != 0)
+                SeparateSwing(ref output.LeftFoot, output.RightFoot, input.RootPosition, input.RootRotation, -1f, clearance);
+            else if (output.RightFoot.Planted == 0 && output.LeftFoot.Planted != 0)
+                SeparateSwing(ref output.RightFoot, output.LeftFoot, input.RootPosition, input.RootRotation, 1f, clearance);
+        }
+
+        private static void SeparateSwing(ref UHPAFootGaitOutput swing, in UHPAFootGaitOutput stance,
+            float3 rootPosition, quaternion rootRotation, float side, float clearance)
+        {
+            quaternion inverse = math.inverse(rootRotation);
+            float swingX = math.rotate(inverse, swing.ContactPosition - rootPosition).x;
+            float stanceX = math.rotate(inverse, stance.ContactPosition - rootPosition).x;
+            float push = side < 0f ? math.max(0f, swingX - (stanceX - clearance)) : math.max(0f, (stanceX + clearance) - swingX);
+            if (push <= 0f) return;
+            float3 shift = math.rotate(rootRotation, new float3(side * push, 0f, 0f));
+            swing.Position += shift;
+            swing.ContactPosition += shift;
         }
     }
 }

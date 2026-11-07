@@ -171,8 +171,10 @@ namespace UHPA.Playground.Showcase
             }
             else if (station == 3)
             {
+                // 180 deg in 1.25 s: healthy adults turn in place in about 1.0-1.3 s.
+                const float turnSeconds = 1.25f, rate = 180f / turnSeconds;
                 float t = (float)(seconds % 7);
-                yaw = t < 2 ? t * 90 : t < 3.5f ? 180 : t < 5.5f ? 180 - (t - 3.5f) * 90 : 0;
+                yaw = t < turnSeconds ? t * rate : t < 3.5f ? 180 : t < 3.5f + turnSeconds ? 180 - (t - 3.5f) * rate : 0;
             }
             else if (station == 4)
             {

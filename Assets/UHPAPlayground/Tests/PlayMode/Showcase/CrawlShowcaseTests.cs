@@ -72,7 +72,9 @@ namespace UHPA.Playground.Tests.Showcase
                     var output = actor.GaitSource.Output;
                     Assert.That(actor.Character.Diagnostics.NonFiniteInputCount, Is.Zero, actor.name);
                     Assert.That(output.NonFiniteInputCount, Is.Zero, actor.name);
-                    if (frame < 60) continue;
+                    // Entry from standing: 0.4 s blend, then the temporally damped body solve settles over
+                    // about one crawl cycle; contact checks start after that (1.5 s).
+                    if (frame < 90) continue;
                     Assert.That(output.Mode, Is.EqualTo(UHPAGaitMode.Crawl), actor.name);
                     var body = actor.Character.RigData.Body;
                     armClamps[i] += actor.Character.Diagnostics.ArmUnreachableCount;
@@ -98,7 +100,7 @@ namespace UHPA.Playground.Tests.Showcase
                     // Root-frame pelvis must move smoothly: a snap when a knee plants or lifts shows up
                     // as a large second difference; the smooth swing surge stays well below it.
                     Vector3 hipLocal = actor.Rig.Root.InverseTransformPoint(hips.position);
-                    if (frame > 61)
+                    if (frame > 91)
                         Assert.That((hipLocal - 2f * previousHip[i] + olderHip[i]).magnitude, Is.LessThanOrEqualTo(.06f * actor.LegReach),
                             actor.name + " pelvis snap, frame " + frame);
                     olderHip[i] = previousHip[i];

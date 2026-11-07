@@ -186,7 +186,7 @@ namespace UHPA.Playground.Tests.Showcase
             switch (station)
             {
                 case 2: return new[] { 0d, 3, 5, 8, period };
-                case 3: return new[] { 0d, 2, 3.5, 5.5, period };
+                case 3: return new[] { 0d, 1.25, 3.5, 4.75, period };
                 case 4: return new[] { 0d, 3, 4, 4 + 3 / .7f, period };
                 case 5: return new[] { 0d, 2.5, 3.5, 6, period };
                 case 6: return new[] { 0d, 1, 2.5, 4, 6, 8, 12, 13, 14.5, 16, 18, 20, period };
