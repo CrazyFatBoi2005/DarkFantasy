@@ -349,7 +349,9 @@ namespace UHPA.Gait
                 support.SwingProgress = math.min(1f,support.SwingProgress
                     + math.max(advance/math.max(support.SwingSpan, 1e-4f), input.DeltaTime/MaximumSwingSeconds));
                 float u = support.SwingProgress;
-                if (palm)
+                // Like the legs (RetargetUntil), a palm stops re-planning late in its swing: a sudden yaw-rate
+                // change (e.g. a stick flick) otherwise moved the target ~24 cm just before touchdown.
+                if (palm && u < settings.RetargetUntil)
                     support.LandingTarget = Project(Landing(body,crawl,settings,input,left,true,(1f-u)*support.SwingSpan),hit,input);
                 support.ContactPosition = math.lerp(support.LiftoffPoint,support.LandingTarget,GaitMath.SmootherStep(u))
                     + support.Normal*(math.sin(math.PI*u)*lift);

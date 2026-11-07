@@ -140,6 +140,85 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void CrawlStaysSmoothThroughStopsAndTurnsOnTheSpot()
+        {
+            // Route with full stops and abrupt turns on the spot (yaw-rate steps, as from a stick).
+            // Regressions guarded: pelvis chasing supports fore-aft/sideways, solver chatter, planted knee
+            // flips between thigh-sphere roots, palm landing targets jumping near standstill or on a turn.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float cap = CrawlCycle.SpeedCap(body, settings, input);
+            float dt = input.DeltaTime, yaw = 0f;
+            float stride = settings.CrawlStrideFraction * body.MinimumLegReach;
+            float lift = .035f * body.MinimumLegReach;
+            float tMin = CrawlCycle.MinimumSwingSeconds;
+            // SmootherStep peak acceleration over the longest swing in the shortest allowed time, plus the
+            // lift arc; any per-frame second difference above it is a jump, not motion.
+            float swingBound = (5.77f * stride + math.PI * math.PI * lift) / (tMin * tMin) * dt * dt;
+            float pelvisBound = 3f * settings.Gravity * dt * dt;
+            float3 p1 = default, p2 = default, k1 = default, k2 = default, h1 = default, h2 = default;
+            int pelvisN = 0, kneeN = 0, palmN = 0;
+            for (int frame = 1; frame <= 120 * 20; frame++)
+            {
+                float t = frame / 120f;
+                float speed = cap * math.max(0f, math.sin(2f * math.PI * t / 6f));
+                float turn = speed < .05f * cap ? .8f : 0f;
+                yaw += turn * dt;
+                input.YawRate = turn;
+                input.RootRotation = quaternion.RotateY(yaw);
+                input.ActualVelocity = math.rotate(input.RootRotation, new float3(0, 0, speed));
+                input.RootPosition += input.ActualVelocity * dt;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                if (frame < 240) continue;
+                var c = state.Crawl;
+                Assert.That(math.length(output.PelvisOffsetInRoot.xz), Is.LessThan(1e-5f), "pelvis follows the root horizontally");
+                float3 pelvis = output.PelvisOffsetInRoot;
+                if (pelvisN++ >= 2)
+                    Assert.That(math.length(pelvis - 2f * p1 + p2), Is.LessThanOrEqualTo(pelvisBound), $"pelvis snap, frame {frame}");
+                p2 = p1; p1 = pelvis;
+                if (c.LeftKnee.Planted != 0)
+                {
+                    if (kneeN++ >= 2)
+                        Assert.That(math.length(output.LeftKnee.Position - 2f * k1 + k2), Is.LessThanOrEqualTo(swingBound), $"planted knee target jump, frame {frame}");
+                    k2 = k1; k1 = output.LeftKnee.Position;
+                }
+                else kneeN = 0;
+                if (c.LeftPalm.Planted == 0)
+                {
+                    // This swing's own distance when it is longer than a stride (the body was accelerating).
+                    float distance = math.max(stride, math.distance(c.LeftPalm.LiftoffPoint, c.LeftPalm.LandingTarget));
+                    float palmBound = (5.77f * distance + math.PI * math.PI * lift) / (tMin * tMin) * dt * dt;
+                    if (palmN++ >= 2)
+                        Assert.That(math.length(output.LeftPalm.Position - 2f * h1 + h2), Is.LessThanOrEqualTo(palmBound), $"swinging palm jump, frame {frame}");
+                    h2 = h1; h1 = output.LeftPalm.Position;
+                }
+                else palmN = 0;
+            }
+        }
+
+        [Test]
+        public void PalmsArePlannedWithinTheStanceArm()
+        {
+            // Planning at the extension limit put Watcher's arm at 95-99% reach at every touchdown and
+            // tiny bobs re-planned the palm (extra hand steps). Landings stay within the stance arm.
+            var input = Input();
+            input.ActualVelocity = new float3(0, 0, .6f * CrawlCycle.SpeedCap(body, settings, input));
+            var state = new UHPACrawlState { Stride = settings.CrawlStrideFraction * body.MinimumLegReach, DutyFactor = CrawlCycle.FourSupportDuty };
+            state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, state.Stride);
+            foreach (bool left in new[] { true, false })
+            {
+                var arm = left ? body.LeftArm : body.RightArm;
+                float depth = CrawlContact.PalmDepth(arm, body, settings);
+                var landing = CrawlCycle.Landing(body, state, settings, input, left, true, 1f - CrawlCycle.Duty(false, true));
+                float rate = math.length(input.ActualVelocity) / state.Stride;
+                var shoulder = CrawlCycle.PredictUpper(body, state, input, left, true, (1f - CrawlCycle.Duty(false, true)) / rate);
+                Assert.That(math.distance(landing + new float3(0, depth, 0), shoulder),
+                    Is.LessThanOrEqualTo(CrawlBodySolver.PreferredArmDistance(arm) + 1e-4f), left ? "left" : "right");
+            }
+        }
+
+        [Test]
         public void CrawlPhaseTracksTravelledDistanceAtThirtySixtyAndOneTwentyHz()
         {
             var slow = Simulate(30);
