@@ -37,26 +37,27 @@ namespace UHPA.Tests
         internal struct Surface
         {
             public float SlopeRadians;     // slope along +Z (0 for stairs)
+            public float CrossRadians;     // slope along +X (walking across a hillside)
             public float Rise, Tread;      // stairs from Start along +Z (Rise 0 = none)
             public float Start;
             public int Steps;
 
-            public float Height(float z)
+            public float Height(float x, float z)
             {
-                if (Rise <= 0f) return z * math.tan(SlopeRadians);
+                if (Rise <= 0f) return z * math.tan(SlopeRadians) + x * math.tan(CrossRadians);
                 if (z < Start) return 0f;
                 int k = math.min(Steps, (int)math.floor((z - Start) / Tread) + 1);
                 return k * Rise;
             }
 
             public float3 Normal(float z) => Rise > 0f ? new float3(0, 1, 0)
-                : math.normalize(new float3(0, 1, -math.tan(SlopeRadians)));
+                : math.normalize(new float3(-math.tan(CrossRadians), 1, -math.tan(SlopeRadians)));
 
             // What a capsule controller rides on: the slope itself, or the ramp through the stair nosings
             // (step k's nosing is at z = Start + (k - 1) Tread, height k Rise).
             public float RootHeight(float z)
             {
-                if (Rise <= 0f) return Height(z);
+                if (Rise <= 0f) return Height(0f, z);
                 return math.clamp((z - Start) / Tread + 1f, 0f, Steps) * Rise;
             }
 
@@ -77,7 +78,9 @@ namespace UHPA.Tests
             public float PelvisDropMax;        // largest pelvis drop below the root (fraction of leg)
             public int Steps;
             public float MaxDorsi, MinDorsi;  // planted ankle dorsiflexion range (deg, + = shin over foot)
-            public int Resets;               // gait resets after the start (must stay 0)
+            public int Resets;
+            public float PelvisRollMax;          // largest pelvis roll (deg)
+            public float LeftTilt, RightTilt;    // planted foot side tilt with the largest magnitude (deg, signed)               // gait resets after the start (must stay 0)
         }
 
         private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200)
@@ -114,6 +117,8 @@ namespace UHPA.Tests
                 steps += state.LeftFoot.StepCount + state.RightFoot.StepCount - before;
                 if (frame < 240) continue;
                 metrics.PelvisDropMax = math.max(metrics.PelvisDropMax, -output.PelvisOffsetInRoot.y / body.MinimumLegReach);
+                float3 pelvisUp = math.mul(output.PelvisRotation, new float3(0, 1, 0));
+                metrics.PelvisRollMax = math.max(metrics.PelvisRollMax, math.degrees(math.abs(math.atan2(pelvisUp.x, pelvisUp.y))));
                 Check(output.LeftFoot, state.LeftFoot, body.LeftLeg, surface, lift, ref metrics);
                 Check(output.RightFoot, state.RightFoot, body.RightLeg, surface, lift, ref metrics);
                 foreach (bool left in new[] { true, false })
@@ -131,6 +136,14 @@ namespace UHPA.Tests
                         float d = math.degrees(UHPA.Gait.GaitMath.AnkleDorsiflexion(leg, math.mul(toRoot, hip - input.RootPosition),
                             math.mul(toRoot, footOut.Position - input.RootPosition), math.mul(toRoot, footOut.Rotation)));
                         metrics.MaxDorsi = math.max(metrics.MaxDorsi, d); metrics.MinDorsi = math.min(metrics.MinDorsi, d);
+                    }
+                    if (fs.Planted != 0)
+                    {
+                        var fo = left ? output.LeftFoot : output.RightFoot;
+                        float3 soleUp = math.mul(math.mul(fo.Rotation, math.inverse(leg.EndRotationInRoot)), new float3(0, 1, 0));
+                        float t = math.degrees(math.atan2(soleUp.x, soleUp.y));
+                        if (left) metrics.LeftTilt = math.abs(t) > math.abs(metrics.LeftTilt) ? t : metrics.LeftTilt;
+                        else metrics.RightTilt = math.abs(t) > math.abs(metrics.RightTilt) ? t : metrics.RightTilt;
                     }
                     if (fs.Planted != 0)
                         metrics.WorstPlantedReach = math.max(metrics.WorstPlantedReach, math.distance(hip, ankle) / leg.Reach);
@@ -169,14 +182,14 @@ namespace UHPA.Tests
             var profile = new UHPASwingProfile { Valid = 1 };
             for (int k = 0; k < UHPASwingProfile.Samples; k++)
             {
-                float z = math.lerp(foot.LiftoffPoint.z, foot.LandingTarget.z, UHPASwingProfile.Parameter(k));
-                if (k < 4) profile.HeightsA[k] = surface.Height(z); else profile.HeightsB[k - 4] = surface.Height(z);
+                float3 p = math.lerp(foot.LiftoffPoint, foot.LandingTarget, UHPASwingProfile.Parameter(k));
+                if (k < 4) profile.HeightsA[k] = surface.Height(p.x, p.z); else profile.HeightsB[k - 4] = surface.Height(p.x, p.z);
             }
             return profile;
         }
 
         private static UHPAGroundHit Hit(float3 point, Surface surface)
-            => new UHPAGroundHit { Point = new float3(point.x, surface.Height(point.z), point.z), Normal = surface.Normal(point.z), Valid = 1 };
+            => new UHPAGroundHit { Point = new float3(point.x, surface.Height(point.x, point.z), point.z), Normal = surface.Normal(point.z), Valid = 1 };
 
         private static void Check(in UHPAFootGaitOutput foot, in UHPAFootGaitState footState, in UHPALimbData limb,
             Surface surface, float fallbackLength, ref Metrics metrics)
@@ -186,7 +199,7 @@ namespace UHPA.Tests
             {
                 float3 world = foot.Position + math.mul(sole, FootClearance.SoleOffset(limb, fallbackLength, point));
                 // Height above the true surface, measured along the surface normal under the point.
-                float depth = math.dot(world - new float3(world.x, surface.Height(world.z), world.z), surface.Normal(world.z));
+                float depth = math.dot(world - new float3(world.x, surface.Height(world.x, world.z), world.z), surface.Normal(world.z));
                 if (depth < -metrics.WorstPenetration) metrics.WorstPenetration = -depth;
                 if (footState.Planted == 0 && depth < -metrics.WorstSwingPenetration) metrics.WorstSwingPenetration = -depth;
             }
@@ -207,6 +220,22 @@ namespace UHPA.Tests
             Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
             Assert.That(m.MaxDorsi, Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 6f));
             Assert.That(m.MinDorsi, Is.GreaterThanOrEqualTo(-50f));
+        }
+
+        [TestCase(10f)]
+        [TestCase(20f)]
+        [TestCase(30f)]
+        public void CrossSlopesKeepFeetWithinInversionAndEversion(float degrees)
+        {
+            // Spec terrain §4, walking across a hillside: each foot follows the slope only within the normal
+            // side range (AAOS: inversion 35, eversion 15 deg) and rests on its uphill edge beyond it; the
+            // pelvis keeps its own list instead of rolling with the slope. Uphill is +x, so the right foot's
+            // inner edge is the lower one (eversion) and the left foot's outer edge (inversion).
+            var m = Run(new Surface { CrossRadians = math.radians(degrees) }, .2f, false);
+            AssertTerrain(m);
+            Assert.That(math.abs(m.RightTilt), Is.LessThanOrEqualTo(math.min(degrees, settings.AnkleEversionDegrees) + .5f));
+            Assert.That(math.abs(m.LeftTilt), Is.LessThanOrEqualTo(math.min(degrees, settings.AnkleInversionDegrees) + .5f));
+            Assert.That(m.PelvisRollMax, Is.LessThanOrEqualTo(settings.PelvisListDegrees + .5f));
         }
 
         [TestCase(.25f)]

@@ -54,7 +54,8 @@ namespace UHPA.Playground.Showcase
         private static readonly string[] Names = { "Watcher", "зомби", "манекен" };
         private static readonly string[] TerrainTitles =
         {
-            "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)"
+            "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
+            "Склон 20° поперёк"
         };
         // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
         private static readonly int[] TerrainModels = { 0, 2, 0 };
@@ -157,7 +158,9 @@ namespace UHPA.Playground.Showcase
                 case 1: return TerrainCourse.Slope(20, 4 * leg);
                 case 2: return TerrainCourse.Slope(30, 4 * leg);
                 case 3: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
-                default: return TerrainCourse.Stairs(.4f * leg, .45f * leg, 6);
+                case 4: return TerrainCourse.Stairs(.4f * leg, .45f * leg, 6);
+                // Each lane has its own side-slope block (2 leg reaches wide), centre raised so its low edge is the floor.
+                default: return TerrainCourse.Cross(20, 4 * leg, leg * Mathf.Tan(20 * Mathf.Deg2Rad));
             }
         }
 
@@ -191,7 +194,7 @@ namespace UHPA.Playground.Showcase
                 var center = OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0, (station / 3 - .5f) * StationSpacing);
                 var course = TerrainStationCourse(station, l);
                 var start = center + Vector3.back * (course.Run * .5f);
-                BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
+                if (!course.IsCross) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
                 labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
                     center + Vector3.up * (course.Top + h * 2.5f), Color.white, null, center);
                 for (int body = 0; body < 3; body++)
@@ -199,6 +202,7 @@ namespace UHPA.Playground.Showcase
                     int model = TerrainModels[body];
                     var fixture = fixtures.Fixtures[model];
                     var origin = start + Vector3.right * ((body - 1) * lane);
+                    if (course.IsCross) BuildCrossLane(course, origin, l, material, "Station " + (station + 1) + " lane " + (body + 1));
                     var actor = fixture.Prefab != null ? Instantiate(fixture.Prefab, transform) : new GameObject("Missing lab fixture");
                     actor.transform.SetParent(transform, true);
                     actor.name = (station + 1) + " · " + TerrainNames[body];
@@ -239,6 +243,20 @@ namespace UHPA.Playground.Showcase
                 Box(root, surfaceMid - rotation * Vector3.up * (thickness * .5f), new Vector3(width, thickness, length), rotation, material, "Slope");
             }
             Box(root, start + new Vector3(0, top * .5f, course.Run + plateau * .5f), new Vector3(width, top, plateau), Quaternion.identity, material, "Plateau");
+        }
+
+        // A side-slope block for one lane: 2 Watcher leg reaches wide, the lane centre at CrossBase. Routes run
+        // 2.5 of the body's own leg before and after the course, and other bodies have longer legs, so the
+        // block extends 5 Watcher legs past each end.
+        private void BuildCrossLane(in TerrainCourse course, Vector3 laneOrigin, float leg, Material material, string name)
+        {
+            var root = new GameObject(name + " course").transform;
+            root.SetParent(transform, true);
+            float width = 2f * leg, length = course.Run + 10f * leg, thickness = Mathf.Max(.2f, course.CrossBase * 2f);
+            var rotation = Quaternion.Euler(0, 0, course.CrossRadians * Mathf.Rad2Deg);
+            var surfaceMid = laneOrigin + new Vector3(0, course.CrossBase, course.Run * .5f);
+            Box(root, surfaceMid - rotation * Vector3.up * (thickness * .5f),
+                new Vector3(width / Mathf.Cos(course.CrossRadians), thickness, length), rotation, material, "Side slope");
         }
 
         private static void Box(Transform parent, Vector3 position, Vector3 size, Quaternion rotation, Material material, string name)

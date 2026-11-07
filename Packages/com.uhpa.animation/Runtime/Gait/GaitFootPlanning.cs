@@ -12,7 +12,7 @@ namespace UHPA.Gait
             foot.Pivots = left ? input.LeftPivots : input.RightPivots;
             foot.Planted = 1;
             foot.ContactPosition = Neutral(limb, body, s, input, left, out var normal);
-            foot.ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            foot.ContactRotation = GaitMath.FootRotation(input.RootRotation, limb, normal, s);
             foot.Normal = normal;
             foot.LiftoffPoint = foot.LandingTarget = foot.ContactPosition;
             foot.LastPlantPosition = foot.ContactPosition;
@@ -94,7 +94,7 @@ namespace UHPA.Gait
                 state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
-            foot.LandingRotation = GaitMath.SurfaceRotation(landingInput.RootRotation, limb.EndRotationInRoot, normal);
+            foot.LandingRotation = GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s);
             CaptureAnchors(ref foot, input);
         }
 
@@ -110,7 +110,7 @@ namespace UHPA.Gait
                 var landing = new UHPAFootGaitState
                 {
                     ContactPosition = contact, Normal = normal, Planted = 1,
-                    ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal),
+                    ContactRotation = GaitMath.FootRotation(input.RootRotation, limb, normal, s),
                     Pivot = i == 0 ? UHPAFootPivot.Heel : i == 1 ? UHPAFootPivot.Ankle : UHPAFootPivot.Toe,
                     RollRadians = i == 0 ? math.radians(running ? s.RunHeelDegrees : s.WalkHeelDegrees)
                         : i == 1 ? 0f : -math.radians(running ? s.RunToeDegrees : s.WalkToeDegrees),
@@ -469,7 +469,7 @@ namespace UHPA.Gait
             foot.ContactPosition = math.lerp(foot.LiftoffPoint, Neutral(limb, body, s, input, left, out var normal),
                 GaitMath.SmootherStep(u));
             foot.Normal = normal;
-            foot.ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, normal);
+            foot.ContactRotation = GaitMath.FootRotation(input.RootRotation, limb, normal, s);
             foot.LandingTarget = foot.ContactPosition;
             foot.LandingRotation = foot.ContactRotation;
             foot.LandingNormal = normal;

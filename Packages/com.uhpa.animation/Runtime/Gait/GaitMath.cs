@@ -215,6 +215,32 @@ namespace UHPA.Gait
             return math.mul(quaternion.LookRotationSafe(forward, normal), end);
         }
 
+        /// <summary>
+        /// Planted foot orientation on a surface (terrain §4): the foot follows the surface normal, but its
+        /// side tilt is limited to the normal inversion/eversion range (AAOS: 35/15 deg). Beyond it the foot
+        /// stays tilted at the limit and rests on its uphill edge (the clearance lift keeps every sole point
+        /// on the surface). The side comes from the leg's root-space position (left leg at -x).
+        /// </summary>
+        internal static quaternion FootRotation(quaternion root, in UHPALimbData limb, float3 normal, in UHPAGaitSettings s)
+        {
+            float3 up = math.mul(root, new float3(0, 1, 0));
+            float3 right = math.mul(root, new float3(1, 0, 0));
+            float3 forward = math.mul(root, new float3(0, 0, 1));
+            float a = math.dot(normal, up), b = math.dot(normal, right), c = math.dot(normal, forward);
+            float tilt = math.atan2(b, a);
+            // Normal leaning +x: the surface drops to +x. For the left foot that lowers the inner edge
+            // (eversion); for the right foot the outer edge (inversion).
+            bool left = limb.UpperReference.x < 0f;
+            float inversion = math.radians(s.AnkleInversionDegrees), eversion = math.radians(s.AnkleEversionDegrees);
+            float limited = left ? math.clamp(tilt, -inversion, eversion) : math.clamp(tilt, -eversion, inversion);
+            if (limited != tilt)
+            {
+                float r = math.sqrt(a * a + b * b);
+                normal = math.normalize(up * (r * math.cos(limited)) + right * (r * math.sin(limited)) + forward * c);
+            }
+            return SurfaceRotation(root, limb.EndRotationInRoot, normal);
+        }
+
         internal static float HipWidth(in UHPABodyData body)
             => math.max(1e-4f, math.distance(body.LeftLeg.UpperReference, body.RightLeg.UpperReference));
     }

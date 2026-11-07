@@ -107,6 +107,10 @@ namespace UHPA.Gait
         private float rollRateDegrees = 240f;
         [SerializeField, Range(10f, 60f), Tooltip("Weight-bearing ankle dorsiflexion limit (shin over foot, from the bind pose). Beyond it the heel rises onto the toes. 40 deg: weight-bearing lunge norm (Bennell et al. 1998) and the mean peak on a 30 deg incline (Robbins, Grimmitt & Hoogkamer, UMass).")]
         private float ankleDorsiflexionDegrees = 40f;
+        [SerializeField, Range(0f, 60f), Tooltip("Foot inversion limit (sole turned inward) when a foot follows a side slope. 35 deg: AAOS normal range of motion.")]
+        private float ankleInversionDegrees = 35f;
+        [SerializeField, Range(0f, 45f), Tooltip("Foot eversion limit (sole turned outward). 15 deg: AAOS normal range of motion. Beyond the limits the foot rests on its edge.")]
+        private float ankleEversionDegrees = 15f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -223,6 +227,8 @@ namespace UHPA.Gait
                 FootLengthHeightFraction = footLengthHeightFraction,
                 RollRateDegrees = rollRateDegrees,
                 AnkleDorsiflexionDegrees = ankleDorsiflexionDegrees,
+                AnkleInversionDegrees = ankleInversionDegrees,
+                AnkleEversionDegrees = ankleEversionDegrees,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,

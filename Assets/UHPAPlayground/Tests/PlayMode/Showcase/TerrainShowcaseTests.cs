@@ -56,7 +56,7 @@ namespace UHPA.Playground.Tests.Showcase
         {
             var director = Build();
             var bodies = director.Bodies;
-            Assert.That(bodies.Length, Is.EqualTo(15));
+            Assert.That(bodies.Length, Is.EqualTo(18));
             var lowest = new float[bodies.Length];
             var maxDorsi = new float[bodies.Length];
             var topReached = new bool[bodies.Length];
@@ -93,7 +93,7 @@ namespace UHPA.Playground.Tests.Showcase
                         {
                             Vector3 world = (Vector3)(foot.Position + math.mul(sole, FootClearance.SoleOffset(limb, footLength, point)));
                             float z = world.z - body.LaneOrigin.z;
-                            float above = world.y - body.LaneOrigin.y - course.Height(z);
+                            float above = world.y - body.LaneOrigin.y - course.Height(world.x - body.LaneOrigin.x, z);
                             // Only points over the course itself (lanes are separate, the floor is flat).
                             lowest[i] = Mathf.Min(lowest[i], above);
                         }
