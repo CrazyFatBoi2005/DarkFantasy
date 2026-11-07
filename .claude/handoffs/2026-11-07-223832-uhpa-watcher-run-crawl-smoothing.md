@@ -67,6 +67,7 @@ User (Russian-speaking lead of DarkFantasy) reported choppy run, sliding/crossin
 - [x] Crawl jerk sources: LM solver, scheduled knee roll, Cimmino palm projection, forecast horizon caps, nominal-pelvis palm planning
 - [x] Crawl pelvis horizontally locked to root; body-specific nominal trunk pitch; full support weights
 - [x] Watcher thigh bend axes fixed (shin no longer rolled 180 deg; leg mesh above floor)
+- [x] Palms planned at the 151 deg stance arm (657c1315): no double right-hand steps, no over-reaching first steps after a stop
 - [x] Profiled the user's editor: no in-game hitches (median 5.2 ms, max 6.5 ms); recording causes 33-67 ms hitches
 
 ## Files Modified
@@ -95,9 +96,9 @@ User (Russian-speaking lead of DarkFantasy) reported choppy run, sliding/crossin
 
 ## Immediate Next Steps
 
-1. Decompose remaining Watcher crawl trunk rotation jerks (angular p99 ~1900 deg/s2): log per-residual contributions in CrawlBodySolver at spike frames; likely the palm over-extension hinge (`Palm` over term) or knee residual conflicts. Do not reintroduce hard thigh-compression or knee-height derivation (both tried, both worsened rotation).
+1. Watcher crawl trunk pitch jerks (p99 ~1900 deg/s2, held variant ~955): all spikes are pitch, while a diagonal pair swings with the palm at u 0.8-0.9 — the SmootherStep peak deceleration of the swing palm's base point, which the soft stance-arm residual makes the trunk follow. Needs a design that decouples the trunk from the swinging hand without reintroducing support-weight chasing. Already tried and rejected (worse): hard thigh compression, knee-derived pelvis height, load-weighted swing knees, planted-only arm bound, kinematic Newton pose.
 2. Add crawl regression tests (EditMode, GaitCycle-level): no frame-to-frame pelvis chatter, knee IK target continuity across hip passing over the knee, palm landing continuity near standstill/turn-in-place, pelvis horizontal locked.
-3. Turn-in-place stepping (station 4): stepping driven by yaw rate, footholds reoriented per step, pivot on the ball of the stance foot.
+3. Turn-in-place (station 4) partly fixed (9fa7f91e + predictive start): 2.5 steps per 180 deg, flat stance foot pivots with the body, swings aim at the body at touchdown, steps start before the stance feet lag 25 deg. Watcher stance heading lag max 125 -> 41 deg, crossing frames 52 -> 16. Remaining: residual crossing, heel/toe phases do not pivot (would need ball-pivot with the toe as the no-slip point), settle after a turn takes two slow steps (~0.6 s each).
 
 ### Blockers/Open Questions
 

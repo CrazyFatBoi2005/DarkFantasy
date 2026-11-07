@@ -145,8 +145,13 @@ namespace UHPA.Gait
             else if (!idle)
             {
                 bool translating = speed >= s.IdleSpeedFraction * math.sqrt(s.Gravity * length);
-                bool turnReady = HeadingError(state.LeftFoot, body.LeftLeg, input) > math.radians(s.TurnStepDegrees)
-                    || HeadingError(state.RightFoot, body.RightLeg, input) > math.radians(s.TurnStepDegrees);
+                // Step once the stance feet would lag the body by more than TurnStepDegrees at touchdown:
+                // current heading error plus the yaw accumulated over one swing at the slowest walking
+                // cadence. Slow heading adjustments still wait for the threshold; a fast turn starts at
+                // once instead of after 25 deg of leg wringing.
+                float swingAhead = math.abs(yawRate) * (1f - state.DutyFactor) / math.max(s.WalkFrequencyMin, 1e-3f);
+                bool turnReady = HeadingError(state.LeftFoot, body.LeftLeg, input) + swingAhead > math.radians(s.TurnStepDegrees)
+                    || HeadingError(state.RightFoot, body.RightLeg, input) + swingAhead > math.radians(s.TurnStepDegrees);
                 if (translating || turnReady)
                 {
                     if (state.Transition == UHPAGaitTransition.Rest || state.Transition == UHPAGaitTransition.Returning)
