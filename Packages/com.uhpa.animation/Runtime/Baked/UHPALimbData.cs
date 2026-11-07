@@ -31,6 +31,10 @@ namespace UHPA.Baked
         public readonly float2 FlexionLimitsRadians;
         // Anatomical directions measured from digit geometry (or the digitless bind-pose fallback).
         public readonly float3 PalmNormalLocal, PalmThumbAxisLocal, PalmInnerAxisLocal;
+        // Calibrated wrist-to-palm-surface depth along PalmNormalLocal, metres; 0 = uncalibrated.
+        public readonly float PalmContactDepth;
+        // Calibrated kneeling ankle height above the floor (feet only), metres; 0 = uncalibrated.
+        public readonly float KneelingAnkleHeight;
 
         public readonly byte SolePointsPresent;
         public readonly float3 SoleHeelOffsetInRoot, SoleToeOffsetInRoot, SoleInnerOffsetInRoot, SoleOuterOffsetInRoot;
@@ -56,6 +60,18 @@ namespace UHPA.Baked
                     if (math.max(offsetDepth, radius) > 0f) MiddleContactDepth = math.max(offsetDepth, radius);
                     break;
                 }
+                // Mesh-calibrated front-of-shin depth wins: physics radii underestimate thick knees.
+                // Stored in model-root units; scale to this binding like other metric data.
+                var depths = measurements.Rig.Definition.CrawlContactDepths
+                    * math.cmax(math.abs((float3)measurements.Rig.Root.lossyScale));
+                float knee = limb.MiddleRole == BoneRole.LeftLowerLeg ? depths.z : limb.MiddleRole == BoneRole.RightLowerLeg ? depths.w : 0f;
+                if (knee > 0f) MiddleContactDepth = knee;
+                float palm = limb.EndRole == BoneRole.LeftHand ? depths.x : limb.EndRole == BoneRole.RightHand ? depths.y : 0f;
+                if (palm > 0f) PalmContactDepth = palm;
+                var ankles = measurements.Rig.Definition.KneelingAnkleHeights
+                    * math.cmax(math.abs((float3)measurements.Rig.Root.lossyScale));
+                float ankle = limb.EndRole == BoneRole.LeftFoot ? ankles.x : limb.EndRole == BoneRole.RightFoot ? ankles.y : 0f;
+                if (ankle > 0f) KneelingAnkleHeight = ankle;
             }
             UpperReference = new float3(limb.UpperReference.x, limb.UpperReference.y, limb.UpperReference.z);
             MiddleReference = new float3(limb.MiddleReference.x, limb.MiddleReference.y, limb.MiddleReference.z);
@@ -130,7 +146,7 @@ namespace UHPA.Baked
         }
         // Runs only during baking. Use proximal joints once per digit, never a distal joint
         // from another chain or the first child (Mixamo often puts the thumb first).
-        private static bool TryPalmGeometry(Transform hand, Vector3 forearm, Vector3 primary,
+        internal static bool TryPalmGeometry(Transform hand, Vector3 forearm, Vector3 primary,
             float side, out Vector3 normal, out Vector3 thumbDirection)
         {
             normal = thumbDirection = Vector3.zero;

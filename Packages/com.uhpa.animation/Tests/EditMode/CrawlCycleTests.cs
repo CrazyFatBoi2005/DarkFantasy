@@ -47,22 +47,30 @@ namespace UHPA.Tests
             var input = Input();
             input.ActualVelocity = new float3(0,0,.2f*math.sqrt(settings.Gravity*body.MinimumLegReach));
             input.YawRate = yawRate;
-            var state = new UHPACrawlState { Stride = .35f*body.MinimumLegReach, DutyFactor = CrawlCycle.FourSupportDuty };
+            var state = new UHPACrawlState { Stride = settings.CrawlStrideFraction*body.MinimumLegReach, DutyFactor = CrawlCycle.FourSupportDuty };
             float rate = (math.length(input.ActualVelocity)+math.abs(yawRate)*CrawlCycle.TurningRadius(body))/state.Stride;
             foreach (bool palm in new[]{true,false})
                 foreach (bool left in new[]{true,false})
                 {
                     var limb = palm ? (left ? body.LeftArm : body.RightArm) : (left ? body.LeftLeg : body.RightLeg);
-                    float depth = palm ? settings.CrawlPalmOffsetFraction*body.MinimumLegReach : limb.MiddleContactDepth;
-                    var landing = CrawlCycle.Landing(body,state,settings,input,left,palm,1f-CrawlCycle.FourSupportDuty);
+                    float depth = palm ? CrawlContact.PalmDepth(limb, body, settings) : limb.MiddleContactDepth;
+                    float limbDuty = CrawlCycle.Duty(false, palm);
+                    var landing = CrawlCycle.Landing(body,state,settings,input,left,palm,1f-limbDuty);
                     // Knees: reach at touchdown only; the rolling shin and pelvis height cover stance.
                     for (int sample=0;sample<=(palm ? 32 : 0);sample++)
                     {
-                        float time = (1f-CrawlCycle.FourSupportDuty+CrawlCycle.FourSupportDuty*sample/32)/rate;
+                        float time = (1f-limbDuty+limbDuty*sample/32)/rate;
                         var upper = CrawlCycle.PredictUpper(body,state,input,left,palm,time);
                         float ratio = math.distance(landing+new float3(0,depth,0),upper)/(palm ? limb.Reach : limb.UpperLength);
-                        // Knees touch down at exactly thigh length (inclined thigh); palms keep the 3% margin.
-                        Assert.That(ratio,Is.LessThanOrEqualTo(palm ? .97f : 1.001f),$"palm={palm}, left={left}, sample={sample}");
+                        if (palm)
+                            Assert.That(ratio,Is.LessThanOrEqualTo(.97f),$"palm={palm}, left={left}, sample={sample}");
+                        else
+                        {
+                            // Knees touch down ahead of the hip; the pelvis lowers onto the planted thigh,
+                            // so only the horizontal offset must stay within the thigh length.
+                            float3 offset = landing-upper; offset.y = 0f;
+                            Assert.That(math.length(offset)/limb.UpperLength,Is.LessThanOrEqualTo(.97f),$"knee left={left}");
+                        }
                     }
                 }
         }
@@ -70,7 +78,6 @@ namespace UHPA.Tests
         [Test]
         public void FourSupportSwingsInDiagonalCouplets()
         {
-            float duty = CrawlCycle.FourSupportDuty;
             const int samples = 1000;
             var planted = new int[4];
             for (int i = 0; i < samples; i++)
@@ -80,7 +87,7 @@ namespace UHPA.Tests
                 int count = 0;
                 for (int support = 0; support < 4; support++)
                 {
-                    swinging[support] = CrawlCycle.PhaseForSupport(phase, support) >= duty;
+                    swinging[support] = CrawlCycle.PhaseForSupport(phase, support) >= CrawlCycle.Duty(false, (support & 1) == 0);
                     if (swinging[support]) count++; else planted[support]++;
                 }
                 // Indices LH, RK, RH, LK: at most a diagonal pair is airborne, never a same-side pair.
@@ -88,11 +95,11 @@ namespace UHPA.Tests
                 Assert.That(!(swinging[0] && swinging[3]) && !(swinging[2] && swinging[1]), Is.True, $"phase {phase}");
             }
             for (int support = 0; support < 4; support++)
-                Assert.That((float)planted[support] / samples, Is.EqualTo(duty).Within(.001f));
+                Assert.That((float)planted[support] / samples, Is.EqualTo(CrawlCycle.Duty(false, (support & 1) == 0)).Within(.001f));
             // The hand leads its diagonal knee by the lag.
             float early = .5f * CrawlCycle.DiagonalLag;
-            Assert.That(CrawlCycle.PhaseForSupport(early, 0) >= duty, Is.True);
-            Assert.That(CrawlCycle.PhaseForSupport(early, 1) >= duty, Is.False);
+            Assert.That(CrawlCycle.PhaseForSupport(early, 0) >= CrawlCycle.PalmDuty, Is.True);
+            Assert.That(CrawlCycle.PhaseForSupport(early, 1) >= CrawlCycle.KneeDuty, Is.False);
         }
 
         [Test]
@@ -104,7 +111,7 @@ namespace UHPA.Tests
             Assert.That(CyclicDistance(slow.Crawl.Phase, fast.Crawl.Phase), Is.LessThan(1e-4f));
             Assert.That(CyclicDistance(medium.Crawl.Phase, fast.Crawl.Phase), Is.LessThan(1e-4f));
             Assert.That(slow.Crawl.DutyFactor, Is.EqualTo(CrawlCycle.FourSupportDuty).Within(1e-5f));
-            Assert.That(slow.Crawl.Stride, Is.EqualTo(.35f * body.MinimumLegReach).Within(1e-5f));
+            Assert.That(slow.Crawl.Stride, Is.EqualTo(settings.CrawlStrideFraction * body.MinimumLegReach).Within(1e-5f));
             Assert.That(slow.LastOutput.Mode, Is.EqualTo(UHPAGaitMode.Crawl));
         }
 
@@ -230,7 +237,8 @@ namespace UHPA.Tests
                 if (frame == 119)
                 {
                     float pitch = math.degrees(RotationAngle(pose.PelvisRotation));
-                    Assert.That(pitch, Is.InRange(62f, 82f));
+                    // Pitch is solved against the supports (whole-body solve), not fixed: a broad posture band.
+                    Assert.That(pitch, Is.InRange(50f, 90f));
                     Assert.That(body.HipsReference.y + pose.PelvisOffset.y,
                         Is.LessThanOrEqualTo(.6f * body.HipsReference.y));
                 }

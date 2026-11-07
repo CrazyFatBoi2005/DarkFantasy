@@ -122,9 +122,27 @@ namespace UHPA.Animation
             float3 relative = limb.Root - origin;
             float along = math.dot(relative, forward);
             float radial = limb.UpperLength * limb.UpperLength - math.lengthsq(relative - forward * along);
-            // Only the far end is clamped: a hip closer than thigh length moves the joint behind the
-            // contact along the floor (exact, never through it) rather than overshooting downwards.
-            float roll = math.min(radial >= 0f ? along - math.sqrt(radial) : along, math.max(0f, rollMax));
+            // Of the two thigh-sphere intersections pick the one nearest the roll segment [0, rollMax]
+            // (the joint over the planted contact), then clamp into the segment.
+            float limit = math.max(0f, rollMax);
+            float roll;
+            if (radial >= 0f)
+            {
+                float w = math.sqrt(radial);
+                float behind = along - w, ahead = along + w;
+                float db = math.max(0f, math.max(-behind, behind - limit));
+                float da = math.max(0f, math.max(-ahead, ahead - limit));
+                float nearest = db <= da ? behind : ahead;
+                roll = math.clamp(nearest, 0f, limit);
+                // Clamping inside the thigh sphere would make the rigid thigh overshoot through the
+                // floor; there keep the exact intersection (joint slightly off the roll segment).
+                // Only small excursions (a planted knee's residual); a swinging knee passing under the
+                // hip would otherwise flip between the two far intersections.
+                if (roll != nearest && math.abs(nearest - roll) <= .5f * limit
+                    && math.lengthsq(origin + forward * roll - limb.Root) < limb.UpperLength * limb.UpperLength)
+                    roll = nearest;
+            }
+            else roll = math.clamp(along, 0f, limit);
             var jointTarget = contact;
             jointTarget.Position = origin + forward * roll;
             var solved = SolveMiddle(limb, jointTarget, trailingDirection);

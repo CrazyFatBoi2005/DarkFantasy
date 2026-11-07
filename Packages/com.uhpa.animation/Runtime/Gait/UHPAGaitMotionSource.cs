@@ -120,13 +120,19 @@ namespace UHPA.Gait
                 ? math.normalizesafe(ground.Normal,accepted.GroundNormal) : accepted.GroundNormal);
             float3 bindPalm = math.rotate(arm.EndRotationInRoot,arm.PalmNormalLocal);
             quaternion rotation = math.mul(BurstTwoSegmentSolver.FromToRotation(bindPalm,-normal),arm.EndRotationInRoot);
-            float depth = settings.CrawlPalmOffsetFraction*body.MinimumLegReach;
+            float depth = CrawlContact.PalmDepth(arm, body, settings);
             float3 palmOffset = CrawlContact.PalmOffset(rotation, arm.PalmNormalLocal, depth);
             float3 target = math.rotate(inverseRoot,palm.Position-accepted.RootPosition)-palmOffset;
             float3 shoulder = body.HipsReference + output.PelvisOffsetInRoot
                 + math.rotate(math.mul(output.PelvisRotation,quaternion.RotateX(output.TorsoLeanRadians)),
                     arm.UpperReference-body.HipsReference);
             float3 walkTarget = shoulder+baseline.Position;
+            // A swinging palm's path may pass beyond what the arm can physically reach from the
+            // current shoulder; keep the wrist target on the reachable sphere (profile limit).
+            float3 palmFromShoulder = target-shoulder;
+            float reachLimit = CrawlBodySolver.MaximumArmDistance(arm);
+            float span = math.length(palmFromShoulder);
+            if (palm.Planted == 0 && span > reachLimit) target = shoulder+palmFromShoulder*(reachLimit/span);
             if (palm.Weight <= 0f)
             {
                 // Held item: forearm forward under the chest, elbow back and out, hand clear of

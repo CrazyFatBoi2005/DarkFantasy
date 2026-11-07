@@ -82,7 +82,7 @@ namespace UHPA.Gait
 
         public static UHPAGaitSettings Default => new UHPAGaitSettings
         {
-            CrawlFroude = .015f, CrawlStrideFraction = .35f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
+            CrawlFroude = .03f, CrawlStrideFraction = .8f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
             SpeedResponseSeconds = 0.12f,
             Gravity = 9.81f,
             RunEnterFroude = 0.55f,
@@ -168,7 +168,7 @@ namespace UHPA.Gait
             var defaults = UHPAGaitSettings.Default;
             int count = 0;
             count += Clamp(ref value.CrawlFroude, .001f, .1f, defaults.CrawlFroude);
-            count += Clamp(ref value.CrawlStrideFraction, .1f, .5f, defaults.CrawlStrideFraction);
+            count += Clamp(ref value.CrawlStrideFraction, .1f, 1f, defaults.CrawlStrideFraction);
             count += Clamp(ref value.CrawlHeldSpeedFactor, .1f, 1f, defaults.CrawlHeldSpeedFactor);
             count += Clamp(ref value.CrawlTransitionSeconds, .05f, 2f, defaults.CrawlTransitionSeconds);
             count += Clamp(ref value.CrawlPalmOffsetFraction, .001f, .1f, defaults.CrawlPalmOffsetFraction);

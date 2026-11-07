@@ -103,6 +103,19 @@ namespace UHPA.Anatomy
             provenance = "Mesh silhouette arm clearance calibration";
             revision++;
         }
+        [SerializeField, Tooltip("Crawl contact depths in metres at bind scale: x/y left/right palm (wrist to palm-side mesh extent along the palm normal), z/w left/right knee (knee joint to front-of-shin extent). Zero means uncalibrated.")]
+        private Vector4 crawlContactDepths;
+        [SerializeField, Tooltip("Kneeling foot: ankle height (model-root units) that keeps the whole foot mesh above the floor when the shin lies flat and the ankle is plantar-flexed. x left, y right; zero means uncalibrated.")]
+        private Vector2 kneelingAnkleHeights;
+        public Vector4 CrawlContactDepths => crawlContactDepths;
+        public Vector2 KneelingAnkleHeights => kneelingAnkleHeights;
+        public void SetCrawlContactDepths(Vector4 depths, Vector2 ankleHeights)
+        {
+            crawlContactDepths = depths;
+            kneelingAnkleHeights = ankleHeights;
+            provenance = "Mesh crawl contact depth calibration";
+            revision++;
+        }
         public int SchemaVersion => schemaVersion;
         public int Revision => revision;
         public string Fingerprint => fingerprint;

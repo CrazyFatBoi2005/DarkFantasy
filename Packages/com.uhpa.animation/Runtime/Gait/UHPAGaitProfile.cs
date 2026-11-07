@@ -8,9 +8,9 @@ namespace UHPA.Gait
     {
         [Header("Healthy crawl")]
         [SerializeField, Range(.001f,.1f), Tooltip("Crawl speed squared divided by gravity times leg reach; balance hypothesis.")]
-        private float crawlFroude = .015f;
+        private float crawlFroude = .03f;
         [SerializeField, Range(.1f,.5f), Tooltip("Distance per crawl cycle divided by leg reach.")]
-        private float crawlStrideFraction = .35f;
+        private float crawlStrideFraction = .8f;
         [SerializeField, Range(.1f,1f), Tooltip("Speed multiplier with one occupied hand.")]
         private float crawlHeldSpeedFactor = .7f;
         [SerializeField, Range(.05f,2f), Tooltip("Seconds to blend between standing and crawl pose.")]

@@ -146,6 +146,10 @@ namespace UHPA.Gait
         public float3 PreviousRootPosition;
         public quaternion PreviousRootRotation;
         public UHPAFootGaitState LeftPalm, RightPalm, LeftKnee, RightKnee;
+        // Whole-body solve, warm-started each frame: pelvis offset (root frame) and the rotation
+        // vector added to the nominal crawl pelvis pitch.
+        public float3 BodyOffset, BodyRotation;
+        public byte BodySolved;
     }
 
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>

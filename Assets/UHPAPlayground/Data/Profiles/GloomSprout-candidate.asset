@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: GloomSprout-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 16
+  revision: 19
   fingerprint: bb4ec7a76bceba269fa47f8d4591f7e6e87f2028160d7fdee6f9472877caa4b8
-  provenance: Mesh silhouette arm clearance calibration
+  provenance: Mesh crawl contact depth calibration
   bones:
   - role: 0
     path: SmartRigArmature/mixamorig:Hips
@@ -310,3 +310,5 @@ MonoBehaviour:
     - -0.24145986
     - -0.24637006
     - -0.25128025
+  crawlContactDepths: {x: 0.051991347, y: 0.051991347, z: 0.031039448, w: 0.023247557}
+  kneelingAnkleHeights: {x: 0.008325283, y: 0.0068801423}
