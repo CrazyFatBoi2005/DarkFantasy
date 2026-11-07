@@ -10,12 +10,32 @@ namespace UHPA.Gait
 
         // Deviation from spec §10: very low-Fr walking still needs a visible free-arm swing.
         public static float ArmAmplitudeRadians(UHPAGaitMode mode, float froude, in UHPAGaitSettings s)
+            => ArmAmplitudeRadians(mode, froude, mode == UHPAGaitMode.Run ? 1f : 0f, s);
+
+        /// <summary>Walking and running arm swing blended by <see cref="RunningWeight"/>, so a mode switch
+        /// cannot step the amplitude.</summary>
+        public static float ArmAmplitudeRadians(UHPAGaitMode mode, float froude, float running, in UHPAGaitSettings s)
         {
             if (mode == UHPAGaitMode.Idle || froude <= 0f) return 0f;
-            float degrees = mode == UHPAGaitMode.Run ? s.RunArmDegrees
-                : math.max(MinimumWalkingArmDegrees, s.WalkArmDegrees * math.saturate(froude / s.ArmFroude));
-            return math.radians(degrees);
+            float walking = math.max(MinimumWalkingArmDegrees, s.WalkArmDegrees * math.saturate(froude / s.ArmFroude));
+            return math.radians(math.lerp(walking, s.RunArmDegrees, running));
         }
+
+        /// <summary>
+        /// 0 walking, 1 running. Duty factor 0.5 is the walk/run boundary (double support vanishes) and the
+        /// profile's slow-run duty is full running. Duty eases continuously across mode switches, and
+        /// SmootherStep keeps the blended quantities' rates continuous.
+        /// </summary>
+        public static float RunningWeight(float duty, in UHPAGaitSettings s)
+            => SmootherStep((.5f - duty) / (.5f - s.RunDutySlow));
+
+        /// <summary>
+        /// 0 at the fastest walk duty, 1 at slow-run duty: the whole duty progression of a walk/run switch.
+        /// Arm swing has no flight constraint, so it changes over the full switch (about one step, as in
+        /// humans) instead of the narrower double-support band that the pelvis model needs.
+        /// </summary>
+        public static float ArmRunningWeight(float duty, in UHPAGaitSettings s)
+            => SmootherStep((s.WalkDutyFast - duty) / math.max(1e-3f, s.WalkDutyFast - s.RunDutySlow));
 
         // Ground samples are world points, while contact references can be far from the visual origin.
         public static float GroundHeightInRoot(in UHPABodyData body, in UHPAGaitInput input)

@@ -739,14 +739,15 @@ namespace UHPA.Tests
         }
 
         [Test]
-        public void WalkRunTransitionsKeepPelvisHeightContinuous()
+        public void WalkRunTransitionsKeepPelvisHeightAndArmSwingContinuous()
         {
             // Accelerate from a slow walk into a run and back; duty factor eases across 0.5 after each
-            // mode switch, so the walk/run height blend must stay continuous through switch and easing.
+            // mode switch, so the walk/run blends must stay continuous through switch and easing.
             var state = new UHPAGaitState();
             var input = Input();
             GaitCycle.Initialize(ref state, body, settings, input);
             float older = 0, previous = 0, worst = 0;
+            float armOlder = 0, armPrevious = 0, armWorst = 0;
             int runFrames = 0, frames = 1440;
             for (int i = 0; i < frames; i++)
             {
@@ -757,40 +758,57 @@ namespace UHPA.Tests
                 input.RootPosition += input.ActualVelocity * input.DeltaTime;
                 GaitCycle.Step(ref state, body, settings, input, out var output);
                 if (state.Mode == UHPAGaitMode.Run) runFrames++;
-                float y = output.PelvisOffsetInRoot.y;
+                float y = output.PelvisOffsetInRoot.y, arm = state.LeftArmRadians;
                 // Frames with running weight (duty below 0.5) cover both switches and the duty easing;
                 // walking-only frames are covered by the walking tests.
                 if (i >= 2 && state.DutyFactor < .5f)
                     worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                if (i >= 242)
+                    armWorst = math.max(armWorst, math.abs(arm - 2f * armPrevious + armOlder) / (input.DeltaTime * input.DeltaTime));
                 older = previous;
                 previous = y;
+                armOlder = armPrevious;
+                armPrevious = arm;
             }
             Assert.That(runFrames, Is.GreaterThan(120));
-            // A switch snap was ~1850 m/s2. The transition may not be rougher than steady gait on either
-            // side: the running bound (3 g) or steady walking just below the run threshold, whose
-            // double-support leg swap is a separate walking-model limitation.
-            float walking = SteadyPelvisAcceleration(.9f * settings.RunExitFroude, false);
-            Assert.That(worst, Is.LessThanOrEqualTo(math.max(3f * settings.Gravity, walking)));
+            // Switch snaps were ~1850 m/s2 (pelvis) and a one-frame 18->35 deg arm amplitude step. The
+            // transition may not be rougher than steady gait on either side: the running bound (3 g)
+            // or steady walking just below the run threshold, whose double-support leg swap is a
+            // separate walking-model limitation; arm swing no rougher than steady walking or running.
+            var walking = SteadyAcceleration(.9f * settings.RunExitFroude, false);
+            var running = SteadyAcceleration(1.2f, true);
+            Assert.That(worst, Is.LessThanOrEqualTo(math.max(3f * settings.Gravity, walking.x)));
+            // Humans switch walk/run within one step (Segers et al. 2006): the amplitude change dA may
+            // take a SmootherStep over one running step T, adding at most 5.77 dA/T^2 + 2 w 1.875 dA/T
+            // (product rule on -A(t) sin(w t)) to steady swing. Slowest cadence: longest T, tightest bound.
+            float frequency = settings.RunFrequencyMin;
+            float step = .5f / frequency, omega = 2f * math.PI * frequency;
+            float change = math.radians(settings.RunArmDegrees) - GaitMath.ArmAmplitudeRadians(UHPAGaitMode.Walk, settings.RunEnterFroude, settings);
+            float oneStep = 5.77f * change / (step * step) + 2f * omega * 1.875f * change / step;
+            Assert.That(armWorst, Is.LessThanOrEqualTo(math.max(walking.y, running.y) + oneStep));
         }
 
-        private float SteadyPelvisAcceleration(float froude, bool run)
+        /// <summary>Worst pelvis-height (x, m/s2) and arm-swing (y, rad/s2) accelerations in steady gait.</summary>
+        private float2 SteadyAcceleration(float froude, bool run)
         {
             var state = new UHPAGaitState();
             var input = Input();
             GaitCycle.Initialize(ref state, body, settings, input);
             float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
-            float older = 0, previous = 0, worst = 0;
+            float older = 0, previous = 0, armOlder = 0, armPrevious = 0;
+            float2 worst = 0;
+            float dt2 = input.DeltaTime * input.DeltaTime;
             for (int i = 0; i < 1200; i++)
             {
                 input.ActualVelocity = new float3(0, 0, speed);
                 input.Running = (byte)(run ? 1 : 0);
                 input.RootPosition += input.ActualVelocity * input.DeltaTime;
                 GaitCycle.Step(ref state, body, settings, input, out var output);
-                float y = output.PelvisOffsetInRoot.y;
+                float y = output.PelvisOffsetInRoot.y, arm = state.LeftArmRadians;
                 if (i >= 242)
-                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
-                older = previous;
-                previous = y;
+                    worst = math.max(worst, new float2(math.abs(y - 2f * previous + older), math.abs(arm - 2f * armPrevious + armOlder)) / dt2);
+                older = previous; previous = y;
+                armOlder = armPrevious; armPrevious = arm;
             }
             return worst;
         }

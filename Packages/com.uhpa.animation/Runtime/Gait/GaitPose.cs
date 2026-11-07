@@ -24,16 +24,14 @@ namespace UHPA.Gait
             float yaw = math.radians(s.PelvisYawDegrees)
                 * math.saturate(speed / (s.PelvisYawSpeedFraction * math.sqrt(s.Gravity * length))) * wave;
             float list = -math.radians(s.PelvisListDegrees) * wave;
+            float running = GaitMath.RunningWeight(state.DutyFactor, s);
             float supportHeight = SupportHeight(body, state, input);
             float3 rest = new float3(0, supportHeight - s.PelvisRestLowerFraction * length, 0);
             if (active)
             {
                 float3 offset = new float3(sway, rest.y + bob, 0);
                 quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
-                // Blend walking into spring-mass running as double support vanishes: duty 0.5 is the
-                // walk/run boundary and the profile's slow-run duty is full running. Duty eases
-                // continuously across mode switches, and SmootherStep keeps the vertical velocity continuous.
-                float running = GaitMath.SmootherStep((.5f - state.DutyFactor) / (.5f - s.RunDutySlow));
+                // Blend walking into spring-mass running as double support vanishes (RunningWeight).
                 if (running > 0f)
                     offset.y = math.lerp(offset.y,
                         RunningPelvisHeight(state, body, s, input, offset, pelvisRotation, supportHeight), running);
@@ -71,7 +69,8 @@ namespace UHPA.Gait
                 state.PelvisOffsetInRoot = rest;
                 state.PelvisRotation = quaternion.identity;
             }
-            float armAmplitude = GaitMath.ArmAmplitudeRadians(state.Mode, state.Froude, s);
+            float armAmplitude = GaitMath.ArmAmplitudeRadians(state.Mode, state.Froude,
+                GaitMath.ArmRunningWeight(state.DutyFactor, s), s);
             float leftArm = active ? -armAmplitude * wave : 0f;
             state.LeftArmRadians = leftArm;
             state.RightArmRadians = -leftArm;
