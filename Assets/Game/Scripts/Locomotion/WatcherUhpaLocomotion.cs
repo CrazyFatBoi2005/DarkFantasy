@@ -14,6 +14,10 @@ namespace DarkFantasy.Locomotion
     {
         [SerializeField] private RigDefinition anatomy;
         [SerializeField] private Animator model;
+        [Header("Ground contact")]
+        [SerializeField] private LayerMask groundMask = ~0;
+        [SerializeField, Min(.1f)] private float probeHeight = .65f;
+        [SerializeField, Min(.2f)] private float probeDistance = 1.8f;
         [Header("First migration slice")]
         [Tooltip("UHPA owns healthy, grounded locomotion with empty hands. Other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
@@ -108,6 +112,7 @@ namespace DarkFantasy.Locomotion
             character.AutomaticUpdate = false;
             character.Graph.SetManualUpdate(true);
             gait = new WatcherStyleMotionSource(character.RigData, characterStyle ? characterStyle.Style : WatcherGaitStyle.Default);
+            gait.GroundProbe=new WatcherGroundProbe(transform,groundMask,probeHeight,probeDistance);
             styleRevision=-1;
             character.SetMotionSource(gait);
             return true;

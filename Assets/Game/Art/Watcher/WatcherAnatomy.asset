@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: WatcherAnatomy
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 2
+  revision: 3
   fingerprint: 7cdb26bf47e775aa6e68aa17c063f031
-  provenance: Watcher humanoid avatar
+  provenance: 'Watcher: mesh-weighted sole bounds and ground contacts'
   bones:
   - role: 0
     path: SmartRigArmature/mixamorig:Hips
@@ -174,9 +174,13 @@ MonoBehaviour:
     primaryAxis: {x: 0, y: 1, z: 0}
     bendAxis: {x: 0, y: 0, z: 1}
     flexionLimits: {x: 0, y: 155}
-    supportOffset: {x: 0, y: 0, z: 0}
+    supportOffset: {x: -0.00012284778, y: 0.0015138537, z: 0.00048240134}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
-    solePoints: []
+    solePoints:
+    - {x: -0.00006265029, y: 0.00026664813, z: 0.0015031995}
+    - {x: -0.0001830451, y: 0.0027610592, z: -0.0005383969}
+    - {x: 0.00058329845, y: 0.0014873341, z: 0.0004083583}
+    - {x: -0.000828994, y: 0.0015403727, z: 0.0005564441}
   - role: 16
     path: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg/mixamorig:LeftLeg/mixamorig:LeftFoot/mixamorig:LeftToeBase
     restPosition: {x: 1.094304e-10, y: 0.0015978409, z: -1.8626451e-11}
@@ -214,9 +218,13 @@ MonoBehaviour:
     primaryAxis: {x: 0, y: 1, z: 0}
     bendAxis: {x: 0, y: 0, z: 1}
     flexionLimits: {x: 0, y: 155}
-    supportOffset: {x: 0, y: 0, z: 0}
+    supportOffset: {x: -0.0001663481, y: 0.001445253, z: 0.0006732571}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
-    solePoints: []
+    solePoints:
+    - {x: -0.00036366418, y: 0.00006893312, z: 0.0014991402}
+    - {x: 0.000030967494, y: 0.0028215742, z: -0.00015262493}
+    - {x: -0.0008176117, y: 0.001356966, z: 0.00037053094}
+    - {x: 0.0004849159, y: 0.0015335397, z: 0.00097598217}
   - role: 20
     path: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot/mixamorig:RightToeBase
     restPosition: {x: 6.1467287e-10, y: 0.0021067073, z: -3.5157427e-10}

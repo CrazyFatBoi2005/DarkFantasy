@@ -13,6 +13,10 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private WatcherFloatingSkull skull;
         [SerializeField] private Camera view;
         [SerializeField] private WatcherGaitProfile profile;
+        [Header("Ground contact")]
+        [SerializeField] private LayerMask groundMask = ~0;
+        [SerializeField, Min(.1f)] private float probeHeight = .65f;
+        [SerializeField, Min(.2f)] private float probeDistance = 1.8f;
         [Header("Playback")]
         [SerializeField, Range(0,2.5f)] private float speed=1;
         [SerializeField, Range(.1f,1.5f)] private float playback=1;
@@ -52,7 +56,8 @@ namespace DarkFantasy.Locomotion
             LoadProfile();
             skull.ResetMotion();
             character.AutomaticUpdate=false;character.Graph.SetManualUpdate(true);
-            motion=new WatcherStyleMotionSource(character.RigData,style);character.SetMotionSource(motion);
+            motion=new WatcherStyleMotionSource(character.RigData,style);
+            motion.GroundProbe=new WatcherGroundProbe(character.transform,groundMask,probeHeight,probeDistance);character.SetMotionSource(motion);
             Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         }
         private void LateUpdate()

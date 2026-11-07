@@ -15,6 +15,7 @@ namespace DarkFantasy.Locomotion
         private float motionWeight, pelvisHeight, pelvisVelocity;
         private bool pelvisSeeded;
         private UHPAGaitInput input;
+        public WatcherGroundProbe GroundProbe { get; set; }
         public float Phase => gait.State.Phase;
         public UHPAGaitOutput GaitOutput => gait.Output;
         public WatcherStyleMotionSource(UHPARigData rig, WatcherGaitStyle value)
@@ -30,7 +31,23 @@ namespace DarkFantasy.Locomotion
             settings=style.ToSettings();
             gait.SetSettings(settings);
         }
-        public void SetInput(in UHPAGaitInput value) { input=value; gait.SetInput(value); }
+        public void SetInput(in UHPAGaitInput value)
+        {
+            input=value;
+            if(GroundProbe!=null)
+            {
+                var state=gait.State;
+                float3 left=gait.Output.LeftFoot.Weight>0
+                    ? (state.LeftFoot.Planted!=0?state.LeftFoot.ContactPosition:state.LeftFoot.LandingTarget)
+                    : input.RootPosition+math.rotate(input.RootRotation,body.LeftLeg.ContactReference);
+                float3 right=gait.Output.RightFoot.Weight>0
+                    ? (state.RightFoot.Planted!=0?state.RightFoot.ContactPosition:state.RightFoot.LandingTarget)
+                    : input.RootPosition+math.rotate(input.RootRotation,body.RightLeg.ContactReference);
+                input.LeftGroundHit=GroundProbe.Sample((Vector3)left);
+                input.RightGroundHit=GroundProbe.Sample((Vector3)right);
+            }
+            gait.SetInput(input);
+        }
 
         // Positive means right foot leads: the left arm must swing forward with it.
         public static float CounterSwing(float leftForward,float rightForward,float stanceSpan)
@@ -40,6 +57,8 @@ namespace DarkFantasy.Locomotion
         {
             gait.Fill(ref pose,dt);
             motionWeight=Mathf.Lerp(motionWeight,math.saturate(math.length(input.ActualVelocity)/.8f),1-Mathf.Exp(-Mathf.Max(0,dt)/.15f));
+            GroundProbe?.Conform(ref pose.LeftLeg,body.LeftLeg,input,gait.Output.LeftFoot.Planted!=0);
+            GroundProbe?.Conform(ref pose.RightLeg,body.RightLeg,input,gait.Output.RightFoot.Planted!=0);
             RaiseOntoSupport(ref pose,dt);
             pose.ChestRotation=math.mul(pose.ChestRotation,quaternion.RotateZ(math.radians(style.shoulderTilt)));
 
@@ -59,21 +78,17 @@ namespace DarkFantasy.Locomotion
 
         private void RaiseOntoSupport(ref UHPAPoseInput pose,float dt)
         {
-            float ceiling=float.PositiveInfinity;
-            if(gait.Output.LeftFoot.Planted!=0)
-                ceiling=SupportCeiling(body.LeftLeg,pose.LeftLeg.Position,pose);
-            if(gait.Output.RightFoot.Planted!=0)
-                ceiling=math.min(ceiling,SupportCeiling(body.RightLeg,pose.RightLeg.Position,pose));
+            float ceiling=math.min(SupportCeiling(body.LeftLeg,pose.LeftLeg.Position,pose),
+                SupportCeiling(body.RightLeg,pose.RightLeg.Position,pose));
             if(!math.isfinite(ceiling)) {pelvisSeeded=false;return;}
             // Keep a small extension reserve. The old base could only LOWER the pelvis
             // from an already crouched reference, so the support knee never straightened.
             float amplitude=(gait.State.Mode==UHPAGaitMode.Run?settings.RunBobFraction:settings.WalkBobFraction)*body.MinimumLegReach*motionWeight;
-            bool doubleSupport=gait.Output.LeftFoot.Planted!=0 && gait.Output.RightFoot.Planted!=0;
-            // Weight transfer absorbs the bob; a single support should carry the body tall.
-            float bob=amplitude*.5f*(1+math.cos(4*math.PI*gait.State.Phase))*(doubleSupport?1f:.15f);
+            // Keep the authored bob continuous across touchdown; no single/double-support jump.
+            float bob=amplitude*.075f*(1+math.cos(4*math.PI*gait.State.Phase));
             float desired=ceiling-bob;
             if(!pelvisSeeded) {pelvisHeight=desired;pelvisVelocity=0;pelvisSeeded=true;}
-            else if(dt>0) pelvisHeight=Mathf.SmoothDamp(pelvisHeight,desired,ref pelvisVelocity,.025f,Mathf.Infinity,dt);
+            else if(dt>0) pelvisHeight=Mathf.SmoothDamp(pelvisHeight,desired,ref pelvisVelocity,.12f,Mathf.Infinity,dt);
             // Never smooth above the reachable support ceiling.
             pelvisHeight=math.min(pelvisHeight,ceiling);
             pose.PelvisOffset.y=pelvisHeight;
