@@ -585,6 +585,56 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void PhaseAdvanceTakesTheLargerOfTravelAndTurningDemand()
+        {
+            float stride = 1.2f * body.MinimumLegReach;
+            float hipArc = GaitMath.HipWidth(body) * .5f;
+            // Walking a curve: travel dominates, the turn adds only its hip arc (cadence unchanged).
+            float distance = .1f * body.MinimumLegReach, yaw = .02f;
+            Assert.That(GaitMath.PhaseAdvance(distance, yaw, body, stride), Is.EqualTo((distance + yaw * hipArc) / stride).Within(1e-6f));
+            // Turning on the spot: one step per TurnStepRadians, two steps per cycle.
+            Assert.That(GaitMath.PhaseAdvance(0f, math.PI, body, stride), Is.EqualTo(.5f * math.PI / GaitMath.TurnStepRadians).Within(1e-5f));
+        }
+
+        [Test]
+        public void HalfTurnOnTheSpotTakesTwoToThreeStepsWithoutCrossingOrSlipping()
+        {
+            // Young adults turn 180 deg in 2-3 steps (GaitMath.TurnStepRadians). The stance feet stay on
+            // their own sides of the body and planted material contacts do not slide.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float rate = math.radians(144f), yaw = 0f;
+            int liftoffs = 0;
+            var previous = state;
+            for (int i = 0; i < 400; i++)
+            {
+                bool turning = yaw < math.PI;
+                input.YawRate = turning ? rate : 0f;
+                if (turning) yaw = math.min(math.PI, yaw + rate * input.DeltaTime);
+                input.RootRotation = quaternion.RotateY(yaw);
+                GaitCycle.Step(ref state, body, settings, input, out _);
+                foreach (bool left in new[] { true, false })
+                {
+                    var foot = left ? state.LeftFoot : state.RightFoot;
+                    var before = left ? previous.LeftFoot : previous.RightFoot;
+                    if (turning && before.Planted != 0 && foot.Planted == 0) liftoffs++;
+                    if (foot.Planted != 0 && before.Planted != 0 && foot.StepCount == before.StepCount)
+                        Assert.That(math.distance(foot.ContactPosition, before.ContactPosition), Is.LessThan(1e-5f), "planted slip");
+                }
+                if (state.LeftFoot.Planted != 0 && state.RightFoot.Planted != 0)
+                {
+                    var inverse = math.inverse(input.RootRotation);
+                    float lx = math.mul(inverse, state.LeftFoot.ContactPosition - input.RootPosition).x;
+                    float rx = math.mul(inverse, state.RightFoot.ContactPosition - input.RootPosition).x;
+                    Assert.That(lx, Is.LessThan(rx), $"feet crossed at frame {i}");
+                }
+                previous = state;
+            }
+            Assert.That(liftoffs, Is.InRange(2, 3));
+        }
+
+        [Test]
         public void TurnWaitsForHeadingThresholdAndTargetsNeutralAtTouchdown()
         {
             var state = new UHPAGaitState();

@@ -28,14 +28,15 @@ namespace UHPA.Gait
         public const float TurnStepRadians = math.PI / 2.5f;
 
         /// <summary>
-        /// Gait phase advance (cycles) for a root displacement and yaw. A cycle is two steps; turning
-        /// adds steps at TurnStepRadians per step, or the hip-arc distance when that is larger. The
-        /// hip arc alone gave ~1 step per 180 deg on the spot, so the legs twisted and crossed.
+        /// Gait phase advance (cycles) for a root displacement and yaw. A cycle is two steps. The larger
+        /// demand wins: travel (with the hip arc of the yaw) or turning at TurnStepRadians per step. The
+        /// hip arc alone gave ~1 step per 180 deg on the spot, so the legs twisted and crossed; adding the
+        /// turn term on top would have sped up cadence on walked curves.
         /// </summary>
         public static float PhaseAdvance(float distance, float turn, in UHPABodyData body, float stride)
         {
             stride = math.max(stride, 1e-4f);
-            return distance / stride + turn * math.max(HipWidth(body) * .5f / stride, .5f / TurnStepRadians);
+            return math.max((distance + turn * HipWidth(body) * .5f) / stride, turn * .5f / TurnStepRadians);
         }
 
         /// <summary>
