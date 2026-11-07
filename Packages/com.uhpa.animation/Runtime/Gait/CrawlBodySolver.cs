@@ -97,6 +97,11 @@ namespace UHPA.Gait
 
             var x = new FixedList64Bytes<float>();
             float3 o = state.BodySolved != 0 ? state.BodyOffset : problem.Desired;
+            // The trunk travels with the controller-driven root; the pelvis does not chase the momentary
+            // support set fore-aft or sideways (that made it surge ~10 cm within a few frames whenever a
+            // diagonal pair swung). Supports are planned reachable from this nominal pelvis, and the
+            // rolling knees and arm IK absorb the rest. Height and orientation still adapt.
+            o.x = problem.Desired.x; o.z = problem.Desired.z;
             float3 w = state.BodySolved != 0 ? state.BodyRotation : float3.zero;
             x.Add(o.x); x.Add(o.y); x.Add(o.z); x.Add(w.x); x.Add(w.y); x.Add(w.z);
             Minimize(ref problem, ref x);
@@ -180,6 +185,8 @@ namespace UHPA.Gait
             }
         }
 
+        private static bool Locked(int parameter) => parameter == 0 || parameter == 2;
+
         private static float Cost(in FixedList128Bytes<float> r)
         {
             float sum = 0f;
@@ -196,6 +203,7 @@ namespace UHPA.Gait
             for (int k = 0; k < Residuals * Parameters; k++) jacobian.Add(0f);
             for (int p = 0; p < Parameters; p++)
             {
+                if (Locked(p)) continue;  // horizontal pelvis follows the root (zero column, zero step)
                 var probe = x; probe[p] = probe[p] + Step;
                 problem.Evaluate(probe, ref shifted);
                 for (int k = 0; k < Residuals; k++) jacobian[k * Parameters + p] = (shifted[k] - r[k]) / Step;
