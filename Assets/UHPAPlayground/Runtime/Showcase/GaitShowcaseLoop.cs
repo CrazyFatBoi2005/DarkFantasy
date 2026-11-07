@@ -1,7 +1,6 @@
 using System;
 using UHPA.Anatomy;
 using UHPA.Animation;
-using UHPA.Contacts;
 using UHPA.Contacts.Batched;
 using UHPA.Gait;
 using UHPA.Locomotion;
@@ -27,10 +26,7 @@ namespace UHPA.Playground.Showcase
         private float terrainSpeedFactor = 1f;
         private Vector3 terrainVelocity;
         private float terrainYawRate;
-        private int queryOwner;
-        private readonly int[] footSlots = new int[2];
-        private readonly int[] soleSlots = new int[4];
-        private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        private UHPATerrainProbes terrainProbes;
         public bool IsTerrain => terrain;
         public TerrainCourse Course => course;
         public Vector3 LaneOrigin => laneOrigin;
@@ -227,61 +223,13 @@ namespace UHPA.Playground.Showcase
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
         }
 
-        private SupportProbeRequest Probe(Vector3 candidate) => new SupportProbeRequest(
-            rig[BoneRole.Hips].position, candidate, rig.Root.rotation, Vector3.zero, Vector3.up,
-            rig.Height, rig.Height * 2, 0, rig.Height * 4, 60);
-
-        /// <summary>
-        /// Terrain pass 2: queue this body's probes (terrain spec §1/§2): each foot's planted contact or
-        /// landing target, and for a swinging foot the 8 surface samples under its swing chord plus the
-        /// heel and toe of its landing pose. Planned from the previous update's gait state.
-        /// </summary>
+        /// <summary>Terrain pass 2: queue this body's probes (package UHPATerrainProbes).</summary>
         public void CollectTerrain(UHPASurfaceQueryBatch batch)
         {
             if (!IsBound) return;
-            if (queryOwner == 0) queryOwner = batch.RegisterOwner(GetComponentsInChildren<Collider>(true));
-            var state = GaitSource.State;
-            var bodyData = Character.RigData.Body;
-            for (int side = 0; side < 2; side++)
-            {
-                bool left = side == 0;
-                var limb = left ? bodyData.LeftLeg : bodyData.RightLeg;
-                var foot = left ? state.LeftFoot : state.RightFoot;
-                Vector3 point = state.Initialized == 0
-                    ? rig.Root.position + rig.Root.rotation * (Vector3)limb.ContactReference
-                    : (Vector3)(foot.Planted != 0 ? foot.ContactPosition : foot.LandingTarget);
-                footSlots[side] = batch.Add(queryOwner, Probe(point));
-                bool swinging = state.Initialized != 0 && foot.Planted == 0;
-                for (int k = 0; k < UHPASwingProfile.Samples; k++)
-                    profileSlots[side * UHPASwingProfile.Samples + k] = swinging
-                        ? batch.Add(queryOwner, Probe(Vector3.Lerp(foot.LiftoffPoint, foot.LandingTarget, UHPASwingProfile.Parameter(k)))) : -1;
-                if (swinging)
-                {
-                    GaitCycle.LandingSolePoints(foot, limb, bodyData, settings, out var heel, out var toe);
-                    soleSlots[side * 2] = batch.Add(queryOwner, Probe(heel));
-                    soleSlots[side * 2 + 1] = batch.Add(queryOwner, Probe(toe));
-                }
-                else soleSlots[side * 2] = soleSlots[side * 2 + 1] = -1;
-            }
-        }
-
-        private static UHPAGroundHit Hit(UHPASurfaceQueryBatch batch, int slot)
-        {
-            if (batch == null || slot < 0) return default;
-            var result = batch.GetResult(slot);
-            return result.Succeeded ? new UHPAGroundHit { Point = result.Hit.Point, Normal = result.Hit.Normal, Valid = 1 } : default;
-        }
-
-        private static UHPASwingProfile Profile(UHPASurfaceQueryBatch batch, int[] slots, int offset)
-        {
-            var profile = new UHPASwingProfile { Valid = 1 };
-            for (int k = 0; k < UHPASwingProfile.Samples; k++)
-            {
-                var hit = Hit(batch, slots[offset + k]);
-                if (hit.Valid == 0) return default;
-                if (k < 4) profile.HeightsA[k] = hit.Point.y; else profile.HeightsB[k - 4] = hit.Point.y;
-            }
-            return profile;
+            terrainProbes ??= new UHPATerrainProbes(GetComponentsInChildren<Collider>(true));
+            terrainProbes.Collect(batch, GaitSource.State, Character.RigData.Body, settings,
+                rig[BoneRole.Hips].position, rig.Root.position, rig.Root.rotation, rig.Height);
         }
 
         /// <summary>Terrain pass 3: read this body's probe results and step the gait.</summary>
@@ -298,15 +246,7 @@ namespace UHPA.Playground.Showcase
                 HasGroundedSample = 1, Grounded = 1,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
-            if (batch != null)
-            {
-                input.LeftGroundHit = Hit(batch, footSlots[0]);
-                input.RightGroundHit = Hit(batch, footSlots[1]);
-                input.LeftHeelHit = Hit(batch, soleSlots[0]); input.LeftToeHit = Hit(batch, soleSlots[1]);
-                input.RightHeelHit = Hit(batch, soleSlots[2]); input.RightToeHit = Hit(batch, soleSlots[3]);
-                if (profileSlots[0] >= 0) input.LeftSwingProfile = Profile(batch, profileSlots, 0);
-                if (profileSlots[UHPASwingProfile.Samples] >= 0) input.RightSwingProfile = Profile(batch, profileSlots, UHPASwingProfile.Samples);
-            }
+            if (batch != null) terrainProbes?.Fill(batch, ref input);
             GaitSource.SetInput(input);
             Character.Tick(dt);
             Character.Graph.Evaluate(dt);

@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using UHPA.Baked;
+using UHPA.Contacts;
+using UHPA.Contacts.Batched;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace UHPA.Gait
+{
+    /// <summary>
+    /// Host-side terrain perception for one body (spec docs/uhpa/specs/terrain-phase-b.md §1/§2), so any
+    /// hero gets slopes and stairs by calling it around its gait step. Per frame, for each foot: the planted
+    /// contact or landing target; for a swinging foot also 8 surface samples under its swing chord and the
+    /// heel and toe of its landing pose. All probes go into the host's single shared
+    /// <see cref="UHPASurfaceQueryBatch"/> (no per-body physics reads).
+    /// <para>Frame order for N bodies: batch.Clear → Collect(each body) → batch.Schedule/Complete →
+    /// Fill(each body's UHPAGaitInput) → step each gait.</para>
+    /// Planned from the previous update's gait state, which is what the gait expects. Assumes world Y up.
+    /// </summary>
+    public sealed class UHPATerrainProbes
+    {
+        private readonly int[] footSlots = new int[2];
+        private readonly int[] soleSlots = new int[4];
+        private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        private readonly IReadOnlyList<Collider> selfColliders;
+        private int owner;
+        private bool collected;
+
+        /// <param name="selfColliders">The body's own colliders, ignored by its probes (may be null).</param>
+        public UHPATerrainProbes(IReadOnlyList<Collider> selfColliders = null) => this.selfColliders = selfColliders;
+
+        /// <summary>
+        /// Queue this body's probes. hips: world position of the hips (probe joint root); rootPosition and
+        /// rootRotation: the gait root; height: body height in metres (probe range).
+        /// </summary>
+        public void Collect(UHPASurfaceQueryBatch batch, in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, Vector3 hips, Vector3 rootPosition, Quaternion rootRotation, float height)
+        {
+            if (owner == 0) owner = batch.RegisterOwner(selfColliders);
+            for (int side = 0; side < 2; side++)
+            {
+                bool left = side == 0;
+                var limb = left ? body.LeftLeg : body.RightLeg;
+                var foot = left ? state.LeftFoot : state.RightFoot;
+                Vector3 point = state.Initialized == 0
+                    ? rootPosition + rootRotation * (Vector3)limb.ContactReference
+                    : (Vector3)(foot.Planted != 0 ? foot.ContactPosition : foot.LandingTarget);
+                footSlots[side] = batch.Add(owner, Probe(hips, point, rootRotation, height));
+                bool swinging = state.Initialized != 0 && foot.Planted == 0;
+                for (int k = 0; k < UHPASwingProfile.Samples; k++)
+                    profileSlots[side * UHPASwingProfile.Samples + k] = swinging
+                        ? batch.Add(owner, Probe(hips, Vector3.Lerp(foot.LiftoffPoint, foot.LandingTarget,
+                            UHPASwingProfile.Parameter(k)), rootRotation, height)) : -1;
+                if (swinging)
+                {
+                    GaitCycle.LandingSolePoints(foot, limb, body, settings, out var heel, out var toe);
+                    soleSlots[side * 2] = batch.Add(owner, Probe(hips, heel, rootRotation, height));
+                    soleSlots[side * 2 + 1] = batch.Add(owner, Probe(hips, toe, rootRotation, height));
+                }
+                else soleSlots[side * 2] = soleSlots[side * 2 + 1] = -1;
+            }
+            collected = true;
+        }
+
+        /// <summary>Write the completed probe results into the gait input (after batch.Complete).</summary>
+        public void Fill(UHPASurfaceQueryBatch batch, ref UHPAGaitInput input)
+        {
+            if (!collected) return;
+            input.LeftGroundHit = Hit(batch, footSlots[0]);
+            input.RightGroundHit = Hit(batch, footSlots[1]);
+            input.LeftHeelHit = Hit(batch, soleSlots[0]);
+            input.LeftToeHit = Hit(batch, soleSlots[1]);
+            input.RightHeelHit = Hit(batch, soleSlots[2]);
+            input.RightToeHit = Hit(batch, soleSlots[3]);
+            input.LeftSwingProfile = Profile(batch, 0);
+            input.RightSwingProfile = Profile(batch, UHPASwingProfile.Samples);
+        }
+
+        /// <summary>Probes per body and frame at most (sizing for the shared batch).</summary>
+        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 2);
+
+        // A vertical line from one body height above to two below the candidate (stairs down), any surface
+        // up to 60 deg (slopes to 30 deg plus margin), joint envelope generous: placement is the gait's job.
+        private static SupportProbeRequest Probe(Vector3 hips, Vector3 candidate, Quaternion rotation, float height)
+            => new SupportProbeRequest(hips, candidate, rotation, Vector3.zero, Vector3.up,
+                height, height * 2, 0, height * 4, 60);
+
+        private static UHPAGroundHit Hit(UHPASurfaceQueryBatch batch, int slot)
+        {
+            if (slot < 0) return default;
+            var result = batch.GetResult(slot);
+            return result.Succeeded ? new UHPAGroundHit { Point = result.Hit.Point, Normal = result.Hit.Normal, Valid = 1 } : default;
+        }
+
+        private UHPASwingProfile Profile(UHPASurfaceQueryBatch batch, int offset)
+        {
+            if (profileSlots[offset] < 0) return default;
+            var profile = new UHPASwingProfile { Valid = 1 };
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                var hit = Hit(batch, profileSlots[offset + k]);
+                if (hit.Valid == 0) return default;
+                if (k < 4) profile.HeightsA[k] = hit.Point.y; else profile.HeightsB[k - 4] = hit.Point.y;
+            }
+            return profile;
+        }
+    }
+}

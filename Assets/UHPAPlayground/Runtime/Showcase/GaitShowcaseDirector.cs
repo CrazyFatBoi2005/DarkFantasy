@@ -212,7 +212,7 @@ namespace UHPA.Playground.Showcase
                 }
             }
             UnityEngine.Physics.SyncTransforms();
-            surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(), Bodies.Length * 22);
+            surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(), Bodies.Length * UHPATerrainProbes.MaximumProbes);
             view = GetComponentInChildren<Camera>();
         }
 
