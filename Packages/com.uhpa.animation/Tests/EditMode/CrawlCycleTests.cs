@@ -102,6 +102,42 @@ namespace UHPA.Tests
             Assert.That(CrawlCycle.PhaseForSupport(early, 1) >= CrawlCycle.KneeDuty, Is.False);
         }
 
+        [TestCase(0f)]
+        [TestCase(.6f)]
+        public void TurningAndBrakingKeepADiagonalSupportPairPlanted(float yawRate)
+        {
+            // Route-like input: speed surges and brakes to a near stop while the root yaws. Reach-driven
+            // palm liftoffs used to fire out of schedule here, leaving one knee under the body.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float cap = CrawlCycle.SpeedCap(body, settings, input);
+            float yaw = 0f;
+            int frames = 120 * 20;
+            for (int frame = 1; frame <= frames; frame++)
+            {
+                float t = frame / 120f;
+                float speed = cap * (.55f + .45f * math.sin(2f * math.PI * t / 6f));
+                float turn = yawRate * math.sign(math.sin(2f * math.PI * t / 8f));
+                yaw += turn * input.DeltaTime;
+                input.YawRate = turn;
+                input.RootRotation = quaternion.RotateY(yaw);
+                input.ActualVelocity = math.rotate(input.RootRotation, new float3(0, 0, speed));
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out _);
+                var c = state.Crawl;
+                bool lh = c.LeftPalm.Planted != 0, rh = c.RightPalm.Planted != 0;
+                bool lk = c.LeftKnee.Planted != 0, rk = c.RightKnee.Planted != 0;
+                Assert.That((lh && rk) || (rh && lk), Is.True,
+                    $"frame {frame}: LH={lh} RH={rh} LK={lk} RK={rk}, phase={c.Phase:F3}");
+            }
+            // The guard delays liftoffs; it must not freeze the gait.
+            var crawl = state.Crawl;
+            int fewest = math.min(math.min(crawl.LeftPalm.StepCount, crawl.RightPalm.StepCount),
+                math.min(crawl.LeftKnee.StepCount, crawl.RightKnee.StepCount));
+            Assert.That(fewest, Is.GreaterThan(5));
+        }
+
         [Test]
         public void CrawlPhaseTracksTravelledDistanceAtThirtySixtyAndOneTwentyHz()
         {

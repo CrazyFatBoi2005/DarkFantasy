@@ -20,6 +20,8 @@ namespace UHPA.Gait
         public static float Duty(bool threeSupports, bool palm = false)
             => threeSupports ? ThreeSupportDuty : palm ? PalmDuty : KneeDuty;
         public const float DiagonalLag = .1f;
+        /// <summary>Shortest crawl swing (Righetti et al. 2015: swing 0.3-0.55 s).</summary>
+        public const float MinimumSwingSeconds = .3f;
         public const float PalmWidening = .1f;
 
         public static float Duty(bool threeSupports) => threeSupports ? ThreeSupportDuty : FourSupportDuty;
@@ -279,23 +281,34 @@ namespace UHPA.Gait
                 replan = math.distance(wrist,PredictUpper(body,crawl,input,left,true,0)) > radius
                     || math.distance(wrist,PredictUpper(body,crawl,input,left,true,remaining)) > radius;
             }
-            // A changed controller direction can invalidate a previously sound stance forecast.
-            // Release that anchor before reach is exhausted; never drag a planted palm.
+            // A changed controller direction can invalidate a previously sound stance forecast, so a
+            // palm may be due before its slot. Scheduled and reach liftoffs are both requests: they wait
+            // (never dropped) until the remaining supports keep a stable base (StableAfterLift).
             if (support.Planted != 0 && (replan || (swing && support.Phase < duty)) && advance > 1e-8f)
+                support.LiftPending = 1;
+            if (support.Planted == 0) support.LiftPending = 0;
+            if (support.Planted != 0 && support.LiftPending != 0 && advance > 1e-8f
+                && StableAfterLift(crawl, input, left, palm))
             {
+                support.LiftPending = 0;
+                // Phase-locked resync: a delayed swing ends with its own slot (support phase wraps to
+                // stance) so delays cannot cascade into the next support's slot, but never faster than
+                // the shortest human crawl swing; an early (reach) swing keeps the normal span.
+                float minimum = MinimumSwingSeconds * advance / math.max(input.DeltaTime, 1e-6f);
+                support.SwingSpan = math.clamp(1f - phase, math.min(minimum, 1f - duty), 1f - duty);
                 support.Planted = 0;
                 support.LiftoffPoint = support.LastPlantPosition;
-                support.LandingTarget = Project(Landing(body,crawl,settings,input,left,palm,1f-duty),hit,input);
+                support.LandingTarget = Project(Landing(body,crawl,settings,input,left,palm,support.SwingSpan),hit,input);
                 support.SwingProgress = 0f;
             }
             if (support.Planted == 0)
             {
                 // A stopped actor settles its lifted support rather than freezing above the floor.
                 support.SwingProgress = math.min(1f,support.SwingProgress
-                    + (advance > 1e-8f ? advance/(1f-duty) : input.DeltaTime/.15f));
+                    + (advance > 1e-8f ? advance/math.max(support.SwingSpan, 1e-4f) : input.DeltaTime/.15f));
                 float u = support.SwingProgress;
                 if (palm)
-                    support.LandingTarget = Project(Landing(body,crawl,settings,input,left,true,(1f-u)*(1f-duty)),hit,input);
+                    support.LandingTarget = Project(Landing(body,crawl,settings,input,left,true,(1f-u)*support.SwingSpan),hit,input);
                 support.ContactPosition = math.lerp(support.LiftoffPoint,support.LandingTarget,GaitMath.SmootherStep(u))
                     + support.Normal*(math.sin(math.PI*u)*lift);
                 if (u >= 1f)
@@ -317,6 +330,25 @@ namespace UHPA.Gait
             }
             support.Normal = normal;
             support.Phase = phase;
+        }
+
+        // Legged-robot and procedural multi-leg practice: a limb lifts only while its neighbours carry
+        // the body. Four supports: what stays planted must include a diagonal pair (palm with the
+        // opposite knee), the base of the diagonal-couplet crawl; this forbids both palms, or a palm
+        // and its same-side knee, in the air together. With one hand held the free palm and both knees
+        // swing one at a time, so the other two available supports must be planted.
+        private static bool StableAfterLift(in UHPACrawlState crawl, in UHPAGaitInput input, bool left, bool palm)
+        {
+            bool lh = crawl.LeftPalm.Planted != 0 && !(palm && left);
+            bool rh = crawl.RightPalm.Planted != 0 && !(palm && !left);
+            bool lk = crawl.LeftKnee.Planted != 0 && !(!palm && left);
+            bool rk = crawl.RightKnee.Planted != 0 && !(!palm && !left);
+            if (input.LeftHandHeld != 0 || input.RightHandHeld != 0)
+            {
+                bool freePalm = input.LeftHandHeld != 0 ? rh : lh;
+                return (palm || freePalm) && (!palm && left || lk) && (!palm && !left || rk);
+            }
+            return (lh && rk) || (rh && lk);
         }
 
         private static UHPAFootGaitOutput Contact(in UHPAFootGaitState support) => new UHPAFootGaitOutput

@@ -64,6 +64,10 @@ namespace UHPA.Gait
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
         public byte SettleStepsRemaining;
+        /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
+        public byte LiftPending;
+        /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
+        public float SwingSpan;
         public float Phase;
         public float SwingProgress;
         public float SwingSeconds;
