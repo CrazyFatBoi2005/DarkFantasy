@@ -39,6 +39,7 @@ namespace UHPA.Playground.Showcase
             ("WalkBobFraction", "Пружинистость ходьбы"),
             ("LateralSwayWidthFraction", "Перенос веса вбок"),
             ("PelvisYawDegrees", "Разворот таза, °"),
+            ("AnkleDorsiflexionDegrees", "Голеностоп: предел сгиба (носок к голени), °"),
             ("CrawlStrideFraction", "Ползание: длина цикла (доля ноги)"),
             ("CrawlFroude", "Ползание: скорость (число Фруда)"),
         };

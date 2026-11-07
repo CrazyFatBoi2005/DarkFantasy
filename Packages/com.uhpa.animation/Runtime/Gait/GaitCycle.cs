@@ -191,8 +191,8 @@ namespace UHPA.Gait
             {
                 StopStep(ref state, body, s, input);
             }
-            UpdateRoll(ref state.LeftFoot, state, s, dt);
-            UpdateRoll(ref state.RightFoot, state, s, dt);
+            UpdateRoll(ref state.LeftFoot, body.LeftLeg, state, body, s, input, dt);
+            UpdateRoll(ref state.RightFoot, body.RightLeg, state, body, s, input, dt);
             UpdateBody(ref state, body, s, input);
             state.PreviousRootPosition = input.RootPosition;
             state.PreviousRootRotation = input.RootRotation;
@@ -209,13 +209,30 @@ namespace UHPA.Gait
             state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
         }
 
-        private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPAGaitState state,
-            in UHPAGaitSettings s, float dt)
+        private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float dt)
         {
             float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
                 foot.SwingProgress, state.Mode == UHPAGaitMode.Run, s, out var pivot);
             if (state.Transition != UHPAGaitTransition.Moving && state.Transition != UHPAGaitTransition.Starting)
                 target = 0f;
+            // Terrain §4: the ankle stays within its weight-bearing dorsiflexion range. Uphill and on
+            // stairs the shin tilts far over a flat foot (65-68 deg measured without this); people raise the
+            // heel instead (Robbins, Grimmitt & Hoogkamer: MTP dorsiflexion rises as ankle range runs out).
+            // Rolling onto the toes by the excess pitches the foot by that angle and also lifts the ankle,
+            // so one step of this bound never undershoots. The pelvis is the previous update's. Swinging
+            // feet obey it too: the foot then reaches touchdown flat or toe-first on a steep incline instead
+            // of heel-first with its toes up (58 deg at heel strike on 30 deg).
+            {
+                var output = FootOutput(foot, limb, body, s);
+                quaternion toRoot = math.inverse(input.RootRotation);
+                float3 hip = body.HipsReference + state.PelvisOffsetInRoot
+                    + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
+                float dorsiflexion = GaitMath.AnkleDorsiflexion(limb, hip,
+                    math.mul(toRoot, output.Position - input.RootPosition), math.mul(toRoot, output.Rotation));
+                float excess = dorsiflexion - math.radians(s.AnkleDorsiflexionDegrees);
+                target = math.min(target, foot.RollRadians - excess);
+            }
             float maxChange = math.radians(s.RollRateDegrees) * dt;
             foot.RollRadians += math.clamp(target - foot.RollRadians, -maxChange, maxChange);
             // The requested phase can change before the slew-limited angle crosses zero.
@@ -264,10 +281,17 @@ namespace UHPA.Gait
             float firstEdge = -1f, tread = 0f;
             int edges = 0;
             float previous = foot.LiftoffPoint.y;
+            // A riser is a jump that follows a level stretch (a tread). A slope changes height between
+            // every pair of samples, so without the level stretch each interval read as a riser and the
+            // stride was capped at two sample spacings (the gait reset itself on every slope >= 10 deg).
+            bool levelBefore = true;
             for (int k = 0; k < UHPASwingProfile.Samples; k++)
             {
                 float height = profile.Height(k);
-                if (math.abs(height - previous) > tolerance)
+                bool jump = math.abs(height - previous) > tolerance;
+                bool riser = jump && levelBefore;
+                levelBefore = !jump;
+                if (riser)
                 {
                     float edge = (UHPASwingProfile.Parameter(k) - .5f / (UHPASwingProfile.Samples + 1f)) * chord;
                     if (edges > 0) tread = math.max(tread, edge - firstEdge);

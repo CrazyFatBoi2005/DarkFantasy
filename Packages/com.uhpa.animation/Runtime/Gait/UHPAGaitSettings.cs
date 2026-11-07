@@ -49,6 +49,7 @@ namespace UHPA.Gait
         public float ToeRollStart;
         public float FootLengthHeightFraction;
         public float RollRateDegrees;
+        public float AnkleDorsiflexionDegrees;
         public float PelvisRestLowerFraction;
         public float MaxPelvisDropFraction;
         public float LegExtensionLimit;
@@ -126,6 +127,7 @@ namespace UHPA.Gait
             ToeRollStart = 0.7f,
             FootLengthHeightFraction = 0.15f,
             RollRateDegrees = 240f,
+            AnkleDorsiflexionDegrees = 40f,
             PelvisRestLowerFraction = 0.04f,
             MaxPelvisDropFraction = 0.2f,
             LegExtensionLimit = 0.98f,
@@ -215,6 +217,7 @@ namespace UHPA.Gait
             count += Clamp(ref value.ToeRollStart, 0.5f, 0.99f, defaults.ToeRollStart);
             count += Clamp(ref value.FootLengthHeightFraction, 0.05f, 0.3f, defaults.FootLengthHeightFraction);
             count += Clamp(ref value.RollRateDegrees, 1f, 240f, defaults.RollRateDegrees);
+            count += Clamp(ref value.AnkleDorsiflexionDegrees, 10f, 60f, defaults.AnkleDorsiflexionDegrees);
             count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
             count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
             count += Clamp(ref value.LegExtensionLimit, 0.5f, 0.999f, defaults.LegExtensionLimit);

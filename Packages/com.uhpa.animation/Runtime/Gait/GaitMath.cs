@@ -167,6 +167,29 @@ namespace UHPA.Gait
             return 0f;
         }
 
+        /// <summary>
+        /// Ankle dorsiflexion (radians, shin tilted over the foot; negative = plantar flexion) relative to
+        /// the bind pose, for a two-segment leg solved in its bend plane like the animation IK. All inputs in
+        /// root space: hip (thigh root), ankle and the foot bone rotation.
+        /// </summary>
+        public static float AnkleDorsiflexion(in UHPALimbData leg, float3 hip, float3 ankle, quaternion footRotation)
+        {
+            float a = leg.UpperLength, b = leg.LowerLength;
+            float3 toAnkle = ankle - hip;
+            float distance = math.clamp(math.length(toAnkle), math.abs(a - b) + 1e-5f, a + b - 1e-5f);
+            float3 axis = math.normalizesafe(toAnkle, new float3(0, -1, 0));
+            float3 bend = leg.BendDirectionInRoot - axis * math.dot(leg.BendDirectionInRoot, axis);
+            bend = math.normalizesafe(bend, new float3(0, 0, 1));
+            float along = (a * a - b * b + distance * distance) / (2f * distance);
+            float3 knee = hip + axis * along + bend * math.sqrt(math.max(0f, a * a - along * along));
+            float3 shin = math.mul(math.inverse(footRotation), math.normalizesafe(knee - ankle));
+            float3 bindShin = math.mul(math.inverse(leg.EndRotationInRoot), math.normalizesafe(leg.MiddleReference - leg.EndReference));
+            float3 lateral = math.mul(math.inverse(leg.EndRotationInRoot), new float3(1, 0, 0));
+            float3 from = math.normalizesafe(bindShin - lateral * math.dot(bindShin, lateral));
+            float3 to = math.normalizesafe(shin - lateral * math.dot(shin, lateral));
+            return math.atan2(math.dot(math.cross(from, to), lateral), math.dot(from, to));
+        }
+
         internal static float Response(float dt, float tau) => 1f - math.exp(-dt / tau);
         internal static float3 Project(float3 point, float3 planePoint, float3 normal)
             => point - normal * math.dot(point - planePoint, normal);

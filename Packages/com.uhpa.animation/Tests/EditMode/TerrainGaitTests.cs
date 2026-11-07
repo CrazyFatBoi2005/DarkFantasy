@@ -76,6 +76,8 @@ namespace UHPA.Tests
             public float WorstPlantedReach;    // same, planted feet only
             public float PelvisDropMax;        // largest pelvis drop below the root (fraction of leg)
             public int Steps;
+            public float MaxDorsi, MinDorsi;  // planted ankle dorsiflexion range (deg, + = shin over foot)
+            public int Resets;               // gait resets after the start (must stay 0)
         }
 
         private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200)
@@ -123,11 +125,20 @@ namespace UHPA.Tests
                     metrics.WorstReachRatio = math.max(metrics.WorstReachRatio, math.distance(hip, ankle) / leg.Reach);
                     var fs = left ? state.LeftFoot : state.RightFoot;
                     if (fs.Planted != 0)
+                    {
+                        quaternion toRoot = math.inverse(input.RootRotation);
+                        var footOut = left ? output.LeftFoot : output.RightFoot;
+                        float d = math.degrees(UHPA.Gait.GaitMath.AnkleDorsiflexion(leg, math.mul(toRoot, hip - input.RootPosition),
+                            math.mul(toRoot, footOut.Position - input.RootPosition), math.mul(toRoot, footOut.Rotation)));
+                        metrics.MaxDorsi = math.max(metrics.MaxDorsi, d); metrics.MinDorsi = math.min(metrics.MinDorsi, d);
+                    }
+                    if (fs.Planted != 0)
                         metrics.WorstPlantedReach = math.max(metrics.WorstPlantedReach, math.distance(hip, ankle) / leg.Reach);
 
                 }
             }
             metrics.Steps = steps;
+            metrics.Resets = state.ResetCount;
             return metrics;
         }
 
@@ -181,6 +192,22 @@ namespace UHPA.Tests
             }
         }
 
+
+        // Shared acceptance for every terrain run (spec terrain §4/§9): the gait never resets itself (a reset
+        // left the slope tests passing with no steps at all), soles stay out of the surface, planted legs stay
+        // within reach, and the ankle stays within its range. Dorsiflexion may overshoot its limit only by the
+        // roll slew lag while the pelvis drops fast (47 deg measured on high stairs down, limit 40); plantar
+        // flexion stays within the 50 deg normal range (AAOS).
+        private void AssertTerrain(in Metrics m)
+        {
+            Assert.That(m.Resets, Is.Zero, "gait reset on terrain");
+            Assert.That(m.Steps, Is.GreaterThanOrEqualTo(15), "too few steps");
+            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * body.MinimumLegReach));
+            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
+            Assert.That(m.MaxDorsi, Is.LessThanOrEqualTo(settings.AnkleDorsiflexionDegrees + 8f));
+            Assert.That(m.MinDorsi, Is.GreaterThanOrEqualTo(-50f));
+        }
+
         [TestCase(.25f)]
         [TestCase(.4f)]
         public void StairDescentKeepsHeelsClearOfTheNosings(float rise)
@@ -189,9 +216,7 @@ namespace UHPA.Tests
             // sample only bounds the edge to within one sample spacing, so the lift holds until that whole
             // interval is behind the heel (without it the heel cut 0.16 L into the last step).
             float L = body.MinimumLegReach;
-            var m = Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, true);
-            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
-            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
+            AssertTerrain(Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, true));
         }
 
         [TestCase(.25f)]
@@ -201,9 +226,7 @@ namespace UHPA.Tests
             // Spec terrain §2/§3/§5: the stride is capped at two treads (one tread per step), landings move
             // off risers until the whole sole is on a tread, and swings lift over the nosings in between.
             float L = body.MinimumLegReach;
-            var m = Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, false);
-            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
-            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
+            AssertTerrain(Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, false));
         }
 
         [TestCase(10f, false)]
@@ -214,12 +237,11 @@ namespace UHPA.Tests
         [TestCase(30f, true)]
         public void SlopesKeepSolesOutOfTheGroundAndBothLegsWithinReach(float degrees, bool down)
         {
-            // Spec terrain §4: up to 30 deg. The pelvis follows the lower foot, so the trailing leg
+            // Spec terrain §4: up to 30 deg. Uphill the heel rises once the ankle reaches its dorsiflexion
+            // limit (65 deg measured without it on 30 deg) and touchdown is flat or toe-first. The pelvis follows the lower foot, so the trailing leg
             // stays reachable through liftoff (averaging planted feet left it at 1.30 of its reach).
             // Swing targets may brush full extension late in a downhill swing; the IK clamps those.
-            var m = Run(new Surface { SlopeRadians = math.radians(degrees) }, .2f, down);
-            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * body.MinimumLegReach));
-            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
+            AssertTerrain(Run(new Surface { SlopeRadians = math.radians(degrees) }, .2f, down));
         }
     }
 }
