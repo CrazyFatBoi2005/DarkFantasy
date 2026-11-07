@@ -48,6 +48,7 @@ namespace UHPA.Tests
             input.ActualVelocity = new float3(0,0,.2f*math.sqrt(settings.Gravity*body.MinimumLegReach));
             input.YawRate = yawRate;
             var state = new UHPACrawlState { Stride = settings.CrawlStrideFraction*body.MinimumLegReach, DutyFactor = CrawlCycle.FourSupportDuty };
+            state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, state.Stride);
             float rate = (math.length(input.ActualVelocity)+math.abs(yawRate)*CrawlCycle.TurningRadius(body))/state.Stride;
             foreach (bool palm in new[]{true,false})
                 foreach (bool left in new[]{true,false})

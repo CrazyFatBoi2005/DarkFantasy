@@ -37,29 +37,68 @@ namespace UHPA.Gait
         private const float PelvisPitchStiffness = .5f, PelvisTwistStiffness = 0.8f;
         private const float TemporalPosition = 1.5f, TemporalRotation = 4f;
 
-        public static quaternion Nominal => quaternion.RotateX(math.radians(NominalPitchDegrees));
+        /// <summary>Pitch at which the crawl shoulder offsets were baked (UHPABodyData).</summary>
+        public static quaternion Baked => quaternion.RotateX(math.radians(NominalPitchDegrees));
 
-        public static quaternion Rotation(float3 rotationVector)
+        public static quaternion Nominal(float pitchRadians) => quaternion.RotateX(pitchRadians);
+
+        public static quaternion Rotation(float pitchRadians, float3 rotationVector)
         {
             float angle = math.length(rotationVector);
-            return angle < 1e-7f ? Nominal
-                : math.mul(Nominal, quaternion.AxisAngle(rotationVector / angle, angle));
+            return angle < 1e-7f ? Nominal(pitchRadians)
+                : math.mul(Nominal(pitchRadians), quaternion.AxisAngle(rotationVector / angle, angle));
+        }
+
+        /// <summary>
+        /// Body-specific trunk pitch: the shoulders sit at a height from which the arm reaches its palm
+        /// over the whole stance (palm travel = palm duty x stride relative to the shoulder) within the
+        /// profile's extension limit, and no higher than the stance arm length (151 deg elbow). One
+        /// pitch for every body put Watcher's shoulders at its full reach even over a vertical arm, so
+        /// the whole-body solve kept re-pitching the trunk (visible chest and head jerks).
+        /// </summary>
+        public static float NominalPitch(in UHPABodyData body, in UHPAGaitSettings settings, float stride)
+        {
+            float halfTravel = .5f * CrawlCycle.PalmDuty * stride;
+            float target = float.MaxValue;
+            for (int side = 0; side < 2; side++)
+            {
+                var arm = side == 0 ? body.LeftArm : body.RightArm;
+                float max = MaximumArmDistance(arm);
+                float height = math.min(PreferredArmDistance(arm), math.sqrt(math.max(0f, max * max - halfTravel * halfTravel)));
+                target = math.min(target, height + CrawlContact.PalmDepth(arm, body, settings));
+            }
+            // Shoulder height falls monotonically as the trunk pitches from upright towards horizontal.
+            float low = math.radians(NominalPitchDegrees), high = math.radians(100f);
+            if (ShoulderHeight(body, low) <= target) return low;
+            for (int i = 0; i < 24; i++)
+            {
+                float mid = .5f * (low + high);
+                if (ShoulderHeight(body, mid) > target) low = mid; else high = mid;
+            }
+            return .5f * (low + high);
+        }
+
+        private static float ShoulderHeight(in UHPABodyData body, float pitch)
+        {
+            quaternion q = Nominal(pitch);
+            float y = DesiredOffsetY(body, 0f, pitch) + body.HipsReference.y;
+            return y + math.max(math.rotate(q, ShoulderLocal(body, true)).y, math.rotate(q, ShoulderLocal(body, false)).y);
         }
 
         /// <summary>Shoulder joint in the pelvis frame (torso lean included, as the job applies it).</summary>
         public static float3 ShoulderLocal(in UHPABodyData body, bool left)
-            => math.rotate(math.inverse(Nominal), left ? body.CrawlLeftShoulderOffset : body.CrawlRightShoulderOffset);
+            => math.rotate(math.inverse(Baked), left ? body.CrawlLeftShoulderOffset : body.CrawlRightShoulderOffset);
 
         public static float3 HipLocal(in UHPALimbData leg, in UHPABodyData body) => leg.UpperReference - body.HipsReference;
 
         /// <summary>Pelvis offset that puts the hip joints above the knee plane with thighs near vertical.</summary>
-        public static float DesiredOffsetY(in UHPABodyData body, float kneePlaneY)
-            => .5f * (LegOffsetY(body.LeftLeg, body, kneePlaneY) + LegOffsetY(body.RightLeg, body, kneePlaneY));
+        public static float DesiredOffsetY(in UHPABodyData body, float kneePlaneY, float pitch)
+            => .5f * (LegOffsetY(body.LeftLeg, body, kneePlaneY, pitch) + LegOffsetY(body.RightLeg, body, kneePlaneY, pitch));
 
-        private static float LegOffsetY(in UHPALimbData leg, in UHPABodyData body, float kneePlaneY)
+        private static float LegOffsetY(in UHPALimbData leg, in UHPABodyData body, float kneePlaneY, float pitch)
             => kneePlaneY + leg.MiddleContactDepth
                 + math.cos(math.radians(NominalThighDegrees)) * leg.UpperLength
-                - math.rotate(Nominal, HipLocal(leg, body)).y - body.HipsReference.y;
+                - math.rotate(Nominal(pitch), HipLocal(leg, body)).y - body.HipsReference.y;
 
         public static void Solve(ref UHPACrawlState state, in UHPABodyData body, in UHPAGaitSettings settings,
             in UHPAGaitInput input, out float3 offset, out quaternion rotation)
@@ -80,14 +119,19 @@ namespace UHPA.Gait
                 // carry them over the floor, which bounds the pelvis from below during swing.
                 LeftSwingKnee = math.rotate(inverseRoot, state.LeftKnee.ContactPosition - input.RootPosition) + normal * body.LeftLeg.MiddleContactDepth,
                 RightSwingKnee = math.rotate(inverseRoot, state.RightKnee.ContactPosition - input.RootPosition) + normal * body.RightLeg.MiddleContactDepth,
-                LeftKneeWeight = CrawlCycle.SupportWeight(state.LeftKnee),
-                RightKneeWeight = CrawlCycle.SupportWeight(state.RightKnee),
-                LeftPalmWeight = input.LeftHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.LeftPalm),
-                RightPalmWeight = input.RightHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.RightPalm),
+                // Every support counts fully at its continuously moving base point (planted anchor, or
+                // the liftoff-to-landing path during swing). Fading a swinging support out and back in
+                // made the trunk chase the changing support set (pelvis, chest and head re-pitching
+                // whenever a diagonal pair swung). Landings are planned reachable from the nominal body.
+                LeftKneeWeight = 1f,
+                RightKneeWeight = 1f,
+                LeftPalmWeight = input.LeftHandHeld != 0 ? 0f : 1f,
+                RightPalmWeight = input.RightHandHeld != 0 ? 0f : 1f,
                 Scale = math.max(body.MinimumLegReach, 1e-4f),
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);
-            problem.Desired = new float3(0f, DesiredOffsetY(body, kneePlane), 0f);
+            problem.Pitch = state.NominalPitch;
+            problem.Desired = new float3(0f, DesiredOffsetY(body, kneePlane, state.NominalPitch), 0f);
             // Temporal damping toward the previous solution (damped least squares across frames):
             // warm start alone does not stop the pelvis from snapping between near-equal optima.
             problem.HasPrevious = state.BodySolved;
@@ -115,7 +159,7 @@ namespace UHPA.Gait
             else state.BodySolved = 1;
             state.BodyOffset = offset;
             state.BodyRotation = rv;
-            rotation = Rotation(rv);
+            rotation = Rotation(state.NominalPitch, rv);
         }
 
         // Levenberg-Marquardt with gain-ratio step acceptance (Madsen, Nielsen & Tingleff 2004, "Methods
@@ -231,6 +275,7 @@ namespace UHPA.Gait
             public byte HasPrevious;
             public float3 PreviousOffset, PreviousRotation;
             public float TemporalWeight;
+            public float Pitch;
 
             // Takes over exactly as the knee stops carrying load (1 - support weight), so liftoff does
             // not switch a full-stiffness bound on in one frame.
@@ -243,7 +288,7 @@ namespace UHPA.Gait
                 r.Clear();
                 float3 o = new float3(x[0], x[1], x[2]);
                 float3 rv = new float3(x[3], x[4], x[5]);
-                quaternion q = Rotation(rv);
+                quaternion q = Rotation(Pitch, rv);
                 float3 hips = Body.HipsReference + o;
                 r.Add(LeftKneeWeight * Knee(hips, q, Body.LeftLeg, LeftKnee));
                 r.Add(RightKneeWeight * Knee(hips, q, Body.RightLeg, RightKnee));

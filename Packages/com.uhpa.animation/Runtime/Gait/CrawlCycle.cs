@@ -51,6 +51,7 @@ namespace UHPA.Gait
                 * input.DeltaTime / settings.CrawlTransitionSeconds, 0f, 1f);
             if (state.Blend == 0f && target == 0f) { state.Initialized = 0; state.BodySolved = 0; return; }
             state.Stride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, state.Stride);
             state.DutyFactor = Duty(input.LeftHandHeld != 0 || input.RightHandHeld != 0);  // knee duty
             if (state.Initialized == 0)
             {
@@ -162,8 +163,8 @@ namespace UHPA.Gait
             // snapped back at touchdown.
             var leg = left ? body.LeftLeg : body.RightLeg;
             float groundY = math.dot(input.GroundPoint - input.RootPosition, input.GroundNormal);
-            float3 offset = new float3(0, CrawlBodySolver.DesiredOffsetY(body, groundY), 0);
-            quaternion pelvis = CrawlBodySolver.Nominal;
+            float3 offset = new float3(0, CrawlBodySolver.DesiredOffsetY(body, groundY, state.NominalPitch), 0);
+            quaternion pelvis = CrawlBodySolver.Nominal(state.NominalPitch);
             float3 upper = palm ? math.rotate(pelvis, CrawlBodySolver.ShoulderLocal(body, left))
                 : math.rotate(pelvis, CrawlBodySolver.HipLocal(leg, body));
             quaternion rotation = math.mul(input.RootRotation,quaternion.RotateY(

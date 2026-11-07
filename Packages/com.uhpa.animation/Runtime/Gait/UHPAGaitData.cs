@@ -153,6 +153,8 @@ namespace UHPA.Gait
         // Whole-body solve, warm-started each frame: pelvis offset (root frame) and the rotation
         // vector added to the nominal crawl pelvis pitch.
         public float3 BodyOffset, BodyRotation;
+        /// <summary>Body-specific nominal trunk pitch (radians), see CrawlBodySolver.NominalPitch.</summary>
+        public float NominalPitch;
         public byte BodySolved;
     }
 
