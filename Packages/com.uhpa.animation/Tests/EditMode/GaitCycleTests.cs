@@ -713,6 +713,31 @@ namespace UHPA.Tests
             Assert.That(raisedCadence, Is.GreaterThan(100));
         }
 
+        [TestCase(.8f)]
+        [TestCase(3f)]
+        public void RunningPelvisHeightHasNoContactSwitchSnaps(float froude)
+        {
+            // Peak vertical ground reaction in running is ~2.5-3 body weights (Cavanagh & Lafortune 1980),
+            // so the body's vertical acceleration stays near 2 g. Planted-only reach bounds snapped at ~150 g.
+            var state = new UHPAGaitState();
+            var input = Input();
+            float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            float older = 0, previous = 0, worst = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = 1;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                float y = output.PelvisOffsetInRoot.y;
+                if (i >= 242)
+                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                older = previous;
+                previous = y;
+            }
+            Assert.That(worst, Is.LessThanOrEqualTo(3f * settings.Gravity));
+        }
+
         [Test]
         public void RunningLandingLeadsTheRootAtTouchdownAndKeepsPlantedLegsReachable()
         {

@@ -31,6 +31,7 @@ namespace UHPA.Gait
             {
                 float3 offset = new float3(sway, rest.y + bob, 0);
                 quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
+                if (run) offset.y = RunningPelvisHeight(state, body, s, input, offset, pelvisRotation, supportHeight);
                 float ceiling = offset.y;
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
@@ -66,6 +67,56 @@ namespace UHPA.Gait
             float leftArm = active ? -armAmplitude * wave : 0f;
             state.LeftArmRadians = leftArm;
             state.RightArmRadians = -leftArm;
+        }
+
+        // Spring-mass running (Blickhan 1989; McMahon & Cheng 1990) with the sine-wave vertical force of
+        // Morin et al. 2005 (J Appl Biomech 21:167): contact time tc and flight time tf come from the
+        // cadence and duty factor, F_max/m = g*pi/2*(tf/tc + 1), flight is ballistic. Height and vertical
+        // velocity are continuous and acceleration stays within [-g, F_max/m - g], so stance changes cannot
+        // snap the pelvis. The curve is anchored at touchdown: the landing leg at its extension limit with
+        // the planned lead (half the stance travel) and the heel-strike roll, as the landing planner uses.
+        private static float RunningPelvisHeight(in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input, float3 offset, quaternion pelvisRotation, float supportHeight)
+        {
+            float frequency = math.max(state.Frequency, 1e-3f);
+            float contact = math.max(state.DutyFactor, 1e-3f) / frequency;
+            float flight = math.max(0f, .5f / frequency - contact);
+            float time = math.frac(2f * state.Phase) * .5f / frequency;
+            float g = s.Gravity;
+            float height;
+            if (time < contact)
+            {
+                float force = g * math.PI * .5f * (flight / contact + 1f);
+                float w = math.PI / contact;
+                height = -.5f * g * flight * time - .5f * g * time * time
+                    + force / w * (time - math.sin(w * time) / w);
+            }
+            else
+            {
+                float t = time - contact;
+                height = .5f * g * flight * t - .5f * g * t * t;
+            }
+            float lead = .5f * state.DutyFactor * state.Stride;
+            float touchdown = float.MaxValue;
+            TouchdownHeight(ref touchdown, state.LeftFoot, body.LeftLeg, body, s, input, offset, pelvisRotation, supportHeight, lead);
+            TouchdownHeight(ref touchdown, state.RightFoot, body.RightLeg, body, s, input, offset, pelvisRotation, supportHeight, lead);
+            return touchdown + height;
+        }
+
+        private static void TouchdownHeight(ref float touchdown, in UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float3 offset,
+            quaternion pelvisRotation, float supportHeight, float lead)
+        {
+            float3 up = math.mul(input.RootRotation, new float3(0, 1, 0));
+            var landing = new UHPAFootGaitState
+            {
+                ContactPosition = input.RootPosition + math.mul(input.RootRotation,
+                    limb.ContactReference + new float3(0, supportHeight, lead)),
+                ContactRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, up),
+                Normal = up, Planted = 1, Pivot = UHPAFootPivot.Heel, Pivots = foot.Pivots,
+                RollRadians = math.radians(s.RunHeelDegrees)
+            };
+            ConstrainPelvis(ref touchdown, offset, pelvisRotation, landing, limb, body, s, input);
         }
 
         private static float SupportHeight(in UHPABodyData body, in UHPAGaitState state, in UHPAGaitInput input)
