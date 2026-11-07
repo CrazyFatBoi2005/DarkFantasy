@@ -14,6 +14,21 @@ namespace UHPA.Gait
         public byte Valid;
     }
 
+    /// <summary>
+    /// Terrain spec §1: surface heights (world up, metres) under the swing chord from the foot's
+    /// liftoff point to its landing target, sampled by the host (batched probes) at chord parameters
+    /// (k + 1) / 9, k = 0..7. Valid 0 means flat ground / no profile.
+    /// </summary>
+    public struct UHPASwingProfile
+    {
+        public float4 HeightsA, HeightsB;
+        public byte Valid;
+
+        public const int Samples = 8;
+        public static float Parameter(int k) => (k + 1) / (Samples + 1f);
+        public float Height(int k) => k < 4 ? HeightsA[k] : HeightsB[k - 4];
+    }
+
     public struct UHPAFootPivotOverride
     {
         public byte HasValue;
@@ -56,6 +71,11 @@ namespace UHPA.Gait
         public float DeltaTime;
         public UHPAGroundHit LeftGroundHit;
         public UHPAGroundHit RightGroundHit;
+        public UHPASwingProfile LeftSwingProfile;
+        public UHPASwingProfile RightSwingProfile;
+        /// <summary>Terrain §2: hits under the heel and toe of each landing target (points from
+        /// GaitCycle.LandingSolePoints), so the landing can move off a riser or nosing.</summary>
+        public UHPAGroundHit LeftHeelHit, LeftToeHit, RightHeelHit, RightToeHit;
     }
 
     public struct UHPAFootGaitState
@@ -66,6 +86,8 @@ namespace UHPA.Gait
         public byte SettleStepsRemaining;
         /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
         public byte LiftPending;
+        /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
+        public float LandingShift;
         /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
         public float SwingSpan;
         public float Phase;
@@ -170,6 +192,9 @@ namespace UHPA.Gait
         public float DutyFactor;
         public float Stride;
         public float Frequency;
+        /// <summary>Terrain §5: detected stair tread depth along the swing chords (metres, 0 = none) and
+        /// the time since it was last seen.</summary>
+        public float StairTread, StairSeconds;
         public float Phase;
         public UHPAGaitTransition Transition;
         public float TransitionSeconds;

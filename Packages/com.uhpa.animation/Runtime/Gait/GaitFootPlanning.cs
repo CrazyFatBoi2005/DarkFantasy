@@ -84,6 +84,8 @@ namespace UHPA.Gait
                 float otherX = math.mul(math.inverse(input.RootRotation), other.ContactPosition - input.RootPosition).x;
                 point.x = left ? math.min(point.x, otherX - .5f * width)
                     : math.max(point.x, otherX + .5f * width);
+                // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
+                point.z += foot.LandingShift;
                 target = ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
             }
             if (neutral && foot.SettleStepsRemaining > 1)
@@ -146,11 +148,28 @@ namespace UHPA.Gait
             foot.Planted = 0;
             foot.TargetFrozen = 0;
             foot.SwingProgress = 0f;
+            foot.LandingShift = 0f;
             foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
             foot.LiftoffPoint = foot.ContactPosition;
             foot.LiftoffRotation = foot.ContactRotation;
             foot.LiftoffNormal = foot.Normal;
             Retarget(ref foot, left, state, body, s, input, yaw, neutral);
+        }
+
+        /// <summary>
+        /// Terrain §2: if the surface under the heel (toe) of the landing pose stands above the landing
+        /// contact by more than the sole clearance margin, a riser is behind the heel (ahead of the toe):
+        /// move the landing away from it by a quarter sole length per update until the sole is supported.
+        /// </summary>
+        private static void UpdateLandingShift(ref UHPAFootGaitState foot, in UHPAGroundHit heel, in UHPAGroundHit toe,
+            in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s)
+        {
+            if (heel.Valid == 0 || toe.Valid == 0) return;
+            float3 up = math.normalizesafe(foot.LandingNormal, new float3(0, 1, 0));
+            float tolerance = .005f * body.MinimumLegReach;
+            float step = .5f * GaitMath.FootHalfLength(limb, s, body);
+            if (math.dot(heel.Point - foot.LandingTarget, up) > tolerance) foot.LandingShift += step;
+            else if (math.dot(toe.Point - foot.LandingTarget, up) > tolerance) foot.LandingShift -= step;
         }
 
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
@@ -167,10 +186,15 @@ namespace UHPA.Gait
                 foot.SwingProgress = math.max(foot.SwingProgress, u);
                 if (foot.TargetFrozen == 0)
                 {
-                    if (u < s.RetargetUntil) Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
+                    if (u < s.RetargetUntil)
+                    {
+                        UpdateLandingShift(ref foot, left ? input.LeftHeelHit : input.RightHeelHit,
+                            left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s);
+                        Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
+                    }
                     else foot.TargetFrozen = 1;
                 }
-                EvaluateSwing(ref foot, state, body, s);
+                EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             }
             else if (foot.Planted == 0)
                 Plant(ref foot, input);
@@ -189,17 +213,48 @@ namespace UHPA.Gait
         }
 
         private static void EvaluateSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,
-            in UHPABodyData body, in UHPAGaitSettings s)
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPASwingProfile profile, in UHPALimbData limb)
         {
             float u = foot.SwingProgress;
             float height = s.FootLiftFraction * body.MinimumLegReach
                 * (s.LiftSpeedBase + (1f - s.LiftSpeedBase) * math.min(1f, state.Froude / s.LiftFroude))
                 * (state.Mode == UHPAGaitMode.Run ? s.RunLiftFactor : 1f);
             foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
-                foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak);
+                foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
+                + new float3(0f, ObstacleLift(foot, profile, limb, body, s, GaitMath.SmootherStep(u)), 0f);
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
             foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
                 GaitMath.SmootherStep(u)), foot.LiftoffNormal);
+        }
+
+        /// <summary>
+        /// Terrain spec §3: extra lift so the whole sole passes over surface rising above the swing chord
+        /// (stair nosings, kerbs). The surface excess over the chord is dilated by the sole half-length
+        /// (heel and toe lead and trail the contact point along the chord) and interpolated over the
+        /// chord parameter; the ordinary swing lift stays on top as the clearance.
+        /// </summary>
+        private static float ObstacleLift(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, float blend)
+        {
+            if (profile.Valid == 0) return 0f;
+            float chordLength = math.max(math.length(foot.LandingTarget - foot.LiftoffPoint), 1e-4f);
+            float half = GaitMath.FootHalfLength(limb, s, body) / chordLength;
+            float spacing = 1f / (UHPASwingProfile.Samples + 1f);
+            float lift = 0f;
+            // The whole sole travels at the contact's height, so surface under the sole is compared with the
+            // chord height at the foot's current chord position, not at the sample.
+            float chordHere = math.lerp(foot.LiftoffPoint.y, foot.LandingTarget.y, blend);
+            for (int j = 0; j < UHPASwingProfile.Samples; j++)
+            {
+                float bj = UHPASwingProfile.Parameter(j);
+                float excess = profile.Height(j) - chordHere;
+                if (excess <= 0f) continue;
+                // Full effect while the sample lies under the sole, fading over one sample spacing beyond it.
+                float weight = math.saturate((half + spacing - math.abs(blend - bj)) / spacing);
+                lift = math.max(lift, excess * weight);
+            }
+            // Zero at liftoff and touchdown (the sole rests on its own supported tread there, terrain §2).
+            return lift * GaitMath.SmootherStep(blend / spacing) * GaitMath.SmootherStep((1f - blend) / spacing);
         }
 
         private static void Plant(ref UHPAFootGaitState foot, in UHPAGaitInput input)
@@ -239,8 +294,8 @@ namespace UHPA.Gait
             if (state.Transition == UHPAGaitTransition.Stopping)
             {
                 state.Phase = math.frac(state.Phase + math.max(s.WalkFrequencyMin, state.Frequency) * input.DeltaTime);
-                FinishSwing(ref state.LeftFoot, state, body, s, input);
-                FinishSwing(ref state.RightFoot, state, body, s, input);
+                FinishSwing(ref state.LeftFoot, true, state, body, s, input);
+                FinishSwing(ref state.RightFoot, false, state, body, s, input);
                 bool doubleSupport = state.Phase < state.DutyFactor && math.frac(state.Phase + .5f) < state.DutyFactor;
                 if (state.LeftFoot.Planted == 0 || state.RightFoot.Planted == 0 || !doubleSupport) return;
                 state.Transition = UHPAGaitTransition.Settling;
@@ -273,16 +328,16 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, 0f, true);
-            FinishSwing(ref foot, state, body, s, input);
+            FinishSwing(ref foot, left, state, body, s, input);
         }
 
-        private static void FinishSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,
+        private static void FinishSwing(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) return;
             foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(.01f, foot.SwingSeconds));
             foot.TargetFrozen = 1;
-            EvaluateSwing(ref foot, state, body, s);
+            EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             if (foot.SwingProgress >= 1f) Plant(ref foot, input);
         }
 

@@ -131,11 +131,37 @@ namespace UHPA.Tests
             return metrics;
         }
 
-        private static UHPAGaitInput Probe(UHPAGaitInput input, in UHPAGaitState state, Surface surface)
+        private UHPAGaitInput Probe(UHPAGaitInput input, in UHPAGaitState state, Surface surface)
         {
+            if (state.Initialized != 0)
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    var foot = left ? state.LeftFoot : state.RightFoot;
+                    if (foot.Planted != 0) continue;
+                    GaitCycle.LandingSolePoints(foot, left ? body.LeftLeg : body.RightLeg, body, settings, out var heel, out var toe);
+                    if (left) { input.LeftHeelHit = Hit(heel, surface); input.LeftToeHit = Hit(toe, surface); }
+                    else { input.RightHeelHit = Hit(heel, surface); input.RightToeHit = Hit(toe, surface); }
+                }
+            }
             input.LeftGroundHit = Hit(state.Initialized != 0 ? (state.LeftFoot.Planted != 0 ? state.LeftFoot.ContactPosition : state.LeftFoot.LandingTarget) : input.RootPosition, surface);
             input.RightGroundHit = Hit(state.Initialized != 0 ? (state.RightFoot.Planted != 0 ? state.RightFoot.ContactPosition : state.RightFoot.LandingTarget) : input.RootPosition, surface);
+            input.LeftSwingProfile = Profile(state.LeftFoot, state.Initialized != 0, surface);
+            input.RightSwingProfile = Profile(state.RightFoot, state.Initialized != 0, surface);
             return input;
+        }
+
+        // Spec §1: surface heights under the swing chord (the host's batched probes, here analytic).
+        private static UHPASwingProfile Profile(in UHPAFootGaitState foot, bool initialized, Surface surface)
+        {
+            if (!initialized || foot.Planted != 0) return default;
+            var profile = new UHPASwingProfile { Valid = 1 };
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                float z = math.lerp(foot.LiftoffPoint.z, foot.LandingTarget.z, UHPASwingProfile.Parameter(k));
+                if (k < 4) profile.HeightsA[k] = surface.Height(z); else profile.HeightsB[k - 4] = surface.Height(z);
+            }
+            return profile;
         }
 
         private static UHPAGroundHit Hit(float3 point, Surface surface)
@@ -153,6 +179,18 @@ namespace UHPA.Tests
                 if (depth < -metrics.WorstPenetration) metrics.WorstPenetration = -depth;
                 if (footState.Planted == 0 && depth < -metrics.WorstSwingPenetration) metrics.WorstSwingPenetration = -depth;
             }
+        }
+
+        [TestCase(.25f)]
+        [TestCase(.4f)]
+        public void StairAscentKeepsSolesOutOfTheStepsOneTreadPerStep(float rise)
+        {
+            // Spec terrain §2/§3/§5: the stride is capped at two treads (one tread per step), landings move
+            // off risers until the whole sole is on a tread, and swings lift over the nosings in between.
+            float L = body.MinimumLegReach;
+            var m = Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, false);
+            Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
+            Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));
         }
 
         [TestCase(10f, false)]

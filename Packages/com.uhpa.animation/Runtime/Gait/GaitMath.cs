@@ -21,6 +21,11 @@ namespace UHPA.Gait
             return math.radians(math.lerp(walking, s.RunArmDegrees, running));
         }
 
+        /// <summary>Half the heel-to-toe sole length (calibrated sole points, else the body-height fallback).</summary>
+        public static float FootHalfLength(in UHPALimbData limb, in UHPAGaitSettings s, in UHPABodyData body)
+            => limb.SolePointsPresent != 0 ? .5f * math.length(limb.SoleToeOffsetInRoot - limb.SoleHeelOffsetInRoot)
+                : .5f * s.FootLengthHeightFraction * body.Height;
+
         /// <summary>
         /// Body yaw per step when turning on the spot: healthy young adults turn 180 deg in 2-3 steps
         /// (median 2 for direct, 3 for pivot/step turns; Southampton turning study), i.e. 180/2.5.

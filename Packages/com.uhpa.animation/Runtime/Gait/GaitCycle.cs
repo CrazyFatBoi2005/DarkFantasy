@@ -141,6 +141,16 @@ namespace UHPA.Gait
                 state.Stride = reachableStride;
                 state.Frequency = math.max(state.Frequency, speed / reachableStride);
             }
+            // Terrain §5: one tread per step on stairs. The stride (two steps) is capped at two treads, so
+            // at the controller's speed the cadence rises instead of feet skipping steps and swinging
+            // through the nosings in between.
+            DetectStairs(ref state, input.LeftSwingProfile, state.LeftFoot, s, body, dt);
+            DetectStairs(ref state, input.RightSwingProfile, state.RightFoot, s, body, 0f);
+            if (state.StairTread > 0f && state.Stride > 2f * state.StairTread)
+            {
+                state.Stride = 2f * state.StairTread;
+                state.Frequency = math.max(state.Frequency, speed / state.Stride);
+            }
 
             if (state.Transition == UHPAGaitTransition.Resetting)
             {
@@ -238,6 +248,59 @@ namespace UHPA.Gait
         private static bool ValidHit(in UHPAGroundHit hit)
             => hit.Valid == 0 || (GaitMath.Finite(hit.Point) && ValidNormal(hit.Normal));
 
+        /// <summary>
+        /// Terrain §5: a swing profile with two or more height steps (each above the sole clearance margin)
+        /// is a stair; the tread is the horizontal distance between consecutive step edges. The detection
+        /// lapses after one stride cycle without stairs (or immediately on a flat profile cycle).
+        /// </summary>
+        private static void DetectStairs(ref UHPAGaitState state, in UHPASwingProfile profile, in UHPAFootGaitState foot,
+            in UHPAGaitSettings s, in UHPABodyData body, float dt)
+        {
+            state.StairSeconds += dt;
+            if (state.StairSeconds > 1f / math.max(state.Frequency, s.WalkFrequencyMin)) state.StairTread = 0f;
+            if (profile.Valid == 0 || foot.Planted != 0) return;
+            float tolerance = .005f * body.MinimumLegReach;
+            float chord = math.length((foot.LandingTarget - foot.LiftoffPoint).xz);
+            float firstEdge = -1f, tread = 0f;
+            int edges = 0;
+            float previous = foot.LiftoffPoint.y;
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                float height = profile.Height(k);
+                if (math.abs(height - previous) > tolerance)
+                {
+                    float edge = (UHPASwingProfile.Parameter(k) - .5f / (UHPASwingProfile.Samples + 1f)) * chord;
+                    if (edges > 0) tread = math.max(tread, edge - firstEdge);
+                    if (edges == 0) firstEdge = edge;
+                    else firstEdge = edge;
+                    edges++;
+                }
+                previous = height;
+            }
+            if (edges >= 2 && tread > 0f)
+            {
+                state.StairTread = state.StairTread > 0f ? math.min(state.StairTread, tread) : tread;
+                state.StairSeconds = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Terrain §2: world points under the heel and toe of a swinging foot's landing pose, for the host's
+        /// batched sole probes (fill UHPAGaitInput.*HeelHit / *ToeHit with the surface below them).
+        /// </summary>
+        public static void LandingSolePoints(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, out float3 heel, out float3 toe)
+        {
+            quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
+            float length = s.FootLengthHeightFraction * body.Height;
+            float3 contact = limb.ContactReference - limb.EndReference;
+            heel = foot.LandingTarget + math.mul(sole, FootClearance.SoleOffset(limb, length, 0) - contact);
+            toe = foot.LandingTarget + math.mul(sole, FootClearance.SoleOffset(limb, length, 1) - contact);
+        }
+
+        private static bool ValidProfile(in UHPASwingProfile profile)
+            => profile.Valid == 0 || (math.all(math.isfinite(profile.HeightsA)) && math.all(math.isfinite(profile.HeightsB)));
+
         private static bool ValidPivots(in UHPAFootPivotOverride pivots) => pivots.HasValue == 0
             || (GaitMath.Finite(pivots.HeelOffsetInRoot) && GaitMath.Finite(pivots.ToeOffsetInRoot));
 
@@ -250,6 +313,8 @@ namespace UHPA.Gait
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
+                && ValidProfile(input.LeftSwingProfile) && ValidProfile(input.RightSwingProfile)
+                && ValidHit(input.LeftHeelHit) && ValidHit(input.LeftToeHit) && ValidHit(input.RightHeelHit) && ValidHit(input.RightToeHit)
                 && (input.SupportId == 0 || (GaitMath.Finite(input.SupportPosition)
                     && GaitMath.ValidRotation(input.SupportRotation)))
                 && (input.HasSupportTransport == 0 || (GaitMath.Finite(input.SupportVelocity)
