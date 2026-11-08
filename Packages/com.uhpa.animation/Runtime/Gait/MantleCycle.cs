@@ -1,4 +1,5 @@
 using UHPA.Baked;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace UHPA.Gait
@@ -130,8 +131,10 @@ namespace UHPA.Gait
         public byte LeftPalmPlanted, RightPalmPlanted;
         /// <summary>Total trunk pitch (radians): pelvis plus spine.</summary>
         public float Pitch;
-        /// <summary>Upward part of the knee bend direction (root frame: forward 1, up KneeLift).</summary>
-        public float KneeLift;
+        /// <summary>Weight (0..1, already faded with Blend) of the hinge knee bend: the knee on the front side
+        /// of the hip-ankle line in the leg's hinge plane (<see cref="MantleCycle.KneeBend"/>) instead of the
+        /// gait's forward hint.</summary>
+        public float KneeHingeWeight;
     }
 
     /// <summary>
@@ -161,9 +164,6 @@ namespace UHPA.Gait
         /// <summary>Trunk pitch split: the spine takes this share, the pelvis the rest (outside the lead knee
         /// drive, see <see cref="PelvisShareAt"/>).</summary>
         public const float SpinePitchShare = .6f;
-        /// <summary>Upward part of the knee bend direction while mantling (root frame: forward 1, up KneeLift;
-        /// 45°, hypothesis).</summary>
-        public const float KneeLift = 1f;
         /// <summary>Planning margin under the hip flexion limit (degrees): the runtime pose differs a little
         /// from the planned one (start blend, palm reach pitch).</summary>
         public const float FlexionMarginDegrees = 4f;
@@ -255,6 +255,48 @@ namespace UHPA.Gait
             return joint + forward * projection + side * math.sqrt(math.max(0f, a * a - projection * projection));
         }
 
+        /// <summary>Knee bend direction (world) of a leg reaching along reach from a pelvis with world rotation
+        /// pelvis: the hip-ankle line turned a quarter turn forward about the knee's hinge axis (the bind
+        /// pose's bend direction crossed with its hip-ankle line, carried by the pelvis). The knee then stays on
+        /// the front side of the hip-ankle line wherever the ankle goes in the leg plane (in front, under or
+        /// behind the hip), with no direction where the bend is undefined. A fixed hint is not: projected on
+        /// the plane across the leg, it vanishes when the ankle lies along it and the knee swaps sides (the
+        /// two-bone IK solution flips) when the ankle passes it.</summary>
+        public static float3 KneeBend(in UHPALimbData leg, float3 reach, quaternion pelvis)
+        {
+            return math.normalizesafe(math.cross(reach, KneeHinge(leg, pelvis)), math.rotate(pelvis, leg.BendDirectionInRoot));
+        }
+
+        /// <summary>The knee's hinge axis (world) under a pelvis with world rotation pelvis: the bind pose's bend
+        /// direction crossed with its hip-ankle line.</summary>
+        public static float3 KneeHinge(in UHPALimbData leg, quaternion pelvis)
+        {
+            float3 bindReach = leg.EndReference - leg.UpperReference;
+            return math.rotate(pelvis, math.normalizesafe(math.cross(leg.BendDirectionInRoot, bindReach), new float3(1, 0, 0)));
+        }
+
+        /// <summary>A free ankle between near and far (metres) from its hip joint. Too far: pulled in along the
+        /// hip-ankle line. Too near: pushed out within the leg plane (across the hinge axis, see
+        /// <see cref="KneeBend"/>) keeping the sideways offset, so an ankle passing close by the hip does not
+        /// fly out sideways (the leg folded across under the pelvis) as a plain radial push would make it.</summary>
+        public static float3 KeepLegSpan(in UHPALimbData leg, float3 joint, quaternion pelvis, float3 ankle, float near, float far)
+        {
+            float3 d = ankle - joint;
+            float span = math.length(d);
+            if (span > far) return joint + d * (far / span);
+            if (span >= near) return ankle;
+            float3 hinge = KneeHinge(leg, pelvis);
+            // The sideways part stays, up to half the radius (30° off the leg plane), so the plane part keeps
+            // most of the radius and its direction stays defined.
+            float side = math.clamp(math.dot(d, hinge), -.5f * near, .5f * near);
+            float3 planar = d - hinge * math.dot(d, hinge);
+            float length = math.length(planar);
+            // Straight down the pelvis when the ankle sits on the hinge axis itself (no plane direction).
+            float3 direction = length > 1e-6f ? planar / length
+                : math.rotate(pelvis, math.normalizesafe(leg.EndReference - leg.UpperReference, new float3(0, -1, 0)));
+            return joint + hinge * side + direction * math.sqrt(near * near - side * side);
+        }
+
         /// <summary>Hip flexion (degrees) of a thigh direction (world) against the pelvis (world rotation): the
         /// thigh's angle forward of the pelvis down axis in the pelvis sagittal plane, less the bind pose's.
         /// 0 standing, 90 thigh forward, over 180 thigh past the trunk.</summary>
@@ -293,7 +335,7 @@ namespace UHPA.Gait
             quaternion pelvis, float lean, float3 ankle, float limit, float clearance)
         {
             float3 joint = hips + math.rotate(rotation, math.rotate(pelvis, leg.UpperReference - body.HipsReference));
-            float3 knee = KneePoint(leg, joint, ankle, math.rotate(rotation, math.normalize(new float3(0, KneeLift, 1))));
+            float3 knee = KneePoint(leg, joint, ankle, KneeBend(leg, ankle - joint, math.mul(rotation, pelvis)));
             if (HipFlexion(leg, knee - joint, math.mul(rotation, pelvis)) > limit) return false;
             return TrunkDistance(body, hips, rotation, pelvis, lean, knee) >= clearance;
         }
@@ -499,7 +541,9 @@ namespace UHPA.Gait
                         // the face and over the edge within the limits (the ledge not pushing it back into a fold).
                         plan.Times.LeadOn = tl;
                         float off = -1f;
-                        for (float to = nominalOff; to <= tl - .15f + 1e-4f; to += .02f)
+                        // Never a shorter swing than the class's own (a later lift-off squeezed it to 0.1 s: the
+                        // foot shot over the edge in a few frames, 2026-11-08 leg pop review).
+                        for (float to = nominalOff; to <= tl - (nominalOn - nominalOff) + 1e-4f; to += .02f)
                             if (GaitCycle.MantleSwingFits(plan, body, s, lead, ankle, to, tl)) { off = to; break; }
                         plan.Times.LeadOn = nominalOn;
                         if (off < 0f) continue;
@@ -644,10 +688,13 @@ namespace UHPA.Gait
         }
 
         /// <summary>Knee-first event times (fractions of T; hypotheses): the knee lands at the lockout, stays
-        /// while the hips rise over it, then the foot steps in front of it.</summary>
+        /// while the hips rise over it, then the foot steps in front of it. The foot's swing starts soon after
+        /// the knee lands (it first rises behind the knee, then comes through as the hips are up): with the
+        /// knee held until 0.64 the step-through had 0.16 T (0.1 s for the step-up) and snapped
+        /// (2026-11-08 leg pop review).</summary>
         private static UHPAMantleTimes KneeFirstTimes => new UHPAMantleTimes
         {
-            HandPlant = .18f, LeftRelease = .64f, RightRelease = .68f, LeadOff = .26f, KneeOn = .5f, KneeOff = .64f,
+            HandPlant = .18f, LeftRelease = .64f, RightRelease = .68f, LeadOff = .26f, KneeOn = .5f, KneeOff = .54f,
             LeadOn = .8f, TrailOff = .25f, TrailOn = .97f
         };
 
@@ -835,7 +882,6 @@ namespace UHPA.Gait
         }
 
         private const float MantleStartHalfLife = .1f;
-        private const float MantleKneeLift = MantleCycle.KneeLift;
 
         /// <summary>Start, finish or abort the mantle. True while the mantle is active: the gait cycle is
         /// frozen (no root-jump reset, no stepping) and the mantle pose replaces it.</summary>
@@ -1082,7 +1128,7 @@ namespace UHPA.Gait
                 LeftPalmPlanted = frame.LeftPlanted,
                 RightPalmPlanted = frame.RightPlanted,
                 Pitch = frame.Pitch,
-                KneeLift = MantleKneeLift
+                KneeHingeWeight = 1f
             };
             // The exit pose and its rates, for the inertialization that hands the pose back to the gait.
             float dt = math.max(input.DeltaTime, 1e-4f);
@@ -1142,11 +1188,11 @@ namespace UHPA.Gait
                     Blend = fade, Phase = MantleCycle.PhaseAt(m.Time), Time = m.Time,
                     LeftPalm = frame.LeftPalm, RightPalm = frame.RightPalm, PalmNormal = m.Plan.TopNormal,
                     LeftPalmWeight = frame.LeftPalmWeight * fade, RightPalmWeight = frame.RightPalmWeight * fade,
-                    KneeLift = MantleKneeLift * fade
+                    KneeHingeWeight = fade
                 };
             }
             else output.Mantle = new UHPAMantleOutput { Blend = m.BlendOut, Phase = UHPAMantlePhase.None, Time = 1f,
-                KneeLift = MantleKneeLift * MantleCycle.S(m.BlendOut) };
+                KneeHingeWeight = MantleCycle.S(m.BlendOut) };
         }
 
         private static void InertiaFoot(ref UHPAFootGaitOutput foot, float3 offset, quaternion turn)
@@ -1289,24 +1335,31 @@ namespace UHPA.Gait
             float toe = ToeAhead(plan, leg, onTop, footLength);
             float ankleAboveSole = (leg.EndReference - leg.ContactReference).y;
             float limit = s.MantleHipFlexionDegrees + 2f, clearance = .9f * s.MantleKneeClearanceFraction * leg.UpperLength;
-            for (int i = 1; i < 12; i++)
+            // The swing path keeps its edge clearance only if the limits leave it (nearly) where it is: a foot
+            // the limits relocate by more than that clearance (folded under the hips, pushed off the hip
+            // sphere) no longer follows the swing and jumps when it is released (2026-11-08 leg pop review).
+            float slack = MantleCycle.EdgeClearanceFraction * l;
+            const int samples = 24;
+            var warp = SwingWarpTable(plan, body, leg, ankle, landingAnkle, toe, ankleAboveSole, .6f, off, on);
+            for (int i = 1; i < samples; i++)
             {
-                float u = i / 12f, t = math.lerp(off, on, u);
+                float u = i / (float)samples, t = math.lerp(off, on, u);
                 float3 hips = MantleCycle.PelvisPoint(plan, t);
                 MantleCycle.SplitPitch(MantleCycle.PitchAt(plan, t), MantleCycle.PelvisShareAt(plan, t), out var pelvis, out float lean);
-                quaternion footRotation = math.slerp(rotation, onTop, MantleCycle.S(u / .6f));
-                float3 p = MantleSwing(plan, body, ankle, landingAnkle, u, toe, ankleAboveSole);
+                float v = SwingWarp(warp, u);
+                quaternion footRotation = math.slerp(rotation, onTop, MantleCycle.S(v / .6f));
+                float3 p = MantleSwing(plan, body, ankle, landingAnkle, v, toe, ankleAboveSole);
+                float3 path = p;
                 float3 joint = hips + math.mul(plan.Rotation, math.mul(pelvis, leg.UpperReference - body.HipsReference));
-                float3 d = p - joint;
-                float span = math.length(d), near = MantleCycle.MinimumLegFraction * l, far = .95f * math.min(l, leg.Reach);
-                if (span > far) p = joint + d * (far / span);
-                else if (span < near && span > 1e-5f) p = joint + d * (near / span);
+                p = MantleCycle.KeepLegSpan(leg, joint, math.mul(plan.Rotation, pelvis), p,
+                    MantleCycle.MinimumLegFraction * l, .95f * math.min(l, leg.Reach));
                 for (int pass = 0; pass < 2; pass++)
                 {
                     p = MantleCycle.ConstrainLeg(body, s, leg, hips, plan.Rotation, pelvis, lean, p);
                     p = KeepOutOfLedge(plan, p, footRotation, leg, footLength, .02f * l);
                 }
                 if (!MantleCycle.LegPostureAllowed(body, leg, hips, plan.Rotation, pelvis, lean, p, limit, clearance)) return false;
+                if (math.distance(p, path) > slack) return false;
             }
             return true;
         }
@@ -1345,8 +1398,10 @@ namespace UHPA.Gait
             {
                 float wd = math.max(-toe - .04f * l, fd);
                 // A target in front of the face (the kneeling ankle behind the knee): rise straight to it.
-                bool behind = td < wd;
-                if (behind) wd = math.max(td, fd);
+                bool behind = td < wd || to.y < top;
+                // ... and no higher than it (the kneeling ankle hangs below the top: rising over the top first
+                // folded the leg under the hips and back down).
+                if (behind) { wd = math.max(td, fd); wy = math.max(from.y, to.y); }
                 float s0 = (wd - fd) / uw, s1 = (td - wd) / (1f - uw);
                 float md = s0 * s1 <= 0f ? 0f : math.min(.5f * (s0 + s1), 3f * math.min(s0, s1));
                 float rise = (wy - from.y) / uw;
@@ -1379,6 +1434,59 @@ namespace UHPA.Gait
             return p;
         }
 
+        // Timing of a swing along its path (2026-11-08 leg pop review): the native parameter of MantleSwing
+        // spends as long rising in front of the face as crossing over the edge, so where the leg turns about
+        // the hip (the foot passing under it, the knee swinging from below to above) the knee snapped through
+        // in a frame or two. Here elapsed swing time u (0..1) maps to the native parameter so the limb (knee,
+        // from the planned pelvis, and ankle) travels its path at an even pace, eased in and
+        // out (smoothstep: at rest at both ends). Pure in its inputs, so the plan check and the runtime agree.
+        private const int WarpSamples = 16;
+
+        private static FixedList128Bytes<float> SwingWarpTable(in UHPAMantlePlan plan, in UHPABodyData body, in UHPALimbData leg,
+            float3 from, float3 to, float toe, float ankleAboveSole, float uw, float off, float on)
+        {
+            // Cumulative limb path at the native parameters i / WarpSamples.
+            var walked = new FixedList128Bytes<float>();
+            walked.Add(0f);
+            SwingLimb(plan, body, leg, from, to, toe, ankleAboveSole, uw, off, on, 0f, out float3 knee, out float3 ankle);
+            for (int i = 1; i <= WarpSamples; i++)
+            {
+                SwingLimb(plan, body, leg, from, to, toe, ankleAboveSole, uw, off, on, i / (float)WarpSamples, out float3 k, out float3 a);
+                walked.Add(walked[i - 1] + math.distance(k, knee) + math.distance(a, ankle));
+                knee = k; ankle = a;
+            }
+            return walked;
+        }
+
+        // Native swing parameter at elapsed swing time u.
+        private static float SwingWarp(in FixedList128Bytes<float> walked, float u)
+        {
+            u = math.saturate(u);
+            float total = walked[WarpSamples];
+            if (u <= 0f || u >= 1f || total <= 1e-6f) return u;
+            float goal = u * u * (3f - 2f * u) * total;
+            for (int i = 1; i <= WarpSamples; i++)
+            {
+                if (walked[i] < goal) continue;
+                float step = walked[i] - walked[i - 1];
+                return (i - 1 + (step > 1e-9f ? (goal - walked[i - 1]) / step : 1f)) / WarpSamples;
+            }
+            return 1f;
+        }
+
+        // Knee and ankle (world) at native swing parameter v, the knee from the planned pelvis at that time.
+        private static void SwingLimb(in UHPAMantlePlan plan, in UHPABodyData body, in UHPALimbData leg, float3 from,
+            float3 to, float toe, float ankleAboveSole, float uw, float off, float on, float v, out float3 knee, out float3 ankle)
+        {
+            float t = math.lerp(off, on, v);
+            float3 hips = MantleCycle.PelvisPoint(plan, t);
+            MantleCycle.SplitPitch(MantleCycle.PitchAt(plan, t), MantleCycle.PelvisShareAt(plan, t), out var pelvis, out _);
+            quaternion world = math.mul(plan.Rotation, pelvis);
+            float3 joint = hips + math.rotate(world, leg.UpperReference - body.HipsReference);
+            ankle = MantleSwing(plan, body, from, to, v, toe, ankleAboveSole, uw);
+            knee = MantleCycle.KneePoint(leg, joint, ankle, MantleCycle.KneeBend(leg, ankle - joint, world));
+        }
+
         // Keep the sole points out of the ledge: below the top push the ankle back off the face, above it up.
         private static float3 KeepOutOfLedge(in UHPAMantlePlan plan, float3 ankle, quaternion rotation, in UHPALimbData leg,
             float footLength, float margin)
@@ -1394,7 +1502,10 @@ namespace UHPA.Gait
                 up = math.max(up, margin - height);
             }
             if (back <= 0f && up <= 0f) return ankle;
-            return up <= back || ankle.y >= plan.EdgePoint.y ? ankle + new float3(0, up, 0) : ankle - plan.Into * back;
+            // By the ankle's side of the top plane, not by the shorter push: a foot rising in front of the face
+            // with its toes in it was lifted onto the top in one frame when lifting it was the shorter way
+            // (2026-11-08 leg pop review).
+            return ankle.y >= plan.EdgePoint.y ? ankle + new float3(0, up, 0) : ankle - plan.Into * back;
         }
 
         // The foot rolls onto its toes before it leaves the floor (toe-off), heel up by this much.
@@ -1466,14 +1577,16 @@ namespace UHPA.Gait
                         if (t < times.KneeOn)
                         {
                             // Knee drive: the knee comes up to the chest and lands on the top.
-                            float u = (t - off) / (times.KneeOn - off);
+                            float u = SwingWarp(SwingWarpTable(plan, body, leg, liftoff, plan.KneelAnkle, toe, ankleAboveSole, .6f, off, times.KneeOn),
+                                (t - off) / (times.KneeOn - off));
                             ankle = MantleSwing(plan, body, liftoff, plan.KneelAnkle, u, toe, ankleAboveSole);
                             rotation = math.slerp(liftoffRotation, kneel, MantleCycle.S(u / .7f));
                         }
                         else if (t < hold) { ankle = plan.KneelAnkle; rotation = kneel; }
                         else if (t < times.LeadOn)
                         {
-                            float u = (t - hold) / (times.LeadOn - hold);
+                            float u = SwingWarp(SwingWarpTable(plan, body, leg, plan.KneelAnkle, landingAnkle, toe, ankleAboveSole, .6f, hold, times.LeadOn),
+                                (t - hold) / (times.LeadOn - hold));
                             ankle = MantleSwing(plan, body, plan.KneelAnkle, landingAnkle, u, toe, ankleAboveSole);
                             rotation = math.slerp(kneel, onTop, MantleCycle.S(u / .7f));
                         }
@@ -1482,7 +1595,8 @@ namespace UHPA.Gait
                     else if (t < times.LeadOn)
                     {
                         // Knee drive: up in front of the face, over the edge, down onto the top.
-                        float u = (t - off) / (times.LeadOn - off);
+                        float u = SwingWarp(SwingWarpTable(plan, body, leg, liftoff, landingAnkle, toe, ankleAboveSole, .6f, off, times.LeadOn),
+                            (t - off) / (times.LeadOn - off));
                         ankle = MantleSwing(plan, body, liftoff, landingAnkle, u, toe, ankleAboveSole);
                         rotation = math.slerp(liftoffRotation, onTop, MantleCycle.S(u / .6f));
                     }
@@ -1508,7 +1622,8 @@ namespace UHPA.Gait
                     if (t < swingStart) { ankle = hanging; rotation = hangingRotation; }
                     else
                     {
-                        float u = (t - swingStart) / (times.TrailOn - swingStart);
+                        float u = SwingWarp(SwingWarpTable(plan, body, leg, hanging, landingAnkle, toe, ankleAboveSole, .5f, swingStart, times.TrailOn),
+                            (t - swingStart) / (times.TrailOn - swingStart));
                         // The foot crosses the edge once the hips have risen into the stand (with the hips lower
                         // the knee in front of the foot would sink onto the top), then steps forward over it.
                         ankle = MantleSwing(plan, body, hanging, landingAnkle, u, toe, ankleAboveSole, .5f);
@@ -1522,11 +1637,8 @@ namespace UHPA.Gait
                 // A free foot stays between a deeply bent knee (hip-ankle 0.4 L) and a nearly straight leg
                 // (0.95 of its reach) from the posed hip joint, then out of the ledge.
                 float3 joint = frame.Hip + math.mul(frame.Rotation, math.mul(frame.Pelvis, leg.UpperReference - body.HipsReference));
-                float3 d = ankle - joint;
-                float span = math.length(d);
-                float near = MantleCycle.MinimumLegFraction * l, far = .95f * math.min(l, leg.Reach);
-                if (span > far) ankle = joint + d * (far / span);
-                else if (span < near && span > 1e-5f) ankle = joint + d * (near / span);
+                ankle = MantleCycle.KeepLegSpan(leg, joint, math.mul(frame.Rotation, frame.Pelvis), ankle,
+                    MantleCycle.MinimumLegFraction * l, .95f * math.min(l, leg.Reach));
                 // Within the hip flexion limit, the knee clear of the trunk; the ledge keeps the last word
                 // only if moving the foot out of it breaks neither (else the posture is constrained again).
                 ankle = MantleCycle.ConstrainLeg(body, s, leg, frame.Hip, frame.Rotation, frame.Pelvis, frame.Lean, ankle);

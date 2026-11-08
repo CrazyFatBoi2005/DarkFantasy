@@ -69,11 +69,31 @@ namespace UHPA.Playground.Tests.Showcase
             // The redesigned motion: slowest hips bone speed (L/s) between the plant and 0.95 T, the press
             // lockout (planted shoulder-wrist over the arm's maximum), the smallest trail knee flexion in the air.
             public float SlowestHips = float.MaxValue, PressLockout, TrailKnee = 180f;
+            public bool PressKneeFirst;
             public string SlowestWhere = "", WristWhere = "", LegWhere = "", SoleWhere = "", FootWhere = "", HipsWhere = "";
             // Leg posture per cube (index 0..2): lead hip flexion against the pelvis (sagittal), the knee's
             // clearance from the trunk line (hips-spine-chest-neck), knee height over the hips bone.
             public float[] HipFlexion = new float[3], TrunkFlexion = new float[3], KneeClearance = { float.MaxValue, float.MaxValue, float.MaxValue }, KneeRise = new float[3];
             public string[] FlexionWhere = { "", "", "" }, ClearanceWhere = { "", "", "" };
+            // Leg pops (2026-11-08 review), real bones while the mantle poses or fades: largest per-frame knee
+            // step (L), turn of the knee's bend direction about the hip-ankle line (degrees), sideways part of
+            // that direction across the root, and left-minus-right ankle offset across the root (L, > 0 crossed).
+            public float KneeStep, KneeTurn, KneeSideways, FeetCrossing = float.MinValue;
+            public string KneeStepWhere = "", KneeTurnWhere = "", SidewaysWhere = "";
+            public Vector3[] KneePrevious = new Vector3[2], BendPrevious = new Vector3[2];
+            public bool LegsTracked;
+        }
+
+        /// <summary>Knee bend direction of a real leg: the knee's offset from the hip-ankle line, normalized; zero
+        /// when the knee is nearly straight (under 15° of flexion, the direction is not defined).</summary>
+        internal static Vector3 KneeBendDirection(RigBinding rig, bool left)
+        {
+            Vector3 hip = rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
+            Vector3 knee = rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg].position;
+            Vector3 ankle = rig[left ? BoneRole.LeftFoot : BoneRole.RightFoot].position;
+            if (180f - Vector3.Angle(hip - knee, ankle - knee) < 15f) return Vector3.zero;
+            Vector3 reach = (ankle - hip).normalized;
+            return Vector3.ProjectOnPlane(knee - hip, reach).normalized;
         }
 
         /// <summary>Hip flexion (degrees) of the thigh against the posed pelvis (MantleCycle.HipFlexion: 0
@@ -172,6 +192,33 @@ namespace UHPA.Playground.Tests.Showcase
                             m.FootPrevious[side] = p; m.FootVelocity[side] = v;
                         }
                     }
+                    if (output.Mantle.Blend > 0f)
+                    {
+                        Vector3 across = body.Rig.Root.right;
+                        for (int side = 0; side < 2; side++)
+                        {
+                            bool left = side == 0;
+                            Vector3 knee = body.Rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg].position;
+                            Vector3 bend = KneeBendDirection(body.Rig, left);
+                            string where = $"{(left ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2}";
+                            if (m.LegsTracked)
+                            {
+                                float step = Vector3.Distance(knee, m.KneePrevious[side]) / leg;
+                                if (step > m.KneeStep) { m.KneeStep = step; m.KneeStepWhere = where; }
+                                if (bend != Vector3.zero && m.BendPrevious[side] != Vector3.zero)
+                                {
+                                    float turn = Vector3.Angle(bend, m.BendPrevious[side]);
+                                    if (turn > m.KneeTurn) { m.KneeTurn = turn; m.KneeTurnWhere = where; }
+                                }
+                            }
+                            float sideways = Mathf.Abs(Vector3.Dot(bend, across));
+                            if (sideways > m.KneeSideways) { m.KneeSideways = sideways; m.SidewaysWhere = where; }
+                            m.KneePrevious[side] = knee; m.BendPrevious[side] = bend;
+                        }
+                        m.FeetCrossing = Mathf.Max(m.FeetCrossing, Vector3.Dot(body.Rig[BoneRole.LeftFoot].position - body.Rig[BoneRole.RightFoot].position, across) / leg);
+                        m.LegsTracked = true;
+                    }
+                    else m.LegsTracked = false;
                     float footLength = settings.FootLengthHeightFraction * data.Height;
                     for (int side = 0; side < 2; side++)
                     {
@@ -223,6 +270,7 @@ namespace UHPA.Playground.Tests.Showcase
                             + output.Mantle.PalmNormal * CrawlContact.PalmDepth(arm, data, settings));
                         var shoulder = body.Rig[left ? BoneRole.LeftUpperArm : BoneRole.RightUpperArm].position;
                         if (weight >= .999f) m.ArmRatio = Mathf.Max(m.ArmRatio, Vector3.Distance(shoulder, wrist) / arm.Reach);
+                        if (plan.Class == UHPAMantleClass.Press) m.PressKneeFirst = plan.KneeFirst != 0;
                         if (weight >= .999f && plan.Class == UHPAMantleClass.Press)
                             m.PressLockout = Mathf.Max(m.PressLockout, Vector3.Distance(shoulder, body.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand].position) / CrawlBodySolver.MaximumArmDistance(arm));
                         // Support phase: from the plant until this palm starts to push off.
@@ -242,6 +290,7 @@ namespace UHPA.Playground.Tests.Showcase
                 string log = "";
                 foreach (var entry in m.Log) log += $" cube {entry.Key + 1}: {(entry.Value.Allowed != 0 ? entry.Value.Class.ToString() : entry.Value.Reason.ToString())} (dh {entry.Value.Height / leg:F2} L);";
                 Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (support) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g, slowest hips {m.SlowestHips:F2} L/s, press lockout {m.PressLockout:F3}, trail knee >= {m.TrailKnee:F0} deg\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}\n  foot@ {m.FootWhere}\n  hips@ {m.HipsWhere}\n  slowest@ {m.SlowestWhere}");
+                Debug.Log($"[MantlePops] {bodies[i].name}: knee step {m.KneeStep:F3} L @ {m.KneeStepWhere}; knee turn {m.KneeTurn:F0} deg @ {m.KneeTurnWhere}; knee sideways {m.KneeSideways:F2} @ {m.SidewaysWhere}; feet crossing {m.FeetCrossing:F2} L");
                 for (int c = 0; c < 3; c++)
                     Debug.Log($"[MantlePosture] {bodies[i].name} cube {c + 1}: lead hip flexion (pelvis) {m.HipFlexion[c]:F0} deg @ {m.FlexionWhere[c]}; trunk flexion {m.TrunkFlexion[c]:F0} deg; knee-trunk clearance {m.KneeClearance[c]:F3} L @ {m.ClearanceWhere[c]}; knee over hips {m.KneeRise[c]:F2} L");
             }
@@ -271,11 +320,21 @@ namespace UHPA.Playground.Tests.Showcase
                 // The redesigned motion (2026-11-08 frame review); thresholds as in MantleTests.
                 Assert.That(m.SlowestHips, Is.GreaterThan(.15f), name + " dead hold: the hips stop between the plant and the stand");
                 Assert.That(m.HipsPeak, Is.LessThan(21f), name + " hips acceleration peak");
-                Assert.That(m.PressLockout, Is.GreaterThanOrEqualTo(MantleCycle.LockoutFraction - .02f), name + " no elbow lockout in the press");
+                // As in MantleTests: a knee-first press rises through the lockout without stopping at it (the palms
+                // push off as the arms straighten, sampled at 60 Hz), so a lower floor.
+                Assert.That(m.PressLockout, Is.GreaterThanOrEqualTo(m.PressKneeFirst ? .9f : MantleCycle.LockoutFraction - .02f), name + " no elbow lockout in the press");
                 Assert.That(m.TrailKnee, Is.GreaterThan(30f), name + " trail leg straight");
                 // Leg posture on the real rigs (2026-11-08 review: the knee came up to the head, the thigh into the
                 // torso): lead hip flexion against the posed pelvis within the limit, the knee clear of the trunk
                 // bones (hips-spine-chest-neck; the planner keeps it off hips-spine-chest-head).
+                // Leg pops (2026-11-08 review: the knee flipped sideways, the shin crossed under the pelvis, the
+                // pose snapped back). Before the fix: knee steps 0.56-0.69 L per 60 Hz frame, bend turns 60-72°,
+                // the bend direction fully sideways (0.95-1.0); after: at most 0.19 L, 20°, 0.23 (a walking
+                // stance with the toes out while the mantle fades). Bounds between the two (hypotheses).
+                Assert.That(m.KneeStep, Is.LessThan(.3f), $"{name}: knee pops ({m.KneeStepWhere})");
+                Assert.That(m.KneeTurn, Is.LessThan(30f), $"{name}: knee bend direction flips ({m.KneeTurnWhere})");
+                Assert.That(m.KneeSideways, Is.LessThan(.5f), $"{name}: knee bends sideways ({m.SidewaysWhere})");
+                Assert.That(m.FeetCrossing, Is.LessThan(0f), $"{name}: feet cross");
                 var lead = bodies[i].Character.RigData.Body.LeftLeg;
                 for (int c = 0; c < 3; c++)
                 {
