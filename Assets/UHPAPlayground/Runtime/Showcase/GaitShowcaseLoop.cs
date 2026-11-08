@@ -24,6 +24,7 @@ namespace UHPA.Playground.Showcase
         private bool terrain;
         private TerrainCourse course;
         private float terrainSpeedFactor = 1f;
+        private float terrainFacing;
         private Vector3 terrainVelocity;
         private float terrainYawRate;
         private UHPATerrainProbes terrainProbes;
@@ -134,10 +135,11 @@ namespace UHPA.Playground.Showcase
                 UnityEngine.Physics.IgnoreCollision(capsule, other.capsule);
         }
 
-        /// <summary>Terrain mode: call before Initialize. speedFactor scales the walking speed.</summary>
-        public void ConfigureTerrain(in TerrainCourse terrainCourse, float speedFactor)
+        /// <summary>Terrain mode: call before Initialize. speedFactor scales the walking speed; facingDegrees
+        /// is the body yaw relative to the walking direction (180 backward, 90 sideways).</summary>
+        public void ConfigureTerrain(in TerrainCourse terrainCourse, float speedFactor, float facingDegrees = 0f)
         {
-            terrain = true; course = terrainCourse; terrainSpeedFactor = speedFactor;
+            terrain = true; course = terrainCourse; terrainSpeedFactor = speedFactor; terrainFacing = facingDegrees;
         }
 
         public void RestartLoop()
@@ -208,7 +210,7 @@ namespace UHPA.Playground.Showcase
             float z = back ? end - travelled : start + travelled;
             float spin = u < legSeconds + pause ? 0 : Mathf.Clamp01((u - legSeconds - pause) / turn);
             spin = spin * spin * spin * (spin * (spin * 6 - 15) + 10);
-            yaw = (back ? 180 : 0) + 180 * spin;
+            yaw = (back ? 180 : 0) + 180 * spin + terrainFacing;
             position = laneOrigin + new Vector3(0, course.RootHeight(z), z);
         }
 

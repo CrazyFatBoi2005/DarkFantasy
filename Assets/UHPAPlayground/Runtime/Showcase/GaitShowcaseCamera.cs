@@ -151,7 +151,9 @@ namespace UHPA.Playground.Showcase
         private void CycleFollow()
         {
             if (station < 0) SelectStation(0);
-            followed = (followed + 1) % (station == 8 ? 6 : 3);
+            int count = 0;
+            while (FindBody(station, count) != null) count++;
+            followed = (followed + 1) % Mathf.Max(1, count);
             var body = FindBody(station, followed);
             if (body != null) SetCaption((station + 1) + " · " + body.StationTitle + " / " + body.BodyName);
         }

@@ -55,8 +55,11 @@ namespace UHPA.Playground.Showcase
         private static readonly string[] TerrainTitles =
         {
             "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
-            "Склон 20° поперёк"
+            "Склон 20° поперёк", "Лестница низкая — спиной вперёд", "Лестница низкая — боком", "Склон 20° — боком"
         };
+        // Body yaw relative to the walking direction per terrain station (0 forward, 180 backward, 90 sideways),
+        // kept for the whole route including the turns at the ends.
+        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90 };
         // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
         private static readonly int[] TerrainModels = { 0, 2, 0 };
         private static readonly string[] TerrainNames = { "Watcher", "манекен", "Watcher · медленно" };
@@ -160,7 +163,10 @@ namespace UHPA.Playground.Showcase
                 case 3: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
                 case 4: return TerrainCourse.Stairs(.4f * leg, .45f * leg, 6);
                 // Each lane has its own side-slope block (2 leg reaches wide), centre raised so its low edge is the floor.
-                default: return TerrainCourse.Cross(20, 4 * leg, leg * Mathf.Tan(20 * Mathf.Deg2Rad));
+                case 5: return TerrainCourse.Cross(20, 4 * leg, leg * Mathf.Tan(20 * Mathf.Deg2Rad));
+                case 6:
+                case 7: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
+                default: return TerrainCourse.Slope(20, 4 * leg);
             }
         }
 
@@ -191,7 +197,8 @@ namespace UHPA.Playground.Showcase
             int actorIndex = 0;
             for (int station = 0; station < stations; station++)
             {
-                var center = OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0, (station / 3 - .5f) * StationSpacing);
+                var center = OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0,
+                    (station / 3 - .5f * ((stations + 2) / 3 - 1)) * StationSpacing);
                 var course = TerrainStationCourse(station, l);
                 var start = center + Vector3.back * (course.Run * .5f);
                 if (!course.IsCross) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
@@ -208,7 +215,7 @@ namespace UHPA.Playground.Showcase
                     actor.name = (station + 1) + " · " + TerrainNames[body];
                     actor.transform.SetPositionAndRotation(origin, Quaternion.identity);
                     var loop = actor.AddComponent<GaitShowcaseLoop>();
-                    loop.ConfigureTerrain(course, TerrainSpeeds[body]);
+                    loop.ConfigureTerrain(course, TerrainSpeeds[body], TerrainFacing[station]);
                     Bodies[actorIndex] = loop;
                     loop.Initialize(fixture, gaitProfile, station, body, TerrainTitles[station], TerrainNames[body], center, StationSpacing * .5f, origin);
                     string caption = loop.IsBound ? TerrainNames[body] : TerrainNames[body] + "\n" + loop.Failure;

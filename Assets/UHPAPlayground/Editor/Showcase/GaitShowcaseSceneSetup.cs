@@ -78,7 +78,7 @@ namespace UHPA.Playground.Editor
             if (!EditorSceneManager.SaveScene(scene, TerrainScenePath))
                 throw new InvalidOperationException("Could not save Terrain Showcase scene.");
             AssetDatabase.SaveAssets();
-            Debug.Log("[UHPA] Terrain Showcase saved: 5 stations (slopes 10/20/30, low and high stairs). Press Play.");
+            Debug.Log("[UHPA] Terrain Showcase saved: 9 stations (slopes, stairs, cross slope, backward and sideways). Press Play.");
         }
 
         [MenuItem("UHPA/Playground/Rebuild Terrain Showcase")]
@@ -126,7 +126,8 @@ namespace UHPA.Playground.Editor
                 director.ConfigureTerrain(terrain);
                 director.ConfigureFont(AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf"));
                 float width = spacing * 4f;
-                float depth = spacing * 2f;
+                // Terrain: three rows of stations (centres at -1, 0, +1 spacing), half a spacing of floor around them.
+                float depth = spacing * (terrain ? 3f : 2f);
                 var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 floor.name = "Flat showcase floor";
                 floor.transform.SetParent(root.transform, false);
