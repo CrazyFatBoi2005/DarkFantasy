@@ -245,6 +245,8 @@ namespace UHPA.Gait
         public float3 PelvisVelocity;
         public float TorsoLeanRadians;
         public float TorsoCounterYawRadians;
+        /// <summary>Terrain §4/§5: extra head pitch (radians, + = down) toward the treads ahead going down stairs.</summary>
+        public float HeadPitchRadians;
         public int ResetCount;
         public int NonFiniteInputCount;
         public UHPAGaitOutput LastOutput;

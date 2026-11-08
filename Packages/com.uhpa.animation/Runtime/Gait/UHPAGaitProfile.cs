@@ -113,6 +113,12 @@ namespace UHPA.Gait
         private float ankleEversionDegrees = 15f;
         [SerializeField, Range(0f, 0.3f), Tooltip("Half-life (s) of the critically damped spring that smooths the pelvis target, so phase restarts and landing re-plans do not jump it. 0 disables. Leg reach still caps the smoothed height.")]
         private float pelvisSmoothingHalfLife = 0.05f;
+        [SerializeField, Range(0f, 1f), Tooltip("Torso lean toward the slope or stair pitch along the walking direction, as a fraction of it (terrain spec §4: 0.5, a hypothesis). Uphill and up stairs the trunk leans forward (Leroux, Fung & Barbeau 2002; stair ascent at least twice the level-walking flexion); down slopes it leans back; down stairs it stays upright.")]
+        private float terrainLeanFraction = 0.5f;
+        [SerializeField, Range(0f, 20f), Tooltip("Largest backward torso lean walking down a slope (terrain spec §4: 8 deg). Leroux et al. 2002: the trunk tilts back progressively with the downhill grade.")]
+        private float downhillLeanMaxDegrees = 8f;
+        [SerializeField, Range(0f, 8f), Tooltip("Down stairs the head pitches toward the treads this many steps ahead (Zietz & Hollands 2009: about 3), only by the extra angle compared with level ground at that distance; the eyes cover the rest. 0 disables.")]
+        private float stairGazeTreads = 3f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -232,6 +238,9 @@ namespace UHPA.Gait
                 AnkleInversionDegrees = ankleInversionDegrees,
                 AnkleEversionDegrees = ankleEversionDegrees,
                 PelvisSmoothingHalfLife = pelvisSmoothingHalfLife,
+                TerrainLeanFraction = terrainLeanFraction,
+                DownhillLeanMaxDegrees = downhillLeanMaxDegrees,
+                StairGazeTreads = stairGazeTreads,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,

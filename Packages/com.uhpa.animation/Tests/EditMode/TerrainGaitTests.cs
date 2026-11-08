@@ -83,22 +83,29 @@ namespace UHPA.Tests
             public float MaxDorsi, MinDorsi;  // planted ankle dorsiflexion range (deg, + = shin over foot)
             public int Resets;
             public int TreadSkips;               // stair touchdowns two or more step levels from the other foot
+            public float LeanMean, HeadPitchMean; // torso lean and extra head pitch on the course (deg, + = forward/down)
             public float PelvisRollMax;          // largest pelvis roll (deg)
             public float LeftTilt, RightTilt;    // planted foot side tilt with the largest magnitude (deg, signed)               // gait resets after the start (must stay 0)
         }
 
-        private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200)
+        /// <param name="facingDegrees">Yaw of the body relative to its walking direction: 0 forward, 180
+        /// walking backward, +-90 sideways.</param>
+        /// <param name="crawl">Crawl request (speed is then capped at 0.6 of the crawl cap).</param>
+        private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200,
+            float facingDegrees = 0f, bool crawl = false)
         {
             var state = new UHPAGaitState();
             var input = new UHPAGaitInput
             {
-                RootRotation = backwards ? quaternion.RotateY(math.PI) : quaternion.identity,
+                RootRotation = quaternion.RotateY((backwards ? math.PI : 0f) + math.radians(facingDegrees)),
+                CrawlRequested = (byte)(crawl ? 1 : 0),
                 GroundNormal = new float3(0, 1, 0),
                 SupportRotation = quaternion.identity,
                 SupportDeltaRotation = quaternion.identity,
                 DeltaTime = 1f / 120f
             };
             float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            if (crawl) speed = math.min(speed, .6f * CrawlCycle.SpeedCap(body, settings, input));
             float direction = backwards ? -1f : 1f;
             float z = backwards ? surface.Start + surface.Steps * surface.Tread + 2f * body.MinimumLegReach : -2f * body.MinimumLegReach;
             if (surface.Rise <= 0f) z = backwards ? 3f * body.MinimumLegReach : -3f * body.MinimumLegReach;
@@ -107,6 +114,8 @@ namespace UHPA.Tests
             var metrics = new Metrics();
             float lift = settings.FootLengthHeightFraction * body.Height;
             int steps = 0;
+            float leanSum = 0f, headSum = 0f;
+            int postureFrames = 0;
             for (int frame = 0; frame < frames; frame++)
             {
                 z += direction * speed * input.DeltaTime;
@@ -131,6 +140,13 @@ namespace UHPA.Tests
                 }
                 steps += state.LeftFoot.StepCount + state.RightFoot.StepCount - before;
                 if (frame < 240) continue;
+                // Posture over the course itself: the whole slope, or while the flight is detected.
+                if (surface.Rise <= 0f || state.StairTread > 0f)
+                {
+                    leanSum += math.degrees(output.TorsoLeanRadians);
+                    headSum += math.degrees(state.HeadPitchRadians);
+                    postureFrames++;
+                }
                 metrics.PelvisDropMax = math.max(metrics.PelvisDropMax, -output.PelvisOffsetInRoot.y / body.MinimumLegReach);
                 float3 pelvisUp = math.mul(output.PelvisRotation, new float3(0, 1, 0));
                 metrics.PelvisRollMax = math.max(metrics.PelvisRollMax, math.degrees(math.abs(math.atan2(pelvisUp.x, pelvisUp.y))));
@@ -167,6 +183,8 @@ namespace UHPA.Tests
             }
             metrics.Steps = steps;
             metrics.Resets = state.ResetCount;
+            metrics.LeanMean = leanSum / math.max(1, postureFrames);
+            metrics.HeadPitchMean = headSum / math.max(1, postureFrames);
             return metrics;
         }
 
@@ -273,6 +291,31 @@ namespace UHPA.Tests
             // off risers until the whole sole is on a tread, and swings lift over the nosings in between.
             float L = body.MinimumLegReach;
             AssertTerrain(Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, false));
+        }
+
+        [Test]
+        public void TrunkLeansWithTheTerrainAsInTheBiomechanics()
+        {
+            // Terrain §4/§5 (user decision 2026-11-08, "as in the research"): uphill and up stairs the trunk
+            // leans forward (Leroux, Fung & Barbeau 2002; stair ascent flexion at least twice level walking),
+            // down a slope it leans back (at most DownhillLeanMaxDegrees), down stairs it stays as upright as
+            // on level ground while the head pitches toward the treads ahead (Zietz & Hollands 2009).
+            float L = body.MinimumLegReach;
+            float level = Run(new Surface(), .2f).LeanMean;
+            float slope = math.radians(20f);
+            float up = Run(new Surface { SlopeRadians = slope }, .2f).LeanMean - level;
+            float down = Run(new Surface { SlopeRadians = slope }, .2f, true).LeanMean - level;
+            Assert.That(up, Is.EqualTo(math.degrees(settings.TerrainLeanFraction * slope)).Within(1.5f), "uphill lean");
+            Assert.That(down, Is.EqualTo(-math.min(math.degrees(settings.TerrainLeanFraction * slope), settings.DownhillLeanMaxDegrees)).Within(1.5f), "downhill lean");
+            var flight = new Surface { Rise = .25f * L, Tread = .45f * L, Start = 0f, Steps = 8 };
+            var ascent = Run(flight, .2f);
+            var descent = Run(flight, .2f, true);
+            float stairPitch = math.degrees(math.atan(flight.Rise / flight.Tread));
+            UnityEngine.Debug.Log($"[Posture] level {level:F1} deg; slope 20: up {up:+0.0;-0.0}, down {down:+0.0;-0.0}; stairs ({stairPitch:F0} deg): up {ascent.LeanMean - level:+0.0;-0.0}, down {descent.LeanMean - level:+0.0;-0.0}, head down {descent.HeadPitchMean:F1}");
+            Assert.That(ascent.LeanMean - level, Is.GreaterThan(.7f * settings.TerrainLeanFraction * stairPitch), "stair ascent lean");
+            Assert.That(math.abs(descent.LeanMean - level), Is.LessThan(1.5f), "stair descent stays upright");
+            Assert.That(descent.HeadPitchMean, Is.GreaterThan(3f), "head looks down the stairs");
+            Assert.That(ascent.HeadPitchMean, Is.LessThan(.1f), "no head pitch going up");
         }
 
         [TestCase(10f, false)]

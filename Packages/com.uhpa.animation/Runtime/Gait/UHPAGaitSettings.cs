@@ -53,6 +53,9 @@ namespace UHPA.Gait
         public float AnkleInversionDegrees;
         public float AnkleEversionDegrees;
         public float PelvisSmoothingHalfLife;
+        public float TerrainLeanFraction;
+        public float DownhillLeanMaxDegrees;
+        public float StairGazeTreads;
         public float PelvisRestLowerFraction;
         public float MaxPelvisDropFraction;
         public float LegExtensionLimit;
@@ -134,6 +137,9 @@ namespace UHPA.Gait
             AnkleInversionDegrees = 35f,
             AnkleEversionDegrees = 15f,
             PelvisSmoothingHalfLife = 0.05f,
+            TerrainLeanFraction = 0.5f,
+            DownhillLeanMaxDegrees = 8f,
+            StairGazeTreads = 3f,
             PelvisRestLowerFraction = 0.04f,
             MaxPelvisDropFraction = 0.2f,
             LegExtensionLimit = 0.98f,
@@ -227,6 +233,9 @@ namespace UHPA.Gait
             count += Clamp(ref value.AnkleInversionDegrees, 0f, 60f, defaults.AnkleInversionDegrees);
             count += Clamp(ref value.AnkleEversionDegrees, 0f, 45f, defaults.AnkleEversionDegrees);
             count += Clamp(ref value.PelvisSmoothingHalfLife, 0f, 0.3f, defaults.PelvisSmoothingHalfLife);
+            count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
+            count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
+            count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
             count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
             count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
             count += Clamp(ref value.LegExtensionLimit, 0.5f, 0.999f, defaults.LegExtensionLimit);

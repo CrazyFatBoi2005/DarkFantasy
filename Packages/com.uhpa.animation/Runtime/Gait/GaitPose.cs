@@ -80,8 +80,11 @@ namespace UHPA.Gait
                 math.radians(s.LeanMinDegrees), math.radians(s.LeanMaxDegrees));
             float speedLean = math.radians(run ? math.lerp(s.RunLeanMinDegrees, s.RunLeanMaxDegrees,
                 math.saturate((state.Froude - s.RunDutyFroudeStart) / s.RunDutyFroudeRange)) : s.WalkLeanDegrees);
-            float lean = state.Mode == UHPAGaitMode.Idle ? 0f : accelerationLean + speedLean;
-            state.TorsoLeanRadians = math.lerp(state.TorsoLeanRadians, lean, GaitMath.Response(dt, s.LeanResponseSeconds));
+            TerrainPosture(state, body, s, input, out float terrainLean, out float headPitch);
+            float lean = state.Mode == UHPAGaitMode.Idle ? 0f : accelerationLean + speedLean + terrainLean;
+            float leanResponse = GaitMath.Response(dt, s.LeanResponseSeconds);
+            state.TorsoLeanRadians = math.lerp(state.TorsoLeanRadians, lean, leanResponse);
+            state.HeadPitchRadians = math.lerp(state.HeadPitchRadians, state.Mode == UHPAGaitMode.Idle ? 0f : headPitch, leanResponse);
             state.TorsoCounterYawRadians = active ? -s.TorsoCounterRotation * yaw : 0f;
 
             if (state.Transition == UHPAGaitTransition.Returning)
@@ -332,6 +335,47 @@ namespace UHPA.Gait
             };
         }
 
+        /// <summary>
+        /// Terrain §4/§5 posture. The trunk leans toward the pitch of the ground along the walking direction:
+        /// forward going up a slope or stairs (Leroux, Fung & Barbeau 2002; stair ascent trunk flexion at least
+        /// twice that of level walking), back going down a slope (progressively with the grade, at most
+        /// DownhillLeanMaxDegrees), upright going down stairs (as on level ground). Only when walking forward:
+        /// it fades with the angle between walking and facing (no data for backward or sideways walking).
+        /// <para>Going down stairs the head pitches toward the treads StairGazeTreads ahead (Zietz & Hollands
+        /// 2009), only by the extra angle compared with level ground at the same distance; eye height
+        /// 0.936 of body height (Drillis & Contini).</para>
+        /// </summary>
+        private static void TerrainPosture(in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, out float lean, out float headPitch)
+        {
+            lean = 0f;
+            headPitch = 0f;
+            float3 travel = state.SmoothedVelocity * new float3(1, 0, 1);
+            if (math.lengthsq(travel) < 1e-6f) return;
+            travel = math.normalize(travel);
+            float3 facing = math.mul(input.RootRotation, new float3(0, 0, 1)) * new float3(1, 0, 1);
+            float forward = math.lengthsq(facing) > 1e-6f ? math.saturate(math.dot(travel, math.normalize(facing))) : 0f;
+            if (forward <= 0f) return;
+            bool stairs = state.StairTread > 0f && state.StairEdgeValid != 0 && state.StairRise > 0f
+                && math.abs(math.dot(travel, state.StairUphill)) >= math.SQRT2 * .5f;
+            float pitch;
+            if (stairs) pitch = math.sign(math.dot(travel, state.StairUphill)) * math.atan(state.StairRise / state.StairTread);
+            else
+            {
+                float3 normal = math.normalizesafe(input.GroundNormal, new float3(0, 1, 0));
+                pitch = -math.asin(math.clamp(math.dot(normal, travel), -1f, 1f));
+            }
+            if (pitch > 0f) lean = s.TerrainLeanFraction * pitch;
+            else if (!stairs) lean = math.max(s.TerrainLeanFraction * pitch, -math.radians(s.DownhillLeanMaxDegrees));
+            lean *= forward;
+            if (stairs && pitch < 0f && s.StairGazeTreads > 0f)
+            {
+                float eye = .936f * body.Height;
+                float distance = s.StairGazeTreads * state.StairTread;
+                headPitch = forward * (math.atan((eye + s.StairGazeTreads * state.StairRise) / distance) - math.atan(eye / distance));
+            }
+        }
+
         private static void BuildOutput(ref UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings s, in UHPAGaitInput input, out UHPAGaitOutput output)
         {
@@ -345,9 +389,9 @@ namespace UHPA.Gait
                 PelvisRotation = state.PelvisRotation,
                 TorsoLeanRadians = state.TorsoLeanRadians,
                 TorsoCounterYawRadians = state.TorsoCounterYawRadians,
-                HeadRotation = math.inverse(math.mul(
+                HeadRotation = math.mul(math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
-                    state.PelvisRotation)),
+                    state.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians)),
                 LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 LeftStepCount = state.LeftFoot.StepCount,
