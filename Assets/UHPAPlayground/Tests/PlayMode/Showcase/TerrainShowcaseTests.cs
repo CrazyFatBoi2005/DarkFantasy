@@ -157,12 +157,13 @@ namespace UHPA.Playground.Tests.Showcase
                 float leg = body.LegReach;
                 Assert.That(nonFinite[i], Is.Zero, body.name);
                 Assert.That(resets[i], Is.Zero, body.name + " gait reset");
-                // Stations 7-9 (backward and sideways, added 2026-11-08 for the user to watch) are measured and
-                // logged above but not yet held to the forward acceptance: backward ankles reach 49-52 deg and
-                // sideways stair descents still skip and touch treads before the flight is detected (harness).
-                // Station 10 (jumps) is held to no resets and finite input here; the jump layer has its own
-                // harness (JumpGaitTests).
-                if (body.StationIndex >= 6) continue;
+                // Station 7 (backward on the low stairs) is held to the forward acceptance since backward walking
+                // rolls toe contact to heel off (was: ankle 48.8 deg, Watcher sole -0.024 L, mannequin -0.11 L).
+                // Stations 8-9 (sideways, added 2026-11-08 for the user to watch) are measured and logged above
+                // but not yet held to it: sideways stair descents still skip and touch treads before the flight
+                // is detected (harness). Station 10 (jumps) is held to no resets and finite input here; the
+                // jump layer has its own harness (JumpGaitTests).
+                if (body.StationIndex >= 7) continue;
                 Assert.That(skips[i], Is.Zero, body.name + " skipped a tread");
                 Assert.That(topReached[i], Is.True, body.name + " never reached the top");
                 Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
