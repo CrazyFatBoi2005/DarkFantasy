@@ -211,6 +211,9 @@ namespace UHPA.Tests
             public float Lockout;
             /// <summary>Smallest trail knee flexion (degrees) while the trail foot is off the floor.</summary>
             public float TrailKnee;
+            /// <summary>Largest lead hip flexion against the pelvis (degrees) and smallest lead knee distance from
+            /// the trunk line (fraction of the thigh), from the leg IK's knee for the output foot.</summary>
+            public float LeadFlexion, LeadKneeClearance;
         }
 
         // Stand at the standoff, mantle at 60 Hz along the root path, then stand on the top.
@@ -230,7 +233,7 @@ namespace UHPA.Tests
             GaitCycle.Initialize(ref state, body, settings, input);
             for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, out _);
             Assert.That(MantleCycle.TryPlan(result, body, settings, query, out plan), Is.True);
-            var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f };
+            var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f, LeadKneeClearance = float.MaxValue };
             float3 previousHips = default, hipsVelocity = default;
             float t = 0f;
             float3 previousRoot = input.RootPosition;
@@ -279,6 +282,13 @@ namespace UHPA.Tests
                         + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference));
                     metrics.LegRatio = math.max(metrics.LegRatio, math.distance(hip, foot.Position) / leg.Reach);
                     bool trail = left != (plan.LeadLeft != 0);
+                    if (!trail && active)
+                    {
+                        float3 knee = MantleCycle.KneePoint(leg, hip, foot.Position, math.rotate(input.RootRotation, math.normalize(new float3(0, output.Mantle.KneeLift, 1))));
+                        metrics.LeadFlexion = math.max(metrics.LeadFlexion, MantleCycle.HipFlexion(leg, knee - hip, math.mul(input.RootRotation, output.PelvisRotation)));
+                        metrics.LeadKneeClearance = math.min(metrics.LeadKneeClearance, MantleCycle.TrunkDistance(body, hips, input.RootRotation,
+                            output.PelvisRotation, output.TorsoLeanRadians, knee) / leg.UpperLength);
+                    }
                     if (trail && active && foot.Planted == 0 && t > plan.Times.TrailOff + .05f && t < plan.Times.TrailOn)
                     {
                         float d = math.distance(hip, foot.Position), a = leg.UpperLength, b = leg.LowerLength;
@@ -314,7 +324,7 @@ namespace UHPA.Tests
             metrics.FinalFootError = math.max(
                 math.distance(state.LeftFoot.ContactPosition, leadLeft ? plan.LeadLanding : plan.TrailLanding),
                 math.distance(state.RightFoot.ContactPosition, leadLeft ? plan.TrailLanding : plan.LeadLanding));
-            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L, slowest hips {metrics.SlowestHips:F2} L/s, hips peak {metrics.HipsPeak:F1} g, trail knee >= {metrics.TrailKnee:F0} deg");
+            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L, slowest hips {metrics.SlowestHips:F2} L/s, hips peak {metrics.HipsPeak:F1} g, trail knee >= {metrics.TrailKnee:F0} deg, lead hip flexion {metrics.LeadFlexion:F0} deg, lead knee-trunk {metrics.LeadKneeClearance:F2} thigh, knee first {plan.KneeFirst}");
             return metrics;
         }
 
@@ -341,8 +351,16 @@ namespace UHPA.Tests
             // elbows out, the trail leg never hangs straight (knee flexion at least 30 deg in the air).
             Assert.That(m.SlowestHips, Is.GreaterThan(.15f), "dead hold: the hips stop between the plant and the stand");
             Assert.That(m.HipsPeak, Is.LessThan(21f), "hips acceleration peak");
-            if (kind == UHPAMantleClass.Press) Assert.That(m.Lockout, Is.GreaterThanOrEqualTo(MantleCycle.LockoutFraction - .01f), "no elbow lockout in the press");
+            // A press the body cannot finish foot first within the hip flexion limit goes knee first: the hips
+            // rise through the lockout to the kneel and the palms push off as the arms straighten (sampled at
+            // 60 Hz while the shoulders rise fast, so a lower floor).
+            if (kind == UHPAMantleClass.Press)
+                Assert.That(m.Lockout, Is.GreaterThanOrEqualTo(plan.KneeFirst == 0 ? MantleCycle.LockoutFraction - .01f : .9f), "no elbow lockout in the press");
             Assert.That(m.TrailKnee, Is.GreaterThan(30f), "trail leg straight");
+            // Leg posture (2026-11-08 review: the knee came up to the head, the thigh into the torso): the lead
+            // hip within the flexion limit (AAOS 120°) and its knee clear of the trunk.
+            Assert.That(m.LeadFlexion, Is.LessThanOrEqualTo(settings.MantleHipFlexionDegrees + 3f), "lead hip over-flexed");
+            Assert.That(m.LeadKneeClearance, Is.GreaterThanOrEqualTo(.95f * settings.MantleKneeClearanceFraction), "lead knee in the trunk");
         }
 
         [Test]
