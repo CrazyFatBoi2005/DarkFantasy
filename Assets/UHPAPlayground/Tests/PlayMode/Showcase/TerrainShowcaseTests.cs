@@ -70,8 +70,8 @@ namespace UHPA.Playground.Tests.Showcase
         {
             var director = Build();
             var bodies = director.Bodies;
-            // 9 terrain stations, the mantle station (10, MantleShowcaseTests) and the jumps (11), three bodies each.
-            Assert.That(bodies.Length, Is.EqualTo(33));
+            // 9 terrain stations, the mantle station (10, MantleShowcaseTests) the jumps (11) and vaults (12), three bodies each.
+            Assert.That(bodies.Length, Is.EqualTo(36));
             var lowest = new float[bodies.Length];
             var maxDorsi = new float[bodies.Length];
             var topReached = new bool[bodies.Length];
@@ -172,8 +172,8 @@ namespace UHPA.Playground.Tests.Showcase
                 // rolls toe contact to heel off (was: ankle 48.8 deg, Watcher sole -0.024 L, mannequin -0.11 L).
                 // Stations 8-9 (sideways on the low stairs and the 20 deg slope) are held to it since sideways
                 // stair walking steps-to on known treads (was: 2-15 tread skips per body, soles down to
-                // -0.24 L). Stations 10-11 (mantle, jumps) are held to no resets and finite input here; they have
-                // their own tests (MantleShowcaseTests, JumpGaitTests).
+                // -0.24 L). Stations 10–12 (mantle, jumps, vaults) are held to no resets and finite input here; they have
+                // their own tests (MantleShowcaseTests, JumpGaitTests, VaultShowcaseTests).
                 if (body.StationIndex >= GaitShowcaseDirector.MantleStation) continue;
                 // Sideways, one tread per step needs both soles side by side on one tread (the feet do not
                 // cross). The mannequin's soles are 0.21 m wide (0.42 m for two) on the 0.34 m treads sized for

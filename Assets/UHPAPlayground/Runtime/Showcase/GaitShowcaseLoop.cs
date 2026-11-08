@@ -38,6 +38,34 @@ namespace UHPA.Playground.Showcase
         private bool jumpGrounded = true, jumpPressed;
         private float jumpVy, jumpLandingSeconds;
         private double previousElapsed;
+        private bool vaultRoute;
+        private UHPAVaultProbes vaultProbes;
+        private UHPAVaultCommand vaultCommand;
+        public bool IsVault => vaultRoute;
+        public UHPAGaitSettings Settings => settings;
+        public const int VaultWallCount = 3;
+        public float VaultWallHeight(int index)
+        {
+            var body = Character.RigData.Body;
+            // Bind measurements are metres in the visual root's rotation frame. Subtract the sole-contact
+            // floor so an imported root offset does not change the obstacle's anatomical height.
+            float floor = .5f * (body.LeftLeg.ContactReference.y + body.RightLeg.ContactReference.y);
+            if (index == 0)
+            {
+                float knee = .5f * (body.LeftLeg.MiddleReference.y + body.RightLeg.MiddleReference.y) - floor;
+                return Mathf.Max(knee, (UHPAVaultQuery.MinimumLegFraction + settings.VaultClearanceFraction) * LegReach);
+            }
+            if (index == 1) return body.HipsReference.y - floor;
+            // Baked ChestReference falls back to SpineReference; the showcase uses the shoulder midpoint
+            // instead when the rig has no chest landmark.
+            float chest = rig[BoneRole.Chest] != null ? body.ChestReference.y
+                : .5f * (body.LeftArm.UpperReference.y + body.RightArm.UpperReference.y);
+            return chest - floor;
+        }
+        public float VaultWallDepth => .12f * BodyHeight;
+        // Six leg reaches leave a complete landing/recovery stride between neighbouring barriers.
+        public float VaultWallFront(int index) => (index - 1) * 6f * LegReach;
+        public readonly List<UHPAVaultResult> VaultLog = new List<UHPAVaultResult>();
         // Mantle station (terrain §6b): a kinematic host walks to each cube and, still walking, presses the
         // button at the press distance; it follows the mantle root path and walks on at the exit speed. A
         // rejected cube stops the walk before the face.
@@ -180,6 +208,8 @@ namespace UHPA.Playground.Showcase
         /// <summary>Jump station: call after ConfigureTerrain and before Initialize.</summary>
         public void ConfigureJumps() => jumpRoute = true;
 
+        public void ConfigureVaults() => vaultRoute = true;
+
         /// <summary>
         /// One half of the jump route, forward along +Z, then mirrored back: stand, standing jump (apex 0.45 L),
         /// settle, speed up to a run (twice the walking speed), running jump (apex 0.5 L) without losing
@@ -271,6 +301,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!IsBound) return;
             elapsed = 0;
+            if (vaultRoute) { vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
             if (terrain && mantle)
             {
                 Tower = new MantleTower(LegReach, BodyHeight);
@@ -339,6 +370,7 @@ namespace UHPA.Playground.Showcase
         private void TerrainPath(double seconds, out Vector3 position, out float yaw)
         {
             if (jumpRoute) { JumpPath(seconds, out position, out yaw); return; }
+            if (vaultRoute) { VaultPath(seconds, out position, out yaw); return; }
             float walk = WalkSpeed * terrainSpeedFactor, ramp = .8f, pause = 1f;
             float turn = Mathf.Max(.1f, StandingTurnSeconds);
             float start = -2.5f * LegReach, end = course.Run + 2.5f * LegReach, span = end - start;
@@ -426,6 +458,51 @@ namespace UHPA.Playground.Showcase
             CapsuleRadius = CapsuleRadius, Grounded = 1
         };
 
+        // Run through all walls without braking; only the unobstructed run-outs contain turns/stops.
+        private void VaultPath(double seconds, out Vector3 position, out float yaw)
+        {
+            float speed = Mathf.Sqrt((BodyIndex == 2 ? .8f : 1.25f) * settings.Gravity * LegReach);
+            float ramp = Mathf.Max(.1f, StandingTurnSeconds), pause = ramp;
+            float runout = .5f * speed * ramp + Mathf.Max(
+                VaultCycle.Lookahead(Character.RigData.Body, settings, speed) + 4f * settings.SpeedResponseSeconds * speed,
+                speed * (2f * VaultCycle.MaximumVerticalSpeed(Character.RigData.Body, settings) / settings.Gravity + 1f / settings.RunFrequencyMin));
+            float start = VaultWallFront(0) - runout;
+            float end = VaultWallFront(VaultWallCount - 1) + VaultWallDepth + runout;
+            float travel = (end - start) / speed + ramp;
+            float half = travel + 3f * pause;
+            float t = (float)(seconds % (2f * half)), u = t % half;
+            bool back = t >= half;
+            float distance = u < travel ? CrawlRamp(u, travel, ramp, speed) : end - start;
+            float spin = Mathf.Clamp01((u - travel - pause) / pause);
+            spin = spin * spin * spin * (spin * (spin * 6f - 15f) + 10f);
+            yaw = (back ? 180f : 0f) + 180f * spin;
+            position = laneOrigin + Vector3.forward * (back ? end - distance : start + distance);
+        }
+
+        private UHPAVaultQueryInput VaultQueryInput() => new UHPAVaultQueryInput
+        {
+            RootPosition = rig.Root.position, RootRotation = rig.Root.rotation,
+            SupportPoint = new float3(rig.Root.position.x, laneOrigin.y, rig.Root.position.z),
+            CapsuleRadius = CapsuleRadius, Velocity = terrainVelocity, Grounded = 1
+        };
+
+        private UHPAVaultCommand UpdateVault(UHPASurfaceQueryBatch batch)
+        {
+            if (batch != null && vaultProbes != null)
+            {
+                vaultProbes.Read(batch, Character.RigData.Body, settings);
+                if (vaultProbes.TryTakeResult(out var result) && result.Allowed != 0)
+                {
+                    vaultCommand = new UHPAVaultCommand { Armed = 1, Obstacle = result.Obstacle };
+                    VaultLog.Add(result);
+                }
+            }
+            if (vaultCommand.Armed != 0 && math.dot((float3)transform.position - vaultCommand.Obstacle.EdgePoint,
+                vaultCommand.Obstacle.Into) > vaultCommand.Obstacle.Depth + LegReach)
+                vaultCommand = default;
+            return vaultCommand;
+        }
+
         /// <summary>Terrain pass 1: move the root along the course.</summary>
         public void MoveTerrain(float dt)
         {
@@ -447,6 +524,14 @@ namespace UHPA.Playground.Showcase
             terrainProbes.Collect(batch, GaitSource.State, Character.RigData.Body, settings,
                 rig[BoneRole.Hips].position, rig.Root.position, rig.Root.rotation, rig.Height);
             mantleProbes?.Collect(batch, Character.RigData.Body, settings);
+            if (vaultRoute)
+            {
+                vaultProbes ??= new UHPAVaultProbes(GetComponentsInChildren<Collider>(true));
+                if (!vaultProbes.Pending && vaultCommand.Armed == 0
+                    && terrainVelocity.magnitude >= VaultCycle.MinimumSpeed(Character.RigData.Body, settings))
+                    vaultProbes.Request(VaultQueryInput());
+                vaultProbes.Collect(batch, Character.RigData.Body, settings);
+            }
         }
 
         // Mantle bookkeeping after the probes: start a climb on an allowed result, stop on a rejection, and
@@ -505,13 +590,17 @@ namespace UHPA.Playground.Showcase
                 LandingSeconds = jumpRoute ? jumpLandingSeconds / Mathf.Max(RouteSpeedScale, 1e-3f) : 0f,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
-            if (batch != null) terrainProbes?.Fill(batch, ref input);
+            // A vault freezes the gait's old foot plan; those probes refer to the approach, not the landing.
+            // The first frame after reseeding collects fresh probes at the new contacts.
+            if (batch != null && (!vaultRoute || GaitSource.Output.Vault.Blend <= 0f))
+                terrainProbes?.Fill(batch, ref input);
             if (mantle)
             {
                 input.GroundNormal = new float3(0, 1, 0);
                 input.GroundPoint = laneOrigin + new Vector3(0, Tower.SurfaceHeight(z), z);
                 input.Mantle = UpdateMantle(batch);
             }
+            if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
             GaitSource.SetInput(input);
             Character.Tick(dt);
             Character.Graph.Evaluate(dt);
