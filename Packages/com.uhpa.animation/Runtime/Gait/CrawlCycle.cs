@@ -50,17 +50,19 @@ namespace UHPA.Gait
             state.Blend = math.clamp(state.Blend + (allowed ? 1f : -1f)
                 * input.DeltaTime / settings.CrawlTransitionSeconds, 0f, 1f);
             if (state.Blend == 0f && target == 0f) { state.Initialized = 0; state.BodySolved = 0; return; }
-            state.Stride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
-            state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, state.Stride);
+            float nominalStride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            if (state.Stride <= 0f || state.Initialized == 0) state.Stride = nominalStride;
+            state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, nominalStride);
             state.DutyFactor = Duty(input.LeftHandHeld != 0 || input.RightHandHeld != 0);  // knee duty
             if (state.Initialized == 0)
             {
                 state.Initialized = 1;
                 state.Phase = 0f;
+                state.StairRise = state.StairSeconds = 0f;
                 Seed(ref state.LeftPalm, Landing(body,state,settings,input,true,true,0f), input.LeftPalmGroundHit, input);
                 Seed(ref state.RightPalm, Landing(body,state,settings,input,false,true,0f), input.RightPalmGroundHit, input);
-                Seed(ref state.LeftKnee, Landing(body,state,settings,input,true,false,0f), input.LeftGroundHit, input);
-                Seed(ref state.RightKnee, Landing(body,state,settings,input,false,false,0f), input.RightGroundHit, input);
+                Seed(ref state.LeftKnee, Landing(body,state,settings,input,true,false,0f), KneeHit(input,true), input);
+                Seed(ref state.RightKnee, Landing(body,state,settings,input,false,false,0f), KneeHit(input,false), input);
                 state.PreviousRootPosition = input.RootPosition;
                 state.PreviousRootRotation = input.RootRotation;
             }
@@ -79,16 +81,27 @@ namespace UHPA.Gait
                 return;
             }
             state.Phase = math.frac(state.Phase + advance);
+            AdaptStride(ref state, body, settings, input, advance);
             bool three = input.LeftHandHeld != 0 || input.RightHandHeld != 0;
             float lift = .035f * body.MinimumLegReach;
-            Update(ref state.RightKnee, Nominal(body,input,false,false),input.RightGroundHit,
-                PhaseForSupport(state.Phase,1,three),advance,lift,input,body,state,settings,false,false);
-            Update(ref state.LeftKnee, Nominal(body,input,true,false),input.LeftGroundHit,
-                PhaseForSupport(state.Phase,3,three),advance,lift,input,body,state,settings,true,false);
+            float rise = 0f;
+            Update(ref state.RightKnee, Nominal(body,input,false,false),KneeHit(input,false),
+                PhaseForSupport(state.Phase,1,three),advance,lift,input,body,state,settings,false,false,ref rise);
+            Update(ref state.LeftKnee, Nominal(body,input,true,false),KneeHit(input,true),
+                PhaseForSupport(state.Phase,3,three),advance,lift,input,body,state,settings,true,false,ref rise);
             Update(ref state.LeftPalm, Nominal(body,input,true,true), input.LeftPalmGroundHit,
-                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 2 : 0,three), advance, lift, input, body, state, settings, true, true);
+                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 2 : 0,three), advance, lift, input, body, state, settings, true, true, ref rise);
             Update(ref state.RightPalm, Nominal(body,input,false,true), input.RightPalmGroundHit,
-                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 0 : 2,three),advance,lift,input,body,state,settings,false,true);
+                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 0 : 2,three),advance,lift,input,body,state,settings,false,true,ref rise);
+            state.StairSeconds += input.DeltaTime;
+            if (rise > 0f)
+            {
+                state.StairRise = state.StairRise > 0f ? math.min(state.StairRise, rise) : rise;
+                state.StairSeconds = 0f;
+            }
+            // Forgotten after one nominal cycle without a tread-to-tread landing.
+            if (state.StairSeconds > nominalStride / math.max(SpeedCap(body, settings, input), 1e-4f) + MaximumSwingSeconds)
+                state.StairRise = 0f;
             if (input.LeftHandHeld != 0) state.LeftPalm.Planted = 0;
             if (input.RightHandHeld != 0) state.RightPalm.Planted = 0;
             state.PreviousRootPosition = input.RootPosition;
@@ -106,6 +119,11 @@ namespace UHPA.Gait
             if (blend <= 0f) return;
             output.LeftKnee = Contact(state.LeftKnee);
             output.RightKnee = Contact(state.RightKnee);
+            // Knee Rotation: world rotation from the flat-floor kneeling shin onto the terrain (ShinFrame).
+            output.LeftKnee.Rotation = CrawlContact.ShinFrame(body.LeftLeg, input.RootRotation,
+                SupportBase(state.LeftKnee), state.LeftKnee.Normal, input.LeftShinProfile);
+            output.RightKnee.Rotation = CrawlContact.ShinFrame(body.RightLeg, input.RootRotation,
+                SupportBase(state.RightKnee), state.RightKnee.Normal, input.RightShinProfile);
             // IK knee targets carry the scheduled roll (the anchor stays in ContactPosition).
             output.LeftKnee.Position += math.rotate(input.RootRotation, KneeRollOffset(state, state.LeftKnee, body.LeftLeg, input));
             output.RightKnee.Position += math.rotate(input.RootRotation, KneeRollOffset(state, state.RightKnee, body.RightLeg, input));
@@ -173,7 +191,7 @@ namespace UHPA.Gait
             var leg = left ? body.LeftLeg : body.RightLeg;
             float groundY = math.dot(input.GroundPoint - input.RootPosition, input.GroundNormal);
             float3 offset = new float3(0, CrawlBodySolver.DesiredOffsetY(body, groundY, state.NominalPitch), 0);
-            quaternion pelvis = CrawlBodySolver.Nominal(state.NominalPitch);
+            quaternion pelvis = math.mul(CrawlBodySolver.Incline(state, input), CrawlBodySolver.Nominal(state.NominalPitch));
             float3 upper = palm ? math.rotate(pelvis, CrawlBodySolver.ShoulderLocal(body, left))
                 : math.rotate(pelvis, CrawlBodySolver.HipLocal(leg, body));
             quaternion rotation = math.mul(input.RootRotation,quaternion.RotateY(
@@ -190,7 +208,7 @@ namespace UHPA.Gait
             var limb = palm ? (left ? body.LeftArm : body.RightArm) : (left ? body.LeftLeg : body.RightLeg);
             float speed = math.length(GaitMath.Planar(input.ActualVelocity-input.SupportVelocity,input.GroundNormal));
             float rate = (speed+math.abs(input.YawRate-input.SupportYawRate)*TurningRadius(body))
-                / math.max(state.Stride,settings.CrawlStrideFraction*body.MinimumLegReach);
+                / math.max(state.Stride,MinimumStrideFraction*settings.CrawlStrideFraction*body.MinimumLegReach);
             // Predicted travel is velocity * phase / rate <= stride * phase, so a continuous floor on the
             // rate makes it fade to zero as the actor stops; a hard cut-off (old: 0 below 1e-5) flipped
             // the landing target between "far" and "here" while the speed hovered around it.
@@ -205,7 +223,7 @@ namespace UHPA.Gait
             // instantaneous yaw rate over it gives about +-duty*stride/R radians for ANY non-zero yaw rate
             // (the turn itself advances the phase) and none at zero, so the target jumped whenever the
             // controller's yaw rate flickered. Forecast at most one stance at the profile's crawl speed.
-            float stance = math.min(duty/safeRate, NominalStanceSeconds(body, settings, input, duty));
+            float stance = math.min(duty/safeRate, NominalStanceSeconds(body, settings, input, duty, state.Stride));
             float depth = palm ? CrawlContact.PalmDepth(limb, body, settings) : limb.MiddleContactDepth;
             // Palm landing stays within the stance arm for the whole predicted stance (radius below).
             // Knees return before the reach discs (see below).
@@ -266,11 +284,19 @@ namespace UHPA.Gait
         }
 
         /// <summary>Stance duration at the profile's crawl speed (the forecast horizon cap).</summary>
-        public static float NominalStanceSeconds(in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input, float duty)
+        public static float NominalStanceSeconds(in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input, float duty,
+            float stride = 0f)
         {
-            float stride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            if (stride <= 0f) stride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
             float speed = math.max(SpeedCap(body, settings, input), 1e-4f);
             return duty * stride / speed;
+        }
+
+        /// <summary>Ground under a knee: its own probe, else the foot probe the walking host supplies.</summary>
+        public static UHPAGroundHit KneeHit(in UHPAGaitInput input, bool left)
+        {
+            var knee = left ? input.LeftKneeGroundHit : input.RightKneeGroundHit;
+            return knee.Valid != 0 ? knee : left ? input.LeftGroundHit : input.RightGroundHit;
         }
 
         private static float3 Nominal(in UHPABodyData body,in UHPAGaitInput input,bool left,bool palm)
@@ -309,7 +335,7 @@ namespace UHPA.Gait
 
         private static void Update(ref UHPAFootGaitState support,float3 nominal,in UHPAGroundHit hit,
             float phase,float advance,float lift,in UHPAGaitInput input, in UHPABodyData body,
-            in UHPACrawlState crawl, in UHPAGaitSettings settings, bool left, bool palm)
+            in UHPACrawlState crawl, in UHPAGaitSettings settings, bool left, bool palm, ref float rise)
         {
             support.LastPlantPosition = Carry(support.LastPlantPosition,input);
             support.LiftoffPoint = Carry(support.LiftoffPoint,input);
@@ -323,7 +349,7 @@ namespace UHPA.Gait
                 var limb = left ? body.LeftArm : body.RightArm;
                 float3 wrist = support.LastPlantPosition+input.GroundNormal*CrawlContact.PalmDepth(limb, body, settings);
                 float remaining = math.min(math.max(0,duty-phase)*input.DeltaTime/advance,
-                    math.max(0,duty-phase)/duty*NominalStanceSeconds(body, settings, input, duty));
+                    math.max(0,duty-phase)/duty*NominalStanceSeconds(body, settings, input, duty, crawl.Stride));
                 // Release only at the physical limit: a near-straight arm (elbow up to ~170 deg) at
                 // the end of stance is normal in crawling; the old margin lifted palms mid-stance.
                 float radius = CrawlBodySolver.MaximumArmDistance(limb);
@@ -362,8 +388,18 @@ namespace UHPA.Gait
                 // change (e.g. a stick flick) otherwise moved the target ~24 cm just before touchdown.
                 if (palm && u < settings.RetargetUntil)
                     support.LandingTarget = Project(Landing(body,crawl,settings,input,left,true,(1f-u)*support.SwingSpan),hit,input);
-                support.ContactPosition = math.lerp(support.LiftoffPoint,support.LandingTarget,GaitMath.SmootherStep(u))
-                    + support.Normal*(math.sin(math.PI*u)*lift);
+                // The host probes the landing target (one update late): the target settles onto the surface
+                // found there. Knees never re-plan, so without this a knee kept the height of the plane it
+                // was planned on and landed a whole step above a lower tread.
+                else if (hit.Valid != 0) support.LandingTarget = Project(support.LandingTarget,hit,input);
+                // The probe at the landing already tells whether this swing crosses stair edges.
+                ObserveRise(support, hit, body, input, left, ref rise);
+                if (!palm && u < settings.RetargetUntil)
+                    ShiftKneeLanding(ref support, hit, left ? input.LeftKneeFrontHit : input.RightKneeFrontHit,
+                        left ? input.LeftShinProfile : input.RightShinProfile, body, input, left, ref rise);
+                float3 chord = math.lerp(support.LiftoffPoint,support.LandingTarget,GaitMath.SmootherStep(u));
+                support.ContactPosition = chord + support.Normal*(math.sin(math.PI*u)*lift)
+                    + input.GroundNormal*StepClearance(chord,u,input);
                 if (u >= 1f)
                 {
                     support.LastPlantPosition = support.LandingTarget;
@@ -383,6 +419,107 @@ namespace UHPA.Gait
             }
             support.Normal = normal;
             support.Phase = phase;
+        }
+
+        // A landing on a level surface at another level than the liftoff crosses stair edges.
+        private static void ObserveRise(in UHPAFootGaitState support, in UHPAGroundHit hit, in UHPABodyData body,
+            in UHPAGaitInput input, bool left, ref float rise)
+        {
+            float3 level = math.rotate(input.RootRotation, new float3(0, 1, 0));
+            float climbed = math.abs(math.dot(support.LandingTarget - support.LiftoffPoint, level));
+            if (hit.Valid != 0 && math.dot(math.normalizesafe(hit.Normal, level), level) > LevelTreadCosine
+                && math.length(hit.Point - support.LandingTarget) < CrawlContact.KneeFrontDistance(body.LeftLeg)
+                && climbed > CrawlContact.RaisedEdge(left ? body.LeftLeg : body.RightLeg))
+                rise = Smaller(rise, climbed);
+        }
+
+        private static float Smaller(float current, float candidate) => current > 0f ? math.min(current, candidate) : candidate;
+
+        /// <summary>Surfaces within 5 deg of level count as treads (hypothesis).</summary>
+        public const float LevelTreadCosine = .9961947f;
+        /// <summary>Shortest stair stride as a fraction of the profile stride (hypothesis).</summary>
+        public const float MinimumStrideFraction = .5f;
+
+        /// <summary>
+        /// Stairs, "one step at a time": people crawl up stairs on hands and knees moving each support
+        /// up one step (Berger et al. 2007, parents' reports of 732 infants: hands and knees is the usual
+        /// first ascent). The profile stride (0.8 L) crosses about two treads per swing, so knees on
+        /// neighbouring treads sit up to two rises apart, beyond what the thighs and pelvis can absorb
+        /// (headless harness: thigh length error 0.2, arm 1.4 of its limit at rise 0.4 L). On a flight the
+        /// stride becomes one tread: the rise is the smallest level change a support landing crossed
+        /// (StairRise) and the tread follows from the incline of the supports, tread = rise / tan(incline).
+        /// The stride moves toward it over about half a cycle, so the phase rate stays continuous.
+        /// </summary>
+        private static void AdaptStride(ref UHPACrawlState state, in UHPABodyData body, in UHPAGaitSettings settings,
+            in UHPAGaitInput input, float advance)
+        {
+            float nominal = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            float target = nominal;
+            if (state.StairRise > 0f)
+            {
+                // The steeper of the supports' incline and the controller's ground plane (on a flight the plane
+                // through the nosings, which the controller reaches before the supports have climbed).
+                float3 normal = math.rotate(CrawlBodySolver.Incline(state, input), new float3(0, 1, 0));
+                float3 ground = math.rotate(math.inverse(input.RootRotation), input.GroundNormal);
+                float slope = math.max(math.abs(normal.z) / math.max(normal.y, 1e-3f), math.abs(ground.z) / math.max(ground.y, 1e-3f));
+                if (slope > 1e-3f)
+                    target = math.clamp(state.StairRise / slope, MinimumStrideFraction * nominal, nominal);
+            }
+            state.Stride += (target - state.Stride) * math.saturate(2f * advance);
+        }
+
+        /// <summary>
+        /// Stairs: a knee lands on a tread clear of its edges, like a foot's sole (terrain §2). A raised
+        /// surface just ahead (a riser the patella would roll into, KneeFrontPoint) moves the landing back
+        /// by the probe distance; a raised surface at the first shin sample behind (a riser the shin would
+        /// lie in when crawling down) moves it forward by that sample's distance. The edge lies somewhere
+        /// within the probe distance, so the shift clears it whatever its position. The probes answer for
+        /// the target they were taken at (the host is one update late): only probes at the current
+        /// target count, so one result moves a landing once, and a tread too short for both stays put.
+        /// </summary>
+        private static void ShiftKneeLanding(ref UHPAFootGaitState knee, in UHPAGroundHit hit, in UHPAGroundHit front,
+            in UHPAShinProfile shin, in UHPABodyData body, in UHPAGaitInput input, bool left, ref float rise)
+        {
+            if (hit.Valid == 0) return;
+            var leg = left ? body.LeftLeg : body.RightLeg;
+            float frontDistance = CrawlContact.KneeFrontDistance(leg);
+            float3 target = knee.LandingTarget;
+            float3 forward = math.rotate(input.RootRotation, new float3(0, 0, 1));
+            float3 normal = math.normalizesafe(hit.Normal, input.GroundNormal);
+            float3 Horizontal(float3 v) => v - normal * math.dot(v, normal);
+            if (math.length(Horizontal(hit.Point - target)) > .25f * frontDistance) return;
+            float edge = CrawlContact.RaisedEdge(leg);
+            bool ahead = front.Valid != 0 && math.dot(front.Point - target, normal) > edge
+                && math.length(Horizontal(front.Point - CrawlContact.KneeFrontPoint(target, input.RootRotation, leg))) < .25f * frontDistance;
+            float3 behindPoint = CrawlContact.ShinSamplePoint(target, input.RootRotation, leg, 0);
+            bool behind = shin.Valid != 0 && math.dot(shin.PointA - target, normal) > edge
+                && math.length(Horizontal(shin.PointA - behindPoint)) < .25f * frontDistance;
+            // A riser right ahead of or behind a level landing is one step: the stair rise (AdaptStride).
+            if (math.dot(normal, math.rotate(input.RootRotation, new float3(0, 1, 0))) > LevelTreadCosine)
+            {
+                if (ahead) rise = Smaller(rise, math.dot(front.Point - target, normal));
+                if (behind) rise = Smaller(rise, math.dot(shin.PointA - target, normal));
+            }
+            if (ahead == behind) return;
+            float3 direction = math.normalizesafe(Horizontal(forward), forward);
+            knee.LandingTarget = ahead ? target - direction * frontDistance
+                : target + direction * math.length(Horizontal(behindPoint - target));
+        }
+
+        /// <summary>
+        /// Lift that keeps a swing over the edges between two different surfaces. The controller rides a
+        /// stair flight on the plane through its nosings (the root ground plane), and every nosing lies on
+        /// that plane, so a chord below it is raised up to it: the support rises almost vertically off its
+        /// tread, crosses at the nosing plane (plus the normal lift arc) and drops onto the next tread. On
+        /// flat ground and slopes the chord lies on the root plane and nothing changes. The envelope reaches
+        /// full height within the first and last ~11% of the swing, while the smoother-step chord has moved
+        /// only ~1% of its length.
+        /// </summary>
+        public static float StepClearance(float3 chord, float progress, in UHPAGaitInput input)
+        {
+            float below = -math.dot(chord - input.GroundPoint, input.GroundNormal);
+            if (below <= 0f) return 0f;
+            return below * GaitMath.SmootherStep(math.saturate(3f * math.sin(math.PI * math.saturate(progress))));
         }
 
         // Legged-robot and procedural multi-leg practice: a limb lifts only while its neighbours carry
@@ -410,7 +547,9 @@ namespace UHPA.Gait
         /// <summary>Scheduled roll as a root-frame offset along the ground (same direction as the IK).</summary>
         internal static float3 KneeRollOffset(in UHPACrawlState state, in UHPAFootGaitState knee, in UHPALimbData leg, in UHPAGaitInput input)
         {
-            float3 normal = math.normalizesafe(math.rotate(math.inverse(input.RootRotation), input.GroundNormal), new float3(0, 1, 0));
+            // Along the knee's own surface (a level tread on a stair flight, not the plane through the nosings).
+            float3 surface = math.lengthsq(knee.Normal) > 1e-8f ? knee.Normal : input.GroundNormal;
+            float3 normal = math.normalizesafe(math.rotate(math.inverse(input.RootRotation), surface), new float3(0, 1, 0));
             CrawlContact.KneelingFoot(leg, out _, out float3 trailing);
             return CrawlContact.RollDirection(trailing, normal) * KneeRoll(state, knee, leg);
         }

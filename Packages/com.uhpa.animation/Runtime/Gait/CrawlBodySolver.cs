@@ -43,10 +43,45 @@ namespace UHPA.Gait
         public static quaternion Nominal(float pitchRadians) => quaternion.RotateX(pitchRadians);
 
         public static quaternion Rotation(float pitchRadians, float3 rotationVector)
+            => Rotation(quaternion.identity, pitchRadians, rotationVector);
+
+        public static quaternion Rotation(quaternion incline, float pitchRadians, float3 rotationVector)
         {
             float angle = math.length(rotationVector);
-            return angle < 1e-7f ? Nominal(pitchRadians)
-                : math.mul(Nominal(pitchRadians), quaternion.AxisAngle(rotationVector / angle, angle));
+            quaternion nominal = math.mul(incline, Nominal(pitchRadians));
+            return angle < 1e-7f ? nominal : math.mul(nominal, quaternion.AxisAngle(rotationVector / angle, angle));
+        }
+
+        /// <summary>
+        /// Root-frame rotation from level ground onto the plane the supports rest on. Palms and knees both
+        /// rest on the incline, so with unchanged limb lengths the trunk lies parallel to it: the nominal
+        /// crawl posture is defined relative to the support plane, not to gravity. Pitch comes from the
+        /// palm midpoint against the knee midpoint, roll from the right supports against the left ones,
+        /// all at their ground-level base points (planted anchors, swing paths without lift), which move
+        /// continuously; the controller's ground normal is not used, as it jumps at stair ends and edges.
+        /// On flat ground every support is level and the incline is the identity.
+        /// </summary>
+        public static quaternion Incline(in UHPACrawlState state, in UHPAGaitInput input)
+        {
+            quaternion inverseRoot = math.inverse(input.RootRotation);
+            float3 lp = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftPalm) - input.RootPosition);
+            float3 rp = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightPalm) - input.RootPosition);
+            float3 lk = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftKnee) - input.RootPosition);
+            float3 rk = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightKnee) - input.RootPosition);
+            // Weighted by load (CrawlCycle.SupportWeight, 1 planted, 0 at mid-swing): a palm swinging two treads
+            // up does not tip the trunk away from the palm still planted below until it lands.
+            // A held hand is no support.
+            float wlp = 1e-3f + (input.LeftHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.LeftPalm));
+            float wrp = 1e-3f + (input.RightHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.RightPalm));
+            float wlk = 1e-3f + CrawlCycle.SupportWeight(state.LeftKnee), wrk = 1e-3f + CrawlCycle.SupportWeight(state.RightKnee);
+            float3 front = (wlp * lp + wrp * rp) / (wlp + wrp), rear = (wlk * lk + wrk * rk) / (wlk + wrk);
+            float3 rightSide = (wrp * rp + wrk * rk) / (wrp + wrk), leftSide = (wlp * lp + wlk * lk) / (wlp + wlk);
+            float3 along = front - rear, across = rightSide - leftSide;
+            if (state.Initialized == 0 || along.z < 1e-4f || across.x < 1e-4f) return quaternion.identity;
+            float3 forward = math.normalize(new float3(0f, along.y, along.z));
+            float3 right = math.normalize(new float3(across.x, across.y, 0f));
+            float3 normal = math.normalizesafe(math.cross(forward, right), new float3(0, 1, 0));
+            return UHPA.Animation.BurstTwoSegmentSolver.FromToRotation(new float3(0, 1, 0), normal);
         }
 
         /// <summary>
@@ -109,13 +144,16 @@ namespace UHPA.Gait
         {
             quaternion inverseRoot = math.inverse(input.RootRotation);
             float3 normal = math.normalizesafe(math.rotate(inverseRoot, input.GroundNormal), new float3(0, 1, 0));
+            // Each knee joint sits above its own surface (a tread is level while the stair plane is not).
+            float3 leftKneeNormal = math.normalizesafe(math.rotate(inverseRoot, state.LeftKnee.Normal), normal);
+            float3 rightKneeNormal = math.normalizesafe(math.rotate(inverseRoot, state.RightKnee.Normal), normal);
             var problem = new Problem
             {
                 Body = body,
                 // Knee joints where the IK puts them: contact + depth + the scheduled roll along the ground.
-                LeftKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftKnee) - input.RootPosition) + normal * body.LeftLeg.MiddleContactDepth
+                LeftKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftKnee) - input.RootPosition) + leftKneeNormal * body.LeftLeg.MiddleContactDepth
                     + CrawlCycle.KneeRollOffset(state, state.LeftKnee, body.LeftLeg, input),
-                RightKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightKnee) - input.RootPosition) + normal * body.RightLeg.MiddleContactDepth
+                RightKnee = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightKnee) - input.RootPosition) + rightKneeNormal * body.RightLeg.MiddleContactDepth
                     + CrawlCycle.KneeRollOffset(state, state.RightKnee, body.RightLeg, input),
                 LeftWrist = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.LeftPalm) - input.RootPosition) + normal * CrawlContact.PalmDepth(body.LeftArm, body, settings),
                 RightWrist = math.rotate(inverseRoot, CrawlCycle.SupportBase(state.RightPalm) - input.RootPosition) + normal * CrawlContact.PalmDepth(body.RightArm, body, settings),
@@ -139,6 +177,7 @@ namespace UHPA.Gait
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);
             problem.Pitch = state.NominalPitch;
+            problem.Incline = Incline(state, input);
             problem.Desired = new float3(0f, DesiredOffsetY(body, kneePlane, state.NominalPitch), 0f);
             // Temporal damping toward the previous solution (damped least squares across frames):
             // warm start alone does not stop the pelvis from snapping between near-equal optima.
@@ -167,7 +206,7 @@ namespace UHPA.Gait
             else state.BodySolved = 1;
             state.BodyOffset = offset;
             state.BodyRotation = rv;
-            rotation = Rotation(state.NominalPitch, rv);
+            rotation = Rotation(problem.Incline, state.NominalPitch, rv);
         }
 
         // Levenberg-Marquardt with gain-ratio step acceptance (Madsen, Nielsen & Tingleff 2004, "Methods
@@ -284,6 +323,7 @@ namespace UHPA.Gait
             public float3 PreviousOffset, PreviousRotation;
             public float TemporalWeight;
             public float Pitch;
+            public quaternion Incline;
 
             // Takes over exactly as the knee stops carrying load (1 - support weight), so liftoff does
             // not switch a full-stiffness bound on in one frame.
@@ -296,7 +336,7 @@ namespace UHPA.Gait
                 r.Clear();
                 float3 o = new float3(x[0], x[1], x[2]);
                 float3 rv = new float3(x[3], x[4], x[5]);
-                quaternion q = Rotation(Pitch, rv);
+                quaternion q = Rotation(Incline, Pitch, rv);
                 float3 hips = Body.HipsReference + o;
                 r.Add(LeftKneeWeight * Knee(hips, q, Body.LeftLeg, LeftKnee));
                 r.Add(RightKneeWeight * Knee(hips, q, Body.RightLeg, RightKnee));

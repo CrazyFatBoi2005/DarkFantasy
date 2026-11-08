@@ -53,11 +53,16 @@ namespace UHPA.Tests
             public float ThighError;            // planted knee: |hip-knee - thigh| over thigh length
             public float TrunkPitch, TrunkRoll; // mean trunk line elevation along travel / across (deg)
             public int Resets, Reseeds, NonFinite, Steps;
+            public string Worst, ArmWorst, ThighWorst;
+            public int Frames, ArmOverFrames, ThighOverFrames;
+            public float MinimumStride;          // shortest crawl stride on the course (L)   // frames measured / with arm > 1.05 / thigh error > 0.1
+            public float ArmOverShare => (float)ArmOverFrames / math.max(1, Frames);
+            public float ThighOverShare => (float)ThighOverFrames / math.max(1, Frames);
 
             public override string ToString() =>
                 $"palm pen {PalmPenetration:F3} float {PalmFloat:F3} | knee pen {KneePenetration:F3} float {KneeFloat:F3} | "
-                + $"swing pen {SwingPenetration:F3} | shin pen {ShinPenetration:F3} | arm {ArmOverstretch:F2} | thigh err {ThighError:F3} | "
-                + $"trunk pitch {TrunkPitch:F1} roll {TrunkRoll:F1} | resets {Resets} reseeds {Reseeds} nan {NonFinite} steps {Steps}";
+                + $"swing pen {SwingPenetration:F3} | shin pen {ShinPenetration:F3} | arm {ArmOverstretch:F2} ({ArmOverShare:P0}) | thigh err {ThighError:F3} ({ThighOverShare:P0}) | "
+                + $"trunk pitch {TrunkPitch:F1} roll {TrunkRoll:F1} | resets {Resets} reseeds {Reseeds} nan {NonFinite} steps {Steps}" + Worst + ArmWorst + ThighWorst;
         }
 
         internal Metrics Run(Surface surface, bool down, Probes probes, float facingDegrees = 0f)
@@ -119,6 +124,7 @@ namespace UHPA.Tests
                 float3 rightShoulder = Pelvis(CrawlBodySolver.ShoulderLocal(body, false));
                 float3 leftHip = Pelvis(CrawlBodySolver.HipLocal(body.LeftLeg, body));
                 float3 rightHip = Pelvis(CrawlBodySolver.HipLocal(body.RightLeg, body));
+                bool armOver = false, thighOver = false;
                 for (int side = 0; side < 2; side++)
                 {
                     bool left = side == 0;
@@ -129,8 +135,11 @@ namespace UHPA.Tests
                     if (palm.Planted != 0)
                     {
                         float3 wrist = palm.ContactPosition + palmNormal * CrawlContact.PalmDepth(arm, body, settings);
-                        m.ArmOverstretch = math.max(m.ArmOverstretch, math.distance(left ? leftShoulder : rightShoulder, wrist)
-                            / CrawlBodySolver.MaximumArmDistance(arm));
+                        float ratio = math.distance(left ? leftShoulder : rightShoulder, wrist) / CrawlBodySolver.MaximumArmDistance(arm);
+                        if (ratio > m.ArmOverstretch)
+                            m.ArmWorst = $"\n   arm {ratio:F2} f{frame} left {left} palm z {palm.ContactPosition.z:F3} lvl {surface.Level(palm.ContactPosition.z)} shoulder {(left ? leftShoulder : rightShoulder)} wrist {wrist} root z {input.RootPosition.z:F3} stride {c.Stride / L:F2} rise {c.StairRise / L:F2}";
+                        m.ArmOverstretch = math.max(m.ArmOverstretch, ratio);
+                        if (ratio > 1.05f) armOver = true;
                     }
                     var knee = left ? output.LeftKnee : output.RightKnee;
                     var leg = left ? body.LeftLeg : body.RightLeg;
@@ -138,17 +147,27 @@ namespace UHPA.Tests
                     if (knee.Planted == 0) continue;
                     float3 n = kneeState.Normal;
                     float3 joint = knee.Position + n * leg.MiddleContactDepth;
-                    m.ThighError = math.max(m.ThighError,
-                        math.abs(math.distance(left ? leftHip : rightHip, joint) - leg.UpperLength) / leg.UpperLength);
+                    float thighError = math.abs(math.distance(left ? leftHip : rightHip, joint) - leg.UpperLength) / leg.UpperLength;
+                    if (thighError > m.ThighError)
+                        m.ThighWorst = $"\n   thigh {thighError:F3} f{frame} left {left} knee z {knee.ContactPosition.z:F3} lvl {surface.Level(knee.ContactPosition.z)} other lvl {surface.Level((left ? output.RightKnee : output.LeftKnee).ContactPosition.z)} root z {input.RootPosition.z:F3} stride {c.Stride / L:F2} rise {c.StairRise / L:F2}";
+                    m.ThighError = math.max(m.ThighError, thighError);
+                    if (thighError > .1f) thighOver = true;
                     // The shin the IK lays behind the knee: the trailing direction, floor side offset by the depth.
-                    float3 shin = math.normalizesafe(math.rotate(root, Trailing(leg, probed, left, input)));
+                    CrawlContact.KneelingFoot(leg, out _, out float3 trailing);
+                    float3 shin = math.normalizesafe(math.rotate(knee.Rotation, math.rotate(root, trailing)));
                     for (int k = 1; k <= 16; k++)
                     {
                         float t = leg.LowerLength * k / 16f;
                         float3 p = joint + shin * t + CrawlContact.KneeOffset(shin, n, leg.MiddleContactDepth);
+                        if (-Height(surface, p) / L > m.ShinPenetration)
+                            m.Worst = $"\n   shin {-Height(surface, p) / L:F3} f{frame} left {left} k {k} knee z {knee.ContactPosition.z:F3} y {knee.ContactPosition.y:F3} pos z {knee.Position.z:F3} p {p} shin {shin} swing {kneeState.SwingProgress:F2} phase {kneeState.Phase:F2} lvl {surface.Level(knee.ContactPosition.z)} pA {probed.LeftShinProfile.PointA}";
                         m.ShinPenetration = math.max(m.ShinPenetration, -Height(surface, p) / L);
                     }
                 }
+                m.Frames++;
+                m.MinimumStride = m.Frames == 1 ? c.Stride / L : math.min(m.MinimumStride, c.Stride / L);
+                if (armOver) m.ArmOverFrames++;
+                if (thighOver) m.ThighOverFrames++;
                 // Trunk line from the hip midpoint to the shoulder midpoint, relative to the travel direction.
                 float3 trunk = .5f * (leftShoulder + rightShoulder) - .5f * (leftHip + rightHip);
                 float3 forward = math.rotate(root, new float3(0, 0, 1)), right = math.rotate(root, new float3(1, 0, 0));
@@ -165,13 +184,6 @@ namespace UHPA.Tests
             m.TrunkRoll = rollSum / math.max(1, postureFrames);
             m.PalmPenetration /= L; m.PalmFloat /= L; m.KneePenetration /= L; m.KneeFloat /= L; m.SwingPenetration /= L;
             return m;
-        }
-
-        /// <summary>Trailing shin direction in the root frame, as the motion source hands it to the IK.</summary>
-        private float3 Trailing(in UHPALimbData leg, in UHPAGaitInput input, bool left, in UHPAGaitInput frame)
-        {
-            CrawlContact.KneelingFoot(leg, out _, out float3 trailing);
-            return trailing;
         }
 
         private static float3 Root(Surface surface, float3 p) => new float3(p.x, surface.RootHeight(p.z), p.z);
@@ -212,9 +224,22 @@ namespace UHPA.Tests
             // Before the crawl seeds its supports, probe under the root (the supports land nearby).
             input.LeftPalmGroundHit = Hit(crawling ? Target(c.LeftPalm) : input.RootPosition, surface);
             input.RightPalmGroundHit = Hit(crawling ? Target(c.RightPalm) : input.RootPosition, surface);
-            input.LeftGroundHit = Hit(crawling ? Target(c.LeftKnee) : input.RootPosition, surface);
-            input.RightGroundHit = Hit(crawling ? Target(c.RightKnee) : input.RootPosition, surface);
+            input.LeftKneeGroundHit = Hit(crawling ? Target(c.LeftKnee) : input.RootPosition, surface);
+            input.RightKneeGroundHit = Hit(crawling ? Target(c.RightKnee) : input.RootPosition, surface);
+            if (crawling)
+            {
+                input.LeftShinProfile = Shin(Target(c.LeftKnee), input.RootRotation, body.LeftLeg, surface);
+                input.RightShinProfile = Shin(Target(c.RightKnee), input.RootRotation, body.RightLeg, surface);
+                input.LeftKneeFrontHit = Hit(CrawlContact.KneeFrontPoint(Target(c.LeftKnee), input.RootRotation, body.LeftLeg), surface);
+                input.RightKneeFrontHit = Hit(CrawlContact.KneeFrontPoint(Target(c.RightKnee), input.RootRotation, body.RightLeg), surface);
+            }
             return input;
+        }
+
+        private static UHPAShinProfile Shin(float3 knee, quaternion root, UHPALimbData leg, Surface surface)
+        {
+            float3 Sample(int k) => Hit(CrawlContact.ShinSamplePoint(knee, root, leg, k), surface).Point;
+            return new UHPAShinProfile { PointA = Sample(0), PointB = Sample(1), PointC = Sample(2), Valid = 1 };
         }
 
         private static Surface Slope(float degrees) => new Surface { SlopeRadians = math.radians(degrees) };
@@ -223,6 +248,70 @@ namespace UHPA.Tests
         {
             Rise = rise * body.MinimumLegReach, Tread = .45f * body.MinimumLegReach, Start = 0f, Steps = 8
         };
+
+        // Shared acceptance: every support rests on the true surface, nothing resets or turns non-finite,
+        // and the crawl keeps stepping.
+        private void AssertSupports(in Metrics m, float shinTolerance)
+        {
+            const float surface = .003f; // of L, as for the walking soles (TerrainGaitTests)
+            Assert.That(m.Resets + m.Reseeds, Is.Zero, "gait reset");
+            Assert.That(m.NonFinite, Is.Zero, "non-finite output");
+            Assert.That(m.Steps, Is.GreaterThanOrEqualTo(40), "too few support steps");
+            Assert.That(m.PalmPenetration, Is.LessThanOrEqualTo(surface), "planted palm in the surface");
+            Assert.That(m.PalmFloat, Is.LessThanOrEqualTo(surface), "planted palm floating");
+            Assert.That(m.KneePenetration, Is.LessThanOrEqualTo(surface), "planted knee in the surface");
+            Assert.That(m.KneeFloat, Is.LessThanOrEqualTo(surface), "planted knee floating");
+            Assert.That(m.SwingPenetration, Is.LessThanOrEqualTo(surface), "swinging support through an edge");
+            Assert.That(m.ShinPenetration, Is.LessThanOrEqualTo(shinTolerance), "shin in the surface");
+        }
+
+        [TestCase(10f)]
+        [TestCase(20f)]
+        [TestCase(30f)]
+        public void SlopesKeepEverySupportOnTheSurfaceAndTheTrunkAlongIt(float degrees)
+        {
+            // Supports and the shins lie on the slope (downhill the level shin cut 0.24 L into a 30 deg slope),
+            // the trunk lies along the support plane (it followed 12% of the incline), the limbs stay within
+            // reach (arm 1.22 of its limit downhill, thigh error 0.11 across).
+            float flat = Run(new Surface(), false, Probes.Supports).TrunkPitch;
+            foreach (int mode in new[] { 0, 1, 2 })
+            {
+                var m = mode == 2 ? Run(Cross(degrees), false, Probes.Supports) : Run(Slope(degrees), mode == 1, Probes.Supports);
+                string name = mode == 0 ? "up" : mode == 1 ? "down" : "across";
+                AssertSupports(m, .003f);
+                Assert.That(m.ArmOverstretch, Is.LessThanOrEqualTo(1.01f), $"{name}: arm beyond its limit");
+                Assert.That(m.ThighError, Is.LessThanOrEqualTo(.08f), $"{name}: thigh length error");
+                float pitch = mode == 0 ? degrees : mode == 1 ? -degrees : 0f;
+                Assert.That(m.TrunkPitch - flat, Is.EqualTo(pitch).Within(1.5f), $"{name}: trunk pitch");
+                Assert.That(m.TrunkRoll, Is.EqualTo(mode == 2 ? degrees : 0f).Within(1.5f), $"{name}: trunk roll");
+            }
+        }
+
+        [TestCase(.25f, false)]
+        [TestCase(.25f, true)]
+        [TestCase(.4f, false)]
+        [TestCase(.4f, true)]
+        public void StairsKeepEverySupportOnTheTreadsOneStepAtATime(float rise, bool down)
+        {
+            // With per-support probes: palms and knees rest on the treads (knees floated a whole step above a
+            // lower tread, a knee rolled into the riser ahead, the shin cut a rise into the steps), swings clear
+            // the nosings, and the stride shortens to about one tread. Reach mismatches remain where the
+            // supports straddle the start and end of a flight (measured share of frames below; the arm
+            // reached 1.43 and the thigh error 0.29 before).
+            float L = body.MinimumLegReach;
+            var flight = Stairs(rise);
+            var m = Run(flight, down, Probes.Supports);
+            UnityEngine.Debug.Log($"[CrawlStairs] rise {rise} down {down}: {m}");
+            AssertSupports(m, .015f);
+            Assert.That(m.MinimumStride, Is.EqualTo(flight.Tread / L).Within(.1f), "stride on the flight");
+            Assert.That(m.ArmOverShare, Is.LessThanOrEqualTo(.05f), "share of frames with the arm beyond 1.05 of its limit");
+            Assert.That(m.ThighOverShare, Is.LessThanOrEqualTo(rise > .3f ? .15f : .05f), "share of frames with thigh error over 0.1");
+            float stairPitch = math.degrees(math.atan(flight.Rise / flight.Tread));
+            float flat = Run(new Surface(), false, Probes.Supports).TrunkPitch;
+            // Means over the whole run, flat run-in and run-out included (about 40% of it).
+            if (!down) Assert.That(m.TrunkPitch - flat, Is.GreaterThan(.3f * stairPitch), "trunk pitches up the flight");
+            else Assert.That(m.TrunkPitch - flat, Is.LessThan(-.2f * stairPitch), "trunk pitches down the flight");
+        }
 
         [Test]
         public void MeasureCrawlOnTerrain()
