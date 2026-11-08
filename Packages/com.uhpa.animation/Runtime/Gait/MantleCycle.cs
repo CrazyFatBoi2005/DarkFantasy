@@ -93,8 +93,9 @@ namespace UHPA.Gait
         /// <summary>Lead foot onto the top (StepUp/Press). PullPress: knee until KneeEnd, foot until PullLeadEnd.</summary>
         public const float LeadEnd = .72f, KneeEnd = .64f, PullLeadEnd = .77f;
         public const float TrailEnd = .96f;
-        /// <summary>The hips rise to standing height from here (after the pelvis passes over the edge).</summary>
-        public const float HipUpStart = .88f;
+        /// <summary>The hips rise to standing height from here to the end, while they move over the edge with
+        /// the root. From 0.88 the stand-up took 0.12 T and peaked at 45 g at the hips (Watcher).</summary>
+        public const float HipUpStart = .8f;
         /// <summary>Hip-to-lead-ankle distance during the transfer (knee comfortably bent), fraction of L.</summary>
         public const float TransferLegFraction = .8f;
         /// <summary>PullPress: hip joint height over the top while the knee goes up, fraction of L.</summary>
@@ -175,12 +176,16 @@ namespace UHPA.Gait
             float jointBelowHips = lead.UpperReference.y - body.HipsReference.y;
             float3 ankleOffset = math.mul(plan.Rotation, lead.EndReference - lead.ContactReference);
             float topY = result.EdgePoint.y;
+            // The arms decide too: the hips stay low enough that the planted palms are reached with the trunk
+            // pitched TransferPitchDegrees over the hands; never below the top (hip joint 0.05 L above it).
+            float armHips = ArmLimitedHips(plan, body, s, transferRoot);
+            float minimumHips = topY + .05f * l - jointBelowHips;
             if (result.Class == UHPAMantleClass.PullPress)
             {
                 plan.LeadLanding = leadNeutral;
                 float knee = lead.MiddleContactDepth;
                 float thigh = .97f * lead.UpperLength;
-                float hj = KneeHipFraction * l;
+                float hj = math.max(math.min(KneeHipFraction * l, armHips + jointBelowHips - topY), .1f * l);
                 float3 kneePoint = default;
                 // Lower the hips until the knee lands at least 0.08 L inside the edge (hypothesis).
                 for (int i = 0; i < 6; i++)
@@ -224,10 +229,6 @@ namespace UHPA.Gait
                 plan.LeadLanding = landing;
                 plan.HipTransferHeight = landing.y + ankleOffset.y + v - jointBelowHips;
             }
-            // The arms decide too: the hips stay low enough that the planted palms are reached with the trunk
-            // pitched TransferPitchDegrees over the hands; never below the top (hip joint 0.05 L above it).
-            float armHips = ArmLimitedHips(plan, body, s, transferRoot);
-            float minimumHips = topY + .05f * l - jointBelowHips;
             plan.HipTransferHeight = math.max(math.min(plan.HipTransferHeight, armHips), minimumHips);
             plan.Valid = 1;
             return true;
@@ -475,8 +476,10 @@ namespace UHPA.Gait
             float3 hip = root + math.mul(rotation, body.HipsReference + m.StartPelvisOffset * (1f - w));
             float y0 = m.StartHip.y;
             float transfer = plan.HipTransferHeight;
-            float y = t < MantleCycle.ReachEnd ? y0
-                : t < MantleCycle.RiseEnd ? math.lerp(y0, transfer, GaitMath.SmootherStep((t - MantleCycle.ReachEnd) / (MantleCycle.RiseEnd - MantleCycle.ReachEnd)))
+            // A low ledge for short arms: the hips crouch to the transfer height while the hands reach.
+            float crouch = math.min(y0, transfer);
+            float y = t < MantleCycle.ReachEnd ? math.lerp(y0, crouch, w)
+                : t < MantleCycle.RiseEnd ? math.lerp(crouch, transfer, GaitMath.SmootherStep((t - MantleCycle.ReachEnd) / (MantleCycle.RiseEnd - MantleCycle.ReachEnd)))
                 : t < MantleCycle.HipUpStart ? transfer
                 : math.lerp(transfer, plan.HipStandHeight, GaitMath.SmootherStep((t - MantleCycle.HipUpStart) / (1f - MantleCycle.HipUpStart)));
             hip.y = y;
