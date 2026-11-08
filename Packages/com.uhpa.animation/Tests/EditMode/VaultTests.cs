@@ -150,6 +150,124 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void TaperedForearmCanMeetATangentPalmWithoutHidingPenetration()
+        {
+            var obstacle = TestObstacle();
+            // Digitless fixture: the fallback palm is shallower than the proximal forearm envelope.
+            float forearm = .02f * H, palm = CrawlContact.PalmDepth(body.LeftArm, body, settings);
+            Assert.That(palm, Is.LessThan(forearm), "fixture must exercise the distal taper");
+            var elbow = new float3(0f, 1f + forearm, .05f);
+            var wrist = new float3(0f, 1f + palm, .25f);
+            Assert.That(VaultCycle.Penetration(obstacle, elbow, wrist, forearm, palm), Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(VaultCycle.Penetration(obstacle, wrist, elbow, palm, forearm), Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(VaultCycle.Penetration(obstacle, elbow, wrist, forearm),
+                Is.EqualTo(forearm - palm).Within(1e-6f), "a constant-radius wrist cap is incompatible with this tangent palm");
+            var intrusion = new float3(0f, .01f, 0f);
+            Assert.That(VaultCycle.Penetration(obstacle, elbow - intrusion, wrist - intrusion, forearm, palm),
+                Is.EqualTo(.01f).Within(1e-6f), "the tapered envelope must still detect material inside the wall");
+        }
+
+        [Test]
+        public void TaperedCapsuleKeepsEqualRadiusAndInteriorClosestPointResults()
+        {
+            var obstacle = TestObstacle(.01f);
+            var a = new float3(0f, .5f, -.4f);
+            var b = new float3(0f, .5f, .6f);
+            Assert.That(VaultCycle.Penetration(obstacle, a, b, .002f, .002f),
+                Is.EqualTo(VaultCycle.Penetration(obstacle, a, b, .002f)).Within(1e-6f));
+            obstacle = TestObstacle();
+            a = new float3(0f, 1.2f, -.6f);
+            b = new float3(0f, 1.6f, -.2f);
+            Assert.That(VaultCycle.Penetration(obstacle, a, b, .6f, .6f),
+                Is.EqualTo(.6f - math.sqrt(.32f)).Within(1e-6f));
+            // Corner distance is sqrt(.32 + (.4 sqrt(2) t - .2 sqrt(2))²).
+            // Minimize that distance minus the varying radius (.65 - .1 t) analytically.
+            float along = -.1f * math.sqrt(.32f / (.32f - .01f));
+            float t = (along + .2f * math.sqrt(2f)) / (.4f * math.sqrt(2f));
+            float expected = .65f - .1f * t - math.sqrt(.32f + along * along);
+            Assert.That(VaultCycle.Penetration(obstacle, a, b, .65f, .55f), Is.EqualTo(expected).Within(1e-6f));
+            Assert.That(VaultCycle.Penetration(obstacle, b, a, .55f, .65f), Is.EqualTo(expected).Within(1e-6f));
+        }
+
+        [Test]
+        public void VaultArmPlaneStaysContinuousWhenUnequalHintsNearlyCancel()
+        {
+            var axis = new float3(0f, 1f, 0f);
+            var from = new float3(1f, .7f, 0f);
+            var to = new float3(-1f / 3f, -.2f, .0001f);
+            // A raw linear hint cancels near weight .75 and turns the elbow almost 180 degrees.
+            // Plane interpolation must instead traverse at most a semicircle at a constant angular rate.
+            float reference = VaultCycle.ArmBendReference(from, to, axis, 1f);
+            var previous = VaultCycle.ArmBend(from, to, axis, 0f, 1f, reference);
+            const int steps = 120;
+            for (int k = 1; k <= steps; k++)
+            {
+                var bend = VaultCycle.ArmBend(from, to, axis, k / (float)steps, 1f, reference);
+                Assert.That(math.all(math.isfinite(bend)), Is.True);
+                Assert.That(math.length(bend), Is.EqualTo(1f).Within(1e-5f));
+                Assert.That(math.dot(bend, axis), Is.EqualTo(0f).Within(1e-5f));
+                Assert.That(math.dot(previous, bend), Is.GreaterThanOrEqualTo(math.cos(math.PI / steps) - 1e-5f));
+                previous = bend;
+            }
+            Assert.That(math.distance(previous, math.normalize(new float3(to.x, 0f, to.z))), Is.LessThan(1e-5f));
+        }
+
+        [Test]
+        public void VaultArmPlaneUsesProjectedEndpointsAndStableDegenerateFallbacks()
+        {
+            var axis = new float3(0f, 1f, 0f);
+            var from = new float3(1f, 0f, 0f);
+            var to = new float3(0f, 0f, -1f);
+            float reference = VaultCycle.ArmBendReference(from, to, axis, 1f);
+            Assert.That(math.distance(VaultCycle.ArmBend(from, to, axis, 0f, 1f, reference), from), Is.LessThan(1e-6f));
+            Assert.That(math.distance(VaultCycle.ArmBend(from, to, axis, 1f, 1f, reference), to), Is.LessThan(1e-6f));
+            Assert.That(math.distance(VaultCycle.ArmBend(from, to, axis, .4f, 1f, reference),
+                VaultCycle.ArmBend(from + axis * 10f, to - axis * 5f, axis, .4f, 1f, reference)), Is.LessThan(1e-5f));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float oppositeReference = VaultCycle.ArmBendReference(from, -from, axis, side);
+                float axialReference = VaultCycle.ArmBendReference(axis, -axis, axis, side);
+                var previous = VaultCycle.ArmBend(from, -from, axis, 0f, side, oppositeReference);
+                for (int k = 1; k <= 60; k++)
+                {
+                    float weight = k / 60f;
+                    var opposite = VaultCycle.ArmBend(from, -from, axis, weight, side, oppositeReference);
+                    var axial = VaultCycle.ArmBend(axis, -axis, axis, weight, side, axialReference);
+                    Assert.That(math.all(math.isfinite(axial)), Is.True);
+                    Assert.That(math.length(axial), Is.EqualTo(1f).Within(1e-6f));
+                    Assert.That(math.dot(axial, axis), Is.EqualTo(0f).Within(1e-6f));
+                    Assert.That(math.dot(previous, opposite), Is.GreaterThanOrEqualTo(math.cos(math.PI / 60f) - 1e-5f));
+                    previous = opposite;
+                }
+            }
+        }
+
+        [Test]
+        public void VaultArmPlaneKeepsItsCapturedBranchAsInputCrossesOpposition()
+        {
+            var axis = new float3(0f, 1f, 0f);
+            var contact = new float3(-1f, 0f, 0f);
+            // Regression: raw atan2 changes from +pi to -pi for a tiny change in baseline z.
+            // At half weight that changed the elbow plane by 180 degrees despite smooth input.
+            const float reference = math.PI;
+            foreach (float weight in new[] { .25f, .5f, .75f })
+            {
+                var previous = VaultCycle.ArmBend(new float3(1f, 0f, -.0001f), contact, axis, weight, 1f, reference);
+                for (int k = 1; k <= 100; k++)
+                {
+                    var baseline = new float3(1f, 0f, math.lerp(-.0001f, .0001f, k / 100f));
+                    var bend = VaultCycle.ArmBend(baseline, contact, axis, weight, 1f, reference);
+                    Assert.That(math.distance(previous, bend), Is.LessThan(1e-5f), $"elbow-plane branch changed at {k}/100, weight {weight}");
+                    previous = bend;
+                }
+            }
+            var from = new float3(1f, 0f, .0001f);
+            Assert.That(math.distance(VaultCycle.ArmBend(from, contact, axis, 1f, 1f, math.PI),
+                VaultCycle.ArmBend(from, contact, axis, 1f, 1f, -math.PI)), Is.LessThan(1e-5f),
+                "approach/return reference changes must preserve the full-contact pose");
+        }
+
+        [Test]
         public void ArmedCommandRequiresFinitePositiveGeometryAndHorizontalUnitAxes()
         {
             var command = new UHPAVaultCommand { Armed = 1, Obstacle = TestObstacle() };

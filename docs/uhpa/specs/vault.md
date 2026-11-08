@@ -1,113 +1,54 @@
 # UHPA: procedural running vault
 
-Implementation contract and parameter provenance, 9 November 2026. Procedural speed vault and station 12 are implemented; verification evidence and scope limits are recorded below.
+Round 2, 9 November 2026. The target is the supplied GASP clothed-character crossing: head up, a moderate sideways trunk tilt, a forward/down planting hand, paired lateral leg swing, brief support and a continuous running exit. This is one selected variant; the orange character and some real speed vaults use a more horizontal body. No reference animation, skeleton or sampled motion curve is imported.
 
-## Intended experience and scope
+## Reference measurements and limits
 
-Keep the running route continuous: a thin obstacle changes the runner's pose and support contacts without turning traversal into a stop-and-climb. Implement one style first: a speed vault with one hand on the top, legs clearing on the other side of that hand, sequential landing, and continuation into the next stride. All animation is procedural and uses the measured rig; no reference motion is imported.
+Primary local source: `animation-samples-launch-header-01-3017858c41a0.mp4` (1920×1080, 60 Hz), first 2.4 seconds. Analysis frames are sampled at 30 Hz without retiming. Reference and analysis artifacts remain outside the repository, under the scratch root in the verification section.
 
-The supplied GASP reference sheet contains several variants. Some frames show a lateral hand-supported crossing, others a tucked or hurdle-like crossing and a more reclined exit. These are visual observations, not evidence of a single universal contact sequence. A true speed vault and a lazy vault must not be conflated: the primary technique sources below distinguish them.
+| Measurement | Source / method | Result and use |
+| --- | --- | --- |
+| Primary crossing silhouette | Supplied GASP, .800/.867/.933s; manual hips/neck marks in 960×540 analysis frames | Projected tilt from vertical 38.9°/25.3°/25.4°, approximately ±10° from landmark ambiguity. These combine roll and pitch; they are **not three independent 3D pelvis angles**. |
+| Primary palm timing | Supplied GASP onset around .700–.733 s, release around .867–.900 s | Roughly .13–.20 s visible support, uncertainty about 1–2 analysis frames. Feet have already left the ground. The clip cuts before a reliable complete landing measurement. |
+| Pelvis tilt/yaw | [SFU/NUS capture library](https://mocap.cs.sfu.ca/), [0017 SpeedVault001 BVH](https://mocap.cs.sfu.ca/nusmocap/0017_SpeedVault001.bvh), reconstructed global joint transforms at 120 Hz | f148/156: frontal tilt 31.4°/37.8°, yaw 13.1°/9.1°. f164/172: tilt 45.0°/49.5°, yaw 4.8°/−1.8°. Current moderate pose is a constrained fit within this observed range, not a direct Euler-channel copy. |
+| Folded-leg geometry | SFU0017, hip-joint→ankle in pelvis coordinates, divided by rest thigh+shin length L | Left f164=(.057,−.243,.480)L; f172=(.035,−.257,.428)L. Rounded seed (.05,−.25,.45)L. The other leg folds later; these data do not justify a long identical pose for both legs. |
+| Folding duration | SFU0017 right knee, 0° straight | f144: 13.93° → f172: 141.73° over .233 s; main rise f148: 30.97° → f164: 133.53° over .133 s. Both knees exceed 100° only f158–188: .250 s. No stationary maximal-tuck plateau. |
+| Hand-support duration | SFU0017 low right-wrist velocity; threshold sensitivity | Below .5/.75/1 L/s gives .108/.167/.192 s. This is an inferred contact proxy, not a force/contact sensor. The 5/30 s procedural cap is selected within this interval and primary GASP timing; reach may shorten it. |
+| Counter-arm | SFU0017 f156–180 | Elbow flexion 95.7°→65.7°; upper-arm elevation from downward trunk 75.4°→57.1°, directed backward/outward. The vault now uses its captured running arm and running counter-swing instead of a 120° jump raise or nearly straight 17° elbow. |
+| Height above support | SFU0017 f156/164/172/180 | Hips minus support-side wrist=.406/.536/.594/.580L; hipsY/wristY=1.392/1.527/1.571/1.526. **Hips/wrist proxies only**: neither a mass-weighted COM nor wall geometry is in the BVH. Exact COM/wall height cannot be recovered from these references. Runtime hips/top ratios are measured separately. |
+| Additional side-view shape | [London Parkour side-view tutorial](https://londonparkour.com/tutorials/speed-vault-side-view/), official 720p video | Projected trunk approximately 35–45° in inspected crossing frames, head above hips, hand reaches forward/down. Video is explicitly slow motion with unknown playback factor: its seconds do not supply motion constants. |
+| Variation / running exit | [London Parkour standard speed](https://londonparkour.com/tutorials/standard-speed/), [American Parkour](https://americanparkour.com/resources/speed-vault-tutorial/) | Sequential-foot exit and momentum are supported. APK explicitly describes a horizontal contact variant; the slower London demonstration has around .5 s support. Neither implies one universal torso angle/duration. |
+| Geometry/context and transition mechanics | [GASPALS traversal documentation](https://docs.polygonhive.com/gaspals/systems/traversal/), [open GASP C++ rewrite](https://github.com/CoffeeVampir3/Unreal-3rd-Person-Parkour/blob/main/Source/GameAnimationSample/Private/Parkour/ParkourComponent.cpp), [Epic sample documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine) | Front/back ledges and landing floor supply targets; named montage windows govern warping. Epic documents traversal-tail selection via `JustTraversed`. These sources provide **no universal palm-contact duration or pelvis angles**. Original GASP numeric chooser thresholds remain unverified. |
 
-Alternatives considered: a no-hand hurdle simplifies contact planning but misses the requested hand plant; a lazy vault suits an oblique approach and can switch hands, but changes the chosen style; a speed vault best serves the straight running route and reference's momentum. Deep obstacles remain the mantle layer's responsibility. No change to `MantleCycle.cs` or station 10 is required.
+SFU frame indices are zero-based in the analysis scripts. Forward kinematics respects each BVH channel order and parent transform. Measurements use a horizontal travel frame from the first approach; they do not mix the return pass. An independent audit found bone-length variation <5e−16 L and rotation orthogonality error <1.4e−15 in double precision. Frontal tilt is atan2(pelvisUp·right,pelvisUp·up), not a Unity Euler Z angle. SFU0017 leans forward; it cannot substantiate a backward lean. The supplied single perspective cannot uniquely determine true pelvis yaw, roll, backward lean or COM. Numerical fits are labelled as such instead of relabelling guesses as measurements.
 
-## Evidence and source verification
+## Procedural design
 
-| Claim | Source 1 | Source 2 | Confidence / limitation |
-| --- | --- | --- | --- |
-| GASP uses mocap, motion matching and chooser filtering; traversal exits can select the tail of the traversal animation for a smoother return to locomotion. | [Epic sample documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine), `JustTraversed`, Choosers | [Epic sample announcement](https://www.unrealengine.com/blog/game-animation-sample?lang=en-US) | High. Transfer the contextual selection and transition principles, not mocap. |
-| Traversal measures front/back ledges and landing floor; chooser inputs include height, depth and speed; warping targets are `FrontLedge`, `BackLedge`, `BackFloor`. | [GASPALS author documentation](https://docs.polygonhive.com/gaspals/systems/traversal/), “How a traversal happens” | [Epic motion-warping documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-warping-in-unreal-engine) verifies named targets/windows in general | High for the documented GASP derivative; **[UNVERIFIED]** exact original GASP Blueprint implementation and numeric thresholds. No original GASP assets were inspected. |
-| A speed vault takes off from the same-side foot as the plant hand; both feet leave the ground before hand contact. | [American Parkour / Mark Toorock](https://americanparkour.com/resources/speed-vault-tutorial/) | [Australian Parkour Association technique manual](https://motricidadehumana.org/wp-content/uploads/2015/08/parkour-techniques-and-movements.pdf), printed pp. 20–22 / PDF pp. 22–24 | High for the selected technique. Left hand + left final takeoff foot means legs pass to the right. |
-| Run-up momentum carries the speed vault; the hand stabilizes and helps restore posture; sequential foot contact permits a running exit. | [American Parkour](https://americanparkour.com/resources/speed-vault-tutorial/) | [APA manual](https://motricidadehumana.org/wp-content/uploads/2015/08/parkour-techniques-and-movements.pdf), pp. 20–22 | High qualitative evidence; no universal duration, takeoff angle or support-force curve follows from it. |
-| Lazy vault is an oblique passage with outside-leg lift, inside-leg tuck and a hand exchange; it is not the selected straight speed-vault pattern. | [APA manual](https://motricidadehumana.org/wp-content/uploads/2015/08/parkour-techniques-and-movements.pdf), pp. 23–25 | [Parkour UK competency checklist](https://parkour.uk/wp-content/uploads/2018/03/L2CCPK-PK-Competency-Assessment-Checklist.pdf) lists speed and lazy/thief separately | High for the manual's convention; terminology varies. A supported foot tap is a progression, not the requested clean crossing. |
-| Support phases matter: hand/foot loading and hand-only support have different mechanical roles. | [Maldonado et al., kong-vault inverse dynamics](https://www.tandfonline.com/doi/full/10.1080/10255842.2020.1714932) | [Adams, vault/landing study](https://www.researchgate.net/publication/342978645_Common_parkour_vaulting_techniques_landing_styles_and_their_effects_on_landing_forces) | Moderate applicability: kong/step/dash evidence must not supply speed-vault constants. Adams is an undergraduate thesis, not a speed-vault normative dataset. |
-| A few key poses plus procedural interpolation are a viable animation approach, demonstrated with Overgrowth. | [David Rosen, GDC 2014](https://www.gdcvault.com/play/1020583/Animation-Bootcamp-An-Indie-Approach), session description | [Rosen's presentation slides](https://media.gdcvault.com/GDC2014/Presentations/Rosen_David_Animation_Bootcamp_An.pdf), indexed text identifies bicubic interpolation | High for the approach; does not prescribe vault timing or clearance. The full 50 MB PDF exceeded the web fetch limit. |
-| Inertialization tracks pose differences and initial velocity, then removes the correction over a transition with overshoot controls. | [David Bollo, GDC 2018 slides](https://media.gdcvault.com/gdc2018/presentations/bollo_david_inertialization_high_performance.pdf), slides 17–35 | [Epic blend-node documentation](https://dev.epicgames.com/documentation/unreal-engine/animation-blueprint-blend-nodes-in-unreal-engine?lang=en-US) | High. Bollo's finite-duration quintic and a damped-spring implementation are different methods; neither source supplies this project's half-life. Overshoot controls limit the parameters, so velocity preservation is not unconditional. |
+The host keeps the straight running root. `GaitVault.cs` selects a feasible final same-side foot stance, launches under real gravity, plants that side's palm on the wall top, swings the legs on the other side, lands sequentially and reseeds the running gait without a reset. `MantleCycle.KneeBend` and station 10 are unchanged.
 
-The selected speed-vault sequence, GASPALS selection/targets, Rosen approach and Bollo method were rechecked against the linked sources during the resumed implementation and independently reviewed. [Wolfire's 2005 article](https://www.wolfire.com/blog/2005/08/physics-based-animation/) describes COM-driven balance experiments; it is not evidence for the later few-keyframe interpolation method. American Parkour supports the same-side takeoff and hand stabilization; the APA manual explicitly supports feet leaving before the hand plant and sequential landing.
+The measured folded-leg seed is adapted to each rig: solve a common lateral ankle displacement so its sole envelope clears the pelvis capsule's bottom, bounded by actual leg reach. Planning evaluates the same bounded vector as posing. This moves the legs to the side instead of using an additional trunk roll to reach the wall. Geometric safety adaptation is not claimed to be mocap reconstruction.
 
-## Runtime design
+The complete posed pelvis/thigh/shin/sole envelope determines hips clearance. Front/back sole bounds locate the trail leg's crossing window. The lead swing reaches its deepest fold during palm/hip passage, subject to enough recovery time before landing, then immediately extends. Its Hermite entry preserves the captured running position and velocity; its recovery uses a cubic smoothstep to avoid the quintic's sharper speed peak. The trail leg retains its later landing endpoint. These are procedural phase fits to the reference event order, not imported motion curves.
 
-`GaitVault.cs` adds a gait-owned state machine and pure `VaultCycle` geometry helpers; `UHPAVaultQuery.cs` separates coarse obstacle detection from motion planning. `GaitCycle` applies the layer additively. Shared data/settings/profile additions expose its command, state, diagnostics and tuning. The existing IK path receives the hinge and hand-contact output; vault calls `MantleCycle.KneeBend` and does not change `MantleCycle.cs` or station 10.
+Each candidate is evaluated at 120 Hz using the corrected final paired targets, including foot ordering, hip flexion, ankle limits and actual sole geometry. Existing regression budgets reject excessive knee-direction turns and knee/ankle displacement. Low walls can require a lift-before-face Hermite waypoint derived from the measured foot envelope; the planner selects that path only when the ordinary swing cannot clear. These are sampled checks, not continuous-time swept collision detection.
 
-The selected technique pairs the final takeoff foot with the same-side hand. Both feet leave before palm contact, the legs fold toward the opposite side, and the lead then trail foot land into running. Capture starts from an actual planted gait stance, preserves its outgoing pose with decaying offsets, and compares feasible remaining-stance durations. It requires a reachable takeoff leg and a nonempty reachable palm interval. For above-hip obstacles only, the profile permits a limited stance extension, still subject to leg reach. A held same-side hand cannot plant; the layer can wait for another feasible stance but does not switch this technique to an opposite-hand vault.
+Hips flight is ballistic with configured gravity and captured forward speed. Candidate remaining stance durations and launch heights are tested against clearance, arm reach and corrected planted-leg feasibility. Supported preparation uses a quintic matching captured height and zero core velocity/acceleration to launch height, vertical velocity and −g. Its analytic peak acceleration is checked before accepting a candidate; actual solved acceleration also includes the captured entry-velocity correction and is tested separately. Low-wall landing height is capped by the posed crossing envelope, followed by the existing landing absorption and spring return to running.
 
-The crossing pose combines pelvis yaw/roll, a backward lean, tucked legs and a counterbalancing free arm. The hand target is on the top plane with lateral placement derived from the measured shoulder. A reach search chooses additional roll and sampled plant/release times. The palm reaches over the front edge through a body-relative Bézier curve and lifts on release. This is procedural pose construction, not motion matching or imported mocap.
+The palm starts at the captured running wrist/palm. Its approach passes an edge-clear waypoint derived from the measured palm size, then plants within the top's supported depth. No above-wall artistic Bézier controls remain. The free arm preserves its captured pose into takeoff and uses the running counter-swing. The head compensates the trunk rotation to stay upright along travel. Torso style persists through full fold and actual palm support and fades into landing. Full fold remains a continuous join even when its minimum travel time extends beyond the geometric crossing window.
 
-### Ballistic clearance and supported phases
+Palm support ends at the measured cap even when airborne IK is still needed for recovery. The released palm lifts by its measured span and advances with running speed. The earliest sampled-clear arm return is selected geometrically and finishes before the gait handoff. The forearm envelope tapers to measured palm thickness at the wrist when the fallback hand is thinner than the proximal capsule; calibrated showcase capsules remain unchanged. Elbow planes interpolate by angle about the blended shoulder-to-wrist axis, avoiding cancellation between opposing linear bend hints. The same vault-only helper is used by planning and the motion source. A captured angle reference for each approach/return fade keeps interpolation continuous across the signed-angle branch cut. Arm clearance uses both release-relative and fixed 120 Hz grids; this includes the 30/60/120 Hz evaluation times used by verification.
 
-Use `L = MinimumLegReach`, measured height `H`, actual limb lengths, reference joint positions and configured gravity `g`. The hips are a practical COM proxy, not a mass-weighted whole-body COM estimate. During flight the hips use captured forward speed and real gravity:
+The profile is the showcase's tuning source. Defaults and profile capture must agree. Algorithm search counts and finite-difference steps are numerical accuracy choices, not motion measurements. Existing capsule radii, query thresholds, test-course spacing/speeds and the 23 g acceleration budget remain engineering policy from round 1; they are not relabelled as measured human motion. Their body-relative units and limitations remain explicit.
 
-`x(t) = p + v t`, `y(t) = y0 + vy t − g t² / 2`.
+## Settings removed or replaced
 
-For required height `Y` at depth `xe`, `te = (xe − p) / v > 0` and `vy ≥ (Y − y0) / te + g te / 2`. The planner evaluates both ends of an expanded crossing interval: a concave parabola reaches its minimum at an endpoint. It selects the lowest feasible vertical speed, bounded by `sqrt(2 g × VaultJumpFraction × L)`, and rejects plans above the cap. Minimum folding time is expressed in the body gravitational time scale `sqrt(L/g)`; speed therefore changes the required takeoff distance rather than imposing a fixed metre offset.
-
-`HipClearance` evaluates the planned crossing pose: both measured hip joints, knees from the existing hinge helper, tucked ankle offsets, pelvis/thigh/shin proxy radii and four sole points. The lowest point plus the profile margin determines the required hips height. This is a posed geometry bound; the final corrected and solved pose still needs per-frame tests. `VaultCycle.Penetration` computes distance along a complete segment to the wall's depth/height rectangle, avoiding gaps between segment samples. The wall model is infinite laterally.
-
-Takeoff loading and landing absorption are supported phases. Loading uses a smooth load curve followed by the push. With `max |S″| = 10 / sqrt(3)`, the load duration is constrained by `ts ≥ (10 / sqrt(3)) vy / (VaultLoadAccelerationG × g)`. The default acceleration budget comes from the lower end of the user's jump comparison, not human physiology. This analytic load bound does not certify the acceleration of the final entry/exit-corrected hips; that is measured separately.
-
-### Landing height and gait return
-
-`LandingHeight` is recomputed from the rig and landing floor rather than from a preceding vault's compressed landing pose. Start with neutral standing hips above the mean sole floor minus the existing gait rest lowering. Let `lead = max(VaultLandingReachFraction × L, 0.5 × dutyFactor × stride)`. For each leg, set `d = ankleReference − hipJointReference`, `R = LegExtensionLimit × leg.Reach`, and
-
-`verticalReach = sqrt(max(0, R² − d.x² − (d.z + lead)²))`.
-
-The permitted hips height is that leg's floor-relative ankle height, minus its hip-joint offset from the hips reference, plus `verticalReach`. Use the minimum of neutral height and both leg bounds. This derives a landing height compatible with both measured leg reaches at the planned forward step. It is a geometric planning bound, not a full proof after every ankle/flexion correction; solved ankle error and sole-floor clearance remain measured. The descending quadratic supplies touchdown time, and the takeoff minimum also ensures the arc can reach the chosen landing height.
-
-Paired-foot ordering and contact limits are applied iteratively. Contact limiting uses the anatomical hip joint and hinge knee, constrains ankle angles, and lifts sole points above the selected front/back support floor. Airborne hip flexion uses an internal 116° limit, leaving four degrees below the user's 120° acceptance ceiling for numerical/solver effects. The allowance is an implementation choice, not a physiological claim.
-
-The layer seeds running gait from the final contacts without incrementing its reset count; the jump layer's spring receives remaining landing absorption. Exit offsets predict one outgoing frame and then decay with the project's critically damped transition. This is inspired by pose-offset transitions but is not Bollo's finite-duration quintic, nor by itself a proof of velocity continuity.
-
-## Parameter provenance
-
-
-Values below match the current serialized `UHPAGaitProfile` initializers and their captured `UHPAGaitSettings` values. The showcase uses the profile; `Settings.Default` is not its tuning source. Every geometric multiplier or pose value without a measured derivation remains a tuning hypothesis. No value is claimed to be an original GASP traversal threshold.
-
-| Parameter / current value | Derivation or status |
-| --- | --- |
-| `L`, `H`, limb lengths and joint positions | Measured baked rig data; `L = MinimumLegReach`. |
-| Station knee/hip/chest heights | Measured joint landmarks minus mean sole-contact floor; knee wall is at least the existing step-over boundary `0.5 L` plus clearance. Missing chest uses the shoulder midpoint. |
-| Station wall depth `0.12 H`, spacing `6 L` | Test-course design hypotheses, not reference measurements. |
-| Station speed, Fr `1.25` / `0.8` | Test-course speed choices; convert by `v = sqrt(Fr × g × L)`. Vault minimum speed reuses the gait's run-exit Froude setting. |
-| `VaultMaximumHeightFraction = 1` | Broad eligibility cap selected to include the measured mannequin chest landmark. The contact/trajectory planner must still reject infeasible cases. |
-| `VaultMaximumDepthFraction = 0.33` | Thin/deep routing hypothesis. Not verified against original Epic chooser tables. |
-| Lookahead `0.42 H + 0.55 v` | Profile query-reach hypothesis. Speed dependence follows the traversal design principle; these coefficients are project choices. |
-| Landing probe offset `0.5 L`, floor-step allowance `0.25 L` | Query tolerances/placement hypotheses. They do not establish support beneath every predicted landing contact. |
-| `VaultJumpFraction = 1.4` | Current profile rationale records the measured mannequin chest-course requirement as **1.319 L**, rounded upward to **1.4 L**. This is project traversal capacity for the measured rig/course, not human jump-height data. Maximum takeoff speed is `sqrt(2 g × 1.4 L)`. |
-| Posed-leg clearance | Compute required height from the actual crossing pose's pelvis, thigh/shin capsule and sole envelope, then add the margin; it is not a generic hurdle COM-rise constant. |
-| Margin `0.05 L`; additional hips margin `0 L` | Exposed clearance hypotheses; final solved-pose tests determine adequacy. |
-| Capsule radii: thigh `0.05 H`, shin `0.035 H`, pelvis `0.0955 H` | Exposed rig-shape proxies, not measured mesh envelopes. Rendered skin can differ; inspect films as well. |
-| Minimum rise `0.06 H` | Artistic/planning floor, not a sourced speed-vault norm. Actual required trajectory may demand more. |
-| Stance duration `0.25–1.25 ×` actual remaining stance | Search range hypothesis. Values above 1 are considered only for obstacles above measured hip height and remain subject to takeoff-leg reach. |
-| Minimum fold duration `0.65 sqrt(L/g)` | Profile timing hypothesis scaled by the body's gravitational time scale. The dimensional scaling is derived; coefficient `0.65` is tuning. |
-| Tuck offsets: side `0.15 L`, down `0.35 L`, forward `0.35 L` | Artistic pose hypotheses in the pelvis frame, transformed through measured hip joints. |
-| Pelvis yaw `15°`, roll `65°`, trunk lean-back `15°`; extra reach roll up to `45°` | Exposed artistic/reach settings. Reference frames provide qualitative direction, not measured universal angles. |
-| Arm reach `0.97 ×` measured maximum | Contact margin hypothesis. Accepted plant/release times come from sampled shoulder-to-wrist reach; a nominal reach setting is not a contact-duration constant. |
-| Hand release `0.08 s` | Exposed contact-transition hypothesis. |
-| Landing reach `0.2 L` | Exposed stride hypothesis; actual lead is the larger of this and half the running stance distance. Landing hips are capped by both measured leg reaches at this lead, as derived below. |
-| Toe-off roll `28°` over `0.08 s`; plantarflexion limit `45°` | Exposed artistic/contact settings. Plantarflexion limit is an angular ceiling, not necessarily the raw airborne foot pose. |
-| Entry half-life `0.06 s`; exit half-life `0.09 s`, exit window `0.4 s` | Exposed project spring-transition choices; neither Rosen nor Bollo supplies these values. |
-| Hip flexion acceptance `120°`; internal allowance `116°` | User requirement, with a four-degree solver allowance; validate actual solved bones. |
-
-The remaining exposed shape and timing settings are:
-
-| Additional setting / default | Derivation or status |
-| --- | --- |
-| `VaultFoldFrontFraction = 0.55` | Leading leg envelope before the wall / L; planning hypothesis. |
-| `VaultBallisticPaddingFraction = 0.35` | Padding / L on each side; expanded interval depth is `depth + 2 × padding × L`, retaining the former `0.7 L` total. |
-| `VaultRotationBlendSeconds = 0.15` | Entry pelvis and head rotation timing; artistic transition hypothesis. |
-| `VaultFlightFootDegrees = 30` | Raw flight foot pose before ankle/contact limits; artistic default, distinct from the plantarflexion ceiling. |
-| `VaultReachArmDegrees = 70` | Plant-side reach pose before palm IK; artistic default. |
-| `VaultFreeElbowRadians = 0.3` | Flight elbow pose, stored in radians to preserve the existing exact value; artistic default. |
-| `VaultLoadAccelerationG = 23` | Configured-gravity multiplier for the takeoff-loading bound. The default uses the lower end of the user's jump comparison; it is not a researched human acceleration standard. |
-| Back-face allowance `2 × VaultClearanceFraction × L` | Reuses the profile clearance margin; default `2 × 0.05 L = 0.1 L`. |
-| Cross-end minimum time `VaultStartHalfLife` | Reuses the entry time scale; default `0.06 s`, matching the former fixed value. |
-
-The fixed normalized palm Bézier control points are **chosen body-relative curve controls**, not measured motion-capture data or researched numerical standards. Relative to the planned palm, the approach points use backward/up offsets `(0.45, 0.20) L`, `(0.35, 0.20) L`, `(0.10, 0.12) L`, then the palm itself. They define an overhead approach shape; actual wrist reach is limited separately. The release offsets `0.04 L` backward and `0.08 L` upward are likewise artistic curve controls. No original GASP threshold or parkour biomechanics claim is attached to these coefficients.
-
-Other fixed contact-window guesses and gaze/balance ratios remain documented pose hypotheses. Numerical search iteration counts and finite-difference intervals are algorithmic accuracy choices, distinct from artistic tunables. Back-face clearance and the minimum cross-end interval explicitly derive from the existing clearance and entry settings. PlayMode proxy radii read each body's captured settings, matching runtime and EditMode.
+- Removed extra reach roll, plant-arm raise, straight free-elbow pose, unused extra hip margin, minimum-rise floor, guessed front-fold offset, the unsupported 30° airborne foot-pitch setting, and the separate backward-lean setting. Airborne soles now use the rig calibration and anatomical ankle limiter.
+- Pelvis yaw 10° and bounded roll 50° are constrained fits inside the measured SFU range; they are not independent 3D angles measured from the primary camera. No separate backward lean is added; the unsupported 15° pose was removed after the neutral-back trial retained all 18 crossings.
+- Folded seed (.05,−.25,.45)L follows SFU selected frames; lateral adaptation follows measured rig geometry.
+- Palm support cap 5/30 s and release blend 2/30 s follow the primary sampled support/release interval, with the SFU threshold uncertainty above.
+- The inherited minimum fold-time factor 0.5 remains a normalized timing fit/hypothesis: `0.5 sqrt(L/g)` gives about 0.138 s on Watcher and 0.152 s on mannequin, inside the measured SFU rise interval. Entry/exit springs, clearance radii and broad eligibility thresholds remain engineering controls, not reference measurements.
 
 ## Query and host contract
-
 
 - `UHPAVaultQuery.Allowed` means coarse traversal eligibility. The query uses front rays, three top samples, a back-face ray, one landing-floor point and one headroom ray. A point-ray result is not a swept full-body clearance guarantee.
 - Headroom is sampled at the support floor plus `H`, not over the entire planned raised head trajectory. Landing support is sampled beyond the maximum accepted depth, not independently under both computed landing footprints. Hosts needing arbitrary ceilings, gaps or narrow landing platforms must verify the planned swept body and landing contacts before committing movement.
@@ -116,49 +57,69 @@ Other fixed contact-window guesses and gaze/balance ratios remain documented pos
 - Planning treats the obstacle as a flat-topped wall extruded indefinitely along its lateral axis. PlayMode checks finite wall boxes. Neither representation is a general irregular-mesh collision solver, and accepted slope tolerances do not establish a full sloped-top contact solution.
 - The host owns root translation, collision and traversal arbitration. The demonstration follows a kinematic straight route and keeps the root at the support-floor level while the pose lifts the hips. A gameplay controller must supply its own swept capsule/root path and must not interpret visual clearance as controller collision clearance.
 - Maintain the captured forward speed and straight approach during an active vault. Mid-vault turning/stopping, collisions that block root movement, cancellation and traversal arbitration require host policy beyond this station demonstration. Capture refuses active jump/crawl/mantle; that exclusion is not a complete controller arbitration system.
-- The showcase suppresses stale terrain-foot results for the whole vault/exit blend. Other hosts must provide an equivalent handoff to fresh landing-foot probes; this suppression is not automatic inside every package consumer.
+- The showcase suppresses terrain-foot results while the vault command is armed and through the whole vault/exit blend; otherwise ordinary gait can snap an approaching foot to the wall top before capture. Other hosts must provide an equivalent handoff to fresh landing-foot probes; this suppression is not automatic inside every package consumer.
 - Unreachable palm targets are marked unplanted and clamped to arm reach; contact feasibility does not fade palm weight by itself. Report actual planted-frame count and solved palm error rather than assuming a planned hand window stayed in contact throughout.
 - Continuous segment-to-box distance checks cover each evaluated frame's capsule segment. They are not continuous-time collision detection between frames. Final acceptance should name the sampling rate, proxy radii and numerical tolerance.
 
-## Showcase and verification contract
+## Final verification
 
-Station 12, “Перелёт через препятствия”, uses Watcher, slow Watcher and mannequin, each with knee/hip/chest-relative walls. `V` selects it directly and `[` / `]` traverse the full station list. The root follows a straight kinematic running route, with stopping and turning beyond the walls; the return journey crosses the same walls in reverse order. The scene is rebuilt through `UHPA → Playground → Rebuild Terrain Showcase`; adding this station raises the expected terrain body count from 33 to 36.
+The exact round 1 baseline was reproduced in this checkout: strict station plus film 2/2 passed, 18/18 passages. Watcher pelvis roll reached 109.96°, planned tuck holds .193/.245/.245 s for knee/hip/chest walls; palm windows .091/.225/.230 s. Hips peaks were 11.8 g Watcher, 20.5 g mannequin, 10.2 g slow Watcher. This is the controlled before-state; the older original implementation failures are recorded in the round 1 handoff.
 
-EditMode coverage includes query classification and nonfinite inputs, thin/deep/low/high obstacles, sampled support/headroom rejection, analytic penetration, feasible/rejected trajectories, contact ordering, scale and frame-rate variants, starting-phase variants, continuity and geometric limits. These tests are finite scenario coverage, not all-rig or all-terrain guarantees.
+The accepted runtime candidate (ad) passes the strict station test: 18/18 crossings, zero missed crossings, resets or non-finite inputs; maximum measured wall penetration rounds to 0.00000 L on all rigs. The final films and full suites are complete on this source.
 
-The current PlayMode test evaluates actual solved bones and foot proxies at 60 Hz against finite wall boxes. It requires all three bodies to complete all three walls in both directions (18 passages total), at least one planted palm frame per passage, no gait resets or nonfinite state, and wall/floor penetration no larger than the unchanged numerical allowance `0.002 L`. Capsule segment distance is evaluated continuously along each segment at each tested frame; it is not swept collision detection between simulation frames. Proxy radii use the body's captured settings. The test also strictly checks knee turn below 30°, hip flexion at most 120.01°, separated feet, ankle angles within their profile limits plus 0.1° measurement tolerance, and requested-versus-solved ankle error at most 0.005 L. Hips acceleration and actual palm error are logged. The EditMode geometric oracle uses the hinge helper; the PlayMode evaluated bones provide the constrained-IK verification for the three showcase bodies.
+| Strict metric, 60 Hz evaluated bones | Watcher | Mannequin | Slow Watcher |
+| --- | ---: | ---: | ---: |
+| Crossings | 6/6 | 6/6 | 6/6 |
+| Hips acceleration peak | 10.8 g | 14.1 g | 18.0 g |
+| Knee-direction step maximum | 25.5° | 18.7° | 25.0° |
+| Hip flexion maximum | 116.0° | 112.6° | 116.0° |
+| Planted palm error maximum | 0.00001 L | 0.00001 L | 0.00001 L |
+| Contact cap | .167 s | .167 s | .167 s |
 
-Render Watcher at least 15 fps from side and three-quarter-behind. Keep `yield return null` after each `director.Tick` so skinned meshes render the new pose. Inspect takeoff, plant, crossing, release, landing and next stride against the supplied reference. Films supplement proxy tests because capsule radii are not exact mesh envelopes. Temporary film helpers and generated output are excluded from the commit.
+Full EditMode passes **482/482** across both UHPA assemblies. Full PlayMode passes **298/300** across all four UHPA assemblies, with exactly the two user-declared baseline failures and no additional failures:
 
-## Verification record
+- `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds`: zombie knee/shin floor Y −.00259016 m against the existing −.00138985 m tolerance.
+- `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly`: station 5 mannequin hips acceleration 38.5246 g against the existing 35 g budget.
 
-The resumed baseline ran 11 targeted EditMode tests: **8 passed / 3 failed**. The failures were low/hip crossing knee pops and no chest-wall takeoff. The baseline film run completed two of three Watcher outbound walls and exposed penetration. Later diagnostics expanded foot/hand/head proxies and added floor/ankle checks; compare like-for-like measurements and name changed proxies rather than attributing every difference to motion alone.
+Those unrelated assertions remain unchanged. The strict vault test passes inside the full suite. New EditMode regressions cover trajectory joins and acceleration extrema, measured-sole adaptation/reach, style continuity, tapered capsule distance and elbow-plane continuity under moving inputs. All temporary film helpers were removed before the full suites; generated scenes and output are excluded from the commit.
 
-| Evidence | Result |
-| --- | --- |
-| Targeted EditMode | `runs/iteration-t-edit.xml`: **15/15 passed**, including three heights, three approach phases, 0.75/1.5 rig scales and 30/60/120 Hz cases. |
-| Station 12 | `runs/iteration-t-film.xml`: strict station check and film passed; **18/18 passages**, six per body, no misses/resets/nonfinite state. Each passage has actual planted palm frames. |
-| Solved-pose clearance at 60 Hz | All bodies: wall penetration **0.00000 L**, worst floor sole penetration **0.00001 L** (rounded). Unchanged strict tolerance is 0.002 L. |
-| Watcher | Hips **11.8 g**, knee turn **21.8°**, hip flexion **116.0°**, feet crossing **−0.0631 L** (negative means separated). Palm error **0.00001 L**; ankle target error **0.00001 L**. |
-| Mannequin | Hips **20.5 g**, knee turn **17.7°**, hip flexion **112.4°**, feet crossing **−0.0884 L**; ankle target error **0.00002 L**. Hips peak is in the route's run-out, after the vault. |
-| Slow Watcher | Hips **10.2 g**, knee turn **20.7°**, hip flexion **116.0°**, feet crossing **−0.0624 L**; worst ankle target error **0.00288 L**, on an airborne foot. |
-| Ankle angles | All three: actual dorsiflexion **39.0°** (profile 40°), plantarflexion **45.0°** (profile 45°). |
-| Scene rebuild | Rebuilt through `GaitShowcaseSceneSetup.BuildTerrainScene(false)` and saved with the existing GUID. Semantic comparison of all 476 YAML objects found no content difference: station 12 is constructed by runtime code. Original internal IDs retained to avoid unrelated scene churn. Rebuilt file/log/comparison retained in scratch. |
-| Full UHPA EditMode | **444/444 passed**, zero skipped: package 419/419 (`runs/final-full-edit-20261109.xml`) and playground editor fixtures 25/25 (`runs/final-playground-edit-20261109.xml`); matching logs alongside. |
-| Full UHPA PlayMode | **298/300 passed**, zero skipped, across all four UHPA PlayMode assemblies: package/host 265/265 (`runs/final-full-play-20261109.xml`); showcase/performance 33/35 (`runs/final-showcase-performance-play-20261109.xml`). Only the two allowed baseline failures remain: `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds` (zombie knee/shin below floor) and `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly` (station 5 mannequin hips 38.52 g against 35 g). Vault passes the strengthened strict checks; no new failures. |
+### Controlled before/after and visual assessment
 
-Baseline Watcher was **2/3** outbound with **0.22072 L** wall penetration, **27.1 g** hips peak, **53.6°** knee turn, **189.7°** measured hip flexion and **+0.15 L** crossed feet. Final Watcher is **6/6** across both directions with the values above. The later test adds stricter proxy/floor/ankle coverage; the baseline is evidence of the old defects, not a controlled biomechanical experiment.
+Watcher outbound telemetry was sampled at 60 Hz; contact sheets show every other frame at 15 fps from 30 fps PNGs. The same three course walls and measured rig were used for the reproduced round-1 baseline and final films.
 
-### Inspected film and reference comparison
+| Watcher measurement | Round 1 | Round 2 |
+| --- | ---: | ---: |
+| Maximum projected pelvis roll | 109.96° | 49.57° |
+| Highest takeoff wrist relative to head | +.0924 L | −.3865 L |
+| Planned tuck / trail crossing window, low–hip–chest | .193 / .245 / .245 s | .055 / .198 / .198 s |
+| Palm support, low–hip–chest | .091 / .225 / .230 s | .076 / .167 / .164 s |
 
-Artifact root (local, deliberately uncommitted):
-`/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/vault/`
+The old window held both targets tucked. The new window describes the trail leg only: the lead leg has a continuous incoming swing and begins landing recovery at its event-derived peak. It is not valid to call the entire new window a simultaneous stationary tuck.
 
-- `final-quarter-15fps-20261109.png`: three-quarter-behind contact sheet, inspected across all three walls.
-- `final-side-15fps-20261109.png`: side contact sheet, inspected across all three walls.
-- `final-quarter-30fps-20261109.mp4` and `final-side-30fps-20261109.mp4`: films from 148 rendered frames per view in `iteration-t-film/`.
-- `vault.png` / `overview.png`: supplied reference sheets. Original video remains in the user's Downloads folder.
+| Final Watcher hip-midpoint crossing | Low wall | Hip wall | Chest wall |
+| --- | ---: | ---: | ---: |
+| Evaluated left/right knee flexion | 102° / 23° | 93° / 91° | 94° / 93° |
+| Evaluated hips height / wall height | 1.540 | 1.299 | 1.298 |
+| Actual planted samples at 60 Hz | 5 | 10 | 10 |
 
-The films show a continuous approach, a top palm plant, lateral folded-leg clearance, sequential landing and an immediate running exit. The selected side vault reads clearly in both views. Compared with the GASP mocap, this version has a more horizontal/rolled body, a longer tuck hold and a more stylized free-arm reach. It does not reproduce the reference's subtle torso timing or its multiple vault variants. No mesh intersection or knee flip is visible in the inspected sheets; capsule tests provide the quantitative clearance evidence, with the proxy limitations above.
+All three rigs' outbound courses were filmed in side and three-quarter views, tiled at 15 fps and inspected. Six phase-matched Watcher sheets compare approach, plant/support, hip crossing, release, landing and run-out with the primary GASP and London footage. The primary camera cuts before reliable landing/run-out; those cells are marked unavailable rather than filled with another character's motion.
 
-Temporary film/rebuild scripts were removed from Assets before the full suites. Frames, videos, logs and generated output assets are not committed. No push is authorized. Additional vault styles, dynamic-obstacle replanning and a general gameplay collision/controller implementation remain outside this change.
+The inversion and double-arm raise are gone. Hip/chest support now shows paired bent legs, with head up and a continuous running exit. **This is not a frame-exact reproduction:** the fold remains broader/shallower than the primary character, the free-arm counterbalance is lower, and low-wall support is shorter and finishes before the hips reach the wall midpoint. Both knees exceed 100° in flight for only .100/.017/.000 s on the three Watcher walls; the final support pose should not be described as matching SFU's deeper 100°+ fold. Rig reach, clearance and anatomical limits constrain the adaptation. True mass-weighted COM and independent 3D pelvis angles remain unmeasured.
+
+The acceleration change is not uniformly better: Watcher and mannequin improve from 11.8/20.5 g; slow Watcher rises from 10.2 to 18.0 g, within the unchanged 23 g project budget. The reference measurements do not establish that budget as human physiology.
+
+Collision, floor, ankle, reach, foot-order, knee-turn and gait-continuity assertions retain their original bounds. The new style regression uses a fixed 60° envelope (observed SFU tilt up to about 50°, plus the primary landmark uncertainty of about 10°), independent of tunable profile angles. This is stricter than the WIP's original 65.1° formula. Neck-to-hips tilt is not exactly the pelvis Euler angle because of rig shape and residual entry pose.
+
+Scratch artifact root (uncommitted): `/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/vault-v2/`. Research findings and independent audit live in `research/reference-findings-20261109.md` and `verification/reference-resume-audit-20261109.md`; primary landmarks live in `reference/primary-landmarks.json`. Downloads, FK output, films, logs and temporary film helpers must not be committed.
+
+### Final artifact locations
+
+All paths below are relative to the scratch root above and remain uncommitted:
+
+- `verified-watcher-film-20261109-{q,s}-15fps.png`
+- `verified-mannequin-film-20261109-{q,s}-15fps.png`
+- `verified-slow-film-20261109-{q,s}-15fps.png`
+- `phase-comparison-verified-20261109/{gasp,london}-wall{1,2,3}.png`, with frame-selection CSV, metadata and `comparison-notes-verified.md`.
+- Each film directory contains 30 fps source PNGs and 60 Hz evaluated-bone telemetry. Strict station evidence: `runs/verified-watcher-20261109.xml` and `.log`.
+
+- Full-suite results: `runs/final-20261109-edit.xml` / `.log` (482/482) and `runs/final-20261109-play.xml` / `.log` (298/300, known failures above). Generated full-suite reports were moved to `full-suite-generated-output-20261109/` in scratch.

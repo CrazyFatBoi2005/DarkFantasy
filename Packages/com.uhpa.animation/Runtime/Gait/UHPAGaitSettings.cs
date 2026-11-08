@@ -72,12 +72,12 @@ namespace UHPA.Gait
         public float JumpRunningCompressionFraction;
         public float JumpSplitFraction;
         public float JumpLandingToeDegrees;
-        /// <summary>Vault (docs/uhpa/specs/vault.md): margin every body part keeps over the obstacle, fraction of
-        /// L (hypothesis; the mantle's feet clear the edge by 0.07 L).</summary>
+        /// <summary>Vault (docs/uhpa/specs/vault.md): obstacle clearance margin / L;
+        /// engineering safety allowance, not measured motion.</summary>
         public float VaultClearanceFraction;
-        /// <summary>Maximum obstacle height / H; initial routing hypothesis.</summary>
+        /// <summary>Maximum obstacle height / H; project eligibility limit, not a measured human limit.</summary>
         public float VaultMaximumHeightFraction;
-        /// <summary>Maximum obstacle depth / H; initial routing hypothesis.</summary>
+        /// <summary>Maximum obstacle depth / H; project eligibility limit, not a measured human limit.</summary>
         public float VaultMaximumDepthFraction;
         /// <summary>Landing probe offset beyond maximum obstacle depth / L.</summary>
         public float VaultLandingProbeFraction;
@@ -91,50 +91,39 @@ namespace UHPA.Gait
         /// <summary>Vault: maximum ballistic rise / L, derived for the measured chest course including the
         /// posed limb envelope; a project ability setting, not human biomechanical data.</summary>
         public float VaultJumpFraction;
-        /// <summary>Vault: pelvis turn and tilt toward the legs' side and trunk lean back over the crossing
-        /// (degrees; hypotheses from the reference frames).</summary>
-        public float VaultPelvisYawDegrees, VaultPelvisRollDegrees, VaultLeanBackDegrees;
-        /// <summary>Minimum ballistic hips rise / H; a tuning hypothesis.</summary>
-        public float VaultMinimumRiseHeightFraction;
-        /// <summary>Capsule radii / H used to plan clearance; rig-shape hypotheses, not measured mesh bounds.</summary>
+        /// <summary>Vault angles, degrees: yaw 10 and roll 50 are constrained fits within SFU0017 frames
+        /// 148–180 heading magnitudes (0–13) and frontal tilt (31–50), not copied Euler channels.
+        /// No separately authored backward-lean pose is added.</summary>
+        public float VaultPelvisYawDegrees, VaultPelvisRollDegrees;
+        /// <summary>Capsule radii / H used to plan clearance; engineering collision proxies, not measured mesh bounds.</summary>
         public float VaultThighRadiusFraction, VaultShinRadiusFraction, VaultPelvisRadiusFraction;
-        /// <summary>Additional trunk roll toward the planted palm, degrees; reach-tuning hypothesis.</summary>
-        public float VaultExtraRollDegrees;
-        /// <summary>Candidate takeoff duration / actual remaining stance. A maximum above 1 permits extension
-        /// only for obstacles above hip height, subject to takeoff-leg reach.</summary>
+        /// <summary>Candidate takeoff duration / actual remaining stance; planner search bounds, not measured timings. A maximum above 1 permits extension
+        /// when geometry permits, subject to takeoff-leg reach.</summary>
         public float VaultStanceMinimumFactor, VaultStanceMaximumFactor;
-        /// <summary>Minimum tuck travel time / sqrt(L/g); a timing hypothesis.</summary>
+        /// <summary>Minimum tuck travel time / sqrt(L/g); the 0.5 factor remains a timing hypothesis.
+        /// SFU0017's measured folding rise spans 0.133–0.233 seconds without a fixed hold.</summary>
         public float VaultFoldTimeFactor;
-        /// <summary>Maximum airborne ankle plantarflexion, degrees; an artistic pose limit.</summary>
+        /// <summary>Maximum airborne anatomical ankle plantarflexion, degrees; an engineering pose limit,
+        /// not the reference's ground-relative toe pitch.</summary>
         public float VaultPlantarflexionDegrees;
-        /// <summary>Hand release blend duration in seconds; a contact-transition hypothesis.</summary>
+        /// <summary>Hand release blend, seconds; two 30-Hz frames fit the primary GASP release interval,
+        /// not force-measured contact duration.</summary>
         public float VaultHandReleaseSeconds;
-        /// <summary>Planted shoulder-to-wrist distance / measured arm reach; a contact-tuning hypothesis.</summary>
-        public float VaultArmReachFraction;
+        /// <summary>Five 30-Hz frames cap support within GASP's visible 0.13–0.20 s and SFU0017's
+        /// inferred 0.108–0.192 s interval; reach can shorten it.</summary>
+        public float VaultHandContactSeconds;
         /// <summary>Landing foot reach ahead of hips / L; a stride-tuning hypothesis.</summary>
         public float VaultLandingReachFraction;
-        /// <summary>Exit decay half-life and duration in seconds; transition-tuning hypotheses.</summary>
+        /// <summary>Exit decay half-life and duration, seconds; engineering transition controls, not motion measurements.</summary>
         public float VaultInertiaHalfLife, VaultBlendOutSeconds;
-        /// <summary>Toe-off foot roll in degrees and its duration in seconds; pose-tuning hypotheses.</summary>
-        public float VaultToeOffDegrees, VaultToeOffSeconds;
-        /// <summary>Entry pose decay half-life in seconds; a transition-tuning hypothesis.</summary>
+        /// <summary>Entry pose decay half-life, seconds; an engineering transition control, not a motion measurement.</summary>
         public float VaultStartHalfLife;
-        /// <summary>Tucked ankle offsets from its hip joint / L, in the pelvis frame; pose hypotheses.</summary>
+        /// <summary>Tucked ankle side/down/forward offsets from hip / L in the pelvis frame. Seeds
+        /// (.05, .25, .45) round SFU0017 left-leg frames 164–172: (.035–.057, .243–.257, .428–.480).
+        /// Clearance adapts the side offset per rig; the source is not a symmetric held pose.</summary>
         public float VaultTuckSideFraction, VaultTuckDownFraction, VaultTuckForwardFraction;
-        /// <summary>Additional hips clearance above the pelvis capsule / L; a planning hypothesis.</summary>
-        public float VaultHipClearanceExtraFraction;
-        /// <summary>Leading leg envelope before the obstacle front / L; planning hypothesis.</summary>
-        public float VaultFoldFrontFraction;
-        /// <summary>Ballistic clearance padding / L on each side of the obstacle; planning hypothesis.</summary>
-        public float VaultBallisticPaddingFraction;
-        /// <summary>Duration of the entry pelvis/head rotation blend, seconds; transition hypothesis.</summary>
+        /// <summary>Entry pelvis/head rotation blend duration, seconds; an engineering transition control, not a motion measurement.</summary>
         public float VaultRotationBlendSeconds;
-        /// <summary>Airborne foot pose plantarflexion in degrees before contact limiting; artistic hypothesis.</summary>
-        public float VaultFlightFootDegrees;
-        /// <summary>Plant-side arm reach pose before palm IK, degrees; artistic hypothesis.</summary>
-        public float VaultReachArmDegrees;
-        /// <summary>Airborne elbow flexion in radians; artistic hypothesis. Radians preserve the existing pose value.</summary>
-        public float VaultFreeElbowRadians;
         /// <summary>Takeoff load acceleration bound in multiples of configured gravity; project limit based on the supplied jump comparison, not human biomechanical data.</summary>
         public float VaultLoadAccelerationG;
         public float PelvisRestLowerFraction;
@@ -252,23 +241,16 @@ namespace UHPA.Gait
             VaultLookaheadHeightFraction = .42f,
             VaultLookaheadSeconds = .55f,
             VaultClearanceFraction = 0.05f, VaultJumpFraction = 1.4f,
-            VaultPelvisYawDegrees = 15f, VaultPelvisRollDegrees = 65f, VaultLeanBackDegrees = 15f,
-            VaultMinimumRiseHeightFraction = .06f,
+            VaultPelvisYawDegrees = 10f, VaultPelvisRollDegrees = 50f,
             VaultThighRadiusFraction = .05f, VaultShinRadiusFraction = .035f, VaultPelvisRadiusFraction = .0955f,
-            VaultExtraRollDegrees = 45f,
             VaultStanceMinimumFactor = .25f, VaultStanceMaximumFactor = 1.25f,
-            VaultFoldTimeFactor = .65f, VaultPlantarflexionDegrees = 45f, VaultHandReleaseSeconds = .08f,
-            VaultArmReachFraction = .97f, VaultLandingReachFraction = .2f,
+            VaultFoldTimeFactor = .5f, VaultPlantarflexionDegrees = 45f, VaultHandReleaseSeconds = 2f / 30f,
+            VaultHandContactSeconds = 5f / 30f,
+            VaultLandingReachFraction = .2f,
             VaultInertiaHalfLife = .09f, VaultBlendOutSeconds = .4f,
-            VaultToeOffDegrees = 28f, VaultToeOffSeconds = .08f, VaultStartHalfLife = .06f,
-            VaultTuckSideFraction = .15f, VaultTuckDownFraction = .35f, VaultTuckForwardFraction = .35f,
-            VaultHipClearanceExtraFraction = 0f,
-            VaultFoldFrontFraction = .55f,
-            VaultBallisticPaddingFraction = .35f,
+            VaultStartHalfLife = .06f,
+            VaultTuckSideFraction = .05f, VaultTuckDownFraction = .25f, VaultTuckForwardFraction = .45f,
             VaultRotationBlendSeconds = .15f,
-            VaultFlightFootDegrees = 30f,
-            VaultReachArmDegrees = 70f,
-            VaultFreeElbowRadians = .3f,
             VaultLoadAccelerationG = 23f,
             PelvisRestLowerFraction = 0.04f,
             MaxPelvisDropFraction = 0.2f,
@@ -393,34 +375,23 @@ namespace UHPA.Gait
             count += Clamp(ref value.VaultJumpFraction, 0.05f, 2f, defaults.VaultJumpFraction);
             count += Clamp(ref value.VaultPelvisYawDegrees, 0f, 80f, defaults.VaultPelvisYawDegrees);
             count += Clamp(ref value.VaultPelvisRollDegrees, 0f, 80f, defaults.VaultPelvisRollDegrees);
-            count += Clamp(ref value.VaultLeanBackDegrees, 0f, 40f, defaults.VaultLeanBackDegrees);
-            count += Clamp(ref value.VaultMinimumRiseHeightFraction, 0f, .5f, defaults.VaultMinimumRiseHeightFraction);
             count += Clamp(ref value.VaultThighRadiusFraction, .001f, .2f, defaults.VaultThighRadiusFraction);
             count += Clamp(ref value.VaultShinRadiusFraction, .001f, .2f, defaults.VaultShinRadiusFraction);
             count += Clamp(ref value.VaultPelvisRadiusFraction, .001f, .3f, defaults.VaultPelvisRadiusFraction);
-            count += Clamp(ref value.VaultExtraRollDegrees, 0f, 90f, defaults.VaultExtraRollDegrees);
             count += Clamp(ref value.VaultStanceMinimumFactor, .05f, 1f, defaults.VaultStanceMinimumFactor);
             count += Clamp(ref value.VaultStanceMaximumFactor, .05f, 1.5f, defaults.VaultStanceMaximumFactor);
             count += Clamp(ref value.VaultFoldTimeFactor, .2f, 1.5f, defaults.VaultFoldTimeFactor);
             count += Clamp(ref value.VaultPlantarflexionDegrees, 0f, 70f, defaults.VaultPlantarflexionDegrees);
             count += Clamp(ref value.VaultHandReleaseSeconds, .01f, .5f, defaults.VaultHandReleaseSeconds);
-            count += Clamp(ref value.VaultArmReachFraction, .5f, .999f, defaults.VaultArmReachFraction);
+            count += Clamp(ref value.VaultHandContactSeconds, .01f, 1f, defaults.VaultHandContactSeconds);
             count += Clamp(ref value.VaultLandingReachFraction, 0f, .5f, defaults.VaultLandingReachFraction);
             count += Clamp(ref value.VaultInertiaHalfLife, .01f, .5f, defaults.VaultInertiaHalfLife);
             count += Clamp(ref value.VaultBlendOutSeconds, .05f, 2f, defaults.VaultBlendOutSeconds);
-            count += Clamp(ref value.VaultToeOffDegrees, 0f, 60f, defaults.VaultToeOffDegrees);
-            count += Clamp(ref value.VaultToeOffSeconds, .01f, .5f, defaults.VaultToeOffSeconds);
             count += Clamp(ref value.VaultStartHalfLife, .01f, .5f, defaults.VaultStartHalfLife);
             count += Clamp(ref value.VaultTuckSideFraction, 0f, .5f, defaults.VaultTuckSideFraction);
             count += Clamp(ref value.VaultTuckDownFraction, 0f, 1f, defaults.VaultTuckDownFraction);
             count += Clamp(ref value.VaultTuckForwardFraction, 0f, 1f, defaults.VaultTuckForwardFraction);
-            count += Clamp(ref value.VaultHipClearanceExtraFraction, 0f, .5f, defaults.VaultHipClearanceExtraFraction);
-            count += Clamp(ref value.VaultFoldFrontFraction, 0f, 1.5f, defaults.VaultFoldFrontFraction);
-            count += Clamp(ref value.VaultBallisticPaddingFraction, 0f, 1f, defaults.VaultBallisticPaddingFraction);
             count += Clamp(ref value.VaultRotationBlendSeconds, .01f, 1f, defaults.VaultRotationBlendSeconds);
-            count += Clamp(ref value.VaultFlightFootDegrees, 0f, 70f, defaults.VaultFlightFootDegrees);
-            count += Clamp(ref value.VaultReachArmDegrees, 0f, 170f, defaults.VaultReachArmDegrees);
-            count += Clamp(ref value.VaultFreeElbowRadians, 0f, math.PI, defaults.VaultFreeElbowRadians);
             count += Clamp(ref value.VaultLoadAccelerationG, 1f, 100f, defaults.VaultLoadAccelerationG);
             count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
             count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
