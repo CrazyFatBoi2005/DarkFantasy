@@ -65,7 +65,10 @@ namespace UHPA.Playground.Tests.Showcase
             public Vector3 HipsPrevious, HipsVelocity;
             public Vector3[] FootPrevious = new Vector3[2], FootVelocity = new Vector3[2];
             public float WalkingSoleInside;
-            public string WristWhere = "", LegWhere = "", SoleWhere = "";
+            // The redesigned motion: slowest hips bone speed (L/s) between the plant and 0.95 T, the press
+            // lockout (planted shoulder-wrist over the arm's maximum), the smallest trail knee flexion in the air.
+            public float SlowestHips = float.MaxValue, PressLockout, TrailKnee = 180f;
+            public string WristWhere = "", LegWhere = "", SoleWhere = "", FootWhere = "", HipsWhere = "";
         }
 
         [UnityTest]
@@ -113,13 +116,17 @@ namespace UHPA.Playground.Tests.Showcase
                     {
                         var hips = body.Rig[BoneRole.Hips].position;
                         var velocity = (hips - m.HipsPrevious) / dt;
-                        if (output.Mantle.Blend > 0f) m.HipsPeak = Mathf.Max(m.HipsPeak, (velocity - m.HipsVelocity).magnitude / dt / 9.81f);
+                        float hipsG = (velocity - m.HipsVelocity).magnitude / dt / 9.81f;
+                        if (output.Mantle.Blend > 0f && hipsG > m.HipsPeak) { m.HipsPeak = hipsG; m.HipsWhere = $"cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2}"; }
+                        if (body.MantleActive && body.MantleTime >= body.MantlePlan.Times.HandPlant && body.MantleTime <= .95f && m.HipsPrevious != Vector3.zero)
+                            m.SlowestHips = Mathf.Min(m.SlowestHips, velocity.magnitude / leg);
                         m.HipsPrevious = hips; m.HipsVelocity = velocity;
                         for (int side = 0; side < 2; side++)
                         {
                             var p = (Vector3)(side == 0 ? output.LeftFoot.Position : output.RightFoot.Position);
                             var v = (p - m.FootPrevious[side]) / dt;
-                            if (output.Mantle.Blend > 0f) m.FootPeak = Mathf.Max(m.FootPeak, (v - m.FootVelocity[side]).magnitude / dt / 9.81f);
+                            float footG = (v - m.FootVelocity[side]).magnitude / dt / 9.81f;
+                            if (output.Mantle.Blend > 0f && footG > m.FootPeak) { m.FootPeak = footG; m.FootWhere = $"{(side == 0 ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2}"; }
                             m.FootPrevious[side] = p; m.FootVelocity[side] = v;
                         }
                     }
@@ -144,11 +151,19 @@ namespace UHPA.Playground.Tests.Showcase
                             }
                         }
                         var hip = body.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
-                        // Mantle frames only: walking swing targets may lead the hip beyond reach (the IK clamps them).
-                        float legRatio = output.Mantle.Blend > 0f ? Vector3.Distance(hip, foot.Position) / limb.Reach : 0f;
+                        // Mantle frames only: walking swing targets (also while the exit inertialization fades) may lead
+                        // the hip beyond reach (the IK clamps them).
+                        float legRatio = body.MantleActive ? Vector3.Distance(hip, foot.Position) / limb.Reach : 0f;
                         if (legRatio > m.LegRatio) { m.LegRatio = legRatio; m.LegWhere = $"{(left ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2} planted {foot.Planted}"; }
                         if (!body.MantleActive) continue;
                         var plan = body.MantlePlan;
+                        if (left != (plan.LeadLeft != 0) && foot.Planted == 0 && body.MantleTime > plan.Times.TrailOff + .05f && body.MantleTime < plan.Times.TrailOn)
+                        {
+                            Vector3 upper = body.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
+                            Vector3 knee = body.Rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg].position;
+                            Vector3 ankle = body.Rig[left ? BoneRole.LeftFoot : BoneRole.RightFoot].position;
+                            m.TrailKnee = Mathf.Min(m.TrailKnee, 180f - Vector3.Angle(upper - knee, ankle - knee));
+                        }
                         if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
                         var arm = left ? data.LeftArm : data.RightArm;
                         float weight = left ? output.Mantle.LeftPalmWeight : output.Mantle.RightPalmWeight;
@@ -156,7 +171,10 @@ namespace UHPA.Playground.Tests.Showcase
                             + output.Mantle.PalmNormal * CrawlContact.PalmDepth(arm, data, settings));
                         var shoulder = body.Rig[left ? BoneRole.LeftUpperArm : BoneRole.RightUpperArm].position;
                         if (weight >= .999f) m.ArmRatio = Mathf.Max(m.ArmRatio, Vector3.Distance(shoulder, wrist) / arm.Reach);
-                        if (MantleCycle.PhaseAt(body.MantleTime) != UHPAMantlePhase.Rise) continue;
+                        if (weight >= .999f && plan.Class == UHPAMantleClass.Press)
+                            m.PressLockout = Mathf.Max(m.PressLockout, Vector3.Distance(shoulder, body.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand].position) / CrawlBodySolver.MaximumArmDistance(arm));
+                        // Support phase: from the plant until this palm starts to push off.
+                        if (body.MantleTime < plan.Times.HandPlant || body.MantleTime >= (left ? plan.Times.LeftRelease : plan.Times.RightRelease)) continue;
                         m.PhaseTwoFrames++;
                         var hand = body.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand].position;
                         float wristError = Vector3.Distance(hand, wrist);
@@ -171,7 +189,7 @@ namespace UHPA.Playground.Tests.Showcase
                 float leg = bodies[i].LegReach;
                 string log = "";
                 foreach (var entry in m.Log) log += $" cube {entry.Key + 1}: {(entry.Value.Allowed != 0 ? entry.Value.Class.ToString() : entry.Value.Reason.ToString())} (dh {entry.Value.Height / leg:F2} L);";
-                Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (phase 2) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}");
+                Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (support) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g, slowest hips {m.SlowestHips:F2} L/s, press lockout {m.PressLockout:F3}, trail knee >= {m.TrailKnee:F0} deg\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}\n  foot@ {m.FootWhere}\n  hips@ {m.HipsWhere}");
             }
             for (int i = 0; i < bodies.Count; i++)
             {
@@ -191,11 +209,16 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(m.NonFinite, Is.Zero, name);
                 Assert.That(m.Resets, Is.Zero, name + " gait reset");
                 Assert.That(m.PhaseTwoFrames, Is.GreaterThan(0), name);
-                Assert.That(m.WristError, Is.LessThan(.01f * leg), name + " hand off the edge in phase 2");
+                Assert.That(m.WristError, Is.LessThan(.01f * leg), name + " hand off the edge while supporting");
                 Assert.That(m.ArmRatio, Is.LessThanOrEqualTo(1f), name + " planted arm overstretched");
                 Assert.That(m.LegRatio, Is.LessThanOrEqualTo(1.002f), name + " leg overstretched");
                 Assert.That(m.SoleInside, Is.LessThanOrEqualTo(.003f * leg), name + " foot inside a cube");
                 Assert.That(m.RootStep, Is.LessThan(.25f * leg), name + " root teleport");
+                // The redesigned motion (2026-11-08 frame review); thresholds as in MantleTests.
+                Assert.That(m.SlowestHips, Is.GreaterThan(.15f), name + " dead hold: the hips stop between the plant and the stand");
+                Assert.That(m.HipsPeak, Is.LessThan(21f), name + " hips acceleration peak");
+                Assert.That(m.PressLockout, Is.GreaterThanOrEqualTo(MantleCycle.LockoutFraction - .02f), name + " no elbow lockout in the press");
+                Assert.That(m.TrailKnee, Is.GreaterThan(30f), name + " trail leg straight");
             }
             yield return null;
         }

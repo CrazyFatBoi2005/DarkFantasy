@@ -54,6 +54,8 @@ namespace UHPA.Gait
         public quaternion RootRotation;
         /// <summary>Controller capsule radius (metres): the root keeps it from the face while rising.</summary>
         public float CapsuleRadius;
+        /// <summary>Planar root velocity at the press (m/s): a mantle from walking keeps its momentum.</summary>
+        public float3 Velocity;
         public byte Grounded;
         public byte LeftHandHeld, RightHandHeld;
     }

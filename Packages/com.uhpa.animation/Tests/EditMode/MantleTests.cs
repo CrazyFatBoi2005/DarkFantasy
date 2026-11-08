@@ -202,6 +202,15 @@ namespace UHPA.Tests
         {
             public float HandError, ArmRatio, LegRatio, SoleInside, RootStep, FinalFootError, Duration;
             public int Resets, NonFinite, HandFrames;
+            public float MinimumPalmWeight;
+            /// <summary>Slowest hips speed (L/s) between the palm plant and 0.95 T: no dead hold.</summary>
+            public float SlowestHips;
+            /// <summary>Hips peak acceleration (g) over the mantle.</summary>
+            public float HipsPeak;
+            /// <summary>Largest shoulder-wrist distance of a planted palm (fraction of the arm's maximum).</summary>
+            public float Lockout;
+            /// <summary>Smallest trail knee flexion (degrees) while the trail foot is off the floor.</summary>
+            public float TrailKnee;
         }
 
         // Stand at the standoff, mantle at 60 Hz along the root path, then stand on the top.
@@ -221,7 +230,8 @@ namespace UHPA.Tests
             GaitCycle.Initialize(ref state, body, settings, input);
             for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, out _);
             Assert.That(MantleCycle.TryPlan(result, body, settings, query, out plan), Is.True);
-            var metrics = new RunMetrics { Duration = plan.Duration };
+            var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f };
+            float3 previousHips = default, hipsVelocity = default;
             float t = 0f;
             float3 previousRoot = input.RootPosition;
             float footLength = settings.FootLengthHeightFraction * H;
@@ -244,6 +254,15 @@ namespace UHPA.Tests
                 previousRoot = input.RootPosition;
                 GaitCycle.Step(ref state, body, settings, input, out var output);
                 var phase = MantleCycle.PhaseAt(t);
+                float3 hips = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot);
+                if (frame > 0 && active)
+                {
+                    float3 velocity = (hips - previousHips) / input.DeltaTime;
+                    if (frame > 1) metrics.HipsPeak = math.max(metrics.HipsPeak, math.length(velocity - hipsVelocity) / input.DeltaTime / settings.Gravity);
+                    if (t >= plan.Times.HandPlant && t <= .95f) metrics.SlowestHips = math.min(metrics.SlowestHips, math.length(velocity) / L);
+                    hipsVelocity = velocity;
+                }
+                previousHips = hips;
                 for (int side = 0; side < 2; side++)
                 {
                     bool left = side == 0;
@@ -259,19 +278,32 @@ namespace UHPA.Tests
                     float3 hip = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot
                         + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference));
                     metrics.LegRatio = math.max(metrics.LegRatio, math.distance(hip, foot.Position) / leg.Reach);
+                    bool trail = left != (plan.LeadLeft != 0);
+                    if (trail && active && foot.Planted == 0 && t > plan.Times.TrailOff + .05f && t < plan.Times.TrailOn)
+                    {
+                        float d = math.distance(hip, foot.Position), a = leg.UpperLength, b = leg.LowerLength;
+                        float interior = math.degrees(math.acos(math.clamp((a * a + b * b - d * d) / (2f * a * b), -1f, 1f)));
+                        metrics.TrailKnee = math.min(metrics.TrailKnee, 180f - interior);
+                    }
                     var arm = left ? body.LeftArm : body.RightArm;
                     if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0 || !active) continue;
-                    float3 shoulder = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot
-                        + math.mul(output.PelvisRotation, arm.UpperReference - body.HipsReference));
+                    // The posed shoulder: pelvis, then the spine and chest lean (as the motion source applies it).
+                    quaternion torso = math.mul(quaternion.RotateY(output.TorsoCounterYawRadians), quaternion.RotateX(output.TorsoLeanRadians));
+                    float3 shoulder = input.RootPosition + math.mul(input.RootRotation, MantleCycle.ShoulderInRoot(body, arm,
+                        body.HipsReference + output.PelvisOffsetInRoot, output.PelvisRotation, torso));
                     float3 palm = left ? output.Mantle.LeftPalm : output.Mantle.RightPalm;
                     float weight = left ? output.Mantle.LeftPalmWeight : output.Mantle.RightPalmWeight;
                     float3 wrist = palm + output.Mantle.PalmNormal * CrawlContact.PalmDepth(arm, body, settings);
                     if (weight > .999f)
+                    {
                         metrics.ArmRatio = math.max(metrics.ArmRatio, math.distance(shoulder, wrist) / CrawlBodySolver.MaximumArmDistance(arm));
-                    if (phase == UHPAMantlePhase.Rise)
+                        metrics.Lockout = math.max(metrics.Lockout, metrics.ArmRatio);
+                    }
+                    // Support phase: from the plant until this palm starts to push off.
+                    if (t >= plan.Times.HandPlant && t < (left ? plan.Times.LeftRelease : plan.Times.RightRelease))
                     {
                         metrics.HandFrames++;
-                        Assert.That(weight, Is.GreaterThan(.999f), $"palm weight in phase 2 at t {t:F3}");
+                        metrics.MinimumPalmWeight = math.min(metrics.MinimumPalmWeight, weight);
                         metrics.HandError = math.max(metrics.HandError, math.distance(palm, left ? plan.LeftPalm : plan.RightPalm));
                     }
                 }
@@ -282,7 +314,7 @@ namespace UHPA.Tests
             metrics.FinalFootError = math.max(
                 math.distance(state.LeftFoot.ContactPosition, leadLeft ? plan.LeadLanding : plan.TrailLanding),
                 math.distance(state.RightFoot.ContactPosition, leadLeft ? plan.TrailLanding : plan.LeadLanding));
-            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L");
+            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L, slowest hips {metrics.SlowestHips:F2} L/s, hips peak {metrics.HipsPeak:F1} g, trail knee >= {metrics.TrailKnee:F0} deg");
             return metrics;
         }
 
@@ -297,12 +329,20 @@ namespace UHPA.Tests
             Assert.That(m.Resets, Is.Zero, "gait reset");
             Assert.That(m.NonFinite, Is.Zero, "non-finite output");
             Assert.That(m.HandFrames, Is.GreaterThan(0));
-            Assert.That(m.HandError, Is.LessThan(.01f * L), "palm off the edge in phase 2");
+            Assert.That(m.MinimumPalmWeight, Is.GreaterThan(.999f), "palm let go while supporting");
+            Assert.That(m.HandError, Is.LessThan(.01f * L), "palm off the edge while supporting");
             Assert.That(m.ArmRatio, Is.LessThanOrEqualTo(1f), "planted arm overstretched");
             Assert.That(m.LegRatio, Is.LessThanOrEqualTo(1.0f), "leg overstretched");
             Assert.That(m.SoleInside, Is.LessThanOrEqualTo(.003f * L), "sole inside the ledge");
             Assert.That(m.RootStep, Is.LessThan(.25f * L), "root teleport");
             Assert.That(m.FinalFootError, Is.LessThan(1e-3f * L), "feet not where the mantle left them");
+            // The redesigned motion (2026-11-08 frame review): one continuous pelvis curve with no dead hold
+            // (hypothesis floor 0.15 L/s), hips smoother than the old stop-go path (21 g), the press locks the
+            // elbows out, the trail leg never hangs straight (knee flexion at least 30 deg in the air).
+            Assert.That(m.SlowestHips, Is.GreaterThan(.15f), "dead hold: the hips stop between the plant and the stand");
+            Assert.That(m.HipsPeak, Is.LessThan(21f), "hips acceleration peak");
+            if (kind == UHPAMantleClass.Press) Assert.That(m.Lockout, Is.GreaterThanOrEqualTo(MantleCycle.LockoutFraction - .01f), "no elbow lockout in the press");
+            Assert.That(m.TrailKnee, Is.GreaterThan(30f), "trail leg straight");
         }
 
         [Test]
