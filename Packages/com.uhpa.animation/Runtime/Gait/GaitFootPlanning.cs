@@ -85,7 +85,7 @@ namespace UHPA.Gait
                 point.x = left ? math.min(point.x, otherX - .5f * width)
                     : math.max(point.x, otherX + .5f * width);
                 float3 world = OnTread(input.RootPosition + math.mul(input.RootRotation, point), ref foot, other, limb,
-                    state, body, s, input, landingRoot);
+                    left ? body.RightLeg : body.LeftLeg, state, body, s, input, landingRoot);
                 // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
                 world += math.mul(input.RootRotation, new float3(foot.LandingShiftSide, 0f, foot.LandingShift));
                 target = ProjectFoot(world, input, left, out normal);
@@ -128,10 +128,11 @@ namespace UHPA.Gait
         /// edge of reach going down). The lead is stored for the stride to absorb (see GaitCycle).</para>
         /// </summary>
         private static float3 OnTread(float3 candidate, ref UHPAFootGaitState foot, in UHPAFootGaitState other,
-            in UHPALimbData limb, in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPALimbData limb, in UHPALimbData otherLimb, in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
             in UHPAGaitInput input, float3 landingRoot)
         {
             foot.StairLead = 0f;
+            foot.StepToSpacing = 0f;
             float period = state.StairTread;
             float half = GaitMath.FootHalfLength(limb, s, body);
             // Treads shorter than the foot are not stepped one per step (the estimate is floored there).
@@ -151,7 +152,7 @@ namespace UHPA.Gait
             float3 fallback = candidate + uphill * (nearest - current);
             if (other.Planted == 0) return fallback;
             float otherAt = math.dot(other.ContactPosition - state.StairEdge, uphill)
-                + MidSole(other.ContactPosition, other.ContactRotation, limb, body, s, uphill);
+                + MidSole(other.ContactPosition, other.ContactRotation, otherLimb, body, s, uphill);
             float3 facing = math.mul(input.RootRotation, new float3(0, 0, 1)) * new float3(1, 0, 1);
             bool sideways = math.lengthsq(facing) > 1e-6f
                 && math.abs(math.dot(math.normalize(travel), math.normalize(facing))) < math.SQRT2 * .5f;
@@ -160,23 +161,60 @@ namespace UHPA.Gait
                 // Walking sideways the feet do not pass each other: "the tread after the other foot's" put the
                 // trailing foot ahead of the leading one, the feet crossed, and the swing separation shoved the
                 // foot 0.55 m along the flight into a step. Sideways on stairs people step-to: the leading foot
-                // (the one ahead in the walking direction) goes up one tread, the trailing foot joins it on
-                // that tread, the two half a hip width apart (the landing planner's clearance) about its
-                // centre. Where a tread is too shallow for both, the trailing foot stays one tread behind.
-                float clearance = .5f * GaitMath.HipWidth(body);
+                // (the one ahead in the walking direction) goes one tread beyond the trailing foot's, and the
+                // trailing foot joins it on that tread, side by side. One tread beyond the other foot's, not
+                // its own liftoff tread: when the flight is found the leading foot is often a tread ahead
+                // already (the steps before are planned flat), and one more put it two treads from the other.
                 float liftAt = math.dot(foot.LiftoffPoint - state.StairEdge, uphill)
                     + MidSole(foot.LiftoffPoint, foot.LandingRotation, limb, body, s, uphill);
                 bool leading = direction * (liftAt - otherAt) >= 0f;
-                // Both feet fit on one tread when it holds their spacing plus one foot width (each foot's outer
-                // edge then stays on it); otherwise the edge of the trailing foot went over the riser above.
-                GaitCycle.LandingSolePoints(foot, limb, body, s, out _, out _, out var innerEdge, out var outerEdge);
-                float footWidth = math.length((innerEdge - outerEdge) * new float3(1, 0, 1));
-                bool both = state.StairTreadMin >= clearance + footWidth;
-                float tread = leading ? math.floor(liftAt / period) + direction
-                    : math.floor(otherAt / period) - (both ? 0f : direction);
-                float offset = both ? (leading ? .5f : -.5f) * direction * clearance : 0f;
-                float target = (tread + .5f) * period + offset;
-                return candidate + uphill * (target - current);
+                // Side by side: the contacts half a hip width apart (the swing separation's clearance) where
+                // the tread holds both soles that way, else as near to it as the soles allow: never closer than
+                // edge to edge (their probe margins apart), never wider than the tread. The contact point need
+                // not be mid-sole (calibrated sole points can put it near one edge), so the soles' real extents
+                // toward and away from each other decide what fits. Where not even edge to edge fits, each foot keeps a tread of its own and the
+                // leading foot moves on from its own tread.
+                SoleSpan(foot.LandingTarget, foot.LandingRotation, limb, body, s, uphill, out float low, out float high);
+                SoleSpan(other.ContactPosition, other.ContactRotation, otherLimb, body, s, uphill, out float otherLow, out float otherHigh);
+                // Extents toward the other foot (inner) and away from it (outer), for this foot as leading or
+                // trailing along the walking direction.
+                float ownToward = leading ? (direction > 0f ? -low : high) : (direction > 0f ? high : -low);
+                float ownAway = leading ? (direction > 0f ? high : -low) : (direction > 0f ? -low : high);
+                float otherToward = leading ? (direction > 0f ? otherHigh : -otherLow) : (direction > 0f ? -otherLow : otherHigh);
+                float otherAway = leading ? (direction > 0f ? -otherLow : otherHigh) : (direction > 0f ? otherHigh : -otherLow);
+                // Judged on the tread estimate (the middle of its bounds): right after the flight is found the
+                // lower bound can sit a profile spacing short of the true depth, and judged on it the two soles
+                // never fitted (the leading foot then moved on from its own tread, two treads from the other).
+                // A sole edge that does end up over a riser is moved off it by the side probes.
+                float widest = period - ownAway - otherAway, narrowest = ownToward + otherToward;
+                float spacing = math.clamp(.5f * GaitMath.HipWidth(body), narrowest, math.max(narrowest, widest));
+                bool both = narrowest <= widest;
+                // Which tread each foot stands on, from its height: a foot planted before the flight was found
+                // can overhang a nosing, within the edge uncertainty, and its place along the grid then put it
+                // a tread low (the leading foot went two treads below the other going down).
+                float liftTread = TreadOf(foot.LiftoffPoint.y, liftAt, period, state);
+                float otherTread = TreadOf(other.ContactPosition.y, otherAt, period, state);
+                float tread = leading ? (both ? otherTread : liftTread) + direction : otherTread - (both ? 0f : direction);
+                float target;
+                if (both)
+                {
+                    // The pair's extent, from the trailing contact, centred on the tread.
+                    float own = leading ? direction * spacing : 0f;
+                    float partner = leading ? 0f : direction * spacing;
+                    float pairLow = math.min(own + low, partner + otherLow), pairHigh = math.max(own + high, partner + otherHigh);
+                    target = (tread + .5f) * period + own - .5f * (pairLow + pairHigh);
+                    foot.StepToSpacing = spacing;
+                }
+                else target = (tread + .5f) * period - .5f * (low + high);
+                float at = math.dot(candidate - state.StairEdge, uphill);
+                // As walking forward, a planned landing ahead of the phase-planned one is absorbed by the stride
+                // (see GaitCycle): without it the body stayed up to a tread from its feet. Compared between
+                // pair centres: the phase plans each foot about its hip, step-to about the pair's middle, and
+                // taken per foot the difference read as a lead of opposite sign for each foot.
+                float hipSide = math.dot(math.mul(input.RootRotation, new float3(limb.UpperReference.x - body.HipsReference.x, 0f, 0f)), uphill);
+                float pairSide = both ? (leading ? .5f : -.5f) * direction * spacing : 0f;
+                foot.StairLead = ((target - pairSide) - (at - hipSide)) * direction;
+                return candidate + uphill * (target - at);
             }
             float next = (math.floor(otherAt / period) + direction + .5f) * period;
             float3 planned = candidate + uphill * (next - current);
@@ -191,12 +229,30 @@ namespace UHPA.Gait
             return planned - uphill * direction * math.max(0f, pull);
         }
 
+        // Grid index of the tread under a planted foot: from its height over the edge's tread where the rise is
+        // known, else from its place along the grid.
+        private static float TreadOf(float height, float along, float period, in UHPAGaitState state)
+            => state.StairRise > 0f ? math.round((height - state.StairEdgeHeight) / state.StairRise) : math.floor(along / period);
+
         private static float MidSole(float3 contact, quaternion rotation, in UHPALimbData limb, in UHPABodyData body,
             in UHPAGaitSettings s, float3 direction)
         {
+            SoleSpan(contact, rotation, limb, body, s, direction, out float low, out float high);
+            return .5f * (low + high);
+        }
+
+        // The extent of the sole probes (heel, toe, inner and outer edge, LandingSolePoints) along a horizontal
+        // direction, relative to the contact point. Along the foot it runs from heel to toe; across it, from
+        // edge to edge (the heel-toe middle alone put a sideways foot's centre at its contact point).
+        private static void SoleSpan(float3 contact, quaternion rotation, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, float3 direction, out float low, out float high)
+        {
             var pose = new UHPAFootGaitState { LandingTarget = contact, LandingRotation = rotation };
-            GaitCycle.LandingSolePoints(pose, limb, body, s, out var heel, out var toe);
-            return math.dot(.5f * (heel + toe) - contact, direction);
+            GaitCycle.LandingSolePoints(pose, limb, body, s, out var heel, out var toe, out var inner, out var outer);
+            float a = math.dot(heel - contact, direction), b = math.dot(toe - contact, direction);
+            float c = math.dot(inner - contact, direction), d = math.dot(outer - contact, direction);
+            low = math.min(math.min(a, b), math.min(c, d));
+            high = math.max(math.max(a, b), math.max(c, d));
         }
 
         private static float3 LimitLandingReach(float3 contact, float3 normal, float3 landingRoot,
@@ -251,6 +307,7 @@ namespace UHPA.Gait
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
             foot.LandingShiftSide = 0f;
+            foot.StepToSpacing = 0f;
             foot.HeldLift = foot.HeldLiftProgress = 0f;
             foot.SwingOffset = float3.zero;
             foot.SwingOffsetBlend = 0f;
@@ -471,12 +528,13 @@ namespace UHPA.Gait
             if (profile.Valid == 0) return 0f;
             // The sole is horizontal: its trailing and leading ends follow the contact by their real offsets
             // (the contact reference need not be mid-sole), measured on the horizontal chord. Walking forward
-            // the heel trails and the toe leads; walking backward the heel leads (SoleAlongChord). Below,
-            // "heel" is the trailing end and "toe" the leading end.
+            // the heel trails and the toe leads; walking backward the heel leads. Below, "heel" is the
+            // trailing end and "toe" the leading end.
             float chordLength = math.max(math.length((foot.LandingTarget - foot.LiftoffPoint).xz), 1e-4f);
-            SoleAlongChord(foot, limb, body, s, out float heelAlong, out float toeAlong);
-            float heel = math.max(0f, math.max(-heelAlong, -toeAlong));
-            float toe = math.max(0f, math.max(heelAlong, toeAlong));
+            // Walking sideways the trailing and leading ends are the sole's edges (SoleExtentAlongChord).
+            SoleExtentAlongChord(foot, limb, body, s, out float trailing, out float leading);
+            float heel = -trailing;
+            float toe = leading;
             float spacing = 1f / (UHPASwingProfile.Samples + 1f);
             float lift = 0f;
             // The whole sole travels at the contact's height, so surface under the sole is compared with the

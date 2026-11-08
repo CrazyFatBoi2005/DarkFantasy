@@ -55,6 +55,16 @@ namespace UHPA.Playground.Tests.Showcase
         private static int Level(GaitShowcaseLoop body, float3 point)
             => Mathf.RoundToInt(body.Course.Height(point.x - body.LaneOrigin.x, point.z - body.LaneOrigin.z) / body.Course.Rise);
 
+        // Width of the sole across the foot (inner to outer edge), the wider foot.
+        private static float SoleWidth(GaitShowcaseLoop body)
+        {
+            var data = body.Character.RigData.Body;
+            float length = UHPAGaitSettings.Default.FootLengthHeightFraction * data.Height;
+            float Width(in UHPA.Baked.UHPALimbData leg)
+                => Mathf.Abs(FootClearance.SoleOffset(leg, length, 2).x - FootClearance.SoleOffset(leg, length, 3).x);
+            return Mathf.Max(Width(data.LeftLeg), Width(data.RightLeg));
+        }
+
         [UnityTest]
         public IEnumerator EveryBodyClimbsAndDescendsItsCourseCleanly()
         {
@@ -160,12 +170,16 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(resets[i], Is.Zero, body.name + " gait reset");
                 // Station 7 (backward on the low stairs) is held to the forward acceptance since backward walking
                 // rolls toe contact to heel off (was: ankle 48.8 deg, Watcher sole -0.024 L, mannequin -0.11 L).
-                // Stations 8-9 (sideways, added 2026-11-08 for the user to watch) are measured and logged above
-                // but not yet held to it: sideways stair descents still skip and touch treads before the flight
-                // is detected (harness). Station 10 (jumps) is held to no resets and finite input here; the
-                // jump layer has its own harness (JumpGaitTests).
-                if (body.StationIndex >= 7) continue;
-                Assert.That(skips[i], Is.Zero, body.name + " skipped a tread");
+                // Stations 8-9 (sideways on the low stairs and the 20 deg slope) are held to it since sideways
+                // stair walking steps-to on known treads (was: 2-15 tread skips per body, soles down to
+                // -0.24 L). Stations 10-11 (mantle, jumps) are held to no resets and finite input here; they have
+                // their own tests (MantleShowcaseTests, JumpGaitTests).
+                if (body.StationIndex >= GaitShowcaseDirector.MantleStation) continue;
+                // Sideways, one tread per step needs both soles side by side on one tread (the feet do not
+                // cross). The mannequin's soles are 0.21 m wide (0.42 m for two) on the 0.34 m treads sized for
+                // the Watcher, so its leading foot must reach two treads past the trailing one.
+                if (!(body.StationIndex == 7 && 2f * SoleWidth(body) > body.Course.Tread))
+                    Assert.That(skips[i], Is.Zero, body.name + " skipped a tread");
                 Assert.That(topReached[i], Is.True, body.name + " never reached the top");
                 Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
                 // One-frame catch-up lag of the heel rise (worst 45.0 deg at the concave foot of the 30 deg slope).

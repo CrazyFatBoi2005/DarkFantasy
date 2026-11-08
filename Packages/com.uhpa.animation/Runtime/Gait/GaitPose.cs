@@ -53,15 +53,18 @@ namespace UHPA.Gait
                     state.PelvisVelocity = (offset - state.PelvisOffsetInRoot) / dt;
                 else
                 {
-                    float reach = float.MaxValue;
-                    ConstrainPelvis(ref reach, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
-                    ConstrainPelvis(ref reach, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
                     float y = 2f * math.LN2 / halfLife;
                     float3 j0 = state.PelvisOffsetInRoot - offset;
                     float3 j1 = state.PelvisVelocity + j0 * y;
                     float decay = math.exp(-y * dt);
                     float3 smoothed = decay * (j0 + j1 * dt) + offset;
                     state.PelvisVelocity = decay * (state.PelvisVelocity - j1 * y * dt);
+                    // The reach cap at the smoothed horizontal offset, where the pelvis actually is: at the
+                    // target's, the spring's lag behind the sway left the trailing leg of a sideways walk at
+                    // 0.983 of its reach (limit 0.98).
+                    float reach = float.MaxValue;
+                    ConstrainPelvis(ref reach, smoothed, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
+                    ConstrainPelvis(ref reach, smoothed, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
                     float bound = math.max(floor, reach);
                     if (smoothed.y > bound)
                     {
@@ -324,6 +327,40 @@ namespace UHPA.Gait
             toe = (t.x * along.x + t.z * along.z) / chordLength;
         }
 
+        /// <summary>
+        /// The sole's trailing and leading extents along the horizontal swing chord, relative to the contact
+        /// point and as fractions of the chord (trailing &lt;= 0 &lt;= leading): the extremes of all four sole
+        /// points (heel, toe, inner and outer edge). Walking forward or backward these are the heel and toe;
+        /// walking sideways the chord runs across the foot and they are its inner and outer edges, which
+        /// <see cref="SoleAlongChord"/> (heel and toe only) put at the contact point: the leading edge then
+        /// met each riser before the swing lifted over it (0.07 L into the step up 0.25 L risers) and the
+        /// trailing edge cut the tread being left on the way down.
+        /// </summary>
+        internal static void SoleExtentAlongChord(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, out float trailing, out float leading)
+        {
+            float3 chord = (foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1);
+            float chordLength = math.max(math.length(chord), 1e-4f);
+            float3 along = new float3(0, 0, 1);
+            if (math.lengthsq(chord) > 1e-8f)
+            {
+                quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
+                float3 local = math.mul(math.inverse(sole), chord);
+                along = math.normalizesafe(new float3(local.x, 0f, local.z), along);
+            }
+            float length = s.FootLengthHeightFraction * body.Height;
+            float3 contact = limb.ContactReference - limb.EndReference;
+            trailing = 0f;
+            leading = 0f;
+            for (int point = 0; point < 4; point++)
+            {
+                float3 p = FootClearance.SoleOffset(limb, length, point) - contact;
+                float place = (p.x * along.x + p.z * along.z) / chordLength;
+                trailing = math.min(trailing, place);
+                leading = math.max(leading, place);
+            }
+        }
+
         private static float3 PivotCorrection(in UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPABodyData body, in UHPAGaitSettings s, UHPAFootPivot kind)
         {
@@ -437,11 +474,16 @@ namespace UHPA.Gait
             // A swinging foot travels straight from liftoff to landing; during turns that line can
             // pass through the stance leg. Hold it at least half a hip width laterally from the other
             // foot (the same clearance the landing planner enforces), in the root frame.
+            // Walking sideways on stairs, the step-to planner may set the feet closer on a shallow tread
+            // (GaitFootPlanning.OnTread); held at the half hip width, the joining foot was pushed off its
+            // landing for the whole swing and snapped back at touchdown.
             float clearance = .5f * GaitMath.HipWidth(body);
             if (output.LeftFoot.Planted == 0 && output.RightFoot.Planted != 0)
-                SeparateSwing(ref output.LeftFoot, output.RightFoot, input.RootPosition, input.RootRotation, -1f, clearance);
+                SeparateSwing(ref output.LeftFoot, output.RightFoot, input.RootPosition, input.RootRotation, -1f,
+                    state.LeftFoot.StepToSpacing > 0f ? math.min(clearance, state.LeftFoot.StepToSpacing) : clearance);
             else if (output.RightFoot.Planted == 0 && output.LeftFoot.Planted != 0)
-                SeparateSwing(ref output.RightFoot, output.LeftFoot, input.RootPosition, input.RootRotation, 1f, clearance);
+                SeparateSwing(ref output.RightFoot, output.LeftFoot, input.RootPosition, input.RootRotation, 1f,
+                    state.RightFoot.StepToSpacing > 0f ? math.min(clearance, state.RightFoot.StepToSpacing) : clearance);
         }
 
         private static void SeparateSwing(ref UHPAFootGaitOutput swing, in UHPAFootGaitOutput stance,
