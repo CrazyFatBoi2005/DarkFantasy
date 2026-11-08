@@ -110,16 +110,16 @@ namespace UHPA.Gait
             }
             bool left = leg.UpperRole == body.LeftLeg.UpperRole;
             float3 position = math.mul(inverseRoot, foot.Position - accepted.RootPosition);
-            // Terrain §6b: while mantling (and fading out of it) the knee bends about its hinge axis
+            // Terrain §6b and jumps: the knee bends about its hinge axis
             // (MantleCycle.KneeBend), which is defined for every ankle in the leg plane: the feet go far behind
             // and in front of the hips, where the gait's forward hint would line up with the leg and flip the knee.
             float3 bend = new float3(0, 0, 1);
-            if (output.Mantle.KneeHingeWeight > 0f)
+            if (output.Mantle.KneeHingeWeight > 0f || state.Jump.Phase != UHPAJumpPhase.None)
             {
                 float3 joint = body.HipsReference + output.PelvisOffsetInRoot
                     + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
                 bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, output.PelvisRotation),
-                    math.saturate(output.Mantle.KneeHingeWeight)), bend);
+                    state.Jump.Phase != UHPAJumpPhase.None ? 1f : math.saturate(output.Mantle.KneeHingeWeight)), bend);
             }
             return new UHPALimbTarget
             {

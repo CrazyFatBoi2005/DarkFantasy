@@ -128,8 +128,8 @@ namespace UHPA.Gait
         private float jumpTakeoffSeconds = 0.12f;
         [SerializeField, Range(0f, 0.5f), Tooltip("Crouch depth before takeoff, fraction of leg length: a knee near 90 deg drops the pelvis about 0.2-0.3 L (Sanchez-Sixto et al. 2018). Halved for a running one-foot takeoff (hypothesis).")]
         private float jumpCrouchFraction = 0.25f;
-        [SerializeField, Range(0f, 0.4f), Tooltip("Foot lift toward a tuck at the apex, fraction of leg length (hypothesis; 0.2 left the legs too little time to straighten before touchdown: landing ankle 55-60 deg, foot peaks 145 g); the driving leg of a running jump lifts twice as much.")]
-        private float jumpTuckFraction = 0.1f;
+        [SerializeField, Range(0f, 0.4f), Tooltip("Foot lift at the apex, fraction of leg length. MoCap Online standing side reference suggests .2-.3 L projected shortening; .25 is the midpoint, not exact mocap data. Driving leg lifts twice as much. Extension now uses the full predicted descent.")]
+        private float jumpTuckFraction = 0.25f;
         [SerializeField, Range(0f, 0.5f), Tooltip("Seconds before the host's predicted touchdown over which the legs straighten (knee 14-25 deg at contact, biplane fluoroscopy).")]
         private float jumpPreExtendSeconds = 0.12f;
         [SerializeField, Range(0f, 0.3f), Tooltip("Landing absorption depth of the pelvis at a slow touchdown, fraction of leg length (hypothesis).")]
@@ -142,6 +142,14 @@ namespace UHPA.Gait
         private float jumpArmForwardDegrees = 120f;
         [SerializeField, Range(0f, 60f), Tooltip("Trunk lean forward at the bottom of the crouch and of the landing absorption (hypothesis; the trunk flexes with the hips to keep the centre of mass over the feet).")]
         private float jumpCrouchLeanDegrees = 35f;
+        [SerializeField, Range(.05f, .95f), Tooltip("Standing lowering / total preparation: .701 / (.701 + .301), CMJ study PMC11208864. Phase ratio only; the controller delay remains a game-response choice.")]
+        private float jumpCompressionFraction = .701f / (.701f + .301f);
+        [SerializeField, Range(.05f, .95f), Tooltip("Running single-leg lowering / support: .054 / .233, PMC4234967. Begins propulsion while the foot is still supporting the body.")]
+        private float jumpRunningCompressionFraction = .054f / .233f;
+        [SerializeField, Range(0f, .5f), Tooltip("Running flight split per foot, in leg lengths. Half a leg is a conservative projection of the larger Epic running silhouette; validate on each rig, not an exact mocap measurement.")]
+        private float jumpSplitFraction = .5f;
+        [SerializeField, Range(0f, 40f), Tooltip("Ground-relative landing sole pitch, informed by 21.25-degree anatomical plantarflexion in Heebner 2017 (PMC5763249). The angles differ when the shin is not vertical. Heel settles during absorption; final anatomical ankle range is bounded separately.")]
+        private float jumpLandingToeDegrees = 21.25f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -284,6 +292,10 @@ namespace UHPA.Gait
                 JumpArmBackDegrees = jumpArmBackDegrees,
                 JumpArmForwardDegrees = jumpArmForwardDegrees,
                 JumpCrouchLeanDegrees = jumpCrouchLeanDegrees,
+                JumpCompressionFraction = jumpCompressionFraction,
+                JumpRunningCompressionFraction = jumpRunningCompressionFraction,
+                JumpSplitFraction = jumpSplitFraction,
+                JumpLandingToeDegrees = jumpLandingToeDegrees,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,

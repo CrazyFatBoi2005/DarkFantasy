@@ -117,6 +117,7 @@ namespace UHPA.Gait
                 output = state.LastOutput;
                 return;
             }
+            CaptureJumpFootVelocity(ref state, current, output);
             state.LastOutput = output;
         }
 

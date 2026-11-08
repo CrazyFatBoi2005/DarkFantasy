@@ -15,25 +15,25 @@
 | Переход | Чем управляется |
 |---|---|
 | Земля → Присед | событие хоста `JumpRequested` |
-| Присед → Толчок | истекла `JumpTakeoffSeconds` или хост раньше прислал `Grounded = 0` |
+| Присед → Толчок | цель пружины разворачивается внутри `JumpTakeoffSeconds`; полёт начинается только по `Grounded = 0` хоста |
 | Подъём → Верх → Падение | знак вертикальной скорости, плавно |
 | Падение → Приземление | время до земли (от хоста) меньше окна подготовки ног; жёстко — `Grounded = 1` |
 | Приземление → Восстановление | пройден пик амортизации |
-| Восстановление → Земля | доставлены шаги доводки (`SettleSteps`) |
+| Восстановление → Земля | пружина таза успокоилась; руки переданы походке, шаги доводки продолжаются в походке |
 
-Сход с края без кнопки сразу даёт фазу «Падение». Если контроллер не оторвался за время приседа, присед плавно снимается пружиной таза.
+Сход с края без кнопки даёт фазу «Падение» после фильтра дребезга grounded (`sqrt(2 * JumpAbsorbMinFraction * L / g)`). Если контроллер не оторвался за время приседа, присед плавно снимается пружиной таза.
 
 ## Позы и числа
 
 | Что | Значение | Источник |
 |---|---|---|
-| Присед: колено | ≈ 90°; таз ниже на 0,2–0,3 L | Sánchez-Sixto и др. 2018 (самовыбранная глубина ≈ 88–90°); доля L — геометрия |
-| Руки | на приседе назад, на толчке вперёд-вверх | Lees и др. 2004: мах рук +10–15 % высоты |
-| Полёт | колени подтягиваются к верхней точке (≈ 0,1 L) | гипотеза |
-| Перед касанием | ноги почти прямые, колено 14–25° | биплоскостная флюороскопия (PubMed 21509113): 13,9° в момент касания |
-| Амортизация: глубина таза d | от 0,05 L (шаг с бордюра) до 0,3–0,45 L (падение со скоростью √(2gL)), не глубже предела колена | DeVita и Skelly 1992: мягкое приземление 117°, жёсткое 77° |
-| Амортизация: время | t = 2d / v, торможение a = v² / 2d — из физики, не подбирается | — |
-| Корпус | вперёд на приседе и при приземлении | гипотеза |
+| Присед | цель таза −0,25 L; с разбега — половина | существующая настройка; фактический присед ограничен коротким окном ввода, измерения ниже |
+| Руки | на приседе назад, на толчке вперёд-вверх | Lees и др.: мах рук помогает разгону; точные углы остаются стилем профиля |
+| Полёт | подъём стоп к верхней точке 0,25 L; ведущая нога с разбега — вдвое выше | пропорции по силуэту референса, не восстановленные mocap-координаты; см. исследование ниже |
+| Перед касанием | ноги раскрываются, сохраняя запас до полного выпрямления | Heebner: 21,63° сгибания при двустороннем касании; предел длины цепи в пакете — 0,98, не подгонка под этот угол |
+| Амортизация: глубина таза d | от 0,05 L при малой скорости до 0,35 L при скорости √(2gL) | существующие границы профиля; исследования подтверждают сгибание после контакта, а не эти точные доли |
+| Амортизация: время до пика | t = e·d/v; ω = v/(e·d), x(t) = −v·t·exp(−ωt) | аналитический пик критически демпфированной пружины |
+| Корпус | вперёд на приседе, при группировке в полёте и при приземлении | направление по референсам; точная величина — существующий профиль |
 
 ## Что передаёт хост
 
@@ -50,7 +50,7 @@
 
 - Проверка сброса при скачке корня (`GaitCycle`, `RootJumpFraction`) в воздухе не действует.
 - В воздухе фаза шага замирает, обе стопы отрываются; при приземлении — шаги доводки.
-- Присед и амортизация — вторая критически демпфированная пружина таза (`GaitPose`), предел опускания таза расширяется на время прыжка.
+- Присед и амортизация — критически демпфированная пружина таза в `GaitJump`; предел опускания таза расширяется на время прыжка.
 - Витрина: станция прыжка (с места, с разбега, со ступеньки вниз) и тесты: нет сбросов походки, подошва не уходит в пол, колено при приземлении в пределе.
 
 
@@ -138,7 +138,7 @@ Alternatives considered: (1) lengthen the controller delay to the observed ~0.68
 - Standing apex lift 0.25L is the midpoint of the approximate 0.2–0.3L side-reference shortening. Running drive-leg lift remains twice standing lift; split grows to 0.5L per foot as a conservative silhouette interpretation of the oblique Epic reference. These are profile proportions, not calibrated 3D measurements.
 - Root ascent time (latched launch speed / gravity) governs foot release and minimum precontact extension time. The host still owns root motion, height, gravity and landing prediction.
 - The launch blend carries the last rendered foot velocity as well as its position; a frozen start pose stopped a running swing foot instantly. Air targets retain the existing leg-extension reserve and rotate about the ankle when bounding ankle range; only supported feet pivot about toes.
-- Smooth squared-velocity tuck removes the apex cusp. Grounded Land explicitly means extended contact, never apex tuck at zero velocity.
+- Smooth squared-velocity tuck removes the apex cusp. The trunk follows the same envelope using existing crouch lean and tuck proportions (half the contribution for the running style), then unfolds before contact. Grounded Land explicitly means extended contact, never apex tuck at zero velocity.
 - Arm angle and angular velocity persist across phases. Running arms drive opposite the lifted knee. Standing arms sweep down after propulsion; descent anticipates forward landing balance. Recovery blends back into the live gait before the jump layer ends.
 - Toe push-off reuses the existing gait RunToeDegrees bound (35 degrees, inherited gait style). Landing uses a 21.25-degree ground-relative sole-pitch hypothesis informed by the study's anatomical plantarflexion value; these are different angles unless the shin is vertical. The heel settles during spring-derived absorption. All positions use measured sole pivots; final sole clearance and solved ankle range are enforced after the layer.
 - Landing pelvis absorption replaces the gait's stance compression until peak absorption, then blends back over spring recovery. Summing the two produced a second deep running squat.
@@ -154,4 +154,39 @@ Committed baseline `a7f54ef5` was restored temporarily for filming, with the inc
 
 Initial reproduced Watcher baseline: standing feet42.0g, hips14.9g; running feet92.3g, hips23.1g. Whole-jump ankle maxima46.9/60.8degrees include flight (the previous reported~48degree figure likely used a narrower contact window). These are finite-difference kinematic peaks, not ground-reaction force. All comparisons use the same host, camera and sampling setup.
 
-Candidate and final verification results are recorded below when complete.
+### Final filmed result (9 November 2026)
+
+`final-film-v3/` is the final runtime capture. `film-v3.xml` passed. The actual rendered skeleton is sampled after a real frame; metrics are at 60Hz and sheets at 20fps. Both seven-phase boards and the full side/rear sequences were opened and inspected against the selected references.
+
+| Watcher measurement | Baseline standing → final | Baseline running → final |
+|---|---:|---:|
+| Maximum foot-target acceleration | 41.98 → 35.84 g | 92.33 → 17.26 g |
+| Maximum rendered hips acceleration | 14.92 → 10.16 g | 23.09 → 19.18 g |
+| Maximum solved ankle dorsiflexion | 46.85 → 40.01° | 60.82 → 40.01° |
+| Supported countermovement depth | .234 → .195 L | .112 → .043 L |
+
+The shallower supported crouch is intentional: extension now starts before the controller launches. Full early-flight reach in the synthetic rig is .968–.980 of measured leg reach at 30/60/120Hz, retaining the .98 extension reserve. This is not evidence of full grounded extension in the short controller window.
+
+Final rendered-bone checks: standing/running maximum ankle dorsiflexion 40.006/40.015°, hip flexion 61.36/101.10°, no resets, and worst sole penetration less than 0.000002L (floating-point-scale residual). Maximum ankle plantarflexion is 21.88/49.86°. Apex trunk lean peaks at 34.98/24.69° including the base gait contribution. Absorption reaches .245/.250L at .196s after contact. All numbers are from `metrics.csv`, `summary.json`, and `rendered-metrics.json`; acceleration values are finite differences, not forces or claims of physiological realism.
+
+Final contact sheets, relative to the scratch root:
+
+- `final-film-v3/comparison-standing.png`, `comparison-running.png`: seven comparable phases, source / Watcher side / Watcher rear, with independent timestamps.
+- `final-film-v3/standing-side-reference-20fps.png`, `standing-rear-reference-20fps.png`.
+- `final-film-v3/running-side-reference-20fps.png`, `running-rear-reference-20fps.png`.
+- Individual 480×480 side/rear PNGs and full 60Hz CSV remain in the same directory. Reference downloads and original reference sheets remain in their source-specific directories listed above.
+
+Visual assessment: the standing sequence now shows load reversal, toe push, flight tuck with trunk follow-through, arm sweep down, forefoot contact and flexion after contact. Running shows a larger asymmetric leg split and opposite arm drive, then resumes the live gait without a reset or the old abrupt foot transfer. The sole/ankle correction no longer raises the airborne foot around a fictitious support toe. No knee flips or obvious contact penetration were visible in the inspected sequences.
+
+Remaining gap: this is an improvement toward the references, not mocap parity. The 0.12s preparation still compresses arm drive and grounded extension; substantial extension completes in early flight. The showcase's airborne durations (.517/.550s) differ from the selected footage (~.65/~.9s) because the host trajectory and heights remain unchanged. The running landing is more crouched and its recovery less athletic than Epic's. Exact 3D joint curves, ground-reaction forces, exhaustive standing coverage of Epic's entire library, and a broader style/trajectory redesign were not produced. No mocap was imported.
+
+### Automated validation
+
+Final repeat after all runtime changes, including walk-off trunk continuity:
+
+- Full `UHPA.Tests.EditMode`: **424/424 passed**, including all **23 JumpGaitTests**. Report `edit-final-v3.xml`; test time 98.39s. Checks cover 30/60/120Hz countermovement reversal, early-flight extension, absorption depth/time, ankle/hip limits, finite output, recovery, foot/arm continuity, unknown ETA, immediate takeoff, cancellation, per-foot surface capture, moving support and root turning.
+- Full PlayMode across `UHPA.Tests.PlayMode`, `UHPA.Playground.Tests.PlayMode`, `UHPA.Playground.Showcase.Tests.PlayMode`, and `UHPA.Playground.Performance.Tests.PlayMode`: **297/299 passed**, no skipped tests, exactly the two permitted existing failures. Report `play-final-v3.xml`; test time 453.25s. All 30 damage-matrix scenarios passed.
+- Known crawl failure: `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds`, zombie left knee/shin y=−0.00259016m against −0.00138985m tolerance.
+- Known terrain failure: `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly`, station 5 mannequin hips peak=38.52456g against 35g limit. Both match the preceding complete run; neither was changed under the jump scope.
+- Temporary film script and meta were removed before the full suites. After each Unity run, tracked ProjectSettings and latest-matrix outputs were restored. Untracked generated test artifacts were preserved under scratch `validation-generated-pre-final-v3/` and `validation-generated-final-v3/`, with manifests, instead of being committed.
+- Read-only code/spec review completed. Its confirmed issues were fixed, including the final walk-off lean boundary; the full suites above ran after the fixes. No runtime changes followed the final film or these suites.
