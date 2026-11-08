@@ -60,7 +60,8 @@ namespace UHPA.Playground.Tests.Showcase
         {
             var director = Build();
             var bodies = director.Bodies;
-            Assert.That(bodies.Length, Is.EqualTo(27));
+            // 9 terrain stations and the mantle station (10, MantleShowcaseTests), three bodies each.
+            Assert.That(bodies.Length, Is.EqualTo(30));
             var lowest = new float[bodies.Length];
             var maxDorsi = new float[bodies.Length];
             var topReached = new bool[bodies.Length];

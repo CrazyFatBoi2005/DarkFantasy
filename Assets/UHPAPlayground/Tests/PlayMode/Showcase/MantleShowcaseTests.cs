@@ -1,0 +1,204 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UHPA.Anatomy;
+using UHPA.Gait;
+using UHPA.Playground.Showcase;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace UHPA.Playground.Tests.Showcase
+{
+    /// <summary>
+    /// Terrain showcase station 10 (terrain spec §6b): every lane body (Watcher, mannequin, slow Watcher)
+    /// climbs its cube tower through the three height classes with the real rigs and batched physics probes,
+    /// and the cube over the 0.82 H cap is rejected as too high.
+    /// </summary>
+    public sealed class MantleShowcaseTests
+    {
+        private Scene temporaryScene;
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (temporaryScene.IsValid() && temporaryScene.isLoaded)
+            {
+                var unloading = SceneManager.UnloadSceneAsync(temporaryScene);
+                if (unloading != null) yield return unloading;
+            }
+            temporaryScene = default;
+        }
+
+        private GaitShowcaseDirector Build()
+        {
+            var setup = Type.GetType("UHPA.Playground.Editor.GaitShowcaseSceneSetup, UHPA.Playground.Showcase.Editor", true);
+            var build = setup.GetMethod("BuildTerrainScene", new[] { typeof(bool) });
+            Assert.That(build, Is.Not.Null);
+            temporaryScene = (Scene)build.Invoke(null, new object[] { true });
+            Assert.That(temporaryScene.path, Is.Empty, "The test must not open or overwrite the saved showcase asset.");
+            GaitShowcaseDirector director = null;
+            foreach (var root in temporaryScene.GetRootGameObjects())
+            {
+                director = root.GetComponentInChildren<GaitShowcaseDirector>();
+                if (director != null) break;
+            }
+            Assert.That(director, Is.Not.Null);
+            director.ManualStepping = true;
+            director.Initialize();
+            return director;
+        }
+
+        private sealed class Metrics
+        {
+            public float WristError, LegRatio, ArmRatio, SoleInside, RootStep;
+            public int Resets, NonFinite, PhaseTwoFrames;
+            public bool Done;
+            public List<KeyValuePair<int, UHPAMantleResult>> Log = new List<KeyValuePair<int, UHPAMantleResult>>();
+            public List<float> Durations = new List<float>();
+            public Vector3 PreviousRoot;
+            // Smoothness, measured only (no published threshold): hips bone and foot target accelerations at 60 Hz.
+            public float HipsPeak, FootPeak;
+            public Vector3 HipsPrevious, HipsVelocity;
+            public Vector3[] FootPrevious = new Vector3[2], FootVelocity = new Vector3[2];
+            public float WalkingSoleInside;
+            public string WristWhere = "", LegWhere = "", SoleWhere = "";
+        }
+
+        [UnityTest]
+        public IEnumerator EveryBodyClimbsTheClassesAndTheTooHighCubeIsRejected()
+        {
+            var director = Build();
+            var bodies = new List<GaitShowcaseLoop>();
+            foreach (var body in director.Bodies)
+                if (body.StationIndex == GaitShowcaseDirector.MantleStation) bodies.Add(body);
+            Assert.That(bodies.Count, Is.EqualTo(3));
+            var metrics = new Metrics[bodies.Count];
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                Assert.That(bodies[i].Failure, Is.Null, bodies[i].name);
+                Assert.That(bodies[i].IsMantle, Is.True);
+                metrics[i] = new Metrics { PreviousRoot = bodies[i].transform.position };
+            }
+            var settings = UHPAGaitSettings.Default;
+            const float dt = 1f / 60;
+            for (int frame = 0; frame < 3600; frame++)
+            {
+                director.Tick(dt);
+                bool all = true;
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    var body = bodies[i];
+                    var m = metrics[i];
+                    if (m.Done) continue;
+                    all = false;
+                    var output = body.GaitSource.Output;
+                    var state = body.GaitSource.State;
+                    var data = body.Character.RigData.Body;
+                    float leg = body.LegReach;
+                    m.Resets = Mathf.Max(m.Resets, state.ResetCount);
+                    m.NonFinite = Mathf.Max(m.NonFinite, state.NonFiniteInputCount);
+                    m.RootStep = Mathf.Max(m.RootStep, Vector3.Distance(body.transform.position, m.PreviousRoot));
+                    m.PreviousRoot = body.transform.position;
+                    if (body.MantleLog.Count > m.Log.Count)
+                    {
+                        m.Log = new List<KeyValuePair<int, UHPAMantleResult>>(body.MantleLog);
+                        if (m.Log[m.Log.Count - 1].Value.Allowed != 0) m.Durations.Add(body.MantlePlan.Duration);
+                        // The rejection ends the run (the host restarts its loop after a pause).
+                        if (m.Log[m.Log.Count - 1].Value.Allowed == 0) { m.Done = true; continue; }
+                    }
+                    {
+                        var hips = body.Rig[BoneRole.Hips].position;
+                        var velocity = (hips - m.HipsPrevious) / dt;
+                        if (output.Mantle.Blend > 0f) m.HipsPeak = Mathf.Max(m.HipsPeak, (velocity - m.HipsVelocity).magnitude / dt / 9.81f);
+                        m.HipsPrevious = hips; m.HipsVelocity = velocity;
+                        for (int side = 0; side < 2; side++)
+                        {
+                            var p = (Vector3)(side == 0 ? output.LeftFoot.Position : output.RightFoot.Position);
+                            var v = (p - m.FootPrevious[side]) / dt;
+                            if (output.Mantle.Blend > 0f) m.FootPeak = Mathf.Max(m.FootPeak, (v - m.FootVelocity[side]).magnitude / dt / 9.81f);
+                            m.FootPrevious[side] = p; m.FootVelocity[side] = v;
+                        }
+                    }
+                    float footLength = settings.FootLengthHeightFraction * data.Height;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        bool left = side == 0;
+                        var foot = left ? output.LeftFoot : output.RightFoot;
+                        var limb = left ? data.LeftLeg : data.RightLeg;
+                        quaternion sole = math.mul(foot.Rotation, math.inverse(limb.EndRotationInRoot));
+                        for (int point = 0; point < 4; point++)
+                        {
+                            Vector3 world = (Vector3)(foot.Position + math.mul(sole, FootClearance.SoleOffset(limb, footLength, point)));
+                            Vector3 local = world - body.LaneOrigin;
+                            if (body.Tower.Inside(local, 0f) && output.Mantle.Blend <= 0f)
+                                m.WalkingSoleInside = Mathf.Max(m.WalkingSoleInside, body.Tower.SurfaceHeight(local.z) - local.y);
+                            // The mantle's responsibility: while it poses the feet (walking near walls is terrain §6a).
+                            else if (body.Tower.Inside(local, 0f))
+                            {
+                                float depth = body.Tower.SurfaceHeight(local.z) - local.y;
+                                if (depth > m.SoleInside) { m.SoleInside = depth; m.SoleWhere = $"{(left ? "L" : "R")} pt {point} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2} local {local}"; }
+                            }
+                        }
+                        var hip = body.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
+                        // Mantle frames only: walking swing targets may lead the hip beyond reach (the IK clamps them).
+                        float legRatio = output.Mantle.Blend > 0f ? Vector3.Distance(hip, foot.Position) / limb.Reach : 0f;
+                        if (legRatio > m.LegRatio) { m.LegRatio = legRatio; m.LegWhere = $"{(left ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2} planted {foot.Planted}"; }
+                        if (!body.MantleActive) continue;
+                        var plan = body.MantlePlan;
+                        if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
+                        var arm = left ? data.LeftArm : data.RightArm;
+                        float weight = left ? output.Mantle.LeftPalmWeight : output.Mantle.RightPalmWeight;
+                        Vector3 wrist = (Vector3)((left ? output.Mantle.LeftPalm : output.Mantle.RightPalm)
+                            + output.Mantle.PalmNormal * CrawlContact.PalmDepth(arm, data, settings));
+                        var shoulder = body.Rig[left ? BoneRole.LeftUpperArm : BoneRole.RightUpperArm].position;
+                        if (weight >= .999f) m.ArmRatio = Mathf.Max(m.ArmRatio, Vector3.Distance(shoulder, wrist) / arm.Reach);
+                        if (MantleCycle.PhaseAt(body.MantleTime) != UHPAMantlePhase.Rise) continue;
+                        m.PhaseTwoFrames++;
+                        var hand = body.Rig[left ? BoneRole.LeftHand : BoneRole.RightHand].position;
+                        float wristError = Vector3.Distance(hand, wrist);
+                        if (wristError > m.WristError) { m.WristError = wristError; m.WristWhere = $"{(left ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} w {weight:F3} shoulder-wrist {Vector3.Distance(shoulder, wrist):F3} reach {arm.Reach:F3} hand-shoulder {Vector3.Distance(shoulder, hand):F3}"; }
+                    }
+                }
+                if (all) break;
+            }
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                var m = metrics[i];
+                float leg = bodies[i].LegReach;
+                string log = "";
+                foreach (var entry in m.Log) log += $" cube {entry.Key + 1}: {(entry.Value.Allowed != 0 ? entry.Value.Class.ToString() : entry.Value.Reason.ToString())} (dh {entry.Value.Height / leg:F2} L);";
+                Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (phase 2) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}");
+            }
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                var m = metrics[i];
+                var name = bodies[i].name;
+                float leg = bodies[i].LegReach;
+                Assert.That(m.Done, Is.True, name + " never reached the too-high cube");
+                Assert.That(m.Log.Count, Is.EqualTo(4), name + " queries");
+                var expected = new[] { UHPAMantleClass.StepUp, UHPAMantleClass.Press, UHPAMantleClass.PullPress };
+                for (int k = 0; k < 3; k++)
+                {
+                    Assert.That(m.Log[k].Key, Is.EqualTo(k));
+                    Assert.That(m.Log[k].Value.Allowed, Is.EqualTo(1), $"{name} cube {k + 1}: {m.Log[k].Value.Reason}");
+                    Assert.That(m.Log[k].Value.Class, Is.EqualTo(expected[k]), $"{name} cube {k + 1} class");
+                }
+                Assert.That(m.Log[3].Value.Reason, Is.EqualTo(UHPAMantleReason.TooHigh), name + " too-high cube");
+                Assert.That(m.NonFinite, Is.Zero, name);
+                Assert.That(m.Resets, Is.Zero, name + " gait reset");
+                Assert.That(m.PhaseTwoFrames, Is.GreaterThan(0), name);
+                Assert.That(m.WristError, Is.LessThan(.01f * leg), name + " hand off the edge in phase 2");
+                Assert.That(m.ArmRatio, Is.LessThanOrEqualTo(1f), name + " planted arm overstretched");
+                Assert.That(m.LegRatio, Is.LessThanOrEqualTo(1.002f), name + " leg overstretched");
+                Assert.That(m.SoleInside, Is.LessThanOrEqualTo(.003f * leg), name + " foot inside a cube");
+                Assert.That(m.RootStep, Is.LessThan(.25f * leg), name + " root teleport");
+            }
+            yield return null;
+        }
+    }
+}
+#endif

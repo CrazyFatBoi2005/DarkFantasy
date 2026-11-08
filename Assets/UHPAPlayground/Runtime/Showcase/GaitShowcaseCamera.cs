@@ -62,6 +62,8 @@ namespace UHPA.Playground.Showcase
                 if (keyboard.digit7Key.wasPressedThisFrame) SelectStation(6);
                 if (keyboard.digit8Key.wasPressedThisFrame) SelectStation(7);
                 if (keyboard.digit9Key.wasPressedThisFrame) SelectStation(8);
+                // Station 10 (terrain: mantle) on the minus key.
+                if (keyboard.minusKey.wasPressedThisFrame) SelectStation(9);
                 if (keyboard.fKey.wasPressedThisFrame) CycleFollow();
                 if (keyboard.tKey.wasPressedThisFrame) { slow = !slow; ApplyTime(); }
                 if (keyboard.pKey.wasPressedThisFrame) { paused = !paused; ApplyTime(); }
