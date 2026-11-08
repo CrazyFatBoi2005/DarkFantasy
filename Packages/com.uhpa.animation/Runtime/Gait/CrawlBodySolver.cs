@@ -30,7 +30,36 @@ namespace UHPA.Gait
         public static float MaximumArmDistance(in UHPALimbData arm)
             => ArmDistance(arm, math.PI - math.clamp(arm.FlexionLimitsRadians.x, 0f, math.PI));
         public const float NominalThighDegrees = 10f;
-        private const int Parameters = 6, Residuals = 18;
+        /// <summary>
+        /// Contact weight of the palm reach bound: the palm's load-free contact weight (CrawlCycle.SupportWeight),
+        /// times how far the other supports (knees, the other palm; planted or landing) lie off the palm's surface plane beyond
+        /// a raised edge, ramping to full over a second edge depth, or while the stride is shortened by a flight. On flat ground and slopes the knees lie in that plane and the bound keeps its
+        /// load weight only (applied by contact there it moved Watcher's flat crawl entry, arms past the limit at
+        /// touchdown, enough to put a shin 3 mm under the floor); on a flight the treads are a step apart.
+        /// </summary>
+        // Where a support rests or is about to: its anchor, or its landing target in swing (a palm swinging up a
+        // step already tips the trunk towards it, CrawlBodySolver.Incline).
+        private static float3 Rest(in UHPAFootGaitState s) => s.Planted != 0 ? s.LastPlantPosition : s.LandingTarget;
+
+        public static float StepReach(in UHPACrawlState state, in UHPAFootGaitState palm, in UHPAFootGaitState otherPalm,
+            bool otherPalmFree, in UHPABodyData body, in UHPAGaitSettings settings)
+        {
+            float3 n = math.normalizesafe(palm.Normal, new float3(0, 1, 0));
+            float3 p = CrawlCycle.SupportBase(palm);
+            float offset = 0f;
+            offset = math.max(offset, math.abs(math.dot(Rest(state.LeftKnee) - p, n)));
+            offset = math.max(offset, math.abs(math.dot(Rest(state.RightKnee) - p, n)));
+            if (otherPalmFree) offset = math.max(offset, math.abs(math.dot(Rest(otherPalm) - p, n)));
+            float edge = math.max(CrawlContact.RaisedEdge(body.LeftLeg), 1e-4f);
+            float step = math.saturate((offset - edge) / edge);
+            // Just past a flight every support may rest on the landing while the arm is still stretched from the
+            // climb: the stride stays shortened for a while (CrawlCycle.AdaptStride), so the bound holds until it
+            // has recovered a quarter of the way back to the profile stride (continuous; 0 off stairs).
+            float nominal = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
+            float flight = math.saturate((nominal - state.Stride) / (.25f * nominal));
+            return CrawlCycle.SupportWeight(palm) * math.max(step, flight);
+        }
+        private const int Parameters = 6, Residuals = 20;
         private const float Step = 1e-4f;
         private const float KneeStiffness = 5f;
         // Solver weights, relative to a 1 m knee-length mismatch (residual units are metres).
@@ -173,6 +202,12 @@ namespace UHPA.Gait
                 // each new palm within a quarter cycle (Watcher pitch jerks).
                 LeftPalmWeight = input.LeftHandHeld != 0 ? 0f : CrawlCycle.StanceLoad(state.LeftPalm, CrawlCycle.Duty(false, true)),
                 RightPalmWeight = input.RightHandHeld != 0 ? 0f : CrawlCycle.StanceLoad(state.RightPalm, CrawlCycle.Duty(false, true)),
+                // Where a palm and the knees rest on surfaces a step apart, the extension limit holds whenever the
+                // palm bears on the ground, not only at its load peak: the load half-sine is zero at touchdown and
+                // liftoff, which is where a flight's start and end left the arm unconstrained (stairs: 1.18-1.41
+                // of its limit). See StepReach.
+                LeftPalmReach = input.LeftHandHeld != 0 ? 0f : StepReach(state, state.LeftPalm, state.RightPalm, input.RightHandHeld == 0, body, settings),
+                RightPalmReach = input.RightHandHeld != 0 ? 0f : StepReach(state, state.RightPalm, state.LeftPalm, input.LeftHandHeld == 0, body, settings),
                 Scale = math.max(body.MinimumLegReach, 1e-4f),
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);
@@ -318,7 +353,7 @@ namespace UHPA.Gait
         {
             public UHPABodyData Body;
             public float3 LeftKnee, RightKnee, LeftSwingKnee, RightSwingKnee, LeftWrist, RightWrist, Desired;
-            public float LeftKneeWeight, RightKneeWeight, LeftPalmWeight, RightPalmWeight, Scale;
+            public float LeftKneeWeight, RightKneeWeight, LeftPalmWeight, RightPalmWeight, LeftPalmReach, RightPalmReach, Scale;
             public byte HasPrevious;
             public float3 PreviousOffset, PreviousRotation;
             public float TemporalWeight;
@@ -344,8 +379,12 @@ namespace UHPA.Gait
                 // point, or the rigid thigh would drive the knee through the floor.
                 r.Add(Clearance(hips, q, Body.LeftLeg, LeftSwingKnee, LeftKneeWeight));
                 r.Add(Clearance(hips, q, Body.RightLeg, RightSwingKnee, RightKneeWeight));
-                r.Add(LeftPalmWeight * Palm(hips + math.rotate(q, ShoulderLocal(Body, true)), LeftWrist, Body.LeftArm));
-                r.Add(RightPalmWeight * Palm(hips + math.rotate(q, ShoulderLocal(Body, false)), RightWrist, Body.RightArm));
+                float3 leftShoulder = hips + math.rotate(q, ShoulderLocal(Body, true));
+                float3 rightShoulder = hips + math.rotate(q, ShoulderLocal(Body, false));
+                r.Add(LeftPalmWeight * (Palm(leftShoulder, LeftWrist, Body.LeftArm) + Overreach(leftShoulder, LeftWrist, Body.LeftArm, 1f)));
+                r.Add(RightPalmWeight * (Palm(rightShoulder, RightWrist, Body.RightArm) + Overreach(rightShoulder, RightWrist, Body.RightArm, 1f)));
+                r.Add(LeftPalmReach * Overreach(leftShoulder, LeftWrist, Body.LeftArm, 1f));
+                r.Add(RightPalmReach * Overreach(rightShoulder, RightWrist, Body.RightArm, 1f));
                 // Posture priors: stay over the root, near the nominal height, little roll/yaw.
                 float3 d = o - Desired;
                 r.Add(.4f * d.x); r.Add(.15f * d.y); r.Add(.4f * d.z);
@@ -363,15 +402,14 @@ namespace UHPA.Gait
             private float Knee(float3 hips, quaternion q, in UHPALimbData leg, float3 joint)
                 => KneeStiffness * (math.distance(hips + math.rotate(q, HipLocal(leg, Body)), joint) - leg.UpperLength);
 
-            // Soft pull to the stance elbow angle; past the anatomical extension limit the arm acts
-            // like the knee (near-hard), so the body moves instead of the hand leaving reach.
+            // Soft pull to the stance elbow angle, weighted by the palm's load.
             private static float Palm(float3 shoulder, float3 wrist, in UHPALimbData arm)
-            {
-                float d = math.distance(shoulder, wrist);
-                float soft = .5f * (d - PreferredArmDistance(arm));
-                float over = math.max(0f, d - MaximumArmDistance(arm));
-                return soft + KneeStiffness * 2f * over;
-            }
+                => .5f * (math.distance(shoulder, wrist) - PreferredArmDistance(arm));
+
+            // Past the anatomical extension limit (times scale) the arm acts like the knee (near-hard), so the
+            // body moves instead of the hand leaving reach.
+            private static float Overreach(float3 shoulder, float3 wrist, in UHPALimbData arm, float scale)
+                => KneeStiffness * 2f * math.max(0f, math.distance(shoulder, wrist) - scale * MaximumArmDistance(arm));
         }
 
         // Gaussian elimination with partial pivoting on a dense n x n system (row-major in m); the KKT

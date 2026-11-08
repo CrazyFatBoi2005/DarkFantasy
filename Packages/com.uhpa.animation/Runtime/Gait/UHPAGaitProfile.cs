@@ -17,6 +17,8 @@ namespace UHPA.Gait
         private float crawlTransitionSeconds = .4f;
         [SerializeField, Range(.001f,.1f), Tooltip("Fallback palm sole depth divided by leg reach.")]
         private float crawlPalmOffsetFraction = .025f;
+        [SerializeField, Range(.25f,1.5f), Tooltip("Crawl cadence on stairs over the flat cadence. The stairs speed cap is this times stair stride over profile stride (one tread per cycle). Hypothesis 1.")]
+        private float crawlStairCadenceFraction = 1f;
         [Header("Motion (§1–5)")]
         [SerializeField, Range(0.001f, 1f), Tooltip("Exponential velocity response time in seconds.")]
         private float speedResponseSeconds = 0.12f;
@@ -215,6 +217,7 @@ namespace UHPA.Gait
                 CrawlFroude = crawlFroude, CrawlStrideFraction = crawlStrideFraction,
                 CrawlHeldSpeedFactor = crawlHeldSpeedFactor, CrawlTransitionSeconds = crawlTransitionSeconds,
                 CrawlPalmOffsetFraction = crawlPalmOffsetFraction,
+                CrawlStairCadenceFraction = crawlStairCadenceFraction,
                 SpeedResponseSeconds = speedResponseSeconds,
                 Gravity = gravity,
                 RunEnterFroude = runEnterFroude,

@@ -6,6 +6,8 @@ namespace UHPA.Gait
     public struct UHPAGaitSettings
     {
         public float CrawlFroude, CrawlStrideFraction, CrawlHeldSpeedFactor, CrawlTransitionSeconds, CrawlPalmOffsetFraction;
+        /// <summary>Crawl cadence on a stair flight over the flat cadence (hypothesis 1: see CrawlCycle.StairSpeedFactor).</summary>
+        public float CrawlStairCadenceFraction;
         public float SpeedResponseSeconds;
         public float Gravity;
         public float RunEnterFroude;
@@ -102,6 +104,7 @@ namespace UHPA.Gait
         public static UHPAGaitSettings Default => new UHPAGaitSettings
         {
             CrawlFroude = .03f, CrawlStrideFraction = .8f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
+            CrawlStairCadenceFraction = 1f,
             SpeedResponseSeconds = 0.12f,
             Gravity = 9.81f,
             RunEnterFroude = 0.55f,
@@ -208,6 +211,7 @@ namespace UHPA.Gait
             count += Clamp(ref value.CrawlHeldSpeedFactor, .1f, 1f, defaults.CrawlHeldSpeedFactor);
             count += Clamp(ref value.CrawlTransitionSeconds, .05f, 2f, defaults.CrawlTransitionSeconds);
             count += Clamp(ref value.CrawlPalmOffsetFraction, .001f, .1f, defaults.CrawlPalmOffsetFraction);
+            count += Clamp(ref value.CrawlStairCadenceFraction, .25f, 1.5f, defaults.CrawlStairCadenceFraction);
             count += Clamp(ref value.SpeedResponseSeconds, 0.001f, 1f, defaults.SpeedResponseSeconds);
             count += Clamp(ref value.Gravity, 0.1f, 30f, defaults.Gravity);
             count += Clamp(ref value.RunEnterFroude, 0.01f, 3f, defaults.RunEnterFroude);
