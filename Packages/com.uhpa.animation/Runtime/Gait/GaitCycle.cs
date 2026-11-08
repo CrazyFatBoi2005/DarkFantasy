@@ -91,6 +91,9 @@ namespace UHPA.Gait
                     sample.LeftHeelHit.Valid = sample.LeftToeHit.Valid = 0;
                     sample.RightHeelHit.Valid = sample.RightToeHit.Valid = 0;
                 }
+                // Swing profiles were probed along the chords of the previous host update: only the first
+                // sub-step still has those chords (later ones re-plan the landing), so only it measures stairs.
+                state.FreshProbes = (byte)(i == 1 ? 1 : 0);
                 Integrate(ref state, body, settings, sample);
                 CrawlCycle.Integrate(ref state.Crawl, body, settings, sample);
             }
@@ -158,6 +161,15 @@ namespace UHPA.Gait
             {
                 state.Stride = 2f * state.StairTread;
                 state.Frequency = math.max(state.Frequency, speed / state.Stride);
+            }
+            // Deadbeat catch-up: when the planned tread lies ahead of the phase-planned landing, one cycle
+            // with the stride longer by that lead brings the body level with its feet (the feet still step
+            // one tread at a time, the body covers the lead in the slower cycle). No gain to tune.
+            float lead = state.LeftFoot.Planted == 0 ? state.LeftFoot.StairLead : state.RightFoot.Planted == 0 ? state.RightFoot.StairLead : 0f;
+            if (state.StairTread > 0f && lead != 0f)
+            {
+                state.Stride = math.max(state.Stride + lead, state.StairTread);
+                state.Frequency = speed / state.Stride;
             }
 
             if (state.Transition == UHPAGaitTransition.Resetting)
@@ -353,7 +365,8 @@ namespace UHPA.Gait
         {
             state.StairSeconds += dt;
             if (state.StairSeconds > 1f / math.max(state.Frequency, s.WalkFrequencyMin)) state.StairTread = 0f;
-            if (profile.Valid == 0 || foot.Planted != 0) return;
+            if (state.StairTread <= 0f) state.StairEdgeValid = 0;
+            if (profile.Valid == 0 || foot.Planted != 0 || state.FreshProbes == 0) return;
             float tolerance = .005f * body.MinimumLegReach;
             float chord = math.length((foot.LandingTarget - foot.LiftoffPoint).xz);
             float spacing = chord / (UHPASwingProfile.Samples + 1f);
@@ -369,6 +382,10 @@ namespace UHPA.Gait
             // stride was capped at two sample spacings (the gait reset itself on every slope >= 10 deg).
             bool levelBefore = true;
             float treadLower = 0f, treadUpper = 0f;
+            // Riser intervals along the chord with the direction of their height change (+1 up).
+            var riserLower = new float4x3();
+            int riserCount = 0;
+            float riserSign = 0f;
             for (int k = 0; k < count; k++)
             {
                 float height = k < UHPASwingProfile.Samples ? profile.Height(k) : landingHit.Point.y;
@@ -379,6 +396,13 @@ namespace UHPA.Gait
                 {
                     lower = k * spacing;
                     upper = (k + 1) * spacing;
+                    if (riserCount < 12)
+                    {
+                        riserLower[riserCount / 4][riserCount % 4] = lower;
+                        riserCount++;
+                    }
+                    riserSign = math.sign(height - previous);
+                    state.StairRise = math.abs(height - previous);
                     if (edges > 0)
                     {
                         // Every pair of consecutive edges measures the same tread: intersect them, or keep
@@ -401,6 +425,20 @@ namespace UHPA.Gait
                 }
                 previous = height;
             }
+            if (edges == 1 && state.StairEdgeValid != 0 && riserCount == 1 && chord > 1e-4f)
+            {
+                // One riser in this chord (it spans just one edge): still on the flight if that riser sits on
+                // the known edge grid, so the detection does not lapse half way up (it did, and the steps
+                // after it fell back to the flat stride and landed on the other foot's tread).
+                float3 along = math.normalize((foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1));
+                float3 start = foot.LiftoffPoint + along * riserLower[0][0];
+                float a = math.dot(start * new float3(1, 0, 1) - state.StairEdge, state.StairUphill);
+                float b = a + spacing * math.dot(along, state.StairUphill);
+                float lo = math.min(a, b), hi = math.max(a, b);
+                float wrap = state.StairTread * math.round(.5f * (lo + hi) / state.StairTread);
+                if (lo - wrap <= state.StairEdgeHigh && hi - wrap >= state.StairEdgeLow) state.StairSeconds = 0f;
+                return;
+            }
             if (edges < 2 || treadUpper <= 0f) return;
             // Treads shorter than the foot are not stepped one per step (terrain §5).
             float footLength = 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body);
@@ -418,6 +456,77 @@ namespace UHPA.Gait
             }
             state.StairTread = math.max(.5f * (state.StairTreadMin + state.StairTreadMax), footLength);
             state.StairSeconds = 0f;
+
+            // Footstep planning: the riser edges, each known to within one sample interval, all lie on one
+            // grid of period StairTread. Fold every interval into the grid phase around the stored edge and
+            // intersect (same bounded-error estimation as the tread). A contradiction means another flight.
+            float3 direction = (foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1);
+            if (chord < 1e-4f || riserSign == 0f) return;
+            float3 uphill = math.normalize(direction) * riserSign;
+            if (state.StairEdgeValid != 0 && math.dot(uphill, state.StairUphill) < .7f) state.StairEdgeValid = 0;
+            float period = state.StairTread;
+            for (int r = 0; r < riserCount; r++)
+            {
+                float3 start = foot.LiftoffPoint + math.normalize(direction) * riserLower[r / 4][r % 4];
+                start.y = 0f;
+                if (state.StairEdgeValid == 0)
+                {
+                    state.StairEdge = state.StairAnchor = start;
+                    state.StairUphill = uphill;
+                    float width = spacing * math.dot(math.normalize(direction), uphill);
+                    state.StairEdgeLow = state.StairAnchorLow = math.min(0f, width);
+                    state.StairEdgeHigh = state.StairAnchorHigh = math.max(0f, width);
+                    state.StairEdgeValid = 1;
+                }
+                else
+                {
+                    // Long baseline: a riser n treads from the anchor bounds the tread to its interval minus
+                    // the anchor's, over n. The bound narrows as n grows (pairs within one swing only gave
+                    // the depth to about 2 cm, and that error added up step after step).
+                    float ra = math.dot(start - state.StairAnchor, state.StairUphill);
+                    float rb = ra + spacing * math.dot(math.normalize(direction), state.StairUphill);
+                    float rLow = math.min(ra, rb), rHigh = math.max(ra, rb);
+                    float treads = math.round(.5f * (rLow + rHigh) / period);
+                    if (treads == 0f && rLow <= state.StairAnchorHigh && rHigh >= state.StairAnchorLow)
+                    {
+                        state.StairAnchorLow = math.max(state.StairAnchorLow, rLow);
+                        state.StairAnchorHigh = math.min(state.StairAnchorHigh, rHigh);
+                    }
+                    else if (treads != 0f)
+                    {
+                        float n = math.abs(treads);
+                        float low = treads > 0f ? (rLow - state.StairAnchorHigh) / n : (state.StairAnchorLow - rHigh) / n;
+                        float high = treads > 0f ? (rHigh - state.StairAnchorLow) / n : (state.StairAnchorHigh - rLow) / n;
+                        if (low <= state.StairTreadMax && high >= state.StairTreadMin)
+                        {
+                            state.StairTreadMin = math.max(state.StairTreadMin, low);
+                            state.StairTreadMax = math.min(state.StairTreadMax, high);
+                            state.StairTread = math.max(.5f * (state.StairTreadMin + state.StairTreadMax), footLength);
+                            period = state.StairTread;
+                        }
+                    }
+                    float a = math.dot(start - state.StairEdge, state.StairUphill);
+                    float b = a + spacing * math.dot(math.normalize(direction), state.StairUphill);
+                    float lo = math.min(a, b), hi = math.max(a, b);
+                    float wrap = period * math.round(.5f * (lo + hi) / period);
+                    lo -= wrap; hi -= wrap;
+                    if (lo <= state.StairEdgeHigh && hi >= state.StairEdgeLow)
+                    {
+                        state.StairEdgeLow = math.max(state.StairEdgeLow, lo);
+                        state.StairEdgeHigh = math.min(state.StairEdgeHigh, hi);
+                    }
+                    else
+                    {
+                        state.StairEdgeLow = lo;
+                        state.StairEdgeHigh = hi;
+                    }
+                }
+                // Re-centre the stored edge on the middle of its interval.
+                float centre = .5f * (state.StairEdgeLow + state.StairEdgeHigh);
+                state.StairEdge += state.StairUphill * centre;
+                state.StairEdgeLow -= centre;
+                state.StairEdgeHigh -= centre;
+            }
         }
 
         /// <summary>

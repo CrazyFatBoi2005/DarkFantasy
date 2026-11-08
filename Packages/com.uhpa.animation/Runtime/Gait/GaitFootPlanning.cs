@@ -84,9 +84,11 @@ namespace UHPA.Gait
                 float otherX = math.mul(math.inverse(input.RootRotation), other.ContactPosition - input.RootPosition).x;
                 point.x = left ? math.min(point.x, otherX - .5f * width)
                     : math.max(point.x, otherX + .5f * width);
+                float3 world = OnTread(input.RootPosition + math.mul(input.RootRotation, point), ref foot, other, limb,
+                    state, body, s, input, landingRoot);
                 // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
-                point.z += foot.LandingShift;
-                target = ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
+                world += math.mul(input.RootRotation, new float3(0f, 0f, foot.LandingShift));
+                target = ProjectFoot(world, input, left, out normal);
             }
             if (neutral && foot.SettleStepsRemaining > 1)
                 target = math.lerp(foot.LiftoffPoint, target, .5f);
@@ -106,6 +108,69 @@ namespace UHPA.Gait
             foot.LandingNormal = normal;
             foot.LandingRotation = GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s);
             CaptureAnchors(ref foot, input);
+        }
+
+        /// <summary>
+        /// Terrain §5 footstep planning on a known flight: the landing goes on the tread right after the
+        /// other foot's, in the walking direction, with its sole centred on it. Phase-based placement alone
+        /// (to the nearest tread) failed on stations 4 and 5, which the user saw: the offset between the
+        /// body and the stair grid is set by the first step onto the flight and stays, and where it put the
+        /// phase landings near a tread boundary, millimetres decided between the right tread and the other
+        /// foot's (or, with a stride error, the one after). Choosing the tread by index makes one tread per
+        /// step hold by construction.
+        /// <para>Out of reach: going up, the heel may overhang the nosing behind (overhanging a drop-off is
+        /// allowed, terrain §5; people climb steep stairs on the forefoot), so the reach limit may pull the
+        /// landing back by up to half the foot. Beyond that, or going down (pulling back would put the heel
+        /// into the riser above), the landing falls back to the centre of the tread the phase-planned landing
+        /// is on. The landing shift still corrects whatever the sole probes find wrong on top of either.</para>
+        /// <para>The first step onto a flight can put the chosen tread up to a tread ahead of the body, and
+        /// with the stride at exactly two treads the body never caught up (the next tread then stayed at the
+        /// edge of reach going down). The lead is stored for the stride to absorb (see GaitCycle).</para>
+        /// </summary>
+        private static float3 OnTread(float3 candidate, ref UHPAFootGaitState foot, in UHPAFootGaitState other,
+            in UHPALimbData limb, in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, float3 landingRoot)
+        {
+            foot.StairLead = 0f;
+            float period = state.StairTread;
+            float half = GaitMath.FootHalfLength(limb, s, body);
+            // Treads shorter than the foot are not stepped one per step (the estimate is floored there).
+            if (state.StairEdgeValid == 0 || period <= 0f || state.StairTreadMax < 2f * half) return candidate;
+            float3 travel = state.SmoothedVelocity * new float3(1, 0, 1);
+            if (math.lengthsq(travel) < 1e-6f) return candidate;
+            float along = math.dot(math.normalize(travel), state.StairUphill);
+            // Only walking up or down the flight (within 45 deg of its direction).
+            if (math.abs(along) < math.SQRT2 * .5f) return candidate;
+            float direction = math.sign(along);
+            float3 uphill = state.StairUphill;
+            // Tread n spans [n, n + 1) periods from the stored edge along the uphill direction; positions are
+            // of the mid-sole (the contact point can sit near an edge while the sole is well on its tread).
+            float current = math.dot(candidate - state.StairEdge, uphill)
+                + MidSole(foot.LandingTarget, foot.LandingRotation, limb, body, s, uphill);
+            float nearest = (math.floor(current / period) + .5f) * period;
+            float3 fallback = candidate + uphill * (nearest - current);
+            if (other.Planted == 0) return fallback;
+            float otherAt = math.dot(other.ContactPosition - state.StairEdge, uphill)
+                + MidSole(other.ContactPosition, other.ContactRotation, limb, body, s, uphill);
+            float next = (math.floor(otherAt / period) + direction + .5f) * period;
+            float3 planned = candidate + uphill * (next - current);
+            planned.y = other.ContactPosition.y + direction * state.StairRise;
+            float3 limited = LimitLandingReach(planned, new float3(0, 1, 0), landingRoot, foot.Pivots, limb, body, s,
+                input, state.Mode == UHPAGaitMode.Run);
+            float pull = math.dot((planned - limited) * new float3(1, 0, 1), uphill * direction);
+            float allowed = direction > 0f ? half : 0f;
+            allowed += math.max(0f, .5f * (state.StairTreadMin - 2f * half)) + 1e-3f;
+            if (pull > allowed) return fallback;
+            foot.StairLead = (next - current) * direction;
+            return planned - uphill * direction * math.max(0f, pull);
+        }
+
+        private static float MidSole(float3 contact, quaternion rotation, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, float3 direction)
+        {
+            var pose = new UHPAFootGaitState { LandingTarget = contact, LandingRotation = rotation };
+            GaitCycle.LandingSolePoints(pose, limb, body, s, out var heel, out var toe);
+            return math.dot(.5f * (heel + toe) - contact, direction);
         }
 
         private static float3 LimitLandingReach(float3 contact, float3 normal, float3 landingRoot,

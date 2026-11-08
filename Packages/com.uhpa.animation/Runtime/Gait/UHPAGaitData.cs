@@ -88,6 +88,9 @@ namespace UHPA.Gait
         public byte LiftPending;
         /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
         public float LandingShift;
+        /// <summary>Terrain §5: how far (metres, along the walking direction) the planned tread lies ahead of
+        /// the phase-planned landing in the current swing; the stride absorbs it over one cycle.</summary>
+        public float StairLead;
         // Swing chord parameter where the surface first leaves the liftoff surface plane (0 = unknown).
         public float LiftoffTreadEnd;
         // Swing chord parameter where the landing surface plane begins (last profile sample off it; 0 = all on it).
@@ -210,6 +213,22 @@ namespace UHPA.Gait
         /// the time since it was last seen. StairTreadMin/Max: the interval the true depth is known to lie
         /// in (intersection of all bounded measurements of the current flight); StairTread is its middle.</summary>
         public float StairTread, StairSeconds, StairTreadMin, StairTreadMax;
+        /// <summary>Terrain §5 footstep planning: a world point on one riser edge (nosing line) and the
+        /// horizontal uphill direction of the flight; edges repeat every StairTread along it. The edge is
+        /// known to lie within [StairEdgeLow, StairEdgeHigh] metres of StairEdge along the direction.</summary>
+        public float3 StairEdge, StairUphill;
+        public float StairEdgeLow, StairEdgeHigh;
+        /// <summary>The first riser edge seen on the flight, kept fixed (not re-centred): risers seen several
+        /// treads from it bound the tread depth over a long baseline. Within [StairAnchorLow, High] along
+        /// StairUphill.</summary>
+        public float3 StairAnchor;
+        public float StairAnchorLow, StairAnchorHigh;
+        /// <summary>Riser height of the flight (metres; exact, from the probed heights).</summary>
+        public float StairRise;
+        public byte StairEdgeValid;
+        /// <summary>1 on the first 240 Hz sub-step of a host update, when the host's probes still match
+        /// the planned chords and landings.</summary>
+        public byte FreshProbes;
         public float Phase;
         public UHPAGaitTransition Transition;
         public float TransitionSeconds;
