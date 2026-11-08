@@ -69,6 +69,8 @@ namespace UHPA.Gait
             var before = state.PreviousInput;
             // Terrain §6b: while mantling the cycle is frozen and the mantle pose replaces it.
             bool mantling = MantleAdvance(ref state, body, settings, current);
+            // The vault (docs/uhpa/specs/vault.md) freezes the cycle the same way while it poses the body.
+            mantling |= VaultAdvance(ref state, body, settings, current);
             float3 carriedRoot = CarryPoint(state.PreviousRootPosition, current);
             float distance = math.length(GaitMath.Planar(current.RootPosition - carriedRoot, current.GroundNormal));
             float jump = math.distance(current.RootPosition, carriedRoot);
@@ -109,6 +111,7 @@ namespace UHPA.Gait
             ApplyJump(ref state, body, settings, current, ref output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
             MantleApply(ref state, body, settings, current, ref output);
+            VaultApply(ref state, body, settings, current, ref output);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
             {
@@ -709,6 +712,7 @@ namespace UHPA.Gait
                 && GaitMath.Finite(input.GroundPoint) && ValidNormal(input.GroundNormal)
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
                 && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)
+                && VaultCycle.ValidCommand(input.Vault)
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)

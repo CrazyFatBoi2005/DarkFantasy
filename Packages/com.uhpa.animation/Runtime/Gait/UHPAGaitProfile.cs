@@ -142,6 +142,86 @@ namespace UHPA.Gait
         private float jumpArmForwardDegrees = 120f;
         [SerializeField, Range(0f, 60f), Tooltip("Trunk lean forward at the bottom of the crouch and of the landing absorption (hypothesis; the trunk flexes with the hips to keep the centre of mass over the feet).")]
         private float jumpCrouchLeanDegrees = 35f;
+        [Header("Vault (docs/uhpa/specs/vault.md)")]
+        [SerializeField, Range(0.3f, 1f), Tooltip("Maximum obstacle height / H; initial routing hypothesis.")]
+        private float vaultMaximumHeightFraction = 1f;
+        [SerializeField, Range(0.05f, 0.5f), Tooltip("Maximum obstacle depth / H; initial routing hypothesis.")]
+        private float vaultMaximumDepthFraction = .33f;
+        [SerializeField, Range(0.1f, 2f), Tooltip("Landing probe offset beyond maximum obstacle depth / L.")]
+        private float vaultLandingProbeFraction = .5f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Allowed landing floor height difference / L.")]
+        private float vaultLandingStepFraction = .25f;
+        [SerializeField, Range(0.1f, 2f), Tooltip("Forward probe base reach / H.")]
+        private float vaultLookaheadHeightFraction = .42f;
+        [SerializeField, Range(0.05f, 2f), Tooltip("Additional probe reach = speed times this many seconds.")]
+        private float vaultLookaheadSeconds = .55f;
+
+        [SerializeField, Range(0f, 0.3f), Tooltip("Margin every body part keeps over the vaulted obstacle, fraction of leg length (hypothesis; the mantle's feet clear the edge by 0.07 L).")]
+        private float vaultClearanceFraction = 0.05f;
+        [SerializeField, Range(0.05f, 2f), Tooltip("Maximum ballistic rise / leg reach L. Cap derived for the measured chest course including the posed limb envelope (1.319 L required, rounded to 1.4 L); a project ability setting, not human biomechanical data.")]
+        private float vaultJumpFraction = 1.4f;
+        [SerializeField, Range(0f, 80f), Tooltip("Pelvis turn toward the legs' side while they swing over (degrees; hypothesis from the UE5 GASP reference frames).")]
+        private float vaultPelvisYawDegrees = 15f;
+        [SerializeField, Range(0f, 80f), Tooltip("Pelvis tilt, legs' side up, while they swing over (degrees; more when the shoulder must come down to the palm; hypothesis).")]
+        private float vaultPelvisRollDegrees = 65f;
+        [SerializeField, Range(0f, 40f), Tooltip("Trunk lean back over the crossing, pelvis and spine half each (degrees; hypothesis: the reference leans back slightly).")]
+        private float vaultLeanBackDegrees = 15f;
+        [SerializeField, Range(0f, .5f), Tooltip("Minimum ballistic hips rise / body height H; tuning hypothesis, not a measured speed-vault constant.")]
+        private float vaultMinimumRiseHeightFraction = .06f;
+        [SerializeField, Range(.001f, .2f), Tooltip("Thigh clearance capsule radius / H; rig-shape hypothesis, not measured mesh bounds.")]
+        private float vaultThighRadiusFraction = .05f;
+        [SerializeField, Range(.001f, .2f), Tooltip("Shin clearance capsule radius / H; rig-shape hypothesis, not measured mesh bounds.")]
+        private float vaultShinRadiusFraction = .035f;
+        [SerializeField, Range(.001f, .3f), Tooltip("Pelvis clearance capsule radius / H; rig-shape hypothesis, not measured mesh bounds.")]
+        private float vaultPelvisRadiusFraction = .0955f;
+        [SerializeField, Range(0f, 90f), Tooltip("Additional trunk roll toward the planted palm, degrees; reach-tuning hypothesis.")]
+        private float vaultExtraRollDegrees = 45f;
+        [SerializeField, Range(.05f, 1f), Tooltip("Shortest candidate takeoff duration / actual remaining stance; timing hypothesis, never extends the stance.")]
+        private float vaultStanceMinimumFactor = .25f;
+        [SerializeField, Range(.05f, 1.5f), Tooltip("Longest candidate takeoff duration / actual remaining stance; values above 1 are considered only for obstacles above hip height and remain subject to takeoff-leg reach.")]
+        private float vaultStanceMaximumFactor = 1.25f;
+        [SerializeField, Range(.2f, 1.5f), Tooltip("Minimum tuck travel time / sqrt(leg reach L / gravity g); timing hypothesis.")]
+        private float vaultFoldTimeFactor = .65f;
+        [SerializeField, Range(0f, 70f), Tooltip("Maximum airborne ankle plantarflexion in degrees; an artistic pose limit.")]
+        private float vaultPlantarflexionDegrees = 45f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Hand release blend duration in seconds; contact-transition hypothesis.")]
+        private float vaultHandReleaseSeconds = .08f;
+        [SerializeField, Range(.5f, .999f), Tooltip("Planted shoulder-to-wrist distance / measured arm reach; contact-tuning hypothesis.")]
+        private float vaultArmReachFraction = .97f;
+        [SerializeField, Range(0f, .5f), Tooltip("Landing foot reach ahead of hips / leg reach L; stride-tuning hypothesis.")]
+        private float vaultLandingReachFraction = .2f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Exit pose decay half-life, seconds; transition-tuning hypothesis.")]
+        private float vaultInertiaHalfLife = .09f;
+        [SerializeField, Range(.05f, 2f), Tooltip("Exit transition duration, seconds; transition-tuning hypothesis.")]
+        private float vaultBlendOutSeconds = .4f;
+        [SerializeField, Range(0f, 60f), Tooltip("Foot roll around its measured toe at takeoff, degrees; pose-tuning hypothesis.")]
+        private float vaultToeOffDegrees = 28f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Duration of the toe-off foot roll, seconds; timing hypothesis.")]
+        private float vaultToeOffSeconds = .08f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Entry pose decay half-life, seconds; transition-tuning hypothesis.")]
+        private float vaultStartHalfLife = .06f;
+        [SerializeField, Range(0f, .5f), Tooltip("Tucked ankle sideways offset from its hip joint / L, in the pelvis frame; pose hypothesis.")]
+        private float vaultTuckSideFraction = .15f;
+        [SerializeField, Range(0f, 1f), Tooltip("Tucked ankle downward offset from its hip joint / L, in the pelvis frame; pose hypothesis.")]
+        private float vaultTuckDownFraction = .35f;
+        [SerializeField, Range(0f, 1f), Tooltip("Tucked ankle forward offset from its hip joint / L, in the pelvis frame; pose hypothesis.")]
+        private float vaultTuckForwardFraction = .35f;
+        [SerializeField, Range(0f, .5f), Tooltip("Additional hips clearance above the pelvis capsule / L; planning hypothesis.")]
+        private float vaultHipClearanceExtraFraction = 0f;
+        [SerializeField, Range(0f, 1.5f), Tooltip("Leading leg envelope before the obstacle front / L; planning hypothesis.")]
+        private float vaultFoldFrontFraction = .55f;
+        [SerializeField, Range(0f, 1f), Tooltip("Ballistic clearance padding / L on each side of the obstacle; planning hypothesis.")]
+        private float vaultBallisticPaddingFraction = .35f;
+        [SerializeField, Range(.01f, 1f), Tooltip("Duration of the entry pelvis/head rotation blend, seconds; transition hypothesis.")]
+        private float vaultRotationBlendSeconds = .15f;
+        [SerializeField, Range(0f, 70f), Tooltip("Airborne foot pose plantarflexion in degrees before contact limiting; artistic hypothesis.")]
+        private float vaultFlightFootDegrees = 30f;
+        [SerializeField, Range(0f, 170f), Tooltip("Plant-side arm reach pose before palm IK, degrees; artistic hypothesis.")]
+        private float vaultReachArmDegrees = 70f;
+        [SerializeField, Range(0f, Mathf.PI), Tooltip("Airborne elbow flexion in radians; artistic hypothesis. Radians preserve the existing pose value.")]
+        private float vaultFreeElbowRadians = .3f;
+        [SerializeField, Range(1f, 100f), Tooltip("Takeoff load acceleration bound in multiples of configured gravity; project limit based on the supplied jump comparison, not human biomechanical data.")]
+        private float vaultLoadAccelerationG = 23f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -284,6 +364,43 @@ namespace UHPA.Gait
                 JumpArmBackDegrees = jumpArmBackDegrees,
                 JumpArmForwardDegrees = jumpArmForwardDegrees,
                 JumpCrouchLeanDegrees = jumpCrouchLeanDegrees,
+                VaultMaximumHeightFraction = vaultMaximumHeightFraction,
+                VaultMaximumDepthFraction = vaultMaximumDepthFraction,
+                VaultLandingProbeFraction = vaultLandingProbeFraction,
+                VaultLandingStepFraction = vaultLandingStepFraction,
+                VaultLookaheadHeightFraction = vaultLookaheadHeightFraction,
+                VaultLookaheadSeconds = vaultLookaheadSeconds,
+                VaultClearanceFraction = vaultClearanceFraction, VaultJumpFraction = vaultJumpFraction,
+                VaultPelvisYawDegrees = vaultPelvisYawDegrees,
+                VaultPelvisRollDegrees = vaultPelvisRollDegrees, VaultLeanBackDegrees = vaultLeanBackDegrees,
+                VaultMinimumRiseHeightFraction = vaultMinimumRiseHeightFraction,
+                VaultThighRadiusFraction = vaultThighRadiusFraction,
+                VaultShinRadiusFraction = vaultShinRadiusFraction,
+                VaultPelvisRadiusFraction = vaultPelvisRadiusFraction,
+                VaultExtraRollDegrees = vaultExtraRollDegrees,
+                VaultStanceMinimumFactor = vaultStanceMinimumFactor,
+                VaultStanceMaximumFactor = vaultStanceMaximumFactor,
+                VaultFoldTimeFactor = vaultFoldTimeFactor,
+                VaultPlantarflexionDegrees = vaultPlantarflexionDegrees,
+                VaultHandReleaseSeconds = vaultHandReleaseSeconds,
+                VaultArmReachFraction = vaultArmReachFraction,
+                VaultLandingReachFraction = vaultLandingReachFraction,
+                VaultInertiaHalfLife = vaultInertiaHalfLife,
+                VaultBlendOutSeconds = vaultBlendOutSeconds,
+                VaultToeOffDegrees = vaultToeOffDegrees,
+                VaultToeOffSeconds = vaultToeOffSeconds,
+                VaultStartHalfLife = vaultStartHalfLife,
+                VaultTuckSideFraction = vaultTuckSideFraction,
+                VaultTuckDownFraction = vaultTuckDownFraction,
+                VaultTuckForwardFraction = vaultTuckForwardFraction,
+                VaultHipClearanceExtraFraction = vaultHipClearanceExtraFraction,
+                VaultFoldFrontFraction = vaultFoldFrontFraction,
+                VaultBallisticPaddingFraction = vaultBallisticPaddingFraction,
+                VaultRotationBlendSeconds = vaultRotationBlendSeconds,
+                VaultFlightFootDegrees = vaultFlightFootDegrees,
+                VaultReachArmDegrees = vaultReachArmDegrees,
+                VaultFreeElbowRadians = vaultFreeElbowRadians,
+                VaultLoadAccelerationG = vaultLoadAccelerationG,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,

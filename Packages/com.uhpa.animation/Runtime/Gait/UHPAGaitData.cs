@@ -113,6 +113,8 @@ namespace UHPA.Gait
         public UHPAGroundHit LeftInnerHit, LeftOuterHit, RightInnerHit, RightOuterHit;
         /// <summary>Terrain §6b: the controller's mantle command (see MantleCycle).</summary>
         public UHPAMantleCommand Mantle;
+        /// <summary>Vault (docs/uhpa/specs/vault.md): a thin obstacle ahead of the running body (see VaultCycle).</summary>
+        public UHPAVaultCommand Vault;
     }
 
     public struct UHPAFootGaitState
@@ -237,8 +239,11 @@ namespace UHPA.Gait
         public int ResetCount;
         public int NonFiniteInputCount;
         public UHPAGaitMode Mode;
-        /// <summary>Terrain §6b: mantle blend, phase and palm targets.</summary>
+        /// <summary>Terrain §6b: mantle blend, phase and palm targets. The vault poses its palm and the knee
+        /// hinge through the same channel.</summary>
         public UHPAMantleOutput Mantle;
+        /// <summary>Vault phase and progress (docs/uhpa/specs/vault.md).</summary>
+        public UHPAVaultOutput Vault;
     }
 
     public struct UHPACrawlState
@@ -336,5 +341,6 @@ namespace UHPA.Gait
         public quaternion ReturnPelvisRotation;
         public float ReturnLean;
         public UHPAMantleState Mantle;
+        public UHPAVaultState Vault;
     }
 }
