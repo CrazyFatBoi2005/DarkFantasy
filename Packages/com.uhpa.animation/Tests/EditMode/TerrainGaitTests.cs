@@ -370,5 +370,38 @@ namespace UHPA.Tests
                 facingDegrees: 180f));
         }
 
+    
+        [TestCase(.25f, false, 90f, .1f)]
+        [TestCase(.25f, true, 90f, .1f)]
+        [TestCase(.4f, false, 90f, .1f)]
+        [TestCase(.4f, true, 90f, .1f)]
+        [TestCase(.25f, false, -90f, .1f)]
+        [TestCase(.25f, true, -90f, .1f)]
+        [TestCase(.4f, false, -90f, .1f)]
+        [TestCase(.4f, true, -90f, .1f)]
+        [TestCase(.25f, false, 90f, .2f)]
+        [TestCase(.25f, true, 90f, .2f)]
+        [TestCase(.4f, false, 90f, .2f)]
+        [TestCase(.4f, true, 90f, .2f)]
+        [TestCase(.25f, false, -90f, .2f)]
+        [TestCase(.25f, true, -90f, .2f)]
+        [TestCase(.4f, false, -90f, .2f)]
+        [TestCase(.4f, true, -90f, .2f)]
+        public void WalkingSidewaysOnStairsMeetsTheTerrainAcceptance(float rise, bool down, float facing, float froude)
+        {
+            // Sideways on stairs the feet step-to, one tread per cycle (GaitFootPlanning.OnTread): the leading
+            // foot one tread beyond the trailing foot's, the trailing foot beside it. Before (froude 0.1, facing
+            // 90): up to 2 tread skips, soles 0.07 L (0.25 L up) to 0.33 L (0.4 L down) into the steps, planted
+            // reach 0.996. Causes: a sole crossing a riser sideways leads and trails with its edges, which the
+            // swing lift did not know; the leading foot stepped from its own tread when it was already a tread
+            // ahead; descents found the flight late (riser pairing signed for ascent only) and lost it half way
+            // (single-riser chords never refined the tread); and the stair stride, in horizontal treads, was
+            // compared with the phase's travel along the ramp, so the feet drew ahead of the body.
+            float L = body.MinimumLegReach;
+            var surface = new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 };
+            var m = Run(surface, froude, down, facingDegrees: facing);
+            UnityEngine.Debug.Log($"[Sideways] rise {rise} down {down} facing {facing} froude {froude}: skips {m.TreadSkips}, pen {m.WorstPenetration / L:F4} L, swing pen {m.WorstSwingPenetration / L:F4} L, planted reach {m.WorstPlantedReach:F3}, dorsi {m.MaxDorsi:F1}, resets {m.Resets}, steps {m.Steps}");
+            AssertTerrain(m);
+        }
     }
 }
