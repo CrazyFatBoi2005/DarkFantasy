@@ -345,9 +345,7 @@ namespace UHPA.Tests
                 Assert.That(m.ArmOverstretch, Is.LessThanOrEqualTo(1.01f), $"{name}: arm beyond its limit");
                 Assert.That(m.ThighError, Is.LessThanOrEqualTo(.08f), $"{name}: thigh length error");
                 float pitch = mode == 0 ? degrees : mode == 1 ? -degrees : 0f;
-                // Across 30 deg the downhill arm works at its extension limit, which now also holds at touchdown
-                // and liftoff (CrawlBodySolver reach bound): the trunk pitches ~0.5 deg lower there (-1.7 deg).
-                Assert.That(m.TrunkPitch - flat, Is.EqualTo(pitch).Within(mode == 2 ? 2f : 1.5f), $"{name}: trunk pitch");
+                Assert.That(m.TrunkPitch - flat, Is.EqualTo(pitch).Within(1.5f), $"{name}: trunk pitch");
                 Assert.That(m.TrunkRoll, Is.EqualTo(mode == 2 ? degrees : 0f).Within(1.5f), $"{name}: trunk roll");
             }
         }
