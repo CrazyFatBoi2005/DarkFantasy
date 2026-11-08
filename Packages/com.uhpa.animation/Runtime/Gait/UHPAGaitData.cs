@@ -128,6 +128,10 @@ namespace UHPA.Gait
         /// <summary>Terrain §2: landing shift across the walking direction (root right, metres), from the sole
         /// side probes.</summary>
         public float LandingShiftSide;
+        /// <summary>Terrain §3: the support level a landing is compared with for the step-over limit: the
+        /// higher of the liftoff and the other planted foot (on stairs a step spans two rises from the liftoff
+        /// but one from the other foot).</summary>
+        public float StepOverBase;
         /// <summary>Terrain §5: how far (metres, along the walking direction) the planned tread lies ahead of
         /// the phase-planned landing in the current swing; the stride absorbs it over one cycle.</summary>
         public float StairLead;

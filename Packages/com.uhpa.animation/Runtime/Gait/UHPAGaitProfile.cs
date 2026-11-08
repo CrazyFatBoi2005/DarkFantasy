@@ -121,6 +121,8 @@ namespace UHPA.Gait
         private float downhillLeanMaxDegrees = 8f;
         [SerializeField, Range(0f, 8f), Tooltip("Down stairs the head pitches toward the treads this many steps ahead (Zietz & Hollands 2009: about 3), only by the extra angle compared with level ground at that distance; the eyes cover the rest. 0 disables.")]
         private float stairGazeTreads = 3f;
+        [SerializeField, Range(0.1f, 1f), Tooltip("Highest surface a walking foot steps onto or over, fraction of leg length (terrain spec §3: 0.5, the knee up to the hip). Higher is a wall: the foot stays on its own level in front of it (climbing it is the mantle's job).")]
+        private float stepOverFraction = 0.5f;
         [Header("Jump (docs/uhpa/specs/jump.md)")]
         [SerializeField, Range(0f, 1f), Tooltip("Seconds the controller waits after the jump press before taking off, so the crouch shows (user decision 2026-11-08: a short delay; 0 = instant). A human countermovement takes 0.5-0.9 s, too slow for play.")]
         private float jumpTakeoffSeconds = 0.12f;
@@ -268,6 +270,7 @@ namespace UHPA.Gait
                 TerrainLeanFraction = terrainLeanFraction,
                 DownhillLeanMaxDegrees = downhillLeanMaxDegrees,
                 StairGazeTreads = stairGazeTreads,
+                StepOverFraction = stepOverFraction,
                 JumpTakeoffSeconds = jumpTakeoffSeconds,
                 JumpCrouchFraction = jumpCrouchFraction,
                 JumpTuckFraction = jumpTuckFraction,

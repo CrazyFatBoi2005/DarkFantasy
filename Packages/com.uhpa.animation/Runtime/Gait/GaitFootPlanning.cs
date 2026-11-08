@@ -102,6 +102,17 @@ namespace UHPA.Gait
                 target.y = foot.LandingTarget.y;
                 normal = foot.LandingNormal;
             }
+            // Terrain §3: a surface more than StepOverFraction of the leg above the support (the higher of the
+            // liftoff and the other planted foot) is a wall, not a step: the landing stays on the support level (the landing shift then moves it back off the
+            // wall). Walking up to a cube 0.9 H high the foot was planted on its top, 1.3 m up, and the swing
+            // lifted it 1.9 m to get there.
+            var stepOverOther = left ? state.RightFoot : state.LeftFoot;
+            foot.StepOverBase = stepOverOther.Planted != 0 ? math.max(foot.LiftoffPoint.y, stepOverOther.ContactPosition.y) : foot.LiftoffPoint.y;
+            if (foot.Planted == 0 && target.y - foot.StepOverBase > s.StepOverFraction * body.MinimumLegReach)
+            {
+                target.y = foot.StepOverBase;
+                normal = math.mul(input.RootRotation, new float3(0, 1, 0));
+            }
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
@@ -307,6 +318,7 @@ namespace UHPA.Gait
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
             foot.LandingShiftSide = 0f;
+            foot.StepOverBase = foot.ContactPosition.y;
             foot.StepToSpacing = 0f;
             foot.HeldLift = foot.HeldLiftProgress = 0f;
             foot.SwingOffset = float3.zero;
@@ -335,6 +347,14 @@ namespace UHPA.Gait
             float tolerance = .002f * body.MinimumLegReach;
             float half = GaitMath.FootHalfLength(limb, s, body);
             float step = .5f * half;
+            float bound0 = math.max(2f * half, tread);
+            // Terrain §3: the planned landing is over a wall (its probe is above the step-over height): move it
+            // back, along the walking direction, until it is in front of the wall.
+            if (contact.Point.y - math.max(foot.StepOverBase, foot.LiftoffPoint.y) > s.StepOverFraction * body.MinimumLegReach)
+            {
+                foot.LandingShift = math.clamp(foot.LandingShift - step, -bound0, bound0);
+                return;
+            }
             // Compared with the hit under the contact, probed in the same frame at the same planned landing:
             // the probes agree with each other even when the stored target height is stale (comparing with
             // the target made the shift chase an old height off the flight).
@@ -558,6 +578,8 @@ namespace UHPA.Gait
             {
                 float bj = j < 0 ? 0f : j == UHPASwingProfile.Samples ? 1f : UHPASwingProfile.Parameter(j);
                 float height = j < 0 ? foot.LiftoffPoint.y : j == UHPASwingProfile.Samples ? foot.LandingTarget.y : profile.Height(j);
+                // Terrain §3: higher than the step-over height is a wall, not something to lift the foot over.
+                if (height - math.max(foot.StepOverBase, foot.LiftoffPoint.y) > s.StepOverFraction * body.MinimumLegReach) continue;
                 float excess = height - chordHere;
                 if (excess <= 0f) continue;
                 float weight;

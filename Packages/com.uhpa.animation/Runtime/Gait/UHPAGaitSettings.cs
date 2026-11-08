@@ -58,6 +58,7 @@ namespace UHPA.Gait
         public float TerrainLeanFraction;
         public float DownhillLeanMaxDegrees;
         public float StairGazeTreads;
+        public float StepOverFraction;
         public float JumpTakeoffSeconds;
         public float JumpCrouchFraction;
         public float JumpTuckFraction;
@@ -155,6 +156,7 @@ namespace UHPA.Gait
             TerrainLeanFraction = 0.5f,
             DownhillLeanMaxDegrees = 8f,
             StairGazeTreads = 3f,
+            StepOverFraction = 0.5f,
             JumpTakeoffSeconds = 0.12f,
             JumpCrouchFraction = 0.25f,
             JumpTuckFraction = 0.1f,
@@ -262,6 +264,7 @@ namespace UHPA.Gait
             count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
             count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
+            count += Clamp(ref value.StepOverFraction, 0.1f, 1f, defaults.StepOverFraction);
             count += Clamp(ref value.JumpTakeoffSeconds, 0f, 1f, defaults.JumpTakeoffSeconds);
             count += Clamp(ref value.JumpCrouchFraction, 0f, 0.5f, defaults.JumpCrouchFraction);
             count += Clamp(ref value.JumpTuckFraction, 0f, 0.4f, defaults.JumpTuckFraction);
