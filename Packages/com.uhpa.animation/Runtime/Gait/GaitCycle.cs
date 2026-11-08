@@ -293,12 +293,13 @@ namespace UHPA.Gait
             // bound outright instead made the roll chatter (it over-corrects, then the phase slew pushes back)
             // and broke the arm/leg antiphase of a short-legged lab body on flat ground.
             float change = math.clamp(target - foot.RollRadians, -maxChange, maxChange);
-            // The catch-up applies whenever the current roll breaks the ankle bound, also when the phase
-            // roll asks for even more heel rise (then it was the phase rate alone, and down 0.4 L risers the
-            // trailing ankle reached 49.8 deg), and it only goes as far as the bound. Feed-forward: the heel
-            // also follows however far the bound itself moved since the previous sub-step; only the
-            // remaining gap is rate limited, which keeps the correction from overshooting into chatter.
-            if (foot.RollRadians > bound)
+            // The catch-up applies while the bound is the active target and the roll breaks it, and only goes
+            // as far as the bound. Feed-forward: the heel also follows however far the bound itself moved
+            // since the previous sub-step; only the remaining gap is rate limited, which keeps the
+            // correction from overshooting into chatter. Applying it also when the phase roll asks for even
+            // more heel rise lowered the trailing ankle down 0.4 L risers (49.8 -> 47 deg) but broke the
+            // arm/leg antiphase on flat ground (HealthyGaitPipelineTests), so it stays bound-only.
+            if (foot.RollRadians > bound && target >= bound - 1e-6f)
             {
                 float boundDrop = foot.RollBoundValid != 0 ? math.max(0f, foot.RollBound - bound) : 0f;
                 change = math.min(change, math.max(bound - foot.RollRadians, -(3f * maxChange + boundDrop)));
