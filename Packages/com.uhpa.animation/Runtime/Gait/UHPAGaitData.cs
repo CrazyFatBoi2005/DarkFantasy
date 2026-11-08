@@ -107,6 +107,9 @@ namespace UHPA.Gait
         /// <summary>Terrain §5: how far (metres, along the walking direction) the planned tread lies ahead of
         /// the phase-planned landing in the current swing; the stride absorbs it over one cycle.</summary>
         public float StairLead;
+        /// <summary>Terrain §5, walking sideways on stairs: the lateral contact spacing (metres) the step-to
+        /// planner gave this swing, which the swing separation then keeps (0 = the default half hip width).</summary>
+        public float StepToSpacing;
         // Swing chord parameter where the surface first leaves the liftoff surface plane (0 = unknown).
         public float LiftoffTreadEnd;
         // Swing chord parameter where the landing surface plane begins (last profile sample off it; 0 = all on it).
@@ -237,6 +240,10 @@ namespace UHPA.Gait
         /// known to lie within [StairEdgeLow, StairEdgeHigh] metres of StairEdge along the direction.</summary>
         public float3 StairEdge, StairUphill;
         public float StairEdgeLow, StairEdgeHigh;
+        /// <summary>Surface height of the tread just uphill of StairEdge (metres; probed, so exact): tread n
+        /// of the grid lies n StairRise above it. Which tread a foot stands on follows from its height,
+        /// where its place along the grid can sit within the edge uncertainty of a nosing.</summary>
+        public float StairEdgeHeight;
         /// <summary>The first riser edge seen on the flight, kept fixed (not re-centred): risers seen several
         /// treads from it bound the tread depth over a long baseline. Within [StairAnchorLow, High] along
         /// StairUphill.</summary>
