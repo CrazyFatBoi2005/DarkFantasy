@@ -94,6 +94,9 @@ namespace UHPA.Gait
         public float TurnStepDegrees;
         public float RootJumpFraction;
         public float SoftResetSeconds;
+        /// <summary>Mantle duration T = MantleTimeK·√(L/g) + MantleTimeC·Δh/L (terrain §6b; hypotheses, tuned
+        /// so Watcher takes about 0.8–1.2 s over the height classes).</summary>
+        public float MantleTimeK, MantleTimeC;
 
         public static UHPAGaitSettings Default => new UHPAGaitSettings
         {
@@ -186,6 +189,7 @@ namespace UHPA.Gait
             TurnStepDegrees = 25f,
             RootJumpFraction = 0.5f,
             SoftResetSeconds = 0.15f,
+            MantleTimeK = 2.2f, MantleTimeC = 0.25f,
         };
     }
 
@@ -290,6 +294,8 @@ namespace UHPA.Gait
             count += Clamp(ref value.TurnStepDegrees, 1f, 90f, defaults.TurnStepDegrees);
             count += Clamp(ref value.RootJumpFraction, 0.1f, 1f, defaults.RootJumpFraction);
             count += Clamp(ref value.SoftResetSeconds, 0.01f, 1f, defaults.SoftResetSeconds);
+            count += Clamp(ref value.MantleTimeK, 0.5f, 6f, defaults.MantleTimeK);
+            count += Clamp(ref value.MantleTimeC, 0f, 2f, defaults.MantleTimeC);
             count += Order(ref value.RunExitFroude, value.RunEnterFroude);
             count += Order(ref value.WalkStrideMinFraction, value.WalkStrideMaxFraction);
             count += Order(ref value.RunStrideMinFraction, value.RunStrideMaxFraction);

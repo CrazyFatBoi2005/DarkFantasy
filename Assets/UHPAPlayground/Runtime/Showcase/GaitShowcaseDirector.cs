@@ -56,13 +56,16 @@ namespace UHPA.Playground.Showcase
         {
             "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
             "Склон 20° поперёк", "Лестница низкая — спиной вперёд", "Лестница низкая — боком", "Склон 20° — боком",
-            "Прыжки: с места и с разбега"
+            "Залезание на кубы", "Прыжки: с места и с разбега"
         };
+        /// <summary>Terrain station 10 (index 9): mantle onto cube towers (terrain spec §6b).</summary>
+        public const int MantleStation = 9;
         // Body yaw relative to the walking direction per terrain station (0 forward, 180 backward, 90 sideways),
         // kept for the whole route including the turns at the ends.
-        public const int JumpStation = 9;
+        /// <summary>Terrain station 11 (index 10): standing and running jumps (spec jump.md).</summary>
+        public const int JumpStation = 10;
         public static int TerrainStationCount => TerrainTitles.Length;
-        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0 };
+        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0, 0 };
         // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
         private static readonly int[] TerrainModels = { 0, 2, 0 };
         private static readonly string[] TerrainNames = { "Watcher", "манекен", "Watcher · медленно" };
@@ -170,7 +173,7 @@ namespace UHPA.Playground.Showcase
                 case 6:
                 case 7: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
                 case 8: return TerrainCourse.Slope(20, 4 * leg);
-                // Jumps on the flat floor (the course is the floor itself).
+                // Mantle station: flat floor; each lane builds its own cube tower (MantleTower). Jumps: flat floor.
                 default: return TerrainCourse.Slope(0, 4 * leg);
             }
         }
@@ -202,13 +205,23 @@ namespace UHPA.Playground.Showcase
             int actorIndex = 0;
             for (int station = 0; station < stations; station++)
             {
-                var center = OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0,
-                    (station / 3 - .5f * ((stations + 2) / 3 - 1)) * StationSpacing);
+                // Stations 1-9 keep the saved scene's 3 x 3 grid and floor; the mantle station stands right of
+                // it on its own floor.
+                int grid = Mathf.Min(stations, MantleStation);
+                // The jump station stands left of the grid on its own floor.
+                var center = station == MantleStation
+                    ? OverviewCenter + new Vector3(2.5f * StationSpacing, 0, 0)
+                    : station == JumpStation ? OverviewCenter + new Vector3(-2.5f * StationSpacing, 0, 0)
+                    : OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0,
+                        (station / 3 - .5f * ((grid + 2) / 3 - 1)) * StationSpacing);
+                if (station == MantleStation) CreateCrawlFloor(center, "Mantle station floor");
+                if (station == JumpStation) CreateCrawlFloor(center, "Jump station floor");
                 var course = TerrainStationCourse(station, l);
                 var start = center + Vector3.back * (course.Run * .5f);
-                if (!course.IsCross && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
+                bool mantleStation = station == MantleStation;
+                if (!course.IsCross && !mantleStation && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
                 labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
-                    center + Vector3.up * (course.Top + h * 2.5f), Color.white, null, center);
+                    center + Vector3.up * (course.Top + h * (mantleStation ? 3.3f : 2.5f)), Color.white, null, center);
                 for (int body = 0; body < 3; body++)
                 {
                     int model = TerrainModels[body];
@@ -221,15 +234,18 @@ namespace UHPA.Playground.Showcase
                     actor.transform.SetPositionAndRotation(origin, Quaternion.identity);
                     var loop = actor.AddComponent<GaitShowcaseLoop>();
                     loop.ConfigureTerrain(course, TerrainSpeeds[body], TerrainFacing[station]);
+                    if (mantleStation) loop.ConfigureMantle();
                     if (station == JumpStation) loop.ConfigureJumps();
                     Bodies[actorIndex] = loop;
                     loop.Initialize(fixture, gaitProfile, station, body, TerrainTitles[station], TerrainNames[body], center, StationSpacing * .5f, origin);
+                    if (mantleStation && loop.IsBound) BuildTower(loop.Tower, origin, material, "Station " + (station + 1) + " lane " + (body + 1));
                     string caption = loop.IsBound ? TerrainNames[body] : TerrainNames[body] + "\n" + loop.Failure;
                     labels[stations + actorIndex++] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f, .88f, 1) : Color.red, loop, origin);
                 }
             }
             UnityEngine.Physics.SyncTransforms();
-            surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(), Bodies.Length * UHPATerrainProbes.MaximumProbes);
+            surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(),
+                Bodies.Length * (UHPATerrainProbes.MaximumProbes + UHPAMantleProbes.MaximumProbes));
             view = GetComponentInChildren<Camera>();
         }
 
@@ -256,6 +272,19 @@ namespace UHPA.Playground.Showcase
                 Box(root, surfaceMid - rotation * Vector3.up * (thickness * .5f), new Vector3(width, thickness, length), rotation, material, "Slope");
             }
             Box(root, start + new Vector3(0, top * .5f, course.Run + plateau * .5f), new Vector3(width, top, plateau), Quaternion.identity, material, "Plateau");
+        }
+
+        // Mantle lane: one box per cube from the floor to its top (the cubes' heights are the lane body's own).
+        private void BuildTower(in MantleTower tower, Vector3 laneOrigin, Material material, string name)
+        {
+            var root = new GameObject(name + " tower").transform;
+            root.SetParent(transform, true);
+            for (int k = 0; k < MantleTower.Cubes; k++)
+            {
+                float top = tower.Top(k);
+                Box(root, laneOrigin + new Vector3(0, top * .5f, tower.Face(k) + tower.Depth * .5f),
+                    new Vector3(tower.Width, top, tower.Depth), Quaternion.identity, material, "Cube " + (k + 1));
+            }
         }
 
         // A side-slope block for one lane: 2 Watcher leg reaches wide, the lane centre at CrossBase. Routes run
@@ -296,10 +325,10 @@ namespace UHPA.Playground.Showcase
         }
 
         // The saved Phase A scene has only two rows of floor; keep it usable without rewriting the asset.
-        private void CreateCrawlFloor(Vector3 center)
+        private void CreateCrawlFloor(Vector3 center, string name = "Crawl station floor")
         {
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Crawl station floor";
+            floor.name = name;
             floor.transform.SetParent(transform, true);
             floor.transform.position = center + Vector3.down * .25f;
             floor.transform.localScale = new Vector3(StationSpacing, .5f, StationSpacing);
