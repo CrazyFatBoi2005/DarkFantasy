@@ -160,6 +160,9 @@ namespace UHPA.Gait
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
             foot.HeldLift = foot.HeldLiftProgress = 0f;
+            foot.SwingOffset = float3.zero;
+            foot.SwingOffsetBlend = 0f;
+            foot.SwingTracked = 0;
             foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
             foot.LiftoffPoint = foot.ContactPosition;
             foot.LiftoffRotation = foot.ContactRotation;
@@ -279,9 +282,26 @@ namespace UHPA.Gait
             }
             foot.HeldLift = lift;
             foot.HeldLiftProgress = u;
+            // Landing re-plans (stop limits, late retargets) move the target while the foot is almost there; the
+            // swing base then jumped by blend x the change (up to 160 g at the foot when a stop began late in a
+            // swing). The horizontal part of each change is kept as an offset that fades out by touchdown
+            // (inertialization); the vertical part stays with the clearance rules (raising must be immediate).
+            // Not for a terrain host (swing profile present): its obstacle lift is planned for the chord
+            // position, and an offset foot cut 0.18 L into a riser.
+            float blend = GaitMath.SmootherStep(u);
+            if (profile.Valid != 0) foot.SwingOffset = float3.zero;
+            else if (foot.SwingTracked != 0 && math.any(foot.LandingTarget != foot.LastLandingTarget))
+            {
+                float3 jump = math.lerp(foot.LiftoffPoint, foot.LastLandingTarget, blend) - math.lerp(foot.LiftoffPoint, foot.LandingTarget, blend);
+                jump.y = 0f;
+                foot.SwingOffset = foot.SwingOffset * SwingOffsetFade(foot.SwingOffsetBlend, blend) + jump;
+                foot.SwingOffsetBlend = blend;
+            }
+            foot.LastLandingTarget = foot.LandingTarget;
+            foot.SwingTracked = 1;
             foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
                 foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
-                + new float3(0f, lift, 0f);
+                + new float3(0f, lift, 0f) + foot.SwingOffset * SwingOffsetFade(foot.SwingOffsetBlend, blend);
             foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body);
             foot.LandingTreadStart = LandingSurfaceStart(foot, profile, body);
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
@@ -330,6 +350,10 @@ namespace UHPA.Gait
             }
             return 0f;
         }
+
+        // 1 at the re-plan, 0 at touchdown, flat at both ends (no velocity step when the offset starts or ends).
+        private static float SwingOffsetFade(float from, float blend)
+            => from >= 1f ? 0f : 1f - GaitMath.SmootherStep((blend - from) / (1f - from));
 
         private static float ObstacleLift(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPALimbData limb,
             in UHPABodyData body, in UHPAGaitSettings s, float blend, float u)

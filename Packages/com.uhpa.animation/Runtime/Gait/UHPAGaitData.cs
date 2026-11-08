@@ -94,6 +94,10 @@ namespace UHPA.Gait
         public float LandingTreadStart;
         // Obstacle lift of the last swing update and its swing progress (lowering is rate-limited).
         public float HeldLift, HeldLiftProgress;
+        // Horizontal inertialization of landing re-plans: offset faded out by touchdown.
+        public float3 SwingOffset, LastLandingTarget;
+        public float SwingOffsetBlend;
+        public byte SwingTracked;
         /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
         public float SwingSpan;
         public float Phase;
