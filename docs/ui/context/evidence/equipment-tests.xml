@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.7050922">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="864" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.705092" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1650" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-ui-equipment-art/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="477" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.671818" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="3777" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1651" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="477" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.669174" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1653" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="438" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.664675" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1155" name="EquipmentArtTests" fullname="DarkFantasy.EditorTests.EquipmentArtTests" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.639455" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1156" name="MotionSettlesExactlyAndKeepsPositiveFrameDimensions" fullname="DarkFantasy.EditorTests.EquipmentArtTests.MotionSettlesExactlyAndKeepsPositiveFrameDimensions" methodname="MotionSettlesExactlyAndKeepsPositiveFrameDimensions" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" seed="827700964" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:18Z" duration="0.014441" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1157" name="PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" fullname="DarkFantasy.EditorTests.EquipmentArtTests.PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" methodname="PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" seed="1919072654" result="Passed" start-time="2026-11-08 17:40:18Z" end-time="2026-11-08 17:40:22Z" duration="3.611260" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

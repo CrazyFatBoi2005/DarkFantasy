@@ -1,0 +1,4 @@
+house-approach-1.0
+Backup: Assets/Game/Art/HouseApproach/Backups/Before_house_dressing.unity
+Remapped front renderers: 31
+No floor/door/quest/light/collider changes. Props and damp patches are visual only. Inspect 224p, prop contacts, door interaction and night escape; no visual PASS claimed.

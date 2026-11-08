@@ -1,0 +1,2 @@
+Backup Assets/Game/Art/EnvironmentReferenceOne/Backups/Before_reference_one 1.unity
+Trees 106. Coast x8..39 at z[-110,-67], river y-29.7. Existing road centres unchanged. Original affected source renderers/colliders retained disabled; owned child holds clipped equivalent. Validate route, spawn and guard in Play; no runtime PASS claimed.

@@ -11,7 +11,8 @@ namespace DarkFantasy.EventFocus
         public bool IsBlocked => owners.Count != 0;
         public static bool Blocks(Component player)
         {
-            var locks = player.GetComponentInParent<PlayerActionLocks>();
+            // A disabled hierarchy must not make an acquired lease disappear from public action guards.
+            var locks = player.GetComponentInParent<PlayerActionLocks>(true);
             return locks != null && locks.IsBlocked;
         }
         public IDisposable Acquire()

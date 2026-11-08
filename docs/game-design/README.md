@@ -132,3 +132,10 @@ This index records decisions supported by the current project and the item/throw
 
 - [Система артефактов: принятые настройки](artifact-system.md).
 - [Артефакты: реализация, лаборатория и проверки](artifact-system-runtime.md).
+
+## Интеграция работ 8–9 ноября 2026
+
+- [Состав объединённого снимка и ограничения проверок](../integration/2026-11-08.md).
+- [Печать свиного облика](pig-transformation-artifact.md) и [единый каталог артефактов](artifact-catalog.md): функциональный прототип, художественные и сетевые ограничения описаны отдельно.
+- [Актуальная ферма](farm/README.md), [контекст производства сцены](../scene-studio/franks-portal-arrival/brief.md), [список звуков](../audio/sound-list-2026-11-08.md).
+- [UI — полный контекст](../ui/context/README.md), [экран экипировки B](../ui/equipment-art-b.md), [общая панель](../ui/ashen-panel.md), [первый игровой HUD](../ui/gameplay-hud.md). Наличие компонентов не означает подключение всего UI к каждой игровой сцене.

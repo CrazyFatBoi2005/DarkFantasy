@@ -1,3 +1,4 @@
+using DarkFantasy.Skeleton;
 using System;
 using System.Security.Cryptography;
 using System.Text;
@@ -41,6 +42,7 @@ namespace DarkFantasy
         private NetworkArtifactCarry carry;
         private Transform actor;
         private Ray aim;
+        private SkeletonRouteStamp activeRouteStamp;
         private ArtifactUseMode mode;
         private ulong sequence, activeSender, activeCarrierRevision, activeSequence, observedActivation;
         private double lastHeartbeat, nextHeartbeat, nextBegin;
@@ -50,6 +52,17 @@ namespace DarkFantasy
         private readonly Dictionary<ulong, ulong> requestHighwaters = new Dictionary<ulong, ulong>();
         public ArtifactDefinition Definition => definition;
         public ArtifactInstanceState State => state;
+        private readonly NetworkVariable<double> previewSharedReadyAt=new NetworkVariable<double>(0);
+        public bool PreviewReady(ArtifactUseMode mode,Transform user=null)
+        {
+            if(!Initialize()||!definition.ModeEnabled(mode))return false;
+            if(!Online)return user?service.CanUse(state,mode,unchecked((ulong)user.GetEntityId().GetHashCode()),Now,out _):service.CanUse(state,mode,Now,out _);
+            var value=snapshot.Value;
+            bool self=definition.CooldownPool(mode)==1;
+            double ready=self?value.SelfReadyAt:value.PrimaryReadyAt;
+            int charges=definition.ChargePool(mode)==1?value.SelfCharges:value.PrimaryCharges;
+            return !value.Active&&Now>=ready&&Now>=previewSharedReadyAt.Value&&(definition.ChargeSettings(definition.ChargePool(mode)).Unlimited||charges>=definition.Cost(mode));
+        }
         public string Status
         {
             get
@@ -102,21 +115,22 @@ namespace DarkFantasy
             {
                 var holder = carry.Holder();
                 if (!holder || !holder.IsOwner) return;
-                BeginRpc(++sequence, catalogHash, (byte)requestedMode, carry.Snapshot.Revision, requestedAim.origin, requestedAim.direction);
+                BeginRpc(++sequence, catalogHash, (byte)requestedMode, carry.Snapshot.Revision, SkeletonControlRouter.CurrentStamp(holder), requestedAim.origin, requestedAim.direction);
             }
             else
             {
                 var hands = GetComponentInParent<ItemHands>();
                 if (!hands) { foreach (var candidate in FindObjectsByType<ItemHands>(FindObjectsSortMode.None)) if (candidate.Held == GetComponent<HeldItem>()) { hands = candidate; break; } }
                 if (!hands) return;
-                actor = hands.transform; aim = requestedAim; mode = requestedMode; lastHeartbeat = Now;
+                activeRouteStamp = SkeletonControlRouter.CurrentStamp(hands);
+                actor = hands.transform; aim = hands.GetComponent<SkeletonBody>()?.Controls != null ? CanonicalAim(actor, requestedAim) : requestedAim; mode = requestedMode; lastHeartbeat = Now;
                 StartActivation(unchecked((ulong)actor.GetEntityId().GetHashCode()), ++sequence);
             }
         }
         public void ContinueUse(Ray requestedAim)
         {
             if (!localHeld || !ValidAim(requestedAim)) return;
-            if (!Online) { aim = requestedAim; lastHeartbeat = Now; return; }
+            if (!Online) { aim = actor && actor.GetComponent<SkeletonBody>()?.Controls != null ? CanonicalAim(actor, requestedAim) : requestedAim; lastHeartbeat = Now; return; }
             if (Now < nextHeartbeat) return;
             nextHeartbeat = Now + heartbeatInterval;
             ContinueRpc(sequence, requestedAim.origin, requestedAim.direction);
@@ -126,15 +140,16 @@ namespace DarkFantasy
             localHeld = false;
             if (Online) EndRpc(sequence); else activation?.Cancel(Now);
         }
-        [Rpc(SendTo.Server, RequireOwnership = false)] private void BeginRpc(ulong requestSequence, FixedString64Bytes hash, byte requestedMode, ulong revision, Vector3 origin, Vector3 direction, RpcParams rpc = default)
+        [Rpc(SendTo.Server, RequireOwnership = false)] private void BeginRpc(ulong requestSequence, FixedString64Bytes hash, byte requestedMode, ulong revision, SkeletonRouteStamp routeStamp, Vector3 origin, Vector3 direction, RpcParams rpc = default)
         {
             if (!Initialize() || !hash.Equals(catalogHash) || Now < nextBegin || !carry.ValidateHolder(rpc.Receive.SenderClientId, revision)) return;
             if (requestSequence == 0 || requestHighwaters.TryGetValue(rpc.Receive.SenderClientId, out var previousSequence) && requestSequence <= previousSequence) return;
             requestHighwaters[rpc.Receive.SenderClientId] = requestSequence;
             nextBegin = Now + .025;
             var holder = carry.Holder(); var proposedAim = new Ray(origin, direction);
-            if (!holder || requestedMode > (byte)ArtifactUseMode.Self || !ValidateAimFor(holder.transform, proposedAim)) return;
+            if (!holder || !SkeletonControlRouter.ValidateRequest(holder, routeStamp) || requestedMode > (byte)ArtifactUseMode.Self || !ValidateAimFor(holder.transform, proposedAim)) return;
             if (activation.Active || state.busy) return;
+            activeRouteStamp = routeStamp;
             actor = holder.transform; activeSender = rpc.Receive.SenderClientId; activeCarrierRevision = revision;
             aim = CanonicalAim(holder.transform, proposedAim); mode = (ArtifactUseMode)requestedMode; lastHeartbeat = Now; activeSequence = requestSequence; eventUse = false;
             StartActivation(holder.NetworkObjectId, requestSequence);
@@ -151,7 +166,7 @@ namespace DarkFantasy
         [Rpc(SendTo.Server, RequireOwnership = false)] private void ContinueRpc(ulong requestSequence, Vector3 origin, Vector3 direction, RpcParams rpc = default)
         {
             if (activation == null || !activation.Active || requestSequence != activeSequence) return;
-            if (rpc.Receive.SenderClientId != activeSender || !carry.ValidateHolder(activeSender, activeCarrierRevision) || !ValidateAimFor(actor, new Ray(origin, direction))) return;
+            if (!actor || !SkeletonControlRouter.ValidateRequest(actor, activeRouteStamp) || rpc.Receive.SenderClientId != activeSender || !carry.ValidateHolder(activeSender, activeCarrierRevision) || !ValidateAimFor(actor, new Ray(origin, direction))) return;
             aim = CanonicalAim(actor, new Ray(origin, direction)); lastHeartbeat = Now;
         }
         [Rpc(SendTo.Server, RequireOwnership = false)] private void EndRpc(ulong requestSequence, RpcParams rpc = default)
@@ -175,6 +190,7 @@ namespace DarkFantasy
                 var hands = actor.GetComponent<ItemHands>();
                 var player = actor.GetComponent<DarkFantasy.Net.NetPlayer>();
                 permitted &= !player || !player.ArtifactActionsBlocked;
+                permitted &= SkeletonControlRouter.ValidateRequest(actor, activeRouteStamp);
                 permitted &= hands && hands.Held == GetComponent<HeldItem>() && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(hands);
             }
             activation.Update(Now, Now - lastHeartbeat <= heartbeatTimeout, permitted);
@@ -205,7 +221,7 @@ namespace DarkFantasy
         {
             if (state == null || Online && !IsServer) return;
             var value = new ArtifactNetworkSnapshot { DefinitionHash = catalogHash, PrimaryCharges = state.charges[0], SelfCharges = state.charges[1], PrimaryReadyAt = state.readyAt[0], SelfReadyAt = state.readyAt[1], Revision = state.Revision, Active = activation.Active, Mode = (byte)mode };
-            if (Online) snapshot.Value = value;
+            if (Online) { var holder=carry?carry.Holder():null;previewSharedReadyAt.Value=holder?service.CooldownGroups.ReadyAt(holder.NetworkObjectId,definition.CooldownGroup):0;snapshot.Value = value; }
             else { offlineSnapshot = value; StateChanged?.Invoke(value); }
         }
         private void SnapshotChanged(ArtifactNetworkSnapshot oldValue, ArtifactNetworkSnapshot value) { ApplySnapshot(value); StateChanged?.Invoke(value); }
@@ -251,6 +267,11 @@ namespace DarkFantasy
         private static Ray CanonicalAim(Transform source, Ray proposal)
         {
             var skeleton = source.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton && skeleton.Controls)
+            {
+                var view = skeleton.ActionView;
+                return new Ray(view.transform.position, skeleton.Controls.ReferenceRotation(skeleton) * Vector3.forward);
+            }
             var skull = skeleton ? skeleton.Socket(DarkFantasy.Skeleton.SkeletonSlot.Skull) : null;
             Vector3 origin = skull ? skull.position : source.position + Vector3.up * 1.2f;
             return new Ray(origin, proposal.direction.normalized);
@@ -265,6 +286,7 @@ namespace DarkFantasy
             public bool Validate(out string reason)
             {
                 if (!owner.actor) { reason = "Actor disappeared"; return false; }
+                if (!owner.eventUse && !SkeletonControlRouter.ValidateRequest(owner.actor, owner.activeRouteStamp)) { reason = "Control route changed or inactive"; return false; }
                 var player = owner.actor.GetComponent<DarkFantasy.Net.NetPlayer>();
                 if (player && player.ArtifactActionsBlocked) { reason = "Actor actions blocked"; return false; }
                 if (owner.Online && owner.definition.Exhaustion == ArtifactExhaustion.Replace)

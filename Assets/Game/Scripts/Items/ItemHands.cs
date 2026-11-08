@@ -119,7 +119,8 @@ namespace DarkFantasy.Items
         private Vector3 placementAngles, visiblePlacementAngles;
         private bool snapPlacement;
         public Vector3 PlacementRotationDegrees => snapPlacement ? HeavyPlacement.ResolveAngles(placementAngles, true) : visiblePlacementAngles;
-        public bool IsRotatingHeavyPlacement => isActiveAndEnabled && held != null && held.HandCount == 2
+        private bool SkullReleaseUsesR => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
+        public bool IsRotatingHeavyPlacement => !SkullReleaseUsesR && isActiveAndEnabled && held != null && held.HandCount == 2
             && Keyboard.current != null && Keyboard.current.rKey.isPressed && CanShowCursor() && Time.timeScale > 0f;
         private float nextPlacementAt;
         private string interactionMessage;
@@ -139,6 +140,12 @@ namespace DarkFantasy.Items
 
         private float reachEndsAt;
 
+        // A presenter lease only affects legacy drawing, never gameplay input or physics.
+        public Object HudPresentationOwner { get; set; }
+        public Key InteractionKey => takeKey;
+        public HeldItem HudPickupTarget => isActiveAndEnabled && CanShowCursor() && Time.timeScale > 0f
+            && held == null && reachingFor == null && focusedItem != null && !focusedItem.IsHeld ? focusedItem : null;
+        public string HudMessage => Time.time < messageUntil ? interactionMessage : string.Empty;
         public HeldItem Held => held;
         private bool applyingNetworkCarry;
         public void ApplyNetworkHeldItem(HeldItem item, bool carrying)
@@ -178,6 +185,8 @@ namespace DarkFantasy.Items
         {
             get
             {
+                var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+                if (skeleton && skeleton.Controls) return skeleton.ActionView;
                 Camera view = Camera.main;
                 return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                     && view.transform.IsChildOf(transform) ? view : lens;
@@ -289,7 +298,7 @@ namespace DarkFantasy.Items
                 if (mouse != null)
                 {
                     delta.y = mouse.scroll.ReadValue().y * placementWheelSensitivity;
-                    if (keyboard.rKey.isPressed)
+                    if (!SkullReleaseUsesR && keyboard.rKey.isPressed)
                     {
                         Vector2 drag = mouse.delta.ReadValue() * placementTiltSensitivity;
                         delta.x = -drag.y; delta.z = -drag.x;
@@ -484,6 +493,7 @@ namespace DarkFantasy.Items
         }
         public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)
         {
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
             if (held == null || held.HandCount != 2) return;
             placementAngles = new Vector3(Mathf.Repeat(placementAngles.x + deltaDegrees.x + 180f, 360f) - 180f,
                 Mathf.Repeat(placementAngles.y + deltaDegrees.y + 180f, 360f) - 180f,
@@ -624,6 +634,16 @@ namespace DarkFantasy.Items
 
         private void LateUpdate()
         {
+            if (SkullReleaseUsesR) return;
+            ResolveLateInteraction();
+        }
+        // SkeletonBody calls after the resident skull pose and owned camera are current.
+        public void ProcessRoutedLateUpdate()
+        {
+            if (isActiveAndEnabled && SkullReleaseUsesR) ResolveLateInteraction();
+        }
+        private void ResolveLateInteraction()
+        {
             if (!CanShowCursor() || Time.timeScale <= 0f
                 || (pressStartedWithItem && pressedItem != held)) CancelCharge();
             if (releasePending) ResolveRelease();
@@ -660,6 +680,8 @@ namespace DarkFantasy.Items
 
         private bool CanShowCursor()
         {
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton && skeleton.Controls) return skeleton.Controls.InputEnabled(skeleton);
             Camera view = ViewCamera;
             return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
@@ -667,6 +689,7 @@ namespace DarkFantasy.Items
 
         private void OnGUI()
         {
+            if (HudPresentationOwner != null) return;
             if (held != null && held.HandCount == 2 && CanShowCursor())
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");

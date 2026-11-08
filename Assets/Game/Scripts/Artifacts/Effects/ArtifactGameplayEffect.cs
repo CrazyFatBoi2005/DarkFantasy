@@ -19,6 +19,7 @@ namespace DarkFantasy
         public bool Optional => optional;
         public virtual string ConflictKey => null;
         public abstract bool CanApply(ArtifactEffectContext context,out string reason);
+        public virtual bool CanPreview(ArtifactEffectContext context,out string reason) => CanApply(context,out reason);
         public abstract void Apply(ArtifactEffectContext context);
     }
 }

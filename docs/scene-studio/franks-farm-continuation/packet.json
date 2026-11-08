@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "brief_revision": 1,
+  "budget": {
+    "limit": null,
+    "unit": null,
+    "spent": 0,
+    "reserved": 0
+  },
+  "tasks": [
+    {
+      "id": "art-audit",
+      "role": "concept+LD",
+      "owner": "/root/studio_visual_test",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "art-audit-report"
+      ],
+      "owned_files": [
+        "artifacts/art-direction-audit.md"
+      ],
+      "acceptance": [
+        "Выводы опираются на просмотренные артефакты/исходники",
+        "Канон отделён от предложений",
+        "Unity и чужие файлы не изменены"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "tech-audit",
+      "role": "explorer",
+      "owner": "/root/farm_scene_inventory",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "tech-audit-report"
+      ],
+      "owned_files": [
+        "artifacts/technical-inventory.md"
+      ],
+      "acceptance": [
+        "Выводы опираются на просмотренные артефакты/исходники",
+        "Канон отделён от предложений",
+        "Unity и чужие файлы не изменены"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "dialogue-audit",
+      "role": "explorer-dialogue",
+      "owner": "/root/dialogue_system_inventory",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "dialogue-audit-report"
+      ],
+      "owned_files": [
+        "artifacts/dialogue-inventory.md"
+      ],
+      "acceptance": [
+        "Проверены зарегистрированные ветки и чаты; graph/choice runtime не обнаружен",
+        "Определены необходимые зависимости и input locks",
+        "Новая параллельная система не создана"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "forest-production",
+      "role": "environment",
+      "owner": "/root/studio_visual_test",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [
+        "art-audit",
+        "tech-audit"
+      ],
+      "inputs": [],
+      "outputs": [
+        "forest-production-handoff"
+      ],
+      "owned_files": [
+        "Assets/Game/Editor/FranksConveyor/ForestApproachPass.cs",
+        "Assets/Game/Art/ForestApproach/**"
+      ],
+      "acceptance": [
+        "Integrated scoped forest candidate; art limitations recorded",
+        "Real forward/reverse controller route and floor continuity checked"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "dialogue-production",
+      "role": "dialogue",
+      "owner": "/root/dialogue_system_inventory",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [
+        "dialogue-audit"
+      ],
+      "inputs": [],
+      "outputs": [
+        "dialogue-production-handoff"
+      ],
+      "owned_files": [
+        "Assets/Game/Scripts/Dialogue/**",
+        "Assets/Game/Editor/Dialogue/**",
+        "Assets/Game/Tests/Editor/Dialogue/**"
+      ],
+      "acceptance": [
+        "Local dialogue prototype integrated; network explicitly unverified",
+        "Actual readable intro/repeat and keyboard interaction observed"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "input-integration",
+      "role": "gameplay",
+      "owner": "/root/farm_scene_inventory",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [
+        "dialogue-audit"
+      ],
+      "inputs": [],
+      "outputs": [
+        "input-lock-integration"
+      ],
+      "owned_files": [
+        "PlayerActionLocks scoped import",
+        "existing input guards"
+      ],
+      "acceptance": [
+        "Scoped implementation preserves unrelated changes",
+        "Verification evidence and limitations recorded"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "integration",
+      "role": "Unity integrator",
+      "owner": "/root",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [
+        "tech-audit"
+      ],
+      "inputs": [],
+      "outputs": [
+        "integration-progress"
+      ],
+      "owned_files": [
+        "scene through Unity APIs only",
+        "packet.json"
+      ],
+      "acceptance": [
+        "Scoped implementation preserves unrelated changes",
+        "Verification evidence and limitations recorded"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "forest-review",
+      "role": "independent visual judge",
+      "owner": "/root/studio_independent_judge",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "forest-visual-review",
+        "forest-independent-review"
+      ],
+      "owned_files": [],
+      "acceptance": [
+        "Evidence-based candidate assessment; limitations recorded"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "dialogue-review",
+      "role": "independent dialogue reviewer",
+      "owner": "/root/studio_visual_test",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "dialogue-independent-review"
+      ],
+      "owned_files": [],
+      "acceptance": [
+        "Evidence-based candidate assessment; limitations recorded"
+      ],
+      "blocker": null
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art-audit-report",
+      "version": 1,
+      "producer": "art-audit",
+      "requirements_revision": 1,
+      "path": "artifacts/art-direction-audit.md",
+      "sha256": "b8bfa95f1486dc69c57a07ba963d747340d2f9240f77bbba89b62e7527838eeb",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Read-only inventory; live runtime not certified",
+      "evidence": []
+    },
+    {
+      "id": "tech-audit-report",
+      "version": 1,
+      "producer": "tech-audit",
+      "requirements_revision": 1,
+      "path": "artifacts/technical-inventory.md",
+      "sha256": "75d1de938724030eabf0491e3bbfdb77735648502f2d0a0dd8d9a42163150540",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Read-only inventory; live runtime not certified",
+      "evidence": []
+    },
+    {
+      "id": "dialogue-audit-report",
+      "version": 1,
+      "producer": "dialogue-audit",
+      "requirements_revision": 1,
+      "path": "artifacts/dialogue-inventory.md",
+      "sha256": "86523ee54d8f4836003bfd1ad55ba724d3399f81debf1a6f5b1e12f87d304d12",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Read-only inventory; live runtime not certified",
+      "evidence": []
+    },
+    {
+      "id": "input-lock-integration",
+      "version": 1,
+      "producer": "input-integration",
+      "requirements_revision": 1,
+      "path": "artifacts/input-lock-integration.md",
+      "sha256": "d3ec0e721d5bea40c9fd962a08dc0f0b0927a7954a49e494a80eb477f1bbfa34",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype; current verification conditions in report",
+      "evidence": []
+    },
+    {
+      "id": "integration-progress",
+      "version": 1,
+      "producer": "integration",
+      "requirements_revision": 1,
+      "path": "artifacts/integration-progress.md",
+      "sha256": "e26bfda55c31ee3a13fae39b4057a3465014d8863099b6b6ee6587d5e2fcbf90",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype; current verification conditions in report",
+      "evidence": []
+    },
+    {
+      "id": "forest-visual-review",
+      "version": 1,
+      "producer": "forest-review",
+      "requirements_revision": 1,
+      "path": "artifacts/forest-visual-review.md",
+      "sha256": "5019240e8179424fca9584091394e9630ea8aa4a9e104ab37c6cfc3126dfc789",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype; current verification conditions in report",
+      "evidence": []
+    },
+    {
+      "id": "dialogue-independent-review",
+      "version": 1,
+      "producer": "dialogue-review",
+      "requirements_revision": 1,
+      "path": "artifacts/dialogue-independent-review.md",
+      "sha256": "3669c8e53f0a642b271027557eb25b04d2aace349610a819f6231f84db09a6f2",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype; current verification conditions in report",
+      "evidence": []
+    },
+    {
+      "id": "forest-independent-review",
+      "version": 1,
+      "producer": "forest-review",
+      "requirements_revision": 1,
+      "path": "artifacts/forest-independent-review.md",
+      "sha256": "90be79fd69f175c1d5bdadd1cc28330fcdc9b33d389ad44d65f7ff3180adbd94",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype; current verification conditions in report",
+      "evidence": []
+    },
+    {
+      "id": "forest-production-handoff",
+      "version": 1,
+      "producer": "forest-production",
+      "requirements_revision": 1,
+      "path": "artifacts/forest-production-handoff.md",
+      "sha256": "b2162655d041b5300efeeaa592550f2d86788785946427fec45240cdae202307",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype",
+      "evidence": []
+    },
+    {
+      "id": "dialogue-production-handoff",
+      "version": 1,
+      "producer": "dialogue-production",
+      "requirements_revision": 1,
+      "path": "artifacts/dialogue-production-handoff.md",
+      "sha256": "b1ef420d4aca1fee6b05c7c24cb0a3ac0ac1e09a7d0b84609c6c8390a595594a",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "FranksConveyor local prototype",
+      "evidence": []
+    }
+  ],
+  "leases": {
+    "unity": null,
+    "blender": null
+  },
+  "changes": [
+    {
+      "reason": "User authorizes own dialogue implementation if search finds none; branch and chat search found no graph runtime."
+    }
+  ],
+  "pending_jobs": [],
+  "evidence": [
+    "CUA observed FranksConveyor in codex-franks-farm-blockout in Edit Mode with no dirty scene marker. Other relevant chats idle at inventory time.",
+    "Final: 16 EditMode before visual-only fixes;19 final Play smoke; physical Down/Enter/Esc/F observed via CUA; forward23.293s reverse23.946s actual controller; UI candidate readable independent review; forest visual limitations retained."
+  ]
+}

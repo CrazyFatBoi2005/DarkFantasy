@@ -14,6 +14,12 @@ namespace DarkFantasy
             reason=can ? null : "Target has no detachable skeleton parts";
             return can;
         }
+        public override bool CanPreview(ArtifactEffectContext context,out string reason)
+        {
+            var body=context.Target?context.Target.GetComponent<SkeletonBody>():null;
+            bool valid=body&&body.World&&!(body.GetComponent<PigTransformation>()?.Active??false)&&ArtifactSkeletonDisassembly.HasDetachableParts(body.World.State,body.BodyId);
+            reason=valid?null:"Target has no detachable skeleton parts";return valid;
+        }
         public override void Apply(ArtifactEffectContext context)
         {
             if (!ArtifactSkeletonDisassembly.Apply(context.Target ? context.Target.GetComponent<SkeletonBody>() : null))

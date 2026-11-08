@@ -91,9 +91,9 @@ namespace DarkFantasy.EditorTests
             yield return new WaitForSeconds(.2f); Assert.AreEqual(0, oldEffects, "Snapshot does not replay historical effects");
             Assert.AreEqual(client.LocalClient.PlayerObject.NetworkObjectId, lateArtifact.GetComponent<NetworkArtifactCarry>().Snapshot.Carrier);
             var spoof = typeof(NetworkArtifact).GetMethod("BeginRpc", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            spoof.Invoke(lateArtifact, new object[] { 100UL, lateArtifact.Snapshot.DefinitionHash, (byte)ArtifactUseMode.Self, lateArtifact.GetComponent<NetworkArtifactCarry>().Snapshot.Revision, useAim.origin, useAim.direction, default(RpcParams) });
+            spoof.Invoke(lateArtifact, new object[] { 100UL, lateArtifact.Snapshot.DefinitionHash, (byte)ArtifactUseMode.Self, lateArtifact.GetComponent<NetworkArtifactCarry>().Snapshot.Revision, default(DarkFantasy.Skeleton.SkeletonRouteStamp), useAim.origin, useAim.direction, default(RpcParams) });
             yield return new WaitForSeconds(.2f); Assert.AreEqual(5, server.State.Charges(ArtifactUseMode.Self), "Non-holder sender cannot use item");
-            spoof.Invoke(remote, new object[] { 1UL, remote.Snapshot.DefinitionHash, (byte)ArtifactUseMode.Self, ownerCarry.Snapshot.Revision, useAim.origin, useAim.direction, default(RpcParams) });
+            spoof.Invoke(remote, new object[] { 1UL, remote.Snapshot.DefinitionHash, (byte)ArtifactUseMode.Self, ownerCarry.Snapshot.Revision, default(DarkFantasy.Skeleton.SkeletonRouteStamp), useAim.origin, useAim.direction, default(RpcParams) });
             yield return new WaitForSeconds(.15f); Assert.AreEqual(5, server.State.Charges(ArtifactUseMode.Self), "Old request sequence cannot replay after later rejected request");
             Assert.AreEqual(1, ArtifactTransportProbeEffect.ServerApplications);
             var serverPlayer = host.ConnectedClients[client.LocalClientId].PlayerObject;

@@ -25,6 +25,8 @@ namespace DarkFantasy.Stealth
         private DarkFantasy.Items.ItemHands hands;
         private CrawlBlockedFeedback blockedFeedback;
         private bool warned;
+        private IStealthForm form;
+        private int FormBonus => form!=null&&form.FormActive?form.StealthBonus:0;
         [SerializeField, Range(.1f, 1f)] private float oneHandSpeedFactor = .65f;
         public int OccupiedHands => hands != null && hands.Held != null ? hands.Held.HandCount : 0;
         public static bool CanCrawl(int occupiedHands) => occupiedHands < 2;
@@ -32,13 +34,13 @@ namespace DarkFantasy.Stealth
             occupiedHands >= 2 ? 0f : occupiedHands == 1 ? Mathf.Clamp01(oneHandFactor) : 1f;
         private CrawlCapsule crawlCapsule;
         public bool WantsToCrawl => intent && CanCrawl(OccupiedHands);
-        public bool SneakRequested => crawlCapsule != null ? crawlCapsule.IsLowered : WantsToCrawl;
+        public bool SneakRequested => form != null && form.FormActive ? WantsToCrawl : crawlCapsule != null ? crawlCapsule.IsLowered : WantsToCrawl;
         public bool IsSneaking => SneakRequested && speed <= SneakSpeedLimit
             && (capsule == null || capsule.isGrounded);
         public float MovementMultiplier => movementMultiplier * CrawlSpeedFactor(OccupiedHands, oneHandSpeedFactor);
         public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
-        public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier;
+        public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier + FormBonus;
         public bool IsLocal => skeleton != null ? skeleton.Local : net == null || !net.IsSpawned || net.IsOwner;
         private DarkFantasy.Locomotion.PlayerZombieMover mover;
         private float SneakSpeedLimit => mover != null ? mover.WalkSpeed * MovementMultiplier + .15f : 1.5f;
@@ -47,6 +49,7 @@ namespace DarkFantasy.Stealth
         private static void ResetRegistry() { active.Clear(); }
         private void Awake()
         {
+            foreach(var component in GetComponents<MonoBehaviour>())if(component is IStealthForm candidate){form=candidate;break;}
             hands = GetComponent<DarkFantasy.Items.ItemHands>();
             characteristics = GetComponent<PlayerCharacteristics>();
             capsule = GetComponent<CharacterController>();
@@ -73,7 +76,7 @@ namespace DarkFantasy.Stealth
         private void Update()
         {
             if (!readLocalInput) return;
-            if (!IsLocal || (skeleton != null && !skeleton.HasHead))
+            if (!IsLocal || (skeleton != null && (!skeleton.HasHead || (skeleton.Controls && !skeleton.Controls.InputEnabled(skeleton)))))
             {
                 intent = false;
                 return;
@@ -101,11 +104,12 @@ namespace DarkFantasy.Stealth
         {
             if (characteristics != null)
                 return characteristics.Equipment.State.Check(Characteristic.Dexterity, CheckContext.General,
-                    first, second, difficulty, ClassModifier, disadvantage);
+                    first, second, difficulty, ClassModifier + FormBonus, disadvantage);
             return DiceCheck.Resolve(first, second, false, disadvantage, Modifier, difficulty);
         }
         public Vector3 Sample(int index)
         {
+            if(form!=null&&form.FormActive)return form.StealthSample(index);
             Transform bone = index == 0 ? head : index == 1 ? chest : index == 2 ? hips : index == 3 ? leftShoulder : rightShoulder;
             if (bone != null) return bone.position;
             Bounds bounds = capsule != null ? capsule.bounds : new Bounds(transform.position + Vector3.up * .8f, new Vector3(.5f, 1.6f, .5f));

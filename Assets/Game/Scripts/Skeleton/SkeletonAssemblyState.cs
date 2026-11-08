@@ -49,6 +49,9 @@ namespace DarkFantasy.Skeleton
             + (Installed(body, SkeletonSlot.RightArm) != null ? 1 : 0);
         public bool CanWalk(ulong body) => Installed(body, SkeletonSlot.Skull) != null;
         public static bool CanCarry(int arms, int required) => required > 0 && required <= 2 && arms >= required;
+        public static bool CanReleaseOwnSkull(Part part, ulong actor)
+            => part != null && part.Slot == SkeletonSlot.Skull && part.OriginalBody == actor
+                && part.Location == PartLocation.Installed;
         public bool Detach(ulong id, uint revision)
         {
             var p = Get(id);

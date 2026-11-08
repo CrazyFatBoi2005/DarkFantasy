@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+namespace DarkFantasy.Dialogue
+{
+    [Serializable] public sealed class DialogueCondition
+    {
+        [SerializeField] private string phase;
+        [SerializeField] private string[] flags_none;
+        [SerializeField] private string[] flags_all;
+        public bool Matches(string currentPhase, ISet<string> flags)
+        {
+            if (!string.IsNullOrEmpty(phase) && phase != currentPhase) return false;
+            foreach (var f in flags_none ?? Array.Empty<string>()) if (flags.Contains(f)) return false;
+            foreach (var f in flags_all ?? Array.Empty<string>()) if (!flags.Contains(f)) return false;
+            return true;
+        }
+    }
+    [Serializable] public sealed class DialogueEntry
+    {
+        [SerializeField] private DialogueCondition when;
+        [SerializeField] private string node;
+        public string Node => node;
+        public bool Matches(string phase, ISet<string> flags) => when == null || when.Matches(phase, flags);
+    }
+    [Serializable] public sealed class DialogueChoice
+    {
+        [SerializeField] private string id, text, next;
+        public string Id => id; public string Text => text; public string Next => next;
+    }
+    [Serializable] public sealed class DialogueNode
+    {
+        [SerializeField] private string id, speaker, text;
+        [SerializeField] private string[] on_enter_set_flags;
+        [SerializeField] private DialogueChoice[] choices;
+        public string Id => id; public string Speaker => speaker; public string Text => text;
+        public IReadOnlyList<DialogueChoice> Choices => choices ?? Array.Empty<DialogueChoice>();
+        public IEnumerable<string> Flags => on_enter_set_flags ?? Array.Empty<string>();
+    }
+    [Serializable] public sealed class DialogueGraph
+    {
+        [SerializeField] private DialogueEntry[] entry_rules_first_match;
+        [SerializeField] private DialogueNode[] nodes;
+        public static DialogueGraph Parse(string json)
+        {
+            var graph = JsonUtility.FromJson<DialogueGraph>(json);
+            if (graph == null) throw new ArgumentException("Empty dialogue graph");
+            graph.Validate(); return graph;
+        }
+        public DialogueNode Find(string id)
+        { foreach (var n in nodes) if (n.Id == id) return n; return null; }
+        public DialogueNode Entry(string phase, ISet<string> flags)
+        {
+            foreach (var e in entry_rules_first_match) if (e.Matches(phase, flags)) return Find(e.Node);
+            return null;
+        }
+        public void Validate()
+        {
+            if (nodes == null || nodes.Length == 0 || entry_rules_first_match == null || entry_rules_first_match.Length == 0) throw new ArgumentException("Missing nodes or entries");
+            var ids = new HashSet<string>(); var choices = new HashSet<string>();
+            foreach (var n in nodes)
+                if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");
+            foreach (var n in nodes)
+            {
+                if (n.Choices.Count == 0) throw new ArgumentException("Node has no exit: " + n.Id);
+                foreach (var c in n.Choices)
+                    if (c == null || string.IsNullOrEmpty(c.Id) || !choices.Add(c.Id) || (c.Next != "END" && !ids.Contains(c.Next))) throw new ArgumentException("Invalid choice in " + n.Id);
+            }
+            foreach (var e in entry_rules_first_match) if (e == null || !ids.Contains(e.Node)) throw new ArgumentException("Invalid entry");
+            foreach (var n in nodes) if (!CanReachEnd(n.Id, new HashSet<string>())) throw new ArgumentException("No exit: " + n.Id);
+        }
+        private bool CanReachEnd(string id, HashSet<string> visited)
+        {
+            if (id == "END") return true;
+            if (!visited.Add(id)) return false;
+            foreach (var c in Find(id).Choices) if (CanReachEnd(c.Next, visited)) return true;
+            return false;
+        }
+    }
+    public sealed class DialogueSession
+    {
+        private readonly DialogueGraph graph;
+        private readonly ISet<string> flags;
+        public DialogueNode Current { get; private set; }
+        public int Revision { get; private set; }
+        public bool Active => Current != null;
+        public DialogueSession(DialogueGraph graph, ISet<string> flags) { this.graph = graph; this.flags = flags; }
+        public bool Open(string phase) { Close(); Enter(graph.Entry(phase, flags)); return Active; }
+        public bool Choose(string choiceId, int expectedRevision)
+        {
+            if (!Active || Revision != expectedRevision) return false;
+            foreach (var c in Current.Choices) if (c.Id == choiceId) { Enter(c.Next == "END" ? null : graph.Find(c.Next)); return true; }
+            return false;
+        }
+        public void Close() { Current = null; Revision++; }
+        private void Enter(DialogueNode node)
+        { Current = node; Revision++; if (node != null) foreach (var f in node.Flags) flags.Add(f); }
+    }
+}

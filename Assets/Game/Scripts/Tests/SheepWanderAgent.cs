@@ -14,7 +14,19 @@ namespace DarkFantasy.Tests
         [SerializeField, Min(1)] private float arenaHalfSize = 8.5f;
         [SerializeField, Min(.1f)] private float separationDistance = 1.5f;
         private SheepWalkaroundLabControls coordinator;
+        private SheepWanderAgent[] habitatFlock;
+        private Vector3 habitatCenter;
+        private Vector2 habitatHalfSize;
         private Rigidbody body;
+        public void SetHabitat(SheepWanderAgent[] flock, Vector3 center, Vector2 halfSize, float walkingSpeed)
+        {
+            coordinator = null; habitatFlock = flock; habitatCenter = center;
+            habitatHalfSize = new Vector2(Mathf.Max(1, halfSize.x), Mathf.Max(1, halfSize.y));
+            speed = walkingSpeed * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.z));
+        }
+        public static bool IsInsideHabitat(Vector3 position, Vector3 center, Vector2 halfSize)
+            => Mathf.Abs(position.x-center.x)<=halfSize.x && Mathf.Abs(position.z-center.z)<=halfSize.y;
+        private SheepWanderAgent[] Members => coordinator != null ? coordinator.Flock : habitatFlock;
         private System.Random random;
         private Vector3 desiredDirection;
         private float timeLeft, speed = .13145f;
@@ -35,15 +47,18 @@ namespace DarkFantasy.Tests
         public void RefreshAnimation() { if (animator != null) animator.speed = walking && (coordinator == null || !coordinator.Paused) ? 1 : 0; }
         private void FixedUpdate()
         {
-            if (coordinator == null || coordinator.Paused) return;
+            if (Members == null || (coordinator != null && coordinator.Paused)) return;
             timeLeft -= Time.fixedDeltaTime;
             if (timeLeft <= 0) { walking = !walking; timeLeft = Duration(walking ? walkingDuration : restingDuration); if (walking) ChooseDirection(); }
             if (!walking) { RefreshAnimation(); return; }
             Vector3 position = body.position;
             Vector3 steering = desiredDirection;
-            if (Mathf.Abs(position.x) > arenaHalfSize - 1) steering.x = -Mathf.Sign(position.x) * 2;
-            if (Mathf.Abs(position.z) > arenaHalfSize - 1) steering.z = -Mathf.Sign(position.z) * 2;
-            foreach (var other in coordinator.Flock)
+            Vector3 center = coordinator != null ? Vector3.zero : habitatCenter;
+            Vector2 halfSize = coordinator != null ? Vector2.one * arenaHalfSize : habitatHalfSize;
+            Vector3 relative = position - center;
+            if (Mathf.Abs(relative.x) > halfSize.x - 1) steering.x = -Mathf.Sign(relative.x) * 2;
+            if (Mathf.Abs(relative.z) > halfSize.y - 1) steering.z = -Mathf.Sign(relative.z) * 2;
+            foreach (var other in Members)
             {
                 if (other == null || other == this) continue;
                 Vector3 away = position - other.transform.position; away.y = 0;
@@ -54,8 +69,8 @@ namespace DarkFantasy.Tests
             if (steering.sqrMagnitude < .001f) steering = -transform.forward;
             Quaternion rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(steering), turnDegreesPerSecond * Time.fixedDeltaTime);
             Vector3 next = position + rotation * Vector3.forward * (speed * Time.fixedDeltaTime);
-            bool blocked = Mathf.Abs(next.x) > arenaHalfSize || Mathf.Abs(next.z) > arenaHalfSize;
-            foreach (var other in coordinator.Flock)
+            bool blocked = !IsInsideHabitat(next, center, halfSize);
+            foreach (var other in Members)
             {
                 if (other == null || other == this) continue;
                 Vector3 delta = next - other.transform.position; delta.y = 0;

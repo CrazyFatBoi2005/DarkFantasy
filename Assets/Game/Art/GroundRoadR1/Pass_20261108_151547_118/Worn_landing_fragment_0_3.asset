@@ -1,0 +1,180 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!43 &4300000
+Mesh:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Worn_landing_fragment_0_3
+  serializedVersion: 12
+  m_SubMeshes:
+  - serializedVersion: 2
+    firstByte: 0
+    indexCount: 72
+    topology: 0
+    baseVertex: 0
+    firstVertex: 0
+    vertexCount: 17
+    localAABB:
+      m_Center: {x: 0.5721746, y: 0.055, z: -99.755615}
+      m_Extent: {x: 0.40382546, y: 0.011, z: 0.34039688}
+  m_Shapes:
+    vertices: []
+    shapes: []
+    channels: []
+    fullWeights: []
+  m_BindPose: []
+  m_BoneNameHashes: 
+  m_RootBoneNameHash: 0
+  m_BonesAABB: []
+  m_VariableBoneCountWeights:
+    m_Data: 
+  m_MeshCompression: 0
+  m_IsReadable: 1
+  m_KeepVertices: 1
+  m_KeepIndices: 1
+  m_IndexFormat: 0
+  m_IndexBuffer: 00000200010001000200090002000a000900000003000200020003000a0003000b000a00000004000300030004000b0004000c000b00000005000400040005000c0005000d000c00000006000500050006000d0006000e000d00000007000600060007000e0007000f000e00000008000700070008000f00080010000f00000001000800080001001000010009001000
+  m_VertexData:
+    serializedVersion: 3
+    m_VertexCount: 17
+    m_Channels:
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 3
+    - stream: 0
+      offset: 12
+      format: 0
+      dimension: 3
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 24
+      format: 0
+      dimension: 2
+    - stream: 0
+      offset: 32
+      format: 0
+      dimension: 2
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+    m_DataSize: 680
+    _typelessdata: 145f123f022b873dc082c7c2000000000000803f0000000000c07944c082c7c200c0794400004040fc68ab3e022b873d7721c8c26bc760bc6a577f3fd11690bd00c079447721c8c200c0794400004040befb543f022b873d3e11c8c297987b3c2a8b7e3f74ddd7bd00c079443e11c8c200c0794400004040db8a703f022b873d6bddc7c23148753d747d7f3f589ba2bc00c079446bddc7c200c0794400004040541f6a3f022b873deb13c7c29d46b23d25ff7e3fe06f803c00c07944eb13c7c200c079440000404030384d3f022b873d44e4c6c2640a823c75557f3f9407903d00c0794444e4c6c200c0794400004040d5849f3e022b873d42f4c6c2259685bcbc957e3fd06dd43d00c0794442f4c6c200c07944000040407291513e022b873d192ec7c28a597bbd24787f3fabdc9e3c00c07944192ec7c200c07944000040408e3f6b3e022b873d99f7c7c2dcd4b3bd35fb7e3ffae579bc00c0794499f7c7c200c079440000404001699f3e5839343d2931c8c241963ebc100c513fdcbc13bf00c079442931c8c200c079440000404044925b3f5839343d561fc8c23f68293ea40b573f764704bf00c07944561fc8c200c079440000404024db793f5839343d62e6c7c2ac2e013f8fd45c3fcccd10bd00c0794462e6c7c200c079440000404011cd723f5839343df508c7c20a59e53eb4b85f3f3645413e00c07944f508c7c200c0794400004040240a533f5839343d98d4c6c277ec953c357c513f4912133f00c0794498d4c6c200c0794400004040c757923e5839343d2ae6c6c2f35138bed9f4573f2385013f00c079442ae6c6c200c0794400004040b6632c3e5839343dba25c7c22aa901bfd48e5c3fc8910d3d00c07944ba25c7c200c0794400004040049c483e5839343d2703c8c227d9e4be1722603f11ef3bbe00c079442703c8c200c0794400004040
+  m_CompressedMesh:
+    m_Vertices:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_UV:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_Normals:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_Tangents:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_Weights:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_NormalSigns:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_TangentSigns:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_FloatColors:
+      m_NumItems: 0
+      m_Range: 0
+      m_Start: 0
+      m_Data: 
+      m_BitSize: 0
+    m_BoneIndices:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_Triangles:
+      m_NumItems: 0
+      m_Data: 
+      m_BitSize: 0
+    m_UVInfo: 0
+  m_LocalAABB:
+    m_Center: {x: 0.5721746, y: 0.055, z: -99.755615}
+    m_Extent: {x: 0.40382546, y: 0.011, z: 0.34039688}
+  m_MeshUsageFlags: 0
+  m_CookingOptions: 30
+  m_BakedConvexCollisionMesh: 
+  m_BakedTriangleCollisionMesh: 
+  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[1]': 1
+  m_MeshOptimizationFlags: 1
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
+  m_MeshLodInfo:
+    serializedVersion: 2
+    m_LodSelectionCurve:
+      serializedVersion: 1
+      m_LodSlope: 0
+      m_LodBias: 0
+    m_NumLevels: 1
+    m_SubMeshes:
+    - serializedVersion: 2
+      m_Levels:
+      - serializedVersion: 1
+        m_IndexStart: 0
+        m_IndexCount: 0

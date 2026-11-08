@@ -32,6 +32,7 @@ namespace DarkFantasy.Rendering
         private Vector2Int lastDisplay;
         private bool lastInteger;
 
+        public float PaletteStrength { get => paletteStrength; set => paletteStrength = Mathf.Clamp01(value); }
         public RenderTexture WorldTarget => target;
         public bool OwnsGameplayTarget(RenderTexture current) => current != null && current == target && isActiveAndEnabled;
 

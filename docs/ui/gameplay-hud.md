@@ -1,0 +1,27 @@
+# Gameplay HUD — first data-bound slice
+
+User requested player state, interactive objects and objects in hands, using accepted variant B and shared AshenPanel frame. Built on codex/ui-equipment-art; not yet merged into main or installed into a live gameplay scene.
+
+## Runtime
+- GameplayHudPresenter resolves explicitly assigned ItemHands, otherwise NetPlayer.Local, otherwise MainCamera owner. Rejects remote spawned players and inactive/non-owner cameras. Hides for unlocked cursor or AdaptiveMainMenu. No player input/cursor/timeScale ownership.
+- GameplayHudModel holds display data. Body priority: dead, caught, escaped, rising, knocked down, crawling, standing. No invented HP/stamina gauges or hidden NPC suspicion values.
+- GameplayHudView uses shared sliced panel, bone/ash colors and point-filtered Departure Mono on an independent integer-scaled UI grid. Bottom-left status, bottom-right hand/item/action, contextual prompt near aim. No delayed animation for urgent status/target changes.
+- ItemHands exposes its already-resolved eligible target, current interaction key and transient message. HUD does not perform a new pickup raycast. ItemInspectionInput exposes a gated target via its actual inspection eligibility. Target inspection uses its existing method; it is not a new universal interaction system.
+- Names use HeldItemPresentation.CaptionFor, retaining unknown-item privacy. One-handed item uses actual E-equivalent binding for place/throw; two-handed carry uses placement hints, never a throw instruction. Inspection R is the current prototype binding; revalidate against newer skeleton/input integration before merging.
+- Old ItemHands/held-label drawing is suppressed by a Unity-object presenter lease only while owned; release on hide/disable/player change restores fallback. Existing first-person/world item geometry untouched. Legacy held label also hides behind menu/unlocked cursor.
+
+## Supported scope / limits
+Physical pickup and existing InspectableItem inspection are supported. Doors, NPC dialogue, quests and arbitrary interactions need adapters to their actual eligibility APIs; this slice does not invent action availability. Current ItemHands supports one carried object with 1 or 2 hands, not two independent items. No unsupported left-hand inventory is implied.
+
+Main checkout contains newer uncommitted EventFocus, skeleton and artifact integrations absent from this worktree base. Integration must preserve their input gates and add status/action adapters there; this branch is not evidence that those systems are connected. Do not overwrite main ItemHands wholesale.
+
+Russian HUD strings implemented; English localization, gamepad glyphs, configurable inspection bindings and small screens below ~600 logical pixels need further work. UI texts update only when changed, but no profiler claim is made.
+
+## Install / remove
+Dark Fantasy → UI → Gameplay HUD → Build creates GameplayHud.prefab and pixel palm sprite under Assets/Game/Art/UI/AshenEquipment. Add to Current Scene is Undoable and does not save the scene automatically. In Play, the prefab resolves local player; assign Player in GameplayHudPresenter for an explicit owner. Remove/disable presenter to restore old labels. It can coexist with the art-only equipment preview, but production window visibility must come from the shared window router later.
+
+## Verification
+Actual results in output/gameplay-hud-tests.xml and output/gameplay-hud/. Screenshot renders the actual Unity view with a controlled state snapshot on a dark clear background, not the live hub. Runtime fixture verifies local binding and releasing legacy HUD ownership; pure checks verify state priority and unknown-name policy. Full remote client/hub/door integration not claimed.
+
+Final focused Unity run: 14/14 passed (GameplayHudTests, HeldItemPresentationTests, EquipmentArtTests, ItemHandsTargetTests). Includes privacy, state priority, local owner binding/release, no raycast interception, existing wall/eligibility regressions, panel lifecycle/motion. Batch cannot lock OS cursor, so the runtime fixture injects that one environmental boolean through the private Refresh method; actual OS cursor integration is not verified here. Captures are real Unity HUD rendering with controlled snapshot data: output/gameplay-hud/unity-hud.png and unity-heavy-carry.png. Images visually inspected. Full game/remote client/English UI not tested.
+

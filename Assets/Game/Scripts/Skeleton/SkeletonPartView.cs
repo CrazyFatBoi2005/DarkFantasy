@@ -119,10 +119,7 @@ namespace DarkFantasy.Skeleton
                     }
                 applied = true;
                 UpdatePose();
-                if (appearance && Slot == SkeletonSlot.Skull)
-                    foreach (var t in appearance.GetComponentsInChildren<Transform>())
-                        t.gameObject.layer = Location == PartLocation.Installed && Target == original.BodyId && original.Local
-                            ? source.gameObject.layer : 0;
+                RefreshSkullLayer();
             }
             if (!authority)
             {
@@ -199,7 +196,17 @@ namespace DarkFantasy.Skeleton
             while (parent && parent != original.Model.transform) { path = parent.name + "/" + path; parent = parent.parent; }
             return target.Model.transform.Find(path);
         }
-        private void LateUpdate() { if (initialized && applied) { UpdatePose(); FollowEquipment(); } }
+        private int skullLayer = -1;
+        private void RefreshSkullLayer()
+        {
+            if (!appearance || Slot != SkeletonSlot.Skull) return;
+            int layer = Location == PartLocation.Installed && (Target == original.BodyId || original.Controls) && original.Local
+                ? source.gameObject.layer : 0;
+            if (skullLayer == layer) return;
+            skullLayer = layer;
+            foreach (var t in appearance.GetComponentsInChildren<Transform>()) t.gameObject.layer = layer;
+        }
+        private void LateUpdate() { if (initialized && applied) { UpdatePose(); FollowEquipment(); RefreshSkullLayer(); } }
         private void UpdatePose()
         {
             if (!applied) return;

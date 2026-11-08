@@ -29,6 +29,8 @@ namespace DarkFantasy.Equipment
         private void Update()
         {
             if (!network.IsSpawned || !network.IsOwner) { Close(false); return; }
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton && skeleton.Controls && (!skeleton.Local || !skeleton.Controls.CanAct(skeleton))) { Close(true); return; }
             if (AdaptiveMainMenu.IsOpen) { Close(false); return; }
             if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { Close(true); return; }
             var keyboard = Keyboard.current;
@@ -45,9 +47,9 @@ namespace DarkFantasy.Equipment
                     Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
                 }
             }
-            if (!open && keyboard.fKey.wasPressedThisFrame)
+            if (!open && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && keyboard.fKey.wasPressedThisFrame)
             {
-                var camera = GetComponentInChildren<Camera>();
+                var camera = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
                 if (camera != null && Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f,.5f,0)), out var hit, 3f))
                 {
                     var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();
@@ -72,6 +74,8 @@ namespace DarkFantasy.Equipment
         private void OnGUI()
         {
             if (network == null || !network.IsSpawned || !network.IsOwner || AdaptiveMainMenu.IsOpen) return;
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton && skeleton.Controls && !skeleton.Local) return;
             if (!open)
             { GUI.Label(new Rect(18, Screen.height-45, 650, 30), network.HasClass ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Выберите класс перед выходом: TAB"); return; }
             GUILayout.BeginArea(new Rect(20,20,Mathf.Min(620,Screen.width-40),Screen.height-40), GUI.skin.box);

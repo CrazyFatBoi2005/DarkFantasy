@@ -1,0 +1,635 @@
+{
+  "format": "dialogue-design-proposal.v1",
+  "status": "proposal_not_unity_implementation",
+  "npc_id": "frank.old_worker",
+  "canonical_facts": [
+    "Старый рабочий находится на нижнем уровне",
+    "С ним можно разговаривать",
+    "Игрок выбирает предложенные ответы"
+  ],
+  "terminal": "END",
+  "entry_rules_first_match": [
+    {
+      "when": {
+        "phase": "night"
+      },
+      "node": "worker.night"
+    },
+    {
+      "when": {
+        "phase": "rest",
+        "flags_none": [
+          "worker.after_seen"
+        ]
+      },
+      "node": "worker.after"
+    },
+    {
+      "when": {
+        "flags_none": [
+          "worker.met"
+        ]
+      },
+      "node": "worker.intro"
+    },
+    {
+      "when": {},
+      "node": "worker.repeat"
+    }
+  ],
+  "world_phase_values": [
+    "first_shift",
+    "rest",
+    "night"
+  ],
+  "flag_scope": "per_player_saved",
+  "node_conditions": "All nodes available in all phases; phase only chooses entry. No quest gate.",
+  "session_rules": {
+    "choice_owner": "initiator",
+    "world_paused": false,
+    "others_movement_locked": false,
+    "exit_any_time": true,
+    "phase_change": "close_session_without_replaying_choices"
+  },
+  "nodes": [
+    {
+      "id": "worker.intro",
+      "title": "Первая встреча",
+      "speaker": "Старый рабочий",
+      "text": "Новенькие? Становитесь ближе. Здесь вода любит подслушивать. А я плохо слышу.",
+      "on_enter_set_flags": [
+        "worker.met"
+      ],
+      "choices": [
+        {
+          "id": "worker.intro.1",
+          "text": "Мы работать пришли.",
+          "next": "worker.courtesy"
+        },
+        {
+          "id": "worker.intro.2",
+          "text": "Ты здесь за главного?",
+          "next": "worker.blunt"
+        },
+        {
+          "id": "worker.intro.3",
+          "text": "Пока, старик.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.courtesy",
+      "title": "Спокойное начало",
+      "speaker": "Старый рабочий",
+      "text": "Это я вижу. На отдых сюда ещё никто не нанимался. Что хотите узнать?",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.courtesy.1",
+          "text": "Как устроена работа?",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.courtesy.2",
+          "text": "Как здесь живётся?",
+          "next": "worker.life"
+        },
+        {
+          "id": "worker.courtesy.3",
+          "text": "Что за человек Фрэнк?",
+          "next": "worker.frank"
+        },
+        {
+          "id": "worker.courtesy.4",
+          "text": "Потом поговорим.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.blunt",
+      "title": "Резкое начало",
+      "speaker": "Старый рабочий",
+      "text": "За главного здесь Фрэнк. Я за то, чтобы до вечера никто не свалился с моста.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.blunt.1",
+          "text": "Ладно. Объясни работу.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.blunt.2",
+          "text": "Понял. Можно спросить другое?",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.blunt.3",
+          "text": "Обойдёмся.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.hub",
+      "title": "Темы разговора",
+      "speaker": "Старый рабочий",
+      "text": "Ну? Пока колокол молчит, спрашивайте.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.hub.1",
+          "text": "О работе.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.hub.2",
+          "text": "О жизни внизу.",
+          "next": "worker.life"
+        },
+        {
+          "id": "worker.hub.3",
+          "text": "О Фрэнке.",
+          "next": "worker.frank"
+        },
+        {
+          "id": "worker.hub.4",
+          "text": "Хватит разговоров.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.work",
+      "title": "Две стороны конвейера",
+      "speaker": "Старый рабочий",
+      "text": "У животного — глаза и рычаги. У загонов — порядок и бумаги. По отдельности каждый видит только половину работы.",
+      "on_enter_set_flags": [
+        "worker.heard_work"
+      ],
+      "choices": [
+        {
+          "id": "worker.work.1",
+          "text": "Я осматриваю и двигаю.",
+          "next": "worker.inspect"
+        },
+        {
+          "id": "worker.work.2",
+          "text": "Я выбираю загон и пишу.",
+          "next": "worker.classify"
+        },
+        {
+          "id": "worker.work.3",
+          "text": "А если нас только двое?",
+          "next": "worker.crew"
+        },
+        {
+          "id": "worker.work.4",
+          "text": "Разберёмся на месте.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.inspect",
+      "title": "Осмотр",
+      "speaker": "Старый рабочий",
+      "text": "Говори, что видишь: сколько лап, чем покрыто, что на голове. «Мерзкое» — это не описание. Здесь тогда всех в один загон.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.inspect.1",
+          "text": "Как вести платформу?",
+          "next": "worker.move"
+        },
+        {
+          "id": "worker.inspect.2",
+          "text": "А если ошибёмся?",
+          "next": "worker.mistakes"
+        },
+        {
+          "id": "worker.inspect.3",
+          "text": "Что делает другая сторона?",
+          "next": "worker.classify"
+        },
+        {
+          "id": "worker.inspect.4",
+          "text": "Понятно.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.classify",
+      "title": "Классификация",
+      "speaker": "Старый рабочий",
+      "text": "Не угадывай, кто там приехал. Слушай признаки, сверяй с правилами содержания, потом называй загон. Сначала согласуй с напарником, потом записывай.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.classify.1",
+          "text": "Что писать в листе?",
+          "next": "worker.papers"
+        },
+        {
+          "id": "worker.classify.2",
+          "text": "Как направлять платформу?",
+          "next": "worker.move"
+        },
+        {
+          "id": "worker.classify.3",
+          "text": "Вернёмся к другим вопросам.",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.classify.4",
+          "text": "Пойду пробовать.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.move",
+      "title": "Движение",
+      "speaker": "Старый рабочий",
+      "text": "Кто видит загоны, тот направляет. Кто у рычагов — повторяет команду и двигает. «Стой» должно значить одно и то же для обоих.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.move.1",
+          "text": "А после остановки?",
+          "next": "worker.papers"
+        },
+        {
+          "id": "worker.move.2",
+          "text": "И долго вы так работаете?",
+          "next": "worker.life"
+        },
+        {
+          "id": "worker.move.3",
+          "text": "Понял: сначала договоримся.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.papers",
+      "title": "Документы",
+      "speaker": "Старый рабочий",
+      "text": "Впиши то, о чём договорились, и проверь назначение. Лист отправляется вместе с этим животным. Не с предыдущим, которое тебе больше понравилось.",
+      "on_enter_set_flags": [
+        "worker.heard_papers"
+      ],
+      "choices": [
+        {
+          "id": "worker.papers.1",
+          "text": "А если лист неверный?",
+          "next": "worker.mistakes"
+        },
+        {
+          "id": "worker.papers.2",
+          "text": "Повтори, с чего начинать.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.papers.3",
+          "text": "Будем внимательнее.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.mistakes",
+      "title": "Ошибка",
+      "speaker": "Старый рабочий",
+      "text": "Сначала выясните, где разошлись: в описании, загоне или записи. Если все одновременно начинают исправлять своё, получается новая ошибка.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.mistakes.1",
+          "text": "Один говорит, остальные проверяют?",
+          "next": "worker.crew"
+        },
+        {
+          "id": "worker.mistakes.2",
+          "text": "Вернёмся к работе.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.mistakes.3",
+          "text": "Ладно, не будем спешить.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.crew",
+      "title": "Два–четыре участника",
+      "speaker": "Старый рабочий",
+      "text": "Двое — значит каждый делает два дела со своей стороны. Вас больше — делите обязанности. Только не делите ответственность за то, что уже отправили.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.crew.1",
+          "text": "Я лучше буду смотреть животных.",
+          "next": "worker.inspect"
+        },
+        {
+          "id": "worker.crew.2",
+          "text": "Я возьму загоны и бумаги.",
+          "next": "worker.classify"
+        },
+        {
+          "id": "worker.crew.3",
+          "text": "Сами договоримся.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.life",
+      "title": "Жизнь внизу",
+      "speaker": "Старый рабочий",
+      "text": "В сарае хоть сухо. И есть с кем перекинуться словом. После смены это уже немало.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.life.1",
+          "text": "А чудным здесь как?",
+          "next": "worker.beasts"
+        },
+        {
+          "id": "worker.life.2",
+          "text": "Почему ты не уходишь?",
+          "next": "worker.why_stay"
+        },
+        {
+          "id": "worker.life.3",
+          "text": "Другой вопрос.",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.life.4",
+          "text": "Не будем мешать.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.beasts",
+      "title": "Отношение к чудным",
+      "speaker": "Старый рабочий",
+      "text": "Фрэнк говорит: товар. Товару, выходит, всё равно, мокро ему или страшно. Удобное слово. Ему удобно.",
+      "on_enter_set_flags": [
+        "worker.heard_beasts"
+      ],
+      "choices": [
+        {
+          "id": "worker.beasts.1",
+          "text": "Мне их жаль.",
+          "next": "worker.after_light"
+        },
+        {
+          "id": "worker.beasts.2",
+          "text": "Мы здесь ради работы.",
+          "next": "worker.after_rough"
+        },
+        {
+          "id": "worker.beasts.3",
+          "text": "Поговорим о другом.",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.beasts.4",
+          "text": "До встречи.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.frank",
+      "title": "Фрэнк",
+      "speaker": "Старый рабочий",
+      "text": "Хочет, чтобы всё шло по его порядку. Даже когда сам не смотрит. А если порядок сломался — сначала замечает чужие руки.",
+      "on_enter_set_flags": [
+        "worker.heard_frank"
+      ],
+      "choices": [
+        {
+          "id": "worker.frank.1",
+          "text": "Значит, лучше не спорить?",
+          "next": "worker.why_stay"
+        },
+        {
+          "id": "worker.frank.2",
+          "text": "Как с ним работать?",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.frank.3",
+          "text": "Хватит о нём.",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.frank.4",
+          "text": "Ясно.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.why_stay",
+      "title": "Граница личного",
+      "speaker": "Старый рабочий",
+      "text": "Ты первый день здесь. Давай не будем сразу разбирать мою жизнь. С работой помогу. Остальное — потом.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.why_stay.1",
+          "text": "Ладно. О работе.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.why_stay.2",
+          "text": "Не хотел задеть.",
+          "next": "worker.hub"
+        },
+        {
+          "id": "worker.why_stay.3",
+          "text": "Как скажешь.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.repeat",
+      "title": "Повторная встреча",
+      "speaker": "Старый рабочий",
+      "text": "Опять ко мне? Значит, ещё не всё понятно. Или работать не хочется.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.repeat.1",
+          "text": "Есть вопрос по работе.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.repeat.2",
+          "text": "Просто поговорить.",
+          "next": "worker.life"
+        },
+        {
+          "id": "worker.repeat.3",
+          "text": "Про Фрэнка хотел спросить.",
+          "next": "worker.frank"
+        },
+        {
+          "id": "worker.repeat.4",
+          "text": "Уже ухожу.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.after",
+      "title": "После первой смены",
+      "speaker": "Старый рабочий",
+      "text": "Первую поставку приняли. Ну вот: когда слушаете друг друга, здесь становится хоть немного тише.",
+      "on_enter_set_flags": [
+        "worker.after_seen",
+        "worker.met"
+      ],
+      "choices": [
+        {
+          "id": "worker.after.1",
+          "text": "Хорошо сработались.",
+          "next": "worker.after_light"
+        },
+        {
+          "id": "worker.after.2",
+          "text": "Ужасная работа.",
+          "next": "worker.after_rough"
+        },
+        {
+          "id": "worker.after.3",
+          "text": "Остался вопрос о конвейере.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.after.4",
+          "text": "Пойдём отдыхать.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.after_light",
+      "title": "Тёплый ответ",
+      "speaker": "Старый рабочий",
+      "text": "Так и держитесь вместе. Здесь каждый день найдётся повод друг на друга рявкнуть. Повод — ещё не обязанность.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.after_light.1",
+          "text": "Расскажи ещё о жизни внизу.",
+          "next": "worker.life"
+        },
+        {
+          "id": "worker.after_light.2",
+          "text": "Ладно, увидимся.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.after_rough",
+      "title": "Усталый ответ",
+      "speaker": "Старый рабочий",
+      "text": "Не стану спорить. Только напарник её тоже не придумал. Берегите друг друга хотя бы от лишней ругани.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.after_rough.1",
+          "text": "А с Фрэнком ты споришь?",
+          "next": "worker.frank"
+        },
+        {
+          "id": "worker.after_rough.2",
+          "text": "Давай лучше о работе.",
+          "next": "worker.work"
+        },
+        {
+          "id": "worker.after_rough.3",
+          "text": "Нам пора.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.night",
+      "title": "Ночная встреча",
+      "speaker": "Старый рабочий",
+      "text": "Колокол слышали? Тогда знаете, зачем вставать. Ночью руки те же, а внимания почему-то меньше.",
+      "on_enter_set_flags": [
+        "worker.met",
+        "worker.night_seen"
+      ],
+      "choices": [
+        {
+          "id": "worker.night.1",
+          "text": "Работа та же?",
+          "next": "worker.night_work"
+        },
+        {
+          "id": "worker.night.2",
+          "text": "Ты тоже не спишь?",
+          "next": "worker.night_quiet"
+        },
+        {
+          "id": "worker.night.3",
+          "text": "Нам на смену.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.night_work",
+      "title": "Ночное напоминание",
+      "speaker": "Старый рабочий",
+      "text": "Те же две стороны. Описание, загон, движение, лист. Устал — переспроси. Это быстрее, чем потом спорить, кто что сказал.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.night_work.1",
+          "text": "Напомни про бумаги.",
+          "next": "worker.papers"
+        },
+        {
+          "id": "worker.night_work.2",
+          "text": "Спасибо. Идём.",
+          "next": "END"
+        }
+      ]
+    },
+    {
+      "id": "worker.night_quiet",
+      "title": "Ночной разговор",
+      "speaker": "Старый рабочий",
+      "text": "Привык к колоколу. Иногда и без него кажется, что пора вставать.",
+      "on_enter_set_flags": [],
+      "choices": [
+        {
+          "id": "worker.night_quiet.1",
+          "text": "Ладно. Что с работой?",
+          "next": "worker.night_work"
+        },
+        {
+          "id": "worker.night_quiet.2",
+          "text": "Не будем тебя задерживать.",
+          "next": "END"
+        }
+      ]
+    }
+  ]
+}

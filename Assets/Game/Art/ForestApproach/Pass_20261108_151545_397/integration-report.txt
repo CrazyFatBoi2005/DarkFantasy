@@ -1,0 +1,33 @@
+forest-approach-2.0
+Backup: Assets/Game/Art/ForestApproach/Backups/FranksConveyor_before_forest 4.unity
+Legacy scoped objects (original active state):
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-328050481-0 Winding trail (4.18, 0.03, -93.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-256433715 Pine_1 (-7.60, 0.35, -92.77) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-231770572 Pine_1 (16.40, 0.35, -92.77) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-617386825-0 Winding trail (7.13, 0.03, -86.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1583054132 Pine_1 (-7.50, 0.42, -85.94) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-529356310 Pine_1 (22.50, 0.42, -85.94) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-826709481-0 Winding trail (7.97, 0.03, -79.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1455068185 Pine_1 (-0.64, 0.48, -79.20) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1935935380 Pine_1 (17.36, 0.48, -79.20) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-749200005-0 Winding trail (6.47, 0.03, -72.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-124309500 Pine_1 (-5.42, 0.29, -72.23) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-63522542 Pine_1 (18.58, 0.29, -72.23) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-671346359-0 Winding trail (3.05, 0.03, -65.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-2131447319 Pine_1 (-12.01, 0.35, -65.31) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-943294501 Pine_1 (17.99, 0.35, -65.31) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-136554391-0 Winding trail (-1.26, 0.03, -58.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-948405335 Pine_1 (-10.54, 0.42, -58.25) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1706238385 Pine_1 (7.46, 0.42, -58.25) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1141583590-0 Winding trail (-5.21, 0.03, -51.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1309748369 Pine_1 (-17.63, 0.48, -51.03) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-609520983 Pine_1 (6.37, 0.48, -51.03) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-1135145243-0 Winding trail (-7.61, 0.03, -44.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-392777728 Pine_1 (-22.83, 0.29, -43.86) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-950166911 Pine_1 (7.17, 0.29, -43.86) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-424098044-0 Winding trail (-7.78, 0.03, -37.00) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-58538566 Pine_1 (-16.89, 0.35, -36.71) wasActive=False
+GlobalObjectId_V1-2-14a3ad41b768e46a5b9980a74e516aee-919132149155446097-1061263867 Pine_1 (1.11, 0.35, -36.71) wasActive=False
+New route width 5.6m is a blockout hypothesis, not wagon validation.
+Two surface routes share the generated ground collider; narrow path width1.6m is a traversal hypothesis. Own grass uses existing FarmAmbientMotion; no duplicate audio or birds. No lighting, palette, Wayfinding, PortalArrival, NPC or gameplay system changes. Forest trees/rocks/bushes are visual-only noncolliding candidates.
+Needs native 224p player-view before/after, seam checks, wagon swept volume and timed forward/reverse traversal.

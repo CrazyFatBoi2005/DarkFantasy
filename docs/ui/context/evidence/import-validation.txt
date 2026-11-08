@@ -1,0 +1,1 @@
+PASS: 10 sprites, Point, no mipmaps, uncompressed; prefab exists. Runtime visual review pending.

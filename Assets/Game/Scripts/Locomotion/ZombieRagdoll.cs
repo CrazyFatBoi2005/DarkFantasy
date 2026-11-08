@@ -344,11 +344,11 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
-            if (!Dead && mover != null && mover.isActiveAndEnabled && keyboard.kKey.wasPressedThisFrame)
+            if (!Dead && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && mover != null && mover.isActiveAndEnabled && keyboard.kKey.wasPressedThisFrame)
             {
                 Enter();
             }
-            else if (Dead && !KnockedDown && !rising && ownsCursor && keyboard.rKey.wasPressedThisFrame)
+            else if (Dead && !(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !KnockedDown && !rising && ownsCursor && keyboard.rKey.wasPressedThisFrame)
             {
                 StandUp();
             }

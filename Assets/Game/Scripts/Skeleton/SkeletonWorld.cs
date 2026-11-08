@@ -55,7 +55,9 @@ namespace DarkFantasy.Skeleton
         public SkeletonAssemblyState State => state;
         public string LastRejection { get; private set; }
         public IEnumerable<SkeletonPartView> Parts => views.Values;
-        private void Awake() { snapshots = new NetworkList<SkeletonPartSnapshot>(); }
+        public IEnumerable<SkeletonBody> Bodies => bodies.Values;
+        public SkeletonControlRouter Controls { get; private set; }
+        private void Awake() { snapshots = new NetworkList<SkeletonPartSnapshot>(); Controls = GetComponent<SkeletonControlRouter>(); }
         public override void OnNetworkSpawn()
         {
             if (IsServer) snapshots.Clear();
@@ -153,18 +155,28 @@ namespace DarkFantasy.Skeleton
         private bool Authorized(SkeletonBody actor, ulong sender) => actor && (!Online || actor.OwnerClientId == sender);
         public void Request(ulong actor, ulong part, uint revision, ulong target, byte operation)
         {
-            if (Authority) Execute(actor, part, revision, target, operation, Online ? NetworkManager.LocalClientId : 0);
-            else RequestRpc(actor, part, revision, target, operation);
+            var stamp = Controls ? Controls.Stamp(actor) : default;
+            if (Authority) Execute(actor, part, revision, target, operation, Online ? NetworkManager.LocalClientId : 0, stamp);
+            else RequestRpc(actor, part, revision, target, operation, stamp);
         }
         [Rpc(SendTo.Server, RequireOwnership = false)]
-        private void RequestRpc(ulong actor, ulong part, uint revision, ulong target, byte operation, RpcParams rpc = default)
-            => Execute(actor, part, revision, target, operation, rpc.Receive.SenderClientId);
-        private void Execute(ulong actorId, ulong partId, uint revision, ulong targetId, byte operation, ulong sender)
+        private void RequestRpc(ulong actor, ulong part, uint revision, ulong target, byte operation, SkeletonRouteStamp stamp, RpcParams rpc = default)
+            => Execute(actor, part, revision, target, operation, rpc.Receive.SenderClientId, stamp);
+        private void Execute(ulong actorId, ulong partId, uint revision, ulong targetId, byte operation, ulong sender, SkeletonRouteStamp stamp)
         {
             var actor = Body(actorId); var view = Part(partId); var part = state.Get(partId);
             LastRejection = null;
             if (!Authorized(actor, sender) || !view || part == null || part.Revision != revision)
             { LastRejection = "sender, part or revision"; return; }
+            if (Controls && Controls.isActiveAndEnabled && operation <= 2 && (!Controls.CanAct(actor) || !Controls.Stamp(actorId).Equals(stamp)))
+            { LastRejection = "control route changed or inactive"; return; }
+            if (operation == 4)
+            {
+                if (SkeletonAssemblyState.CanReleaseOwnSkull(part, actorId))
+                    Detach(part.Target, SkeletonSlot.Skull);
+                else LastRejection = "only your installed skull can detach";
+                return;
+            }
             bool accepted = false;
             if (operation == 0)
             {
@@ -189,6 +201,11 @@ namespace DarkFantasy.Skeleton
                 else { accepted = state.Install(partId, revision, actorId, targetId, self); if (!accepted) LastRejection = "assembly state"; }
             }
             if (accepted) Publish();
+        }
+        public void ReleaseOwnSkull(ulong actor)
+        {
+            var skull = Part(actor * 3);
+            if (skull) Request(actor, skull.Id, skull.Revision, 0, 4);
         }
         private bool ClearLine(Vector3 from, Vector3 to, SkeletonBody actor, SkeletonPartView part, SkeletonBody target = null)
         {

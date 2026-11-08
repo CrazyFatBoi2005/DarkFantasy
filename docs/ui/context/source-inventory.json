@@ -1,0 +1,182 @@
+{
+  "checkout": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-ui-equipment-art",
+  "note": "Source remains in worktree; this is an inventory, not a source backup.",
+  "files": [
+    {
+      "path": "Assets/Game/Scripts/UI/EquipmentArt/PixelPanelReveal.cs.meta",
+      "sha256": "04cd0fa292335876531b1a6df2cebfa818417955e639bad745d5c1dcf1782f00"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/EquipmentArt/PixelPanelReveal.cs",
+      "sha256": "a4fb3fe2aaf69b50be45b710f7539786594756d8b457658cc9152d5d6acf7bcf"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/EquipmentArt/EquipmentArtView.cs",
+      "sha256": "2502e26cbb17c8ab93db6fe896248532e26dc4370a4ca750e473f7d662006ff2"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/EquipmentArt/EquipmentArtView.cs.meta",
+      "sha256": "2570a8183b1530dde8491e3de04ca8d56bc2d12d3cff66c24f41bf5541aaa000"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudPresenter.cs.meta",
+      "sha256": "e609c01eea9f89e54ad67fc500289fccdf01c05e225381c5c2c3a9b252175a5d"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudModel.cs.meta",
+      "sha256": "a78c7780b4bc1df4f50bb76e8d0988d42e692618d86fee91da0f83f2b3200dd5"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudView.cs",
+      "sha256": "fcf05a9c650839f8b40e877d737bb5c6d4afe04054ffd0dd16f46e1b59f65532"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudModel.cs",
+      "sha256": "e8ebedc1c7ff4f9ca3f5753c018c8a40523cb33f0b97b1728945b5d6197cdca2"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudView.cs.meta",
+      "sha256": "af411e9ac56235fb176802e2fd76980e964af403d592d4126642fbdd4fc3e9b8"
+    },
+    {
+      "path": "Assets/Game/Scripts/UI/Gameplay/GameplayHudPresenter.cs",
+      "sha256": "956ea5850bbcd014ddd4554697ff147988b280e0c818b1cd793557cbdf151ca8"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/keycap.png.meta",
+      "sha256": "4422ec554df9ed2dd217f1888479cf7b85e368e7a055e867f1a4e9c7d9c8f5c3"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/import-settings.json",
+      "sha256": "f9bf0bb3316409279f95c5d080bf153609ba3e0e86e9a6e59f840f995a64b8a2"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/selection-marker.png",
+      "sha256": "715b976f8a618d5b6ae94936151936c2e72a4bb833afe961d53f993cad6cca47"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/GameplayHud.prefab",
+      "sha256": "dd64b3a08beed4ca262fb2ff6615f564d454768e7543ddaa2d9aa4688e4562a2"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/import-settings.json.meta",
+      "sha256": "beb9dea210f7a767d09ede7b113a8ae34c2973bcd058d84766024b98e0f7de99"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-hover.png",
+      "sha256": "1222d6e7be263e0cb4e39ec9d6df22b3615293fc25319863b171630cccf0232c"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/EquipmentArtPreview.prefab.meta",
+      "sha256": "7951f3302961af133582544a62370ed7791160bf26119a105e58a6f0af68f9d1"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/EquipmentArtPreview.prefab",
+      "sha256": "73ada062ddb27fc5ce8de4c33d2b6597ec3dc9373a79867ad23f6f797bac82d1"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/lantern-icon.png.meta",
+      "sha256": "70b207021ca374ef04bef4839475fe124da084a0e2738be8f738794b5eb1d932"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/divider.png",
+      "sha256": "d1a7bb721bad48e79e02de1de9eb1589e430137dad63193bfba9fc2ab06f3fda"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-selected.png",
+      "sha256": "8119301a627629670e1c74bd7d14cb7c1e3ee320fae32fb3e07f80b44f4cd185"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/hud-palm.png",
+      "sha256": "0bb426ce50e671aec58fef36c58de1935f587d0707d4047ad38af81cfb11278a"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-idle.png.meta",
+      "sha256": "c1a99f11f47e8ad697b10ca8adf10630d4bad0044b7294f803a28a3e19527603"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/AshenPanel.prefab.meta",
+      "sha256": "2b62fee89a570449193e560cf3ed5ff701c3c0e9b21aa0b8c2361426b8874f8d"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-idle.png",
+      "sha256": "099901e1820b3478f4ad9584965ebe0135aae3b2027e7b184568085cc0b2ad60"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/panel.png",
+      "sha256": "a554e1d91b9933bef6ba37ad616573f9b8e7e64b6870ef89dabef3d035d5886e"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/divider.png.meta",
+      "sha256": "fcb4f1b0ab2c4b5c6bec1e5ce6a1bc0a515c7e1c6513edfa6e42e8feaf0c75dc"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/GameplayHud.prefab.meta",
+      "sha256": "9f02dc3cb6f7f535e11dfbeb1d3b2f383bb6c3fa53ad39b34dcafd31b04e853f"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-disabled.png",
+      "sha256": "461f1ded9f39c0d4f1fa40e84c921905b30939679f8bcd34518a73925758c646"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-selected.png.meta",
+      "sha256": "820ab066bd4fe8c58f648dd700350e495c16b3b4d2cf1858fb652ab891e91c70"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/lantern-icon.png",
+      "sha256": "07d7ee23b86ff89affbb92bc2caf03caa8dbf18330806613ae38950828306f97"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/panel.png.meta",
+      "sha256": "d71d065695a6e2771845aa59768da1aefe3b13ccc5c09a12f020f509c81d6f2a"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/panel-grain.png.meta",
+      "sha256": "36e06bc5fefdb54acebbc2fbcdd00054980f7c799157a187d19574df191bee07"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/selection-marker.png.meta",
+      "sha256": "4855f5f16f34b01c7e149fed5dde94199e757eb5c38cf79e9f1b79873bf1e478"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/AshenPanel.prefab",
+      "sha256": "4c9f608b75f7b39364f35d77923fd4d1d4435ff86ba2349c6825ae5c98b83f90"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/keycap.png",
+      "sha256": "77b241d06bd72e2e07a9d08f0f3d2b5849d8bceddb23245495441980d167b091"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-hover.png.meta",
+      "sha256": "0badbe97c16eccc92702ecf71837e5d1f5afb2e4c93aec77d4050c4f6b6a7d7e"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/hud-palm.png.meta",
+      "sha256": "b9b16920b2d9605c4d7796caafb871b0f17b2329234df36dd1b31e9964b6cc6d"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/panel-grain.png",
+      "sha256": "2811b0eebfba4fbe95fb99d16bfd5044f8957b39ea6db0178bd75a7bdd81b94f"
+    },
+    {
+      "path": "Assets/Game/Art/UI/AshenEquipment/slot-disabled.png.meta",
+      "sha256": "3c6dc113e7fe1fc751edfd4976f12f353267582f9057f33bd05835bdac39d042"
+    },
+    {
+      "path": "Assets/Game/Editor/EquipmentArtBuilder.cs",
+      "sha256": "25ca3e27e997cf251e7539c84963279437a113f074c152d2d88813ff031f11c3"
+    },
+    {
+      "path": "Assets/Game/Editor/GameplayHudBuilder.cs",
+      "sha256": "b2cc914f47b635eec0763fabc7a75f4cb259c179c1fc51ec916b60a38336a664"
+    },
+    {
+      "path": "Assets/Game/Editor/Tests/EquipmentArtTests.cs",
+      "sha256": "318d48c53b6d5fc84b40197186f64a6daa83d50591cc276b88450592186af341"
+    },
+    {
+      "path": "Assets/Game/Editor/Tests/GameplayHudTests.cs",
+      "sha256": "4ec1e9c299ca7f1adc55ca2a573708144545807cabd8c18d270c2ac5df2b1d87"
+    }
+  ]
+}

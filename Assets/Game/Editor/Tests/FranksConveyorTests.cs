@@ -1,0 +1,81 @@
+using NUnit.Framework;
+using UnityEngine;
+using DarkFantasy.FranksConveyor;
+namespace DarkFantasy.EditorTests
+{
+    public sealed class FranksConveyorTests
+    {
+        [TestCase(0,0,0,0,0,true,true)]
+        [TestCase(0,0,1,0,0,true,false)]
+        [TestCase(1,2,1,2,1,true,false)]
+        [TestCase(1,2,1,2,2,false,false)]
+        [TestCase(4,4,4,3,4,true,false)]
+        public void ManifestRequiresSpeciesDestinationAndDock(int expected,int expectedPen,int species,int pen,int dock,bool stopped,bool result)
+        {Assert.AreEqual(result,ConveyorSorting.ValidManifest(expected,expectedPen,species,pen,dock,stopped));}
+        [Test] public void LiftExcludesOutsidePassengers()
+        {
+            var size=new Vector3(2.4f,2.8f,2.4f);
+            Assert.IsTrue(RuneFreightLift.ContainsPassenger(new Vector3(0,.1f,0),size));
+            Assert.IsFalse(RuneFreightLift.ContainsPassenger(new Vector3(3,.1f,0),size));
+            Assert.IsFalse(RuneFreightLift.ContainsPassenger(new Vector3(0,-2,0),size));
+            Assert.IsFalse(RuneFreightLift.ContainsPassenger(new Vector3(0,8,0),size));
+        }
+        [Test] public void LiftCompletesBothTripsAndRestoresLandingDoors()
+        {
+            var root=new GameObject("Lift test");
+            try
+            {
+                var cabin=new GameObject("Cabin");cabin.transform.SetParent(root.transform);
+                var upper=new GameObject("Upper gate");upper.transform.SetParent(root.transform);
+                var lower=new GameObject("Lower gate");lower.transform.SetParent(root.transform);
+                var door=new GameObject("Cabin gate");door.transform.SetParent(root.transform);
+                var lift=root.AddComponent<RuneFreightLift>();lift.Configure(cabin.transform,Vector3.zero,Vector3.down*26,upper,lower,door);
+                Assert.IsFalse(upper.activeSelf);Assert.IsTrue(lower.activeSelf);
+                Assert.IsTrue(lift.Request(false));Assert.IsFalse(lift.Request(true));
+                Assert.IsTrue(upper.activeSelf);Assert.IsTrue(lower.activeSelf);
+                for(int i=0;i<400;i++)lift.Tick(.02f);
+                Assert.IsFalse(lift.IsMoving);Assert.AreEqual(-26,cabin.transform.position.y,.001f);Assert.IsFalse(lower.activeSelf);
+                Assert.IsTrue(lift.Request(true));for(int i=0;i<400;i++)lift.Tick(.02f);
+                Assert.IsTrue(lift.AtUpper);Assert.IsFalse(upper.activeSelf);Assert.IsFalse(door.activeSelf);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+        [Test] public void LiftTransportsPassengerAndRestoresController()
+        {
+            var root=new GameObject("Passenger lift");var actor=new GameObject("Passenger");
+            try
+            {
+                var cabin=new GameObject("Room");cabin.transform.SetParent(root.transform);
+                var cc=actor.AddComponent<CharacterController>();actor.transform.position=Vector3.up*.1f;
+                var lift=root.AddComponent<RuneFreightLift>();lift.Configure(cabin.transform,Vector3.zero,Vector3.down*26,null,null,null);
+                Assert.IsTrue(lift.Request(false));Assert.IsFalse(cc.enabled);
+                for(int i=0;i<400;i++)lift.Tick(.02f);
+                Assert.AreEqual(-25.9f,actor.transform.position.y,.002f);Assert.IsTrue(cc.enabled);
+                Assert.IsTrue(lift.Request(true));lift.Tick(.1f);lift.CancelTrip();Assert.IsTrue(cc.enabled);Assert.IsFalse(lift.IsMoving);Object.DestroyImmediate(root);
+            }
+            finally{if(root!=null)Object.DestroyImmediate(root);Object.DestroyImmediate(actor);}
+        }
+        [Test] public void FailedManifestRetainsAnimalAndSuccessfulBatchStopsAtFive()
+        {
+            var root=new GameObject("Sorting test");
+            try
+            {
+                var platform=new GameObject("Platform").transform;platform.SetParent(root.transform);
+                var dock=new GameObject("Dock").transform;dock.SetParent(root.transform);
+                var entries=new ConveyorAnimal[8];for(int i=0;i<8;i++)entries[i]=new ConveyorAnimal{name="Animal "+i,features="test",pen=0};
+                var sorting=root.AddComponent<ConveyorSorting>();sorting.Configure(entries,platform,new[]{dock},new[]{dock},null);sorting.StartBatch();
+                sorting.Species(1);Assert.IsFalse(sorting.Submit());Assert.AreEqual(0,sorting.Index);Assert.IsTrue(sorting.Active);sorting.Species(-1);
+                for(int i=0;i<5;i++){for(int j=0;j<i;j++)sorting.Species(1);Assert.IsTrue(sorting.Submit());}
+                Assert.IsFalse(sorting.Active);Assert.AreEqual(5,sorting.Index);
+                sorting.StartBatch(5,8);Assert.IsTrue(sorting.Active);Assert.AreEqual(5,sorting.Index);
+            }
+            finally{Object.DestroyImmediate(root);}
+        }
+        [Test] public void NoiseRequiresSustainedThreshold()
+        {
+            Assert.IsFalse(ConveyorLevel.NoiseExceeded(.1f,.15f,1,.65f));
+            Assert.IsFalse(ConveyorLevel.NoiseExceeded(.8f,.15f,.1f,.65f));
+            Assert.IsTrue(ConveyorLevel.NoiseExceeded(.8f,.15f,.7f,.65f));
+        }
+    }
+}

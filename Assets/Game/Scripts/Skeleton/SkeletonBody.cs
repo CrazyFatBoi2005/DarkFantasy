@@ -26,6 +26,9 @@ namespace DarkFantasy.Skeleton
         [SerializeField, Min(.2f)] private float cameraDistance = 2f;
         [SerializeField, Min(.01f)] private float mouseSensitivity = .15f;
         [SerializeField] private LayerMask cameraObstacles = ~0;
+        [SerializeField, Tooltip("First-person eye offset from the owned skull in cross-body mode, metres.")]
+        private Vector3 skullEyeOffset = new Vector3(0f, .1f, .16f);
+        private Camera actionCamera;
         private SkeletonWorld world;
         private PlayerZombieMover mover;
         private ItemHands hands;
@@ -43,6 +46,33 @@ namespace DarkFantasy.Skeleton
         }
         public void SetCameraFocus(bool value) => cameraFocus = value;
         public SkeletonWorld World => world;
+        public SkeletonControlRouter Controls => world && world.Controls && world.Controls.isActiveAndEnabled ? world.Controls : null;
+        public Quaternion SkullLook => Quaternion.Euler(pitch, yaw, 0f);
+        public Camera PlayerView => viewCamera;
+        public static bool AllowsBodyInput(Component actor)
+        {
+            var body = actor.GetComponentInParent<SkeletonBody>();
+            return !body || !body.Controls || body.Controls.InputEnabled(body);
+        }
+        public Camera ActionView
+        {
+            get
+            {
+                if (!Controls) return viewCamera;
+                if (!actionCamera)
+                {
+                    var go = new GameObject("Original body action view") { hideFlags = HideFlags.DontSave };
+                    go.transform.SetParent(transform, false);
+                    actionCamera = go.AddComponent<Camera>(); actionCamera.enabled = false;
+                    if (viewCamera) { actionCamera.fieldOfView = viewCamera.fieldOfView; actionCamera.nearClipPlane = viewCamera.nearClipPlane; }
+                }
+                var skull = world.Installed(BodyId, SkeletonSlot.Skull);
+                var rotation = Controls.ReferenceRotation(this);
+                actionCamera.transform.SetPositionAndRotation((skull ? skull.transform.position : InteractionPosition)
+                    + rotation * skullEyeOffset, rotation);
+                return actionCamera;
+            }
+        }
         public Animator Model => model;
         public ulong BodyId => IsSpawned ? NetworkObjectId + 1 : offlineId;
         private bool? localOverride;
@@ -53,7 +83,7 @@ namespace DarkFantasy.Skeleton
         public int ArmCount => world ? (world.Installed(BodyId, SkeletonSlot.LeftArm) ? 1 : 0)
             + (world.Installed(BodyId, SkeletonSlot.RightArm) ? 1 : 0) : 2;
         public bool HasHead => !world || world.Installed(BodyId, SkeletonSlot.Skull);
-        public bool CanInteract => HasHead && ArmCount > 0 && !Blocked;
+        public bool CanInteract => HasHead && ArmCount > 0 && !Blocked && (!Controls || Controls.CanAct(this));
         public bool Blocked
         {
             get
@@ -84,7 +114,11 @@ namespace DarkFantasy.Skeleton
             if (IsServer) NetworkObject.DontDestroyWithOwner = true;
             var coordinator = FindFirstObjectByType<SkeletonWorld>(); if (coordinator) coordinator.Register(this);
         }
-        public void Bind(SkeletonWorld coordinator) { world = coordinator; }
+        public void Bind(SkeletonWorld coordinator)
+        {
+            world = coordinator;
+            if (viewCamera) { yaw = viewCamera.transform.eulerAngles.y; pitch = Mathf.DeltaAngle(0f, viewCamera.transform.eulerAngles.x); }
+        }
         public void Unbind()
         {
             world = null;
@@ -130,8 +164,9 @@ namespace DarkFantasy.Skeleton
             var skull = world.Part(BodyId * 3);
             var carried = world.Carried(BodyId);
             bool self = skull && skull.Location == PartLocation.World;
-            if (!self && !CanInteract) return false;
-            var ray = new Ray(viewCamera.transform.position, viewCamera.transform.forward);
+            if (!self && (!CanInteract || (Controls && !Controls.InputEnabled(this)))) return false;
+            var lens = self ? viewCamera : ActionView;
+            var ray = new Ray(lens.transform.position, lens.transform.forward);
             if (!TryInteractionHit(ray, carried, self, out var hit))
             {
                 if (carried) { world.Request(BodyId, carried.Id, carried.Revision, 0, 1); return true; }
@@ -167,7 +202,7 @@ namespace DarkFantasy.Skeleton
         {
             if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 || Cursor.lockState != CursorLockMode.Locked) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
-            if (skull.Location != PartLocation.Installed || skull.Target != BodyId)
+            if (Controls || skull.Location != PartLocation.Installed || skull.Target != BodyId)
             {
                 var mouse = Mouse.current;
                 if (mouse != null) { var d = mouse.delta.ReadValue() * mouseSensitivity; yaw += d.x; pitch = Mathf.Clamp(pitch - d.y, -70, 75); }
@@ -188,10 +223,10 @@ namespace DarkFantasy.Skeleton
         {
             if (!world || !Local || !viewCamera) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
-            bool detached = skull.Location != PartLocation.Installed || skull.Target != BodyId;
+            bool detached = Controls || skull.Location != PartLocation.Installed || skull.Target != BodyId;
             if (detached && !alternateView)
             {
-                yaw = viewCamera.transform.eulerAngles.y; pitch = 15;
+                if (!Controls) { yaw = viewCamera.transform.eulerAngles.y; pitch = 15; }
                 savedHeadCamera = headCamera && headCamera.enabled; savedCullingMask = viewCamera.cullingMask;
                 if (headCamera) headCamera.enabled = false;
                 viewCamera.cullingMask = ~0; alternateView = true;
@@ -203,12 +238,23 @@ namespace DarkFantasy.Skeleton
             }
             if (!alternateView || cameraFocus) return;
             var rotation = Quaternion.Euler(pitch, yaw, 0);
+            if (Controls && skull.Location == PartLocation.Installed)
+            {
+                viewCamera.cullingMask = savedCullingMask;
+                viewCamera.transform.SetPositionAndRotation(skull.transform.position + rotation * skullEyeOffset, rotation);
+                GetComponent<DarkFantasy.ArtifactInput>()?.ProcessRoutedLateUpdate();
+                hands?.ProcessRoutedLateUpdate();
+                return;
+            }
+            viewCamera.cullingMask = ~0;
             var origin = skull.transform.position + Vector3.up * .25f;
             var delta = rotation * Vector3.back * cameraDistance;
             float distance = cameraDistance;
             foreach (var hit in Physics.SphereCastAll(origin, .08f, delta.normalized, cameraDistance, cameraObstacles, QueryTriggerInteraction.Ignore))
                 if (!hit.collider.GetComponentInParent<SkeletonPartView>()) distance = Mathf.Min(distance, Mathf.Max(.05f, hit.distance - .05f));
             viewCamera.transform.SetPositionAndRotation(origin + delta.normalized * distance, rotation);
+            GetComponent<DarkFantasy.ArtifactInput>()?.ProcessRoutedLateUpdate();
+            hands?.ProcessRoutedLateUpdate();
         }
         private void OnGUI()
         {

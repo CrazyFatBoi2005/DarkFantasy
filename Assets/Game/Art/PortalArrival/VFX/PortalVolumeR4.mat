@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PortalVolumeR4
+  m_Shader: {fileID: 4800000, guid: 914e7b40b252547ffb520ba4ac74728a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _NoiseTex:
+        m_Texture: {fileID: 11700000, guid: 8e5bfbb95a2d3454f816559d53712628, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _CaptureTime: -1
+    - _Density: 5.5
+    - _Depth: 0.7
+    - _GlowStrength: 2.4
+    - _Height: 5.1
+    - _SpringHeight: 3.1
+    - _Width: 5.6
+    m_Colors:
+    - _CloudColor: {r: 0.035, g: 0.075, b: 0.12, a: 1}
+    - _CoreColor: {r: 0.42, g: 0.65, b: 0.82, a: 1}
+    - _RidgeColor: {r: 0.15, g: 0.28, b: 0.4, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

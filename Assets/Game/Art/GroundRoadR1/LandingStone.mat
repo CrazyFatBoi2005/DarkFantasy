@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LandingStone
+  m_Shader: {fileID: 4800000, guid: efd510c62d5a74cb591e2fc265dcd951, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 751c71e9bcf844cc5abb8351f776e551, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LegacyGroundMap:
+        m_Texture: {fileID: 2800000, guid: f044d0e1ecc9c47b8a71b5535cfaa816, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _LitterMap:
+        m_Texture: {fileID: 2800000, guid: 48099f5312c7e4c7cb8b91e8d4c25b6c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _LitterMeters: 2
+    - _MetersPerTile: 3.2
+    - _StoneMode: 1
+    m_Colors:
+    - _LegacyRoadColor: {r: 0.34, g: 0.29, b: 0.21, a: 1}
+    - _LegacySoilColor: {r: 0.22, g: 0.25, b: 0.17, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

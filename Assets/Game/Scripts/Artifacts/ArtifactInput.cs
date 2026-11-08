@@ -35,11 +35,21 @@ namespace DarkFantasy
         private bool CanUse()
         {
             var network = GetComponent<NetworkObject>();
-            return Allowed(hands && hands.isActiveAndEnabled, !network || !network.IsSpawned || network.IsOwner,
+            return DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && Allowed(hands && hands.isActiveAndEnabled, !network || !network.IsSpawned || network.IsOwner,
                 PlayerActionLocks.Blocks(this), Cursor.lockState == CursorLockMode.Locked, Time.timeScale > 0f);
         }
         // Read the rendered gaze after ZombieHeadCamera (150), before hand release (175).
+        private bool UsesRoutedInput => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
         private void LateUpdate()
+        {
+            if (!UsesRoutedInput) ProcessInput();
+        }
+        public void ProcessRoutedLateUpdate()
+        {
+            if (isActiveAndEnabled && UsesRoutedInput) ProcessInput();
+        }
+        public void CancelForControlRoute() => Cancel();
+        private void ProcessInput()
         {
             if (!CanUse() || (active != null && (!activeItem || !hands || hands.Held != activeItem))) { Cancel(); return; }
             var keyboard = Keyboard.current;

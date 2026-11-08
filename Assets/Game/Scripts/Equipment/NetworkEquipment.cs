@@ -1,3 +1,4 @@
+using DarkFantasy.Skeleton;
 using System;
 using DarkFantasy.Net;
 using Unity.Netcode;
@@ -72,28 +73,28 @@ namespace DarkFantasy.Equipment
         }
         public bool RequestClass(ushort id)
         {
-            if (!IsSpawned || !IsOwner || !Ready) return false;
+            if (!SkeletonControlRouter.ValidateRequest(this, SkeletonControlRouter.CurrentStamp(this)) || !IsSpawned || !IsOwner || !Ready) return false;
             if (IsServer) return ServerClass(OwnerClientId, id);
-            ClassRpc(id); return true;
+            ClassRpc(id, SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         public bool RequestEquip(ushort id)
         {
-            if (!IsSpawned || !IsOwner || !Ready) return false;
+            if (!SkeletonControlRouter.ValidateRequest(this, SkeletonControlRouter.CurrentStamp(this)) || !IsSpawned || !IsOwner || !Ready) return false;
             if (IsServer) return ServerEquip(OwnerClientId, id);
-            EquipRpc(id); return true;
+            EquipRpc(id, SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         public bool RequestUnequip(EquipmentSlot slot)
         {
-            if (!IsSpawned || !IsOwner || !Ready || (int)slot >= EquipmentRules.SlotCount) return false;
+            if (!SkeletonControlRouter.ValidateRequest(this, SkeletonControlRouter.CurrentStamp(this)) || !IsSpawned || !IsOwner || !Ready || (int)slot >= EquipmentRules.SlotCount) return false;
             if (IsServer) return ServerUnequip(OwnerClientId, slot);
-            UnequipRpc(slot); return true;
+            UnequipRpc(slot, SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void ClassRpc(ushort id, RpcParams rpc = default) { if (AcceptMutation(rpc.Receive.SenderClientId) && !ServerClass(rpc.Receive.SenderClientId, id)) RejectRpc("Класс недоступен или выход уже начался.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
+        private void ClassRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerClass(rpc.Receive.SenderClientId, id)) RejectRpc("Класс недоступен или выход уже начался.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void EquipRpc(ushort id, RpcParams rpc = default) { if (AcceptMutation(rpc.Receive.SenderClientId) && !ServerEquip(rpc.Receive.SenderClientId, id)) RejectRpc("Этот предмет не принадлежит персонажу или недоступен.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
+        private void EquipRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerEquip(rpc.Receive.SenderClientId, id)) RejectRpc("Этот предмет не принадлежит персонажу или недоступен.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void UnequipRpc(EquipmentSlot slot, RpcParams rpc = default) { if (AcceptMutation(rpc.Receive.SenderClientId)) ServerUnequip(rpc.Receive.SenderClientId, slot); }
+        private void UnequipRpc(EquipmentSlot slot, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId)) ServerUnequip(rpc.Receive.SenderClientId, slot); }
         private bool AcceptMutation(ulong sender)
         {
             if (!Authorized(sender)) return false;
@@ -158,13 +159,13 @@ namespace DarkFantasy.Equipment
         }
         public bool RequestCheck(NetworkCheckTarget target)
         {
-            if (!IsSpawned || !IsOwner || !Ready || target == null || !target.IsSpawned) return false;
-            CheckRpc(new NetworkObjectReference(target.NetworkObject)); return true;
+            if (!SkeletonControlRouter.ValidateRequest(this, SkeletonControlRouter.CurrentStamp(this)) || !IsSpawned || !IsOwner || !Ready || target == null || !target.IsSpawned) return false;
+            CheckRpc(new NetworkObjectReference(target.NetworkObject), SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void CheckRpc(NetworkObjectReference reference, RpcParams rpc = default)
+        private void CheckRpc(NetworkObjectReference reference, SkeletonRouteStamp stamp, RpcParams rpc = default)
         {
-            if (!Authorized(rpc.Receive.SenderClientId) || Time.unscaledTimeAsDouble < nextCheck) return;
+            if (!SkeletonControlRouter.ValidateRequest(this, stamp) || !Authorized(rpc.Receive.SenderClientId) || Time.unscaledTimeAsDouble < nextCheck) return;
             nextCheck = Time.unscaledTimeAsDouble + .5;
             if (!reference.TryGet(out var obj, NetworkManager)) return;
             var target = obj.GetComponent<NetworkCheckTarget>();
@@ -172,13 +173,13 @@ namespace DarkFantasy.Equipment
         }
         public bool RequestPickup(EquipmentPickup pickup)
         {
-            if (!IsSpawned || !IsOwner || !Ready || pickup == null || !pickup.IsSpawned) return false;
-            PickupRpc(new NetworkObjectReference(pickup.NetworkObject)); return true;
+            if (!SkeletonControlRouter.ValidateRequest(this, SkeletonControlRouter.CurrentStamp(this)) || !IsSpawned || !IsOwner || !Ready || pickup == null || !pickup.IsSpawned) return false;
+            PickupRpc(new NetworkObjectReference(pickup.NetworkObject), SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void PickupRpc(NetworkObjectReference reference, RpcParams rpc = default)
+        private void PickupRpc(NetworkObjectReference reference, SkeletonRouteStamp stamp, RpcParams rpc = default)
         {
-            if (!AcceptMutation(rpc.Receive.SenderClientId) || !reference.TryGet(out var obj, NetworkManager)) return;
+            if (!SkeletonControlRouter.ValidateRequest(this, stamp) || !AcceptMutation(rpc.Receive.SenderClientId) || !reference.TryGet(out var obj, NetworkManager)) return;
             var pickup = obj.GetComponent<EquipmentPickup>(); if (pickup != null) pickup.Claim(this);
         }
         [Rpc(SendTo.SpecifiedInParams)] private void RejectRpc(string reason, RpcParams rpc) => LastError = reason;
