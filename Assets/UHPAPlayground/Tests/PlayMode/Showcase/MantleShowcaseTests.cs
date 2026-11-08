@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UHPA.Anatomy;
+using UHPA.Baked;
 using UHPA.Gait;
 using UHPA.Playground.Showcase;
 using Unity.Mathematics;
@@ -68,7 +69,45 @@ namespace UHPA.Playground.Tests.Showcase
             // The redesigned motion: slowest hips bone speed (L/s) between the plant and 0.95 T, the press
             // lockout (planted shoulder-wrist over the arm's maximum), the smallest trail knee flexion in the air.
             public float SlowestHips = float.MaxValue, PressLockout, TrailKnee = 180f;
-            public string WristWhere = "", LegWhere = "", SoleWhere = "", FootWhere = "", HipsWhere = "";
+            public string SlowestWhere = "", WristWhere = "", LegWhere = "", SoleWhere = "", FootWhere = "", HipsWhere = "";
+            // Leg posture per cube (index 0..2): lead hip flexion against the pelvis (sagittal), the knee's
+            // clearance from the trunk line (hips-spine-chest-neck), knee height over the hips bone.
+            public float[] HipFlexion = new float[3], TrunkFlexion = new float[3], KneeClearance = { float.MaxValue, float.MaxValue, float.MaxValue }, KneeRise = new float[3];
+            public string[] FlexionWhere = { "", "", "" }, ClearanceWhere = { "", "", "" };
+        }
+
+        /// <summary>Hip flexion (degrees) of the thigh against the posed pelvis (MantleCycle.HipFlexion: 0
+        /// standing, 90 forward), the thigh angle against the trunk line (hips to neck) in the same plane, the
+        /// knee's distance from the trunk bones (hips-spine-chest-neck, L) and its height over the hips bone (L).</summary>
+        internal static void LegPosture(RigBinding rig, in UHPABodyData body, bool left, float leg, out float pelvisFlexion, out float trunkFlexion,
+            out float clearance, out float kneeRise)
+        {
+            Vector3 hips = rig[BoneRole.Hips].position, spine = rig[BoneRole.Spine].position;
+            Vector3 chest = rig[BoneRole.Chest].position, neck = rig[BoneRole.Neck].position;
+            Vector3 upper = rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
+            Vector3 knee = rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg].position;
+            Vector3 lateral = (rig[BoneRole.RightUpperLeg].position - rig[BoneRole.LeftUpperLeg].position).normalized;
+            Vector3 thigh = knee - upper;
+            // Against the posed hips bone (its world rotation less the bind rotation in the root frame).
+            quaternion pelvis = math.mul((quaternion)rig[BoneRole.Hips].rotation, math.inverse(body.HipsRotationInRoot));
+            pelvisFlexion = MantleCycle.HipFlexion(left ? body.LeftLeg : body.RightLeg, thigh, pelvis);
+            trunkFlexion = Sagittal(thigh, neck - hips, lateral);
+            clearance = Mathf.Min(SegmentDistance(knee, hips, spine), Mathf.Min(SegmentDistance(knee, spine, chest), SegmentDistance(knee, chest, neck))) / leg;
+            kneeRise = (knee.y - hips.y) / leg;
+        }
+
+        private static float Sagittal(Vector3 thigh, Vector3 axis, Vector3 lateral)
+        {
+            Vector3 up = Vector3.ProjectOnPlane(axis, lateral).normalized;
+            Vector3 forward = Vector3.Cross(lateral, up);
+            return Mathf.Atan2(Vector3.Dot(thigh, forward), Vector3.Dot(thigh, -up)) * Mathf.Rad2Deg;
+        }
+
+        private static float SegmentDistance(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float u = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-8f));
+            return Vector3.Distance(p, a + ab * u);
         }
 
         [UnityTest]
@@ -119,7 +158,10 @@ namespace UHPA.Playground.Tests.Showcase
                         float hipsG = (velocity - m.HipsVelocity).magnitude / dt / 9.81f;
                         if (output.Mantle.Blend > 0f && hipsG > m.HipsPeak) { m.HipsPeak = hipsG; m.HipsWhere = $"cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2}"; }
                         if (body.MantleActive && body.MantleTime >= body.MantlePlan.Times.HandPlant && body.MantleTime <= .95f && m.HipsPrevious != Vector3.zero)
+                        {
+                            if (velocity.magnitude / leg < m.SlowestHips) m.SlowestWhere = $"cube {body.MantleCube + 1} t {body.MantleTime:F3}";
                             m.SlowestHips = Mathf.Min(m.SlowestHips, velocity.magnitude / leg);
+                        }
                         m.HipsPrevious = hips; m.HipsVelocity = velocity;
                         for (int side = 0; side < 2; side++)
                         {
@@ -157,6 +199,16 @@ namespace UHPA.Playground.Tests.Showcase
                         if (legRatio > m.LegRatio) { m.LegRatio = legRatio; m.LegWhere = $"{(left ? "L" : "R")} cube {body.MantleCube + 1} t {body.MantleTime:F3} active {body.MantleActive} blend {output.Mantle.Blend:F2} planted {foot.Planted}"; }
                         if (!body.MantleActive) continue;
                         var plan = body.MantlePlan;
+                        if (left == (plan.LeadLeft != 0) && body.MantleCube < 3)
+                        {
+                            int c = body.MantleCube;
+                            LegPosture(body.Rig, data, left, leg, out float flexion, out float trunkFlexion, out float clearance, out float rise);
+                            float headAbove = (body.Rig[BoneRole.Head].position.y - body.Rig[left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg].position.y) / leg;
+                            if (flexion > m.HipFlexion[c]) { m.HipFlexion[c] = flexion; m.FlexionWhere[c] = $"t {body.MantleTime:F3} pitch {math.degrees(output.Mantle.Pitch):F0} knee over hips {rise:F2} L, head over knee {headAbove:F2} L, planted {foot.Planted}, knee first {body.MantlePlan.KneeFirst}"; }
+                            m.TrunkFlexion[c] = Mathf.Max(m.TrunkFlexion[c], trunkFlexion);
+                            m.KneeRise[c] = Mathf.Max(m.KneeRise[c], rise);
+                            if (clearance < m.KneeClearance[c]) { m.KneeClearance[c] = clearance; m.ClearanceWhere[c] = $"t {body.MantleTime:F3} flex {flexion:F0}"; }
+                        }
                         if (left != (plan.LeadLeft != 0) && foot.Planted == 0 && body.MantleTime > plan.Times.TrailOff + .05f && body.MantleTime < plan.Times.TrailOn)
                         {
                             Vector3 upper = body.Rig[left ? BoneRole.LeftUpperLeg : BoneRole.RightUpperLeg].position;
@@ -189,7 +241,9 @@ namespace UHPA.Playground.Tests.Showcase
                 float leg = bodies[i].LegReach;
                 string log = "";
                 foreach (var entry in m.Log) log += $" cube {entry.Key + 1}: {(entry.Value.Allowed != 0 ? entry.Value.Class.ToString() : entry.Value.Reason.ToString())} (dh {entry.Value.Height / leg:F2} L);";
-                Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (support) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g, slowest hips {m.SlowestHips:F2} L/s, press lockout {m.PressLockout:F3}, trail knee >= {m.TrailKnee:F0} deg\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}\n  foot@ {m.FootWhere}\n  hips@ {m.HipsWhere}");
+                Debug.Log($"[MantleShowcase] {bodies[i].name}:{log} T {string.Join("/", m.Durations.ConvertAll(d => d.ToString("F2")))} s, wrist error (support) {m.WristError / leg:F4} L over {m.PhaseTwoFrames} frames, arm {m.ArmRatio:F3}, leg {m.LegRatio:F3}, sole inside {m.SoleInside / leg:F4} L (walking {m.WalkingSoleInside / leg:F4} L), root step {m.RootStep / leg:F3} L, resets {m.Resets}, hips peak {m.HipsPeak:F1} g, foot peak {m.FootPeak:F0} g, slowest hips {m.SlowestHips:F2} L/s, press lockout {m.PressLockout:F3}, trail knee >= {m.TrailKnee:F0} deg\n  wrist@ {m.WristWhere}\n  leg@ {m.LegWhere}\n  sole@ {m.SoleWhere}\n  foot@ {m.FootWhere}\n  hips@ {m.HipsWhere}\n  slowest@ {m.SlowestWhere}");
+                for (int c = 0; c < 3; c++)
+                    Debug.Log($"[MantlePosture] {bodies[i].name} cube {c + 1}: lead hip flexion (pelvis) {m.HipFlexion[c]:F0} deg @ {m.FlexionWhere[c]}; trunk flexion {m.TrunkFlexion[c]:F0} deg; knee-trunk clearance {m.KneeClearance[c]:F3} L @ {m.ClearanceWhere[c]}; knee over hips {m.KneeRise[c]:F2} L");
             }
             for (int i = 0; i < bodies.Count; i++)
             {
@@ -219,6 +273,15 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(m.HipsPeak, Is.LessThan(21f), name + " hips acceleration peak");
                 Assert.That(m.PressLockout, Is.GreaterThanOrEqualTo(MantleCycle.LockoutFraction - .02f), name + " no elbow lockout in the press");
                 Assert.That(m.TrailKnee, Is.GreaterThan(30f), name + " trail leg straight");
+                // Leg posture on the real rigs (2026-11-08 review: the knee came up to the head, the thigh into the
+                // torso): lead hip flexion against the posed pelvis within the limit, the knee clear of the trunk
+                // bones (hips-spine-chest-neck; the planner keeps it off hips-spine-chest-head).
+                var lead = bodies[i].Character.RigData.Body.LeftLeg;
+                for (int c = 0; c < 3; c++)
+                {
+                    Assert.That(m.HipFlexion[c], Is.LessThanOrEqualTo(settings.MantleHipFlexionDegrees + 3f), $"{name} cube {c + 1}: lead hip over-flexed ({m.FlexionWhere[c]})");
+                    Assert.That(m.KneeClearance[c], Is.GreaterThanOrEqualTo(.9f * settings.MantleKneeClearanceFraction * lead.UpperLength / leg), $"{name} cube {c + 1}: lead knee in the trunk ({m.ClearanceWhere[c]})");
+                }
             }
             yield return null;
         }
