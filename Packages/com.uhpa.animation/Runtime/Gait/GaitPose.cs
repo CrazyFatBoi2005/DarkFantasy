@@ -221,7 +221,7 @@ namespace UHPA.Gait
 
         // spec §8: the sole anchor stays fixed; the ankle moves around the heel/metatarsal pivot.
         private static UHPAFootGaitOutput FootOutput(in UHPAFootGaitState foot, in UHPALimbData limb,
-            in UHPABodyData body, in UHPAGaitSettings s, UHPAGroundHit groundHit = default)
+            in UHPABodyData body, in UHPAGaitSettings s, UHPAGroundHit groundHit = default, bool hasTerrainQueries = false)
         {
             quaternion surface = math.mul(foot.ContactRotation, math.inverse(limb.EndRotationInRoot));
             float3 ankle = foot.ContactPosition + math.mul(surface, limb.EndReference - limb.ContactReference);
@@ -259,7 +259,10 @@ namespace UHPA.Gait
             // landing spot, and that plane extended back under the liftoff tread threw the foot up to the
             // landing height at liftoff (0.7 m in two frames, 450 g, up stairs and slopes). There the swing
             // profile lift and the liftoff-surface clearance below cover the terrain.
-            bool useHit = groundHit.Valid != 0 && (foot.Planted != 0 || foot.LiftoffTreadEnd <= 0f);
+            // Profiles can arrive before tread metadata or be missing for one ray. The terrain
+            // host still owns future landing hits; never extend those planes under the departing foot.
+            bool useHit = groundHit.Valid != 0 && (foot.Planted != 0
+                || foot.LandingUnsupported == 0 && !hasTerrainQueries && foot.LiftoffTreadEnd <= 0f);
             float3 clearanceNormal = useHit ? math.normalize(groundHit.Normal) : foot.Normal;
             if (useHit) plane = groundHit.Point;
             if (useHit || foot.Planted == 0 || foot.Pivot != UHPAFootPivot.Ankle)
@@ -277,7 +280,7 @@ namespace UHPA.Gait
                 // where it is the last to leave the liftoff tread (the toes-down touchdown roll dipped it 0.0096 L
                 // into the nosing it was leaving, walking backward down 0.4 L stairs).
                 SoleAlongChord(foot, limb, body, s, out _, out float toe);
-                float spacing = 1f / (UHPASwingProfile.Samples + 1f);
+                float spacing = foot.SwingProfileSpacing > 0f ? foot.SwingProfileSpacing : 1f / (UHPASwingProfile.Samples + 1f);
                 float reach = GaitMath.SmootherStep(foot.SwingProgress) + toe;
                 float hold = math.saturate((foot.LiftoffTreadEnd + spacing - reach) / spacing);
                 if (hold > 0f)
@@ -454,8 +457,10 @@ namespace UHPA.Gait
                 math.saturate((state.Froude - s.RunExitFroude) / math.max(.01f, s.RunEnterFroude - s.RunExitFroude))));
             output = new UHPAGaitOutput
             {
-                LeftFoot = FootOutput(state.LeftFoot, body.LeftLeg, body, s, input.LeftGroundHit),
-                RightFoot = FootOutput(state.RightFoot, body.RightLeg, body, s, input.RightGroundHit),
+                LeftFoot = FootOutput(state.LeftFoot, body.LeftLeg, body, s, input.LeftGroundHit,
+                    input.HasTerrainProbeSample != 0 || input.LeftSwingProfile.Valid != 0),
+                RightFoot = FootOutput(state.RightFoot, body.RightLeg, body, s, input.RightGroundHit,
+                    input.HasTerrainProbeSample != 0 || input.RightSwingProfile.Valid != 0),
                 PelvisOffsetInRoot = state.PelvisOffsetInRoot,
                 PelvisRotation = state.PelvisRotation,
                 TorsoLeanRadians = state.TorsoLeanRadians,

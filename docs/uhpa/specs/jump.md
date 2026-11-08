@@ -4,7 +4,7 @@
 
 This section supersedes round one's flight/landing choices below. The current brief authorizes autonomous implementation, visual iteration and local commits. Keep the 0.12 s input delay, procedural poses, measured anatomy and the existing opening jump route. No roll, imported mocap or trajectory retuning.
 
-Research before implementation: the round-one baseline was re-filmed in `jump-v3/baseline-01` and reproduces standing/running absorption .245/.250 L and running hip flexion 101.10°. The selected Epic running frames show a leading bent thigh, trailing thigh behind the pelvis, opposite arm forward, then shallow absorption. Projected estimates at 13:11.55: lead thigh about 80–95° from screen down, knee 60–80°; trailing thigh 20–35° behind down, knee 55–85° (uncertainty roughly 15–25°, perspective/occlusion). The supporting knee at 13:12.30 is approximately 45–65° flexed. These are silhouette constraints, not recovered 3D mocap.
+Research before implementation: the round-one baseline was re-filmed in `jump-v3/baseline-01` and reproduces standing/running absorption .245/.250 L and running hip flexion 101.10°. The selected Epic running frames show a leading bent thigh, trailing thigh behind the pelvis, opposite arm forward, then shallow absorption. At 13:11.55, the recorded projected lead hip(312,430)→knee(284,421) is 107.8° from screen down, knee about74°; trailing thigh about29° behind down, knee about57°. The earlier 80–95° lead-thigh estimate was inconsistent with those landmarks and is superseded. Uncertainty is roughly15–25° from perspective/occlusion. The supporting knee at13:12.30 is approximately45–65° flexed. These are silhouette constraints, not recovered3D mocap; the procedural75° lead target is a conservative style hypothesis.
 
 New [Epic run-off footage](https://www.youtube.com/watch?v=mhVp_cC9MLc&t=808): leaves the platform ~13:28.80±.05 s, contact ~13:29.20±.05, peak absorption ~13:29.35±.05, running recovery ~13:29.50–29.65. Height is not calibrated; the neighbouring 2.5 m label does not describe this platform. `jump-v3/research-20261109/epic-drop-13m27p5-20fps.png` was inspected before edits.
 
@@ -12,12 +12,12 @@ New [Epic run-off footage](https://www.youtube.com/watch?v=mhVp_cC9MLc&t=808): l
 
 Design alternatives: extending input latency conflicts with the brief; speeding up the full squat preserves implausible acceleration; reducing the supported dip and completing its extension before launch preserves response and phase order. Choose the latter. Scale the existing depth by available preparation / reference preparation (.68 s standing, .233 s running); use a continuous lowering/extension curve with the existing source-derived phase fractions. These are explicit gameplay reductions, not physiological scaling laws.
 
-- Running flight uses segment-length forward kinematics to construct ankle goals, then the existing hinge IK. `JumpLeadHipDegrees`/`JumpTrailHipDegrees` are sagittal **thigh pitches from the posed pelvis's down axis**, not trunk-to-thigh flexion or a calibrated conversion from image angles. Targets are conservative interpretations of the projected ranges (lead 75°, trail −25°, knee flexion70°); final rendered thigh pitch and anatomical hip flexion are measured separately after IK. Maintain contralateral arms and close the split only in the final .12 s preparation window. Reach the flight pose by the reference .22/.45 fraction of ascent.
+- Running flight uses segment-length forward kinematics to construct ankle goals, then the existing hinge IK. `JumpLeadHipDegrees`/`JumpTrailHipDegrees` are sagittal **thigh pitches from the posed pelvis's down axis**, not trunk-to-thigh flexion or a calibrated conversion from image angles. Targets are conservative silhouette hypotheses (lead75°, lower than the projected107.8° to avoid treating foreshortening as3D flexion; trail−25°, knee flexion70°); final rendered thigh pitch and anatomical hip flexion are measured separately after IK. The forward shoulder80°/elbow35° targets interpret the Epic13:11.55 arm: independent visible centers shoulder(302,366), elbow(281,379), wrist(246,382), hip(321,425) give projected shoulder76.1° relative to torso down and elbow26.9° flexion. Main inspection gives72.3°/31.1°. Visual ranges are roughly70–85°/20–40°; ±2px landmark sensitivity spans62–89°/7–47°, so these are silhouette targets rather than calibrated 3D angles. The forward elbow opens from the inherited85° running bend during the flight transfer; the backward arm retains the existing45° endpoint. Maintain contralateral arms and close the split only in the final .12 s preparation window. Reach the flight pose by .22/.45 of ascent, a timing hypothesis from takeoff≈791.23s, established split≈791.45s, and broad apex≈791.65–791.70s (ascent≈.42–.47s).
 - Standing arms drive up then sweep back/down by apex and return toward neutral before contact; landing balance follows absorption. Trunk lean scales with the smaller supported dip.
 - Moving landings use impact height v²/(2g), rather than speed, across the existing .05–.35 L absorption budget up to the brief's 1.5 L case: approximately .15/.25/.35 L for .5/1/1.5 L. Shortening an initially straight equal-segment chain by .15 L corresponds to ~64° knee flexion, the upper end of the projected Epic landing; this does not predict the final knee angle of a preflexed or unequal-segment rig. This is an anatomical geometric design, not a measured pelvis curve. Larger drops progressively use deeper bilateral absorption; small ones transfer back to gait within a step period, preserving phase and frequency.
-- Walk-offs retain the current leg/arm asymmetry without a fictitious upward jump. Station 11 adds real .5/1/1.5 L ledges and a closed ramp/return circuit, with matched physical surfaces and host ground samples. Existing standing/running opening timings and all three bodies remain.
+- Walk-offs retain the entry pose and arm asymmetry without a fictitious upward jump; the feet transfer toward a landing stance half a measured sole length ahead, placing the heel under/ahead of the root. A neutral ankle left slow-moving heels on the lip until late flight, followed by an abrupt release. This clearance distance comes from baked sole geometry (or the existing H-relative foot-length fallback). Station 11 adds real .5/1/1.5 L ledges and a closed access-slope/return circuit, with matched physical surfaces and host ground samples. Existing standing/running opening timings and all three bodies remain.
 
-Implementation order: profile/settings and jump layer; focused tests and 20 fps film; inspect and revise; closed drop route and all-drop film; full suites without film helpers; independent review, final evidence and commit. Numerical endpoints above are profile settings; height and trajectories remain host-owned. Validation must measure actual rendered joints/soles, continuity, recovery cadence and increasing drop absorption on the final build.
+Numerical style endpoints above are profile settings; height and trajectories remain host-owned. Full stride absorption lasts up to `JumpStrideLandingHeightFraction` (.5L, from the smallest requested case; a tunable style hypothesis), blending toward the1.5L maximum. The final course reuses station1’s10° access slope, with run=h/tan(10°), continuous walking between approaches and the existing1.2s speed response. Earlier access stairs were replaced after their unrelated clearance transitions distracted from the drop cases; the confirmed sampled-chord ownership regression remains fixed. A level plateau provides1L after the ramp, the integral of the walk-to-drop speed transition, and2L at the requested edge speed. Its .5L and1.5L cases run off;1L walks off. A body-height lateral return closes the circuit. The original opening standing/running route is preserved.
 
 Additional new footage: [London Parkour's side drop](https://www.youtube.com/watch?v=Y_OFA32v5Dk), corroborated by its [publisher page](https://londonparkour.com/tutorials/drops-side-view/), shows toe contact around5.70 s, heel settling5.75 s and deep absorption/forward hands5.95 s. Projected knee85–100°, trunk-to-thigh70–95°, uncertainty at least15°. Edited holds prevent using the .25 s interval as natural execution time; height is uncalibrated. [MoCap Central Core Motion updates](https://www.youtube.com/watch?v=Q60ZULm-QWI), supported by its [animation list](https://mocapcentral.com/pages/core-motion-animation-list), was inspected at12–19 s, but its many small simultaneous figures were rejected for quantitative phase matching. No numbers came from it. [Long-jump flight orientation research](https://pubmed.ncbi.nlm.nih.gov/3702652/) supports changing limb action to manage trunk rotation, not fixed bilateral arm elevation.
 
@@ -159,7 +159,7 @@ Verified numerical anchors:
 - [Landing-strategy comparison](https://pmc.ncbi.nlm.nih.gov/articles/PMC4657414/): recreational participants mostly used forefoot→heel, whereas traceurs mostly avoided heel contact. This supports a strategy, not a universal heel-settle time. PMID10331892 instead compares heel→toe and forefoot-only and must not be cited as evidence for forefoot→heel.
 - [Linthorne's jump-angle study](https://bura.brunel.ac.uk/handle/2438/544): takeoff angle depends on speed and task. For this ballistic host, derive `atan2(sqrt(2gh), horizontalSpeed)` from h and g rather than borrowing an athletic long-jump angle.
 
-## Implementation design and constraints
+## Round-one implementation design and constraints (historical)
 
 The accepted 0.12-second controller delay and showcase heights (standing 0.45L, running 0.5L) remain. Neither reference supports a full human countermovement within that delay. The design preserves responsiveness and improves phase order; it does **not** claim human acceleration or exact mocap equivalence.
 
@@ -177,7 +177,7 @@ Alternatives considered: (1) lengthen the controller delay to the observed ~0.68
 
 Retained artistic settings (45-degree backswing, 120-degree arm-drive target, 35-degree crouch lean, .25L crouch target, .05–.35L absorption) are existing project choices, not newly claimed measurements. Primary evidence supports direction/order and task dependence; those exact angles are not established by the cited research. Settings and profile initializers expose all added controls; the showcase reads the profile.
 
-## Verification record
+## Round-one verification record (historical)
 
 Scratch root: `/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/jump-v2/`.
 
@@ -185,7 +185,7 @@ Committed baseline `a7f54ef5` was restored temporarily for filming, with the inc
 
 Initial reproduced Watcher baseline: standing feet42.0g, hips14.9g; running feet92.3g, hips23.1g. Whole-jump ankle maxima46.9/60.8degrees include flight (the previous reported~48degree figure likely used a narrower contact window). These are finite-difference kinematic peaks, not ground-reaction force. All comparisons use the same host, camera and sampling setup.
 
-### Final filmed result (9 November 2026)
+### Round-one final filmed result (historical, 9 November 2026)
 
 `final-film-v3/` is the final runtime capture. `film-v3.xml` passed. The actual rendered skeleton is sampled after a real frame; metrics are at 60Hz and sheets at 20fps. Both seven-phase boards and the full side/rear sequences were opened and inspected against the selected references.
 
@@ -211,7 +211,7 @@ Visual assessment: the standing sequence now shows load reversal, toe push, flig
 
 Remaining gap: this is an improvement toward the references, not mocap parity. The 0.12s preparation still compresses arm drive and grounded extension; substantial extension completes in early flight. The showcase's airborne durations (.517/.550s) differ from the selected footage (~.65/~.9s) because the host trajectory and heights remain unchanged. The running landing is more crouched and its recovery less athletic than Epic's. Exact 3D joint curves, ground-reaction forces, exhaustive standing coverage of Epic's entire library, and a broader style/trajectory redesign were not produced. No mocap was imported.
 
-### Automated validation
+### Round-one automated validation (historical)
 
 Final repeat after all runtime changes, including walk-off trunk continuity:
 
@@ -221,3 +221,75 @@ Final repeat after all runtime changes, including walk-off trunk continuity:
 - Known terrain failure: `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly`, station 5 mannequin hips peak=38.52456g against 35g limit. Both match the preceding complete run; neither was changed under the jump scope.
 - Temporary film script and meta were removed before the full suites. After each Unity run, tracked ProjectSettings and latest-matrix outputs were restored. Untracked generated test artifacts were preserved under scratch `validation-generated-pre-final-v3/` and `validation-generated-final-v3/`, with manifests, instead of being committed.
 - Read-only code/spec review completed. Its confirmed issues were fixed, including the final walk-off lean boundary; the full suites above ran after the fixes. No runtime changes followed the final film or these suites.
+
+
+## Round-two continuation: terrain ownership and course verification
+
+The fresh continuation first compiled the preserved WIP and passed 450/450 EditMode tests. The first physical-route film reproduced a mannequin foot jump of .470089 m at 33.55 s: heights sampled over a 1.254 m swing chord were reused after the landing was shortened to .464 m. Retaining the sampled endpoints and reprojecting their world positions, spacing and surface boundaries removes that false distant-riser lift. Legacy hosts supplying heights on the current chord need no new metadata. Tests cover remote obstacles versus real in-path obstacles at 30/60/120 Hz.
+
+Flat terrain profiles now retain the same horizontal replan inertialization as an unprobed flat floor. Access to the ledges uses the established 10° slope mechanic. Its floor/ramp seam exposed overlapping per-lane floor geometry: neighbouring floors plus the station floor and ramp filled the existing four-hit query buffer, so otherwise valid toe queries were rejected. The course floor is now only `returnX + H` wide, covering access and return without extending beneath the adjacent actor. The query budget is unchanged. A trial planted-sole correction was removed after the geometry cause was confirmed; the existing probes handle the seam. The physical course test checks all four sole landmarks through approach, flight, landing and return.
+
+The final review also found two classification errors:
+
+- Repeated observations of the same .5 L lip were paired as successive stair risers. On the mannequin this raised frequency from 1.368 to 4.070 Hz just before flight. Riser pairing now requires distinct upper-surface heights within the existing .005 L plane tolerance. The real course asserts that its slopes and isolated drops never create a stair cadence. Film 08 measures 1.36842→1.36872 Hz from contact to +.5 s.
+- A long step down the 30° terrain station exceeded the vertical step-over threshold despite continuous support. A fresh landing hit on either the liftoff plane or the grounded host's current plane remains supported; a lower parallel ledge does not. The host plane covers the crest transition where the trailing foot left the flat top but the root already rides the slope. Before crossing a plane boundary, a valid sampled chord must match the connected envelope of the liftoff and landing planes: the lower envelope at a crest, upper envelope at a slope-to-floor junction. Parallel cliff planes fail the endpoint check; a missing section fails the sample check. This prevents a mannequin foot being held .581 m above the floor at the 30° slope exit. New regressions explicitly provide grounded samples; the old pure terrain tests omitted that flag and bypassed this guard. A sampled-chord-off A/B left the failure unchanged, ruling out the metadata correction as its cause.
+
+These fixes reuse measured geometry and existing numerical tolerances. They add no new animation style constants, no extra probe budget, and no changes to mantle or vault behavior.
+
+## Round-two final filmed result — 9 November 2026
+
+Final media: `jump-v3/resume-film-10/` under the scratch root below. The film yields a rendered frame after every director tick, records measured bones at 60 Hz, and renders side plus rear-three-quarter PNGs at 20 fps. All five phase boards and ten complete 20 fps sheets were opened against the reference frames. Watcher images cover standing, running and all three drops; the other two rigs are verified numerically. The CSV covers each actor through its third drop and recovery; the separate physical test covers every actor's complete closed route.
+
+| Watcher measurement | Round-one final | Round-two final |
+|---|---:|---:|
+| Standing supported dip | .194834 L | .044117 L |
+| Running supported dip | .042822 L | .064271 L |
+| Standing landing absorption | .245097 L | .236650 L |
+| Running landing absorption | .250191 L | .130655 L |
+| Standing maximum anatomical hip flexion | 61.36° | 47.54° |
+| Running maximum anatomical hip flexion | 101.10° | 86.51° |
+| Running time to peak absorption | .195833 s | .112500 s |
+
+Running apex thighs measure +75.03° / −24.93° from pelvis-down; both knees are about 70° flexed. Rendered shoulder pitches are −47.15° / +77.86°, with the forward arm opposite the lead leg. The old bilateral cannonball is replaced by a visible stride. Running cadence is 1.688→1.660 Hz from contact to +.5 s, with the next plant after .05 s. Standing arms drive early, then sweep down/back by apex. The standing dip is deliberately shallow. The running dip is slightly deeper than round one's lagging spring, but only .064 L and completes its extension before launch; the .12 s input delay remains unchanged.
+
+| Watcher drop | Flight | Absorption | Peak after contact | Cadence: contact → +.5 s |
+|---|---:|---:|---:|---:|
+| .5 L, running | .26667 s | .134612 L | .112500 s | 1.67068 → 1.64637 Hz |
+| 1 L, walking | .38333 s | .233761 L | .129167 s | 1.34530 → 1.34530 Hz |
+| 1.5 L, running | .48333 s | .331463 L | .145833 s | 1.67094 → 1.66499 Hz |
+
+Across all nine rig/drop combinations, contact-to-+.5 s cadence ratios are .985449–1.000407. There are no resets or nonfinite samples in the 9,765 recorded actor rows. Maximum active jump/drop dorsiflexion is 40.00513°, maximum hip flexion 86.51217° (below 120°). Lowest measured sole clearance including recorded approaches is −.00007922 L (−.00005943 m), within numerical tolerance. No knee inversion or gross pose pop was visible in the inspected Watcher event windows. All route geometry remains physically probed; the original standing/running opening is unchanged.
+
+Forefoot-first contact is measured, followed by heel settling: the first heel contact after .5/1/1.5 L landing is .100/.200/.183 s, respectively, considering the first of the two feet. Simultaneous heel-and-toe support on that foot occurs at .133/.267/.217 s. The later foot can settle substantially later because recovery is a stride; this does not establish a source-matched bilateral heel-settle time.
+
+### Honest visual and numerical limits
+
+- The unchanged host flights are .517/.550 s versus the selected standing/running footage's approximately .65/.9 s. The .12 s response cannot reproduce the .68 s standing preparation; arm drive peaks in early flight.
+- Epic's running camera is oblique and its drop height is uncalibrated. London Parkour uses edited holds and a wide-angle view. Its frames support landing pose order, not a calibrated 1.5 L trajectory or natural timing. Watcher uses more compact hands and steps out rather than reproducing London's bilateral stopping squat.
+- Ordinary free-foot mid-swing on the access ramp reaches 58.54° dorsiflexion on the mannequin. This is outside the active jump/drop bound: existing base gait constrains predicted touchdown, not every free swing frame. That general gait limitation was not changed; the physical terrain suite's existing planted-foot limits remain intact.
+- Finite-difference acceleration is mixed: standing peak foot acceleration 35.84→11.07 g and hips 10.16→16.96 g; running hips 19.18→14.74 g and peak foot 17.26→30.37 g. These are kinematic diagnostics, not ground-reaction forces or physiological validation. No universal smoothing claim is made.
+- Rolls, imported mocap, trajectory retuning and exact mocap equivalence remain outside scope.
+
+### Final film artifacts
+
+Scratch root: `/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/jump-v3/`.
+
+Under `resume-film-10/`:
+
+- `comparison-standing.png`, `comparison-running.png`, `comparison-drop-05L.png`, `comparison-drop-10L.png`, `comparison-drop-15L.png`: same-phase reference / Watcher side / Watcher rear boards, independent timestamps.
+- `{standing,running,drop-05L,drop-10L,drop-15L}-{side,rear}-reference-20fps.png`: ten full contact sheets.
+- `metrics.csv`, `all-bodies.csv`, `summary.json`, `before-after.json`, `all-bodies-diagnostic.json`, `all-approach-failures.json`, `all-approach-foot-pops.json`: numerical evidence and source frame indices.
+
+No frames, videos, film tools or generated scenes belong in the commit.
+
+### Round-two automated validation
+
+Final repeat after all runtime changes and removal of temporary film/trace helpers:
+
+- Full `UHPA.Tests.EditMode`: **463/463 passed**, no skipped tests; `resume-final2-edit.xml`, 75.32 s.
+- Full PlayMode across `UHPA.Tests.PlayMode`, `UHPA.Playground.Tests.PlayMode`, `UHPA.Playground.Showcase.Tests.PlayMode`, and `UHPA.Playground.Performance.Tests.PlayMode`: **298/300 passed**, no skipped tests; `resume-final2-play.xml`, 456.01 s. Exactly the two permitted existing failures remain.
+- `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds`: zombie left knee/shin y=−.00259016454 m against −.00138984621 m tolerance, matching round one.
+- `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly`: **5 · манекен hips acceleration peak**, 38.5245552 g against 35 g, matching round one. The newly discovered station 3 regressions were fixed; all three station 3 bodies return to baseline measurements.
+- Final film and complete station 11 route pass in `resume-film-10.xml`; the terrain test in that filtered run has only the same permitted station 5 failure. Focused Jump/Ledge/Terrain EditMode regressions pass **98/98** in `resume-edit-16-connected-planes.xml`.
+- Code review found no remaining material issue in the new support classification or regressions. Visual review inspected all five phase boards and ten full 20 fps sheets; see `resume-film-10/final-visual-review-20261109.md`.
+- Tracked Unity ProjectSettings and latest-matrix output were restored after every run. Untracked test outputs were moved into a timestamped `validation-generated-final-*` scratch directory with a manifest. No generated scene, film tool, frame or downloaded asset is committed. No runtime changes followed the final film or suites.

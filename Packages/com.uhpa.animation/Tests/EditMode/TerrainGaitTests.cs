@@ -92,13 +92,14 @@ namespace UHPA.Tests
         /// walking backward, +-90 sideways.</param>
         /// <param name="crawl">Crawl request (speed is then capped at 0.6 of the crawl cap).</param>
         private Metrics Run(Surface surface, float froude, bool backwards = false, int frames = 1200,
-            float facingDegrees = 0f, bool crawl = false)
+            float facingDegrees = 0f, bool crawl = false, bool groundedSample = false)
         {
             var state = new UHPAGaitState();
             var input = new UHPAGaitInput
             {
                 RootRotation = quaternion.RotateY((backwards ? math.PI : 0f) + math.radians(facingDegrees)),
                 CrawlRequested = (byte)(crawl ? 1 : 0),
+                HasGroundedSample = (byte)(groundedSample ? 1 : 0), Grounded = 1,
                 GroundNormal = new float3(0, 1, 0),
                 SupportRotation = quaternion.identity,
                 SupportDeltaRotation = quaternion.identity,
@@ -324,6 +325,17 @@ namespace UHPA.Tests
             Assert.That(math.abs(descent.LeanMean - level), Is.LessThan(1.5f), "stair descent stays upright");
             Assert.That(descent.HeadPitchMean, Is.GreaterThan(3f), "head looks down the stairs");
             Assert.That(ascent.HeadPitchMean, Is.LessThan(.1f), "no head pitch going up");
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void ExplicitGroundedStateDoesNotTurnAContinuousSlopeIntoADrop(bool down)
+        {
+            var slope = new Surface { SlopeRadians = math.radians(30f) };
+            var expected = Run(slope, .2f, down);
+            var actual = Run(slope, .2f, down, groundedSample: true);
+            AssertTerrain(actual);
+            Assert.That(actual.MaxDorsi, Is.EqualTo(expected.MaxDorsi).Within(.001f));
+            Assert.That(actual.Steps, Is.EqualTo(expected.Steps));
         }
 
         [TestCase(10f, false)]

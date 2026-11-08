@@ -23,10 +23,30 @@ namespace UHPA.Gait
     {
         public float4 HeightsA, HeightsB;
         public byte Valid;
+        /// <summary>World chord actually queried. Optional for hosts supplying heights on the current
+        /// chord directly; batched hosts retain it because a landing can be replanned after collection.</summary>
+        public float3 SampleStart, SampleEnd;
+        public byte HasSampleChord;
 
         public const int Samples = 8;
         public static float Parameter(int k) => (k + 1) / (Samples + 1f);
         public float Height(int k) => k < 4 ? HeightsA[k] : HeightsB[k - 4];
+
+        public float ParameterOnChord(int k, float3 start, float3 end)
+        {
+            if (HasSampleChord == 0) return Parameter(k);
+            float2 chord = (end - start).xz;
+            return math.dot((math.lerp(SampleStart, SampleEnd, Parameter(k)) - start).xz, chord)
+                / math.max(math.lengthsq(chord), 1e-8f);
+        }
+
+        public float SpacingOnChord(float3 start, float3 end)
+        {
+            if (HasSampleChord == 0) return 1f / (Samples + 1f);
+            float2 chord = (end - start).xz;
+            return math.abs(math.dot((SampleEnd - SampleStart).xz, chord))
+                / (math.max(math.lengthsq(chord), 1e-8f) * (Samples + 1f));
+        }
     }
 
     /// <summary>
@@ -100,6 +120,9 @@ namespace UHPA.Gait
         public byte LeftHandHeld;
         public byte RightHandHeld;
         public float DeltaTime;
+        /// <summary>Terrain queries own the per-foot hits (future landing targets while swinging),
+        /// even when an individual swing profile is unavailable. Zero preserves single-plane hosts.</summary>
+        public byte HasTerrainProbeSample;
         public UHPAGroundHit LeftGroundHit;
         public UHPAGroundHit RightGroundHit;
         public UHPASwingProfile LeftSwingProfile;
@@ -120,6 +143,8 @@ namespace UHPA.Gait
         public byte Planted;
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
+        /// <summary>The next surface is below walkable step reach; keep this foot free until the host falls.</summary>
+        public byte LandingUnsupported;
         public byte SettleStepsRemaining;
         /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
         public byte LiftPending;
@@ -142,6 +167,8 @@ namespace UHPA.Gait
         public float LiftoffTreadEnd;
         // Swing chord parameter where the landing surface plane begins (last profile sample off it; 0 = all on it).
         public float LandingTreadStart;
+        // Query interval expressed on the current chord, including landing replans.
+        public float SwingProfileSpacing;
         // Obstacle lift of the last swing update and its swing progress (lowering is rate-limited).
         public float HeldLift, HeldLiftProgress;
         // Horizontal inertialization of landing re-plans: offset faded out by touchdown.
@@ -303,7 +330,7 @@ namespace UHPA.Gait
         /// its uphill direction, that direction): two such risers from consecutive steps give the first tread
         /// estimate when the steps are shorter than two treads (walking sideways, small strides).</summary>
         public float3 StairLastRiser, StairLastUphill;
-        public float StairLastLow, StairLastHigh;
+        public float StairLastLow, StairLastHigh, StairLastRiserHeight;
         public byte StairLastRiserValid;
         /// <summary>Riser height of the flight (metres; exact, from the probed heights).</summary>
         public float StairRise;

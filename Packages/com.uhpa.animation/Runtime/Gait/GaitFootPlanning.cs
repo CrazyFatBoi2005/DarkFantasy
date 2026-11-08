@@ -113,6 +113,14 @@ namespace UHPA.Gait
                 target.y = foot.StepOverBase;
                 normal = math.mul(input.RootRotation, new float3(0, 1, 0));
             }
+            // A deep drop is not a stair. Planting the leading foot on its bottom while the host still
+            // stood on top pulled the pelvis down by the entire ledge height before flight began.
+            foot.LandingUnsupported = (byte)(UnsupportedLanding(foot, left, target, state, body, s, input) ? 1 : 0);
+            if (foot.LandingUnsupported != 0)
+            {
+                target.y = foot.StepOverBase;
+                normal = math.mul(input.RootRotation, new float3(0, 1, 0));
+            }
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
             foot.LandingTarget = target;
@@ -120,6 +128,75 @@ namespace UHPA.Gait
             foot.LandingRotation = GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s);
             CaptureAnchors(ref foot, input);
         }
+
+        private static bool UnsupportedLanding(in UHPAFootGaitState foot, bool left, float3 target,
+            in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (input.HasGroundedSample == 0 || input.Grounded == 0) return false;
+            var hit = left ? input.LeftGroundHit : input.RightGroundHit;
+            var limb = left ? body.LeftLeg : body.RightLeg;
+            bool fresh = hit.Valid != 0 && math.distance(target.xz, hit.Point.xz) <= GaitMath.FootHalfLength(limb, s, body);
+            // Losing a query or moving away from its sampled point cannot create support over a known gap.
+            if (!fresh) return foot.LandingUnsupported != 0;
+            float tolerance = .005f * body.MinimumLegReach;
+            // The boundary itself is a drop too. At exactly half a leg, trying to step to its bottom
+            // pitched the departing toe through the lip before the host had left the platform.
+            if (foot.StepOverBase - hit.Point.y < s.StepOverFraction * body.MinimumLegReach - tolerance) return false;
+            // A long descending step can lose half a leg of height on a continuous slope. That is
+            // still support, not a ledge. Compare the actual planes with the existing sole tolerance;
+            // a parallel lower platform has a different plane and must still be treated as a drop.
+            float3 normal = math.normalizesafe(foot.LiftoffNormal, new float3(0f, 1f, 0f));
+            float3 groundNormal = math.normalizesafe(input.GroundNormal, new float3(0f, 1f, 0f));
+            float3 hitNormal = math.normalizesafe(hit.Normal);
+            // At a crest the trailing foot left the flat top while the grounded host already rides
+            // the slope. Its current support plane is equally valid evidence of continuous ground.
+            if (math.abs(math.dot(hit.Point - foot.LiftoffPoint, normal)) <= tolerance
+                    && math.length(normal - hitNormal) * body.MinimumLegReach <= tolerance
+                || math.abs(math.dot(hit.Point - input.GroundPoint, groundNormal)) <= tolerance
+                    && math.length(groundNormal - hitNormal) * body.MinimumLegReach <= tolerance)
+                return false;
+            var profile = left ? input.LeftSwingProfile : input.RightSwingProfile;
+            if (ConnectedSupportPlanes(foot, hit, profile, tolerance)) return false;
+            var other = left ? state.RightFoot : state.LeftFoot;
+            // A descending foot advances two risers from its own liftoff, but only one from the other
+            // support. A single observed cliff can update StairRise before the old grid expires; that
+            // cliff must not authorize itself as a stair whose next tread is within walking reach.
+            bool nextTread = state.StairEdgeValid != 0 && state.StairTread > 0f && state.StairRise > 0f
+                && state.StairRise <= s.StepOverFraction * body.MinimumLegReach + tolerance
+                && other.Planted != 0 && other.ContactPosition.y - hit.Point.y >= -tolerance
+                && other.ContactPosition.y - hit.Point.y <= state.StairRise + tolerance;
+            return !nextTread;
+        }
+
+        // A crest or slope-to-floor transition has two connected planes. Matching the measured
+        // profile to their lower/upper envelope proves continuity even before the host crosses it.
+        // Parallel planes on opposite sides of a cliff cannot satisfy both endpoint checks.
+        private static bool ConnectedSupportPlanes(in UHPAFootGaitState foot, in UHPAGroundHit hit,
+            in UHPASwingProfile profile, float tolerance)
+        {
+            if (profile.Valid == 0 || foot.LiftoffNormal.y <= 1e-3f || hit.Normal.y <= 1e-3f) return false;
+            if (profile.HasSampleChord != 0
+                && (math.distance(profile.SampleStart.xz, foot.LiftoffPoint.xz) > tolerance
+                    || math.distance(profile.SampleEnd.xz, hit.Point.xz) > tolerance)) return false;
+            float endOnStart = SupportPlaneHeight(foot.LiftoffPoint, foot.LiftoffNormal, hit.Point);
+            float startOnEnd = SupportPlaneHeight(hit.Point, hit.Normal, foot.LiftoffPoint);
+            bool lower = foot.LiftoffPoint.y <= startOnEnd + tolerance && hit.Point.y <= endOnStart + tolerance;
+            bool upper = foot.LiftoffPoint.y >= startOnEnd - tolerance && hit.Point.y >= endOnStart - tolerance;
+            if (!lower && !upper) return false;
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            {
+                float3 point = profile.HasSampleChord != 0
+                    ? math.lerp(profile.SampleStart, profile.SampleEnd, UHPASwingProfile.Parameter(k))
+                    : math.lerp(foot.LiftoffPoint, hit.Point, UHPASwingProfile.Parameter(k));
+                float a = SupportPlaneHeight(foot.LiftoffPoint, foot.LiftoffNormal, point);
+                float b = SupportPlaneHeight(hit.Point, hit.Normal, point);
+                if (math.abs(profile.Height(k) - (lower ? math.min(a, b) : math.max(a, b))) > tolerance) return false;
+            }
+            return true;
+        }
+
+        private static float SupportPlaneHeight(float3 anchor, float3 normal, float3 point)
+            => anchor.y - math.dot(normal.xz, point.xz - anchor.xz) / normal.y;
 
         /// <summary>
         /// Terrain §5 footstep planning on a known flight: the landing goes on the tread right after the
@@ -315,6 +392,7 @@ namespace UHPA.Gait
             CaptureLiftoffCorrection(ref foot, left ? body.LeftLeg : body.RightLeg, body, s);
             foot.Planted = 0;
             foot.TargetFrozen = 0;
+            foot.LandingUnsupported = 0;
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
             foot.LandingShiftSide = 0f;
@@ -391,6 +469,12 @@ namespace UHPA.Gait
         {
             float phase = math.frac(state.Phase + (left ? 0f : .5f));
             foot.Phase = phase;
+            if (foot.Planted == 0 && UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
+            {
+                foot.TargetFrozen = 0;
+                foot.LandingUnsupported = 1;
+                foot.LandingTarget.y = foot.StepOverBase;
+            }
             if (phase >= state.DutyFactor)
             {
                 bool turnOnly = math.length(state.SmoothedVelocity)
@@ -400,7 +484,7 @@ namespace UHPA.Gait
                 foot.SwingProgress = math.max(foot.SwingProgress, u);
                 if (foot.TargetFrozen == 0)
                 {
-                    if (u < s.RetargetUntil)
+                    if (u < s.RetargetUntil || foot.LandingUnsupported != 0)
                     {
                         UpdateLandingShift(ref foot, left, input, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
                         Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
@@ -436,7 +520,16 @@ namespace UHPA.Gait
                 EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             }
             else if (foot.Planted == 0)
-                Plant(ref foot, input);
+            {
+                if (foot.LandingUnsupported != 0 && input.HasGroundedSample != 0 && input.Grounded != 0)
+                {
+                    // Keep the reaching foot airborne, rather than invent support over empty space.
+                    // Replanning also permits a host that stops or turns away from the edge to recover.
+                    Retarget(ref foot, left, state, body, s, input, yaw, false);
+                    EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                }
+                else Plant(ref foot, input);
+            }
             else if (foot.Pivot == UHPAFootPivot.Ankle
                 && math.length(state.SmoothedVelocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach))
             {
@@ -476,7 +569,7 @@ namespace UHPA.Gait
             // Not for a terrain host (swing profile present): its obstacle lift is planned for the chord
             // position, and an offset foot cut 0.18 L into a riser.
             float blend = GaitMath.SmootherStep(u);
-            if (profile.Valid != 0) foot.SwingOffset = float3.zero;
+            if (profile.Valid != 0 && !FlatSwingSurface(foot, profile, body)) foot.SwingOffset = float3.zero;
             else if (foot.SwingTracked != 0 && math.any(foot.LandingTarget != foot.LastLandingTarget))
             {
                 float3 jump = math.lerp(foot.LiftoffPoint, foot.LastLandingTarget, blend) - math.lerp(foot.LiftoffPoint, foot.LandingTarget, blend);
@@ -489,8 +582,9 @@ namespace UHPA.Gait
             foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
                 foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
                 + new float3(0f, lift, 0f) + foot.SwingOffset * SwingOffsetFade(foot.SwingOffsetBlend, blend);
-            foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body);
-            foot.LandingTreadStart = LandingSurfaceStart(foot, profile, body);
+            foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body, limb, s);
+            foot.LandingTreadStart = LandingSurfaceStart(foot, profile, body, limb, s);
+            foot.SwingProfileSpacing = profile.SpacingOnChord(foot.LiftoffPoint, foot.LandingTarget);
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
             foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
                 GaitMath.SmootherStep(u)), foot.LiftoffNormal);
@@ -504,43 +598,67 @@ namespace UHPA.Gait
         /// </summary>
         // First profile sample off the liftoff surface plane (a slope counts as one plane): until the toe
         // passes it, the sole is still over the surface it left (terrain §2/§3).
-        private static float LiftoffSurfaceEnd(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body)
+        private static float LiftoffSurfaceEnd(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body,
+            in UHPALimbData limb, in UHPAGaitSettings s)
         {
             if (profile.Valid == 0) return 0f;
             float3 n = math.normalizesafe(foot.LiftoffNormal, new float3(0, 1, 0));
             if (n.y < 1e-3f) return 0f;
-            float tolerance = .005f * body.MinimumLegReach;
+            float tolerance = .005f * body.MinimumLegReach, boundary = 1f;
             for (int k = 0; k < UHPASwingProfile.Samples; k++)
             {
-                float bj = UHPASwingProfile.Parameter(k);
+                float bj = profile.ParameterOnChord(k, foot.LiftoffPoint, foot.LandingTarget);
+                if (bj < 0f || bj > 1f || !SampleNearSwing(foot, profile, k, bj, limb, body, s)) continue;
                 float3 delta = math.lerp(foot.LiftoffPoint, foot.LandingTarget, bj) - foot.LiftoffPoint;
                 float plane = foot.LiftoffPoint.y - (n.x * delta.x + n.z * delta.z) / n.y;
-                if (math.abs(profile.Height(k) - plane) > tolerance) return bj;
+                if (math.abs(profile.Height(k) - plane) > tolerance) boundary = math.min(boundary, bj);
             }
-            return 1f;
+            return boundary;
         }
 
         // Mirror of LiftoffSurfaceEnd: the parameter after the last profile sample off the landing surface
         // plane. Beyond it the sole is over the surface it will land on.
-        private static float LandingSurfaceStart(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body)
+        private static float LandingSurfaceStart(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body,
+            in UHPALimbData limb, in UHPAGaitSettings s)
         {
             if (profile.Valid == 0) return 1f;
             float3 n = math.normalizesafe(foot.LandingNormal, new float3(0, 1, 0));
             if (n.y < 1e-3f) return 1f;
-            float tolerance = .005f * body.MinimumLegReach;
+            float tolerance = .005f * body.MinimumLegReach, boundary = 0f;
             for (int k = UHPASwingProfile.Samples - 1; k >= 0; k--)
             {
-                float bj = UHPASwingProfile.Parameter(k);
+                float bj = profile.ParameterOnChord(k, foot.LiftoffPoint, foot.LandingTarget);
+                if (bj < 0f || bj > 1f || !SampleNearSwing(foot, profile, k, bj, limb, body, s)) continue;
                 float3 delta = math.lerp(foot.LiftoffPoint, foot.LandingTarget, bj) - foot.LandingTarget;
                 float plane = foot.LandingTarget.y - (n.x * delta.x + n.z * delta.z) / n.y;
-                if (math.abs(profile.Height(k) - plane) > tolerance) return bj;
+                if (math.abs(profile.Height(k) - plane) > tolerance) boundary = math.max(boundary, bj);
             }
-            return 0f;
+            return boundary;
         }
 
         // 1 at the re-plan, 0 at touchdown, flat at both ends (no velocity step when the offset starts or ends).
         private static float SwingOffsetFade(float from, float blend)
             => from >= 1f ? 0f : 1f - GaitMath.SmootherStep((blend - from) / (1f - from));
+
+        private static bool FlatSwingSurface(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPABodyData body)
+        {
+            float tolerance = .005f * body.MinimumLegReach;
+            if (math.abs(foot.LandingTarget.y - foot.LiftoffPoint.y) > tolerance) return false;
+            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+                if (math.abs(profile.Height(k) - foot.LiftoffPoint.y) > tolerance) return false;
+            // Flat terrain needs the same replan continuity as a host without obstacle probes. It
+            // cannot cut into a riser, so receiving flat samples must not erase the inertial offset.
+            return true;
+        }
+
+        private static bool SampleNearSwing(in UHPAFootGaitState foot, in UHPASwingProfile profile,
+            int sample, float parameter, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s)
+        {
+            if (profile.HasSampleChord == 0) return true;
+            float3 sampled = math.lerp(profile.SampleStart, profile.SampleEnd, UHPASwingProfile.Parameter(sample));
+            float3 projected = math.lerp(foot.LiftoffPoint, foot.LandingTarget, parameter);
+            return math.distance(sampled.xz, projected.xz) <= GaitMath.FootHalfLength(limb, s, body);
+        }
 
         private static float ObstacleLift(in UHPAFootGaitState foot, in UHPASwingProfile profile, in UHPALimbData limb,
             in UHPABodyData body, in UHPAGaitSettings s, float blend, float u)
@@ -555,7 +673,7 @@ namespace UHPA.Gait
             SoleExtentAlongChord(foot, limb, body, s, out float trailing, out float leading);
             float heel = -trailing;
             float toe = leading;
-            float spacing = 1f / (UHPASwingProfile.Samples + 1f);
+            float spacing = profile.SpacingOnChord(foot.LiftoffPoint, foot.LandingTarget);
             float lift = 0f;
             // The whole sole travels at the contact's height, so surface under the sole is compared with the
             // chord height at the foot's current chord position, not at the sample.
@@ -576,7 +694,15 @@ namespace UHPA.Gait
             // reaches the landing tread before the last one.
             for (int j = -1; j <= UHPASwingProfile.Samples; j++)
             {
-                float bj = j < 0 ? 0f : j == UHPASwingProfile.Samples ? 1f : UHPASwingProfile.Parameter(j);
+                float bj = j < 0 ? 0f : j == UHPASwingProfile.Samples ? 1f
+                    : profile.ParameterOnChord(j, foot.LiftoffPoint, foot.LandingTarget);
+                // Keep the queried obstacle in world space after a stair/stop replan. Compressing a
+                // long sampled chord onto a short new step teleported distant risers under the toe.
+                if (j >= 0 && j < UHPASwingProfile.Samples && profile.HasSampleChord != 0)
+                {
+                    if (bj - spacing > 1f + leading || bj + spacing < trailing) continue;
+                    if (!SampleNearSwing(foot, profile, j, bj, limb, body, s)) continue;
+                }
                 float height = j < 0 ? foot.LiftoffPoint.y : j == UHPASwingProfile.Samples ? foot.LandingTarget.y : profile.Height(j);
                 // Terrain §3: higher than the step-over height is a wall, not something to lift the foot over.
                 if (height - math.max(foot.StepOverBase, foot.LiftoffPoint.y) > s.StepOverFraction * body.MinimumLegReach) continue;
@@ -691,10 +817,21 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) return;
+            if (foot.LandingUnsupported != 0 || UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
+            {
+                foot.LandingUnsupported = 1;
+                foot.TargetFrozen = 0;
+                Retarget(ref foot, left, state, body, s, input, 0f, true);
+                // A late stop can leave the reaching foot at the end of its unsupported swing. Once a
+                // fresh neutral support is found, gather from that current position as a new free-foot
+                // transfer instead of snapping an already-complete swing onto the changed target.
+                if (foot.LandingUnsupported == 0)
+                    BeginSwing(ref foot, left, state, body, s, input, 0f, true);
+            }
             foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(.01f, foot.SwingSeconds));
-            foot.TargetFrozen = 1;
+            foot.TargetFrozen = (byte)(foot.LandingUnsupported == 0 ? 1 : 0);
             EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
-            if (foot.SwingProgress >= 1f) Plant(ref foot, input);
+            if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
         }
 
         private static float HeadingError(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitInput input)
