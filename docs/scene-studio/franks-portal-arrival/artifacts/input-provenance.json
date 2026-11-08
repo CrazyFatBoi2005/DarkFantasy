@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/design/concepts/portal-wayfinding/approved-concept.png",
+    "exists": true,
+    "sha256": "1afa3cf7e9d25b1e7e83c117576d61c0a96cfc85db051909fbb4adc1f007fb42"
+  },
+  {
+    "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/.claude/handoffs/2026-11-08-171115-magical-sign-vfx-v2.md",
+    "exists": true,
+    "sha256": "8ac3ecbc8ce9c3f8a60883d363a54b13fb80efaa04caee375ad1e732a7198cf4"
+  },
+  {
+    "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/Assets/Game/Art/Wayfinding/MagicalWayfindingSign.prefab",
+    "exists": true,
+    "sha256": "b38f3809b2827c8d9104d352b1ded90abdbd4d197458bea5f9ae1de14e868a79"
+  },
+  {
+    "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival/after.png",
+    "exists": true,
+    "sha256": "9dfcd530c3f02521675b9b35c61618d9c963e986b92057101c7896b7de11204b"
+  }
+]

@@ -137,11 +137,19 @@ namespace DarkFantasy
                 showDebugOverlay = !showDebugOverlay;
             }
 
-            Look(Mouse.current);
+            if (!DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) Look(Mouse.current);
             Move(keyboard);
         }
 
         private DarkFantasy.Items.ItemHands placementHands;
+        public void SetEventFocusLook(Quaternion worldView)
+        {
+            transform.rotation = Quaternion.Euler(0f, worldView.eulerAngles.y, 0f);
+            pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, worldView.eulerAngles.x), -pitchLimit, pitchLimit);
+            lookVelocity = lookAcceleration = Vector2.zero;
+            if (cameraPivot != null) cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
         private void Look(Mouse mouse)
         {
             if (placementHands == null) placementHands = GetComponent<DarkFantasy.Items.ItemHands>();
@@ -200,7 +208,7 @@ namespace DarkFantasy
             Vector2 input = new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
-            input = Vector2.ClampMagnitude(input, 1f);
+            input = DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
             Vector3 wishDirection = (transform.right * input.x) + (transform.forward * input.y);
 
             UpdateTimers(keyboard, deltaTime);
@@ -327,6 +335,7 @@ namespace DarkFantasy
         {
             coyoteTimer = isGrounded ? coyoteTime : coyoteTimer - deltaTime;
 
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { jumpBufferTimer = 0f; return; }
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
                 jumpBufferTimer = jumpBufferTime;

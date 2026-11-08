@@ -4,6 +4,8 @@ using System.Text;
 using DarkFantasy.Locomotion;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
+using UnityEditor;
+using DarkFantasy.Items;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -11,6 +13,65 @@ namespace DarkFantasy.EditorTests
 {
     public class RecoveryLiveIdleTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RecoveryResetCanSampleTheSettledNonzeroStance(bool settlePoseShift)
+        {
+            var bone = new GameObject("Recovery stance arm").transform;
+            try
+            {
+                var springs = new[] { new SpringChain.BoneSpring {
+                    Bone = bone, Stiffness = 90f, Damping = 17f, MaxDegrees = 45f,
+                    SwingAxis = Vector3.forward, SwingLever = new Vector3(-.707f, -.707f, 0f),
+                    RestOffsetDegrees = 7f } };
+                var chain = new SpringChain();
+                chain.Bind(springs);
+                chain.SetPoseShiftTarget(springs, bone, 28f);
+                chain.ResetMotion(settlePoseShift);
+                chain.Tick(0f, springs, Vector3.zero, 1f, true);
+                float angle = Vector3.SignedAngle(Vector3.up, bone.localRotation * Vector3.up, Vector3.forward);
+                Assert.That(angle, Is.EqualTo(settlePoseShift ? 35f : 7f).Within(.001f),
+                    "Recovery samples the declared stance immediately; ordinary reset retains its gradual return.");
+            }
+            finally { Object.DestroyImmediate(bone.gameObject); }
+        }
+
+        [UnityTest]
+        public IEnumerator RecoverySamplerUsesStanceQueuedWhileRigWasDisabled()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
+            foreach (GameObject root in scene.GetRootGameObjects()) if (root.name == "VoiceChat") root.SetActive(false);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(200f, -.1f, 200f);
+            floor.transform.localScale = new Vector3(20f, .2f, 20f);
+            var scenePlayer = GameObject.Find("Player");
+            scenePlayer.transform.position = new Vector3(200f, .02f, 200f);
+            var settings = new SerializedObject(scenePlayer.GetComponent<ItemHands>());
+            settings.FindProperty("startingItem").objectReferenceValue = null;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            yield return new EnterPlayMode();
+            var player = GameObject.Find("Player");
+            player.GetComponent<PlayerZombieMover>().Autopilot = true;
+            float until = Time.time + 2f;
+            while (Time.time < until) yield return null;
+            var animator = player.GetComponentInChildren<Animator>();
+            var arm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            var rig = player.GetComponent<ProceduralRig>();
+            rig.enabled = false;
+            rig.SetPoseShift(arm, -20f);
+            var bones = animator.GetComponentsInChildren<Transform>();
+            bool sampled = rig.SampleRecoveryIdle(bones, new Vector3[bones.Length], new Quaternion[bones.Length]);
+            Quaternion immediate = arm.localRotation;
+            rig.enabled = true;
+            until = Time.time + 1f;
+            while (Time.time < until) yield return null;
+            float difference = Quaternion.Angle(immediate, arm.localRotation);
+            yield return new ExitPlayMode();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            Assert.That(sampled, Is.True);
+            Assert.That(difference, Is.LessThan(5f), "The sampled get-up destination must include the latest queued stance, without a later arm correction.");
+        }
+
         [UnityTest]
         public IEnumerator GetUpReturnsToTheActualSettledStandingPose()
         {
@@ -21,7 +82,12 @@ namespace DarkFantasy.EditorTests
             floor.name = "Idle comparison floor";
             floor.transform.position = new Vector3(200f, -.1f, 200f);
             floor.transform.localScale = new Vector3(20f, .2f, 20f);
-            GameObject.Find("Player").transform.position = new Vector3(200f, .02f, 200f);
+            var scenePlayer = GameObject.Find("Player");
+            scenePlayer.transform.position = new Vector3(200f, .02f, 200f);
+            // This compares neutral standing, not the separate carry-pose blend after get-up.
+            var handSettings = new SerializedObject(scenePlayer.GetComponent<ItemHands>());
+            handSettings.FindProperty("startingItem").objectReferenceValue = null;
+            handSettings.ApplyModifiedPropertiesWithoutUndo();
             yield return new EnterPlayMode();
             if (!Application.isPlaying) yield return new EnterPlayMode();
             float oldCaptureDelta = Time.captureDeltaTime;
@@ -29,6 +95,7 @@ namespace DarkFantasy.EditorTests
             var player = GameObject.Find("Player");
             var driver = player.GetComponent<PlayerZombieMover>();
             driver.Autopilot = true;
+            bool emptyHands = player.GetComponent<ItemHands>().Held == null;
             float until = Time.time + 2f;
             while (Time.time < until) yield return null;
             var animator = player.GetComponentInChildren<Animator>();
@@ -60,6 +127,7 @@ namespace DarkFantasy.EditorTests
             Time.captureDeltaTime = oldCaptureDelta;
             yield return new ExitPlayMode();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            Assert.That(emptyHands, Is.True, "Neutral idle fixture must start empty-handed.");
             Assert.That(began && recovered, Is.True, report.ToString());
             Assert.That(settledAngle, Is.LessThan(5f), report.ToString());
             Assert.That(endAngle, Is.LessThan(5f), report.ToString());

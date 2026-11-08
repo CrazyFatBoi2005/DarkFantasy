@@ -7,10 +7,13 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class LanternBodySwingTests
     {
-        [TestCase("Candle")]
-        [TestCase("RingLantern")]
-        [TestCase("Torch")]
-        public void LightSourceGripFollowsMovingHandAndReleases(string id)
+        [TestCase("Candle", true)]
+        [TestCase("RingLantern", true)]
+        [TestCase("Torch", true)]
+        [TestCase("Candle", false)]
+        [TestCase("RingLantern", false)]
+        [TestCase("Torch", false)]
+        public void LightSourceGripFollowsMovingHandAndReleases(string id, bool useAuthoredProfile)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/LightSources/" + id + "/" + id + "_Fitting.prefab");
             Assert.That(prefab, Is.Not.Null);
@@ -21,10 +24,22 @@ namespace DarkFantasy.EditorTests
             {
                 var item = prop.GetComponent<HeldItem>();
                 Assert.That(item, Is.Not.Null);
+                var profile = item.GripProfile;
+                Assert.That(profile, Is.Not.Null, "Light sources retain their authored workshop grip.");
+                if (!useAuthoredProfile) item.SetGripProfile(null);
                 item.AttachTo(socket.transform);
                 socket.transform.SetPositionAndRotation(new Vector3(2, 3, 4), Quaternion.Euler(25, 110, 7));
-                Assert.That(Vector3.Distance(item.Grip.position, socket.transform.position), Is.LessThan(.0001f));
-                Assert.That(Quaternion.Angle(item.Grip.rotation, socket.transform.rotation), Is.LessThan(.001f));
+                if (useAuthoredProfile)
+                {
+                    // Workshop poses deliberately offset the item from the wrist/socket origin.
+                    Assert.That(Vector3.Distance(prop.transform.position, socket.transform.TransformPoint(profile.ItemPosition)), Is.LessThan(.0001f));
+                    Assert.That(Quaternion.Angle(prop.transform.rotation, socket.transform.rotation * profile.ItemRotation), Is.LessThan(.001f));
+                }
+                else
+                {
+                    Assert.That(Vector3.Distance(item.Grip.position, socket.transform.position), Is.LessThan(.0001f));
+                    Assert.That(Quaternion.Angle(item.Grip.rotation, socket.transform.rotation), Is.LessThan(.001f));
+                }
                 Assert.That(prop.GetComponent<Rigidbody>().isKinematic, Is.True);
                 item.Release(Vector3.zero);
                 Assert.That(prop.GetComponent<Rigidbody>().isKinematic, Is.False);

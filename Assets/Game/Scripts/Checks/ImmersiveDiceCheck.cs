@@ -57,7 +57,7 @@ namespace DarkFantasy.Checks
         // A result arrives before animation. Animation and cancellation can never reroll or mutate gameplay.
         public bool TryPresent(Characteristic stat, DiceCheckResult resolved, Action<DiceCheckResult> onFinished = null)
         {
-            if (!isActiveAndEnabled || IsPresenting || (int)stat < 0 || (int)stat > 5 || resolved.Natural < 1 || resolved.Natural > 20) return false;
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) || !isActiveAndEnabled || IsPresenting || (int)stat < 0 || (int)stat > 5 || resolved.Natural < 1 || resolved.Natural > 20) return false;
             characteristic = stat; result = resolved; completed = onFinished; elapsed = 0;
             CaptureInput(); IsPresenting = true;
             try { StrainChanged?.Invoke(true); }

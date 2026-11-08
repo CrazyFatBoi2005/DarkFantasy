@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "brief_revision": 2,
+  "budget": {
+    "limit": 0,
+    "unit": "credits",
+    "spent": 0,
+    "reserved": 0
+  },
+  "tasks": [
+    {
+      "id": "visual",
+      "role": "concept+LD",
+      "owner": "/root/studio_visual_test",
+      "required_revision": 2,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "visual"
+      ],
+      "owned_files": [
+        "artifacts/visual-r2.md"
+      ],
+      "acceptance": [
+        "Только spec; версии и ограничения указаны"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "effects",
+      "role": "VFX+sound",
+      "owner": "/root/studio_effects_test",
+      "required_revision": 2,
+      "status": "done",
+      "deps": [
+        "visual"
+      ],
+      "inputs": [
+        {
+          "id": "visual",
+          "version": "2.0"
+        }
+      ],
+      "outputs": [
+        "effects"
+      ],
+      "owned_files": [
+        "artifacts/effects-r2.md"
+      ],
+      "acceptance": [
+        "Только spec; версии и ограничения указаны"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "audio-production",
+      "role": "sound",
+      "owner": "/root/studio_effects_test",
+      "required_revision": 2,
+      "status": "blocked",
+      "deps": [
+        "effects"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [],
+      "acceptance": [
+        "Только spec; версии и ограничения указаны"
+      ],
+      "blocker": "Production запрещён, бюджет0; нет проверенного провайдера"
+    },
+    {
+      "id": "integrate",
+      "role": "unity",
+      "owner": "/root",
+      "required_revision": 2,
+      "status": "blocked",
+      "deps": [
+        "visual",
+        "effects",
+        "audio-production"
+      ],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [],
+      "acceptance": [
+        "Только spec; версии и ограничения указаны"
+      ],
+      "blocker": "Editor mutation запрещена в dry run"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "visual",
+      "version": "2.0",
+      "producer": "visual",
+      "requirements_revision": 2,
+      "path": "artifacts/visual-r2.md",
+      "sha256": "f4225f690eb48d50b89072353ef4215d59b93a123f2b881ea62fb748605741b4",
+      "kind": "spec",
+      "status": "current",
+      "compatibility": "brief-r2, spec-only",
+      "evidence": [
+        "exchange.md"
+      ]
+    },
+    {
+      "id": "effects",
+      "version": "2.0",
+      "producer": "effects",
+      "requirements_revision": 2,
+      "path": "artifacts/effects-r2.md",
+      "sha256": "2b483fe3943a3ffcf98fb9d817d150df8083ffb2db2e23e57b7487763a681fb8",
+      "kind": "spec",
+      "status": "current",
+      "compatibility": "brief-r2, spec-only",
+      "evidence": [
+        "exchange.md"
+      ]
+    }
+  ],
+  "leases": {
+    "unity": null,
+    "blender": null
+  },
+  "changes": [
+    {
+      "revision": 2,
+      "reason": "Учебная правка: меньше магии, больше тревожной механики. Размер и назначение прежние.",
+      "affected": [
+        "audio-production",
+        "effects",
+        "integrate",
+        "visual"
+      ]
+    }
+  ],
+  "pending_jobs": [],
+  "evidence": [],
+  "artifact_history": [
+    {
+      "id": "visual",
+      "version": "1.1",
+      "producer": "visual",
+      "requirements_revision": 1,
+      "path": "artifacts/visual-r1.md",
+      "sha256": "5c435ea4b70fa02cb18b99529f1c26ec185d5d85a71a432bcd74d96823d9e56f",
+      "kind": "spec",
+      "status": "stale",
+      "compatibility": "brief-r1, spec-only",
+      "evidence": [
+        "exchange.md"
+      ]
+    },
+    {
+      "id": "effects",
+      "version": "1.0",
+      "producer": "effects",
+      "requirements_revision": 1,
+      "path": "artifacts/effects-r1.md",
+      "sha256": "9154832bcd5a7617c42d2a293ab5b6822fd8e019c108a10f8cfe015f51f7cb14",
+      "kind": "spec",
+      "status": "stale",
+      "compatibility": "brief-r1, spec-only",
+      "evidence": [
+        "exchange.md"
+      ]
+    }
+  ]
+}

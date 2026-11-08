@@ -214,7 +214,7 @@ namespace DarkFantasy.Locomotion
         /// <summary>Zeroes the stored motion without re-reading the rest pose. Used when the rig
         /// comes back from a full-body clip, where the accumulated velocities describe a pose that
         /// no longer exists.</summary>
-        public void ResetMotion()
+        public void ResetMotion(bool settlePoseShift = false)
         {
             if (velocity == null)
             {
@@ -227,7 +227,8 @@ namespace DarkFantasy.Locomotion
                 angle[i] = 0f;
                 airAngle[i] = 0f;
                 airVelocity[i] = 0f;
-                poseShiftAngle[i] = 0f;
+                // A sampled standing destination needs the stance, without replaying its blend.
+                poseShiftAngle[i] = settlePoseShift ? poseShiftTarget[i] : 0f;
                 poseShiftVelocity[i] = 0f;
                 // poseShiftTarget stays: the hand did not drop its item because a clip played.
             }

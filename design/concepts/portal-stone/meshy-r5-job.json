@@ -1,0 +1,31 @@
+{
+  "task_id": "01a1bbf6-7d82-70de-895a-3fe1e0d927b2",
+  "status": "SUCCEEDED",
+  "master": "portal-master-r5.png",
+  "ai_model": "meshy-t2",
+  "texture_model": "meshy-n1",
+  "target_polycount": 2000,
+  "model_type": "smart-topology",
+  "authorized_credits": 15,
+  "target_formats": [
+    "fbx",
+    "glb"
+  ],
+  "consumed_credits": 15,
+  "mesh_statistics": [
+    {
+      "triangles": 1757,
+      "vertices": 2575,
+      "min": [
+        -0.5,
+        -0.38563600182533264,
+        -0.3020249903202057
+      ],
+      "max": [
+        0.5,
+        0.37988099455833435,
+        0.29853498935699463
+      ]
+    }
+  ]
+}

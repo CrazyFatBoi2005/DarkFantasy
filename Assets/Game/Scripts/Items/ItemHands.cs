@@ -20,7 +20,7 @@ namespace DarkFantasy.Items
     /// </summary>
     [DefaultExecutionOrder(175)]
     [DisallowMultipleComponent]
-    public sealed class ItemHands : MonoBehaviour
+    public sealed class ItemHands : MonoBehaviour, IArtifactCarryReceiver
     {
         [Header("Wiring")]
         [Tooltip("ItemSocket_R on the right hand bone. Built by Dark Fantasy/Possess Player Zombie.")]
@@ -140,11 +140,36 @@ namespace DarkFantasy.Items
         private float reachEndsAt;
 
         public HeldItem Held => held;
-        public Transform RightSocket => held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket;
+        private bool applyingNetworkCarry;
+        public void ApplyNetworkHeldItem(HeldItem item, bool carrying)
+        {
+            applyingNetworkCarry = true;
+            try
+            {
+                if (carrying) { if (held != item) Adopt(item); }
+                else if (held == item) { reachingFor = null; throwMotion?.Cancel(); CancelCharge(); held = null; StanceEmpty(); }
+            }
+            finally { applyingNetworkCarry = false; }
+        }
+
+        public bool ArtifactCarryInputPending => IsChargingThrow || releasePending || reachingFor != null
+            || (throwMotion != null && throwMotion.IsThrowing)
+            || (Keyboard.current != null && (Keyboard.current[takeKey].isPressed || Keyboard.current[takeKey].wasReleasedThisFrame));
+        public void SuppressCarryForArtifact() { CancelCharge(); throwMotion?.Cancel(); }
+
+        public Transform RightSocket => UsesLeftHand && skeletonGrip != null ? skeletonGrip : (held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket);
         private Transform palmSocket;
         public Camera OwnerViewCamera => ViewCamera;
 
-        public bool HasFreeHand => held == null;
+        public bool HasFreeHand
+        {
+            get
+            {
+                if (held != null || skeletonArms == 0) return false;
+                var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+                return skeleton == null || skeleton.World == null || !skeleton.World.Carried(skeleton.BodyId);
+            }
+        }
 
         // A scene/prefab can retain an older camera reference after possession switches.
         // Read the active rendered view first; the explicit lens remains the fallback for
@@ -154,7 +179,7 @@ namespace DarkFantasy.Items
             get
             {
                 Camera view = Camera.main;
-                return AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
+                return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                     && view.transform.IsChildOf(transform) ? view : lens;
             }
         }
@@ -216,8 +241,37 @@ namespace DarkFantasy.Items
             }
         }
 
+        public bool UsesLeftHand { get; private set; }
+        private int skeletonArms = 2;
+        private Transform skeletonGrip;
+        public void SetSkeletonCapacity(int arms, Transform grip)
+        {
+            skeletonArms = Mathf.Clamp(arms, 0, 2);
+            if (skeletonGrip != grip)
+            {
+                if (skeletonGrip != null && held != null) DropForAssembly();
+                StanceEmpty(); skeletonGrip = grip;
+                var animator = GetComponentInChildren<Animator>();
+                if (animator && animator.isHuman)
+                {
+                    var leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                    bool left = grip && (grip == leftHand || (leftHand && grip.IsChildOf(leftHand)));
+                    UsesLeftHand = left;
+                    carryShoulder = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                    carryForearm = animator.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+                }
+            }
+            if (!grip) UsesLeftHand = false;
+            if (held && held.HandCount > skeletonArms) DropForAssembly();
+        }
+        public void DropForAssembly()
+        {
+            reachingFor = null; throwMotion?.Cancel(); Drop(Vector3.zero); CancelCharge();
+        }
+
         private void Update()
         {
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { CancelForEventFocus(); return; }
             if (throwMotion != null && throwMotion.IsThrowing) return;
             TickReach();
             Keyboard keyboard = Keyboard.current;
@@ -274,6 +328,8 @@ namespace DarkFantasy.Items
             float seconds = releaseHoldSeconds;
             bool sameItem = itemAtPress != null && itemAtPress == held;
             CancelCharge();
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton != null && skeleton.ConsumeInteraction()) return;
             if (itemAtPress == null)
             {
                 if (held == null) TryTake();
@@ -287,6 +343,15 @@ namespace DarkFantasy.Items
                 if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
             }
             else Place();
+        }
+
+        public void CancelForEventFocus()
+        {
+            CancelCharge();
+            throwMotion?.Cancel();
+            if (reachingFor != null && held == null) StanceEmpty();
+            reachingFor = null;
+            heavyPlacement?.Hide();
         }
 
         private void CancelCharge()
@@ -310,6 +375,7 @@ namespace DarkFantasy.Items
         /// </summary>
         public bool TryTake()
         {
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
             if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
                 return false;
@@ -397,6 +463,7 @@ namespace DarkFantasy.Items
         /// <summary>Set the held item down where the hand is.</summary>
         public bool Place()
         {
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
             if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
             { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
@@ -408,7 +475,9 @@ namespace DarkFantasy.Items
             => handsRequired == 1 || (handsRequired == 2 && heavyPermission && pairedGrips);
         public bool CanCarryItem(HeldItem item)
         {
-            if(item == null) return false;
+            if(item == null || item.HandCount > skeletonArms) return false;
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton != null && (!skeleton.CanInteract || (skeleton.World && skeleton.World.Carried(skeleton.BodyId)))) return false;
             var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
             if(item.HandCount == 2 && posture != null && posture.IsLowered) return false;
             return CanCarry(item.HandCount, heroStats != null && heroStats.CanLiftHeavyObjects, item.HasTwoHandGrips);
@@ -482,7 +551,11 @@ namespace DarkFantasy.Items
 
         private bool ThrowWithPower(float powerFraction)
         {
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
             if (held == null || held.HandCount != 1 || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
+            var networkCarry = held.GetComponent<NetworkArtifactCarry>();
+            if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
+            { CancelCharge(); return networkCarry.RequestRelease(this, launch); }
             CancelCharge();
             held.Release(launch);
             held = null;
@@ -497,6 +570,13 @@ namespace DarkFantasy.Items
                 return false;
             }
 
+            var networkCarry = held.GetComponent<NetworkArtifactCarry>();
+            if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
+            {
+                CancelCharge();
+                if (networkCarry.IsServer) { networkCarry.ServerRelease(); return true; }
+                return networkCarry.RequestRelease(this, launchVelocity);
+            }
             CancelCharge();
             held.Release(launchVelocity);
             held = null;
@@ -581,7 +661,7 @@ namespace DarkFantasy.Items
         private bool CanShowCursor()
         {
             Camera view = ViewCamera;
-            return AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
+            return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
         }
 
@@ -629,6 +709,7 @@ namespace DarkFantasy.Items
 
         private Transform SocketFor(HeldItem item)
         {
+            if (UsesLeftHand && skeletonGrip != null) return skeletonGrip;
             if (!item.UsePalmContact || rightSocket == null) return rightSocket;
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return rightSocket;
@@ -660,6 +741,9 @@ namespace DarkFantasy.Items
         private void Adopt(HeldItem item)
         {
             if (!CanCarryItem(item)) return;
+            var networkCarry = item.GetComponent<NetworkArtifactCarry>();
+            if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
+            { networkCarry.RequestTake(this); return; }
             placementAngles = visiblePlacementAngles = Vector3.zero; snapPlacement = false;
             if (item.HandCount == 2)
             {

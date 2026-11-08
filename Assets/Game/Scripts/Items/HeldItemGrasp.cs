@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DarkFantasy.Items
 {
-    /// <summary>Shared right-hand grasp layered after locomotion and item release.</summary>
+    /// <summary>Shared active-hand grasp layered after locomotion and item release.</summary>
     [DefaultExecutionOrder(185)]
     [DisallowMultipleComponent]
     public sealed class HeldItemGrasp : MonoBehaviour
@@ -28,7 +28,7 @@ namespace DarkFantasy.Items
         private ItemHands hands;
         private ItemThrowMotion throwMotion;
         private Transform hand, leftHand;
-        private bool gripLeft;
+        private bool gripLeft, gripRight = true;
         private HeldItem item;
         private readonly Transform[] bones = new Transform[30];
         private readonly Quaternion[] clean = new Quaternion[30];
@@ -151,7 +151,7 @@ namespace DarkFantasy.Items
             if (next != item)
             {
                 item = next;
-                if (item != null) { gripLeft = item.HandCount == 2; BuildGrip(); }
+                if (item != null) { gripLeft = item.HandCount == 2 || hands.UsesLeftHand; gripRight = item.HandCount == 2 || !hands.UsesLeftHand; BuildGrip(); }
             }
             if (item != null) lastProfile = item.GripProfile;
             if (item != null && item.GripProfile && item.GripProfile.AuthoredFingers)
@@ -162,7 +162,7 @@ namespace DarkFantasy.Items
             float weight = blend * blend * (3f - 2f * blend);
             if (throwMotion != null) weight *= 1f - throwMotion.OpenFraction;
             for (int i = 0; i < bones.Length; i++)
-                if (bones[i] != null && (i < 15 || gripLeft))
+                if (bones[i] != null && (i < 15 ? gripRight : gripLeft))
                 {
                     output[i] = Quaternion.Slerp(clean[i], grip[i], weight);
                     bones[i].localRotation = output[i];
@@ -203,7 +203,7 @@ namespace DarkFantasy.Items
             }
             for (int i = 0; i < bones.Length; i++)
             {
-                if (i >= 15 && !gripLeft) continue;
+                if (i < 15 ? !gripRight : !gripLeft) continue;
                 Transform palmHand = i < 15 ? hand : leftHand;
                 if (palmHand == null) continue;
                 var bone = bones[i];

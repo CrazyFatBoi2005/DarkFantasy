@@ -68,7 +68,8 @@ namespace DarkFantasy.Locomotion
         {
             centre = default;
             radius = 0f;
-            if (head == null) return false;
+            var assembly = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (head == null || (assembly && !assembly.HasHead)) return false;
             if (skullShape == null)
             {
                 for (int i = 0; i < physicsBones.Count && i < visualBones.Count; i++)
@@ -95,7 +96,8 @@ namespace DarkFantasy.Locomotion
 
         public void RefreshHeadZone()
         {
-            if (!GetHeadSphere(out Vector3 centre, out float radius)) return;
+            if (!GetHeadSphere(out Vector3 centre, out float radius))
+            { if (livingHead) livingHead.enabled = false; return; }
             if (livingHead == null)
             {
                 var zone = new GameObject("Head impact zone") { layer = gameObject.layer, hideFlags = HideFlags.DontSave };
@@ -335,6 +337,7 @@ namespace DarkFantasy.Locomotion
             if (KnockedDown && !rising && Time.time >= recoverAt) StandUp();
             if (rising && mover is PlayerZombieMover risingMover) risingMover.TickRecoveryLook();
             if (eyeCamera == null || !eyeCamera.isActiveAndEnabled) return;
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -349,6 +352,12 @@ namespace DarkFantasy.Locomotion
             {
                 StandUp();
             }
+        }
+
+        public void SetEventFocusLook(Quaternion worldView)
+        {
+            if (Dead && !rising && physicsHead != null)
+                cameraLocalRotation = Quaternion.Inverse(physicsHead.rotation) * worldView;
         }
 
         private void LateUpdate()

@@ -1,0 +1,2 @@
+# Ground textures r1
+Generated via built-in image_gen, 2026-11-08 for approved ground concept. CompactedSoil: top-down diffuse hand-painted gray-brown compacted soil with sparse embedded gravel, no baked ruts/lighting. ForestLitter: dark conifer humus, uneven needles/leaves/bark/muted moss clusters. Both requested seamless; inspect actual repetition and seams in Unity. Original outputs copied without pixel edits into production Assets/Game/Art/GroundRoadR1. Texture import scale/filtering decided in Unity; no claim of guaranteed seamless tiling from prompt alone.

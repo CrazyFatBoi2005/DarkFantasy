@@ -47,3 +47,11 @@ When .codegraph exists at the repository root, use CodeGraph before code searche
 Before work on rendering, lighting, environment colours or visual references, read [docs/game-design/color-palette.md](docs/game-design/color-palette.md). The accepted palette is **C / Ashen Night (Пепельная ночь)**, approved 2026-11-07 after a matched Unity capture with Watcher. That document contains exact sRGB values, the palette image, the comparison and implementation paths.
 
 The main checkout already uses C in `Assets/Game/Rendering/Readable/ReadableTone.shader`. Preserve its eight stops and `ramp=stops[0]`; older original/A/B palettes are historical alternatives. This is a tonal ramp, not a fixed eight-colour limit on textures. Preserve warm local light and existing exposure/strength settings. The four suggested local accent colours remain proposals, not approved additions. Palette grading only affects cameras where it is enabled; do not silently enable it globally or modify the separate ASCII renderer. Further colour changes require a concrete in-game comparison and user approval. See the canonical document for validation status and the resolved test-light isolation issue.
+
+## Integration guide: event focus and dialogue steps
+
+Search tag: `EVENT_FOCUS_INTEGRATION`.
+
+When asked to add/connect event focus, forced camera attention, event sound, or dialogue steps ("подключить фокус события", "добавить механику фокуса", "шаги ивента", "диалог с фокусом"), read the existing integration guide before implementing another system. It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, independent input locks and multiplayer boundaries. This is a routing note, not authorization to merge or integrate code.
+
+Implemented in this checkout. Guide: [docs/game-design/event-focus.md](docs/game-design/event-focus.md). The source Herdr branch is `codex/event-focus`; use this local guide for integration.

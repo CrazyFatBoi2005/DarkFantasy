@@ -18,6 +18,7 @@ namespace DarkFantasy.Stealth
         private CharacterController capsule;
         private Transform head, chest, hips, leftShoulder, rightShoulder;
         private DarkFantasy.Net.NetPlayer net;
+        private DarkFantasy.Skeleton.SkeletonBody skeleton;
         private Vector3 previousPosition;
         private float speed;
         private bool intent;
@@ -38,7 +39,7 @@ namespace DarkFantasy.Stealth
         public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
         public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier;
-        public bool IsLocal => net == null || !net.IsSpawned || net.IsOwner;
+        public bool IsLocal => skeleton != null ? skeleton.Local : net == null || !net.IsSpawned || net.IsOwner;
         private DarkFantasy.Locomotion.PlayerZombieMover mover;
         private float SneakSpeedLimit => mover != null ? mover.WalkSpeed * MovementMultiplier + .15f : 1.5f;
 
@@ -55,6 +56,7 @@ namespace DarkFantasy.Stealth
                 if(crawlCapsule==null)crawlCapsule=gameObject.AddComponent<CrawlCapsule>();
             }
             net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             mover = GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
             var animator = GetComponentInChildren<Animator>();
             if (animator != null && animator.isHuman)
@@ -70,9 +72,14 @@ namespace DarkFantasy.Stealth
         private void OnDisable() { active.Remove(this); intent = false; }
         private void Update()
         {
-            if (!readLocalInput || !IsLocal) return;
+            if (!readLocalInput) return;
+            if (!IsLocal || (skeleton != null && !skeleton.HasHead))
+            {
+                intent = false;
+                return;
+            }
             var keyboard = Keyboard.current;
-            intent = keyboard != null && keyboard.leftCtrlKey.isPressed
+            intent = !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && keyboard != null && keyboard.leftCtrlKey.isPressed
                 && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
         }
         private void LateUpdate()

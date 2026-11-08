@@ -85,15 +85,16 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void NetworkPlayerUsesTheNewVisualWithoutChangingItsBoneOrder()
+        public void NetworkPlayerUsesTheAcceptedSharedBaseWithoutChangingItsBoneOrder()
         {
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
             var skin = player.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s => s.name == "ZombieBody");
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Models/zombie-rigged.fbx")
+            // Meshy remains an import/retargeting fixture; the accepted live base is Gloom Sprout.
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath)
                 .GetComponentInChildren<SkinnedMeshRenderer>(true);
-            Assert.That(skin.sharedMesh, Is.EqualTo(AssetDatabase.LoadAssetAtPath<Mesh>(MeshyZombieSetup.MeshPath)));
+            Assert.That(skin.sharedMesh, Is.EqualTo(source.sharedMesh));
             Assert.That(skin.sharedMaterials.Length, Is.EqualTo(1));
-            Assert.That(skin.sharedMaterial, Is.EqualTo(AssetDatabase.LoadAssetAtPath<Material>(MeshyZombieSetup.MaterialPath)));
+            Assert.That(skin.sharedMaterial, Is.EqualTo(source.sharedMaterial));
             Assert.That(skin.bones.Select(b => b.name), Is.EqualTo(source.bones.Select(b => b.name)));
             Assert.That(player.GetComponentInChildren<Animator>(true).avatar.isValid, Is.True);
         }
@@ -142,7 +143,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest]
-        public IEnumerator NewVisualSurvivesHeadHidingKnockdownAndRecovery()
+        public IEnumerator AcceptedSharedBaseSurvivesHeadHidingKnockdownAndRecovery()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             foreach (var root in scene.GetRootGameObjects()) if (root.name == "VoiceChat") root.SetActive(false);
@@ -151,7 +152,9 @@ namespace DarkFantasy.EditorTests
             yield return null;
             var player = GameObject.Find("Player");
             var skin = player.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s => s.name == "ZombieBody");
-            bool visualCorrect = skin.sharedMesh.name == "MeshyZombie";
+            var expectedSkin = AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath)
+                .GetComponentInChildren<SkinnedMeshRenderer>(true);
+            bool visualCorrect = skin.sharedMesh == expectedSkin.sharedMesh;
             var animator = skin.GetComponentInParent<Animator>();
             var head = animator.GetBoneTransform(HumanBodyBones.Head);
             bool hidden = head.localScale.sqrMagnitude < .001f;
@@ -165,7 +168,8 @@ namespace DarkFantasy.EditorTests
                 yield return null;
             } while (ragdoll.Dead && Time.time < deadline);
             bool recovered = !ragdoll.Dead && player.GetComponent<PlayerZombieMover>().enabled;
-            bool stillCorrect = skin.sharedMesh.name == "MeshyZombie" && skin.sharedMaterials.Length == 1;
+            bool stillCorrect = skin.sharedMesh == expectedSkin.sharedMesh
+                && skin.sharedMaterials.SequenceEqual(expectedSkin.sharedMaterials);
             System.IO.File.WriteAllText("output/meshy-zombie/play-validation.txt",
                 $"visualCorrect={visualCorrect} headHidden={hidden} knocked={knocked} finite={finite} recovered={recovered} stillCorrect={stillCorrect}");
             yield return new ExitPlayMode();

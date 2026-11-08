@@ -32,7 +32,7 @@ namespace DarkFantasy.Inspection
             if (!viewer.Open(item, thought)) return false;
             personalThoughts[id] = copy; return true;
         }
-        private bool CanInspect() => hands != null && hands.OwnerViewCamera != null && hands.OwnerViewCamera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
+        private bool CanInspect() => !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && hands != null && hands.OwnerViewCamera != null && hands.OwnerViewCamera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
         private void Update()
         {
             if (viewer.IsOpen && ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) viewer.RequestClose();

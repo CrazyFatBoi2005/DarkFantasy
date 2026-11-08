@@ -2640,7 +2640,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 3.8952606
+  m_Intensity: 4.0040574
   m_Range: 3
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -6181,7 +6181,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 1.1908416
+  m_Intensity: 1.1836315
   m_Range: 1.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -6647,7 +6647,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 5.9749966
+  m_Intensity: 5.9816513
   m_Range: 3.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -19494,6 +19494,7 @@ GameObject:
   - component: {fileID: 1192294876}
   - component: {fileID: 1192294879}
   - component: {fileID: 1192294878}
+  - component: {fileID: 1192294887}
   - component: {fileID: 1192294877}
   - component: {fileID: 1192294883}
   - component: {fileID: 1192294882}
@@ -20138,6 +20139,32 @@ MonoBehaviour:
   fallbackDexterity: 0
   fallbackClassModifier: 0
   oneHandSpeedFactor: 0.65
+--- !u!114 &1192294887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192294866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 3992549110
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1195483002
 GameObject:
   m_ObjectHideFlags: 0
@@ -23270,6 +23297,7 @@ GameObject:
   - component: {fileID: 1499684536}
   - component: {fileID: 1499684542}
   - component: {fileID: 1499684541}
+  - component: {fileID: 1499684543}
   - component: {fileID: 1499684540}
   m_Layer: 0
   m_Name: ProceduralBench
@@ -23605,6 +23633,32 @@ MonoBehaviour:
   InitialItems: []
   savedEquipment: []
   initialized: 1
+--- !u!114 &1499684543
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1499684535}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 1461003822
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
 --- !u!1 &1503351817
 GameObject:
   m_ObjectHideFlags: 0

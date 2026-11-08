@@ -4,7 +4,6 @@ using DarkFantasy.Items;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace DarkFantasy.EditorTests
@@ -24,8 +23,6 @@ namespace DarkFantasy.EditorTests
             var driver = player.GetComponent<PlayerZombieMover>();
             var hands = player.GetComponent<ItemHands>();
             Camera view = player.GetComponentInChildren<Camera>();
-            Mouse previousMouse = Mouse.current;
-            Mouse testMouse = InputSystem.AddDevice<Mouse>();
             bool passed = ragdoll.KnockDown(Vector3.forward * 1.5f, 3f);
             Quaternion lockedView = driver.RecoveryViewRotation;
             driver.ApplyRecoveryLookDelta(new Vector2(140f, -45f), 1f / 60f);
@@ -42,13 +39,9 @@ namespace DarkFantasy.EditorTests
             Quaternion bodyBefore = player.transform.rotation;
             Quaternion lookBefore = driver.RecoveryViewRotation;
             bool activeAtRise = driver.RecoveryLookActive;
-            testMouse.MakeCurrent();
-            UnityEngine.InputSystem.LowLevel.InputState.Change(testMouse.delta, new Vector2(140f, -45f));
-            testMouse.MakeCurrent();
-            Vector2 appliedMouse = Mouse.current.delta.ReadValue();
-            Cursor.lockState = CursorLockMode.Locked;
-            // Batch Editor cannot keep OS cursor capture. Feed the very same input integrator
-            // from the virtual device after checking the recovery-only ownership gate.
+            Vector2 appliedMouse = new Vector2(140f, -45f);
+            // Test the recovery ownership gate and integrator deterministically: editor focus
+            // can switch Mouse.current back to the physical device even without a frame yield.
             driver.ApplyRecoveryLookDelta(appliedMouse, 1f / 60f);
             float settle = Time.time + .3f;
             while (Time.time < settle) yield return null;
@@ -63,8 +56,6 @@ namespace DarkFantasy.EditorTests
             passed &= Quaternion.Angle(view.transform.rotation, chosen) < 1f;
             var report = $"passed={passed} activeAtRise={activeAtRise} appliedMouse={appliedMouse} turn={Quaternion.Angle(lookBefore, chosen)} endError={Quaternion.Angle(view.transform.rotation, chosen)} movementEnabled={driver.enabled}";
             System.IO.File.WriteAllText("Library/recovery-look-results.txt", report);
-            InputSystem.RemoveDevice(testMouse);
-            if (previousMouse != null && previousMouse.added) previousMouse.MakeCurrent();
             yield return new ExitPlayMode();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
             Assert.That(passed, Is.True, report);

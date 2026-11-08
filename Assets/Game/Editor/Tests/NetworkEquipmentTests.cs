@@ -1,3 +1,4 @@
+using UnityEditor.TestTools;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,8 +41,12 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator HostClientLateJoinAuthorityChecksAndRespawn()
         {
+            yield return new RecompileScripts(false);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             yield return new EnterPlayMode();
+            Assert.IsTrue(Application.isPlaying, "The integration fixture must run in Play Mode.");
+            // Equipment transport tests must not start the unrelated online voice service.
+            foreach(var voice in Object.FindObjectsByType<DarkFantasy.Voice.VoiceRuntime>(FindObjectsSortMode.None)) voice.enabled=false;
             var testScene=SceneManager.CreateScene("NetworkEquipmentLab"); SceneManager.SetActiveScene(testScene);
             foreach(var flow in Object.FindObjectsByType<DarkFantasy.Net.PortalSessionFlow>(FindObjectsSortMode.None)) flow.enabled=false;
             foreach(var lobby in Object.FindObjectsByType<DarkFantasy.Net.LobbyState>(FindObjectsSortMode.None)) lobby.enabled=false;

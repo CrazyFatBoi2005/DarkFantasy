@@ -30,6 +30,7 @@ namespace DarkFantasy.Equipment
         {
             if (!network.IsSpawned || !network.IsOwner) { Close(false); return; }
             if (AdaptiveMainMenu.IsOpen) { Close(false); return; }
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { Close(true); return; }
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (keyboard.tabKey.wasPressedThisFrame)

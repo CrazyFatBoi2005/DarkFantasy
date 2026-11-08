@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace DarkFantasy.Skeleton
+{
+    public struct SkeletonPartSnapshot : INetworkSerializable, IEquatable<SkeletonPartSnapshot>
+    {
+        public ulong Id, OriginalBody, Target;
+        public SkeletonSlot Slot;
+        public PartLocation Location;
+        public uint Revision;
+        public Vector3 Position;
+        public Quaternion Rotation;
+        public Vector3 ForearmPosition, HandPosition;
+        public Quaternion ForearmRotation, HandRotation;
+        public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
+        {
+            s.SerializeValue(ref Id); s.SerializeValue(ref OriginalBody); s.SerializeValue(ref Target);
+            s.SerializeValue(ref Slot); s.SerializeValue(ref Location); s.SerializeValue(ref Revision);
+            s.SerializeValue(ref Position); s.SerializeValue(ref Rotation);
+            s.SerializeValue(ref ForearmPosition); s.SerializeValue(ref ForearmRotation);
+            s.SerializeValue(ref HandPosition); s.SerializeValue(ref HandRotation);
+        }
+        public bool Equals(SkeletonPartSnapshot other) => Id == other.Id && OriginalBody == other.OriginalBody
+            && Target == other.Target && Slot == other.Slot && Location == other.Location && Revision == other.Revision
+            && Position == other.Position && Rotation.Equals(other.Rotation)
+            && ForearmPosition == other.ForearmPosition && ForearmRotation.Equals(other.ForearmRotation)
+            && HandPosition == other.HandPosition && HandRotation.Equals(other.HandRotation);
+    }
+
+    /// <summary>One authority for all parts. Commands reference revisions rather than client ownership transfers.</summary>
+    public sealed class SkeletonWorld : NetworkBehaviour
+    {
+        [Header("Assembly")]
+        [SerializeField, Min(.1f)] private float interactionDistance = 3f;
+        [SerializeField, Min(.02f)] private float snapshotInterval = .1f;
+        [Header("Recovery")]
+        [SerializeField] private float lostBelow = -30f;
+        [SerializeField, Min(1f)] private float returnHeight = 4f;
+        [SerializeField] private LayerMask groundMask = ~0;
+        [Header("Skull")]
+        [SerializeField, Min(0f)] private float hopSpeed = 2f;
+        [SerializeField, Min(0f)] private float hopUpSpeed = 3f;
+        [SerializeField, Min(.05f)] private float hopInterval = .4f;
+        private NetworkList<SkeletonPartSnapshot> snapshots;
+        private readonly SkeletonAssemblyState state = new SkeletonAssemblyState();
+        private readonly Dictionary<ulong, SkeletonBody> bodies = new Dictionary<ulong, SkeletonBody>();
+        private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
+        private readonly Dictionary<ulong, double> hops = new Dictionary<ulong, double>();
+        private float nextSnapshot;
+        public bool Authority => !Online || (IsSpawned && IsServer);
+        public bool Online => Unity.Netcode.NetworkManager.Singleton && Unity.Netcode.NetworkManager.Singleton.IsListening;
+        public SkeletonAssemblyState State => state;
+        public string LastRejection { get; private set; }
+        public IEnumerable<SkeletonPartView> Parts => views.Values;
+        private void Awake() { snapshots = new NetworkList<SkeletonPartSnapshot>(); }
+        public override void OnNetworkSpawn()
+        {
+            if (IsServer) snapshots.Clear();
+            snapshots.OnListChanged += Changed;
+            if (IsServer) NetworkManager.OnClientDisconnectCallback += Disconnected;
+            Discover(); if (Authority) Publish(); else ApplySnapshots();
+        }
+        private void Start() { if (!Unity.Netcode.NetworkManager.Singleton) Discover(); }
+        private void Discover()
+        {
+            foreach (var body in FindObjectsByType<SkeletonBody>(FindObjectsSortMode.None)) Register(body);
+        }
+        public override void OnNetworkDespawn()
+        {
+            snapshots.OnListChanged -= Changed;
+            if (NetworkManager) NetworkManager.OnClientDisconnectCallback -= Disconnected;
+            foreach (var view in views.Values) if (view) { view.Restore(); Destroy(view.gameObject); }
+            foreach (var body in bodies.Values) if (body) body.Unbind();
+            views.Clear(); bodies.Clear(); state.Clear(); hops.Clear();
+        }
+        public SkeletonBody Body(ulong id) => bodies.TryGetValue(id, out var body) ? body : null;
+        public SkeletonPartView Part(ulong id) => views.TryGetValue(id, out var view) ? view : null;
+        public void Register(SkeletonBody body)
+        {
+            if (!body || (Online && (!IsSpawned || !body.IsSpawned))) return;
+            ulong id = body.BodyId;
+            if (bodies.ContainsKey(id)) return;
+            bodies.Add(id, body); body.Bind(this);
+            for (int slot = 0; slot < 3; slot++)
+            {
+                ulong partId = id * 3 + (ulong)slot;
+                views.Add(partId, body.CreatePart(partId, (SkeletonSlot)slot));
+            }
+            if (Authority)
+            {
+                state.RegisterBody(id);
+                for (int slot = 0; slot < 3; slot++) state.RegisterPart(id * 3 + (ulong)slot, id, (SkeletonSlot)slot);
+                Publish();
+            }
+            else ApplySnapshots();
+        }
+        private void Changed(NetworkListEvent<SkeletonPartSnapshot> change) => ApplySnapshots();
+        private void ApplySnapshots()
+        {
+            if (Authority) return;
+            for (int i = 0; i < snapshots.Count; i++)
+                if (views.TryGetValue(snapshots[i].Id, out var view)) view.Apply(snapshots[i], false);
+            foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
+        }
+        private void Publish()
+        {
+            foreach (var p in state.Parts)
+            {
+                if (!views.TryGetValue(p.Id, out var view)) continue;
+                var value = new SkeletonPartSnapshot { Id = p.Id, OriginalBody = p.OriginalBody, Slot = p.Slot,
+                    Target = p.Target, Location = p.Location, Revision = p.Revision,
+                    Position = view.transform.position, Rotation = view.transform.rotation };
+                view.Apply(value, true);
+                value.Position = view.transform.position; value.Rotation = view.transform.rotation;
+                view.WriteArticulation(ref value);
+                if (Online && IsSpawned)
+                {
+                    int index = -1;
+                    for (int i = 0; i < snapshots.Count; i++) if (snapshots[i].Id == p.Id) { index = i; break; }
+                    if (index < 0) snapshots.Add(value); else if (!snapshots[index].Equals(value)) snapshots[index] = value;
+                }
+            }
+            foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
+        }
+        private void FixedUpdate()
+        {
+            if (!Authority) return;
+            foreach (var view in views.Values)
+            {
+                if (!view || view.Location != PartLocation.World) continue;
+                view.CheckSafeGround(groundMask);
+                if (view.transform.position.y < lostBelow) view.ReturnFromSky(returnHeight, groundMask);
+            }
+            if (Time.unscaledTime < nextSnapshot) return;
+            nextSnapshot = Time.unscaledTime + snapshotInterval; Publish();
+        }
+        public SkeletonPartView Installed(ulong body, SkeletonSlot slot)
+        {
+            foreach (var view in views.Values)
+                if (view && view.Location == PartLocation.Installed && view.Target == body && view.Slot == slot) return view;
+            return null;
+        }
+        public SkeletonPartView Carried(ulong body)
+        {
+            foreach (var view in views.Values)
+                if (view && view.Location == PartLocation.Carried && view.Target == body) return view;
+            return null;
+        }
+        private bool Near(Vector3 a, Vector3 b) => (a - b).sqrMagnitude <= interactionDistance * interactionDistance;
+        private bool Authorized(SkeletonBody actor, ulong sender) => actor && (!Online || actor.OwnerClientId == sender);
+        public void Request(ulong actor, ulong part, uint revision, ulong target, byte operation)
+        {
+            if (Authority) Execute(actor, part, revision, target, operation, Online ? NetworkManager.LocalClientId : 0);
+            else RequestRpc(actor, part, revision, target, operation);
+        }
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestRpc(ulong actor, ulong part, uint revision, ulong target, byte operation, RpcParams rpc = default)
+            => Execute(actor, part, revision, target, operation, rpc.Receive.SenderClientId);
+        private void Execute(ulong actorId, ulong partId, uint revision, ulong targetId, byte operation, ulong sender)
+        {
+            var actor = Body(actorId); var view = Part(partId); var part = state.Get(partId);
+            LastRejection = null;
+            if (!Authorized(actor, sender) || !view || part == null || part.Revision != revision)
+            { LastRejection = "sender, part or revision"; return; }
+            bool accepted = false;
+            if (operation == 0)
+            {
+                if (!actor.CanInteract) LastRejection = "actor cannot interact";
+                else if (!actor.HandsFree) LastRejection = "hands occupied";
+                else if (!Near(actor.InteractionPosition, view.transform.position)) LastRejection = "pickup distance " + Vector3.Distance(actor.InteractionPosition, view.transform.position);
+                else if (!ClearLine(actor.InteractionPosition, view.transform.position, actor, view)) LastRejection = "pickup line of sight";
+                else { accepted = state.Take(partId, revision, actorId); if (!accepted) LastRejection = "pickup state"; }
+            }
+            else if (operation == 1) accepted = state.Drop(partId, revision, actorId);
+            else if (operation == 2 || operation == 3)
+            {
+                var target = Body(targetId);
+                bool self = operation == 3;
+                if (!self && !actor.CanInteract) return;
+                Vector3 origin = self ? view.transform.position : actor.InteractionPosition;
+                if (!target) LastRejection = "missing target";
+                else if (!Near(origin, target.Socket(view.Slot).position)) LastRejection = "distance " + Vector3.Distance(origin, target.Socket(view.Slot).position);
+                else if (!view.CompatibleWith(target)) LastRejection = "incompatible rig";
+                else if (!target.CanInstall(view.Slot)) LastRejection = "blocked target/socket: " + target.InstallBlockReason;
+                else if (!ClearLine(origin, target.Socket(view.Slot).position, actor, view, target)) LastRejection = "line of sight";
+                else { accepted = state.Install(partId, revision, actorId, targetId, self); if (!accepted) LastRejection = "assembly state"; }
+            }
+            if (accepted) Publish();
+        }
+        private bool ClearLine(Vector3 from, Vector3 to, SkeletonBody actor, SkeletonPartView part, SkeletonBody target = null)
+        {
+            var delta = to - from;
+            foreach (var hit in Physics.RaycastAll(from, delta.normalized, delta.magnitude, groundMask, QueryTriggerInteraction.Ignore))
+            {
+                var body = hit.collider.GetComponentInParent<SkeletonBody>();
+                if (body == actor || (target && body == target) || hit.collider.GetComponentInParent<SkeletonPartView>() == part) continue;
+                return false;
+            }
+            return true;
+        }
+        /// <summary>Trusted server entry for artifacts and scripted events; never a client disassembly RPC.</summary>
+        public bool CanDisassemble(ulong bodyId)
+        {
+            if (!Authority || !Body(bodyId)) return false;
+            for (int i = 0; i < 3; i++) if (state.Installed(bodyId, (SkeletonSlot)i) != null) return true;
+            return false;
+        }
+        public bool Disassemble(ulong bodyId)
+        {
+            if (!CanDisassemble(bodyId)) return false;
+            var body = Body(bodyId); body.DropOrdinaryItem();
+            var carried = state.Carried(bodyId);
+            if (carried != null) state.Drop(carried.Id, carried.Revision, bodyId);
+            bool changed = false;
+            for (int i = 0; i < 3; i++)
+            {
+                var p = state.Installed(bodyId, (SkeletonSlot)i);
+                if (p != null) changed |= state.Detach(p.Id, p.Revision);
+            }
+            if (changed) Publish(); return changed;
+        }
+        public bool Detach(ulong bodyId, SkeletonSlot slot)
+        {
+            if (!Authority || !SkeletonAssemblyState.ValidSlot(slot)) return false;
+            var part = state.Installed(bodyId, slot); if (part == null) return false;
+            var body = Body(bodyId); if (!body) return false;
+            body.DropForRemoval(slot);
+            var carried = state.Carried(bodyId);
+            if (carried != null && (slot == SkeletonSlot.Skull || slot == body.CarrySlot)) state.Drop(carried.Id, carried.Revision, bodyId);
+            bool result = state.Detach(part.Id, part.Revision); Publish(); return result;
+        }
+        public void Hop(ulong actor, Vector3 direction)
+        {
+            if (Authority) HopServer(actor, direction, Online ? NetworkManager.LocalClientId : 0);
+            else HopRpc(actor, direction);
+        }
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void HopRpc(ulong actor, Vector3 direction, RpcParams rpc = default) => HopServer(actor, direction, rpc.Receive.SenderClientId);
+        private void HopServer(ulong actor, Vector3 direction, ulong sender)
+        {
+            if (!Authorized(Body(actor), sender) || !float.IsFinite(direction.sqrMagnitude)) return;
+            var skull = Part(actor * 3);
+            if (!skull || skull.Location != PartLocation.World || !skull.Grounded(groundMask)) return;
+            double now = Online ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+            if (hops.TryGetValue(actor, out var ready) && now < ready) return;
+            hops[actor] = now + hopInterval;
+            skull.PhysicsBody.linearVelocity = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(direction, Vector3.up), 1f) * hopSpeed + Vector3.up * hopUpSpeed;
+        }
+        private void Disconnected(ulong client)
+        {
+            foreach (var body in bodies.Values) if (body && body.OwnerClientId == client) state.DisconnectCarrier(body.BodyId);
+            Publish();
+        }
+    }
+}
