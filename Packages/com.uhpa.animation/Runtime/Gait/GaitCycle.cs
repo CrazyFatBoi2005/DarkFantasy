@@ -373,6 +373,9 @@ namespace UHPA.Gait
         private static bool ValidNormal(float3 normal)
             => GaitMath.Finite(normal) && math.lengthsq(normal) > 1e-12f && math.isfinite(math.lengthsq(normal));
 
+        private static bool ValidShin(in UHPAShinProfile shin) => shin.Valid == 0
+            || (GaitMath.Finite(shin.PointA) && GaitMath.Finite(shin.PointB) && GaitMath.Finite(shin.PointC));
+
         private static bool ValidHit(in UHPAGroundHit hit)
             => hit.Valid == 0 || (GaitMath.Finite(hit.Point) && ValidNormal(hit.Normal));
 
@@ -653,6 +656,9 @@ namespace UHPA.Gait
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
+                && ValidHit(input.LeftKneeGroundHit) && ValidHit(input.RightKneeGroundHit)
+                && ValidHit(input.LeftKneeFrontHit) && ValidHit(input.RightKneeFrontHit)
+                && ValidShin(input.LeftShinProfile) && ValidShin(input.RightShinProfile)
                 && ValidProfile(input.LeftSwingProfile) && ValidProfile(input.RightSwingProfile)
                 && ValidHit(input.LeftHeelHit) && ValidHit(input.LeftToeHit) && ValidHit(input.RightHeelHit) && ValidHit(input.RightToeHit)
                 && ValidHit(input.LeftInnerHit) && ValidHit(input.LeftOuterHit) && ValidHit(input.RightInnerHit) && ValidHit(input.RightOuterHit)

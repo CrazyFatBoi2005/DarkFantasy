@@ -22,6 +22,9 @@ namespace UHPA.Gait
         private readonly int[] footSlots = new int[2];
         private readonly int[] soleSlots = new int[8];
         private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        // Crawl supports, per side: palm, knee, knee front, then the shin samples.
+        private const int CrawlSlotsPerSide = 3 + CrawlContact.ShinSamples;
+        private readonly int[] crawlSlots = new int[2 * CrawlSlotsPerSide];
         private readonly IReadOnlyList<Collider> selfColliders;
         private int owner;
         private bool collected;
@@ -61,8 +64,33 @@ namespace UHPA.Gait
                 }
                 else for (int k = 0; k < 4; k++) soleSlots[side * 4 + k] = -1;
             }
+            // Crawl (once its supports exist): each palm and knee at its planted contact or landing target,
+            // the stretch just ahead of each knee and the surface under each shin.
+            for (int side = 0; side < 2; side++)
+            {
+                bool left = side == 0;
+                int slot = side * CrawlSlotsPerSide;
+                if (state.Crawl.Initialized == 0)
+                {
+                    for (int k = 0; k < CrawlSlotsPerSide; k++) crawlSlots[slot + k] = -1;
+                    continue;
+                }
+                var leg = left ? body.LeftLeg : body.RightLeg;
+                var palm = left ? state.Crawl.LeftPalm : state.Crawl.RightPalm;
+                var knee = left ? state.Crawl.LeftKnee : state.Crawl.RightKnee;
+                Vector3 kneePoint = (Vector3)Target(knee);
+                crawlSlots[slot] = batch.Add(owner, Probe(hips, (Vector3)Target(palm), rootRotation, height));
+                crawlSlots[slot + 1] = batch.Add(owner, Probe(hips, kneePoint, rootRotation, height));
+                crawlSlots[slot + 2] = batch.Add(owner, Probe(hips,
+                    (Vector3)CrawlContact.KneeFrontPoint(kneePoint, rootRotation, leg), rootRotation, height));
+                for (int k = 0; k < CrawlContact.ShinSamples; k++)
+                    crawlSlots[slot + 3 + k] = batch.Add(owner, Probe(hips,
+                        (Vector3)CrawlContact.ShinSamplePoint(kneePoint, rootRotation, leg, k), rootRotation, height));
+            }
             collected = true;
         }
+
+        private static float3 Target(in UHPAFootGaitState support) => support.Planted != 0 ? support.ContactPosition : support.LandingTarget;
 
         /// <summary>Write the completed probe results into the gait input (after batch.Complete).</summary>
         public void Fill(UHPASurfaceQueryBatch batch, ref UHPAGaitInput input)
@@ -80,10 +108,27 @@ namespace UHPA.Gait
             input.RightOuterHit = Hit(batch, soleSlots[7]);
             input.LeftSwingProfile = Profile(batch, 0);
             input.RightSwingProfile = Profile(batch, UHPASwingProfile.Samples);
+            input.LeftPalmGroundHit = Hit(batch, crawlSlots[0]);
+            input.LeftKneeGroundHit = Hit(batch, crawlSlots[1]);
+            input.LeftKneeFrontHit = Hit(batch, crawlSlots[2]);
+            input.LeftShinProfile = Shin(batch, 3);
+            input.RightPalmGroundHit = Hit(batch, crawlSlots[CrawlSlotsPerSide]);
+            input.RightKneeGroundHit = Hit(batch, crawlSlots[CrawlSlotsPerSide + 1]);
+            input.RightKneeFrontHit = Hit(batch, crawlSlots[CrawlSlotsPerSide + 2]);
+            input.RightShinProfile = Shin(batch, CrawlSlotsPerSide + 3);
+        }
+
+        private UHPAShinProfile Shin(UHPASurfaceQueryBatch batch, int offset)
+        {
+            var a = Hit(batch, crawlSlots[offset]);
+            var b = Hit(batch, crawlSlots[offset + 1]);
+            var c = Hit(batch, crawlSlots[offset + 2]);
+            if (a.Valid == 0 || b.Valid == 0 || c.Valid == 0) return default;
+            return new UHPAShinProfile { PointA = a.Point, PointB = b.Point, PointC = c.Point, Valid = 1 };
         }
 
         /// <summary>Probes per body and frame at most (sizing for the shared batch).</summary>
-        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4);
+        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4) + 2 * CrawlSlotsPerSide;
 
         // A vertical line from one body height above to two below the candidate (stairs down), any surface
         // up to 60 deg (slopes to 30 deg plus margin), joint envelope generous: placement is the gait's job.

@@ -29,6 +29,19 @@ namespace UHPA.Gait
         public float Height(int k) => k < 4 ? HeightsA[k] : HeightsB[k - 4];
     }
 
+    /// <summary>
+    /// Crawl: surface points (world metres) behind a knee where its shin lies, probed by the host at
+    /// <see cref="CrawlContact.ShinSamplePoint"/> of the knee's planted contact or landing target.
+    /// Valid 0 means no samples (the shin then lies on the knee's surface plane).
+    /// </summary>
+    public struct UHPAShinProfile
+    {
+        public float3 PointA, PointB, PointC;
+        public byte Valid;
+
+        public float3 Point(int k) => k == 0 ? PointA : k == 1 ? PointB : PointC;
+    }
+
     public struct UHPAFootPivotOverride
     {
         public byte HasValue;
@@ -73,6 +86,14 @@ namespace UHPA.Gait
         /// <summary>Host's predicted time to touchdown in flight (s; 0 or less = unknown).</summary>
         public float LandingSeconds;
         public UHPAGroundHit LeftPalmGroundHit, RightPalmGroundHit;
+        /// <summary>Crawl: ground under each knee support (planted contact or landing target). When not
+        /// valid the knee uses Left/RightGroundHit, then the ground plane.</summary>
+        public UHPAGroundHit LeftKneeGroundHit, RightKneeGroundHit;
+        /// <summary>Crawl: surface behind each knee where the shin lies (see UHPAShinProfile).</summary>
+        public UHPAShinProfile LeftShinProfile, RightShinProfile;
+        /// <summary>Crawl: ground just ahead of each knee support (CrawlContact.KneeFrontPoint), so a knee
+        /// lands clear of a riser it would otherwise roll into.</summary>
+        public UHPAGroundHit LeftKneeFrontHit, RightKneeFrontHit;
         public byte LeftHandHeld;
         public byte RightHandHeld;
         public float DeltaTime;
@@ -213,6 +234,9 @@ namespace UHPA.Gait
         /// <summary>Body-specific nominal trunk pitch (radians), see CrawlBodySolver.NominalPitch.</summary>
         public float NominalPitch;
         public byte BodySolved;
+        /// <summary>Stairs: smallest tread-to-tread level change a support landing has crossed on the current
+        /// flight (metres, 0 = none) and the seconds since one was last seen.</summary>
+        public float StairRise, StairSeconds;
     }
 
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>

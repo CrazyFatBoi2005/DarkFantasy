@@ -101,13 +101,20 @@ namespace UHPA.Gait
         private UHPALimbTarget Foot(in UHPAFootGaitOutput foot, in UHPAFootGaitOutput knee, in UHPALimbData leg, in UHPAGaitInput accepted, quaternion inverseRoot)
         {
             CrawlContact.KneelingFoot(leg, out quaternion kneelingRotation, out float3 trailing);
+            // The gait carries the flat-floor kneeling shin and foot onto the terrain (CrawlContact.ShinFrame).
+            quaternion shinFrame = math.mul(inverseRoot, math.mul(knee.Rotation, accepted.RootRotation));
+            if (GaitMath.ValidRotation(knee.Rotation))
+            {
+                trailing = math.rotate(shinFrame, trailing);
+                kneelingRotation = math.mul(shinFrame, kneelingRotation);
+            }
+            bool left = leg.UpperRole == body.LeftLeg.UpperRole;
             return new UHPALimbTarget
             {
                 Position = math.mul(inverseRoot, foot.Position - accepted.RootPosition),
                 MiddlePosition = math.mul(inverseRoot, knee.Position-accepted.RootPosition),
                 MiddleTargetWeight = output.CrawlBlend,
-                ContactNormal = math.rotate(inverseRoot, leg.UpperRole == body.LeftLeg.UpperRole
-                    ? HitNormal(accepted.LeftGroundHit, accepted.GroundNormal) : HitNormal(accepted.RightGroundHit, accepted.GroundNormal)),
+                ContactNormal = math.rotate(inverseRoot, HitNormal(CrawlCycle.KneeHit(accepted, left), accepted.GroundNormal)),
                 ContactDepth = output.CrawlBlend > 0f ? leg.MiddleContactDepth : 0f,
                 TrailingDirection = trailing,
                 Rotation = math.slerp(math.mul(inverseRoot, foot.Rotation),kneelingRotation,output.CrawlBlend),

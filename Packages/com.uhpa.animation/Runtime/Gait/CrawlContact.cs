@@ -92,6 +92,72 @@ namespace UHPA.Gait
             rotationInRoot = math.mul(delta, leg.EndRotationInRoot);
         }
 
+        /// <summary>Surface samples the host probes behind each knee (UHPAShinProfile).</summary>
+        public const int ShinSamples = 3;
+        /// <summary>Steepest shin the terrain may raise it to (radians above the knee's surface plane).</summary>
+        public const float MaximumShinElevation = 1.3962634f; // 80 deg
+
+        /// <summary>
+        /// World point k (0..ShinSamples-1) under the shin behind a knee support: (k + 1) / ShinSamples
+        /// of the lower leg behind the knee, along the root's backward direction (vertical probes, so
+        /// only the horizontal position matters).
+        /// </summary>
+        public static float3 ShinSamplePoint(float3 kneeSupport, quaternion rootRotation, in UHPALimbData leg, int k)
+            => kneeSupport + math.rotate(rootRotation, new float3(0, 0, -1)) * (leg.LowerLength * (k + 1) / ShinSamples);
+
+        /// <summary>
+        /// World point just ahead of a knee support: the scheduled roll plus the knee's material depth
+        /// (the patella rolls forward that far over stance, so that stretch of tread must be free).
+        /// </summary>
+        public static float3 KneeFrontPoint(float3 kneeSupport, quaternion rootRotation, in UHPALimbData leg)
+            => kneeSupport + math.rotate(rootRotation, new float3(0, 0, 1)) * KneeFrontDistance(leg);
+
+        public static float KneeFrontDistance(in UHPALimbData leg) => KneeRollFraction * leg.LowerLength + leg.MiddleContactDepth;
+
+        /// <summary>
+        /// World rotation that carries the flat-floor kneeling shin and foot (KneelingFoot, applied in
+        /// world space) onto the terrain: the shin first lies on the knee's own surface plane (a downhill
+        /// slope no longer swallows it, an uphill one no longer leaves it in the air), then rises over any
+        /// sampled surface behind the knee that is higher than that plane (a riser behind a knee on a
+        /// tread when crawling down stairs). An obstacle edge lies somewhere between the last lower
+        /// sample and the first higher one; the nearer distance is assumed (conservative), and for the
+        /// first sample half its spacing (hypothesis: the edge is at least that far behind the knee).
+        /// </summary>
+        public static quaternion ShinFrame(in UHPALimbData leg, quaternion rootRotation, float3 knee, float3 normal,
+            in UHPAShinProfile profile)
+        {
+            KneelingFoot(leg, out _, out float3 trailingInRoot);
+            float3 up = math.rotate(rootRotation, new float3(0, 1, 0));
+            float3 n = math.normalizesafe(normal, up);
+            quaternion align = UHPA.Animation.BurstTwoSegmentSolver.FromToRotation(up, n);
+            float3 flat = math.rotate(align, math.rotate(rootRotation, trailingInRoot));
+            if (profile.Valid == 0) return align;
+            float3 back = math.normalizesafe(flat - n * math.dot(flat, n), math.rotate(align, math.rotate(rootRotation, new float3(0, 0, -1))));
+            float elevation = math.asin(math.clamp(math.dot(flat, n), -1f, 1f));
+            float required = elevation;
+            // A knee lands with the first sample not raised (CrawlCycle.ShiftKneeLanding), so an edge behind it
+            // lies beyond that sample; without probes for the landing, half the spacing is assumed.
+            float previous = .5f * leg.LowerLength / ShinSamples;
+            if (math.dot(profile.PointA - knee, n) <= RaisedEdge(leg))
+                previous = math.max(previous, math.dot(profile.PointA - knee, back));
+            for (int k = 0; k < ShinSamples; k++)
+            {
+                float3 delta = profile.Point(k) - knee;
+                float along = math.dot(delta, back), height = math.dot(delta, n);
+                if (along > 1e-4f && height > 0f)
+                    required = math.max(required, math.atan2(height, math.max(previous, 1e-4f)));
+                previous = math.max(previous, along);
+            }
+            required = math.min(required, MaximumShinElevation);
+            if (required <= elevation) return align;
+            float3 raised = back * math.cos(required) + n * math.sin(required);
+            return math.mul(UHPA.Animation.BurstTwoSegmentSolver.FromToRotation(flat, raised), align);
+        }
+
+        /// <summary>A surface higher than this above a knee's plane is an edge the shin or patella must clear
+        /// (hypothesis: smaller steps are absorbed by the knee's soft tissue, like its material depth).</summary>
+        public static float RaisedEdge(in UHPALimbData leg) => leg.MiddleContactDepth;
+
         public static float3 Lift(float3 target, float3 evaluatedContact, float3 planePoint, float3 normal)
             => target + normal * math.max(0f, -math.dot(evaluatedContact - planePoint, normal));
     }
