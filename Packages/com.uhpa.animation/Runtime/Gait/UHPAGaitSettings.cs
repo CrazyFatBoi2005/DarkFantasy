@@ -64,6 +64,7 @@ namespace UHPA.Gait
         public float JumpAbsorbMaxFraction;
         public float JumpArmBackDegrees;
         public float JumpArmForwardDegrees;
+        public float JumpCrouchLeanDegrees;
         public float PelvisRestLowerFraction;
         public float MaxPelvisDropFraction;
         public float LegExtensionLimit;
@@ -157,8 +158,9 @@ namespace UHPA.Gait
             JumpPreExtendSeconds = 0.12f,
             JumpAbsorbMinFraction = 0.05f,
             JumpAbsorbMaxFraction = 0.35f,
-            JumpArmBackDegrees = 30f,
-            JumpArmForwardDegrees = 45f,
+            JumpArmBackDegrees = 45f,
+            JumpArmForwardDegrees = 120f,
+            JumpCrouchLeanDegrees = 35f,
             PelvisRestLowerFraction = 0.04f,
             MaxPelvisDropFraction = 0.2f,
             LegExtensionLimit = 0.98f,
@@ -263,7 +265,8 @@ namespace UHPA.Gait
             count += Clamp(ref value.JumpAbsorbMinFraction, 0f, 0.3f, defaults.JumpAbsorbMinFraction);
             count += Clamp(ref value.JumpAbsorbMaxFraction, 0.05f, 0.5f, defaults.JumpAbsorbMaxFraction);
             count += Clamp(ref value.JumpArmBackDegrees, 0f, 90f, defaults.JumpArmBackDegrees);
-            count += Clamp(ref value.JumpArmForwardDegrees, 0f, 150f, defaults.JumpArmForwardDegrees);
+            count += Clamp(ref value.JumpArmForwardDegrees, 0f, 170f, defaults.JumpArmForwardDegrees);
+            count += Clamp(ref value.JumpCrouchLeanDegrees, 0f, 60f, defaults.JumpCrouchLeanDegrees);
             count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
             count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
             count += Clamp(ref value.LegExtensionLimit, 0.5f, 0.999f, defaults.LegExtensionLimit);

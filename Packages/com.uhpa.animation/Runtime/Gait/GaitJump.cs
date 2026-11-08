@@ -225,15 +225,21 @@ namespace UHPA.Gait
                 output.PelvisOffsetInRoot.y = math.lerp(jump.LandedPelvis, output.PelvisOffsetInRoot.y, land);
             }
             output.PelvisOffsetInRoot.y += jump.Offset;
-            // The trunk flexes as the pelvis drops so the centre of mass stays over the feet (hypothesis:
-            // half a radian per leg length of drop, about 7 deg at a 0.25 L crouch).
+            // The trunk flexes with the hips as the pelvis drops, keeping the centre of mass over the feet:
+            // JumpCrouchLeanDegrees at the full crouch depth, in proportion to the drop (7 deg at a full
+            // crouch looked stiff on the rendered frames).
             float drop = math.max(0f, -jump.Offset) / length;
-            output.TorsoLeanRadians += .5f * drop;
+            output.TorsoLeanRadians += math.radians(s.JumpCrouchLeanDegrees) * math.min(1.5f, drop / math.max(s.JumpCrouchFraction, 1e-3f));
             // Arms back through the crouch, forward and up through takeoff and flight (Lees et al. 2004:
             // the arm swing adds 10-15 % of jump height); angles are hypotheses (profile).
+            // In flight the arms swing up to JumpArmForwardDegrees over the takeoff time, then ease to half by
+            // the apex and stay forward for balance through the landing.
+            float up = math.radians(s.JumpArmForwardDegrees);
+            float flight = GaitMath.SmootherStep(math.saturate(jump.Seconds / math.max(s.JumpTakeoffSeconds, 1e-3f)));
+            float apex = math.saturate(math.abs(input.VerticalVelocity) / math.sqrt(s.Gravity * length));
             float arms = jump.Phase == UHPAJumpPhase.Crouch ? -math.radians(s.JumpArmBackDegrees) * math.saturate(drop / math.max(s.JumpCrouchFraction, 1e-3f))
-                : jump.Phase == UHPAJumpPhase.Air ? math.radians(s.JumpArmForwardDegrees)
-                : math.radians(s.JumpArmForwardDegrees) * math.saturate(drop / math.max(s.JumpAbsorbMaxFraction, 1e-3f));
+                : jump.Phase == UHPAJumpPhase.Air ? math.lerp(-math.radians(s.JumpArmBackDegrees), up * math.lerp(.5f, 1f, apex), flight)
+                : .5f * up * math.saturate(drop / math.max(s.JumpAbsorbMaxFraction, 1e-3f));
             float midline = (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x) * .5f;
             output.LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, arms, output.LeftHand.ElbowRadians,
                 input.LeftHandHeld, body.LeftArmClearance, midline);
