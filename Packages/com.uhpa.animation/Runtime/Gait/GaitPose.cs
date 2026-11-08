@@ -167,11 +167,14 @@ namespace UHPA.Gait
             in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0 || weight <= 0f) return;
+            // The touchdown roll: a heel strike forward, a forefoot contact backward (GaitMath.Roll).
+            float roll = GaitMath.TouchdownRoll(state.Mode == UHPAGaitMode.Run,
+                GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal), s);
             var landing = new UHPAFootGaitState
             {
                 ContactPosition = foot.LandingTarget, ContactRotation = foot.LandingRotation,
-                Normal = foot.LandingNormal, Planted = 1, Pivot = UHPAFootPivot.Heel, Pivots = foot.Pivots,
-                RollRadians = math.radians(state.Mode == UHPAGaitMode.Run ? s.RunHeelDegrees : s.WalkHeelDegrees)
+                Normal = foot.LandingNormal, Planted = 1, Pivot = GaitMath.RollPivot(roll), Pivots = foot.Pivots,
+                RollRadians = roll
             };
             var touchdown = input;
             touchdown.RootPosition += state.SmoothedVelocity * (1f - foot.SwingProgress) * foot.SwingSeconds;
@@ -227,10 +230,14 @@ namespace UHPA.Gait
                 correction = PivotCorrection(foot, limb, body, s, foot.Pivot);
             else
             {
-                // Preserve the actual toe-off ankle, then meet the heel-strike ankle at landing.
+                // Preserve the actual toe-off ankle, then meet the touchdown ankle at landing.
                 // Only the ankle correction blends; the material contact trajectory remains spec §7.
+                // The touchdown pivot follows the roll sign as for a planted foot: a forefoot contact (walking
+                // backward, or toe-first on a steep ascent) turns about the toes. Turning a heel-raised foot
+                // about the heel drove the toes under the landing surface and the ankle jumped at the plant,
+                // where the planted pivot became the toes.
                 correction = math.lerp(foot.LiftoffAnkleCorrection,
-                    PivotCorrection(foot, limb, body, s, UHPAFootPivot.Heel),
+                    PivotCorrection(foot, limb, body, s, GaitMath.RollPivot(foot.RollRadians)),
                     GaitMath.SmootherStep(foot.SwingProgress));
             }
             quaternion rotation = math.mul(roll, foot.ContactRotation);
@@ -263,9 +270,10 @@ namespace UHPA.Gait
                 // first profile sample off that plane, released over one spacing beyond it (over-holding there
                 // only lifts the foot).
                 float footLength = s.FootLengthHeightFraction * body.Height;
-                float chord = math.max(math.length((foot.LandingTarget - foot.LiftoffPoint).xz), 1e-4f);
-                float toe = math.max(0f, (FootClearance.SoleOffset(limb, footLength, 1)
-                    - (limb.ContactReference - limb.EndReference)).z) / chord;
+                // The toe's signed place along the chord: ahead walking forward, behind walking backward,
+                // where it is the last to leave the liftoff tread (the toes-down touchdown roll dipped it 0.0096 L
+                // into the nosing it was leaving, walking backward down 0.4 L stairs).
+                SoleAlongChord(foot, limb, body, s, out _, out float toe);
                 float spacing = 1f / (UHPASwingProfile.Samples + 1f);
                 float reach = GaitMath.SmootherStep(foot.SwingProgress) + toe;
                 float hold = math.saturate((foot.LiftoffTreadEnd + spacing - reach) / spacing);
@@ -288,6 +296,32 @@ namespace UHPA.Gait
                 Planted = foot.Planted,
                 Weight = 1f
             };
+        }
+
+        /// <summary>
+        /// Signed places of the heel and toe along the horizontal swing chord, relative to the contact point
+        /// and as fractions of the chord: walking forward the toe leads (+) and the heel trails (-), walking
+        /// backward the heel leads. Measured in the landing sole's horizontal plane (the sole is horizontal
+        /// for the swing clearance), so forward walking keeps the plain heel and toe offsets.
+        /// </summary>
+        internal static void SoleAlongChord(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, out float heel, out float toe)
+        {
+            float3 chord = (foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1);
+            float chordLength = math.max(math.length(chord), 1e-4f);
+            float3 along = new float3(0, 0, 1);
+            if (math.lengthsq(chord) > 1e-8f)
+            {
+                quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
+                float3 local = math.mul(math.inverse(sole), chord);
+                along = math.normalizesafe(new float3(local.x, 0f, local.z), along);
+            }
+            float length = s.FootLengthHeightFraction * body.Height;
+            float3 contact = limb.ContactReference - limb.EndReference;
+            float3 h = FootClearance.SoleOffset(limb, length, 0) - contact;
+            float3 t = FootClearance.SoleOffset(limb, length, 1) - contact;
+            heel = (h.x * along.x + h.z * along.z) / chordLength;
+            toe = (t.x * along.x + t.z * along.z) / chordLength;
         }
 
         private static float3 PivotCorrection(in UHPAFootGaitState foot, in UHPALimbData limb,

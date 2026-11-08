@@ -148,12 +148,36 @@ namespace UHPA.Gait
         // spec §8; positive toe-up is negative rotation about the root's right tangent.
         public static float Roll(float phase, float duty, bool planted, float u,
             bool running, in UHPAGaitSettings s, out UHPAFootPivot pivot)
+            => Roll(phase, duty, planted, u, running, 0f, s, out pivot);
+
+        /// <summary>
+        /// Foot roll with a backward-walking weight (<see cref="BackwardWeight"/>). Backward walking is close to
+        /// forward walking reversed in time (Winter, Pluck &amp; Yang 1989, J Mot Behav 21:291): the toes touch
+        /// down first and the heel lifts off last (toe contact to heel off). The backward roll is therefore the
+        /// forward one at reversed stance and swing progress: touchdown on the forefoot with the heel raised by
+        /// the toe-off angle, the heel lowering early in stance, the toes lifting about the heel at its end.
+        /// Walking backward the foot is behind the hip at touchdown, where the shin leans furthest over the
+        /// foot; a heel strike (toes up) there added its angle to the dorsiflexion peak (51 deg down a 20 deg
+        /// slope, limit 40). The magnitudes are the forward ones (hypothesis, no backward data used).
+        /// </summary>
+        public static float Roll(float phase, float duty, bool planted, float u,
+            bool running, float backward, in UHPAGaitSettings s, out UHPAFootPivot pivot)
+        {
+            float t = planted ? math.saturate(phase / duty) : math.saturate(u);
+            float forward = ForwardRoll(t, planted, running, s, out pivot);
+            if (backward <= 0f) return forward;
+            float reversed = ForwardRoll(1f - t, planted, running, s, out var reversedPivot);
+            if (backward >= 1f) pivot = reversedPivot;
+            else pivot = UHPAFootPivot.Ankle;
+            return math.lerp(forward, reversed, backward);
+        }
+
+        private static float ForwardRoll(float t, bool planted, bool running, in UHPAGaitSettings s, out UHPAFootPivot pivot)
         {
             float heel = math.radians(running ? s.RunHeelDegrees : s.WalkHeelDegrees);
             float toe = math.radians(running ? s.RunToeDegrees : s.WalkToeDegrees);
             pivot = UHPAFootPivot.Ankle;
-            if (!planted) return math.lerp(-toe, heel, SmootherStep(u));
-            float t = math.saturate(phase / duty);
+            if (!planted) return math.lerp(-toe, heel, SmootherStep(t));
             if (t < s.HeelRollEnd)
             {
                 pivot = UHPAFootPivot.Heel;
@@ -165,6 +189,30 @@ namespace UHPA.Gait
                 return -toe * SmootherStep((t - s.ToeRollStart) / (1f - s.ToeRollStart));
             }
             return 0f;
+        }
+
+        /// <summary>Roll at touchdown: the heel strike walking forward, the forefoot contact (heel raised by
+        /// the toe-off angle) walking backward, blended by the backward weight.</summary>
+        internal static float TouchdownRoll(bool running, float backward, in UHPAGaitSettings s)
+            => math.lerp(math.radians(running ? s.RunHeelDegrees : s.WalkHeelDegrees),
+                -math.radians(running ? s.RunToeDegrees : s.WalkToeDegrees), math.saturate(backward));
+
+        /// <summary>Pivot of a roll angle: toes up turn about the heel, heel up about the toes.</summary>
+        internal static UHPAFootPivot RollPivot(float roll)
+            => roll > 1e-7f ? UHPAFootPivot.Heel : roll < -1e-7f ? UHPAFootPivot.Toe : UHPAFootPivot.Ankle;
+
+        /// <summary>
+        /// 0 walking forward or sideways, 1 walking straight backward: travel more than 120 deg from the
+        /// facing fades in to fully backward at 180 deg (smooth, so a diagonal course does not chatter
+        /// between the two roll patterns).
+        /// </summary>
+        internal static float BackwardWeight(float3 velocity, quaternion rootRotation, float3 up)
+        {
+            float3 travel = Planar(velocity, up);
+            float3 facing = Planar(math.mul(rootRotation, new float3(0, 0, 1)), up);
+            if (math.lengthsq(travel) < 1e-8f || math.lengthsq(facing) < 1e-8f) return 0f;
+            float c = math.dot(math.normalize(travel), math.normalize(facing));
+            return SmootherStep((-c - .5f) / .5f);
         }
 
         /// <summary>

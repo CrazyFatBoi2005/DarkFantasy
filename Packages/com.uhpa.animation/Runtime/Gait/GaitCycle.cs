@@ -270,8 +270,10 @@ namespace UHPA.Gait
         private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float dt)
         {
+            bool running = state.Mode == UHPAGaitMode.Run;
+            float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal);
             float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
-                foot.SwingProgress, state.Mode == UHPAGaitMode.Run, s, out var pivot);
+                foot.SwingProgress, running, backward, s, out var pivot);
             if (state.Transition != UHPAGaitTransition.Moving && state.Transition != UHPAGaitTransition.Starting)
                 target = 0f;
             // Terrain §4: the ankle stays within its weight-bearing dorsiflexion range. Uphill and on
@@ -294,21 +296,21 @@ namespace UHPA.Gait
                 }
                 else
                 {
-                    // A swinging foot is checked in its touchdown pose (landing target, heel-strike roll, root
+                    // A swinging foot is checked in its touchdown pose (landing target, touchdown roll, root
                     // advanced to touchdown), blended in over the swing, so a steep uphill touchdown is flat or
                     // toe-first. Bounding the mid-swing pose pitched the toes down while the knee was lifted,
                     // and missed the heel strike itself (45 deg on 30 deg uphill).
-                    float heel = math.radians(state.Mode == UHPAGaitMode.Run ? s.RunHeelDegrees : s.WalkHeelDegrees);
+                    float touchdown = GaitMath.TouchdownRoll(running, backward, s);
                     var landing = new UHPAFootGaitState
                     {
                         ContactPosition = foot.LandingTarget, ContactRotation = foot.LandingRotation,
-                        Normal = foot.LandingNormal, Planted = 1, Pivot = UHPAFootPivot.Heel, Pivots = foot.Pivots,
-                        RollRadians = heel
+                        Normal = foot.LandingNormal, Planted = 1, Pivot = GaitMath.RollPivot(touchdown), Pivots = foot.Pivots,
+                        RollRadians = touchdown
                     };
                     float3 root = input.RootPosition + state.SmoothedVelocity * (1f - foot.SwingProgress) * foot.SwingSeconds;
                     float excess = Dorsiflexion(landing, limb, state, body, s, input, root) - limit;
                     if (excess > 0f)
-                        target = math.lerp(target, math.min(target, heel - excess), GaitMath.SmootherStep(foot.SwingProgress));
+                        target = math.lerp(target, math.min(target, touchdown - excess), GaitMath.SmootherStep(foot.SwingProgress));
                 }
             }
             float maxChange = math.radians(s.RollRateDegrees) * dt;
@@ -333,9 +335,7 @@ namespace UHPA.Gait
             else foot.RollBoundValid = 0;
             // The requested phase can change before the slew-limited angle crosses zero.
             // A negative roll about the heel (or positive about the toe) drives the opposite end underground.
-            if (foot.Planted != 0)
-                pivot = foot.RollRadians > 1e-7f ? UHPAFootPivot.Heel
-                    : foot.RollRadians < -1e-7f ? UHPAFootPivot.Toe : UHPAFootPivot.Ankle;
+            if (foot.Planted != 0) pivot = GaitMath.RollPivot(foot.RollRadians);
             foot.Pivot = pivot;
         }
 
