@@ -340,5 +340,35 @@ namespace UHPA.Tests
             // Swing targets may brush full extension late in a downhill swing; the IK clamps those.
             AssertTerrain(Run(new Surface { SlopeRadians = math.radians(degrees) }, .2f, down));
         }
+
+        [TestCase(20f, false)]
+        [TestCase(20f, true)]
+        public void WalkingBackwardOnSlopesMeetsTheTerrainAcceptance(float degrees, bool down)
+        {
+            // Backward walking (facing up the slope going down, and the reverse) meets the forward acceptance.
+            // The foot touches down behind the hip, where the shin leans furthest over it: with the forward heel
+            // strike the planted ankle reached 51 deg going down 20 deg (limit 40) and the pelvis dropped 0.04 L
+            // in one sub-step at touchdown (the touchdown anticipation assumed a heel strike). Backward walking
+            // rolls toe contact to heel off (GaitMath.Roll), and plantar flexion stayed beyond -50 deg uphill
+            // (-57.5) with the forward toe-off at the end of stance.
+            AssertTerrain(Run(new Surface { SlopeRadians = math.radians(degrees) }, .2f, down, facingDegrees: 180f));
+        }
+
+        [TestCase(.25f, false)]
+        [TestCase(.25f, true)]
+        [TestCase(.4f, false)]
+        [TestCase(.4f, true)]
+        public void WalkingBackwardOnStairsMeetsTheTerrainAcceptance(float rise, bool down)
+        {
+            // As above on stairs, one tread per step. Walking backward the toe trails the swing chord: the
+            // liftoff-surface hold and the obstacle lift use the sole's real leading and trailing ends
+            // (GaitCycle.SoleAlongChord); with the toe assumed ahead, the trailing toe cut 0.0096 L into the
+            // nosing it was leaving going down 0.4 L risers. Ankle before the fix: 48.8 deg (0.25 L down) and
+            // 52.6 deg (0.4 L down).
+            float L = body.MinimumLegReach;
+            AssertTerrain(Run(new Surface { Rise = rise * L, Tread = .45f * L, Start = 0f, Steps = 8 }, .2f, down,
+                facingDegrees: 180f));
+        }
+
     }
 }

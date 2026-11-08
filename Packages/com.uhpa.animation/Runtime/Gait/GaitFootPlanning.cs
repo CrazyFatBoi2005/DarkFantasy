@@ -469,13 +469,14 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, float blend, float u)
         {
             if (profile.Valid == 0) return 0f;
-            // The sole is horizontal: its heel trails and its toe leads the contact by their real offsets
-            // (the contact reference need not be mid-sole), measured on the horizontal chord.
+            // The sole is horizontal: its trailing and leading ends follow the contact by their real offsets
+            // (the contact reference need not be mid-sole), measured on the horizontal chord. Walking forward
+            // the heel trails and the toe leads; walking backward the heel leads (SoleAlongChord). Below,
+            // "heel" is the trailing end and "toe" the leading end.
             float chordLength = math.max(math.length((foot.LandingTarget - foot.LiftoffPoint).xz), 1e-4f);
-            float length = s.FootLengthHeightFraction * body.Height;
-            float3 contact = limb.ContactReference - limb.EndReference;
-            float heel = math.max(0f, -(FootClearance.SoleOffset(limb, length, 0) - contact).z) / chordLength;
-            float toe = math.max(0f, (FootClearance.SoleOffset(limb, length, 1) - contact).z) / chordLength;
+            SoleAlongChord(foot, limb, body, s, out float heelAlong, out float toeAlong);
+            float heel = math.max(0f, math.max(-heelAlong, -toeAlong));
+            float toe = math.max(0f, math.max(heelAlong, toeAlong));
             float spacing = 1f / (UHPASwingProfile.Samples + 1f);
             float lift = 0f;
             // The whole sole travels at the contact's height, so surface under the sole is compared with the
