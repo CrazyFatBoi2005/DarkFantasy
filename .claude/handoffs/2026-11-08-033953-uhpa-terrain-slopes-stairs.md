@@ -31,6 +31,7 @@
 - the settle-step snap fix when a turn or walk starts (`ContinueOpenSwing`);
 - pelvis critically damped spring (`PelvisSmoothingHalfLife` 0.05 s, fades out when running); hips peaks 38 → 27 g on stairs, 2–7 g on flat.
 
+**Update 06:10.** Horizontal inertialization of landing re-plans for flat hosts (offset faded by touchdown; not for terrain hosts). Main gait showcase: hips far smoother on all moving stations; foot peaks forward-back 162 → 96 g, sideways 58 → 33 g. Pre-existing, not tonight's: first-step liftoff on start-stop (≤ 170 g); planted-toe snap on an instantaneous stop (412 g, synthetic).
 Suites: EditMode 381/381, PlayMode 297/298 (zombie only). Open: an early-swing vertical jerk of ~110 g on high stairs, when a riser stands right before the toe at liftoff. Two attempts were reverted for no measured gain: a lift-first horizontal delay and a rate-limited anticipation lift. The source is elsewhere; instrument it per stage next time.
 
 Terrain phase B (spec `docs/uhpa/specs/terrain-phase-b.md`) is implemented for slopes up to 30° and stairs (one tread per step, ascent and descent). The new terrain showcase scene puts Watcher, the mannequin and a slower Watcher on each station and feeds batched physics probes.
