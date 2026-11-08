@@ -56,6 +56,14 @@ namespace UHPA.Gait
         public float TerrainLeanFraction;
         public float DownhillLeanMaxDegrees;
         public float StairGazeTreads;
+        public float JumpTakeoffSeconds;
+        public float JumpCrouchFraction;
+        public float JumpTuckFraction;
+        public float JumpPreExtendSeconds;
+        public float JumpAbsorbMinFraction;
+        public float JumpAbsorbMaxFraction;
+        public float JumpArmBackDegrees;
+        public float JumpArmForwardDegrees;
         public float PelvisRestLowerFraction;
         public float MaxPelvisDropFraction;
         public float LegExtensionLimit;
@@ -140,6 +148,14 @@ namespace UHPA.Gait
             TerrainLeanFraction = 0.5f,
             DownhillLeanMaxDegrees = 8f,
             StairGazeTreads = 3f,
+            JumpTakeoffSeconds = 0.12f,
+            JumpCrouchFraction = 0.25f,
+            JumpTuckFraction = 0.1f,
+            JumpPreExtendSeconds = 0.12f,
+            JumpAbsorbMinFraction = 0.05f,
+            JumpAbsorbMaxFraction = 0.35f,
+            JumpArmBackDegrees = 30f,
+            JumpArmForwardDegrees = 45f,
             PelvisRestLowerFraction = 0.04f,
             MaxPelvisDropFraction = 0.2f,
             LegExtensionLimit = 0.98f,
@@ -236,6 +252,14 @@ namespace UHPA.Gait
             count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
             count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
+            count += Clamp(ref value.JumpTakeoffSeconds, 0f, 1f, defaults.JumpTakeoffSeconds);
+            count += Clamp(ref value.JumpCrouchFraction, 0f, 0.5f, defaults.JumpCrouchFraction);
+            count += Clamp(ref value.JumpTuckFraction, 0f, 0.4f, defaults.JumpTuckFraction);
+            count += Clamp(ref value.JumpPreExtendSeconds, 0f, 0.5f, defaults.JumpPreExtendSeconds);
+            count += Clamp(ref value.JumpAbsorbMinFraction, 0f, 0.3f, defaults.JumpAbsorbMinFraction);
+            count += Clamp(ref value.JumpAbsorbMaxFraction, 0.05f, 0.5f, defaults.JumpAbsorbMaxFraction);
+            count += Clamp(ref value.JumpArmBackDegrees, 0f, 90f, defaults.JumpArmBackDegrees);
+            count += Clamp(ref value.JumpArmForwardDegrees, 0f, 150f, defaults.JumpArmForwardDegrees);
             count += Clamp(ref value.PelvisRestLowerFraction, 0f, 0.4f, defaults.PelvisRestLowerFraction);
             count += Clamp(ref value.MaxPelvisDropFraction, 0f, 0.5f, defaults.MaxPelvisDropFraction);
             count += Clamp(ref value.LegExtensionLimit, 0.5f, 0.999f, defaults.LegExtensionLimit);

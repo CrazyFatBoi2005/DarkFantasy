@@ -65,6 +65,13 @@ namespace UHPA.Gait
         public UHPAFootPivotOverride LeftPivots;
         public UHPAFootPivotOverride RightPivots;
         public byte CrawlRequested;
+        /// <summary>Jump (docs/uhpa/specs/jump.md): 1 on the host frame the player presses jump; the
+        /// controller takes off after UHPAGaitSettings.JumpTakeoffSeconds. Needs HasGroundedSample/Grounded.</summary>
+        public byte JumpRequested;
+        /// <summary>Root vertical velocity (m/s, world up), which ActualVelocity loses to the ground plane.</summary>
+        public float VerticalVelocity;
+        /// <summary>Host's predicted time to touchdown in flight (s; 0 or less = unknown).</summary>
+        public float LandingSeconds;
         public UHPAGroundHit LeftPalmGroundHit, RightPalmGroundHit;
         public byte LeftHandHeld;
         public byte RightHandHeld;
@@ -208,6 +215,7 @@ namespace UHPA.Gait
     public struct UHPAGaitState
     {
         public UHPACrawlState Crawl;
+        public UHPAJumpState Jump;
         public byte Initialized;
         public float3 SmoothedVelocity;
         public float3 PreviousSmoothedVelocity;

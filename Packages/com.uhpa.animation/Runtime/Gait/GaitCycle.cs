@@ -73,7 +73,9 @@ namespace UHPA.Gait
             quaternion carriedRotation = CarryRotation(state.PreviousRootRotation, current);
             float turn = math.abs(GaitMath.SignedYaw(carriedRotation, current.RootRotation, current.GroundNormal));
             float advance = GaitMath.PhaseAdvance(distance, turn, body, state.Stride);
-            if (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax)
+            // In flight the controller moves the root freely; the feet are not planted to be dragged.
+            if (state.Jump.Phase != UHPAJumpPhase.Air
+                && (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax))
                 BeginReset(ref state, body, settings, before);
 
             // 30/60/120 Hz share 240 Hz integration points; interpolation avoids frame-sized event errors.
@@ -101,6 +103,7 @@ namespace UHPA.Gait
             }
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
+            ApplyJump(ref state, body, settings, current, ref output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
@@ -132,6 +135,18 @@ namespace UHPA.Gait
             float speed = math.length(state.SmoothedVelocity);
             float length = math.max(body.MinimumLegReach, 1e-4f);
             state.Froude = speed * speed / (s.Gravity * length);
+            UpdateJump(ref state, body, s, input);
+            if (state.Jump.Phase == UHPAJumpPhase.Air)
+            {
+                // Flight: the cycle waits (the feet are drawn by the jump layer); the pelvis returns to its
+                // rest height under the root.
+                float3 rest = new float3(0, -s.PelvisRestLowerFraction * length, 0);
+                state.PelvisOffsetInRoot = math.lerp(state.PelvisOffsetInRoot, rest, GaitMath.Response(dt, s.LeanResponseSeconds));
+                state.PelvisVelocity = float3.zero;
+                state.PreviousRootPosition = input.RootPosition;
+                state.PreviousRootRotation = input.RootRotation;
+                return;
+            }
             bool idle = speed < s.IdleSpeedFraction * math.sqrt(s.Gravity * length)
                 && math.abs(yawRate) < s.IdleYawRate;
             bool running = input.Running != 0 || (state.Mode == UHPAGaitMode.Run
@@ -629,6 +644,7 @@ namespace UHPA.Gait
                 && GaitMath.Finite(input.ActualVelocity) && math.isfinite(input.YawRate)
                 && GaitMath.Finite(input.GroundPoint) && ValidNormal(input.GroundNormal)
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
+                && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)

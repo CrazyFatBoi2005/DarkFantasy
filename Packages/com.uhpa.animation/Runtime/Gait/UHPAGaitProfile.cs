@@ -119,6 +119,23 @@ namespace UHPA.Gait
         private float downhillLeanMaxDegrees = 8f;
         [SerializeField, Range(0f, 8f), Tooltip("Down stairs the head pitches toward the treads this many steps ahead (Zietz & Hollands 2009: about 3), only by the extra angle compared with level ground at that distance; the eyes cover the rest. 0 disables.")]
         private float stairGazeTreads = 3f;
+        [Header("Jump (docs/uhpa/specs/jump.md)")]
+        [SerializeField, Range(0f, 1f), Tooltip("Seconds the controller waits after the jump press before taking off, so the crouch shows (user decision 2026-11-08: a short delay; 0 = instant). A human countermovement takes 0.5-0.9 s, too slow for play.")]
+        private float jumpTakeoffSeconds = 0.12f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Crouch depth before takeoff, fraction of leg length: a knee near 90 deg drops the pelvis about 0.2-0.3 L (Sanchez-Sixto et al. 2018). Halved for a running one-foot takeoff (hypothesis).")]
+        private float jumpCrouchFraction = 0.25f;
+        [SerializeField, Range(0f, 0.4f), Tooltip("Foot lift toward a tuck at the apex, fraction of leg length (hypothesis); the driving leg of a running jump lifts twice as much.")]
+        private float jumpTuckFraction = 0.1f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Seconds before the host's predicted touchdown over which the legs straighten (knee 14-25 deg at contact, biplane fluoroscopy).")]
+        private float jumpPreExtendSeconds = 0.12f;
+        [SerializeField, Range(0f, 0.3f), Tooltip("Landing absorption depth of the pelvis at a slow touchdown, fraction of leg length (hypothesis).")]
+        private float jumpAbsorbMinFraction = 0.05f;
+        [SerializeField, Range(0.05f, 0.5f), Tooltip("Landing absorption depth at the impact speed of a one-leg-length fall, fraction of leg length (spec: 0.3-0.45; DeVita & Skelly 1992). Its duration follows from the impact speed.")]
+        private float jumpAbsorbMaxFraction = 0.35f;
+        [SerializeField, Range(0f, 90f), Tooltip("Arm swing back during the crouch (hypothesis). Lees et al. 2004: the arm swing adds 10-15 % of jump height.")]
+        private float jumpArmBackDegrees = 30f;
+        [SerializeField, Range(0f, 150f), Tooltip("Arm swing forward and up through takeoff and flight (hypothesis).")]
+        private float jumpArmForwardDegrees = 45f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -241,6 +258,14 @@ namespace UHPA.Gait
                 TerrainLeanFraction = terrainLeanFraction,
                 DownhillLeanMaxDegrees = downhillLeanMaxDegrees,
                 StairGazeTreads = stairGazeTreads,
+                JumpTakeoffSeconds = jumpTakeoffSeconds,
+                JumpCrouchFraction = jumpCrouchFraction,
+                JumpTuckFraction = jumpTuckFraction,
+                JumpPreExtendSeconds = jumpPreExtendSeconds,
+                JumpAbsorbMinFraction = jumpAbsorbMinFraction,
+                JumpAbsorbMaxFraction = jumpAbsorbMaxFraction,
+                JumpArmBackDegrees = jumpArmBackDegrees,
+                JumpArmForwardDegrees = jumpArmForwardDegrees,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,
