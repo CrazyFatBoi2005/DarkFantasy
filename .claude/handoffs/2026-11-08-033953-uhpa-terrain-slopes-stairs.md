@@ -24,6 +24,15 @@
 
 ## Current State Summary
 
+**Update 05:25.** Added since the first version of this handoff:
+- package `UHPATerrainProbes`, so any hero can get terrain;
+- cross slopes with foot inversion/eversion limits (35°/15° AAOS), showcase station 6;
+- smoother swings — the landing-hit plane is no longer applied to terrain swings, 45° edge windows, lowering rate limit, stale-hit height hold, landing-surface clearance; foot peaks 450 → 113 g;
+- the settle-step snap fix when a turn or walk starts (`ContinueOpenSwing`);
+- pelvis critically damped spring (`PelvisSmoothingHalfLife` 0.05 s, fades out when running); hips peaks 38 → 27 g on stairs, 2–7 g on flat.
+
+Suites: EditMode 381/381, PlayMode 297/298 (zombie only). Open: an early-swing vertical jerk of ~110 g on high stairs, when a riser stands right before the toe at liftoff. Two attempts were reverted for no measured gain: a lift-first horizontal delay and a rate-limited anticipation lift. The source is elsewhere; instrument it per stage next time.
+
 Terrain phase B (spec `docs/uhpa/specs/terrain-phase-b.md`) is implemented for slopes up to 30° and stairs (one tread per step, ascent and descent). The new terrain showcase scene puts Watcher, the mannequin and a slower Watcher on each station and feeds batched physics probes.
 
 Measured state:
@@ -96,8 +105,8 @@ All work is committed on `feature/uhpa-foundation` and fast-forwarded into the `
 ## Immediate Next Steps
 
 1. When the user writes "я тут": ask them to open the terrain showcase (path in Important Context), press Play, keys 1–5, Tab. Collect feedback in Russian, no videos.
-2. **Universality gap.** Move terrain probe collection (contact, 8-sample profile, heel/toe) from `GaitShowcaseLoop` into a package runtime component or helper. Any hero then gets terrain by adding it, with one shared `UHPASurfaceQueryBatch`. The showcase should then use it.
-3. Remaining spec items: across-slope stance (§4), downhill run → walk (§4), landing/height change (§5), step-to gait for rise > 0.45 L (§5), `UHPATerrainFeedback` (§7).
+2. DONE: `UHPATerrainProbes` (package). Next on smoothness: find the ~110 g early-swing jerk on high stairs; look outside ObstacleLift (FootOutput holds, LimitLandingReach, retarget).
+3. Remaining spec items: downhill run → walk (§4), landing/height change (§5), step-to gait for rise > 0.45 L (§5), `UHPATerrainFeedback` (§7). Across-slope is done.
 
 ## Blockers/Open Questions
 
