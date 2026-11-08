@@ -194,7 +194,7 @@ namespace UHPA.Gait
             TurnStepDegrees = 25f,
             RootJumpFraction = 0.5f,
             SoftResetSeconds = 0.15f,
-            MantleTimeK = 2.2f, MantleTimeC = 0.25f,
+            MantleTimeK = 0.9f, MantleTimeC = 0.6f,
         };
     }
 

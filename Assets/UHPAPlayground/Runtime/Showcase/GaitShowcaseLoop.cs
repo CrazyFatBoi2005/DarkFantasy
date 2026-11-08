@@ -38,14 +38,15 @@ namespace UHPA.Playground.Showcase
         private bool jumpGrounded = true, jumpPressed;
         private float jumpVy, jumpLandingSeconds;
         private double previousElapsed;
-        // Mantle station (terrain §6b): a kinematic host walks to each cube, queries on arrival (the button
-        // press) and follows the mantle root path.
-        private enum MantleStep : byte { Walk, Settle, Query, Climb, Rejected }
+        // Mantle station (terrain §6b): a kinematic host walks to each cube and, still walking, presses the
+        // button at the press distance; it follows the mantle root path and walks on at the exit speed. A
+        // rejected cube stops the walk before the face.
+        private enum MantleStep : byte { Walk, Query, Climb, Stopping, Rejected }
         private bool mantle;
         private UHPAMantleProbes mantleProbes;
         private MantleStep mantleStep;
         private int mantleCube;
-        private float mantleClock, walkFrom, walkTo, walkSeconds;
+        private float mantleClock, walkTo, walkSpeed, stopFrom, stopSpeed, stopSeconds;
         private UHPAMantlePlan mantlePlan;
         private float mantleTime;
         private bool mantleActive;
@@ -278,6 +279,7 @@ namespace UHPA.Playground.Showcase
                 mantleCube = 0; mantleActive = false; mantleTime = 0;
                 MantleLog.Clear();
                 BeginWalk(0f);
+                transform.SetPositionAndRotation(laneOrigin, Quaternion.identity);
                 GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
                 Character.SetMotionSource(GaitSource);
                 FeedTerrain(null, 0);
@@ -352,22 +354,27 @@ namespace UHPA.Playground.Showcase
             position = laneOrigin + new Vector3(0, course.RootHeight(z), z);
         }
 
-        // The walk stops 0.3 L beyond the capsule radius from the next face (the mantle's reach phase steps in):
-        // walking gait does not avoid walls yet (terrain §6a), and a stopping step any closer probed the cube's
-        // top and stepped into its face.
+        // The button is pressed 0.3 L beyond the capsule radius from the next face, walking: the mantle's
+        // load-up carries the approach speed to the wall (walking gait does not avoid walls, terrain §6a).
         private float Standoff => CapsuleRadius + .3f * LegReach;
 
-        private void BeginWalk(float fromZ)
+        private void BeginWalk(float speed)
         {
-            walkFrom = fromZ;
             walkTo = Tower.Face(Mathf.Min(mantleCube, MantleTower.Cubes - 1)) - Standoff;
-            float speed = WalkSpeed * terrainSpeedFactor;
-            walkSeconds = Mathf.Max(0f, walkTo - walkFrom) / Mathf.Max(speed, 1e-3f) + MantleRamp;
+            walkSpeed = speed;
             mantleClock = 0;
             mantleStep = MantleStep.Walk;
         }
 
-        private const float MantleRamp = .6f, MantleSettleSeconds = .4f, MantleRejectedSeconds = 2.5f;
+        private const float MantleRamp = .6f, MantleRejectedSeconds = 2.5f;
+
+        private void WalkOn(float dt)
+        {
+            float speed = WalkSpeed * terrainSpeedFactor;
+            walkSpeed = Mathf.Min(speed, walkSpeed + speed / MantleRamp * dt);
+            float z = transform.position.z - laneOrigin.z + walkSpeed * dt;
+            transform.SetPositionAndRotation(laneOrigin + new Vector3(0, Tower.SurfaceHeight(z), z), Quaternion.identity);
+        }
 
         private void MoveMantle(float dt)
         {
@@ -377,20 +384,24 @@ namespace UHPA.Playground.Showcase
             switch (mantleStep)
             {
                 case MantleStep.Walk:
-                {
-                    float speed = WalkSpeed * terrainSpeedFactor;
-                    float z = walkFrom + CrawlRamp(Mathf.Min(mantleClock, walkSeconds), walkSeconds, MantleRamp, speed);
-                    z = Mathf.Min(z, walkTo);
-                    transform.SetPositionAndRotation(laneOrigin + new Vector3(0, Tower.SurfaceHeight(z), z), Quaternion.identity);
-                    if (mantleClock >= walkSeconds) { mantleStep = MantleStep.Settle; mantleClock = 0; }
-                    break;
-                }
-                case MantleStep.Settle:
-                    if (mantleClock < MantleSettleSeconds) break;
+                    WalkOn(dt);
+                    if (transform.position.z - laneOrigin.z < walkTo) break;
                     mantleProbes ??= new UHPAMantleProbes(GetComponentsInChildren<Collider>(true));
-                    mantleProbes.Request(MantleQueryInput());
+                    mantleProbes.Request(MantleQueryInput(walkSpeed));
                     mantleStep = MantleStep.Query;
                     break;
+                case MantleStep.Query:
+                    WalkOn(dt);
+                    break;
+                case MantleStep.Stopping:
+                {
+                    // Linear deceleration to rest over the distance left before the capsule touches the face.
+                    float u = Mathf.Min(mantleClock, stopSeconds);
+                    float z = stopFrom + stopSpeed * u - .5f * stopSpeed / stopSeconds * u * u;
+                    transform.SetPositionAndRotation(laneOrigin + new Vector3(0, Tower.SurfaceHeight(z), z), Quaternion.identity);
+                    if (mantleClock >= stopSeconds) { mantleStep = MantleStep.Rejected; mantleClock = 0; }
+                    break;
+                }
                 case MantleStep.Climb:
                 {
                     mantleTime = Mathf.Min(1f, mantleTime + dt / mantlePlan.Duration);
@@ -407,9 +418,10 @@ namespace UHPA.Playground.Showcase
             terrainYawRate = Mathf.DeltaAngle(previousYaw, transform.eulerAngles.y) / dt;
         }
 
-        private UHPAMantleQueryInput MantleQueryInput() => new UHPAMantleQueryInput
+        private UHPAMantleQueryInput MantleQueryInput(float speed) => new UHPAMantleQueryInput
         {
             RootPosition = transform.position, RootRotation = transform.rotation,
+            Velocity = transform.rotation * Vector3.forward * speed,
             SupportPoint = laneOrigin + new Vector3(0, Tower.SurfaceHeight(transform.position.z - laneOrigin.z), transform.position.z - laneOrigin.z),
             CapsuleRadius = CapsuleRadius, Grounded = 1
         };
@@ -447,12 +459,21 @@ namespace UHPA.Playground.Showcase
                 if (mantleProbes.TryTakeResult(out var result))
                 {
                     MantleLog.Add(new KeyValuePair<int, UHPAMantleResult>(mantleCube, result));
-                    if (MantleCycle.TryPlan(result, Character.RigData.Body, settings, MantleQueryInput(), out mantlePlan))
+                    if (MantleCycle.TryPlan(result, Character.RigData.Body, settings, MantleQueryInput(walkSpeed), out mantlePlan))
                     {
                         mantleStep = MantleStep.Climb;
                         mantleTime = 0;
                     }
-                    else { mantleStep = MantleStep.Rejected; mantleClock = 0; }
+                    else
+                    {
+                        float z = transform.position.z - laneOrigin.z;
+                        stopFrom = z;
+                        stopSpeed = walkSpeed;
+                        float room = Mathf.Max(.05f * LegReach, Tower.Face(Mathf.Min(mantleCube, MantleTower.Cubes - 1)) - CapsuleRadius - .05f * LegReach - z);
+                        stopSeconds = Mathf.Max(1e-3f, 2f * room / Mathf.Max(stopSpeed, 1e-3f));
+                        mantleStep = stopSpeed > 1e-3f ? MantleStep.Stopping : MantleStep.Rejected;
+                        mantleClock = 0;
+                    }
                 }
             }
             if (mantleStep == MantleStep.Climb && mantleActive && mantleTime >= 1f)
@@ -461,8 +482,7 @@ namespace UHPA.Playground.Showcase
                 // The frame that reached t = 1 still poses the end of the mantle; the next one walks on.
                 mantleActive = false;
                 mantleCube++;
-                BeginWalk(transform.position.z - laneOrigin.z);
-                if (mantleCube >= MantleTower.Cubes) { mantleStep = MantleStep.Rejected; mantleClock = 0; }
+                BeginWalk(mantlePlan.ExitSpeed);
                 return command;
             }
             return mantleActive ? new UHPAMantleCommand { Active = 1, Time = mantleTime, Plan = mantlePlan } : default;

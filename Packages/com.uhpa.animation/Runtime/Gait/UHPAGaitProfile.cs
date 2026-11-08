@@ -204,9 +204,9 @@ namespace UHPA.Gait
         private float softResetSeconds = 0.15f;
         [Header("Mantle (terrain §6b)")]
         [SerializeField, Range(0.5f, 6f), Tooltip("Mantle time: T = k·sqrt(L/g) + c·Δh/L. Hypothesis.")]
-        private float mantleTimeK = 2.2f;
+        private float mantleTimeK = 0.9f;
         [SerializeField, Range(0f, 2f), Tooltip("Mantle time per leg reach of ledge height (c). Hypothesis.")]
-        private float mantleTimeC = 0.25f;
+        private float mantleTimeC = 0.6f;
 
         public int LastValidationClampCount { get; private set; }
 

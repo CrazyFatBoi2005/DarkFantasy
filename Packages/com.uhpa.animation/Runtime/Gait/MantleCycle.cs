@@ -5,6 +5,27 @@ namespace UHPA.Gait
 {
     public enum UHPAMantlePhase : byte { None, Reach, Rise, Transfer, Stand }
 
+    /// <summary>One key of the mantle pelvis curve (hips bone, ledge frame): normalized time, depth from the
+    /// face along Into, world height, and their rates per unit normalized time (cubic Hermite tangents).</summary>
+    public struct UHPAMantleKey
+    {
+        public float T, Depth, Height, DepthRate, HeightRate;
+    }
+
+    /// <summary>Event times of a planned mantle, fractions of T (per height class; hypotheses).</summary>
+    public struct UHPAMantleTimes
+    {
+        /// <summary>Palms set down on the top (end of the reach arc).</summary>
+        public float HandPlant;
+        /// <summary>Palms start to push off and let go.</summary>
+        public float LeftRelease, RightRelease;
+        /// <summary>Lead foot leaves the floor and lands on the top. PullPress: the knee lands at KneeOn, the
+        /// foot at LeadOn.</summary>
+        public float LeadOff, KneeOn, LeadOn;
+        /// <summary>Trail foot pushes off the floor and lands on the top as the first walking step.</summary>
+        public float TrailOff, TrailOn;
+    }
+
     /// <summary>
     /// A planned mantle (terrain spec §6b), built once by <see cref="MantleCycle.TryPlan"/> from an allowed
     /// query result. Blittable; the controller keeps it and passes it every frame in
@@ -29,19 +50,31 @@ namespace UHPA.Gait
         /// <summary>Edge point on the centre line, at the top height.</summary>
         public float3 EdgePoint;
         public float3 TopNormal;
-        public float StartDepth, StandoffDepth, StandDepth, Lateral;
+        public float StartDepth, StandDepth, Lateral;
+        /// <summary>Planar root velocity when the mantle starts and root speed along Into when it ends
+        /// (m/s): the pelvis curve starts and ends with them, so a mantle from walking continues walking.</summary>
+        public float3 StartVelocity;
+        public float ExitSpeed;
+        public float CapsuleRadius;
+        /// <summary>Hips bone ahead of the root along the facing (bind root frame).</summary>
+        public float HipsForward;
         public float3 LeftPalm, RightPalm;
         /// <summary>Sole contacts on the top where the lead and trail feet end.</summary>
         public float3 LeadLanding, TrailLanding;
         /// <summary>PullPress only: the lead knee on the top and the kneeling ankle behind it.</summary>
         public float3 KneePoint, KneelAnkle;
-        /// <summary>World height of the hips joint during the leg transfer and when standing on the top.</summary>
-        public float HipTransferHeight, HipStandHeight;
+        /// <summary>World height of the hips bone when standing on the top.</summary>
+        public float HipStandHeight;
+        /// <summary>Pelvis curve: start, load-up low point, press lockout, slow creep, stand.</summary>
+        public UHPAMantleKey Hip0, Hip1, Hip2, Hip3, Hip4;
+        /// <summary>Peak trunk pitch (radians) and when it is reached.</summary>
+        public float PeakPitch, PeakPitchTime;
+        public UHPAMantleTimes Times;
     }
 
     /// <summary>Per-frame mantle command in <see cref="UHPAGaitInput"/>. Time is normalized (0..1) and owned
-    /// by the controller. Active 0 after Time reached 1 finishes the mantle; earlier it aborts (both blend
-    /// back to the gait).</summary>
+    /// by the controller. Active 0 after Time reached 1 finishes the mantle; earlier it aborts (both hand
+    /// the pose back to the gait without a pop).</summary>
     public struct UHPAMantleCommand
     {
         public byte Active;
@@ -54,12 +87,31 @@ namespace UHPA.Gait
     {
         public byte Active;
         public float Time;
-        /// <summary>1 → 0 after a finish or abort.</summary>
+        /// <summary>1 → 0 after a finish or abort (palm release and inertialization window).</summary>
         public float BlendOut;
         public UHPAMantlePlan Plan;
-        public float3 StartLeftAnkle, StartRightAnkle, StartHip, StartPelvisOffset;
+        public float3 StartLeftAnkle, StartRightAnkle;
         public quaternion StartLeftRotation, StartRightRotation, StartPelvisRotation, StartHead;
         public float StartLean, StartCounterYaw;
+        /// <summary>Actual minus planned hips at the start, and its rate per second: decays over the
+        /// load-up (blend-in from the real start pose, as ALS does).</summary>
+        public float3 StartHipOffset, StartHipVelocity;
+        /// <summary>Where each foot is set for the push (ankle) and until when it travels there (0 = it
+        /// stays where it was).</summary>
+        public float3 SetLeftAnkle, SetRightAnkle;
+        public quaternion SetLeftRotation, SetRightRotation;
+        public float SetLeftStart, SetLeftEnd, SetRightStart, SetRightEnd;
+        /// <summary>Inertialization after the mantle (Bollo, GDC 2018): pose offsets mantle − gait at the
+        /// switch (the mantle pose extrapolated one frame by its last rates), decaying to zero as a critically
+        /// damped spring. Pending until the first gait frame measures them.</summary>
+        public byte InertiaPending;
+        public float InertiaSeconds;
+        public float3 InertiaLeftFoot, InertiaRightFoot;
+        public float3 InertiaPelvis, InertiaPelvisRotation, InertiaHead, InertiaLeftFootRotation, InertiaRightFootRotation;
+        public float InertiaLean;
+        public float3 ExitLeftFoot, ExitRightFoot, ExitPelvis, ExitLeftFootRate, ExitRightFootRate, ExitPelvisRate;
+        public quaternion ExitPelvisRotation, ExitHead, ExitLeftFootRotation, ExitRightFootRotation;
+        public float ExitLean, ExitLeanRate;
     }
 
     /// <summary>Mantle part of <see cref="UHPAGaitOutput"/>. Palm points are world sole-of-hand targets on the
@@ -73,41 +125,50 @@ namespace UHPA.Gait
         public float LeftPalmWeight, RightPalmWeight;
         /// <summary>1 while the palm rests fixed on the top (planted, not reaching or releasing).</summary>
         public byte LeftPalmPlanted, RightPalmPlanted;
+        /// <summary>Total trunk pitch (radians): pelvis plus spine.</summary>
+        public float Pitch;
+        /// <summary>Upward part of the knee bend direction (root frame: forward 1, up KneeLift).</summary>
+        public float KneeLift;
     }
 
     /// <summary>
     /// Mantle (terrain spec §6b): the controller owns the root and moves it along <see cref="SampleRoot"/>
-    /// with gravity off; the gait places hands and feet on the probed contacts.
+    /// with gravity off; the gait places pelvis, trunk, hands and feet.
     /// <para>Use: on the button press run <see cref="UHPAMantleProbes"/> (or <see cref="UHPAMantleQuery"/>);
     /// if allowed, <see cref="TryPlan"/>; then each frame advance t += dt / plan.Duration, put the root at
     /// SampleRoot(plan, t) and pass {Active = 1, Time = t, Plan} in UHPAGaitInput.Mantle. After t reaches 1
-    /// pass Active = 0 and give gravity back (or pass Active = 0 earlier to abort).</para>
-    /// <para>Phases (fractions of T, spec hypotheses): reach and plant palms 0–0.2; rise with the trunk over
-    /// the hands 0.2–0.55; lead-leg transfer, root holding by the edge, 0.55–0.8; stand up, hands released
-    /// once the pelvis is over the edge, 0.8–1. All other numbers below are hypotheses unless a source is
-    /// named; sizes are fractions of the body height H and leg reach L.</para>
+    /// pass Active = 0, give gravity back and keep moving at <see cref="UHPAMantlePlan.ExitSpeed"/> (or pass
+    /// Active = 0 earlier to abort).</para>
+    /// <para>Motion (sources: ALS mantle curves blended in from the actual start; Unreal GASP motion warping
+    /// keeping the arc; parkour climb-up technique: feet under you, chest over the edge, press, foot up; Army
+    /// obstacle notes: lead knee to the abdomen; Croft et al. 2019: momentum carried through; APEX: a short
+    /// slowdown at the edge, not a freeze; Rosen GDC 2014: splines between key poses; Bollo GDC 2018:
+    /// inertialization). One pelvis curve through key poses with continuous velocity, the root following it;
+    /// the trunk pitches over the hands (pelvis 40 %, spine 60 %); the arms pull, turn over and lock out; the
+    /// lead knee drives up to the chest; the trail leg stays bent and swings through as the first step. All
+    /// numbers are hypotheses unless a source is named; sizes are fractions of the body height H and leg
+    /// reach L.</para>
     /// </summary>
     public static class MantleCycle
     {
-        public const float ReachEnd = .2f, RiseEnd = .55f, TransferEnd = .8f;
-        /// <summary>Lead foot onto the top (StepUp/Press). PullPress: knee until KneeEnd, foot until PullLeadEnd.</summary>
-        public const float LeadEnd = .72f, KneeEnd = .64f, PullLeadEnd = .77f;
-        public const float TrailEnd = .96f;
-        /// <summary>The hips rise to standing height from here to the end, while they move over the edge with
-        /// the root. From 0.88 the stand-up took 0.12 T and peaked at 45 g at the hips (Watcher).</summary>
-        public const float HipUpStart = .8f;
-        /// <summary>Hip-to-lead-ankle distance during the transfer (knee comfortably bent), fraction of L.</summary>
-        public const float TransferLegFraction = .8f;
-        /// <summary>PullPress: hip joint height over the top while the knee goes up, fraction of L.</summary>
-        public const float KneeHipFraction = .25f;
-        /// <summary>Shoulder-wrist distance kept while a palm is planted, fraction of the arm's maximum.</summary>
-        public const float ArmDistanceFraction = .88f;
-        public const float MaximumPitchDegrees = 80f;
-        /// <summary>Palms release over this much hip travel past the edge (fraction of L).</summary>
-        public const float ReleaseFraction = .2f;
-        public const float BlendOutSeconds = .25f;
-        /// <summary>Hands hover this high over the top before setting down (fraction of L).</summary>
-        public const float HandHoverFraction = .1f;
+        /// <summary>Phase boundaries reported in the output (every class has its palms planted by ReachEnd).</summary>
+        public const float ReachEnd = .18f, RiseEnd = .5f, TransferEnd = .72f;
+        /// <summary>Trunk pitch split: the spine takes this share, the pelvis the rest.</summary>
+        public const float SpinePitchShare = .6f;
+        public const float MaximumPitchDegrees = 55f;
+        /// <summary>Shoulder-wrist distance at the press lockout, fraction of the arm's maximum.</summary>
+        public const float LockoutFraction = .97f;
+        /// <summary>Palm push-off and release, fraction of T.</summary>
+        public const float ReleaseSpan = .1f;
+        /// <summary>Inertialization half-life after the mantle (seconds) and the window it runs in.</summary>
+        public const float InertiaHalfLife = .09f, BlendOutSeconds = .45f;
+        /// <summary>Feet clear the edge by this much while they swing over it (fraction of L).</summary>
+        public const float EdgeClearanceFraction = .07f;
+        /// <summary>Trail leg tuck: hip-to-ankle distance (fraction of L; about 100° knee flexion) and how far
+        /// back of straight down the ankle hangs (degrees; the wall keeps it off the face).</summary>
+        public const float TuckLegFraction = .62f, TuckBackDegrees = 0f;
+        /// <summary>Closest a free ankle comes to its hip joint (fraction of L; knee flexion about 145°, heel to the buttock).</summary>
+        public const float MinimumLegFraction = .3f;
 
         public static UHPAMantlePhase PhaseAt(float t)
             => t < ReachEnd ? UHPAMantlePhase.Reach : t < RiseEnd ? UHPAMantlePhase.Rise
@@ -120,7 +181,35 @@ namespace UHPA.Gait
             return s.MantleTimeK * math.sqrt(l / math.max(s.Gravity, 1e-3f)) + s.MantleTimeC * height / l;
         }
 
-        private static float S(float u) => GaitMath.SmootherStep(u);
+        internal static float S(float u) => GaitMath.SmootherStep(u);
+
+        /// <summary>Shoulder joint in the root frame for a hips bone at hipsInRoot, pelvis rotation and
+        /// torso rotation (spine and chest each take half when there is a chest, as the motion source
+        /// applies it; the torso offsets act after the pelvis).</summary>
+        public static float3 ShoulderInRoot(in UHPABodyData body, in UHPALimbData arm, float3 hipsInRoot,
+            quaternion pelvis, quaternion torso)
+        {
+            float3 spine = hipsInRoot + math.rotate(pelvis, body.SpineReference - body.HipsReference);
+            quaternion half = math.slerp(quaternion.identity, torso, .5f);
+            float3 chest = spine + math.rotate(math.mul(half, pelvis), body.ChestReference - body.SpineReference);
+            return chest + math.rotate(math.mul(torso, pelvis), arm.UpperReference - body.ChestReference);
+        }
+
+        /// <summary>Pelvis and torso rotations for a total trunk pitch (radians).</summary>
+        public static void SplitPitch(float pitch, out quaternion pelvis, out float lean)
+        {
+            lean = SpinePitchShare * pitch;
+            pelvis = quaternion.RotateX(pitch - lean);
+        }
+
+        // Shoulder (world) for a hips bone at hips (world), facing rotation, pelvis base and total pitch.
+        internal static float3 Shoulder(in UHPABodyData body, in UHPALimbData arm, float3 hips, quaternion facing,
+            quaternion pelvisBase, float pitch)
+        {
+            SplitPitch(pitch, out var pelvis, out float lean);
+            return hips + math.rotate(facing, ShoulderInRoot(body, arm, float3.zero, math.mul(pelvis, pelvisBase),
+                quaternion.RotateX(lean)));
+        }
 
         /// <summary>Plan a mantle from an allowed query result. False when the result is not allowed.</summary>
         public static bool TryPlan(in UHPAMantleResult result, in UHPABodyData body, in UHPAGaitSettings s,
@@ -139,16 +228,13 @@ namespace UHPA.Gait
             plan.StartRoot = input.RootPosition;
             plan.StartRotation = input.RootRotation;
             plan.Rotation = quaternion.LookRotationSafe(result.Into, up);
+            plan.CapsuleRadius = math.max(input.CapsuleRadius, 0f);
+            plan.HipsForward = body.HipsReference.z;
             float3 relative = input.RootPosition - result.EdgePoint;
             relative.y = 0f;
             plan.StartDepth = math.dot(relative, result.Into);
             plan.Lateral = math.dot(relative, result.Right);
-            float footLength = s.FootLengthHeightFraction * h;
-            // The toes need room in front of the root as well as the capsule (hypothesis: 0.65 foot + 0.03 L).
-            float standoff = math.max(math.max(input.CapsuleRadius, 0f), .65f * footLength + .03f * l);
-            plan.StandoffDepth = math.max(plan.StartDepth, -standoff);
             plan.StandDepth = UHPAMantleQuery.StandDepth(body, s, input.CapsuleRadius);
-            plan.Duration = Duration(body, s, result.Height);
             plan.LeadLeft = 1;
             plan.LeftPalm = result.LeftPalm;
             plan.RightPalm = result.RightPalm;
@@ -161,43 +247,166 @@ namespace UHPA.Gait
             }
             else plan.LeftPalmUsed = plan.RightPalmUsed = 1;
 
+            // Entry and exit speed: the approach velocity carries into the curve; the mantle ends at the
+            // same speed along Into (capped at a brisk walk, Froude 0.4), so walking in walks on.
+            float3 velocity = input.Velocity;
+            velocity.y = 0f;
+            plan.StartVelocity = velocity;
+            float walk = math.sqrt(.4f * s.Gravity * l);
+            float approach = math.clamp(math.dot(velocity, result.Into), 0f, walk);
+            plan.ExitSpeed = approach < s.IdleSpeedFraction * math.sqrt(s.Gravity * l) ? 0f : approach;
+            float duration = Duration(body, s, result.Height);
+            // The reach phase covers the walk to the wall; an approach at speed already covers part of it
+            // (hypothesis: up to 15 % of T at a brisk walk).
+            plan.Duration = duration * (1f - .15f * approach / walk);
+
+            bool pull = result.Class == UHPAMantleClass.PullPress, step = result.Class == UHPAMantleClass.StepUp;
+            plan.Times = step
+                ? new UHPAMantleTimes { HandPlant = .16f, LeftRelease = .36f, RightRelease = .36f, LeadOff = .14f, KneeOn = .42f, LeadOn = .42f, TrailOff = .4f, TrailOn = .9f }
+                : pull
+                    ? new UHPAMantleTimes { HandPlant = .18f, LeftRelease = .64f, RightRelease = .68f, LeadOff = .26f, KneeOn = .5f, LeadOn = .66f, TrailOff = .25f, TrailOn = .97f }
+                    : new UHPAMantleTimes { HandPlant = .17f, LeftRelease = .64f, RightRelease = .68f, LeadOff = .26f, KneeOn = .55f, LeadOn = .55f, TrailOff = .27f, TrailOn = .97f };
+            plan.PeakPitch = math.radians(step ? 40f : pull ? 45f : 38f);
+            plan.PeakPitchTime = step ? .32f : .42f;
+
             float3 stand = result.EdgePoint + result.Into * plan.StandDepth + result.Right * plan.Lateral;
             var lead = plan.LeadLeft != 0 ? body.LeftLeg : body.RightLeg;
             var trail = plan.LeadLeft != 0 ? body.RightLeg : body.LeftLeg;
             float3 leadNeutral = Neutral(body, s, lead, plan.LeadLeft != 0, stand, plan);
-            plan.TrailLanding = Neutral(body, s, trail, plan.LeadLeft == 0, stand, plan);
+            float3 trailNeutral = Neutral(body, s, trail, plan.LeadLeft == 0, stand, plan);
             // Rest pelvis on the top exactly as the gait computes it (lower foot, PelvisRestLowerFraction).
             float support = math.min(math.dot(leadNeutral - stand - math.mul(plan.Rotation, lead.ContactReference), up),
-                math.dot(plan.TrailLanding - stand - math.mul(plan.Rotation, trail.ContactReference), up));
+                math.dot(trailNeutral - stand - math.mul(plan.Rotation, trail.ContactReference), up));
             plan.HipStandHeight = stand.y + body.HipsReference.y + support - s.PelvisRestLowerFraction * l;
+            // Exiting at speed the trail foot lands ahead as the first walking step (a quarter of the walking
+            // stride per unit of speed over the brisk walk, hypothesis), so the stance is a step, not a stop.
+            plan.TrailLanding = trailNeutral + result.Into * (.35f * l * plan.ExitSpeed / walk);
+            plan.LeadLanding = leadNeutral;
 
-            float3 transferRoot = result.EdgePoint + result.Into * plan.StandoffDepth + result.Right * plan.Lateral;
-            float3 hipJoint = transferRoot + math.mul(plan.Rotation, lead.UpperReference);
-            float jointBelowHips = lead.UpperReference.y - body.HipsReference.y;
-            float3 ankleOffset = math.mul(plan.Rotation, lead.EndReference - lead.ContactReference);
             float topY = result.EdgePoint.y;
-            // The arms decide too: the hips stay low enough that the planted palms are reached with the trunk
-            // pitched TransferPitchDegrees over the hands; never below the top (hip joint 0.05 L above it).
-            float armHips = ArmLimitedHips(plan, body, s, transferRoot);
-            float minimumHips = topY + .05f * l - jointBelowHips;
-            if (result.Class == UHPAMantleClass.PullPress)
+            float jointBelowHips = lead.UpperReference.y - body.HipsReference.y;
+            float footLength = s.FootLengthHeightFraction * h;
+            // Pelvis keys (hips bone).
+            float d0 = plan.StartDepth + plan.HipsForward;
+            float y0 = input.RootPosition.y + body.HipsReference.y - s.PelvisRestLowerFraction * l
+                + math.min(0f, input.SupportPoint.y - input.RootPosition.y);
+            float dip = (step ? .07f : .06f) * l;
+            float t1 = step ? .16f : .2f, t2 = step ? .45f : .5f, t3 = .72f;
+            // Load-up: hips at the wall, the toes and knees still in front of the face (hypothesis 0.3 L);
+            // they keep creeping in through the dip, so its low point is not a standstill.
+            // Step-up: the lead foot crosses the edge with the hips well back (hip-to-ankle at least
+            // MinimumLegFraction with the hips barely above the top), so the load-up stays 0.45 L out.
+            float d1 = math.max(-(step ? .45f : .3f) * l, d0 + .06f * l);
+            float y1 = math.min(y0, topY + (step ? .5f : 1f) * l) - dip;
+            float d2, y2;
+            if (step)
             {
-                plan.LeadLanding = leadNeutral;
+                // Step-up: at t2 the lead foot is on the top and the hips rise over it.
+                d2 = math.max(-.08f * l, d1 + .05f * l);
+                y2 = math.max(y1 + .08f * l, topY + .35f * l - jointBelowHips);
+            }
+            else
+            {
+                // Press lockout: chest over the hands with the elbows straight (LockoutFraction), the hip
+                // joint between the top and 0.3 L above it.
+                d2 = math.max(-.15f * l, d1 + .05f * l);
+                float pitch2 = PitchAt(plan, t2);
+                float lockout = LockoutHips(plan, body, s, d2, pitch2);
+                float lowest = topY - .05f * l - jointBelowHips, highest = topY + .4f * l - jointBelowHips;
+                y2 = math.clamp(lockout, lowest, highest);
+                y2 = math.max(y2, y1 + .1f * l);
+            }
+            float d4 = plan.StandDepth + plan.HipsForward, y4 = plan.HipStandHeight;
+            // A walking exit stands split (the trail foot a step ahead): both legs within 0.95 of their reach.
+            {
+                float3 hips4 = result.EdgePoint + result.Into * d4 + result.Right * plan.Lateral;
+                quaternion foot = GaitMath.FootRotation(plan.Rotation, lead, plan.TopNormal, s);
+                for (int side = 0; side < 2; side++)
+                {
+                    var leg = side == 0 ? lead : trail;
+                    float3 ankle = (side == 0 ? plan.LeadLanding : plan.TrailLanding)
+                        + math.mul(math.mul(foot, math.inverse(leg.EndRotationInRoot)), leg.EndReference - leg.ContactReference);
+                    float3 joint = hips4 + math.mul(plan.Rotation, leg.UpperReference - body.HipsReference);
+                    float horizontal = math.length((joint - ankle).xz);
+                    float reach = .95f * math.min(l, leg.Reach);
+                    float highest = ankle.y + math.sqrt(math.max(0f, reach * reach - horizontal * horizontal)) - (leg.UpperReference.y - body.HipsReference.y);
+                    y4 = math.min(y4, math.max(highest, plan.HipStandHeight - .1f * l));
+                }
+                plan.HipStandHeight = y4;
+            }
+            float d3 = step ? math.lerp(d2, d4, .5f) : d2 + .1f * l;
+            float y3 = step ? math.lerp(y2, y4, .75f) : math.min(y2 + .08f * l, y4);
+            plan.Hip0 = new UHPAMantleKey { T = 0f, Depth = d0, Height = y0 };
+            plan.Hip1 = new UHPAMantleKey { T = t1, Depth = d1, Height = y1 };
+            plan.Hip2 = new UHPAMantleKey { T = t2, Depth = d2, Height = y2 };
+            plan.Hip3 = new UHPAMantleKey { T = t3, Depth = d3, Height = y3 };
+            plan.Hip4 = new UHPAMantleKey { T = 1f, Depth = d4, Height = y4 };
+            // Tangents (per unit t): start and end with the approach and exit speeds; the low point turns
+            // with zero vertical speed; the creep after the lockout keeps a little upward speed (no freeze).
+            plan.Hip0.DepthRate = math.dot(velocity, result.Into) * plan.Duration;
+            plan.Hip4.DepthRate = plan.ExitSpeed * plan.Duration;
+            plan.Hip1.DepthRate = Tangent(plan.Hip0.T, d0, t1, d1, t2, d2);
+            plan.Hip2.DepthRate = Tangent(t1, d1, t2, d2, t3, d3);
+            plan.Hip3.DepthRate = Tangent(t2, d2, t3, d3, 1f, d4);
+            plan.Hip0.HeightRate = 0f;
+            plan.Hip1.HeightRate = 0f;
+            plan.Hip2.HeightRate = step ? Tangent(t1, y1, t2, y2, t3, y3) : .5f * (y3 - y2) / (t3 - t2);
+            plan.Hip3.HeightRate = Tangent(t2, y2, t3, y3, 1f, y4);
+            plan.Hip4.HeightRate = 0f;
+
+            // Palms let go before the rising shoulders would pull them off (arm at LockoutFraction even
+            // at the pitch cap), the left a little before the right.
+            for (float tr = plan.Times.HandPlant + .1f; tr < plan.Times.RightRelease + ReleaseSpan; tr += .01f)
+            {
+                bool outOfReach = false;
+                for (int side = 0; side < 2; side++)
+                {
+                    bool left = side == 0;
+                    if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
+                    var arm = left ? body.LeftArm : body.RightArm;
+                    float3 wrist = (left ? plan.LeftPalm : plan.RightPalm) + plan.TopNormal * CrawlContact.PalmDepth(arm, body, s);
+                    float3 shoulder = Shoulder(body, arm, PelvisPoint(plan, tr), plan.Rotation, quaternion.identity, math.radians(MaximumPitchDegrees));
+                    outOfReach |= math.distance(shoulder, wrist) > LockoutFraction * CrawlBodySolver.MaximumArmDistance(arm);
+                }
+                if (!outOfReach) continue;
+                float release = math.max(plan.Times.HandPlant + .08f, tr - ReleaseSpan);
+                plan.Times.RightRelease = math.min(plan.Times.RightRelease, release);
+                plan.Times.LeftRelease = math.min(plan.Times.LeftRelease, plan.Times.RightRelease - (step ? 0f : .04f));
+                break;
+            }
+            if (step)
+            {
+                // The step-up brace only where the hand reaches the top from the load-up pose at the pitch
+                // cap; short arms (Watcher: 0.58 L) step up without it.
+                for (int side = 0; side < 2; side++)
+                {
+                    bool left = side == 0;
+                    if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
+                    var arm = left ? body.LeftArm : body.RightArm;
+                    float3 wrist = (left ? plan.LeftPalm : plan.RightPalm) + plan.TopNormal * CrawlContact.PalmDepth(arm, body, s);
+                    float3 hips1 = PelvisPoint(plan, plan.Times.HandPlant);
+                    float3 shoulder = Shoulder(body, arm, hips1, plan.Rotation, quaternion.identity, math.radians(MaximumPitchDegrees - 5f));
+                    if (math.distance(shoulder, wrist) > .985f * CrawlBodySolver.MaximumArmDistance(arm))
+                    {
+                        if (left) plan.LeftPalmUsed = 0; else plan.RightPalmUsed = 0;
+                    }
+                }
+            }
+            if (pull)
+            {
+                // Knee first: the lead knee lands at least 0.15 L inside the edge with the thigh reaching
+                // forward from the hips at KneeOn; the shin lies back over the edge.
+                SamplePelvis(plan, plan.Times.KneeOn, out float dk, out float yk);
+                float3 hipsK = result.EdgePoint + result.Into * dk + result.Right * plan.Lateral;
+                hipsK.y = yk;
+                float3 joint = hipsK + math.mul(plan.Rotation, lead.UpperReference - body.HipsReference);
                 float knee = lead.MiddleContactDepth;
                 float thigh = .97f * lead.UpperLength;
-                float hj = math.max(math.min(KneeHipFraction * l, armHips + jointBelowHips - topY), .1f * l);
-                float3 kneePoint = default;
-                // Lower the hips until the knee lands at least 0.08 L inside the edge (hypothesis).
-                for (int i = 0; i < 6; i++)
-                {
-                    float rise = math.max(hj - knee, 0f);
-                    float along = math.sqrt(math.max(0f, thigh * thigh - rise * rise));
-                    float3 joint = hipJoint;
-                    joint.y = topY;
-                    kneePoint = joint + result.Into * along;
-                    if (math.dot(kneePoint - result.EdgePoint, result.Into) >= .08f * l || hj <= .1f * l) break;
-                    hj -= .03f * l;
-                }
+                float rise = math.max(joint.y - (topY + knee), 0f);
+                float along = math.sqrt(math.max(0f, thigh * thigh - rise * rise));
+                float3 kneePoint = joint + result.Into * along;
+                float kneeDepth = math.max(math.dot(kneePoint - result.EdgePoint, result.Into), .15f * l);
+                kneePoint = result.EdgePoint + result.Into * kneeDepth + result.Right * math.dot(joint - result.EdgePoint, result.Right);
                 kneePoint.y = topY + knee;
                 plan.KneePoint = kneePoint;
                 float ankleHeight = lead.KneelingAnkleHeight > 0f ? lead.KneelingAnkleHeight : .1f * l;
@@ -205,57 +414,39 @@ namespace UHPA.Gait
                 float3 kneel = kneePoint - result.Into * back;
                 kneel.y = topY + ankleHeight;
                 plan.KneelAnkle = kneel;
-                plan.HipTransferHeight = topY + hj - jointBelowHips;
             }
-            else
-            {
-                // Lead foot at its standing spot if the transfer hip reaches it with the knee bent
-                // (TransferLegFraction); otherwise closer to the edge, heel at least 0.03 L inside.
-                float minimumDepth = .5f * footLength + .03f * l;
-                float3 landing = leadNeutral;
-                float reach = TransferLegFraction * l;
-                float v = 0f;
-                for (int i = 0; i < 8; i++)
-                {
-                    float3 ankle = landing + ankleOffset;
-                    float3 d = ankle - hipJoint;
-                    float dx = math.length(new float3(d.x, 0, d.z));
-                    v = math.sqrt(math.max(reach * reach - dx * dx, .04f * l * l));
-                    if (dx <= .95f * reach) break;
-                    float depth = math.dot(landing - result.EdgePoint, result.Into);
-                    if (depth <= minimumDepth) break;
-                    landing -= result.Into * math.min(.05f * l, depth - minimumDepth);
-                }
-                plan.LeadLanding = landing;
-                plan.HipTransferHeight = landing.y + ankleOffset.y + v - jointBelowHips;
-            }
-            plan.HipTransferHeight = math.max(math.min(plan.HipTransferHeight, armHips), minimumHips);
             plan.Valid = 1;
             return true;
         }
 
-        /// <summary>Trunk pitch over the hands at the leg transfer (hypothesis).</summary>
-        public const float TransferPitchDegrees = 45f;
+        // Fritsch–Carlson limited tangent at the middle key: no overshoot between monotone keys.
+        private static float Tangent(float ta, float pa, float tb, float pb, float tc, float pc)
+        {
+            float s0 = (pb - pa) / math.max(tb - ta, 1e-4f), s1 = (pc - pb) / math.max(tc - tb, 1e-4f);
+            if (s0 * s1 <= 0f) return 0f;
+            float m = ((tc - tb) * s0 + (tb - ta) * s1) / math.max(tc - ta, 1e-4f);
+            return math.sign(m) * math.min(math.abs(m), 3f * math.min(math.abs(s0), math.abs(s1)));
+        }
 
-        // Highest hips height (world) at which every used palm is within ArmDistanceFraction of the arm's
-        // maximum from its shoulder, the trunk pitched TransferPitchDegrees, root at the transfer standoff.
-        private static float ArmLimitedHips(in UHPAMantlePlan plan, in UHPABodyData body, in UHPAGaitSettings s, float3 root)
+        // Hips bone height at which every used palm is at LockoutFraction of the arm's maximum from its
+        // shoulder, with the hips at depth d and the trunk at the given pitch.
+        private static float LockoutHips(in UHPAMantlePlan plan, in UHPABodyData body, in UHPAGaitSettings s, float d, float pitch)
         {
             float best = float.MaxValue;
-            quaternion pitch = quaternion.RotateX(math.radians(TransferPitchDegrees));
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
                 if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
                 var arm = left ? body.LeftArm : body.RightArm;
                 float3 wrist = (left ? plan.LeftPalm : plan.RightPalm) + plan.TopNormal * CrawlContact.PalmDepth(arm, body, s);
-                float3 hips = root + math.mul(plan.Rotation, body.HipsReference);
-                float3 shoulder = hips + math.mul(plan.Rotation, math.mul(pitch, arm.UpperReference - body.HipsReference));
-                float3 d = shoulder - wrist;
-                float horizontal = math.length(new float3(d.x, 0, d.z));
-                float target = ArmDistanceFraction * CrawlBodySolver.MaximumArmDistance(arm);
+                float3 hips = plan.EdgePoint + plan.Into * d + plan.Right * plan.Lateral;
+                hips.y = 0f;
+                float3 shoulder = Shoulder(body, arm, hips, plan.Rotation, quaternion.identity, pitch);
+                float3 delta = shoulder - wrist;
+                float horizontal = math.length(new float3(delta.x, 0, delta.z));
+                float target = LockoutFraction * CrawlBodySolver.MaximumArmDistance(arm);
                 float vertical = math.sqrt(math.max(0f, target * target - horizontal * horizontal));
-                best = math.min(best, wrist.y + vertical - (shoulder.y - hips.y));
+                best = math.min(best, wrist.y + vertical - shoulder.y);
             }
             return best;
         }
@@ -271,43 +462,93 @@ namespace UHPA.Gait
             return GaitMath.Project(world, plan.EdgePoint, plan.TopNormal);
         }
 
-        /// <summary>Root path the controller follows (normalized time t). Rises vertically at the standoff
-        /// (a capsule radius from the face), holds during the leg transfer, then moves to the stand point.</summary>
+        private static float Hermite(float p0, float m0, float p1, float m1, float u, float span)
+        {
+            float u2 = u * u, u3 = u2 * u;
+            return (2f * u3 - 3f * u2 + 1f) * p0 + (u3 - 2f * u2 + u) * span * m0
+                + (-2f * u3 + 3f * u2) * p1 + (u3 - u2) * span * m1;
+        }
+
+        private static void Segment(in UHPAMantleKey a, in UHPAMantleKey b, float t, out float depth, out float height)
+        {
+            float span = math.max(b.T - a.T, 1e-4f);
+            float u = math.saturate((t - a.T) / span);
+            depth = Hermite(a.Depth, a.DepthRate, b.Depth, b.DepthRate, u, span);
+            height = Hermite(a.Height, a.HeightRate, b.Height, b.HeightRate, u, span);
+        }
+
+        /// <summary>Planned hips bone (depth from the face, world height) at normalized time t.</summary>
+        public static void SamplePelvis(in UHPAMantlePlan plan, float t, out float depth, out float height)
+        {
+            t = math.saturate(t);
+            if (t < plan.Hip1.T) Segment(plan.Hip0, plan.Hip1, t, out depth, out height);
+            else if (t < plan.Hip2.T) Segment(plan.Hip1, plan.Hip2, t, out depth, out height);
+            else if (t < plan.Hip3.T) Segment(plan.Hip2, plan.Hip3, t, out depth, out height);
+            else Segment(plan.Hip3, plan.Hip4, t, out depth, out height);
+        }
+
+        /// <summary>Planned hips bone world position at normalized time t.</summary>
+        public static float3 PelvisPoint(in UHPAMantlePlan plan, float t)
+        {
+            SamplePelvis(plan, t, out float d, out float y);
+            float3 p = plan.EdgePoint + plan.Into * d + plan.Right * plan.Lateral;
+            p.y = y;
+            return p;
+        }
+
+        /// <summary>Root path the controller follows (normalized time t). Horizontally the root follows the
+        /// pelvis curve; it keeps a capsule radius from the face until it has risen to the top, which it does
+        /// by the lockout (the capsule is a host matter: the visible body is the pelvis curve).</summary>
         public static void SampleRoot(in UHPAMantlePlan plan, float t, out float3 position, out quaternion rotation)
         {
             t = math.saturate(t);
-            float depth = t < ReachEnd ? math.lerp(plan.StartDepth, plan.StandoffDepth, S(t / ReachEnd))
-                : t < TransferEnd ? plan.StandoffDepth
-                : math.lerp(plan.StandoffDepth, plan.StandDepth, S((t - TransferEnd) / (1f - TransferEnd)));
-            float y = t < ReachEnd ? plan.StartRoot.y
-                : math.lerp(plan.StartRoot.y, plan.EdgePoint.y, S((t - ReachEnd) / (RiseEnd - ReachEnd)));
+            SamplePelvis(plan, t, out float hipDepth, out _);
+            float depth = hipDepth - plan.HipsForward;
+            float rise = S(t / plan.Hip2.T);
+            float y = math.lerp(plan.StartRoot.y, plan.EdgePoint.y, rise);
+            float wall = math.min(depth, -plan.CapsuleRadius);
+            depth = math.lerp(wall, depth, S((rise - .6f) / .4f));
+            // A body already closer to the face than its capsule (EditMode, hosts without capsules).
+            depth = math.max(depth, math.min(plan.StartDepth, hipDepth - plan.HipsForward));
             position = plan.EdgePoint + plan.Into * depth + plan.Right * plan.Lateral;
             position.y = y;
             rotation = math.slerp(plan.StartRotation, plan.Rotation, S(t / ReachEnd));
         }
 
-        /// <summary>Trunk pitch style (degrees) before the palm reach constraint: hypotheses.</summary>
-        public static float StylePitchDegrees(float t)
+        /// <summary>Style trunk pitch (radians) before the palm reach constraint: up to the peak over the
+        /// hands, back to upright by the end (hypotheses).</summary>
+        public static float PitchAt(in UHPAMantlePlan plan, float t)
         {
-            if (t < ReachEnd) return 15f * S(t / ReachEnd);
-            if (t < RiseEnd) return math.lerp(15f, 30f, S((t - ReachEnd) / (RiseEnd - ReachEnd)));
-            if (t < TransferEnd) return 30f;
-            if (t < .92f) return math.lerp(30f, 10f, S((t - TransferEnd) / (.92f - TransferEnd)));
-            return math.lerp(10f, 0f, S((t - .92f) / .08f));
+            float peak = plan.PeakPitch, tp = math.max(plan.PeakPitchTime, .05f);
+            if (t < tp) return peak * S(t / tp);
+            // Held over the hands while the hips creep forward (straightening earlier lifts the shoulders
+            // off the locked arms), then upright by the end.
+            if (t < TransferEnd) return peak;
+            return peak * (1f - S((t - TransferEnd) / (1f - TransferEnd)));
         }
     }
+}
 
+namespace UHPA.Gait
+{
     public static partial class GaitCycle
     {
         private struct MantleFrame
         {
+            /// <summary>Hips bone (world) and the root facing.</summary>
             public float3 Hip;
-            public quaternion Rotation, Pelvis;
-            public float Pitch;
+            public quaternion Rotation;
+            /// <summary>Root-frame pelvis rotation, spine lean and total pitch (radians).</summary>
+            public quaternion Pelvis;
+            public float Lean, Pitch;
             public float LeftPalmWeight, RightPalmWeight;
-            public float LeftReach, RightReach;
+            public float3 LeftPalm, RightPalm;
             public byte LeftPlanted, RightPlanted;
         }
+
+        private const float MantleStartHalfLife = .1f;
+        /// <summary>Knee bend direction while mantling: forward and up at 45° (hypothesis).</summary>
+        private const float MantleKneeLift = 1f;
 
         /// <summary>Start, finish or abort the mantle. True while the mantle is active: the gait cycle is
         /// frozen (no root-jump reset, no stepping) and the mantle pose replaces it.</summary>
@@ -317,11 +558,12 @@ namespace UHPA.Gait
             var command = input.Mantle;
             if (command.Active != 0 && command.Plan.Valid != 0)
             {
-                if (state.Mantle.Active == 0) MantleCapture(ref state, body, command.Plan);
+                if (state.Mantle.Active == 0) MantleCapture(ref state, body, s, command.Plan);
                 state.Mantle.Active = 1;
                 state.Mantle.Plan = command.Plan;
                 state.Mantle.Time = math.saturate(command.Time);
                 state.Mantle.BlendOut = 0f;
+                state.Mantle.InertiaPending = 0;
                 state.PreviousRootPosition = input.RootPosition;
                 state.PreviousRootRotation = input.RootRotation;
                 return true;
@@ -330,16 +572,46 @@ namespace UHPA.Gait
             {
                 state.Mantle.Active = 0;
                 state.Mantle.BlendOut = 1f;
+                state.Mantle.InertiaPending = 1;
+                state.Mantle.InertiaSeconds = 0f;
                 MantleReseed(ref state, body, s, input, state.Mantle.Time >= 1f - 1e-3f);
             }
             else if (state.Mantle.BlendOut > 0f)
-                state.Mantle.BlendOut = math.max(0f, state.Mantle.BlendOut - input.DeltaTime / MantleCycle.BlendOutSeconds);
+            {
+                state.Mantle.InertiaSeconds += input.DeltaTime;
+                state.Mantle.BlendOut = math.max(0f, 1f - state.Mantle.InertiaSeconds / MantleCycle.BlendOutSeconds);
+            }
             return false;
         }
 
         internal static bool MantleEngaged(in UHPAGaitState state) => state.Mantle.Active != 0 || state.Mantle.BlendOut > 0f;
 
-        private static void MantleCapture(ref UHPAGaitState state, in UHPABodyData body, in UHPAMantlePlan plan)
+        private static float3 Decay(float3 x0, float3 v0, float seconds, float halfLife)
+        {
+            float y = 2f * math.LN2 / math.max(halfLife, 1e-4f);
+            return math.exp(-y * seconds) * (x0 + (v0 + x0 * y) * seconds);
+        }
+
+        private static float Decay(float x0, float v0, float seconds, float halfLife)
+            => Decay(new float3(x0, 0, 0), new float3(v0, 0, 0), seconds, halfLife).x;
+
+        private static float3 RotationVector(quaternion q)
+        {
+            q = math.normalizesafe(q);
+            if (q.value.w < 0f) q.value = -q.value;
+            float sine = math.length(q.value.xyz);
+            if (sine < 1e-6f) return float3.zero;
+            return q.value.xyz / sine * (2f * math.atan2(sine, q.value.w));
+        }
+
+        private static quaternion FromRotationVector(float3 v)
+        {
+            float angle = math.length(v);
+            return angle < 1e-6f ? quaternion.identity : quaternion.AxisAngle(v / angle, angle);
+        }
+
+        private static void MantleCapture(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAMantlePlan plan)
         {
             ref var m = ref state.Mantle;
             var last = state.LastOutput;
@@ -348,16 +620,89 @@ namespace UHPA.Gait
             m.StartRightAnkle = last.RightFoot.Position;
             m.StartLeftRotation = last.LeftFoot.Rotation;
             m.StartRightRotation = last.RightFoot.Rotation;
-            m.StartPelvisOffset = last.PelvisOffsetInRoot;
             m.StartPelvisRotation = last.PelvisRotation;
             m.StartHead = last.HeadRotation;
             m.StartLean = last.TorsoLeanRadians;
             m.StartCounterYaw = last.TorsoCounterYawRadians;
-            m.StartHip = previous.RootPosition + math.mul(previous.RootRotation, body.HipsReference + last.PelvisOffsetInRoot);
+            m.InertiaPending = 0;
+            float3 hip = previous.RootPosition + math.mul(previous.RootRotation, body.HipsReference + last.PelvisOffsetInRoot);
+            m.StartHipOffset = hip - MantleCycle.PelvisPoint(plan, 0f);
+            float3 velocity = state.SmoothedVelocity;
+            velocity.y = 0f;
+            m.StartHipVelocity = velocity - plan.Into * (plan.Hip0.DepthRate / math.max(plan.Duration, 1e-3f));
+            MantleSetFoot(ref m, body, s, plan, state.LeftFoot, true);
+            MantleSetFoot(ref m, body, s, plan, state.RightFoot, false);
+        }
+
+        // Where a foot is set for the push. A planted foot near its set spot stays; a foot far from it (or in
+        // the air) steps there early in the load-up. The step-up lead foot goes straight to the top instead.
+        private static void MantleSetFoot(ref UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAMantlePlan plan, in UHPAFootGaitState foot, bool left)
+        {
+            var leg = left ? body.LeftLeg : body.RightLeg;
+            bool lead = left == (plan.LeadLeft != 0);
+            float l = body.MinimumLegReach;
+            float3 start = left ? m.StartLeftAnkle : m.StartRightAnkle;
+            quaternion startRotation = left ? m.StartLeftRotation : m.StartRightRotation;
+            quaternion rotation = GaitMath.FootRotation(plan.Rotation, leg, new float3(0, 1, 0), s);
+            float footLength = s.FootLengthHeightFraction * body.Height;
+            float width = GaitMath.HipWidth(body) * s.MinimumHalfWidthFraction;
+            float lateral = left ? math.min(leg.ContactReference.x, -width) : math.max(leg.ContactReference.x, width);
+            float3 ankleOffset = AnkleOffset(leg, rotation);
+            float toe = ToeAhead(plan, leg, rotation, footLength);
+            float depth = plan.Hip1.Depth + (lead ? .04f : -.06f) * l;
+            depth = math.min(depth, -toe - .04f * l);
+            float3 contact = plan.EdgePoint + plan.Into * depth + plan.Right * plan.Lateral
+                + math.mul(plan.Rotation, new float3(lateral, 0, 0));
+            contact.y = start.y - AnkleOffset(leg, startRotation).y;
+            contact.y = math.min(contact.y, plan.StartRoot.y + .02f * l);
+            contact.y = math.max(contact.y, plan.StartRoot.y);
+            float3 set = contact + ankleOffset;
+            float3 startContact = start - AnkleOffset(leg, startRotation);
+            float2 gap = (startContact - contact).xz;
+            float startToe = math.dot(start + math.mul(math.mul(startRotation, math.inverse(leg.EndRotationInRoot)),
+                FootClearance.SoleOffset(leg, footLength, 1)) - plan.EdgePoint, plan.Into);
+            bool stays = foot.Planted != 0 && math.length(gap) < .3f * l && startToe < -.02f * l;
+            float begin = 0f, end = 0f;
+            // The step-up lead foot goes straight to the top: from where it stands, or, caught in the air,
+            // continuing from there at once (SetEnd < 0).
+            if (lead && plan.Class == UHPAMantleClass.StepUp) { stays = true; if (foot.Planted == 0) end = -1f; }
+            if (!stays)
+            {
+                if (foot.Planted == 0)
+                {
+                    float remaining = (1f - math.saturate(foot.SwingProgress)) * foot.SwingSeconds / math.max(plan.Duration, 1e-3f);
+                    end = math.clamp(remaining, .08f, .16f);
+                }
+                else if (lead) { begin = .06f; end = math.min(.18f, plan.Times.LeadOff - .04f); }
+                else end = .12f;
+            }
+            if (left)
+            {
+                m.SetLeftAnkle = stays ? start : set; m.SetLeftRotation = stays ? startRotation : rotation;
+                m.SetLeftStart = begin; m.SetLeftEnd = end;
+            }
+            else
+            {
+                m.SetRightAnkle = stays ? start : set; m.SetRightRotation = stays ? startRotation : rotation;
+                m.SetRightStart = begin; m.SetRightEnd = end;
+            }
+        }
+
+        // Toes ahead of the ankle along Into for a foot rotation (largest sole point).
+        private static float ToeAhead(in UHPAMantlePlan plan, in UHPALimbData leg, quaternion rotation, float footLength)
+        {
+            quaternion sole = math.mul(rotation, math.inverse(leg.EndRotationInRoot));
+            float ahead = 0f;
+            for (int point = 0; point < 4; point++)
+                ahead = math.max(ahead, math.dot(math.mul(sole, FootClearance.SoleOffset(leg, footLength, point)), plan.Into));
+            return ahead;
         }
 
         // Gait state under the mantle's end pose: feet planted where the mantle put them (finish) or under the
-        // root on the host's ground (abort), pelvis at rest, cycle at rest. Not a reset (ResetCount unchanged).
+        // root on the host's ground (abort), the pelvis where the mantle left it, the controller velocity
+        // kept, so a walking exit starts the cycle at once (spec §11 start: the trailing foot steps first).
+        // Not a reset (ResetCount unchanged).
         private static void MantleReseed(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
             in UHPAGaitInput input, bool finished)
         {
@@ -379,15 +724,24 @@ namespace UHPA.Gait
             state.Transition = UHPAGaitTransition.Rest;
             state.TransitionSeconds = 0f;
             state.Phase = 0f;
-            state.Mode = UHPAGaitMode.Idle;
-            state.SmoothedVelocity = state.PreviousSmoothedVelocity = float3.zero;
-            state.Froude = 0f;
+            float3 velocity = input.ActualVelocity;
+            velocity.y = 0f;
+            float length = math.max(body.MinimumLegReach, 1e-4f);
+            state.SmoothedVelocity = state.PreviousSmoothedVelocity = velocity;
+            state.Froude = math.lengthsq(velocity) / (s.Gravity * length);
+            state.Mode = math.length(velocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * length) ? UHPAGaitMode.Idle : UHPAGaitMode.Walk;
             state.PelvisVelocity = float3.zero;
             state.PelvisRotation = quaternion.identity;
-            state.TorsoLeanRadians = state.TorsoCounterYawRadians = state.HeadPitchRadians = 0f;
+            state.TorsoLeanRadians = state.LastOutput.TorsoLeanRadians;
+            state.TorsoCounterYawRadians = state.HeadPitchRadians = 0f;
             state.StairTread = 0f;
             state.StairEdgeValid = state.StairLastRiserValid = 0;
-            state.PelvisOffsetInRoot = new float3(0, SupportHeight(body, state, input) - s.PelvisRestLowerFraction * body.MinimumLegReach, 0);
+            // The hips stay where the mantle left them in the world (the root moved on this frame).
+            var previous = state.PreviousInput;
+            float3 hip = previous.RootPosition + math.mul(previous.RootRotation, body.HipsReference + state.LastOutput.PelvisOffsetInRoot);
+            state.PelvisOffsetInRoot = finished
+                ? math.mul(math.inverse(input.RootRotation), hip - input.RootPosition) - body.HipsReference
+                : new float3(0, SupportHeight(body, state, input) - s.PelvisRestLowerFraction * length, 0);
             state.PreviousRootPosition = input.RootPosition;
             state.PreviousRootRotation = input.RootRotation;
         }
@@ -408,128 +762,218 @@ namespace UHPA.Gait
             in UHPAGaitInput input, ref UHPAGaitOutput output)
         {
             output.Mantle = default;
-            float blend = state.Mantle.Active != 0 ? 1f : GaitMath.SmootherStep(state.Mantle.BlendOut);
-            if (blend <= 0f) return;
             ref var m = ref state.Mantle;
+            if (m.Active == 0)
+            {
+                if (m.BlendOut > 0f) MantleInertia(ref m, body, s, input, ref output);
+                return;
+            }
             ref var plan = ref m.Plan;
             float t = m.Time;
             var frame = MantleFrameAt(m, body, s, t);
             MantleFeet(m, body, s, t, frame, out var left, out var right);
-            float3 offset = math.mul(math.inverse(input.RootRotation), frame.Hip - input.RootPosition) - body.HipsReference;
-            float reach = GaitMath.SmootherStep(t / MantleCycle.ReachEnd);
-            output.LeftFoot = MixFoot(output.LeftFoot, left, blend);
-            output.RightFoot = MixFoot(output.RightFoot, right, blend);
-            output.PelvisOffsetInRoot = math.lerp(output.PelvisOffsetInRoot, offset, blend);
-            output.PelvisRotation = math.slerp(output.PelvisRotation, frame.Pelvis, blend);
-            output.TorsoLeanRadians = math.lerp(output.TorsoLeanRadians, m.StartLean * (1f - reach), blend);
-            output.TorsoCounterYawRadians = math.lerp(output.TorsoCounterYawRadians, m.StartCounterYaw * (1f - reach), blend);
-            // The head keeps 60% of the trunk pitch off the gaze, looking at the top (hypothesis).
-            quaternion head = math.slerp(m.StartHead, quaternion.RotateX(-.6f * frame.Pitch), reach);
-            output.HeadRotation = math.slerp(output.HeadRotation, head, blend);
+            float w = MantleCycle.S(t / MantleCycle.ReachEnd);
+            output.LeftFoot = left;
+            output.RightFoot = right;
+            output.PelvisOffsetInRoot = math.mul(math.inverse(input.RootRotation), frame.Hip - input.RootPosition) - body.HipsReference;
+            output.PelvisRotation = frame.Pelvis;
+            output.TorsoLeanRadians = frame.Lean + m.StartLean * (1f - w);
+            output.TorsoCounterYawRadians = m.StartCounterYaw * (1f - w);
+            output.HeadRotation = math.slerp(m.StartHead, quaternion.RotateX(MantleGaze(m, body, frame, t)), MantleCycle.S(t / .15f));
             // Arm clearance (root-frame torso silhouette) does not hold with the trunk pitched over the hands.
             output.LeftHand.HasArmClearance = output.RightHand.HasArmClearance = 0;
             output.Mantle = new UHPAMantleOutput
             {
-                Blend = blend,
+                Blend = 1f,
                 Phase = MantleCycle.PhaseAt(t),
                 Time = t,
-                LeftPalm = PalmPath(plan, body, plan.LeftPalm, frame.LeftReach),
-                RightPalm = PalmPath(plan, body, plan.RightPalm, frame.RightReach),
+                LeftPalm = frame.LeftPalm,
+                RightPalm = frame.RightPalm,
                 PalmNormal = plan.TopNormal,
-                LeftPalmWeight = frame.LeftPalmWeight * blend,
-                RightPalmWeight = frame.RightPalmWeight * blend,
-                LeftPalmPlanted = state.Mantle.Active != 0 ? frame.LeftPlanted : (byte)0,
-                RightPalmPlanted = state.Mantle.Active != 0 ? frame.RightPlanted : (byte)0
+                LeftPalmWeight = frame.LeftPalmWeight,
+                RightPalmWeight = frame.RightPalmWeight,
+                LeftPalmPlanted = frame.LeftPlanted,
+                RightPalmPlanted = frame.RightPlanted,
+                Pitch = frame.Pitch,
+                KneeLift = MantleKneeLift
             };
+            // The exit pose and its rates, for the inertialization that hands the pose back to the gait.
+            float dt = math.max(input.DeltaTime, 1e-4f);
+            m.ExitLeftFootRate = (left.Position - m.ExitLeftFoot) / dt;
+            m.ExitRightFootRate = (right.Position - m.ExitRightFoot) / dt;
+            m.ExitPelvisRate = (output.PelvisOffsetInRoot - m.ExitPelvis) / dt;
+            m.ExitLeanRate = (output.TorsoLeanRadians - m.ExitLean) / dt;
+            m.ExitLeftFoot = left.Position;
+            m.ExitRightFoot = right.Position;
+            m.ExitPelvis = output.PelvisOffsetInRoot;
+            m.ExitLean = output.TorsoLeanRadians;
+            m.ExitPelvisRotation = output.PelvisRotation;
+            m.ExitHead = output.HeadRotation;
+            m.ExitLeftFootRotation = left.Rotation;
+            m.ExitRightFootRotation = right.Rotation;
+            if (t <= 1e-4f) m.ExitLeftFootRate = m.ExitRightFootRate = m.ExitPelvisRate = float3.zero;
         }
 
-        private static UHPAFootGaitOutput MixFoot(in UHPAFootGaitOutput gait, in UHPAFootGaitOutput mantle, float blend)
-            => new UHPAFootGaitOutput
-            {
-                Position = math.lerp(gait.Position, mantle.Position, blend),
-                Rotation = math.slerp(gait.Rotation, mantle.Rotation, blend),
-                ContactPosition = math.lerp(gait.ContactPosition, mantle.ContactPosition, blend),
-                Planted = blend >= .5f ? mantle.Planted : gait.Planted,
-                Weight = 1f
-            };
-
-        // The hand comes up behind the face, over the top at hover height, then sets down (u = reach 0..1).
-        private static float3 PalmPath(in UHPAMantlePlan plan, in UHPABodyData body, float3 palm, float u)
+        // After the mantle: the gait pose plus the mantle-minus-gait offsets measured on the first gait frame,
+        // decaying as a critically damped spring (inertialization, Bollo GDC 2018). Palms of an aborted
+        // mantle let go over the same window.
+        private static void MantleInertia(ref UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, ref UHPAGaitOutput output)
         {
-            if (u >= 1f) return palm;
-            float l = body.MinimumLegReach;
-            float hover = MantleCycle.HandHoverFraction * l * (1f - GaitMath.SmootherStep((u - .4f) / .6f));
-            float back = (UHPAMantleQuery.HalfPalm(body) + .05f * l) * (1f - GaitMath.SmootherStep((u - .5f) / .5f));
-            return palm + plan.TopNormal * hover - plan.Into * back;
+            float dt = input.DeltaTime;
+            if (m.InertiaPending != 0)
+            {
+                m.InertiaPending = 0;
+                m.InertiaLeftFoot = m.ExitLeftFoot + m.ExitLeftFootRate * dt - output.LeftFoot.Position;
+                m.InertiaRightFoot = m.ExitRightFoot + m.ExitRightFootRate * dt - output.RightFoot.Position;
+                m.InertiaPelvis = m.ExitPelvis + m.ExitPelvisRate * dt - output.PelvisOffsetInRoot;
+                m.InertiaPelvisRotation = RotationVector(math.mul(m.ExitPelvisRotation, math.inverse(output.PelvisRotation)));
+                m.InertiaHead = RotationVector(math.mul(m.ExitHead, math.inverse(output.HeadRotation)));
+                m.InertiaLeftFootRotation = RotationVector(math.mul(m.ExitLeftFootRotation, math.inverse(output.LeftFoot.Rotation)));
+                m.InertiaRightFootRotation = RotationVector(math.mul(m.ExitRightFootRotation, math.inverse(output.RightFoot.Rotation)));
+                m.InertiaLean = m.ExitLean + m.ExitLeanRate * dt - output.TorsoLeanRadians;
+                m.InertiaSeconds = 0f;
+            }
+            float time = m.InertiaSeconds, life = MantleCycle.InertiaHalfLife;
+            float3 leftFoot = Decay(m.InertiaLeftFoot, float3.zero, time, life);
+            float3 rightFoot = Decay(m.InertiaRightFoot, float3.zero, time, life);
+            float rotation = Decay(1f, 0f, time, life);
+            // Feet turn about the ankle; the contact point follows the turned sole.
+            InertiaFoot(ref output.LeftFoot, leftFoot, FromRotationVector(m.InertiaLeftFootRotation * rotation));
+            InertiaFoot(ref output.RightFoot, rightFoot, FromRotationVector(m.InertiaRightFootRotation * rotation));
+            output.PelvisOffsetInRoot += Decay(m.InertiaPelvis, float3.zero, time, life);
+            output.PelvisRotation = math.mul(FromRotationVector(m.InertiaPelvisRotation * rotation), output.PelvisRotation);
+            output.HeadRotation = math.mul(FromRotationVector(m.InertiaHead * rotation), output.HeadRotation);
+            output.TorsoLeanRadians += Decay(m.InertiaLean, 0f, time, life);
+            output.LeftHand.HasArmClearance = output.RightHand.HasArmClearance = 0;
+            if (m.Time < 1f)
+            {
+                var frame = MantleFrameAt(m, body, s, m.Time);
+                float fade = MantleCycle.S(m.BlendOut);
+                output.Mantle = new UHPAMantleOutput
+                {
+                    Blend = fade, Phase = MantleCycle.PhaseAt(m.Time), Time = m.Time,
+                    LeftPalm = frame.LeftPalm, RightPalm = frame.RightPalm, PalmNormal = m.Plan.TopNormal,
+                    LeftPalmWeight = frame.LeftPalmWeight * fade, RightPalmWeight = frame.RightPalmWeight * fade,
+                    KneeLift = MantleKneeLift * fade
+                };
+            }
+            else output.Mantle = new UHPAMantleOutput { Blend = m.BlendOut, Phase = UHPAMantlePhase.None, Time = 1f,
+                KneeLift = MantleKneeLift * MantleCycle.S(m.BlendOut) };
+        }
+
+        private static void InertiaFoot(ref UHPAFootGaitOutput foot, float3 offset, quaternion turn)
+        {
+            float3 contact = foot.ContactPosition - foot.Position;
+            foot.Position += offset;
+            foot.Rotation = math.mul(turn, foot.Rotation);
+            foot.ContactPosition = foot.Position + math.mul(turn, contact);
+        }
+
+        // Head pitch offset (radians, + = down) on top of the trunk: the gaze leads the hands to the edge,
+        // then moves ahead along the exit (hypothesis: 1.5 L past the stand point at standing eye height).
+        private static float MantleGaze(in UHPAMantleState m, in UHPABodyData body, in MantleFrame frame, float t)
+        {
+            ref readonly var plan = ref m.Plan;
+            float3 head = frame.Hip + math.mul(frame.Rotation, TorsoPoint(body, body.HeadReference, frame.Pelvis, frame.Lean));
+            float3 edge = .5f * (plan.LeftPalm + plan.RightPalm);
+            float3 ahead = plan.EdgePoint + plan.Into * (plan.StandDepth + 1.5f * body.MinimumLegReach) + plan.Right * plan.Lateral;
+            ahead.y = plan.HipStandHeight + .5f * (body.HeadReference.y - body.HipsReference.y);
+            float3 target = math.lerp(edge, ahead, MantleCycle.S((t - .35f) / .4f));
+            float3 d = target - head;
+            float down = math.atan2(-d.y, math.max(math.length(new float3(d.x, 0, d.z)), 1e-3f));
+            return math.clamp(down - frame.Pitch, -.6f, .5f);
+        }
+
+        // A point on the torso (bind root frame, above the chest) relative to the hips bone, posed.
+        private static float3 TorsoPoint(in UHPABodyData body, float3 point, quaternion pelvis, float lean)
+        {
+            quaternion torso = quaternion.RotateX(lean);
+            float3 spine = math.rotate(pelvis, body.SpineReference - body.HipsReference);
+            quaternion half = math.slerp(quaternion.identity, torso, .5f);
+            float3 chest = spine + math.rotate(math.mul(half, pelvis), body.ChestReference - body.SpineReference);
+            return chest + math.rotate(math.mul(torso, pelvis), point - body.ChestReference);
         }
 
         private static float3 Wrist(in UHPAMantlePlan plan, in UHPABodyData body, in UHPAGaitSettings s, in UHPALimbData arm, float3 palm)
             => palm + plan.TopNormal * CrawlContact.PalmDepth(arm, body, s);
 
-        // Hips path, trunk pitch and palm weights at normalized time t (world; root rotation from the plan).
+        // Palm path: an arc up, over and down onto the spot (u: reach 0..1), then a push-off back and up
+        // while it lets go (r: release 0..1).
+        private static float3 PalmPath(in UHPAMantlePlan plan, in UHPABodyData body, float3 palm, float u, float r)
+        {
+            float l = body.MinimumLegReach;
+            float3 up = plan.TopNormal, back = -plan.Into;
+            if (r > 0f) return palm + up * (.06f * l * math.sin(.5f * math.PI * math.saturate(r))) + back * (.05f * l * math.saturate(r));
+            if (u >= 1f) return palm;
+            float e = u * u * (3f - 2f * u);
+            float3 p0 = palm + back * (.3f * l) - up * (.2f * l), p1 = palm + back * (.32f * l) + up * (.18f * l);
+            float3 p2 = palm + back * (.08f * l) + up * (.12f * l);
+            float k = 1f - e;
+            return k * k * k * p0 + 3f * k * k * e * p1 + 3f * k * e * e * p2 + e * e * e * palm;
+        }
+
+        // Hips, trunk pitch and palms at normalized time t (world; root facing from the plan).
         private static MantleFrame MantleFrameAt(in UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s, float t)
         {
             ref readonly var plan = ref m.Plan;
-            float l = body.MinimumLegReach;
-            MantleCycle.SampleRoot(plan, t, out float3 root, out quaternion rotation);
-            float w = GaitMath.SmootherStep(t / MantleCycle.ReachEnd);
-            float3 hip = root + math.mul(rotation, body.HipsReference + m.StartPelvisOffset * (1f - w));
-            float y0 = m.StartHip.y;
-            float transfer = plan.HipTransferHeight;
-            // A low ledge for short arms: the hips crouch to the transfer height while the hands reach.
-            float crouch = math.min(y0, transfer);
-            float y = t < MantleCycle.ReachEnd ? math.lerp(y0, crouch, w)
-                : t < MantleCycle.RiseEnd ? math.lerp(crouch, transfer, GaitMath.SmootherStep((t - MantleCycle.ReachEnd) / (MantleCycle.RiseEnd - MantleCycle.ReachEnd)))
-                : t < MantleCycle.HipUpStart ? transfer
-                : math.lerp(transfer, plan.HipStandHeight, GaitMath.SmootherStep((t - MantleCycle.HipUpStart) / (1f - MantleCycle.HipUpStart)));
-            hip.y = y;
-            quaternion pelvisBase = math.slerp(m.StartPelvisRotation, quaternion.identity, w);
-            float style = math.radians(MantleCycle.StylePitchDegrees(t));
-            // Palms: reach in over the first phase, release once the hips pass over the edge.
-            float reach = math.saturate(t / MantleCycle.ReachEnd);
-            float hipDepth = math.dot(hip - plan.EdgePoint, plan.Into);
-            float release = 1f - GaitMath.SmootherStep(hipDepth / (MantleCycle.ReleaseFraction * l));
-            var frame = new MantleFrame { Hip = hip, Rotation = rotation, LeftReach = reach, RightReach = reach };
+            MantleCycle.SampleRoot(plan, t, out _, out quaternion rotation);
+            float3 hip = MantleCycle.PelvisPoint(plan, t) + Decay(m.StartHipOffset, m.StartHipVelocity, t * plan.Duration, MantleStartHalfLife);
+            quaternion pelvisBase = math.slerp(m.StartPelvisRotation, quaternion.identity, MantleCycle.S(t / .15f));
+            float style = MantleCycle.PitchAt(plan, t);
+            float maximumPitch = math.radians(MantleCycle.MaximumPitchDegrees);
+            var frame = new MantleFrame { Hip = hip, Rotation = rotation };
             float pitch = style;
+            var times = plan.Times;
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
                 if ((left ? plan.LeftPalmUsed : plan.RightPalmUsed) == 0) continue;
                 var arm = left ? body.LeftArm : body.RightArm;
-                float3 wrist = Wrist(plan, body, s, arm, left ? plan.LeftPalm : plan.RightPalm);
+                float3 palm = left ? plan.LeftPalm : plan.RightPalm;
+                float u = math.saturate(t / math.max(times.HandPlant, 1e-3f));
+                float r = math.saturate((t - (left ? times.LeftRelease : times.RightRelease)) / MantleCycle.ReleaseSpan);
+                float3 wrist = Wrist(plan, body, s, arm, palm);
                 float maximum = CrawlBodySolver.MaximumArmDistance(arm);
-                float target = MantleCycle.ArmDistanceFraction * maximum;
-                float required = RequiredPitch(body, arm, hip, rotation, pelvisBase, wrist, style, target, out float distance);
-                // Out of reach even fully pitched: the palm lets go (smoothly) instead of overstretching the arm.
-                float feasible = 1f - GaitMath.SmootherStep((distance - target) / (.07f * maximum));
-                float weight = GaitMath.SmootherStep(reach / .6f) * release * feasible;
-                pitch = math.max(pitch, math.lerp(style, required, weight));
-                if (left) { frame.LeftPalmWeight = weight; frame.LeftPlanted = (byte)(reach >= 1f && release >= .999f && feasible >= .999f ? 1 : 0); }
-                else { frame.RightPalmWeight = weight; frame.RightPlanted = (byte)(reach >= 1f && release >= .999f && feasible >= .999f ? 1 : 0); }
+                float required = RequiredPitch(body, arm, hip, rotation, pelvisBase, wrist, style, maximumPitch,
+                    .985f * maximum, out float distance);
+                // Out of reach even at the pitch cap: the palm lets go smoothly instead of overstretching.
+                float feasible = 1f - MantleCycle.S((distance - maximum) / (.07f * maximum));
+                float weight = MantleCycle.S(u / .5f) * (1f - MantleCycle.S(r)) * feasible;
+                // The trunk leans to the spot as the hand travels there (no pitch step at the plant).
+                float support = MantleCycle.S(u) * (1f - MantleCycle.S(r)) * feasible;
+                pitch = math.max(pitch, math.lerp(style, required, support));
+                byte planted = (byte)(u >= 1f && r <= 0f && feasible >= .999f ? 1 : 0);
+                float3 point = PalmPath(plan, body, palm, u, r);
+                if (left) { frame.LeftPalmWeight = weight; frame.LeftPlanted = planted; frame.LeftPalm = point; }
+                else { frame.RightPalmWeight = weight; frame.RightPlanted = planted; frame.RightPalm = point; }
             }
+            pitch = math.min(pitch, maximumPitch);
+            MantleCycle.SplitPitch(pitch, out var pelvis, out float lean);
             frame.Pitch = pitch;
-            frame.Pelvis = math.mul(quaternion.RotateX(pitch), pelvisBase);
+            frame.Lean = lean;
+            frame.Pelvis = math.mul(pelvis, pelvisBase);
             return frame;
         }
-
-        private static float3 Shoulder(in UHPABodyData body, in UHPALimbData arm, float3 hip, quaternion rotation,
-            quaternion pelvisBase, float pitch)
-            => hip + math.mul(rotation, math.mul(math.mul(quaternion.RotateX(pitch), pelvisBase), arm.UpperReference - body.HipsReference));
 
         // Smallest trunk pitch at or above the style pitch that brings the shoulder within target of the wrist
         // (pitching forward lowers the shoulder towards a palm ahead of and below it). Bisection.
         private static float RequiredPitch(in UHPABodyData body, in UHPALimbData arm, float3 hip, quaternion rotation,
-            quaternion pelvisBase, float3 wrist, float style, float target, out float distance)
+            quaternion pelvisBase, float3 wrist, float style, float maximum, float target, out float distance)
         {
-            float lo = style, hi = math.max(style, math.radians(MantleCycle.MaximumPitchDegrees));
-            distance = math.distance(Shoulder(body, arm, hip, rotation, pelvisBase, lo), wrist);
+            float lo = style, hi = math.max(style, maximum);
+            distance = math.distance(MantleCycle.Shoulder(body, arm, hip, rotation, pelvisBase, lo), wrist);
             if (distance <= target) return lo;
-            float far = math.distance(Shoulder(body, arm, hip, rotation, pelvisBase, hi), wrist);
-            if (far > target) { distance = far; return hi; }
+            float far = math.distance(MantleCycle.Shoulder(body, arm, hip, rotation, pelvisBase, hi), wrist);
+            if (far > target)
+            {
+                if (far < distance) { distance = far; return hi; }
+                return lo;
+            }
             for (int i = 0; i < 14; i++)
             {
                 float mid = .5f * (lo + hi);
-                if (math.distance(Shoulder(body, arm, hip, rotation, pelvisBase, mid), wrist) > target) lo = mid; else hi = mid;
+                if (math.distance(MantleCycle.Shoulder(body, arm, hip, rotation, pelvisBase, mid), wrist) > target) lo = mid; else hi = mid;
             }
             distance = target;
             return hi;
@@ -538,109 +982,219 @@ namespace UHPA.Gait
         private static float3 AnkleOffset(in UHPALimbData limb, quaternion rotation)
             => math.mul(math.mul(rotation, math.inverse(limb.EndRotationInRoot)), limb.EndReference - limb.ContactReference);
 
-        // A foot below the top before its swing: it stays where it was while the leg reaches it, then hangs on
-        // the leg's reach limit, toes kept 0.02 L off the face.
-        private static float3 HangingAnkle(in UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s, bool left,
-            in MantleFrame frame, out byte planted)
-        {
-            ref readonly var plan = ref m.Plan;
-            var leg = left ? body.LeftLeg : body.RightLeg;
-            float3 ankle = left ? m.StartLeftAnkle : m.StartRightAnkle;
-            quaternion rotation = left ? m.StartLeftRotation : m.StartRightRotation;
-            float3 joint = frame.Hip + math.mul(frame.Rotation, math.mul(frame.Pelvis, leg.UpperReference - body.HipsReference));
-            float limit = math.min(body.MinimumLegReach, leg.Reach) * s.LegExtensionLimit;
-            float3 d = ankle - joint;
-            float length = math.length(d);
-            planted = (byte)(length <= limit ? 1 : 0);
-            if (length > limit) ankle = joint + d * (limit / length);
-            float3 sole = math.mul(math.mul(rotation, math.inverse(leg.EndRotationInRoot)),
-                FootClearance.SoleOffset(leg, s.FootLengthHeightFraction * body.Height, 1));
-            float toe = math.dot(ankle + sole - plan.EdgePoint, plan.Into);
-            float allowed = -.02f * body.MinimumLegReach;
-            if (toe > allowed && ankle.y < plan.EdgePoint.y) ankle -= plan.Into * (toe - allowed);
-            return ankle;
-        }
-
-        // Swing in ankle space: up to the top plus clearance first, then over, then down onto the target.
-        private static float3 SwingAnkle(float3 from, float3 to, float u, float peak)
-        {
-            float rise = GaitMath.SmootherStep(u / .45f), along = GaitMath.SmootherStep((u - .4f) / .45f);
-            float down = GaitMath.SmootherStep((u - .8f) / .2f);
-            float top = math.max(peak, math.max(from.y, to.y));
-            float3 p = math.lerp(from, to, along);
-            p.y = math.lerp(math.lerp(from.y, top, rise), to.y, down);
-            return p;
-        }
-
         private static void MantleFeet(in UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s, float t,
             in MantleFrame frame, out UHPAFootGaitOutput left, out UHPAFootGaitOutput right)
         {
-            ref readonly var plan = ref m.Plan;
-            bool leadLeft = plan.LeadLeft != 0;
-            bool pull = plan.Class == UHPAMantleClass.PullPress;
-            float leadEnd = pull ? MantleCycle.PullLeadEnd : MantleCycle.LeadEnd;
-            float trailStart = leadEnd + .02f;
-            left = MantleFoot(m, body, s, t, frame, true, leadLeft, pull, leadEnd, trailStart);
-            right = MantleFoot(m, body, s, t, frame, false, !leadLeft, pull, leadEnd, trailStart);
+            left = MantleFoot(m, body, s, t, frame, true);
+            right = MantleFoot(m, body, s, t, frame, false);
         }
 
-        private static UHPAFootGaitOutput MantleFoot(in UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s,
-            float t, in MantleFrame frame, bool left, bool lead, bool pull, float leadEnd, float trailStart)
+        private static float Hermite01(float p0, float m0, float p1, float m1, float u)
         {
-            ref readonly var plan = ref m.Plan;
-            var leg = left ? body.LeftLeg : body.RightLeg;
+            float u2 = u * u, u3 = u2 * u;
+            return (2f * u3 - 3f * u2 + 1f) * p0 + (u3 - 2f * u2 + u) * m0 + (-2f * u3 + 3f * u2) * p1 + (u3 - u2) * m1;
+        }
+
+        // Swing in the ledge frame. From below the top the ankle first rises in front of the face to a
+        // waypoint (toes 0.04 L off the face, sole EdgeClearanceFraction over the top), then arcs over and down
+        // onto the target; velocity is continuous through the waypoint. From above the top: a lifted arc.
+        private static float3 MantleSwing(in UHPAMantlePlan plan, in UHPABodyData body, float3 from, float3 to, float u,
+            float toe, float ankleAboveSole, float uw = .6f)
+        {
             float l = body.MinimumLegReach;
-            quaternion start = left ? m.StartLeftRotation : m.StartRightRotation;
-            quaternion onTop = GaitMath.FootRotation(plan.Rotation, leg, plan.TopNormal, s);
-            float3 landing = lead ? plan.LeadLanding : plan.TrailLanding;
-            float3 landingAnkle = landing + AnkleOffset(leg, onTop);
-            float peak = plan.EdgePoint.y + (leg.EndReference - leg.ContactReference).y + s.FootLiftFraction * l;
-            float swingStart = lead ? MantleCycle.RiseEnd : trailStart;
-            float swingEnd = lead ? leadEnd : MantleCycle.TrailEnd;
-            float3 ankle;
-            quaternion rotation;
-            byte planted;
-            if (t < swingStart)
+            u = math.saturate(u);
+            float top = plan.EdgePoint.y;
+            float fd = math.dot(from - plan.EdgePoint, plan.Into), td = math.dot(to - plan.EdgePoint, plan.Into);
+            float fr = math.dot(from - plan.EdgePoint, plan.Right), tr = math.dot(to - plan.EdgePoint, plan.Right);
+            // The waypoint never lies below the start (continuous in a moving start point).
+            float wy = math.max(top + ankleAboveSole + MantleCycle.EdgeClearanceFraction * l, from.y);
+            float depth, height;
+            if (fd < -.02f * l)
             {
-                ankle = HangingAnkle(m, body, s, left, frame, out planted);
-                rotation = start;
-            }
-            else if (t >= swingEnd)
-            {
-                ankle = landingAnkle;
-                rotation = onTop;
-                planted = 1;
-            }
-            else
-            {
-                var from = MantleFrameAt(m, body, s, swingStart);
-                float3 fromAnkle = HangingAnkle(m, body, s, left, from, out _);
-                planted = 0;
-                if (lead && pull)
+                float wd = math.max(-toe - .04f * l, fd);
+                // A target in front of the face (the kneeling ankle behind the knee): rise straight to it.
+                bool behind = td < wd;
+                if (behind) wd = math.max(td, fd);
+                float s0 = (wd - fd) / uw, s1 = (td - wd) / (1f - uw);
+                float md = s0 * s1 <= 0f ? 0f : math.min(.5f * (s0 + s1), 3f * math.min(s0, s1));
+                float rise = (wy - from.y) / uw;
+                float my = .25f * rise;
+                if (u < uw)
                 {
-                    CrawlContact.KneelingFoot(leg, out quaternion kneelLocal, out _);
-                    quaternion kneel = math.mul(plan.Rotation, kneelLocal);
-                    if (t < MantleCycle.KneeEnd)
-                    {
-                        // Knee first: the shin comes up behind the knee point, the knee lands on the top.
-                        float u = (t - swingStart) / (MantleCycle.KneeEnd - swingStart);
-                        ankle = math.lerp(fromAnkle, plan.KneelAnkle, GaitMath.SmootherStep(u));
-                        ankle.y += math.sin(math.PI * math.saturate(u)) * s.FootLiftFraction * l;
-                        rotation = math.slerp(start, kneel, GaitMath.SmootherStep(u));
-                    }
-                    else
-                    {
-                        float u = (t - MantleCycle.KneeEnd) / (swingEnd - MantleCycle.KneeEnd);
-                        ankle = SwingAnkle(plan.KneelAnkle, landingAnkle, u, peak);
-                        rotation = math.slerp(kneel, onTop, GaitMath.SmootherStep(u / .6f));
-                    }
+                    float v = u / uw;
+                    depth = Hermite01(fd, 0f, wd, md * uw, v);
+                    height = Hermite01(from.y, rise * uw, wy, my * uw, v);
                 }
                 else
                 {
-                    float u = (t - swingStart) / (swingEnd - swingStart);
-                    ankle = SwingAnkle(fromAnkle, landingAnkle, u, peak);
-                    rotation = math.slerp(start, onTop, GaitMath.SmootherStep((u - .4f) / .45f));
+                    float v = (u - uw) / (1f - uw);
+                    depth = Hermite01(wd, md * (1f - uw), td, 0f, v);
+                    // Over the top the knee drives up: the foot arcs above the straight path (hypothesis 0.2 L)
+                    // so the knee in front of it stays off the top.
+                    height = Hermite01(wy, my * (1f - uw), to.y, -.1f * l, v) + (behind ? 0f : .2f * l * math.sin(math.PI * v) * (1f - v));
                 }
+            }
+            else
+            {
+                float e = MantleCycle.S(u);
+                depth = math.lerp(fd, td, e);
+                height = math.lerp(from.y, to.y, e) + math.sin(math.PI * u) * .06f * l;
+            }
+            // The knee goes up outside the arm: the foot swings a little wide (hypothesis 0.1 L).
+            float lateral = math.lerp(fr, tr, MantleCycle.S(u)) + math.sign(tr - plan.Lateral + 1e-6f) * .1f * l * math.sin(math.PI * u);
+            float3 p = plan.EdgePoint + plan.Into * depth + plan.Right * lateral;
+            p.y = height;
+            return p;
+        }
+
+        // Keep the sole points out of the ledge: below the top push the ankle back off the face, above it up.
+        private static float3 KeepOutOfLedge(in UHPAMantlePlan plan, float3 ankle, quaternion rotation, in UHPALimbData leg,
+            float footLength, float margin)
+        {
+            quaternion sole = math.mul(rotation, math.inverse(leg.EndRotationInRoot));
+            float back = 0f, up = 0f;
+            for (int point = 0; point < 4; point++)
+            {
+                float3 p = ankle + math.mul(sole, FootClearance.SoleOffset(leg, footLength, point));
+                float depth = math.dot(p - plan.EdgePoint, plan.Into), height = p.y - plan.EdgePoint.y;
+                if (depth <= -margin || height >= margin) continue;
+                back = math.max(back, depth + margin);
+                up = math.max(up, margin - height);
+            }
+            if (back <= 0f && up <= 0f) return ankle;
+            return up <= back || ankle.y >= plan.EdgePoint.y ? ankle + new float3(0, up, 0) : ankle - plan.Into * back;
+        }
+
+        // The foot rolls onto its toes before it leaves the floor (toe-off), heel up by this much.
+        private const float ToeOffDegrees = 28f, ToeOffSpan = .08f;
+
+        private static void RollOnToes(in UHPAMantlePlan plan, in UHPALimbData leg, float footLength, float angle,
+            ref float3 ankle, ref quaternion rotation)
+        {
+            if (angle <= 0f) return;
+            quaternion sole = math.mul(rotation, math.inverse(leg.EndRotationInRoot));
+            float3 toe = ankle + math.mul(sole, FootClearance.SoleOffset(leg, footLength, 1));
+            quaternion roll = math.mul(math.mul(plan.Rotation, quaternion.RotateX(angle)), math.inverse(plan.Rotation));
+            ankle = toe + math.mul(roll, ankle - toe);
+            rotation = math.mul(roll, rotation);
+        }
+
+        private static UHPAFootGaitOutput MantleFoot(in UHPAMantleState m, in UHPABodyData body, in UHPAGaitSettings s,
+            float t, in MantleFrame frame, bool left)
+        {
+            ref readonly var plan = ref m.Plan;
+            var times = plan.Times;
+            var leg = left ? body.LeftLeg : body.RightLeg;
+            bool lead = left == (plan.LeadLeft != 0);
+            bool pull = plan.Class == UHPAMantleClass.PullPress;
+            float l = body.MinimumLegReach;
+            float footLength = s.FootLengthHeightFraction * body.Height;
+            float3 up = new float3(0, 1, 0);
+            quaternion onTop = GaitMath.FootRotation(plan.Rotation, leg, plan.TopNormal, s);
+            float3 landing = lead ? plan.LeadLanding : plan.TrailLanding;
+            float3 landingAnkle = landing + AnkleOffset(leg, onTop);
+            float ankleAboveSole = (leg.EndReference - leg.ContactReference).y;
+            float off = lead ? times.LeadOff : times.TrailOff;
+            if ((left ? m.SetLeftEnd : m.SetRightEnd) < 0f) off = 0f;
+
+            // Set foot: where it stands for the push (it may step there first).
+            float3 start = left ? m.StartLeftAnkle : m.StartRightAnkle;
+            quaternion startRotation = left ? m.StartLeftRotation : m.StartRightRotation;
+            float3 set = left ? m.SetLeftAnkle : m.SetRightAnkle;
+            quaternion setRotation = left ? m.SetLeftRotation : m.SetRightRotation;
+            float setBegin = left ? m.SetLeftStart : m.SetRightStart, setEnd = left ? m.SetLeftEnd : m.SetRightEnd;
+            float3 ankle;
+            quaternion rotation;
+            byte planted = 1;
+            float tc = math.min(t, off);
+            if (setEnd > 0f && tc < setEnd)
+            {
+                float u = math.saturate((tc - setBegin) / math.max(setEnd - setBegin, 1e-3f));
+                ankle = math.lerp(start, set, MantleCycle.S(u)) + up * (math.sin(math.PI * u) * .06f * l);
+                rotation = math.slerp(startRotation, setRotation, MantleCycle.S(u));
+                planted = (byte)(u <= 0f ? 1 : 0);
+            }
+            else { ankle = set; rotation = setRotation; }
+            RollOnToes(plan, leg, footLength, off <= 0f ? 0f : math.radians(ToeOffDegrees) * MantleCycle.S((tc - (off - ToeOffSpan)) / ToeOffSpan),
+                ref ankle, ref rotation);
+            float3 liftoff = ankle;
+            quaternion liftoffRotation = rotation;
+            float toe = ToeAhead(plan, leg, onTop, footLength);
+            if (t >= off)
+            {
+                planted = 0;
+                if (lead)
+                {
+                    if (pull)
+                    {
+                        CrawlContact.KneelingFoot(leg, out quaternion kneelLocal, out _);
+                        quaternion kneel = math.mul(plan.Rotation, kneelLocal);
+                        float hold = times.KneeOn + .04f;
+                        if (t < times.KneeOn)
+                        {
+                            // Knee drive: the knee comes up to the chest and lands on the top.
+                            float u = (t - off) / (times.KneeOn - off);
+                            ankle = MantleSwing(plan, body, liftoff, plan.KneelAnkle, u, toe, ankleAboveSole);
+                            rotation = math.slerp(liftoffRotation, kneel, MantleCycle.S(u / .7f));
+                        }
+                        else if (t < hold) { ankle = plan.KneelAnkle; rotation = kneel; }
+                        else if (t < times.LeadOn)
+                        {
+                            float u = (t - hold) / (times.LeadOn - hold);
+                            ankle = MantleSwing(plan, body, plan.KneelAnkle, landingAnkle, u, toe, ankleAboveSole);
+                            rotation = math.slerp(kneel, onTop, MantleCycle.S(u / .7f));
+                        }
+                        else { ankle = landingAnkle; rotation = onTop; planted = 1; }
+                    }
+                    else if (t < times.LeadOn)
+                    {
+                        // Knee drive: up in front of the face, over the edge, down onto the top.
+                        float u = (t - off) / (times.LeadOn - off);
+                        ankle = MantleSwing(plan, body, liftoff, landingAnkle, u, toe, ankleAboveSole);
+                        rotation = math.slerp(liftoffRotation, onTop, MantleCycle.S(u / .6f));
+                    }
+                    else { ankle = landingAnkle; rotation = onTop; planted = 1; }
+                }
+                else if (t < times.TrailOn)
+                {
+                    // Trail leg: after the push it tucks under the hips with the knee bent, then swings over
+                    // the edge and lands as the first walking step.
+                    float3 joint = frame.Hip + math.mul(frame.Rotation, math.mul(frame.Pelvis, leg.UpperReference - body.HipsReference));
+                    float back = math.radians(MantleCycle.TuckBackDegrees);
+                    float reach = MantleCycle.TuckLegFraction * math.min(l, leg.Reach);
+                    float3 tuck = joint + (-up * math.cos(back) - plan.Into * math.sin(back)) * reach;
+                    tuck.y = math.max(tuck.y, plan.StartRoot.y + ankleAboveSole + .05f * l);
+                    // The hanging foot stays in front of the face (its swing starts from there).
+                    float tuckDepth = math.dot(tuck - plan.EdgePoint, plan.Into), wall = -toe - .04f * l;
+                    if (tuckDepth > wall) tuck -= plan.Into * (tuckDepth - wall);
+                    float lift = MantleCycle.S((t - off) / .08f);
+                    quaternion hang = math.mul(math.mul(plan.Rotation, quaternion.RotateX(math.radians(25f))), math.mul(math.inverse(plan.Rotation), onTop));
+                    float3 hanging = math.lerp(liftoff, tuck, lift);
+                    quaternion hangingRotation = math.slerp(liftoffRotation, hang, lift);
+                    float swingStart = times.TrailOn - .25f;
+                    if (t < swingStart) { ankle = hanging; rotation = hangingRotation; }
+                    else
+                    {
+                        float u = (t - swingStart) / (times.TrailOn - swingStart);
+                        // The foot crosses the edge once the hips have risen into the stand (with the hips lower
+                        // the knee in front of the foot would sink onto the top), then steps forward over it.
+                        ankle = MantleSwing(plan, body, hanging, landingAnkle, u, toe, ankleAboveSole, .5f);
+                        rotation = math.slerp(hangingRotation, onTop, MantleCycle.S(u / .7f));
+                    }
+                }
+                else { ankle = landingAnkle; rotation = onTop; planted = 1; }
+            }
+            if (planted == 0)
+            {
+                // A free foot stays between a deeply bent knee (hip-ankle 0.4 L) and a nearly straight leg
+                // (0.95 of its reach) from the posed hip joint, then out of the ledge.
+                float3 joint = frame.Hip + math.mul(frame.Rotation, math.mul(frame.Pelvis, leg.UpperReference - body.HipsReference));
+                float3 d = ankle - joint;
+                float span = math.length(d);
+                float near = MantleCycle.MinimumLegFraction * l, far = .95f * math.min(l, leg.Reach);
+                if (span > far) ankle = joint + d * (far / span);
+                else if (span < near && span > 1e-5f) ankle = joint + d * (near / span);
+                ankle = KeepOutOfLedge(plan, ankle, rotation, leg, footLength, .02f * l);
             }
             return new UHPAFootGaitOutput
             {

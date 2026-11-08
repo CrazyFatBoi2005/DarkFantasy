@@ -12,6 +12,9 @@ namespace UHPA.Baked
         public readonly float MinimumLegReach;
         public readonly float3 HipsReference;
         public readonly float3 HeadReference;
+        /// <summary>Spine and chest joints in the bind root frame (chest = spine when the rig has no chest):
+        /// pivots of the torso lean, for shoulder estimates under a bent trunk (mantle).</summary>
+        public readonly float3 SpineReference, ChestReference;
         public readonly float3 RootScaleAtBind;
         public readonly quaternion HipsRotationInRoot;
         public readonly quaternion SpineRotationInRoot;
@@ -46,6 +49,9 @@ namespace UHPA.Baked
             HeadRotationInRoot = new quaternion(
                 measurements.HeadRotationInRoot.x, measurements.HeadRotationInRoot.y,
                 measurements.HeadRotationInRoot.z, measurements.HeadRotationInRoot.w);
+            SpineReference = BindPoint(measurements, UHPA.Anatomy.BoneRole.Spine);
+            ChestReference = measurements.Rig[UHPA.Anatomy.BoneRole.Chest] != null
+                ? BindPoint(measurements, UHPA.Anatomy.BoneRole.Chest) : SpineReference;
             CrawlLeftShoulderOffset = CrawlShoulder(measurements, UHPA.Anatomy.BoneRole.LeftUpperArm);
             CrawlRightShoulderOffset = CrawlShoulder(measurements, UHPA.Anatomy.BoneRole.RightUpperArm);
             LeftLeg = new UHPALimbData(measurements.LeftLeg, measurements);
@@ -53,6 +59,9 @@ namespace UHPA.Baked
             LeftArm = new UHPALimbData(measurements.LeftArm, measurements);
             RightArm = new UHPALimbData(measurements.RightArm, measurements);
         }
+
+        private static float3 BindPoint(HumanoidMeasurements m, UHPA.Anatomy.BoneRole role)
+            => (float3)(UnityEngine.Quaternion.Inverse(m.Rig.Root.rotation) * (m.Rig[role].position - m.Rig.Root.position));
 
         private static float3 CrawlShoulder(HumanoidMeasurements m, UHPA.Anatomy.BoneRole role)
         {
