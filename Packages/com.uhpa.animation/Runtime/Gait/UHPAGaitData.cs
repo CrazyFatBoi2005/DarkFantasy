@@ -94,6 +94,9 @@ namespace UHPA.Gait
         /// <summary>Crawl: ground just ahead of each knee support (CrawlContact.KneeFrontPoint), so a knee
         /// lands clear of a riser it would otherwise roll into.</summary>
         public UHPAGroundHit LeftKneeFrontHit, RightKneeFrontHit;
+        /// <summary>Crawl: ground at <see cref="UHPACrawlState.AheadPoint"/>, beyond the leading supports along
+        /// the travel direction, so a downward flight is seen before any support reaches its edge.</summary>
+        public UHPAGroundHit CrawlAheadHit;
         public byte LeftHandHeld;
         public byte RightHandHeld;
         public float DeltaTime;
@@ -202,6 +205,16 @@ namespace UHPA.Gait
         public UHPAFootGaitOutput LeftKnee, RightKnee, LeftPalm, RightPalm;
         public float CrawlBlend, CrawlSpeedCap;
         public UHPACrawlRejectedReason CrawlRejected;
+        /// <summary>
+        /// Crawl: 1 while the crawl descends a flight feet first (people turn round and crawl down stairs
+        /// backward, Berger et al. 2007). Host contract: while it is 1, turn the actor to face
+        /// <see cref="CrawlFacing"/> (uphill, opposite the travel) and keep moving along the travel direction,
+        /// so the actor backs down; CrawlSpeedCap is 0 until the facing is within ~60 deg of it. When it
+        /// returns to 0 (all supports on the floor below, no drop ahead) resume the normal facing.
+        /// </summary>
+        public byte CrawlDescendBackward;
+        /// <summary>Crawl: requested world facing (unit, horizontal) while CrawlDescendBackward is 1, else zero.</summary>
+        public float3 CrawlFacing;
         public UHPAFootGaitOutput LeftFoot;
         public UHPAFootGaitOutput RightFoot;
         public float3 PelvisOffsetInRoot;
@@ -237,6 +250,15 @@ namespace UHPA.Gait
         /// <summary>Stairs: smallest tread-to-tread level change a support landing has crossed on the current
         /// flight (metres, 0 = none) and the seconds since one was last seen.</summary>
         public float StairRise, StairSeconds;
+        /// <summary>Backward crawl weight (0 forward, 1 travelling opposite the facing), eased over half a cycle.</summary>
+        public float Backward;
+        /// <summary>Last horizontal travel direction (world, unit) seen while moving.</summary>
+        public float3 TravelDirection;
+        /// <summary>World point the host probes into UHPAGaitInput.CrawlAheadHit, AheadDistance along the travel.</summary>
+        public float3 AheadPoint;
+        public float AheadDistance;
+        /// <summary>1 while descending a flight feet first (see UHPAGaitOutput.CrawlDescendBackward).</summary>
+        public byte DescendBackward;
     }
 
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>

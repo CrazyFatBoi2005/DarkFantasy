@@ -53,16 +53,26 @@ namespace UHPA.Tests
             public float ThighError;            // planted knee: |hip-knee - thigh| over thigh length
             public float TrunkPitch, TrunkRoll; // mean trunk line elevation along travel / across (deg)
             public int Resets, Reseeds, NonFinite, Steps;
-            public string Worst, ArmWorst, ThighWorst;
+            public string Worst, ArmWorst, ThighWorst, SwingWorst;
             public int Frames, ArmOverFrames, ThighOverFrames;
             public float MinimumStride;          // shortest crawl stride on the course (L)   // frames measured / with arm > 1.05 / thigh error > 0.1
+            // Host turn-around (descending): frames with the root over the flight, of them facing uphill (backward)
+            // and with a support below the top while still facing downhill (head first); the first frame the
+            // crawl asked to descend backward; and how the run ended.
+            public int FlightFrames, BackwardFlightFrames, HeadFirstBelowTop, DescendRequestFrame;
+            public bool EndedFacingTravel, EndedDescending;
+            public float MinimumCapRatio;        // smallest stairs speed factor (CrawlCycle.StairSpeedFactor)
+            public float FlightSpeedRatio;       // mean host speed over the middle of the flight over the flat speed
+            public float BackwardShareOnFlight => (float)BackwardFlightFrames / math.max(1, FlightFrames);
             public float ArmOverShare => (float)ArmOverFrames / math.max(1, Frames);
             public float ThighOverShare => (float)ThighOverFrames / math.max(1, Frames);
 
             public override string ToString() =>
                 $"palm pen {PalmPenetration:F3} float {PalmFloat:F3} | knee pen {KneePenetration:F3} float {KneeFloat:F3} | "
                 + $"swing pen {SwingPenetration:F3} | shin pen {ShinPenetration:F3} | arm {ArmOverstretch:F2} ({ArmOverShare:P0}) | thigh err {ThighError:F3} ({ThighOverShare:P0}) | "
-                + $"trunk pitch {TrunkPitch:F1} roll {TrunkRoll:F1} | resets {Resets} reseeds {Reseeds} nan {NonFinite} steps {Steps}" + Worst + ArmWorst + ThighWorst;
+                + $"trunk pitch {TrunkPitch:F1} roll {TrunkRoll:F1} | resets {Resets} reseeds {Reseeds} nan {NonFinite} steps {Steps}"
+                + $" | cap {MinimumCapRatio:F2} flight speed {FlightSpeedRatio:F2} | backward {BackwardShareOnFlight:P0} head-first-below-top {HeadFirstBelowTop} request f{DescendRequestFrame} end facing travel {EndedFacingTravel} descending {EndedDescending}"
+                + Worst + ArmWorst + ThighWorst + SwingWorst;
         }
 
         internal Metrics Run(Surface surface, bool down, Probes probes, float facingDegrees = 0f)
@@ -78,15 +88,22 @@ namespace UHPA.Tests
                 SupportDeltaRotation = quaternion.identity,
                 DeltaTime = 1f / 120f
             };
-            float speed = .6f * CrawlCycle.SpeedCap(body, settings, input);
+            // The host: speed at 0.6 of the crawl's current cap (CrawlSpeedCap: lower on a flight, zero while it
+            // must turn), accelerating within half a second; yaw toward the crawl's requested facing while it
+            // descends backward, else the course facing, at 60 deg/s at most.
+            float flatCap = CrawlCycle.SpeedCap(body, settings, input);
+            float flatSpeed = .6f * flatCap, speed = flatSpeed;
             float direction = down ? -1f : 1f;
+            float courseYaw = (down ? math.PI : 0f) + math.radians(facingDegrees), yaw = courseYaw;
+            const float TurnRate = math.PI / 3f;
             bool stairs = surface.Rise > 0f;
             float courseEnd = stairs ? surface.Start + surface.Steps * surface.Tread : 3f * L;
             float courseStart = stairs ? surface.Start : -3f * L;
             float margin = 2.5f * L;
             float z = down ? courseEnd + margin : courseStart - margin;
             float end = down ? courseStart - margin : courseEnd + margin;
-            int frames = (int)(math.abs(end - z) / (speed * input.DeltaTime));
+            float total = math.abs(end - z);
+            int frames = 6 * (int)(total / (speed * input.DeltaTime));
             float3 travel = math.rotate(quaternion.RotateY(math.radians(facingDegrees)), new float3(0, 0, direction));
             float3 origin = new float3(0, 0, z);
             float s = 0f;
@@ -98,8 +115,20 @@ namespace UHPA.Tests
             float pitchSum = 0f, rollSum = 0f;
             int postureFrames = 0;
             int wasInitialized = 0;
-            for (int frame = 0; frame < frames; frame++)
+            m.DescendRequestFrame = -1;
+            m.MinimumCapRatio = 1f;
+            float flightSpeedSum = 0f; int flightSpeedFrames = 0;
+            var last = new UHPAGaitOutput { CrawlSpeedCap = flatCap };
+            for (int frame = 0; frame < frames && s < total; frame++)
             {
+                float desiredYaw = last.CrawlDescendBackward != 0 ? math.atan2(last.CrawlFacing.x, last.CrawlFacing.z) : courseYaw;
+                float yawError = math.atan2(math.sin(desiredYaw - yaw), math.cos(desiredYaw - yaw));
+                float yawStep = math.clamp(yawError, -TurnRate * input.DeltaTime, TurnRate * input.DeltaTime);
+                yaw += yawStep;
+                input.RootRotation = quaternion.RotateY(yaw);
+                input.YawRate = yawStep / input.DeltaTime;
+                float speedTarget = .6f * last.CrawlSpeedCap;
+                speed += math.clamp(speedTarget - speed, -2f * flatCap * input.DeltaTime, 2f * flatCap * input.DeltaTime);
                 s += speed * input.DeltaTime;
                 var previous = input.RootPosition;
                 input.RootPosition = Root(surface, origin + travel * s);
@@ -108,15 +137,45 @@ namespace UHPA.Tests
                 input.GroundNormal = surface.RootNormal(input.RootPosition.z);
                 var probed = Probe(input, state, surface, probes);
                 GaitCycle.Step(ref state, body, settings, probed, out var output);
+                last = output;
+                if (output.CrawlDescendBackward != 0 && m.DescendRequestFrame < 0) m.DescendRequestFrame = frame;
+                if (output.CrawlBlend >= .999f) m.MinimumCapRatio = math.min(m.MinimumCapRatio, CrawlCycle.StairSpeedFactor(state.Crawl, body, settings));
+                if (stairs)
+                {
+                    float rz = input.RootPosition.z;
+                    bool onFlight = rz > surface.Start && rz < surface.Start + (surface.Steps - 1) * surface.Tread;
+                    float3 facing = math.rotate(input.RootRotation, new float3(0, 0, 1));
+                    float along = math.dot(facing, travel);
+                    if (onFlight)
+                    {
+                        m.FlightFrames++;
+                        if (along < -.9f) m.BackwardFlightFrames++;
+                    }
+                    if (rz > surface.Start + 2f * surface.Tread && rz < surface.Start + (surface.Steps - 3) * surface.Tread)
+                    { flightSpeedSum += speed; flightSpeedFrames++; }
+                    // Head first below the top: facing down the flight with a planted support already on a lower step.
+                    if (down && along > .5f && state.Crawl.Initialized != 0)
+                        foreach (var support in new[] { output.LeftPalm, output.RightPalm, output.LeftKnee, output.RightKnee })
+                            if (support.Planted != 0 && surface.Level(support.ContactPosition.z) < surface.Steps
+                                && surface.Level(support.ContactPosition.z) > 0)
+                            {
+                                if (m.HeadFirstBelowTop++ == 0)
+                                    m.Worst += $"\n   head first f{frame} z {support.ContactPosition.z:F3} root z {rz:F3} along {along:F2} flag {output.CrawlDescendBackward} ahead {state.Crawl.AheadPoint}";
+                                break;
+                            }
+                }
                 if (wasInitialized != 0 && state.Crawl.Initialized == 0) m.Reseeds++;
                 wasInitialized = state.Crawl.Initialized;
                 if (frame < 240 || output.CrawlBlend < .999f) continue;
                 if (!AllFinite(output)) { m.NonFinite++; continue; }
                 var c = state.Crawl;
+                float swingBefore = m.SwingPenetration;
                 Support(output.LeftPalm, surface, ref m.PalmPenetration, ref m.PalmFloat, ref m.SwingPenetration);
                 Support(output.RightPalm, surface, ref m.PalmPenetration, ref m.PalmFloat, ref m.SwingPenetration);
                 Support(output.LeftKnee, surface, ref m.KneePenetration, ref m.KneeFloat, ref m.SwingPenetration);
                 Support(output.RightKnee, surface, ref m.KneePenetration, ref m.KneeFloat, ref m.SwingPenetration);
+                if (m.SwingPenetration > swingBefore + 1e-4f)
+                    m.SwingWorst = $"\n   swing {m.SwingPenetration / L:F3} f{frame} LP {output.LeftPalm.ContactPosition} {output.LeftPalm.Planted} RP {output.RightPalm.ContactPosition} {output.RightPalm.Planted} LK {output.LeftKnee.ContactPosition} {output.LeftKnee.Planted} RK {output.RightKnee.ContactPosition} {output.RightKnee.Planted} root {input.RootPosition} back {state.Crawl.Backward:F2} yaw {math.degrees(yaw):F0}";
                 quaternion root = input.RootRotation;
                 float3 Pelvis(float3 local) => input.RootPosition + math.rotate(root, body.HipsReference + output.PelvisOffsetInRoot
                     + math.rotate(output.PelvisRotation, local));
@@ -149,7 +208,7 @@ namespace UHPA.Tests
                     float3 joint = knee.Position + n * leg.MiddleContactDepth;
                     float thighError = math.abs(math.distance(left ? leftHip : rightHip, joint) - leg.UpperLength) / leg.UpperLength;
                     if (thighError > m.ThighError)
-                        m.ThighWorst = $"\n   thigh {thighError:F3} f{frame} left {left} knee z {knee.ContactPosition.z:F3} lvl {surface.Level(knee.ContactPosition.z)} other lvl {surface.Level((left ? output.RightKnee : output.LeftKnee).ContactPosition.z)} root z {input.RootPosition.z:F3} stride {c.Stride / L:F2} rise {c.StairRise / L:F2}";
+                        m.ThighWorst = $"\n   thigh {thighError:F3} ({(math.distance(left ? leftHip : rightHip, joint) - leg.UpperLength) / leg.UpperLength:F3}) f{frame} left {left} knee z {knee.ContactPosition.z:F3} lvl {surface.Level(knee.ContactPosition.z)} other lvl {surface.Level((left ? output.RightKnee : output.LeftKnee).ContactPosition.z)} palms lvl {surface.Level(output.LeftPalm.ContactPosition.z)}/{surface.Level(output.RightPalm.ContactPosition.z)} planted {output.LeftPalm.Planted}{output.RightPalm.Planted}{output.LeftKnee.Planted}{output.RightKnee.Planted} root z {input.RootPosition.z:F3} y {input.RootPosition.y:F3} stride {c.Stride / L:F2} rise {c.StairRise / L:F2}";
                     m.ThighError = math.max(m.ThighError, thighError);
                     if (thighError > .1f) thighOver = true;
                     // The shin the IK lays behind the knee: the trailing direction, floor side offset by the depth.
@@ -177,6 +236,9 @@ namespace UHPA.Tests
                 postureFrames++;
             }
             var cs = state.Crawl;
+            m.EndedDescending = last.CrawlDescendBackward != 0;
+            m.EndedFacingTravel = math.dot(math.rotate(input.RootRotation, new float3(0, 0, 1)), travel) > .95f;
+            m.FlightSpeedRatio = flightSpeedSum / math.max(1, flightSpeedFrames) / flatSpeed;
             m.Steps = cs.LeftPalm.StepCount + cs.RightPalm.StepCount + cs.LeftKnee.StepCount + cs.RightKnee.StepCount;
             m.Resets = state.ResetCount;
             m.NonFinite += state.NonFiniteInputCount;
@@ -232,6 +294,7 @@ namespace UHPA.Tests
                 input.RightShinProfile = Shin(Target(c.RightKnee), input.RootRotation, body.RightLeg, surface);
                 input.LeftKneeFrontHit = Hit(CrawlContact.KneeFrontPoint(Target(c.LeftKnee), input.RootRotation, body.LeftLeg), surface);
                 input.RightKneeFrontHit = Hit(CrawlContact.KneeFrontPoint(Target(c.RightKnee), input.RootRotation, body.RightLeg), surface);
+                input.CrawlAheadHit = Hit(c.AheadPoint, surface);
             }
             return input;
         }
@@ -282,7 +345,9 @@ namespace UHPA.Tests
                 Assert.That(m.ArmOverstretch, Is.LessThanOrEqualTo(1.01f), $"{name}: arm beyond its limit");
                 Assert.That(m.ThighError, Is.LessThanOrEqualTo(.08f), $"{name}: thigh length error");
                 float pitch = mode == 0 ? degrees : mode == 1 ? -degrees : 0f;
-                Assert.That(m.TrunkPitch - flat, Is.EqualTo(pitch).Within(1.5f), $"{name}: trunk pitch");
+                // Across 30 deg the downhill arm works at its extension limit, which now also holds at touchdown
+                // and liftoff (CrawlBodySolver reach bound): the trunk pitches ~0.5 deg lower there (-1.7 deg).
+                Assert.That(m.TrunkPitch - flat, Is.EqualTo(pitch).Within(mode == 2 ? 2f : 1.5f), $"{name}: trunk pitch");
                 Assert.That(m.TrunkRoll, Is.EqualTo(mode == 2 ? degrees : 0f).Within(1.5f), $"{name}: trunk roll");
             }
         }
@@ -295,22 +360,68 @@ namespace UHPA.Tests
         {
             // With per-support probes: palms and knees rest on the treads (knees floated a whole step above a
             // lower tread, a knee rolled into the riser ahead, the shin cut a rise into the steps), swings clear
-            // the nosings, and the stride shortens to about one tread. Reach mismatches remain where the
-            // supports straddle the start and end of a flight (measured share of frames below; the arm
-            // reached 1.43 and the thigh error 0.29 before).
+            // the nosings, and the stride shortens to about one tread. Going down the crawl turns round and backs
+            // down (StairsDownTurnRoundAndBackDownFeetFirst). The arm stays within its limit at the start and end
+            // of a flight too (1.18-1.41 before the contact-weighted reach bound); the thigh error where the knees
+            // sit on two treads is the remaining mismatch (0.15-0.22 before, measured bounds below).
             float L = body.MinimumLegReach;
             var flight = Stairs(rise);
             var m = Run(flight, down, Probes.Supports);
             UnityEngine.Debug.Log($"[CrawlStairs] rise {rise} down {down}: {m}");
             AssertSupports(m, .015f);
             Assert.That(m.MinimumStride, Is.EqualTo(flight.Tread / L).Within(.1f), "stride on the flight");
-            Assert.That(m.ArmOverShare, Is.LessThanOrEqualTo(.05f), "share of frames with the arm beyond 1.05 of its limit");
-            Assert.That(m.ThighOverShare, Is.LessThanOrEqualTo(rise > .3f ? .15f : .05f), "share of frames with thigh error over 0.1");
+            Assert.That(m.ArmOverstretch, Is.LessThanOrEqualTo(1.03f), "arm beyond its limit");
+            Assert.That(m.ArmOverShare, Is.Zero, "share of frames with the arm beyond 1.05 of its limit");
+            Assert.That(m.ThighError, Is.LessThanOrEqualTo(rise > .3f ? .18f : .12f), "thigh length error");
+            Assert.That(m.ThighOverShare, Is.LessThanOrEqualTo(.05f), "share of frames with thigh error over 0.1");
+            if (!down) Assert.That(m.DescendRequestFrame, Is.EqualTo(-1), "climbing asked to descend backward");
             float stairPitch = math.degrees(math.atan(flight.Rise / flight.Tread));
             float flat = Run(new Surface(), false, Probes.Supports).TrunkPitch;
-            // Means over the whole run, flat run-in and run-out included (about 40% of it).
-            if (!down) Assert.That(m.TrunkPitch - flat, Is.GreaterThan(.3f * stairPitch), "trunk pitches up the flight");
-            else Assert.That(m.TrunkPitch - flat, Is.LessThan(-.2f * stairPitch), "trunk pitches down the flight");
+            // Means over the whole run, flat run-in and run-out included (about 40% of it). Facing up the flight
+            // both ways: down it backs down feet first.
+            Assert.That(m.TrunkPitch - flat, Is.GreaterThan(.3f * stairPitch), "trunk pitches up the flight");
+        }
+
+        [TestCase(.25f)]
+        [TestCase(.4f)]
+        public void StairsDownTurnRoundAndBackDownFeetFirst(float rise)
+        {
+            // The host walks the actor head first toward a flight going down and follows the crawl's facing
+            // request (UHPAGaitOutput.CrawlDescendBackward / CrawlFacing). The crawl sees the drop ahead before
+            // any support goes over the edge, the actor turns on the landing, backs down facing up the flight,
+            // and turns back on the floor below. Before: head-first descent only.
+            var m = Run(Stairs(rise), true, Probes.Supports);
+            UnityEngine.Debug.Log($"[CrawlStairsBackward] rise {rise}: {m}");
+            AssertSupports(m, .015f);
+            Assert.That(m.DescendRequestFrame, Is.GreaterThanOrEqualTo(0), "no feet-first descent requested");
+            Assert.That(m.HeadFirstBelowTop, Is.Zero, "frames head first with a support already down the flight");
+            Assert.That(m.BackwardShareOnFlight, Is.GreaterThanOrEqualTo(.95f), "share of the flight backed down facing up");
+            Assert.That(m.EndedDescending, Is.False, "still descending on the floor below");
+            Assert.That(m.EndedFacingTravel, Is.True, "did not turn back at the bottom");
+        }
+
+        [Test]
+        public void CrawlSlowsOnStairsByTheStrideRatio()
+        {
+            // Cadence held, speed = cadence x stride: one 0.45 L tread per cycle instead of the 0.8 L profile stride
+            // caps the speed at about 0.56 of flat (the stride settles at 0.41-0.44 L: 0.5-0.55); flat stays 1.
+            float L = body.MinimumLegReach;
+            var flat = Run(new Surface(), false, Probes.Supports);
+            Assert.That(flat.MinimumCapRatio, Is.EqualTo(1f).Within(1e-4f), "flat crawl slowed");
+            foreach (bool down in new[] { false, true })
+            {
+                var m = Run(Stairs(.25f), down, Probes.Supports);
+                Assert.That(m.MinimumCapRatio, Is.InRange(.5f, .6f), $"down {down}: stairs speed factor");
+                Assert.That(m.FlightSpeedRatio, Is.EqualTo(m.MinimumCapRatio).Within(.08f), $"down {down}: host speed on the flight");
+            }
+            // The factor itself: stride ratio, scaled by the profile's stairs cadence on a flight.
+            var state = new UHPACrawlState { Initialized = 1, Stride = .45f * L };
+            Assert.That(CrawlCycle.StairSpeedFactor(state, body, settings), Is.EqualTo(.5625f).Within(1e-4f));
+            var slow = settings; slow.CrawlStairCadenceFraction = .8f;
+            // (the cadence fraction fades in as the stride shortens: 7/8 of it at this tread)
+            Assert.That(CrawlCycle.StairSpeedFactor(state, body, slow), Is.EqualTo(.5625f * .8f).Within(.02f));
+            state.Stride = settings.CrawlStrideFraction * L;
+            Assert.That(CrawlCycle.StairSpeedFactor(state, body, slow), Is.EqualTo(1f).Within(1e-4f), "cadence applied off stairs");
         }
 
         [Test]
