@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="8" result="Passed" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.9237898">
+  <test-suite type="TestSuite" id="2353" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="1077" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.923790" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1920" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-integrate-2026-11-08/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="689" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.914124" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="17961" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1921" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="689" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.895506" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1923" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="650" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.893129" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1170" name="ArtifactInputTests" fullname="DarkFantasy.EditorTests.ArtifactInputTests" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:21Z" duration="3.884896" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1177" name="EligibleLocalPlayerCanUse" fullname="DarkFantasy.EditorTests.ArtifactInputTests.EligibleLocalPlayerCanUse" methodname="EligibleLocalPlayerCanUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="1066350720" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.003394" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1176" name="InspectionRemoteOwnerLocksAndPauseRejectUse" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.024835" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1171" name="InspectionRemoteOwnerLocksAndPauseRejectUse(False,True,False,True,True)" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse(False,True,False,True,True)" methodname="InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="674008415" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.000296" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1172" name="InspectionRemoteOwnerLocksAndPauseRejectUse(True,False,False,True,True)" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse(True,False,False,True,True)" methodname="InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="1561687954" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.000038" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1173" name="InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,True,True,True)" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,True,True,True)" methodname="InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="1852556669" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.000032" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1174" name="InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,False,False,True)" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,False,False,True)" methodname="InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="1269978730" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.000026" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1175" name="InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,False,True,False)" fullname="DarkFantasy.EditorTests.ArtifactInputTests.InspectionRemoteOwnerLocksAndPauseRejectUse(True,True,False,True,False)" methodname="InspectionRemoteOwnerLocksAndPauseRejectUse" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="808852757" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:18Z" duration="0.000024" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1179" name="PrimaryAimUsesTheCurrentLateUpdatedView" fullname="DarkFantasy.EditorTests.ArtifactInputTests.PrimaryAimUsesTheCurrentLateUpdatedView" methodname="PrimaryAimUsesTheCurrentLateUpdatedView" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="1891337544" result="Passed" start-time="2026-11-08 20:46:18Z" end-time="2026-11-08 20:46:20Z" duration="2.056607" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1178" name="RealFramesRoutePrimarySelfCarryAndActionLock" fullname="DarkFantasy.EditorTests.ArtifactInputTests.RealFramesRoutePrimarySelfCarryAndActionLock" methodname="RealFramesRoutePrimarySelfCarryAndActionLock" classname="DarkFantasy.EditorTests.ArtifactInputTests" runstate="Runnable" seed="796518270" result="Passed" start-time="2026-11-08 20:46:20Z" end-time="2026-11-08 20:46:21Z" duration="1.792366" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
