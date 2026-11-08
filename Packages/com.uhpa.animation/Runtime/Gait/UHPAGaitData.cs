@@ -104,6 +104,10 @@ namespace UHPA.Gait
         public float SwingProgress;
         public float SwingSeconds;
         public float RollRadians;
+        /// <summary>Terrain §4: the planted ankle-range roll bound of the previous sub-step (radians; 0 when
+        /// none: swinging, reset, or not yet computed). See <see cref="RollBoundValid"/>.</summary>
+        public float RollBound;
+        public byte RollBoundValid;
         public UHPAFootPivot Pivot;
         public int StepCount;
         public float3 LastPlantPosition;
@@ -203,8 +207,9 @@ namespace UHPA.Gait
         public float Stride;
         public float Frequency;
         /// <summary>Terrain §5: detected stair tread depth along the swing chords (metres, 0 = none) and
-        /// the time since it was last seen.</summary>
-        public float StairTread, StairSeconds;
+        /// the time since it was last seen. StairTreadMin/Max: the interval the true depth is known to lie
+        /// in (intersection of all bounded measurements of the current flight); StairTread is its middle.</summary>
+        public float StairTread, StairSeconds, StairTreadMin, StairTreadMax;
         public float Phase;
         public UHPAGaitTransition Transition;
         public float TransitionSeconds;

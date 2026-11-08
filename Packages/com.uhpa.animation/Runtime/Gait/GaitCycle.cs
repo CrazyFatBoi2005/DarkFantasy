@@ -152,8 +152,8 @@ namespace UHPA.Gait
             // Terrain §5: one tread per step on stairs. The stride (two steps) is capped at two treads, so
             // at the controller's speed the cadence rises instead of feet skipping steps and swinging
             // through the nosings in between.
-            DetectStairs(ref state, input.LeftSwingProfile, state.LeftFoot, s, body, dt);
-            DetectStairs(ref state, input.RightSwingProfile, state.RightFoot, s, body, 0f);
+            DetectStairs(ref state, input.LeftSwingProfile, input.LeftGroundHit, state.LeftFoot, s, body, dt);
+            DetectStairs(ref state, input.RightSwingProfile, input.RightGroundHit, state.RightFoot, s, body, 0f);
             if (state.StairTread > 0f && state.Stride > 2f * state.StairTread)
             {
                 state.Stride = 2f * state.StairTread;
@@ -280,8 +280,20 @@ namespace UHPA.Gait
             // the heel rise lagged the pelvis dropping down stairs by 8-15 deg (56 deg measured). Applying the
             // bound outright instead made the roll chatter (it over-corrects, then the phase slew pushes back)
             // and broke the arm/leg antiphase of a short-legged lab body on flat ground.
-            float down = target < foot.RollRadians && target >= bound - 1e-6f ? 3f * maxChange : maxChange;
-            foot.RollRadians += math.clamp(target - foot.RollRadians, -down, maxChange);
+            float change = math.clamp(target - foot.RollRadians, -maxChange, maxChange);
+            // The catch-up applies whenever the current roll breaks the ankle bound, also when the phase
+            // roll asks for even more heel rise (then it was the phase rate alone, and down 0.4 L risers the
+            // trailing ankle reached 49.8 deg), and it only goes as far as the bound. Feed-forward: the heel
+            // also follows however far the bound itself moved since the previous sub-step; only the
+            // remaining gap is rate limited, which keeps the correction from overshooting into chatter.
+            if (foot.RollRadians > bound)
+            {
+                float boundDrop = foot.RollBoundValid != 0 ? math.max(0f, foot.RollBound - bound) : 0f;
+                change = math.min(change, math.max(bound - foot.RollRadians, -(3f * maxChange + boundDrop)));
+            }
+            foot.RollRadians += change;
+            if (bound < float.MaxValue) { foot.RollBound = bound; foot.RollBoundValid = 1; }
+            else foot.RollBoundValid = 0;
             // The requested phase can change before the slew-limited angle crosses zero.
             // A negative roll about the heel (or positive about the toe) drives the opposite end underground.
             if (foot.Planted != 0)
@@ -326,49 +338,86 @@ namespace UHPA.Gait
         /// Terrain §5: a swing profile with two or more height steps (each above the sole clearance margin)
         /// is a stair; the tread is the horizontal distance between consecutive step edges. The detection
         /// lapses after one stride cycle without stairs (or immediately on a flat profile cycle).
+        /// <para>Samples: the liftoff point (parameter 0), the 8 profile heights, and the landing target's
+        /// own ground hit (parameter 1) when it is fresh. Without the landing sample a swing that lands just
+        /// past the second nosing saw one edge only, and the first step onto a flight skipped a tread.</para>
+        /// <para>Each edge is only known to lie between two samples, so each tread measurement is an
+        /// interval [next lower - previous upper, next upper - previous lower] (bounded-error, or
+        /// set-membership, estimation). The flight's intervals are intersected and the middle is used. The
+        /// previous estimator (largest measurement) was biased up by up to one sample spacing: treads of
+        /// 0.338 m read 0.40-0.44 m, the stride cap of two treads let the feet creep forward, and every few
+        /// steps a foot landed two treads above the other.</para>
         /// </summary>
-        private static void DetectStairs(ref UHPAGaitState state, in UHPASwingProfile profile, in UHPAFootGaitState foot,
-            in UHPAGaitSettings s, in UHPABodyData body, float dt)
+        private static void DetectStairs(ref UHPAGaitState state, in UHPASwingProfile profile, in UHPAGroundHit landingHit,
+            in UHPAFootGaitState foot, in UHPAGaitSettings s, in UHPABodyData body, float dt)
         {
             state.StairSeconds += dt;
             if (state.StairSeconds > 1f / math.max(state.Frequency, s.WalkFrequencyMin)) state.StairTread = 0f;
             if (profile.Valid == 0 || foot.Planted != 0) return;
             float tolerance = .005f * body.MinimumLegReach;
             float chord = math.length((foot.LandingTarget - foot.LiftoffPoint).xz);
-            float firstEdge = -1f, tread = 0f;
+            float spacing = chord / (UHPASwingProfile.Samples + 1f);
+            // The host probes the landing target of the previous update; once the target has moved away
+            // (re-plan) that height belongs elsewhere and is left out.
+            bool landing = landingHit.Valid != 0 && math.length((landingHit.Point - foot.LandingTarget).xz) <= .5f * spacing;
+            int count = UHPASwingProfile.Samples + (landing ? 1 : 0);
+            float lower = 0f, upper = 0f, previousLower = 0f, previousUpper = 0f;
             int edges = 0;
             float previous = foot.LiftoffPoint.y;
             // A riser is a jump that follows a level stretch (a tread). A slope changes height between
             // every pair of samples, so without the level stretch each interval read as a riser and the
             // stride was capped at two sample spacings (the gait reset itself on every slope >= 10 deg).
             bool levelBefore = true;
-            for (int k = 0; k < UHPASwingProfile.Samples; k++)
+            float treadLower = 0f, treadUpper = 0f;
+            for (int k = 0; k < count; k++)
             {
-                float height = profile.Height(k);
+                float height = k < UHPASwingProfile.Samples ? profile.Height(k) : landingHit.Point.y;
                 bool jump = math.abs(height - previous) > tolerance;
                 bool riser = jump && levelBefore;
                 levelBefore = !jump;
                 if (riser)
                 {
-                    float edge = (UHPASwingProfile.Parameter(k) - .5f / (UHPASwingProfile.Samples + 1f)) * chord;
-                    if (edges > 0) tread = math.max(tread, edge - firstEdge);
-                    if (edges == 0) firstEdge = edge;
-                    else firstEdge = edge;
+                    lower = k * spacing;
+                    upper = (k + 1) * spacing;
+                    if (edges > 0)
+                    {
+                        // Every pair of consecutive edges measures the same tread: intersect them, or keep
+                        // the latest pair if they disagree (the swing spans two flights).
+                        float pairLower = lower - previousUpper, pairUpper = upper - previousLower;
+                        if (edges > 1 && pairLower <= treadUpper && pairUpper >= treadLower)
+                        {
+                            treadLower = math.max(treadLower, pairLower);
+                            treadUpper = math.min(treadUpper, pairUpper);
+                        }
+                        else
+                        {
+                            treadLower = pairLower;
+                            treadUpper = pairUpper;
+                        }
+                    }
+                    previousLower = lower;
+                    previousUpper = upper;
                     edges++;
                 }
                 previous = height;
             }
-            if (edges >= 2 && tread > 0f)
+            if (edges < 2 || treadUpper <= 0f) return;
+            // Treads shorter than the foot are not stepped one per step (terrain §5).
+            float footLength = 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body);
+            treadLower = math.max(treadLower, 0f);
+            if (state.StairTread > 0f && treadLower <= state.StairTreadMax && treadUpper >= state.StairTreadMin)
             {
-                // Each estimate is quantised to the profile spacing (error up to one spacing either way).
-                // Taking the minimum ratcheted the stride down (0.41 m treads read 0.27 -> 0.16 -> 0.09 m)
-                // until the feet fell behind the body and the gait reset. Keep the largest estimate of the
-                // current flight; it converges as shorter chords sample more finely. Treads shorter than the
-                // foot are not stepped one per step (terrain §5), so the estimate stays above a foot length.
-                tread = math.max(tread, 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body));
-                state.StairTread = math.max(state.StairTread, tread);
-                state.StairSeconds = 0f;
+                state.StairTreadMin = math.max(state.StairTreadMin, treadLower);
+                state.StairTreadMax = math.min(state.StairTreadMax, treadUpper);
             }
+            else
+            {
+                // First measurement, or one that contradicts the flight so far (a different flight).
+                state.StairTreadMin = treadLower;
+                state.StairTreadMax = treadUpper;
+            }
+            state.StairTread = math.max(.5f * (state.StairTreadMin + state.StairTreadMax), footLength);
+            state.StairSeconds = 0f;
         }
 
         /// <summary>

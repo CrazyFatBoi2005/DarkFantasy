@@ -50,6 +50,9 @@ namespace UHPA.Tests
                 return k * Rise;
             }
 
+            /// <summary>Step level under z (0 = floor before the flight, Steps = the top).</summary>
+            public int Level(float z) => math.clamp((int)math.floor((z - Start) / Tread) + 1, 0, Steps);
+
             public float3 Normal(float z) => Rise > 0f ? new float3(0, 1, 0)
                 : math.normalize(new float3(-math.tan(CrossRadians), 1, -math.tan(SlopeRadians)));
 
@@ -79,6 +82,7 @@ namespace UHPA.Tests
             public int Steps;
             public float MaxDorsi, MinDorsi;  // planted ankle dorsiflexion range (deg, + = shin over foot)
             public int Resets;
+            public int TreadSkips;               // stair touchdowns two or more step levels from the other foot
             public float PelvisRollMax;          // largest pelvis roll (deg)
             public float LeftTilt, RightTilt;    // planted foot side tilt with the largest magnitude (deg, signed)               // gait resets after the start (must stay 0)
         }
@@ -113,7 +117,18 @@ namespace UHPA.Tests
                 input.GroundNormal = surface.RootNormal(z);
                 var probed = Probe(input, state, surface);
                 int before = state.LeftFoot.StepCount + state.RightFoot.StepCount;
+                bool leftWasPlanted = state.LeftFoot.Planted != 0, rightWasPlanted = state.RightFoot.Planted != 0;
                 GaitCycle.Step(ref state, body, settings, probed, out var output);
+                // Terrain §5, one tread per step: a landing is at most one step level from the other foot.
+                if (surface.Rise > 0f && state.Initialized != 0)
+                {
+                    if (!leftWasPlanted && state.LeftFoot.Planted != 0
+                        && math.abs(surface.Level(state.LeftFoot.ContactPosition.z) - surface.Level(state.RightFoot.ContactPosition.z)) >= 2)
+                        metrics.TreadSkips++;
+                    if (!rightWasPlanted && state.RightFoot.Planted != 0
+                        && math.abs(surface.Level(state.RightFoot.ContactPosition.z) - surface.Level(state.LeftFoot.ContactPosition.z)) >= 2)
+                        metrics.TreadSkips++;
+                }
                 steps += state.LeftFoot.StepCount + state.RightFoot.StepCount - before;
                 if (frame < 240) continue;
                 metrics.PelvisDropMax = math.max(metrics.PelvisDropMax, -output.PelvisOffsetInRoot.y / body.MinimumLegReach);
@@ -215,6 +230,7 @@ namespace UHPA.Tests
         private void AssertTerrain(in Metrics m)
         {
             Assert.That(m.Resets, Is.Zero, "gait reset on terrain");
+            Assert.That(m.TreadSkips, Is.Zero, "a foot skipped a tread");
             Assert.That(m.Steps, Is.GreaterThanOrEqualTo(15), "too few steps");
             Assert.That(m.WorstPenetration, Is.LessThanOrEqualTo(.003f * body.MinimumLegReach));
             Assert.That(m.WorstPlantedReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-3f));

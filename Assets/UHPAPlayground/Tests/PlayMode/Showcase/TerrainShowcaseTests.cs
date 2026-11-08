@@ -51,6 +51,10 @@ namespace UHPA.Playground.Tests.Showcase
             return director;
         }
 
+        // Step level (height step) under a world point: the course height over the rise.
+        private static int Level(GaitShowcaseLoop body, float3 point)
+            => Mathf.RoundToInt(body.Course.Height(point.x - body.LaneOrigin.x, point.z - body.LaneOrigin.z) / body.Course.Rise);
+
         [UnityTest]
         public IEnumerator EveryBodyClimbsAndDescendsItsCourseCleanly()
         {
@@ -69,6 +73,8 @@ namespace UHPA.Playground.Tests.Showcase
             var hipsVelocity = new Vector3[bodies.Length];
             var hipsPeak = new float[bodies.Length];
             var nonFinite = new int[bodies.Length];
+            var skips = new int[bodies.Length];
+            var wasPlanted = new bool[bodies.Length, 2];
             var settings = UHPAGaitSettings.Default;
             foreach (var body in bodies)
             {
@@ -104,6 +110,17 @@ namespace UHPA.Playground.Tests.Showcase
                         footVelocity[i, side] = velocity;
                     }
                     resets[i] = state.ResetCount;
+                    // Terrain §5, one tread per step: a stair landing is at most one step level (height
+                    // step) from the other foot. The user saw feet skip treads on stations 4 and 5.
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var foot = side == 0 ? state.LeftFoot : state.RightFoot;
+                        var other = side == 0 ? state.RightFoot : state.LeftFoot;
+                        if (body.Course.IsStairs && frame > 0 && foot.Planted != 0 && !wasPlanted[i, side]
+                            && Mathf.Abs(Level(body, foot.ContactPosition) - Level(body, other.ContactPosition)) >= 2)
+                            skips[i]++;
+                        wasPlanted[i, side] = foot.Planted != 0;
+                    }
                     var data = body.Character.RigData.Body;
                     float footLength = settings.FootLengthHeightFraction * data.Height;
                     var course = body.Course;
@@ -133,13 +150,14 @@ namespace UHPA.Playground.Tests.Showcase
                 }
             }
             for (int i = 0; i < bodies.Length; i++)
-                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}, foot peak {footPeak[i]:F0} g, hips peak {hipsPeak[i]:F1} g");
+                Debug.Log($"[TerrainShowcase] {bodies[i].name}: tread skips {skips[i]}, lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}, foot peak {footPeak[i]:F0} g, hips peak {hipsPeak[i]:F1} g");
             for (int i = 0; i < bodies.Length; i++)
             {
                 var body = bodies[i];
                 float leg = body.LegReach;
                 Assert.That(nonFinite[i], Is.Zero, body.name);
                 Assert.That(resets[i], Is.Zero, body.name + " gait reset");
+                Assert.That(skips[i], Is.Zero, body.name + " skipped a tread");
                 Assert.That(topReached[i], Is.True, body.name + " never reached the top");
                 Assert.That(lowest[i], Is.GreaterThanOrEqualTo(-.003f * leg), body.name + " sole below the course");
                 // One-frame catch-up lag of the heel rise (worst 45.0 deg at the concave foot of the 30 deg slope).
