@@ -67,17 +67,19 @@ namespace UHPA.Gait
             var current = input;
             Normalize(ref current);
             var before = state.PreviousInput;
+            // Terrain §6b: while mantling the cycle is frozen and the mantle pose replaces it.
+            bool mantling = MantleAdvance(ref state, body, settings, current);
             float3 carriedRoot = CarryPoint(state.PreviousRootPosition, current);
             float distance = math.length(GaitMath.Planar(current.RootPosition - carriedRoot, current.GroundNormal));
             float jump = math.distance(current.RootPosition, carriedRoot);
             quaternion carriedRotation = CarryRotation(state.PreviousRootRotation, current);
             float turn = math.abs(GaitMath.SignedYaw(carriedRotation, current.RootRotation, current.GroundNormal));
             float advance = GaitMath.PhaseAdvance(distance, turn, body, state.Stride);
-            if (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax)
+            if (!mantling && (jump > settings.RootJumpFraction * body.MinimumLegReach || advance > settings.PhaseAdvanceMax))
                 BeginReset(ref state, body, settings, before);
 
             // 30/60/120 Hz share 240 Hz integration points; interpolation avoids frame-sized event errors.
-            int intervals = math.max(1, (int)math.ceil(current.DeltaTime * IntegrationHz - 1e-4f));
+            int intervals = mantling ? 0 : math.max(1, (int)math.ceil(current.DeltaTime * IntegrationHz - 1e-4f));
             float dt = current.DeltaTime / intervals;
             for (int i = 1; i <= intervals; i++)
             {
@@ -102,6 +104,7 @@ namespace UHPA.Gait
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
+            MantleApply(ref state, body, settings, current, ref output);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
             {

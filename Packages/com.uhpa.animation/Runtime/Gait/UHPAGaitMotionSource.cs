@@ -79,8 +79,10 @@ namespace UHPA.Gait
                     HeadRotation = hasNeck ? halfHead : output.HeadRotation,
                     LeftLeg = Foot(output.LeftFoot, output.LeftKnee, body.LeftLeg, accepted, inverseRoot),
                     RightLeg = Foot(output.RightFoot, output.RightKnee, body.RightLeg, accepted, inverseRoot),
-                    LeftArm = CrawlHand(Hand(output.LeftHand, body.LeftArm, torso,-1f), output.LeftPalm, body.LeftArm, -1f, accepted, inverseRoot),
-                    RightArm = CrawlHand(Hand(output.RightHand, body.RightArm, torso,1f), output.RightPalm, body.RightArm, 1f, accepted, inverseRoot),
+                    LeftArm = MantleHand(CrawlHand(Hand(output.LeftHand, body.LeftArm, torso,-1f), output.LeftPalm, body.LeftArm, -1f, accepted, inverseRoot),
+                        output.LeftHand, body.LeftArm, torso, -1f, output.Mantle.LeftPalm, output.Mantle.LeftPalmWeight, accepted, inverseRoot),
+                    RightArm = MantleHand(CrawlHand(Hand(output.RightHand, body.RightArm, torso,1f), output.RightPalm, body.RightArm, 1f, accepted, inverseRoot),
+                        output.RightHand, body.RightArm, torso, 1f, output.Mantle.RightPalm, output.Mantle.RightPalmWeight, accepted, inverseRoot),
                     ProceduralWeight = 1f
                 };
             }
@@ -175,6 +177,31 @@ namespace UHPA.Gait
                 ContactDepth = palm.Planted != 0 ? depth : 0f,
                 Rotation = math.slerp(arm.EndRotationInRoot,rotation,blend),
                 BendHint = new float3(side*.5f,0,-1),
+                Weight = baseline.Weight
+            };
+        }
+
+        /// <summary>Terrain §6b: a mantle palm on the top, palm down, fixed in the world (weight from the gait).
+        /// The wrist target stays relative to the shoulder (pelvis-pitched shoulder model, torso lean is
+        /// released during the reach), so it blends continuously with the walking arm.</summary>
+        private UHPALimbTarget MantleHand(UHPALimbTarget baseline, in UHPAHandGaitOutput hand, in UHPALimbData arm,
+            quaternion torso, float side, float3 palm, float weight, in UHPAGaitInput accepted, quaternion inverseRoot)
+        {
+            if (weight <= 0f || baseline.Weight <= 0f) return baseline;
+            float3 normal = math.rotate(inverseRoot, output.Mantle.PalmNormal);
+            float3 wrist = math.rotate(inverseRoot, palm - accepted.RootPosition) + normal * CrawlContact.PalmDepth(arm, body, settings);
+            float3 shoulder = body.HipsReference + output.PelvisOffsetInRoot
+                + math.rotate(output.PelvisRotation, arm.UpperReference - body.HipsReference);
+            quaternion carried = math.mul(torso, output.PelvisRotation);
+            quaternion walking = PalmOrientation.MedialInRoot(arm, hand.ElbowInRoot - arm.UpperReference,
+                hand.TargetInRoot - arm.UpperReference, carried, side);
+            return new UHPALimbTarget
+            {
+                Position = math.lerp(baseline.Position, wrist - shoulder, weight),
+                PositionRelativeToUpper = 1,
+                Rotation = math.slerp(walking, PalmOrientation.PalmDownInRoot(arm, normal), weight),
+                // Elbows back and a little out while pressing on the ledge.
+                BendHint = math.lerp(baseline.BendHint, new float3(side * .4f, 0, -1), weight),
                 Weight = baseline.Weight
             };
         }

@@ -80,6 +80,8 @@ namespace UHPA.Gait
         /// under the side of the sole moves the landing too (walking sideways the edges run along the foot,
         /// where the heel and toe probes cannot see them).</summary>
         public UHPAGroundHit LeftInnerHit, LeftOuterHit, RightInnerHit, RightOuterHit;
+        /// <summary>Terrain §6b: the controller's mantle command (see MantleCycle).</summary>
+        public UHPAMantleCommand Mantle;
     }
 
     public struct UHPAFootGaitState
@@ -187,6 +189,8 @@ namespace UHPA.Gait
         public int ResetCount;
         public int NonFiniteInputCount;
         public UHPAGaitMode Mode;
+        /// <summary>Terrain §6b: mantle blend, phase and palm targets.</summary>
+        public UHPAMantleOutput Mantle;
     }
 
     public struct UHPACrawlState
@@ -266,5 +270,6 @@ namespace UHPA.Gait
         public float3 ReturnPelvisOffset;
         public quaternion ReturnPelvisRotation;
         public float ReturnLean;
+        public UHPAMantleState Mantle;
     }
 }

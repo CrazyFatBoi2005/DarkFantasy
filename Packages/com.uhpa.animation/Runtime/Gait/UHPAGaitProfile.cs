@@ -181,6 +181,11 @@ namespace UHPA.Gait
         private float rootJumpFraction = 0.5f;
         [SerializeField, Range(0.01f, 1f), Tooltip("Duration of neutral contact recovery after a root jump.")]
         private float softResetSeconds = 0.15f;
+        [Header("Mantle (terrain §6b)")]
+        [SerializeField, Range(0.5f, 6f), Tooltip("Mantle time: T = k·sqrt(L/g) + c·Δh/L. Hypothesis.")]
+        private float mantleTimeK = 2.2f;
+        [SerializeField, Range(0f, 2f), Tooltip("Mantle time per leg reach of ledge height (c). Hypothesis.")]
+        private float mantleTimeC = 0.25f;
 
         public int LastValidationClampCount { get; private set; }
 
@@ -271,6 +276,7 @@ namespace UHPA.Gait
                 TurnStepDegrees = turnStepDegrees,
                 RootJumpFraction = rootJumpFraction,
                 SoftResetSeconds = softResetSeconds,
+                MantleTimeK = mantleTimeK, MantleTimeC = mantleTimeC,
             };
             LastValidationClampCount = UHPAGaitValidation.Validate(ref settings);
             return settings;
