@@ -35,13 +35,13 @@ Three follow-up Codex runs (mantle-v4, jump-v3, vault-v2) were cut off by the Co
 
 ## Codebase Understanding
 
-### Architecture Overview
+## Architecture Overview
 
 - Mantle: `MantleCycle.cs` plus `UHPAMantleQuery.cs`. The knee bends about a hinge axis from the bind pose (`MantleCycle.KneeBend`, `UHPAMantleOutput.KneeHingeWeight`). Hip flexion is capped at 120° and the planner falls back to knee-first.
 - Jump: `GaitJump.cs`, with phases sourced in `docs/uhpa/specs/jump.md`.
 - Vault: `GaitVault.cs` plus `UHPAVaultQuery.cs` and `docs/uhpa/specs/vault.md`; showcase station 12, key `V`.
 
-### Critical Files
+## Critical Files
 
 | File | Purpose | Relevance |
 |------|---------|-----------|
@@ -68,13 +68,13 @@ Three follow-up Codex runs (mantle-v4, jump-v3, vault-v2) were cut off by the Co
 - [x] Speed vault v1 merged (318e9ca8): 18/18 crossings, 0 penetration.
 - [x] Each merge reviewed by its contact sheets.
 
-### Files Modified
+## Files Modified
 
 | File | Changes | Rationale |
 |------|---------|-----------|
 | UHPAGaitSettings.cs / UHPAGaitProfile.cs | additive conflict resolved (jump + vault fields) | merge of jump-v2 and vault |
 
-### Decisions Made
+## Decisions Made
 
 | Decision | Options Considered | Rationale |
 |----------|-------------------|-----------|
@@ -85,7 +85,7 @@ Three follow-up Codex runs (mantle-v4, jump-v3, vault-v2) were cut off by the Co
 
 ## Pending Work
 
-### Immediate Next Steps
+## Immediate Next Steps
 
 1. Ask the user how to continue before the Codex limit resets on 2026-11-13 18:30: buy Codex credits, wait, or allow cheaper Claude subagents.
 2. When work resumes, continue each WIP branch by pointing a Codex run at its `wip(uhpa)` commit, using the prompts in the scratch `prompts/` folder:
@@ -110,18 +110,18 @@ Three follow-up Codex runs (mantle-v4, jump-v3, vault-v2) were cut off by the Co
 
 ## Context for Resuming Agent
 
-### Important Context
+## Important Context
 
 - Reply to the user in Russian only and explain jargon in parentheses.
 - No videos to the user; verify by frames yourself before telling them it's ready.
 - Never push without the user asking.
 - WIP commits are unverified: do not merge them before filming and testing.
 
-### Assumptions Made
+## Assumptions Made
 
 - The WIP branches compile; this was not verified after the cut-off.
 
-### Potential Gotchas
+## Potential Gotchas
 
 - The film tools (`Zz*Film.cs`) must not be committed. Generated test scenes under `Assets/UHPAPlayground/Tests/Generated/` must not be committed either; they slipped into the mantle WIP and were removed.
 
