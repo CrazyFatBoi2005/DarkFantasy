@@ -90,6 +90,8 @@ namespace UHPA.Gait
                     // flight (Watcher: -3.5 m over 6 steps) before the host could probe the new spot.
                     sample.LeftHeelHit.Valid = sample.LeftToeHit.Valid = 0;
                     sample.RightHeelHit.Valid = sample.RightToeHit.Valid = 0;
+                    sample.LeftInnerHit.Valid = sample.LeftOuterHit.Valid = 0;
+                    sample.RightInnerHit.Valid = sample.RightOuterHit.Valid = 0;
                 }
                 // Swing profiles were probed along the chords of the previous host update: only the first
                 // sub-step still has those chords (later ones re-plan the landing), so only it measures stairs.
@@ -157,9 +159,16 @@ namespace UHPA.Gait
             // through the nosings in between.
             DetectStairs(ref state, input.LeftSwingProfile, input.LeftGroundHit, state.LeftFoot, s, body, dt);
             DetectStairs(ref state, input.RightSwingProfile, input.RightGroundHit, state.RightFoot, s, body, 0f);
-            if (state.StairTread > 0f && state.Stride > 2f * state.StairTread)
+            // Walking sideways on stairs is step-to (see GaitFootPlanning.OnTread): each foot moves one tread
+            // per cycle, so the cycle covers one tread, not two.
+            float3 stairTravel = state.SmoothedVelocity * new float3(1, 0, 1);
+            float3 stairFacing = math.mul(input.RootRotation, new float3(0, 0, 1)) * new float3(1, 0, 1);
+            bool stairSideways = math.lengthsq(stairTravel) > 1e-6f && math.lengthsq(stairFacing) > 1e-6f
+                && math.abs(math.dot(math.normalize(stairTravel), math.normalize(stairFacing))) < math.SQRT2 * .5f;
+            float stairStride = (stairSideways ? 1f : 2f) * state.StairTread;
+            if (state.StairTread > 0f && state.Stride > stairStride)
             {
-                state.Stride = 2f * state.StairTread;
+                state.Stride = stairStride;
                 state.Frequency = math.max(state.Frequency, speed / state.Stride);
             }
             // Deadbeat catch-up: when the planned tread lies ahead of the phase-planned landing, one cycle
@@ -387,11 +396,17 @@ namespace UHPA.Gait
             var riserLower = new float4x3();
             int riserCount = 0;
             float riserSign = 0f;
+            // A riser must be followed by a level stretch too: on a slope the first sample after the level
+            // liftoff also reads as a riser, and paired across steps it made a slope a flight.
+            bool slopeAfterRiser = false;
+            int lastRiser = -2;
             for (int k = 0; k < count; k++)
             {
                 float height = k < UHPASwingProfile.Samples ? profile.Height(k) : landingHit.Point.y;
                 bool jump = math.abs(height - previous) > tolerance;
+                if (jump && k == lastRiser + 1) slopeAfterRiser = true;
                 bool riser = jump && levelBefore;
+                if (riser) lastRiser = k;
                 levelBefore = !jump;
                 if (riser)
                 {
@@ -426,23 +441,52 @@ namespace UHPA.Gait
                 }
                 previous = height;
             }
-            if (edges == 1 && state.StairEdgeValid != 0 && riserCount == 1 && chord > 1e-4f)
-            {
-                // One riser in this chord (it spans just one edge): still on the flight if that riser sits on
-                // the known edge grid, so the detection does not lapse half way up (it did, and the steps
-                // after it fell back to the flat stride and landed on the other foot's tread).
-                float3 along = math.normalize((foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1));
-                float3 start = foot.LiftoffPoint + along * riserLower[0][0];
-                float a = math.dot(start * new float3(1, 0, 1) - state.StairEdge, state.StairUphill);
-                float b = a + spacing * math.dot(along, state.StairUphill);
-                float lo = math.min(a, b), hi = math.max(a, b);
-                float wrap = state.StairTread * math.round(.5f * (lo + hi) / state.StairTread);
-                if (lo - wrap <= state.StairEdgeHigh && hi - wrap >= state.StairEdgeLow) state.StairSeconds = 0f;
-                return;
-            }
-            if (edges < 2 || treadUpper <= 0f) return;
             // Treads shorter than the foot are not stepped one per step (terrain §5).
             float footLength = 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body);
+            if (edges == 1 && riserCount == 1 && chord > 1e-4f && !slopeAfterRiser)
+            {
+                float3 along = math.normalize((foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1));
+                float3 start = (foot.LiftoffPoint + along * riserLower[0][0]) * new float3(1, 0, 1);
+                if (state.StairEdgeValid != 0)
+                {
+                    // One riser in this chord (it spans just one edge): still on the flight if that riser
+                    // sits on the known edge grid, so the detection does not lapse half way up (it did, and
+                    // the steps after it fell back to the flat stride and landed on the other foot's tread).
+                    float a = math.dot(start - state.StairEdge, state.StairUphill);
+                    float b = a + spacing * math.dot(along, state.StairUphill);
+                    float lo = math.min(a, b), hi = math.max(a, b);
+                    float wrap = state.StairTread * math.round(.5f * (lo + hi) / state.StairTread);
+                    if (lo - wrap <= state.StairEdgeHigh && hi - wrap >= state.StairEdgeLow) state.StairSeconds = 0f;
+                    return;
+                }
+                // No flight known and steps too short to hold two edges (walking sideways, small strides):
+                // pair this riser with the one the previous step saw. Consecutive steps shorter than two
+                // treads see neighbouring edges, so their distance bounds one tread (within both intervals).
+                float3 up = along * riserSign;
+                float width = spacing * math.dot(along, up);
+                bool paired = false;
+                if (state.StairLastRiserValid != 0 && math.dot(up, state.StairLastUphill) > .7f)
+                {
+                    float a = math.dot(start - state.StairLastRiser, up);
+                    float lo = math.min(a, a + width) - state.StairLastHigh;
+                    float hi = math.max(a, a + width) - state.StairLastLow;
+                    float middle = .5f * (lo + hi);
+                    if (middle >= footLength && middle <= 3f * footLength)
+                    {
+                        treadLower = lo;
+                        treadUpper = hi;
+                        paired = true;
+                    }
+                }
+                state.StairLastRiser = start;
+                state.StairLastUphill = up;
+                state.StairLastLow = math.min(0f, width);
+                state.StairLastHigh = math.max(0f, width);
+                state.StairLastRiserValid = 1;
+                if (!paired) return;
+                edges = 2;
+            }
+            if (edges < 2 || treadUpper <= 0f) return;
             treadLower = math.max(treadLower, 0f);
             if (state.StairTread > 0f && treadLower <= state.StairTreadMax && treadUpper >= state.StairTreadMin)
             {
@@ -553,6 +597,26 @@ namespace UHPA.Gait
             toe = foot.LandingTarget + front + along * margin;
         }
 
+        /// <summary>
+        /// Terrain §2: as <see cref="LandingSolePoints(in UHPAFootGaitState, in UHPALimbData, in UHPABodyData, in UHPAGaitSettings, out float3, out float3)"/>,
+        /// plus the inner and outer sole edges (same 0.005 L margin outward), for the host's side probes
+        /// (fill UHPAGaitInput.*InnerHit / *OuterHit).
+        /// </summary>
+        public static void LandingSolePoints(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, out float3 heel, out float3 toe, out float3 inner, out float3 outer)
+        {
+            LandingSolePoints(foot, limb, body, s, out heel, out toe);
+            quaternion sole = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
+            float length = s.FootLengthHeightFraction * body.Height;
+            float3 contact = limb.ContactReference - limb.EndReference;
+            float margin = .005f * body.MinimumLegReach;
+            float3 a = math.mul(sole, FootClearance.SoleOffset(limb, length, 2) - contact);
+            float3 b = math.mul(sole, FootClearance.SoleOffset(limb, length, 3) - contact);
+            float3 across = math.normalizesafe(a - b);
+            inner = foot.LandingTarget + a + across * margin;
+            outer = foot.LandingTarget + b - across * margin;
+        }
+
         private static bool ValidProfile(in UHPASwingProfile profile)
             => profile.Valid == 0 || (math.all(math.isfinite(profile.HeightsA)) && math.all(math.isfinite(profile.HeightsB)));
 
@@ -570,6 +634,7 @@ namespace UHPA.Gait
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
                 && ValidProfile(input.LeftSwingProfile) && ValidProfile(input.RightSwingProfile)
                 && ValidHit(input.LeftHeelHit) && ValidHit(input.LeftToeHit) && ValidHit(input.RightHeelHit) && ValidHit(input.RightToeHit)
+                && ValidHit(input.LeftInnerHit) && ValidHit(input.LeftOuterHit) && ValidHit(input.RightInnerHit) && ValidHit(input.RightOuterHit)
                 && (input.SupportId == 0 || (GaitMath.Finite(input.SupportPosition)
                     && GaitMath.ValidRotation(input.SupportRotation)))
                 && (input.HasSupportTransport == 0 || (GaitMath.Finite(input.SupportVelocity)

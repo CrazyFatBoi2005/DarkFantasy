@@ -11,7 +11,7 @@ namespace UHPA.Gait
     /// Host-side terrain perception for one body (spec docs/uhpa/specs/terrain-phase-b.md §1/§2), so any
     /// hero gets slopes and stairs by calling it around its gait step. Per frame, for each foot: the planted
     /// contact or landing target; for a swinging foot also 8 surface samples under its swing chord and the
-    /// heel and toe of its landing pose. All probes go into the host's single shared
+    /// heel, toe and both sole edges of its landing pose. All probes go into the host's single shared
     /// <see cref="UHPASurfaceQueryBatch"/> (no per-body physics reads).
     /// <para>Frame order for N bodies: batch.Clear → Collect(each body) → batch.Schedule/Complete →
     /// Fill(each body's UHPAGaitInput) → step each gait.</para>
@@ -20,7 +20,7 @@ namespace UHPA.Gait
     public sealed class UHPATerrainProbes
     {
         private readonly int[] footSlots = new int[2];
-        private readonly int[] soleSlots = new int[4];
+        private readonly int[] soleSlots = new int[8];
         private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
         private readonly IReadOnlyList<Collider> selfColliders;
         private int owner;
@@ -53,11 +53,13 @@ namespace UHPA.Gait
                             UHPASwingProfile.Parameter(k)), rootRotation, height)) : -1;
                 if (swinging)
                 {
-                    GaitCycle.LandingSolePoints(foot, limb, body, settings, out var heel, out var toe);
-                    soleSlots[side * 2] = batch.Add(owner, Probe(hips, heel, rootRotation, height));
-                    soleSlots[side * 2 + 1] = batch.Add(owner, Probe(hips, toe, rootRotation, height));
+                    GaitCycle.LandingSolePoints(foot, limb, body, settings, out var heel, out var toe, out var inner, out var outer);
+                    soleSlots[side * 4] = batch.Add(owner, Probe(hips, heel, rootRotation, height));
+                    soleSlots[side * 4 + 1] = batch.Add(owner, Probe(hips, toe, rootRotation, height));
+                    soleSlots[side * 4 + 2] = batch.Add(owner, Probe(hips, inner, rootRotation, height));
+                    soleSlots[side * 4 + 3] = batch.Add(owner, Probe(hips, outer, rootRotation, height));
                 }
-                else soleSlots[side * 2] = soleSlots[side * 2 + 1] = -1;
+                else for (int k = 0; k < 4; k++) soleSlots[side * 4 + k] = -1;
             }
             collected = true;
         }
@@ -70,14 +72,18 @@ namespace UHPA.Gait
             input.RightGroundHit = Hit(batch, footSlots[1]);
             input.LeftHeelHit = Hit(batch, soleSlots[0]);
             input.LeftToeHit = Hit(batch, soleSlots[1]);
-            input.RightHeelHit = Hit(batch, soleSlots[2]);
-            input.RightToeHit = Hit(batch, soleSlots[3]);
+            input.LeftInnerHit = Hit(batch, soleSlots[2]);
+            input.LeftOuterHit = Hit(batch, soleSlots[3]);
+            input.RightHeelHit = Hit(batch, soleSlots[4]);
+            input.RightToeHit = Hit(batch, soleSlots[5]);
+            input.RightInnerHit = Hit(batch, soleSlots[6]);
+            input.RightOuterHit = Hit(batch, soleSlots[7]);
             input.LeftSwingProfile = Profile(batch, 0);
             input.RightSwingProfile = Profile(batch, UHPASwingProfile.Samples);
         }
 
         /// <summary>Probes per body and frame at most (sizing for the shared batch).</summary>
-        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 2);
+        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4);
 
         // A vertical line from one body height above to two below the candidate (stairs down), any surface
         // up to 60 deg (slopes to 30 deg plus margin), joint envelope generous: placement is the gait's job.

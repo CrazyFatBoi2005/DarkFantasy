@@ -87,7 +87,7 @@ namespace UHPA.Gait
                 float3 world = OnTread(input.RootPosition + math.mul(input.RootRotation, point), ref foot, other, limb,
                     state, body, s, input, landingRoot);
                 // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
-                world += math.mul(input.RootRotation, new float3(0f, 0f, foot.LandingShift));
+                world += math.mul(input.RootRotation, new float3(foot.LandingShiftSide, 0f, foot.LandingShift));
                 target = ProjectFoot(world, input, left, out normal);
             }
             if (neutral && foot.SettleStepsRemaining > 1)
@@ -152,6 +152,32 @@ namespace UHPA.Gait
             if (other.Planted == 0) return fallback;
             float otherAt = math.dot(other.ContactPosition - state.StairEdge, uphill)
                 + MidSole(other.ContactPosition, other.ContactRotation, limb, body, s, uphill);
+            float3 facing = math.mul(input.RootRotation, new float3(0, 0, 1)) * new float3(1, 0, 1);
+            bool sideways = math.lengthsq(facing) > 1e-6f
+                && math.abs(math.dot(math.normalize(travel), math.normalize(facing))) < math.SQRT2 * .5f;
+            if (sideways)
+            {
+                // Walking sideways the feet do not pass each other: "the tread after the other foot's" put the
+                // trailing foot ahead of the leading one, the feet crossed, and the swing separation shoved the
+                // foot 0.55 m along the flight into a step. Sideways on stairs people step-to: the leading foot
+                // (the one ahead in the walking direction) goes up one tread, the trailing foot joins it on
+                // that tread, the two half a hip width apart (the landing planner's clearance) about its
+                // centre. Where a tread is too shallow for both, the trailing foot stays one tread behind.
+                float clearance = .5f * GaitMath.HipWidth(body);
+                float liftAt = math.dot(foot.LiftoffPoint - state.StairEdge, uphill)
+                    + MidSole(foot.LiftoffPoint, foot.LandingRotation, limb, body, s, uphill);
+                bool leading = direction * (liftAt - otherAt) >= 0f;
+                // Both feet fit on one tread when it holds their spacing plus one foot width (each foot's outer
+                // edge then stays on it); otherwise the edge of the trailing foot went over the riser above.
+                GaitCycle.LandingSolePoints(foot, limb, body, s, out _, out _, out var innerEdge, out var outerEdge);
+                float footWidth = math.length((innerEdge - outerEdge) * new float3(1, 0, 1));
+                bool both = state.StairTreadMin >= clearance + footWidth;
+                float tread = leading ? math.floor(liftAt / period) + direction
+                    : math.floor(otherAt / period) - (both ? 0f : direction);
+                float offset = both ? (leading ? .5f : -.5f) * direction * clearance : 0f;
+                float target = (tread + .5f) * period + offset;
+                return candidate + uphill * (target - current);
+            }
             float next = (math.floor(otherAt / period) + direction + .5f) * period;
             float3 planned = candidate + uphill * (next - current);
             planned.y = other.ContactPosition.y + direction * state.StairRise;
@@ -224,6 +250,7 @@ namespace UHPA.Gait
             foot.TargetFrozen = 0;
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
+            foot.LandingShiftSide = 0f;
             foot.HeldLift = foot.HeldLiftProgress = 0f;
             foot.SwingOffset = float3.zero;
             foot.SwingOffsetBlend = 0f;
@@ -240,10 +267,11 @@ namespace UHPA.Gait
         /// contact by more than the sole clearance margin, a riser is behind the heel (ahead of the toe):
         /// move the landing away from it by a quarter sole length per update until the sole is supported.
         /// </summary>
-        private static void UpdateLandingShift(ref UHPAFootGaitState foot, in UHPAGroundHit contact, in UHPAGroundHit heel,
-            in UHPAGroundHit toe, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, float tread)
+        private static void UpdateLandingShift(ref UHPAFootGaitState foot, bool left, in UHPAGaitInput input,
+            in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, float tread)
         {
-            if (heel.Valid == 0 || toe.Valid == 0 || contact.Valid == 0) return;
+            var contact = left ? input.LeftGroundHit : input.RightGroundHit;
+            if (contact.Valid == 0) return;
             // Below the terrain acceptance (no sole point more than 0.003 L under the surface, spec §9), so
             // an accepted landing meets it: at a concave floor-to-slope corner the heel hung 2.6 mm (0.0034 L)
             // under the floor with the former 0.005 L.
@@ -251,16 +279,34 @@ namespace UHPA.Gait
             float half = GaitMath.FootHalfLength(limb, s, body);
             float step = .5f * half;
             // Compared with the hit under the contact, probed in the same frame at the same planned landing:
-            // the three agree with each other even when the stored target height is stale (comparing with
+            // the probes agree with each other even when the stored target height is stale (comparing with
             // the target made the shift chase an old height off the flight).
             float3 up = math.normalizesafe(contact.Normal, new float3(0, 1, 0));
-            float shift = foot.LandingShift;
-            if (math.dot(heel.Point - contact.Point, up) > tolerance) shift += step;
-            else if (math.dot(toe.Point - contact.Point, up) > tolerance) shift -= step;
+            quaternion toRoot = math.inverse(input.RootRotation);
+            // Away from every raised sole probe (heel, toe, inner and outer edge), in the root's horizontal
+            // plane: heel raised moves forward, toe raised back, as before, and a riser under the side of the
+            // sole (walking sideways or across a flight) moves the landing sideways.
+            float2 away = 0f, first = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                var hit = k == 0 ? (left ? input.LeftHeelHit : input.RightHeelHit)
+                    : k == 1 ? (left ? input.LeftToeHit : input.RightToeHit)
+                    : k == 2 ? (left ? input.LeftInnerHit : input.RightInnerHit)
+                    : (left ? input.LeftOuterHit : input.RightOuterHit);
+                if (hit.Valid == 0 || math.dot(hit.Point - contact.Point, up) <= tolerance) continue;
+                float3 local = math.mul(toRoot, hit.Point - contact.Point);
+                float2 direction = -math.normalizesafe(local.xz);
+                if (math.all(first == 0f)) first = direction;
+                away += direction;
+            }
+            if (math.all(first == 0f)) return;
+            // Opposite probes both raised (a pit narrower than the sole): keep the first one's way out.
+            float2 shift = step * (math.lengthsq(away) > .25f ? math.normalize(away) : first);
             // Bounded to one foot length, or one tread when stairs are known (a whole-tread shift always
             // reaches a tread), either way: beyond that the stride, not the shift, must change.
             float bound = math.max(2f * half, tread);
-            foot.LandingShift = math.clamp(shift, -bound, bound);
+            foot.LandingShiftSide = math.clamp(foot.LandingShiftSide + shift.x, -bound, bound);
+            foot.LandingShift = math.clamp(foot.LandingShift + shift.y, -bound, bound);
         }
 
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
@@ -279,8 +325,7 @@ namespace UHPA.Gait
                 {
                     if (u < s.RetargetUntil)
                     {
-                        UpdateLandingShift(ref foot, left ? input.LeftGroundHit : input.RightGroundHit, left ? input.LeftHeelHit : input.RightHeelHit,
-                            left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
+                        UpdateLandingShift(ref foot, left, input, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
                         Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
                     }
                     else foot.TargetFrozen = 1;
@@ -290,12 +335,12 @@ namespace UHPA.Gait
                     // A frozen target may still sit with its heel/toe over a riser (the last re-plan landed on
                     // the edge). Supporting the whole sole outranks freezing: nudge the frozen target away from
                     // the riser by the same quarter-sole step, without re-planning anything else.
-                    float before = foot.LandingShift;
-                    UpdateLandingShift(ref foot, left ? input.LeftGroundHit : input.RightGroundHit, left ? input.LeftHeelHit : input.RightHeelHit,
-                        left ? input.LeftToeHit : input.RightToeHit, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
-                    if (foot.LandingShift != before)
+                    float before = foot.LandingShift, beforeSide = foot.LandingShiftSide;
+                    UpdateLandingShift(ref foot, left, input, left ? body.LeftLeg : body.RightLeg, body, s, state.StairTread);
+                    if (foot.LandingShift != before || foot.LandingShiftSide != beforeSide)
                     {
-                        foot.LandingTarget += math.mul(input.RootRotation, new float3(0f, 0f, foot.LandingShift - before));
+                        foot.LandingTarget += math.mul(input.RootRotation,
+                            new float3(foot.LandingShiftSide - beforeSide, 0f, foot.LandingShift - before));
                         CaptureAnchors(ref foot, input);
                     }
                     // A nudged (or long-moved) frozen target keeps the height probed at its old spot, which can

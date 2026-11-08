@@ -76,6 +76,10 @@ namespace UHPA.Gait
         /// <summary>Terrain §2: hits under the heel and toe of each landing target (points from
         /// GaitCycle.LandingSolePoints), so the landing can move off a riser or nosing.</summary>
         public UHPAGroundHit LeftHeelHit, LeftToeHit, RightHeelHit, RightToeHit;
+        /// <summary>Terrain §2: hits under the inner and outer sole edges of each landing target, so a riser
+        /// under the side of the sole moves the landing too (walking sideways the edges run along the foot,
+        /// where the heel and toe probes cannot see them).</summary>
+        public UHPAGroundHit LeftInnerHit, LeftOuterHit, RightInnerHit, RightOuterHit;
     }
 
     public struct UHPAFootGaitState
@@ -88,6 +92,9 @@ namespace UHPA.Gait
         public byte LiftPending;
         /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
         public float LandingShift;
+        /// <summary>Terrain §2: landing shift across the walking direction (root right, metres), from the sole
+        /// side probes.</summary>
+        public float LandingShiftSide;
         /// <summary>Terrain §5: how far (metres, along the walking direction) the planned tread lies ahead of
         /// the phase-planned landing in the current swing; the stride absorbs it over one cycle.</summary>
         public float StairLead;
@@ -223,6 +230,12 @@ namespace UHPA.Gait
         /// StairUphill.</summary>
         public float3 StairAnchor;
         public float StairAnchorLow, StairAnchorHigh;
+        /// <summary>The last riser seen alone in a swing chord while no flight was known (point, interval along
+        /// its uphill direction, that direction): two such risers from consecutive steps give the first tread
+        /// estimate when the steps are shorter than two treads (walking sideways, small strides).</summary>
+        public float3 StairLastRiser, StairLastUphill;
+        public float StairLastLow, StairLastHigh;
+        public byte StairLastRiserValid;
         /// <summary>Riser height of the flight (metres; exact, from the probed heights).</summary>
         public float StairRise;
         public byte StairEdgeValid;

@@ -196,9 +196,17 @@ namespace UHPA.Tests
                 {
                     var foot = left ? state.LeftFoot : state.RightFoot;
                     if (foot.Planted != 0) continue;
-                    GaitCycle.LandingSolePoints(foot, left ? body.LeftLeg : body.RightLeg, body, settings, out var heel, out var toe);
-                    if (left) { input.LeftHeelHit = Hit(heel, surface); input.LeftToeHit = Hit(toe, surface); }
-                    else { input.RightHeelHit = Hit(heel, surface); input.RightToeHit = Hit(toe, surface); }
+                    GaitCycle.LandingSolePoints(foot, left ? body.LeftLeg : body.RightLeg, body, settings, out var heel, out var toe, out var inner, out var outer);
+                    if (left)
+                    {
+                        input.LeftHeelHit = Hit(heel, surface); input.LeftToeHit = Hit(toe, surface);
+                        input.LeftInnerHit = Hit(inner, surface); input.LeftOuterHit = Hit(outer, surface);
+                    }
+                    else
+                    {
+                        input.RightHeelHit = Hit(heel, surface); input.RightToeHit = Hit(toe, surface);
+                        input.RightInnerHit = Hit(inner, surface); input.RightOuterHit = Hit(outer, surface);
+                    }
                 }
             }
             input.LeftGroundHit = Hit(state.Initialized != 0 ? (state.LeftFoot.Planted != 0 ? state.LeftFoot.ContactPosition : state.LeftFoot.LandingTarget) : input.RootPosition, surface);
