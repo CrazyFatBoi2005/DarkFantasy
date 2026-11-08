@@ -109,18 +109,28 @@ namespace UHPA.Gait
                 kneelingRotation = math.mul(shinFrame, kneelingRotation);
             }
             bool left = leg.UpperRole == body.LeftLeg.UpperRole;
+            float3 position = math.mul(inverseRoot, foot.Position - accepted.RootPosition);
+            // Terrain §6b: while mantling (and fading out of it) the knee bends about its hinge axis
+            // (MantleCycle.KneeBend), which is defined for every ankle in the leg plane: the feet go far behind
+            // and in front of the hips, where the gait's forward hint would line up with the leg and flip the knee.
+            float3 bend = new float3(0, 0, 1);
+            if (output.Mantle.KneeHingeWeight > 0f)
+            {
+                float3 joint = body.HipsReference + output.PelvisOffsetInRoot
+                    + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
+                bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, output.PelvisRotation),
+                    math.saturate(output.Mantle.KneeHingeWeight)), bend);
+            }
             return new UHPALimbTarget
             {
-                Position = math.mul(inverseRoot, foot.Position - accepted.RootPosition),
+                Position = position,
                 MiddlePosition = math.mul(inverseRoot, knee.Position-accepted.RootPosition),
                 MiddleTargetWeight = output.CrawlBlend,
                 ContactNormal = math.rotate(inverseRoot, HitNormal(CrawlCycle.KneeHit(accepted, left), accepted.GroundNormal)),
                 ContactDepth = output.CrawlBlend > 0f ? leg.MiddleContactDepth : 0f,
                 TrailingDirection = trailing,
                 Rotation = math.slerp(math.mul(inverseRoot, foot.Rotation),kneelingRotation,output.CrawlBlend),
-                // Terrain §6b: while mantling the knees bend forward and up (a knee drive), so a foot swinging
-                // up behind the hips does not fold its knee down onto the ledge.
-                BendHint = math.normalize(new float3(0, output.Mantle.KneeLift, 1)),
+                BendHint = bend,
                 Weight = foot.Weight
             };
         }

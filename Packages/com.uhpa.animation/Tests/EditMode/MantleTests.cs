@@ -214,6 +214,10 @@ namespace UHPA.Tests
             /// <summary>Largest lead hip flexion against the pelvis (degrees) and smallest lead knee distance from
             /// the trunk line (fraction of the thigh), from the leg IK's knee for the output foot.</summary>
             public float LeadFlexion, LeadKneeClearance;
+            /// <summary>Leg pops (2026-11-08 review): largest per-frame step of a leg-IK knee and of an ankle
+            /// target, and of the knee's turn about the hip-ankle line (degrees), during the mantle and its
+            /// fade; the largest left-minus-right ankle offset across the root (positive: feet crossed).</summary>
+            public float KneeStep, AnkleStep, KneeTurn, FeetCrossing;
         }
 
         // Stand at the standoff, mantle at 60 Hz along the root path, then stand on the top.
@@ -233,7 +237,8 @@ namespace UHPA.Tests
             GaitCycle.Initialize(ref state, body, settings, input);
             for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, out _);
             Assert.That(MantleCycle.TryPlan(result, body, settings, query, out plan), Is.True);
-            var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f, LeadKneeClearance = float.MaxValue };
+            var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f, LeadKneeClearance = float.MaxValue, FeetCrossing = float.MinValue };
+            var previousKnee = new float3[2]; var previousAnkle = new float3[2]; var previousBend = new float3[2];
             float3 previousHips = default, hipsVelocity = default;
             float t = 0f;
             float3 previousRoot = input.RootPosition;
@@ -281,10 +286,33 @@ namespace UHPA.Tests
                     float3 hip = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot
                         + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference));
                     metrics.LegRatio = math.max(metrics.LegRatio, math.distance(hip, foot.Position) / leg.Reach);
+                    if (output.Mantle.Blend > 0f || active)
+                    {
+                        // The knee as the motion source and the leg IK place it (hinge bend, faded with the mantle).
+                        quaternion pelvisWorld = math.mul(input.RootRotation, output.PelvisRotation);
+                        float3 forward = math.rotate(input.RootRotation, new float3(0, 0, 1));
+                        float3 bend = math.normalizesafe(math.lerp(forward, MantleCycle.KneeBend(leg, foot.Position - hip, pelvisWorld),
+                            math.saturate(output.Mantle.KneeHingeWeight)), forward);
+                        float3 kneeIk = MantleCycle.KneePoint(leg, hip, foot.Position, bend);
+                        float3 reach = math.normalizesafe(foot.Position - hip);
+                        float3 plane = math.normalizesafe(kneeIk - hip - reach * math.dot(kneeIk - hip, reach));
+                        if (frame > 0)
+                        {
+                            metrics.KneeStep = math.max(metrics.KneeStep, math.distance(kneeIk, previousKnee[side]) / L);
+                            metrics.AnkleStep = math.max(metrics.AnkleStep, math.distance(foot.Position, previousAnkle[side]) / L);
+                            metrics.KneeTurn = math.max(metrics.KneeTurn, math.degrees(math.acos(math.clamp(math.dot(plane, previousBend[side]), -1f, 1f))));
+                        }
+                        previousKnee[side] = kneeIk; previousAnkle[side] = foot.Position; previousBend[side] = plane;
+                        if (left)
+                        {
+                            float3 right = math.rotate(input.RootRotation, new float3(1, 0, 0));
+                            metrics.FeetCrossing = math.max(metrics.FeetCrossing, math.dot(output.LeftFoot.Position - output.RightFoot.Position, right) / L);
+                        }
+                    }
                     bool trail = left != (plan.LeadLeft != 0);
                     if (!trail && active)
                     {
-                        float3 knee = MantleCycle.KneePoint(leg, hip, foot.Position, math.rotate(input.RootRotation, math.normalize(new float3(0, output.Mantle.KneeLift, 1))));
+                        float3 knee = MantleCycle.KneePoint(leg, hip, foot.Position, MantleCycle.KneeBend(leg, foot.Position - hip, math.mul(input.RootRotation, output.PelvisRotation)));
                         metrics.LeadFlexion = math.max(metrics.LeadFlexion, MantleCycle.HipFlexion(leg, knee - hip, math.mul(input.RootRotation, output.PelvisRotation)));
                         metrics.LeadKneeClearance = math.min(metrics.LeadKneeClearance, MantleCycle.TrunkDistance(body, hips, input.RootRotation,
                             output.PelvisRotation, output.TorsoLeanRadians, knee) / leg.UpperLength);
@@ -324,7 +352,7 @@ namespace UHPA.Tests
             metrics.FinalFootError = math.max(
                 math.distance(state.LeftFoot.ContactPosition, leadLeft ? plan.LeadLanding : plan.TrailLanding),
                 math.distance(state.RightFoot.ContactPosition, leadLeft ? plan.TrailLanding : plan.LeadLanding));
-            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L, slowest hips {metrics.SlowestHips:F2} L/s, hips peak {metrics.HipsPeak:F1} g, trail knee >= {metrics.TrailKnee:F0} deg, lead hip flexion {metrics.LeadFlexion:F0} deg, lead knee-trunk {metrics.LeadKneeClearance:F2} thigh, knee first {plan.KneeFirst}");
+            Debug.Log($"[Mantle] {result.Class} h {height / L:F2} L: T {plan.Duration:F2} s, hand err {metrics.HandError / L:F4} L, arm {metrics.ArmRatio:F3}, leg {metrics.LegRatio:F3}, sole inside {metrics.SoleInside / L:F4} L, root step {metrics.RootStep / L:F3} L, final foot {metrics.FinalFootError / L:F4} L, slowest hips {metrics.SlowestHips:F2} L/s, hips peak {metrics.HipsPeak:F1} g, trail knee >= {metrics.TrailKnee:F0} deg, lead hip flexion {metrics.LeadFlexion:F0} deg, lead knee-trunk {metrics.LeadKneeClearance:F2} thigh, knee first {plan.KneeFirst}, knee step {metrics.KneeStep:F3} L, ankle step {metrics.AnkleStep:F3} L, knee turn {metrics.KneeTurn:F0} deg, feet crossing {metrics.FeetCrossing:F2} L");
             return metrics;
         }
 
@@ -361,6 +389,53 @@ namespace UHPA.Tests
             // hip within the flexion limit (AAOS 120°) and its knee clear of the trunk.
             Assert.That(m.LeadFlexion, Is.LessThanOrEqualTo(settings.MantleHipFlexionDegrees + 3f), "lead hip over-flexed");
             Assert.That(m.LeadKneeClearance, Is.GreaterThanOrEqualTo(.95f * settings.MantleKneeClearanceFraction), "lead knee in the trunk");
+            // Leg pops (2026-11-08 review: the knee flipped sideways and snapped back, the leg folded across under
+            // the pelvis). Before the fix on the real showcase rigs: knee steps 0.56-0.69 L and turns 60-72° in one
+            // 60 Hz frame; after: at most 0.19 L and 20° (this rig: 0.16 L, 15°). Bounds between the two
+            // (hypotheses), and the feet never cross.
+            Assert.That(m.KneeStep, Is.LessThan(.3f), "knee pops in one frame");
+            Assert.That(m.AnkleStep, Is.LessThan(.3f), "ankle target jumps in one frame");
+            Assert.That(m.KneeTurn, Is.LessThan(30f), "knee bend direction flips");
+            Assert.That(m.FeetCrossing, Is.LessThan(0f), "feet cross");
+        }
+
+        [Test]
+        public void KneeBendStaysInFrontOfTheLegAllAroundTheHip()
+        {
+            // The ankle circles the hip in the sagittal plane (down, behind, up-behind, ..., in front): the hinge bend
+            // stays perpendicular to the leg, in the sagittal plane, a quarter turn forward of it, and turns as
+            // smoothly as the ankle does. A fixed forward-up hint flips the knee (sideways) where the ankle passes it.
+            var leg = body.LeftLeg;
+            float3 previous = default;
+            for (int i = 0; i <= 72; i++)
+            {
+                float angle = math.radians(5f * i);
+                float3 reach = new float3(0, -math.cos(angle), -math.sin(angle));
+                float3 bend = MantleCycle.KneeBend(leg, reach, quaternion.identity);
+                Assert.That(math.abs(math.dot(bend, reach)), Is.LessThan(1e-4f), $"bend not across the leg at {5 * i}°");
+                Assert.That(math.abs(bend.x), Is.LessThan(.2f), $"knee sideways at {5 * i}°");
+                // A quarter turn forward about the hinge: straight down → forward, straight back → down.
+                float3 expected = new float3(0, reach.z, -reach.y);
+                Assert.That(math.dot(bend, expected), Is.GreaterThan(.97f), $"knee not in front of the leg at {5 * i}°");
+                if (i > 0) Assert.That(math.degrees(math.acos(math.clamp(math.dot(bend, previous), -1f, 1f))), Is.LessThan(10f), $"knee turn jump at {5 * i}°");
+                previous = bend;
+            }
+        }
+
+        [Test]
+        public void TooNearAnkleIsPushedOutWithinTheLegPlane()
+        {
+            // An ankle passing close by the hip keeps its sideways offset (a radial push threw it out sideways).
+            var leg = body.LeftLeg;
+            float near = MantleCycle.MinimumLegFraction * L, far = L;
+            float3 joint = new float3(0, 1, 0);
+            float3 ankle = joint + new float3(-.1f * L, -.05f * L, .02f * L);
+            float3 kept = MantleCycle.KeepLegSpan(leg, joint, quaternion.identity, ankle, near, far);
+            Assert.That(math.distance(kept, joint), Is.EqualTo(near).Within(1e-4f));
+            Assert.That(kept.x - joint.x, Is.EqualTo(-.1f * L).Within(1e-4f), "sideways offset changed");
+            Assert.That(kept.y, Is.LessThan(joint.y), "pushed out of its side of the hip");
+            float3 farAnkle = joint + new float3(0, -2f * L, 0);
+            Assert.That(math.distance(MantleCycle.KeepLegSpan(leg, joint, quaternion.identity, farAnkle, near, far), joint), Is.EqualTo(far).Within(1e-4f));
         }
 
         [Test]
