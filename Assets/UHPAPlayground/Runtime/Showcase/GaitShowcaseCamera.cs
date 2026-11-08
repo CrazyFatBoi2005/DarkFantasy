@@ -6,7 +6,7 @@ namespace UHPA.Playground.Showcase
     [RequireComponent(typeof(Camera))]
     public sealed class GaitShowcaseCamera : MonoBehaviour
     {
-        private const string Help = "1–9 станции · − станция 10 · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
+        private const string Help = "1–9 станции · − станция 10 · [ ] листать станции · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
         [SerializeField] private GaitShowcaseDirector director;
         [SerializeField, Tooltip("Camera travel speed in metres per second.")] private float flySpeed = 6;
         [SerializeField, Tooltip("Degrees per mouse pixel, independent of frame duration.")] private float mouseSensitivity = .15f;
@@ -64,6 +64,9 @@ namespace UHPA.Playground.Showcase
                 if (keyboard.digit9Key.wasPressedThisFrame) SelectStation(8);
                 // Station 10 (terrain showcase: jumps) has no digit key.
                 if (keyboard.minusKey.wasPressedThisFrame && FindBody(9, 0) != null) SelectStation(9);
+                // [ and ] step through every station, whatever their number.
+                if (keyboard.leftBracketKey.wasPressedThisFrame) StepStation(-1);
+                if (keyboard.rightBracketKey.wasPressedThisFrame) StepStation(1);
                 if (keyboard.fKey.wasPressedThisFrame) CycleFollow();
                 if (keyboard.tKey.wasPressedThisFrame) { slow = !slow; ApplyTime(); }
                 if (keyboard.pKey.wasPressedThisFrame) { paused = !paused; ApplyTime(); }
@@ -148,6 +151,15 @@ namespace UHPA.Playground.Showcase
             targetRotation = Quaternion.LookRotation(focus - targetPosition, Vector3.up);
             travelling = true;
             SetCaption((index + 1) + " · " + body.StationTitle);
+        }
+
+        private void StepStation(int delta)
+        {
+            int count = 0;
+            while (FindBody(count, 0) != null) count++;
+            if (count == 0) return;
+            int next = station < 0 ? (delta > 0 ? 0 : count - 1) : ((station + delta) % count + count) % count;
+            SelectStation(next);
         }
 
         private void CycleFollow()

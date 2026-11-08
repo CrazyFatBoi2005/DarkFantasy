@@ -42,7 +42,7 @@
 
 ## Витрина рельефа
 
-Меню **UHPA → Playground → Open Terrain Showcase** (сцена `Assets/UHPAPlayground/Scenes/TerrainShowcase.unity`). Управление то же, клавиши **1–9** выбирают станции, **−** (минус) — станция 10.
+Меню **UHPA → Playground → Open Terrain Showcase** (сцена `Assets/UHPAPlayground/Scenes/TerrainShowcase.unity`). Управление то же, клавиши **1–9** выбирают станции, **−** (минус) — станция 10, **[** и **]** листают все станции по очереди.
 
 | № | Станция | На каждой станции |
 |---|---|---|
