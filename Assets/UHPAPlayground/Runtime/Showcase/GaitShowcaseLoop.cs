@@ -28,6 +28,15 @@ namespace UHPA.Playground.Showcase
         private Vector3 terrainVelocity;
         private float terrainYawRate;
         private UHPATerrainProbes terrainProbes;
+        // Jump station (spec jump.md): a ballistic host route precomputed at 240 Hz (absolute, no drift).
+        private bool jumpRoute;
+        private float[] routeZ, routeY, routeVy, routeLanding;
+        private byte[] routeGrounded, routePress;
+        private float routeHalfSeconds, routeTurnStart;
+        private const float RouteHz = 240f;
+        private bool jumpGrounded = true, jumpPressed;
+        private float jumpVy, jumpLandingSeconds;
+        private double previousElapsed;
         public bool IsTerrain => terrain;
         public TerrainCourse Course => course;
         public Vector3 LaneOrigin => laneOrigin;
@@ -142,6 +151,92 @@ namespace UHPA.Playground.Showcase
             terrain = true; course = terrainCourse; terrainSpeedFactor = speedFactor; terrainFacing = facingDegrees;
         }
 
+        /// <summary>Jump station: call after ConfigureTerrain and before Initialize.</summary>
+        public void ConfigureJumps() => jumpRoute = true;
+
+        /// <summary>
+        /// One half of the jump route, forward along +Z, then mirrored back: stand, standing jump (apex 0.3 L),
+        /// settle, speed up to a run (twice the walking speed), running jump (apex 0.25 L) without losing
+        /// speed, run on, slow to a stop, turn on the spot. The controller takes off JumpTakeoffSeconds after
+        /// the press (user decision); flight is ballistic under 9.81 m/s2. Hosts report Grounded, the
+        /// vertical velocity and the predicted time to touchdown, as the spec asks.
+        /// </summary>
+        private void BuildJumpRoute()
+        {
+            float g = 9.81f, walk = WalkSpeed * terrainSpeedFactor, run = 2f * walk, ramp = 1.2f;
+            float takeoff = Mathf.Max(0f, settings.JumpTakeoffSeconds);
+            var z = new System.Collections.Generic.List<float>(); var y = new System.Collections.Generic.List<float>();
+            var vyList = new System.Collections.Generic.List<float>(); var land = new System.Collections.Generic.List<float>();
+            var grounded = new System.Collections.Generic.List<byte>(); var press = new System.Collections.Generic.List<byte>();
+            float dt = 1f / RouteHz, pz = -2.5f * LegReach, py = 0f, vy = 0f, speed = 0f;
+            void Sample(byte pressed)
+            {
+                float landing = 0f;
+                if (py > 0f || vy > 0f) landing = (vy + Mathf.Sqrt(vy * vy + 2f * g * Mathf.Max(0f, py))) / g;
+                z.Add(pz); y.Add(py); vyList.Add(vy); land.Add(landing);
+                grounded.Add((byte)(py > 0f || vy > 0f ? 0 : 1)); press.Add(pressed);
+            }
+            void Advance(float seconds, float targetSpeed, float apex = -1f)
+            {
+                int n = Mathf.Max(1, Mathf.RoundToInt(seconds * RouteHz));
+                float start = speed;
+                for (int i = 0; i < n; i++)
+                {
+                    byte pressed = 0;
+                    if (apex >= 0f && i == 0) pressed = 1;
+                    if (apex >= 0f && i == Mathf.RoundToInt(takeoff * RouteHz)) vy = Mathf.Sqrt(2f * g * apex * LegReach);
+                    float u = (i + 1f) / n;
+                    speed = apex >= 0f ? speed : Mathf.Lerp(start, targetSpeed, u * u * (3f - 2f * u));
+                    pz += speed * dt;
+                    if (py > 0f || vy > 0f)
+                    {
+                        vy -= g * dt; py += vy * dt;
+                        if (py <= 0f) { py = 0f; vy = 0f; }
+                    }
+                    Sample(pressed);
+                }
+            }
+            Advance(1f, 0f);
+            // Standing jump: press, takeoff delay, flight 2 vy / g, then settle.
+            float standFlight = 2f * Mathf.Sqrt(2f * g * .3f * LegReach) / g;
+            Advance(takeoff + standFlight + .9f, 0f, .3f);
+            Advance(ramp, run);
+            Advance(.4f, run);
+            float runFlight = 2f * Mathf.Sqrt(2f * g * .25f * LegReach) / g;
+            Advance(takeoff + runFlight + .4f, run, .25f);
+            Advance(ramp, 0f);
+            Advance(.8f, 0f);
+            routeTurnStart = z.Count / RouteHz;
+            float turn = Mathf.Max(.1f, StandingTurnSeconds);
+            Advance(turn + .8f, 0f);
+            routeZ = z.ToArray(); routeY = y.ToArray(); routeVy = vyList.ToArray(); routeLanding = land.ToArray();
+            routeGrounded = grounded.ToArray(); routePress = press.ToArray();
+            routeHalfSeconds = routeZ.Length / RouteHz;
+        }
+
+        private void JumpPath(double seconds, out Vector3 position, out float yaw)
+        {
+            if (routeZ == null) BuildJumpRoute();
+            double period = 2.0 * routeHalfSeconds;
+            float t = (float)(seconds % period);
+            bool back = t >= routeHalfSeconds;
+            float u = back ? t - routeHalfSeconds : t;
+            int k = Mathf.Clamp(Mathf.FloorToInt(u * RouteHz), 0, routeZ.Length - 1);
+            float start = routeZ[0], end = routeZ[routeTurnStart > 0 ? Mathf.Clamp(Mathf.FloorToInt(routeTurnStart * RouteHz) - 1, 0, routeZ.Length - 1) : routeZ.Length - 1];
+            float z = back ? end - (routeZ[k] - start) : routeZ[k];
+            float spin = Mathf.Clamp01((u - routeTurnStart - .4f) / Mathf.Max(.1f, StandingTurnSeconds));
+            spin = spin * spin * spin * (spin * (spin * 6 - 15) + 10);
+            yaw = (back ? 180 : 0) + 180 * spin;
+            position = laneOrigin + new Vector3(0, routeY[k], z);
+            jumpGrounded = routeGrounded[k] != 0;
+            jumpVy = routeVy[k];
+            jumpLandingSeconds = routeLanding[k];
+            // A press inside (previous, current] host time.
+            int k0 = Mathf.Clamp(Mathf.FloorToInt((float)((previousElapsed % period) - (back ? routeHalfSeconds : 0)) * RouteHz), -1, routeZ.Length - 1);
+            jumpPressed = false;
+            for (int i = Mathf.Max(0, k0 + 1); i <= k; i++) if (routePress[i] != 0) jumpPressed = true;
+        }
+
         public void RestartLoop()
         {
             if (!IsBound) return;
@@ -199,6 +294,7 @@ namespace UHPA.Playground.Showcase
         // Speed ramps in and out over 0.8 s (no instantaneous starts or stops).
         private void TerrainPath(double seconds, out Vector3 position, out float yaw)
         {
+            if (jumpRoute) { JumpPath(seconds, out position, out yaw); return; }
             float walk = WalkSpeed * terrainSpeedFactor, ramp = .8f, pause = 1f;
             float turn = Mathf.Max(.1f, StandingTurnSeconds);
             float start = -2.5f * LegReach, end = course.Run + 2.5f * LegReach, span = end - start;
@@ -218,6 +314,7 @@ namespace UHPA.Playground.Showcase
         public void MoveTerrain(float dt)
         {
             if (!IsBound || dt <= 0) return;
+            previousElapsed = elapsed;
             elapsed += dt * RouteSpeedScale;
             TerrainPath(elapsed, out var position, out var yaw);
             terrainVelocity = (position - transform.position) / dt;
@@ -244,8 +341,11 @@ namespace UHPA.Playground.Showcase
             {
                 RootPosition = rig.Root.position, RootRotation = rig.Root.rotation,
                 ActualVelocity = terrainVelocity, YawRate = math.radians(terrainYawRate),
-                GroundPoint = position, GroundNormal = (float3)course.RootNormal(z),
-                HasGroundedSample = 1, Grounded = 1,
+                GroundPoint = new Vector3(position.x, laneOrigin.y + course.RootHeight(z), position.z), GroundNormal = (float3)course.RootNormal(z),
+                HasGroundedSample = 1, Grounded = (byte)(!jumpRoute || jumpGrounded ? 1 : 0),
+                JumpRequested = (byte)(jumpRoute && jumpPressed ? 1 : 0),
+                VerticalVelocity = jumpRoute ? jumpVy * RouteSpeedScale : 0f,
+                LandingSeconds = jumpRoute ? jumpLandingSeconds / Mathf.Max(RouteSpeedScale, 1e-3f) : 0f,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
             if (batch != null) terrainProbes?.Fill(batch, ref input);

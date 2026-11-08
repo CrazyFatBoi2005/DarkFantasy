@@ -6,7 +6,7 @@ namespace UHPA.Playground.Showcase
     [RequireComponent(typeof(Camera))]
     public sealed class GaitShowcaseCamera : MonoBehaviour
     {
-        private const string Help = "1–9 станции · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
+        private const string Help = "1–9 станции · − станция 10 · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
         [SerializeField] private GaitShowcaseDirector director;
         [SerializeField, Tooltip("Camera travel speed in metres per second.")] private float flySpeed = 6;
         [SerializeField, Tooltip("Degrees per mouse pixel, independent of frame duration.")] private float mouseSensitivity = .15f;
@@ -62,6 +62,8 @@ namespace UHPA.Playground.Showcase
                 if (keyboard.digit7Key.wasPressedThisFrame) SelectStation(6);
                 if (keyboard.digit8Key.wasPressedThisFrame) SelectStation(7);
                 if (keyboard.digit9Key.wasPressedThisFrame) SelectStation(8);
+                // Station 10 (terrain showcase: jumps) has no digit key.
+                if (keyboard.minusKey.wasPressedThisFrame && FindBody(9, 0) != null) SelectStation(9);
                 if (keyboard.fKey.wasPressedThisFrame) CycleFollow();
                 if (keyboard.tKey.wasPressedThisFrame) { slow = !slow; ApplyTime(); }
                 if (keyboard.pKey.wasPressedThisFrame) { paused = !paused; ApplyTime(); }

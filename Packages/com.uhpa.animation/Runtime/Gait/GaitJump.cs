@@ -28,6 +28,14 @@ namespace UHPA.Gait
         public float LandingSpeed;
         /// <summary>Time the host has reported the body airborne without a jump (s).</summary>
         public float UngroundedSeconds;
+        /// <summary>Foot outputs at touchdown, blended into the gait's over the absorption.</summary>
+        public UHPAFootGaitOutput LeftLanded, RightLanded;
+        /// <summary>The gait's pelvis height at touchdown (root space), blended into the gait's own.</summary>
+        public float LandedPelvis;
+        /// <summary>Touchdown foot pose minus the gait's on the first landing frame, decayed over the
+        /// absorption (translation inertialization; captured once).</summary>
+        public float3 LeftLandOffset, RightLandOffset;
+        public byte LandOffsetCaptured;
     }
 
     public static partial class GaitCycle
@@ -110,6 +118,9 @@ namespace UHPA.Gait
             // The legs extend out of the crouch over the takeoff time.
             jump.Omega = 4f / math.max(s.JumpTakeoffSeconds, 1e-3f);
             jump.LastVerticalVelocity = input.VerticalVelocity;
+            // Inertialization: controllers launch the root at full speed in one frame; the pelvis keeps its
+            // own velocity and the spring catches up with the root (no 40 g step at the hips).
+            jump.OffsetVelocity -= math.max(0f, input.VerticalVelocity);
         }
 
         /// <summary>
@@ -133,6 +144,10 @@ namespace UHPA.Gait
             jump.Phase = UHPAJumpPhase.Land;
             jump.Seconds = 0f;
             // The feet land where they hang, on the ground under them, then the gait settles them.
+            jump.LandedPelvis = state.PelvisOffsetInRoot.y;
+            jump.LandOffsetCaptured = 0;
+            jump.LeftLanded = AirFootOutput(body.LeftLeg, state, body, s, input, true);
+            jump.RightLanded = AirFootOutput(body.RightLeg, state, body, s, input, false);
             LandFoot(ref state.LeftFoot, body.LeftLeg, state, body, s, input, true);
             LandFoot(ref state.RightFoot, body.RightLeg, state, body, s, input, false);
             bool idle = math.length(state.SmoothedVelocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * length);
@@ -167,7 +182,7 @@ namespace UHPA.Gait
         /// <summary>
         /// Contact point of a foot in flight, in world space. Standing jump: both under the hips, lifted
         /// toward a tuck at the apex (JumpTuckFraction of the leg; hypothesis). Running jump: the driving leg
-        /// forward and raised, the pushing leg trailing, a quarter stride each way (hypothesis). In the last
+        /// forward and raised, the pushing leg trailing, a quarter leg length each way (hypothesis). In the last
         /// JumpPreExtendSeconds before the host's predicted touchdown the legs straighten under the hips
         /// (knee 14-25 deg at contact; biplane fluoroscopy, PubMed 21509113).
         /// </summary>
@@ -184,7 +199,9 @@ namespace UHPA.Gait
             float3 c = limb.ContactReference;
             float side = left ? -1f : 1f;
             float drive = jump.Drive * side; // +1 this leg drives, -1 it pushed off
-            float reach = .25f * state.Stride * (1f - extend);
+            // A quarter of the leg each way (hypothesis). A quarter of the running stride split the feet
+            // 1.2-1.5 m at touchdown, and the leg reach then dropped the pelvis in one frame (40 g).
+            float reach = .25f * length * (1f - extend);
             float3 local = c + new float3(0f, tuck * (drive > 0f ? 2f : 1f), drive * reach);
             return input.RootPosition + math.mul(input.RootRotation, local);
         }
@@ -196,6 +213,17 @@ namespace UHPA.Gait
             ref readonly var jump = ref state.Jump;
             if (jump.Phase == UHPAJumpPhase.None) return;
             float length = math.max(body.MinimumLegReach, 1e-4f);
+            float land = 1f;
+            if (jump.Phase == UHPAJumpPhase.Land && jump.LandingSpeed > 0f)
+            {
+                // After touchdown the gait resumes with its old phase: a foot mid-swing would jump there (418 g
+                // after a running jump), and the running pelvis model drops straight to its stance low point
+                // (0.11 m in a frame). Feet and pelvis move from their touchdown pose into the gait's over the
+                // time to peak absorption (1 / omega), at least the takeoff time.
+                float blend = math.max(1f / math.max(jump.Omega, 1e-3f), s.JumpTakeoffSeconds);
+                land = GaitMath.SmootherStep(math.saturate(jump.Seconds / math.max(blend, 1e-3f)));
+                output.PelvisOffsetInRoot.y = math.lerp(jump.LandedPelvis, output.PelvisOffsetInRoot.y, land);
+            }
             output.PelvisOffsetInRoot.y += jump.Offset;
             // The trunk flexes as the pelvis drops so the centre of mass stays over the feet (hypothesis:
             // half a radian per leg length of drop, about 7 deg at a 0.25 L crouch).
@@ -211,9 +239,42 @@ namespace UHPA.Gait
                 input.LeftHandHeld, body.LeftArmClearance, midline);
             output.RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, arms, output.RightHand.ElbowRadians,
                 input.RightHandHeld, body.RightArmClearance, midline);
+            if (land < 1f)
+            {
+                // Translation inertialization: the gap between the touchdown pose and the gait's, taken on the
+                // first landing frame, fades out; the foot moves rigidly, so the gait's roll pivot and the heel
+                // rise of the ankle limit keep working (blending toward the flat touchdown pose took the ankle
+                // to 59 deg; mixing positions and rotations put the toe 0.02 L into the floor).
+                if (state.Jump.LandOffsetCaptured == 0)
+                {
+                    state.Jump.LeftLandOffset = jump.LeftLanded.Position - output.LeftFoot.Position;
+                    state.Jump.RightLandOffset = jump.RightLanded.Position - output.RightFoot.Position;
+                    state.Jump.LandOffsetCaptured = 1;
+                }
+                float fade = 1f - land;
+                output.LeftFoot.Position += jump.LeftLandOffset * fade;
+                output.LeftFoot.ContactPosition += jump.LeftLandOffset * fade;
+                output.RightFoot.Position += jump.RightLandOffset * fade;
+                output.RightFoot.ContactPosition += jump.RightLandOffset * fade;
+            }
             if (jump.Phase != UHPAJumpPhase.Air) return;
-            output.LeftFoot = AirFootOutput(body.LeftLeg, state, body, s, input, true);
-            output.RightFoot = AirFootOutput(body.RightLeg, state, body, s, input, false);
+            // The feet leave their contacts over the takeoff time instead of snapping to the flight pose
+            // (418 g at the foot without it).
+            float w = GaitMath.SmootherStep(math.saturate(jump.Seconds / math.max(s.JumpTakeoffSeconds, 1e-3f)));
+            output.LeftFoot = BlendFoot(output.LeftFoot, AirFootOutput(body.LeftLeg, state, body, s, input, true), w);
+            output.RightFoot = BlendFoot(output.RightFoot, AirFootOutput(body.RightLeg, state, body, s, input, false), w);
+        }
+
+        private static UHPAFootGaitOutput BlendFoot(in UHPAFootGaitOutput from, in UHPAFootGaitOutput to, float w,
+            bool rotation = true)
+        {
+            var result = w >= 1f ? to : from;
+            result.Planted = to.Planted;
+            result.Weight = to.Weight;
+            result.Position = math.lerp(from.Position, to.Position, w);
+            result.ContactPosition = math.lerp(from.ContactPosition, to.ContactPosition, w);
+            result.Rotation = rotation ? math.slerp(from.Rotation, to.Rotation, w) : to.Rotation;
+            return result;
         }
 
         private static UHPAFootGaitOutput AirFootOutput(in UHPALimbData limb, in UHPAGaitState state, in UHPABodyData body,

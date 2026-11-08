@@ -344,7 +344,8 @@ namespace UHPA.Gait
         {
             var output = FootOutput(foot, limb, body, s);
             quaternion toRoot = math.inverse(input.RootRotation);
-            float3 hip = body.HipsReference + state.PelvisOffsetInRoot
+            // The jump layer's crouch and landing absorption lower the pelvis on top of the gait's.
+            float3 hip = body.HipsReference + state.PelvisOffsetInRoot + new float3(0f, state.Jump.Offset, 0f)
                 + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
             return GaitMath.AnkleDorsiflexion(limb, hip, math.mul(toRoot, output.Position - root), math.mul(toRoot, output.Rotation));
         }
