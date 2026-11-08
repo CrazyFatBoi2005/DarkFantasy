@@ -213,6 +213,8 @@ namespace UHPA.Gait
         public float RightArmRadians;
         public float3 PelvisOffsetInRoot;
         public quaternion PelvisRotation;
+        // Velocity of the smoothed pelvis offset (critically damped spring).
+        public float3 PelvisVelocity;
         public float TorsoLeanRadians;
         public float TorsoCounterYawRadians;
         public int ResetCount;

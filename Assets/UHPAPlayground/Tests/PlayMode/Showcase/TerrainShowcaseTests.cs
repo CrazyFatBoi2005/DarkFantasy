@@ -65,6 +65,9 @@ namespace UHPA.Playground.Tests.Showcase
             var footPrevious = new Vector3[bodies.Length, 2];
             var footVelocity = new Vector3[bodies.Length, 2];
             var footPeak = new float[bodies.Length];
+            var hipsPrevious = new Vector3[bodies.Length];
+            var hipsVelocity = new Vector3[bodies.Length];
+            var hipsPeak = new float[bodies.Length];
             var nonFinite = new int[bodies.Length];
             var settings = UHPAGaitSettings.Default;
             foreach (var body in bodies)
@@ -84,6 +87,13 @@ namespace UHPA.Playground.Tests.Showcase
                     var state = body.GaitSource.State;
                     nonFinite[i] = output.NonFiniteInputCount;
                     bool stopping = state.Transition == UHPAGaitTransition.Stopping || state.Transition == UHPAGaitTransition.Settling;
+                    {
+                        var hips = body.Rig[UHPA.Anatomy.BoneRole.Hips].position;
+                        var velocity = (hips - hipsPrevious[i]) / dt;
+                        if (frame > 60) hipsPeak[i] = Mathf.Max(hipsPeak[i], (velocity - hipsVelocity[i]).magnitude / dt / 9.81f);
+                        hipsPrevious[i] = hips;
+                        hipsVelocity[i] = velocity;
+                    }
                     for (int side = 0; side < 2; side++)
                     {
                         var position = (Vector3)(side == 0 ? output.LeftFoot.Position : output.RightFoot.Position);
@@ -123,7 +133,7 @@ namespace UHPA.Playground.Tests.Showcase
                 }
             }
             for (int i = 0; i < bodies.Length; i++)
-                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}, foot peak {footPeak[i]:F0} g");
+                Debug.Log($"[TerrainShowcase] {bodies[i].name}: lowest sole {lowest[i] / bodies[i].LegReach:F4} L, ankle max {maxDorsi[i]:F1} deg, top {topReached[i]}, resets {resets[i]}, foot peak {footPeak[i]:F0} g, hips peak {hipsPeak[i]:F1} g");
             for (int i = 0; i < bodies.Length; i++)
             {
                 var body = bodies[i];
@@ -138,6 +148,9 @@ namespace UHPA.Playground.Tests.Showcase
                 // produced up to 450 g; now at most 113 g (the remaining peak is the instant lift when a riser
                 // stands right before the toe at liftoff).
                 Assert.That(footPeak[i], Is.LessThanOrEqualTo(150f), body.name + " foot acceleration peak");
+                // Regression guard: the unsmoothed pelvis target jumped with phase restarts and re-plans
+                // (up to 38 g); with the pelvis spring at most 27 g (stairs, where leg reach caps it).
+                Assert.That(hipsPeak[i], Is.LessThanOrEqualTo(35f), body.name + " hips acceleration peak");
             }
             yield return null;
         }

@@ -111,6 +111,8 @@ namespace UHPA.Gait
         private float ankleInversionDegrees = 35f;
         [SerializeField, Range(0f, 45f), Tooltip("Foot eversion limit (sole turned outward). 15 deg: AAOS normal range of motion. Beyond the limits the foot rests on its edge.")]
         private float ankleEversionDegrees = 15f;
+        [SerializeField, Range(0f, 0.3f), Tooltip("Half-life (s) of the critically damped spring that smooths the pelvis target, so phase restarts and landing re-plans do not jump it. 0 disables. Leg reach still caps the smoothed height.")]
+        private float pelvisSmoothingHalfLife = 0.05f;
         [Header("Body (§9–10)")]
         [SerializeField, Range(0f, 0.4f), Tooltip("Rest lowering divided by leg reach.")]
         private float pelvisRestLowerFraction = 0.04f;
@@ -229,6 +231,7 @@ namespace UHPA.Gait
                 AnkleDorsiflexionDegrees = ankleDorsiflexionDegrees,
                 AnkleInversionDegrees = ankleInversionDegrees,
                 AnkleEversionDegrees = ankleEversionDegrees,
+                PelvisSmoothingHalfLife = pelvisSmoothingHalfLife,
                 PelvisRestLowerFraction = pelvisRestLowerFraction,
                 MaxPelvisDropFraction = maxPelvisDropFraction,
                 LegExtensionLimit = legExtensionLimit,

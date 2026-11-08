@@ -41,10 +41,39 @@ namespace UHPA.Gait
                 // Walking only: the spring-mass running curve is already anchored at touchdown.
                 AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.LeftFoot, body.LeftLeg, body, s, input);
                 AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.RightFoot, body.RightLeg, body, s, input);
-                offset.y = math.max(supportHeight - s.MaxPelvisDropFraction * length, ceiling);
+                float floor = supportHeight - s.MaxPelvisDropFraction * length;
+                offset.y = math.max(floor, ceiling);
+                // The target jumps when the cycle phase restarts (sway and bob follow the phase) or a landing
+                // re-plan moves the support (20-38 g at the pelvis at 60 Hz). A critically damped spring
+                // (Holden, "Spring-It-On") follows it; planted-leg reach still caps the smoothed height.
+                // Walking only: the spring-mass running curve is continuous by construction, and lagging it
+                // let the reach cap kink it (5.5 g at Froude 3). The half-life fades out with RunningWeight.
+                float halfLife = s.PelvisSmoothingHalfLife * (1f - running);
+                if (halfLife <= 1e-4f)
+                    state.PelvisVelocity = (offset - state.PelvisOffsetInRoot) / dt;
+                else
+                {
+                    float reach = float.MaxValue;
+                    ConstrainPelvis(ref reach, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
+                    ConstrainPelvis(ref reach, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
+                    float y = 2f * math.LN2 / halfLife;
+                    float3 j0 = state.PelvisOffsetInRoot - offset;
+                    float3 j1 = state.PelvisVelocity + j0 * y;
+                    float decay = math.exp(-y * dt);
+                    float3 smoothed = decay * (j0 + j1 * dt) + offset;
+                    state.PelvisVelocity = decay * (state.PelvisVelocity - j1 * y * dt);
+                    float bound = math.max(floor, reach);
+                    if (smoothed.y > bound)
+                    {
+                        smoothed.y = bound;
+                        state.PelvisVelocity.y = math.min(state.PelvisVelocity.y, 0f);
+                    }
+                    offset = smoothed;
+                }
                 state.PelvisOffsetInRoot = offset;
                 state.PelvisRotation = pelvisRotation;
             }
+            else state.PelvisVelocity = float3.zero;
             float3 acceleration = (state.SmoothedVelocity - state.PreviousSmoothedVelocity) / dt;
             float forwardAcceleration = math.mul(math.inverse(input.RootRotation), acceleration).z;
             float accelerationLean = math.clamp(s.AccelerationLeanGain * forwardAcceleration / s.Gravity,
