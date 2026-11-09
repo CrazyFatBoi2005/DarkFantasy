@@ -175,6 +175,21 @@ namespace UHPA.Gait
         private float jumpSplitFraction = .5f;
         [SerializeField, Range(0f, 40f), Tooltip("Ground-relative landing sole pitch, informed by 21.25-degree anatomical plantarflexion in Heebner 2017 (PMC5763249). The angles differ when the shin is not vertical. Heel settles during absorption; final anatomical ankle range is bounded separately.")]
         private float jumpLandingToeDegrees = 21.25f;
+        [Header("Obstacle approach and running hurdle (vault.md)")]
+        [SerializeField, Range(0f, 1f), Tooltip("Highest hands-free obstacle / standing hip-to-floor leg height. Conservative mapping of the .55/.60 trochanter-height obstacles in Daniels & Burn 2021; not a biological limit.")]
+        private float hurdleMaximumLegFraction = .6f;
+        [SerializeField, Range(0f, 2f), Tooltip("Maximum hurdle ballistic rise / segment reach. Same .5 L running jump as the approved station11; geometric clearance chooses less when feasible.")]
+        private float hurdleJumpFraction = .5f;
+        [SerializeField, Range(0f, 2f), Tooltip("Target low-leap final toe-marker distance / standing leg height: Daniels & Burn 2021 high control mean. Adapted by relative speed; reach limits remain authoritative.")]
+        private float hurdleTakeoffLegFraction = .72f;
+        [SerializeField, Range(.1f, 3f), Tooltip("Reference v/sqrt(g*standing leg height): pooled approach mean1.03 in Daniels & Burn 2021. Proportional speed scaling of final-foot target is an engineering hypothesis, not their regression law.")]
+        private float hurdleReferenceSpeed = 1.03f;
+        [SerializeField, Range(.3f, 1f), Tooltip("Begin high-vault approach reduction above this obstacle height / H. Authored hypothesis.")]
+        private float vaultSlowHeightFraction = .65f;
+        [SerializeField, Range(.5f, 1f), Tooltip("High-vault approach / running speed. Authored .85 hypothesis; hold through traversal, recover after landing.")]
+        private float vaultSlowSpeedFraction = .85f;
+        [SerializeField, Range(1f, 4f), Tooltip("Approach reduction window in running steps, following anticipatory two-step preparation; high hand-vault mapping is a hypothesis.")]
+        private float vaultSlowApproachSteps = 2f;
         [Header("Vault (docs/uhpa/specs/vault.md)")]
         [SerializeField, Range(0.3f, 1f), Tooltip("Maximum obstacle height / H; project eligibility limit, not a measured human limit.")]
         private float vaultMaximumHeightFraction = 1f;
@@ -402,6 +417,13 @@ namespace UHPA.Gait
                 JumpRunningCompressionFraction = jumpRunningCompressionFraction,
                 JumpSplitFraction = jumpSplitFraction,
                 JumpLandingToeDegrees = jumpLandingToeDegrees,
+                HurdleReferenceSpeed = hurdleReferenceSpeed,
+                HurdleTakeoffLegFraction = hurdleTakeoffLegFraction,
+                HurdleJumpFraction = hurdleJumpFraction,
+                HurdleMaximumLegFraction = hurdleMaximumLegFraction,
+                VaultSlowHeightFraction = vaultSlowHeightFraction,
+                VaultSlowSpeedFraction = vaultSlowSpeedFraction,
+                VaultSlowApproachSteps = vaultSlowApproachSteps,
                 VaultMaximumHeightFraction = vaultMaximumHeightFraction,
                 VaultMaximumDepthFraction = vaultMaximumDepthFraction,
                 VaultLandingProbeFraction = vaultLandingProbeFraction,

@@ -49,7 +49,9 @@ namespace UHPA.Playground.Tests.Showcase
 
         private sealed class Metrics
         {
-            public Vector3 Hips, Velocity;
+            public Vector3 Hips, Velocity, Root;
+            public float LowPalmWeight, HighTakeoffRatio, MiddleTakeoffRatio = 1f, RecoveredRatio, LowHandWindow;
+            public int HurdleFrames;
             public float Penetration, HipsPeakG, KneeTurn, FeetCrossing, HipFlexion, PalmError;
             public float TrunkTilt, TakeoffWristAboveHead = float.NegativeInfinity, TrailCrossingWindow, ContactDuration;
             public float FloorSolePenetration, AnkleDorsiflexion, AnklePlantarflexion, AnkleTargetError;
@@ -139,6 +141,26 @@ namespace UHPA.Playground.Tests.Showcase
                     var output = body.GaitSource.Output;
                     var data = body.Character.RigData.Body;
                     var hips = body.Rig[BoneRole.Hips].position;
+                    float runSpeed = Mathf.Sqrt((body.BodyIndex == 2 ? .8f : 1.25f) * body.Settings.Gravity * body.LegReach);
+                    float rootSpeed = frame > 0 ? Vector3.Distance(body.transform.position, m.Root) / dt : 0f;
+                    m.Root = body.transform.position;
+                    bool active = output.Vault.Blend > 0f && state.Vault.Phase != UHPAVaultPhase.Armed;
+                    if (active && state.Vault.Hurdle != 0)
+                    {
+                        m.HurdleFrames++;
+                        m.LowHandWindow = Mathf.Max(m.LowHandWindow, Mathf.Abs(output.Vault.HandPlant) + Mathf.Abs(output.Vault.HandRelease));
+                        m.LowPalmWeight = Mathf.Max(m.LowPalmWeight, Mathf.Max(output.Mantle.LeftPalmWeight, output.Mantle.RightPalmWeight));
+                    }
+                    if (state.Vault.Phase == UHPAVaultPhase.Takeoff)
+                    {
+                        if (Mathf.Abs(state.Vault.Obstacle.Height - body.VaultWallHeight(2)) < .01f * body.LegReach)
+                            m.HighTakeoffRatio = Mathf.Max(m.HighTakeoffRatio, state.Vault.Speed / runSpeed);
+                        if (Mathf.Abs(state.Vault.Obstacle.Height - body.VaultWallHeight(1)) < .01f * body.LegReach)
+                            m.MiddleTakeoffRatio = Mathf.Min(m.MiddleTakeoffRatio, state.Vault.Speed / runSpeed);
+                    }
+                    float runoutZ = body.transform.position.z - body.LaneOrigin.z - body.VaultWallFront(2) - body.VaultWallDepth;
+                    if (body.Rig.Root.forward.z > 0f && runoutZ > 2f * body.LegReach && runoutZ < 4f * body.LegReach)
+                        m.RecoveredRatio = Mathf.Max(m.RecoveredRatio, rootSpeed / runSpeed);
                     bool returning = body.Rig.Root.forward.z < 0f;
                     string direction = returning ? "return" : "outbound";
                     string at = $"{direction}, wall {NearestWall(body, hips) + 1}, frame {frame}, {state.Vault.Phase}, t {state.Vault.Seconds:F3}, handLeft {state.Vault.TrailLeft}, weights {body.GaitSource.Output.Mantle.LeftPalmWeight:F2}/{body.GaitSource.Output.Mantle.RightPalmWeight:F2}, plant {state.Vault.HandPlant:F3}..{state.Vault.HandRelease:F3}";
@@ -146,7 +168,7 @@ namespace UHPA.Playground.Tests.Showcase
                     {
                         m.TrunkTilt = Mathf.Max(m.TrunkTilt, Vector3.Angle(Vector3.up, body.Rig[BoneRole.Neck].position - hips));
                         m.TrailCrossingWindow = Mathf.Max(m.TrailCrossingWindow, state.Vault.CrossEnd - state.Vault.CrossStart);
-                        m.ContactDuration = Mathf.Max(m.ContactDuration, state.Vault.HandRelease - state.Vault.HandPlant);
+                        if (state.Vault.HandUsed != 0) m.ContactDuration = Mathf.Max(m.ContactDuration, state.Vault.HandRelease - state.Vault.HandPlant);
                     }
                     if (state.Vault.Phase == UHPAVaultPhase.Takeoff)
                         m.TakeoffWristAboveHead = Mathf.Max(m.TakeoffWristAboveHead,
@@ -286,6 +308,7 @@ namespace UHPA.Playground.Tests.Showcase
             {
                 var body = bodies[k]; var m = metrics[k];
                 Debug.Log($"[Vault] {body.name}: completed {m.Completed}, missed {m.Missed}, resets {m.Resets}, nonfinite {m.NonFinite}, penetration {m.Penetration / body.LegReach:F5} L ({m.Where}), hips {m.HipsPeakG:F1} g ({m.HipsWhere}), knee turn {m.KneeTurn:F1}° ({m.KneeWhere}), hip flexion {m.HipFlexion:F1}° ({m.FlexionWhere}), crossing {m.FeetCrossing:F4} L, planted frames [outbound walls 1–3, return walls 1–3: {string.Join(", ", m.PlantFrames)}], actual palm error {m.PalmError / body.LegReach:F5} L ({m.PalmWhere})");
+                Debug.Log($"[VaultApproach] {body.name}: high {m.HighTakeoffRatio:F4}, middle {m.MiddleTakeoffRatio:F4}, recovery {m.RecoveredRatio:F4}, hurdle frames {m.HurdleFrames}, low palm weight {m.LowPalmWeight:F4}");
                 Debug.Log($"[VaultStyle] {body.name}: trunk tilt {m.TrunkTilt:F2} deg, takeoff wrist above head {m.TakeoffWristAboveHead:F4} L, trail crossing window {m.TrailCrossingWindow:F3} s, contact {m.ContactDuration:F3} s");
                 Debug.Log($"[VaultFloorAnkle] {body.name}: floor sole penetration {m.FloorSolePenetration / body.LegReach:F5} L ({m.FloorSoleWhere}), actual ankle dorsiflexion {m.AnkleDorsiflexion:F1}° (profile limit {body.Settings.AnkleDorsiflexionDegrees:F1}°; {m.AnkleDorsiWhere}), plantarflexion {m.AnklePlantarflexion:F1}° ({m.AnklePlantarWhere}), requested-vs-solved ankle error {m.AnkleTargetError / body.LegReach:F5} L ({m.AnkleTargetWhere})");
             }
@@ -294,8 +317,14 @@ namespace UHPA.Playground.Tests.Showcase
             for (int k = 0; k < bodies.Count; k++)
             {
                 var body = bodies[k]; var m = metrics[k];
+                Assert.That(m.HurdleFrames, Is.GreaterThan(0), body.name + " never selected hurdle");
+                Assert.That(m.LowHandWindow, Is.Zero, body.name + " hurdle reports a palm contact window");
+                Assert.That(m.LowPalmWeight, Is.Zero, body.name + " low hurdle uses hand IK");
+                Assert.That(m.HighTakeoffRatio, Is.LessThan(.98f), body.name + " high wall approach did not slow");
+                Assert.That(m.MiddleTakeoffRatio, Is.GreaterThan(.99f), body.name + " middle vault lost running speed");
+                Assert.That(m.RecoveredRatio, Is.GreaterThan(.99f), body.name + " did not recover running speed after landing");
                 Assert.That(m.Done, Is.True, body.name + " did not complete the outbound and return route");
-                Assert.That(m.Completed, Is.EqualTo(2 * GaitShowcaseLoop.VaultWallCount), body.name + " must vault each wall in both directions");
+                Assert.That(m.Completed, Is.EqualTo(2 * GaitShowcaseLoop.VaultWallCount), body.name + " must traverse each wall in both directions");
                 Assert.That(m.Penetration / body.LegReach, Is.LessThanOrEqualTo(.002f), body.name + " segment penetrates: " + m.Where);
                 Assert.That(m.FloorSolePenetration / body.LegReach, Is.LessThanOrEqualTo(.002f), body.name + " sole penetrates the floor during vault: " + m.FloorSoleWhere);
                 Assert.That(m.AnkleTargetError / body.LegReach, Is.LessThanOrEqualTo(.005f), body.name + " solved ankle misses its target: " + m.AnkleTargetWhere);
@@ -318,8 +347,12 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(m.Resets, Is.Zero, body.name + " gait reset");
                 Assert.That(m.NonFinite, Is.Zero, body.name + " non-finite gait input/output");
                 for (int passage = 0; passage < m.PlantFrames.Length; passage++)
-                    Assert.That(m.PlantFrames[passage], Is.GreaterThanOrEqualTo(1), body.name
-                        + $" {(passage < GaitShowcaseLoop.VaultWallCount ? "outbound" : "return")} wall {passage % GaitShowcaseLoop.VaultWallCount + 1} had no planted palm frame");
+                {
+                    // Knee-height walls use the running hurdle; only the hip/chest speed vaults plant.
+                    int wall = passage % GaitShowcaseLoop.VaultWallCount;
+                    if (wall == 0) Assert.That(m.PlantFrames[passage], Is.Zero, body.name + " low hurdle planted a palm");
+                    else Assert.That(m.PlantFrames[passage], Is.GreaterThanOrEqualTo(1), body.name + $" wall {wall + 1} had no planted palm frame");
+                }
             }
         }
     }

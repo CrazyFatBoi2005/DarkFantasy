@@ -72,12 +72,13 @@ namespace UHPA.Tests
             return best;
         }
 
-        private UHPAVaultResult Query(MantleTests.Box[] boxes, float speed, float rootZ = 0f)
+        private UHPAVaultResult Query(MantleTests.Box[] boxes, float speed, float rootZ = 0f, bool held = false)
         {
             var input = new UHPAVaultQueryInput
             {
                 RootPosition = new float3(0, 0, rootZ), SupportPoint = new float3(0, 0, rootZ), RootRotation = quaternion.identity,
-                CapsuleRadius = Capsule, Velocity = new float3(0, 0, speed), Grounded = 1
+                CapsuleRadius = Capsule, Velocity = new float3(0, 0, speed), Grounded = 1,
+                LeftHandHeld = (byte)(held ? 1 : 0), RightHandHeld = (byte)(held ? 1 : 0)
             };
             var floor = new MantleTests.Box { Min = new float3(-50f, -1f, -50f), Max = new float3(50f, 0f, 50f) };
             var all = new MantleTests.Box[boxes.Length + 1];
@@ -114,6 +115,156 @@ namespace UHPA.Tests
             Assert.That(Query(new[] { Wall(.53f * H, near, thin, 2f * H), beam }, run).Allowed, Is.Zero, "overhead beam must reject traversal, including an obstructed top probe");
             // The probe reaches farther at a run (GASP: 0.75 m standing to 3.5 m at 5 m/s).
             Assert.That(Query(new[] { Wall(.53f * H, Capsule + 2.2f * L, thin, 2f * H) }, run).Allowed, Is.EqualTo(1), "far wall at a run");
+        }
+
+        [TestCase(.5f)]
+        [TestCase(1f)]
+        [TestCase(2f)]
+        public void HurdleChoiceUsesMeasuredLegLengthAndFallsBackAboveItsTestedRange(float scale)
+        {
+            baked.Dispose();
+            baked = null;
+            rig.Root.transform.localScale *= scale;
+            Assert.That(RigBinder.TryBind(rig.Root.transform, rig.Definition, out var binding, out _), Is.True);
+            baked = UHPARigData.Bake(HumanoidMeasurements.Capture(binding));
+            body = baked.Body;
+            var obstacle = TestObstacle();
+            obstacle.Height = VaultCycle.HurdleHeightLimit(body, settings);
+            Assert.That(VaultCycle.IsHurdle(obstacle, body, settings), Is.True);
+            obstacle.Height += .001f * L;
+            Assert.That(VaultCycle.IsHurdle(obstacle, body, settings), Is.False);
+            obstacle.Height = 0f;
+            Assert.That(VaultCycle.IsHurdle(obstacle, body, settings), Is.False);
+        }
+
+        [Test]
+        public void LandingClearanceAddsOnlyTheLiftNeededToReachTheBackFloor()
+        {
+            const float gravity = 9.81f, time = .7f;
+            float speed = VaultCycle.LandingClearingSpeed(1f, .9f, 1f, gravity, time);
+            Assert.That(1f + speed * time - .5f * gravity * time * time, Is.EqualTo(.9f).Within(1e-5f));
+            Assert.That(VaultCycle.LandingClearingSpeed(1f, .9f, speed + 1f, gravity, time), Is.EqualTo(speed + 1f));
+            Assert.That(VaultCycle.LandingClearingSpeed(2f, 0f, 0f, gravity, .1f), Is.Zero,
+                "an existing gravity-only fall already lasts longer than a short requested clearance");
+            Assert.That(VaultCycle.LandingClearingSpeed(1f, 1f, 2f, gravity, 0f), Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void HurdleSeedDoesNotRejectAnUnfinishedLeadSwingAlreadyPastTheFoldedFront()
+        {
+            var obstacle = TestObstacle(.12f * H);
+            obstacle.Height = .55f * VaultCycle.StandingLegHeight(body);
+            obstacle.EdgePoint.y = obstacle.Height;
+            float launchDepth = -2f * settings.VaultPelvisRadiusFraction * H;
+            float speed = VaultCycle.PosedClearingSpeed(obstacle, body, settings, launchDepth,
+                VaultCycle.StandingLegHeight(body), RunSpeed(1.25f));
+            Assert.That(math.isfinite(speed), Is.True, "a later dynamic lead swing needs exact pose validation, not an infinite folded-box seed");
+        }
+
+        [Test]
+        public void HurdleApproachFootTargetMovesCloserAtLowerSpeedWithoutChangingOtherActions()
+        {
+            var obstacle = TestObstacle(.12f * H);
+            obstacle.Height = .55f * VaultCycle.StandingLegHeight(body);
+            obstacle.EdgePoint.y = obstacle.Height;
+            var input = new UHPAGaitInput
+            {
+                RootPosition = new float3(0, 0, -3f * L), RootRotation = quaternion.identity,
+                Vault = new UHPAVaultCommand { Armed = 1, Obstacle = obstacle },
+                ActualVelocity = new float3(0, 0, RunSpeed(1.25f))
+            };
+            float3 requested = new float3(0, 0, -.1f * L);
+            var fast = VaultCycle.HurdleApproachLanding(requested, body.LeftLeg, body, settings, input);
+            input.ActualVelocity *= .8f;
+            var slow = VaultCycle.HurdleApproachLanding(requested, body.LeftLeg, body, settings, input);
+            Assert.That(slow.z, Is.GreaterThan(fast.z));
+            Assert.That(slow.z, Is.LessThan(requested.z));
+            Assert.That(slow.y, Is.EqualTo(requested.y));
+            input.Vault.Armed = 0;
+            Assert.That(VaultCycle.HurdleApproachLanding(requested, body.LeftLeg, body, settings, input), Is.EqualTo(requested));
+        }
+
+        [Test]
+        public void HurdleAdaptationKeepsTheSharedSpanAndRaisesTheTrailingKnee()
+        {
+            foreach (var leg in new[] { body.LeftLeg, body.RightLeg })
+            {
+                foreach (bool lead in new[] { false, true })
+                {
+                    float3 ankle = VaultCycle.HurdleAnkleOffset(leg, body, settings, lead, .55f * VaultCycle.StandingLegHeight(body));
+                    Assert.That(math.length(ankle), Is.InRange(.3f * L - 1e-5f * L, .95f * math.min(L, leg.Reach) + 1e-5f * L));
+                }
+                var state = new UHPAVaultState { Hurdle = 1, TrailLeft = (byte)(leg.UpperRole == body.LeftLeg.UpperRole ? 1 : 0),
+                    HurdleAbduction = VaultCycle.HurdleAbduction(leg, body, settings), ToeOff = .1f, CrossStart = .3f, CrossEnd = .5f, End = .8f };
+                float3 folded = VaultCycle.HurdleAnkleOffset(leg, body, settings, false, .55f * VaultCycle.StandingLegHeight(body));
+                quaternion plane = VaultCycle.HurdleLegRotation(state, body, leg, quaternion.identity, state.CrossStart);
+                float3 knee = MantleCycle.KneePoint(leg, float3.zero, folded, MantleCycle.KneeBend(leg, folded, plane));
+                float3 baseAnkle = GaitCycle.RunningJumpAnkleOffset(leg, settings, false);
+                float3 baseKnee = MantleCycle.KneePoint(leg, float3.zero, baseAnkle, MantleCycle.KneeBend(leg, baseAnkle, quaternion.identity));
+                Assert.That(knee.y, Is.GreaterThan(baseKnee.y), "trail abduction must lift the knee, not only the ankle");
+            }
+        }
+
+        [Test]
+        public void HurdleLegPlaneEntersContinuouslyAndReturnsWithoutAffectingTheLead()
+        {
+            var state = new UHPAVaultState { Hurdle = 1, TrailLeft = 1, HurdleAbduction = VaultCycle.HurdleAbduction(body.LeftLeg, body, settings),
+                ToeOff = .1f, CrossStart = .3f, CrossEnd = .5f, End = .8f };
+            quaternion previous = quaternion.identity;
+            for (int k = 0; k <= 100; k++)
+            {
+                float time = k / 100f;
+                quaternion left = VaultCycle.HurdleLegRotation(state, body, body.LeftLeg, quaternion.identity, time);
+                quaternion right = VaultCycle.HurdleLegRotation(state, body, body.RightLeg, quaternion.identity, time);
+                Assert.That(math.all(math.isfinite(left.value)), Is.True);
+                Assert.That(math.abs(math.dot(previous.value, left.value)), Is.GreaterThan(math.cos(math.radians(15f))));
+                Assert.That(math.abs(right.value.w), Is.EqualTo(1f).Within(1e-6f));
+                if (time <= state.ToeOff || time >= state.End) Assert.That(math.abs(left.value.w), Is.EqualTo(1f).Within(1e-6f));
+                previous = left;
+            }
+        }
+
+        [Test]
+        public void OccupiedHandsPermitLowHurdleButRejectHandVault()
+        {
+            float near = Capsule + L, run = RunSpeed(1.25f);
+            Assert.That(Query(new[] { Wall(.55f * L, near, .12f * H, 2f * H) }, run, held: true).Allowed, Is.EqualTo(1));
+            Assert.That(Query(new[] { Wall(.53f * H, near, .12f * H, 2f * H) }, run, held: true).Reason, Is.EqualTo(UHPAVaultReason.HandsOccupied));
+        }
+
+        [Test]
+        public void ApproachSpeedPolicyPreservesHipVaultAndMonotonicallySlowsHighWalls()
+        {
+            var obstacle = TestObstacle();
+            obstacle.Height = body.HipsReference.y - .5f * (body.LeftLeg.ContactReference.y + body.RightLeg.ContactReference.y);
+            Assert.That(VaultCycle.ApproachSpeedFraction(obstacle, body, settings), Is.EqualTo(1f));
+            float previous = 1f;
+            for (int k = 0; k <= 100; k++)
+            {
+                obstacle.Height = H * k / 100f;
+                float speed = VaultCycle.ApproachSpeedFraction(obstacle, body, settings);
+                Assert.That(speed, Is.InRange(settings.VaultSlowSpeedFraction, previous + 1e-6f));
+                previous = speed;
+            }
+            Assert.That(previous, Is.EqualTo(settings.VaultSlowSpeedFraction));
+        }
+
+        [Test]
+        public void ProfileCapturesNewTraversalSettings()
+        {
+            var profile = ScriptableObject.CreateInstance<UHPAGaitProfile>();
+            try
+            {
+                var captured = profile.Capture();
+                Assert.That(captured.HurdleJumpFraction, Is.EqualTo(settings.HurdleJumpFraction));
+                Assert.That(captured.HurdleTakeoffLegFraction, Is.EqualTo(settings.HurdleTakeoffLegFraction));
+                Assert.That(captured.HurdleReferenceSpeed, Is.EqualTo(settings.HurdleReferenceSpeed));
+                Assert.That(captured.HurdleMaximumLegFraction, Is.EqualTo(settings.HurdleMaximumLegFraction));
+                Assert.That(captured.VaultSlowHeightFraction, Is.EqualTo(settings.VaultSlowHeightFraction));
+                Assert.That(captured.VaultSlowSpeedFraction, Is.EqualTo(settings.VaultSlowSpeedFraction));
+                Assert.That(captured.VaultSlowApproachSteps, Is.EqualTo(settings.VaultSlowApproachSteps));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(profile); }
         }
 
         private static UHPAVaultObstacle TestObstacle(float depth = .3f) => new UHPAVaultObstacle
@@ -327,7 +478,7 @@ namespace UHPA.Tests
         /// <summary>Run at the given Froude number toward a wall heightFraction H high, thin, on flat floor; arm the
         /// vault once the wall is within the query reach, as the host does.</summary>
         public RunMetrics Run(float heightFraction, float froude = 1.25f, float startFraction = 0f,
-            float depthFraction = .12f, float dt = 1f / 60f)
+            float depthFraction = .12f, float dt = 1f / 60f, bool nativeTraversal = false)
         {
             Assert.That(dt, Is.GreaterThan(0f));
             float speed = RunSpeed(froude), height = heightFraction * H, depth = depthFraction * H;
@@ -363,7 +514,7 @@ namespace UHPA.Tests
                 float distance = face - z;
                 if (!armed && m.Completed == 0 && distance < Capsule + VaultCycle.Lookahead(body, settings, v)) armed = true;
                 input.Vault = new UHPAVaultCommand { Armed = (byte)(armed ? 1 : 0), Obstacle = obstacle };
-                GaitCycle.Step(ref state, body, settings, input, out var output);
+                GaitCycle.Step(ref state, body, settings, input, out var output, nativeTraversal);
                 if (output.Vault.Completed > m.Completed) { m.Completed = output.Vault.Completed; armed = false; }
                 m.Missed = output.Vault.Missed;
                 bool active = output.Vault.Phase == UHPAVaultPhase.Takeoff || output.Vault.Phase == UHPAVaultPhase.Flight
@@ -426,7 +577,9 @@ namespace UHPA.Tests
                     var leg = left ? body.LeftLeg : body.RightLeg;
                     float3 hip = hips + math.mul(pelvisWorld, leg.UpperReference - body.HipsReference);
                     float3 forward = math.rotate(input.RootRotation, new float3(0, 0, 1));
-                    float3 bend = math.normalizesafe(math.lerp(forward, MantleCycle.KneeBend(leg, foot.Position - hip, pelvisWorld),
+                    quaternion legPlane = output.Vault.Blend > 0f
+                        ? VaultCycle.HurdleLegRotation(state.Vault, body, leg, pelvisWorld, state.Vault.Seconds) : pelvisWorld;
+                    float3 bend = math.normalizesafe(math.lerp(forward, MantleCycle.KneeBend(leg, foot.Position - hip, legPlane),
                         math.saturate(output.Mantle.KneeHingeWeight)), forward);
                     float3 knee = MantleCycle.KneePoint(leg, hip, foot.Position, bend);
                     Track(ref m.Thigh, VaultCycle.Penetration(obstacle, hip, knee, settings.VaultThighRadiusFraction * H), left ? "L thigh" : "R thigh");
@@ -507,7 +660,12 @@ namespace UHPA.Tests
             Assert.That(m.Missed, Is.Zero, "missed");
             Assert.That(m.Resets, Is.Zero, "gait reset");
             Assert.That(m.NonFinite, Is.Zero, "non-finite output");
-            AssertHandContact(m);
+            if (heightFraction * H <= VaultCycle.HurdleHeightLimit(body, settings))
+            {
+                Assert.That(m.HandUsed, Is.Zero, "low hurdle must not use a palm");
+                Assert.That(m.PlantFrames, Is.Zero, "low hurdle must not plant a palm");
+            }
+            else AssertHandContact(m);
             float tolerance = .005f * L;
             Assert.That(m.Pelvis, Is.LessThanOrEqualTo(tolerance), "pelvis in the wall " + m.Where);
             Assert.That(m.Thigh, Is.LessThanOrEqualTo(tolerance), "thigh in the wall " + m.Where);
@@ -527,6 +685,20 @@ namespace UHPA.Tests
             Assert.That(m.PalmError, Is.LessThan(.01f * L), "palm off the top while planted");
             // Momentum kept: the gait runs on at the controller's speed.
             Assert.That(m.SpeedAfter, Is.GreaterThan(.95f * RunSpeed(1.25f)), "speed lost");
+        }
+
+        [Test]
+        public void NativeHurdleKeepsHandFreeClearanceAndContinuousKnees()
+        {
+            UHPATraversalPlanner.Warmup();
+            var m = Run(.285f, nativeTraversal: true);
+            Assert.That(m.Completed, Is.EqualTo(1));
+            Assert.That(m.HandUsed, Is.Zero);
+            Assert.That(m.PlantFrames, Is.Zero);
+            Assert.That(m.Resets, Is.Zero);
+            Assert.That(m.NonFinite, Is.Zero);
+            Assert.That(m.KneeTurn, Is.LessThan(30f));
+            Assert.That(math.max(m.Shin, math.max(m.Thigh, m.Sole)), Is.LessThanOrEqualTo(.005f * L));
         }
 
         [Test]

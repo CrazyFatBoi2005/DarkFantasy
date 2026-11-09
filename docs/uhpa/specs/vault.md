@@ -123,3 +123,83 @@ All paths below are relative to the scratch root above and remain uncommitted:
 - Each film directory contains 30 fps source PNGs and 60 Hz evaluated-bone telemetry. Strict station evidence: `runs/verified-watcher-20261109.xml` and `.log`.
 
 - Full-suite results: `runs/final-20261109-edit.xml` / `.log` (482/482) and `runs/final-20261109-play.xml` / `.log` (298/300, known failures above). Generated full-suite reports were moved to `full-suite-generated-output-20261109/` in scratch.
+
+## Round 3: low running hurdle and high approach (9 November 2026)
+
+The requested experience is continuous running with an obstacle-dependent action: a knee-height wall gets a hands-free running leap, a hip-height wall keeps round-two speed-vault support, and a chest-height wall gets anticipatory braking and a running recovery. These are accepted task requirements. Eligibility and speed parameters below remain prototype policy, not universal human limits.
+
+### Additional references and measurement definitions
+
+| Claim / measurement | Primary source | Application / limits |
+| --- | --- | --- |
+| Non-specialist running leaps over obstacles at .55 and .60 leg length; 14 adults, 448 trials, no obstacle contacts | [Daniels & Burn 2021, *Visuomotor control of leaping over a raised obstacle is sensitive to small baseline displacements*](https://pmc.ncbi.nlm.nih.gov/articles/PMC8074954/), [published PDF](https://e-space.mmu.ac.uk/627376/7/rsos.201877.pdf) | .60 is the upper **tested** low-obstacle domain, adopted as a conservative hurdle eligibility setting. It is not a biological hurdle/vault transition. The paper reports standing greater-trochanter height; equating this with its L is an inference. UHPA uses standing hip-to-floor height as a proxy, bounded below by segment reach (`MinimumLegReach`). This mapping is not an exact anatomical calibration. |
+| Control-condition takeoff .67±.02 / .72±.02 L and landing .52±.02 / .50±.02 L for low/high obstacles | Same paper, Table 1, B0 baseline directly beneath raised bar | Distances use trail-toe marker during final stance and lead-toe marker during first landing stance. They are **not hip/root distances**, nor exact toe-tip distances. A solid wall has additional thickness absent from the thin bar. Use these to assess event order and proportional scale; actual sole/capsule clearance determines procedural targets. |
+| Trail-foot apex/clearance exceeds lead; lead normally reaches its apex on the landing side, trail on approach side | Same paper, Results | Supports unequal leg paths and sequential landing. No fixed symmetric bilateral tuck is inferred. |
+| Elite hurdle step 3.80±.13 m / 3.16±.11 m, flight .33±.02 s / .28±.02 s, takeoff shares 59% / 66% (men/women) | [Hanley et al. 2021](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2021.704308/full) | Estimated takeoff distances 2.24 / 2.09 m derive from rounded group means. Sprint hurdles differ from this slower low-barrier leap; no fixed 2 m takeoff constant is applied to every rig. |
+| Preparatory mechanics change during the last two steps and final-step forward speed falls | [Mauroy et al. 2014](https://pubmed.ncbi.nlm.nih.gov/24390689/) | Evidence for anticipation, not for a universal chest-height hand-vault slowdown percentage. |
+| Knee-driven lead, delayed folded trail, lead-foot landing then running | [ActiveSG technique sequence](https://www.activesgcircle.gov.sg/learn/athletics/how-to-improve-your-hurdles-technique) | Inspected six-frame instructional silhouette. Qualitative reference, no recoverable seconds or trunk-angle calibration. |
+| Geometry/context selects traversal and traversal tails return to locomotion | [Epic Game Animation Sample documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine), supplied GASP video | Existing batched front/top/back/landing queries and the traversal owner are retained. The local clip's moving camera and cuts do not establish metric approach-speed ratios. |
+
+The low-leap paper found **no significant height effect on approach speed** (p=.561). Its normalized whole-traversal speeds .85/.83 versus approach 1.03 imply roughly .825/.806, but do not measure instantaneous takeoff speed and do not concern chest-height hand vaults. The high-vault speed fraction is an explicitly labelled engineering adaptation/hypothesis; it must be judged from this task's measured and filmed result. The paper's Discussion contains a contradictory sentence about traversal speed differences; the numbers above refer to its explicit Results.
+
+### Implementation contract
+
+`VaultCycle.IsHurdle` classifies geometry without station indices or hand availability. Low candidates use the same lead/trail ankle construction and profile split/hip/knee settings as `GaitJump`, extracted as `RunningJumpAnkleOffset`. The existing traversal owner retains the supported one-foot takeoff, ballistic hips, measured-sole/leg-capsule validation, anatomical limits, sequential landing and exit inertialization. This is a jump-style path inside the traversal planner, not a synthetic `JumpRequested` sent to a host that never moves vertically. No animation clip or mocap curve is imported. Planning retains the cached Burst function-pointer dispatch and fixed-capacity candidate list.
+
+Analytic hurdle bounds evaluate both lead assignments for each limb, so asymmetric rigs cannot be ranked using only a left-lead envelope. Final candidates still validate the actual selected legs at 120 Hz. The hurdle has no vault roll/yaw and no palm weight/contact. Both arms use the running jump's contralateral profile angles with captured entry and continuous recovery. Hand occupancy does not reject a low no-hand query; all existing obstacle/landing/headroom checks remain.
+
+The host consumes the package's height-based approach-speed policy. It reduces actual route speed over a body/gait-derived final-step interval, waits for the requested approach speed before arming a constant-speed pose plan, holds that captured speed throughout traversal, then restores running speed. The gait therefore receives shorter/slower real approach strides rather than only a retimed animation. Normal terrain-foot probes remain suppressed while a traversal obstacle is owned, including braking and exit. Middle-wall pose mechanics, station-11 jumps/drops and mantle code remain outside this change.
+
+### Final profile settings and validation
+
+| Setting | Value | Basis |
+| --- | ---: | --- |
+| `HurdleMaximumLegFraction` | .60 standing-leg proxy | Upper tested obstacle ratio in Daniels & Burn; eligibility policy, not a biological maximum |
+| `HurdleTakeoffLegFraction` | .72 standing-leg proxy | High-obstacle B0 trail-toe distance; prospective final-foot target only |
+| `HurdleReferenceSpeed` | 1.03 × √(g × standing-leg proxy) | Pooled approach mean from the paper; scaling takeoff distance proportionally through the origin is our engineering hypothesis, not the paper's fitted regression |
+| `HurdleJumpFraction` | .50 segment L | Existing running-jump rise budget; hand vault retains its previous 1.40 L budget |
+| `VaultSlowHeightFraction` | .65 H | Authored onset that leaves the middle wall at full speed |
+| `VaultSlowSpeedFraction` | .85 | Authored high-wall target, interpolated using measured chest/shoulder height |
+| `VaultSlowApproachSteps` | 2 support contacts | Last-two-step preparation reference; duration uses current duty factor, stride and run speed |
+
+All seven settings have profile initializers, Capture/default/validation parity. The showcase consumes the profile. Trail abduction derives from measured thigh/pelvis envelopes; it is not a fixed style angle. Final feet and analytic candidates use the same anatomical span and hinge plane. An evolving folded lead-foot bound cannot prematurely reject the actual unfinished swing; sampled full-body clearance remains authoritative. Original minimum-energy hand-vault candidates are searched first; extra lift candidates are fallback only, with captured-host clearance/load checks dispatched through a cached Burst function pointer. No new physics query, mantle edit or hot-path managed allocation was added.
+
+The final station test keeps full leg/foot/palm/capsule checks and anatomy limits, adds zero low-wall palm weight/contact, high-wall braking, full-speed middle crossings in both directions, and post-high recovery. A no-hand plan exposes no palm time window. `JumpDropShowcaseTests` required no expectation change: its station-11 jump/drop behavior and assertions remain unchanged.
+
+**Visual comparison.** [Lawrence Clarke's hurdle training footage](https://www.youtube.com/watch?v=m8bQ3k0grSE) was downloaded for analysis and inspected alongside the ActiveSG sequence, the supplied GASP clip and final Watcher frames. This is oblique/panning sprint-hurdle footage with unknown slow-motion factor, so it supplies pose order rather than calibrated timing or speed. Final Watcher shows knee-driven lead, delayed folded/abducted trail and lead-foot landing without palms. It is more upright, holds one forearm higher, and has a deeper recovery crouch than the athlete. The side view projects the trailing shin backward; rear frames confirm the lateral fold. This is a procedural low-wall leap, not a mocap match. The original middle speed-vault roll/arm construction is retained, but the altered approach phase gives Watcher's outbound middle plant four 60 Hz samples (~.067 s), so frame-identical round-two timing is not claimed.
+
+Final 30 fps PNGs were tiled at **15 fps**, and all six side/rear sheets were opened and inspected. Local artifacts (untracked, deliberately outside the repository):
+
+- Scratch root: `/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/vault-v3/`.
+- `u-film/watcher/{side-15fps.png,rear-15fps.png,telemetry.csv}`; same paths under `mannequin/` and `slow/`.
+- `research/watcher-athlete-six-phases.png`, `research/lawrence-clearance-15fps.png` and `research/active-sg-hurdle-sequence.jpg`.
+- Controlled original-branch baseline: `runs/baseline.xml`, `runs/baseline.log`, `baseline/`; final focused station/film: `runs/u.xml`, `runs/u.log` (2/2 passed); targeted rules: `runs/u-edit.xml` (47/47 passed).
+
+Final measurements and full-suite results follow below. Capsule clearance is sampled/static-course validation; continuous full-mesh collision on arbitrary geometry, force-plate dynamics and user visual acceptance are not established.
+
+
+**Measured before → after** (controlled foundation versus final candidate, strict station at 60 Hz):
+
+| Rig | Low planted-palm frames, outbound/return | Peak hips acceleration g | High / running speed | Middle / running speed, minimum | Post-high / running speed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Watcher | 5/3 → 0/0 | 10.8 → 18.2 | .8906 | .9999 | 1.0001 |
+| Mannequin | 6/7 → 0/0 | 14.1 → 17.3 | .8501 | .9999 | 1.0000 |
+| Slow Watcher | 4/5 → 0/0 | 18.0 → 11.6 | .8907 | .9999 | 1.0001 |
+
+High ratios are maxima across both crossings; middle ratios are minima, so neither metric hides a failed direction. All 18 crossings complete, zero misses/resets/nonfinite outputs, wall-capsule penetration **0.00000 segment L** at printed precision, low palm weight zero. Knee-direction turn peaks 25.0° / 22.8° / 26.2°; hip flexion 116° / 110.7° / 116°. Ankle dorsiflexion ≤39° (40° limit), plantarflexion ≤45° (45° limit). Target/floor errors are approximately .00001 L. Hips acceleration is higher than the old low hand-vault for two rigs; it remains within existing station acceptance and is reported rather than hidden.
+
+| Outbound low hurdle | Flight s | Trail-toe distance before face / standing-leg proxy | Lead-toe distance beyond back / standing-leg proxy | Forward trunk lean |
+| --- | ---: | ---: | ---: | ---: |
+| Watcher | .480 | .729 | 1.208 | 1.544° |
+| Mannequin | .559 | 1.140 | 1.198 | 3.440° |
+| Slow Watcher | .541 | .552 | 1.215 | 1.133° |
+
+Event toe positions interpolate the recorded 60 Hz evaluated toe-marker proxy around takeoff/landing. They are not root distances, heel distances or exact paper markers. Landing is farther than the paper's thin-bar .50–.52 L, and mannequin takeoff also differs substantially; solid-wall capsule clearance, leg proportions and supported gait phase constrain this implementation. Watcher's baseline low hand-vault flight .256 s becomes a .480 s hands-free leap; baseline low planned palm support .0761 s becomes zero. The sprint reference's .28–.33 s flight is not reproduced.
+
+Final default **13-Watcher** showcase `director.Tick`: max **21.3416 ms**, p99 **7.5676 ms**, filmed frames154–455. Stopwatch excludes camera rendering/PNG encoding: this establishes CPU tick cost in this capture, not a whole rendered-frame ceiling. The separate 39-actor mannequin/slow captures max40.6479/40.7759 ms. No claim of controlled overall before/after GPU performance.
+
+
+High approach telemetry shows root-speed reduction over approximately .300/.500/.367 s (Watcher/mannequin/slow, 60 Hz observation). Planned stride changes 2.052520→2.007117 / 2.334184→2.262155 / 1.943214→1.914488 segment L (−2.21/−3.09/−1.48%); planned frequency 1.969909→1.804338 / 1.577059→1.432905 / 1.664621→1.510323 Hz (−8.40/−9.14/−9.27%). These are gait-state stride/frequency, not independently measured consecutive footprint spacing. Both ends of braking are present in the films. The dominant visual change is slower cadence; stride shortening is modest.
+
+
+**Final full suites:** UHPA EditMode **554/554 passed** (`runs/full-edit-final.xml`,96.91s). UHPA PlayMode **301/303 passed** (`runs/full-play-final.xml`,484.42s), with exactly the two user-listed known failures: `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds` (zombie knee/shin floor −.002590m) and `TerrainShowcaseTests.EveryBodyClimbsAndDescendsItsCourseCleanly` (station5 mannequin hips38.524555g >35g). No new failures; vault station and station11 jump/drop checks pass. Temporary film tools removed before full suites; tracked project settings/matrix restored after runs, task-generated scenes/output moved to scratch. No push.

@@ -54,6 +54,7 @@ namespace UHPA.Playground.Showcase
         private bool vaultRoute;
         private UHPAVaultProbes vaultProbes;
         private UHPAVaultCommand vaultCommand;
+        private float vaultRouteRate = 1f;
         public bool IsVault => vaultRoute;
         public UHPAGaitSettings Settings => settings;
         public const int VaultWallCount = 3;
@@ -349,7 +350,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!IsBound) return;
             elapsed = previousElapsed = 0;
-            if (vaultRoute) { vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
+            if (vaultRoute) { vaultRouteRate = 1f; vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
             if (terrain && mantle)
             {
                 Tower = new MantleTower(LegReach, BodyHeight);
@@ -513,7 +514,7 @@ namespace UHPA.Playground.Showcase
             CapsuleRadius = CapsuleRadius, Grounded = 1
         };
 
-        // Run through all walls without braking; only the unobstructed run-outs contain turns/stops.
+        // The height policy changes route-clock rate before a high obstacle; active plans retain their captured speed.
         private void VaultPath(double seconds, out Vector3 position, out float yaw)
         {
             float speed = Mathf.Sqrt((BodyIndex == 2 ? .8f : 1.25f) * settings.Gravity * LegReach);
@@ -557,7 +558,11 @@ namespace UHPA.Playground.Showcase
             if (vaultCommand.Armed != 0 && math.dot((float3)transform.position - vaultCommand.Obstacle.EdgePoint,
                 vaultCommand.Obstacle.Into) > vaultCommand.Obstacle.Depth + LegReach)
                 vaultCommand = default;
-            return vaultCommand;
+            var command = vaultCommand;
+            float target = command.Armed != 0 ? VaultCycle.ApproachSpeedFraction(command.Obstacle, Character.RigData.Body, settings) : 1f;
+            // Finish braking or recovery before the constant-speed pose plan captures a stance.
+            if (Mathf.Abs(vaultRouteRate - target) > 1e-4f) command.Armed = 0;
+            return command;
         }
 
         /// <summary>Terrain pass 1: move the root along the course.</summary>
@@ -566,7 +571,23 @@ namespace UHPA.Playground.Showcase
             if (!IsBound || dt <= 0) return;
             if (mantle) { MoveMantle(dt); return; }
             previousElapsed = elapsed;
-            elapsed += dt * RouteSpeedScale;
+            if (vaultRoute)
+            {
+                var phase = GaitSource.State.Vault.Phase;
+                bool active = phase == UHPAVaultPhase.Takeoff || phase == UHPAVaultPhase.Flight || phase == UHPAVaultPhase.Landing;
+                if (!active)
+                {
+                    float target = vaultCommand.Armed != 0 ? VaultCycle.ApproachSpeedFraction(vaultCommand.Obstacle, Character.RigData.Body, settings) : 1f;
+                    float runSpeed = Mathf.Sqrt((BodyIndex == 2 ? .8f : 1.25f) * settings.Gravity * LegReach);
+                    float stride = Mathf.Max(GaitSource.State.Stride, LegReach);
+                    // Braking impulse is delivered during the final support contacts; using entire
+                    // airborne step periods postponed a high-wall plan until its takeoff was unreachable.
+                    float duration = GaitSource.State.DutyFactor * settings.VaultSlowApproachSteps * stride / runSpeed;
+                    vaultRouteRate = Mathf.MoveTowards(vaultRouteRate, target,
+                        dt * (1f - settings.VaultSlowSpeedFraction) / Mathf.Max(duration, dt));
+                }
+            }
+            elapsed += dt * RouteSpeedScale * (vaultRoute ? vaultRouteRate : 1f);
             TerrainPath(elapsed, out var position, out var yaw);
             terrainVelocity = (position - transform.position) / dt;
             terrainYawRate = Mathf.DeltaAngle(transform.eulerAngles.y, yaw) / dt;
@@ -660,7 +681,7 @@ namespace UHPA.Playground.Showcase
             if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
             // Once traversal owns the wall, its top must not become an ordinary gait landing.
             // Keep the flat course support through approach, vault and the exit pose transition.
-            if (batch != null && (!vaultRoute || (input.Vault.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))
+            if (batch != null && (!vaultRoute || (vaultCommand.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))
                 terrainProbes?.Fill(batch, ref input);
             if (batch != null && !mantle && !vaultRoute) wallProbes?.Fill(batch, ref input);
             if (mantle)

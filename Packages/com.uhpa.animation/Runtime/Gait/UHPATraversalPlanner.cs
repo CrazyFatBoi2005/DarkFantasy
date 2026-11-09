@@ -18,12 +18,18 @@ namespace UHPA.Gait
         private delegate int MantleDelegate(in UHPAMantleResult result, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAMantleQueryInput input, out UHPAMantlePlan plan);
 
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate int VaultBodyDelegate(in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input);
+
+        private static readonly VaultBodyDelegate VaultBody;
         private static readonly VaultDelegate Vault;
         private static readonly MantleDelegate Mantle;
 
         static UHPATraversalPlanner()
         {
             Vault = BurstCompiler.CompileFunctionPointer<VaultDelegate>(PlanVault).Invoke;
+            VaultBody = BurstCompiler.CompileFunctionPointer<VaultBodyDelegate>(CheckVaultBody).Invoke;
             Mantle = BurstCompiler.CompileFunctionPointer<MantleDelegate>(PlanMantle).Invoke;
         }
 
@@ -39,6 +45,20 @@ namespace UHPA.Gait
             Vault(ref state, body, settings, input, output, context, out choice);
             executed = true;
         }
+
+        [BurstDiscard]
+        internal static void TryVaultBody(ref bool executed, ref bool clear, in UHPAGaitState state,
+            in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input)
+        {
+            clear = VaultBody(state, body, settings, input) != 0;
+            executed = true;
+        }
+
+        [BurstCompile(DisableDirectCall = true, CompileSynchronously = true, FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
+        [MonoPInvokeCallback(typeof(VaultBodyDelegate))]
+        private static int CheckVaultBody(in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input)
+            => GaitCycle.VaultBodyClears(state, body, settings, input) ? 1 : 0;
 
         public static bool TryPlanMantle(in UHPAMantleResult result, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAMantleQueryInput input, out UHPAMantlePlan plan)

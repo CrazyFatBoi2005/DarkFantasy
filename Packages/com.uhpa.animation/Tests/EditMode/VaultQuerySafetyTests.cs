@@ -23,7 +23,10 @@ namespace UHPA.Tests
                 var input = new UHPAVaultQueryInput { RootRotation = quaternion.identity, Velocity = new float3(0, 0, 3) };
                 settings.VaultLookaheadSeconds = 1f;
                 var ray = UHPAVaultQuery.FaceRay(baked.Body, settings, input, 0);
-                Assert.That(ray.Length, Is.EqualTo(settings.VaultLookaheadHeightFraction * baked.Body.Height + 3f).Within(1e-5f));
+                // Perception includes the final support contacts needed to brake for a high obstacle.
+                float brakingReach = .5f * settings.VaultSlowApproachSteps * 3f / settings.RunFrequencyMin;
+                Assert.That(ray.Length, Is.EqualTo(settings.VaultLookaheadHeightFraction * baked.Body.Height
+                    + 3f + brakingReach).Within(1e-5f));
             }
             finally { Object.DestroyImmediate(profile); }
         }
