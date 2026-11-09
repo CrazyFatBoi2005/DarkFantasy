@@ -49,6 +49,11 @@ namespace UHPA.Tests
             public float FootPeakTime;
             public UHPAJumpPhase FootPeakPhase;
             public float MaxHipFlexion, MaxAirLean;
+            public float GroundExtensionVelocity, ApexLeadKneeZ, ApexTrailKneeZ, ApexFootSplit, ApexArmL, ApexArmR;
+            public float FirstStepSeconds, LandingFrequency, RecoveryCadence;
+            public float SupportedReach, AnklePeakTime;
+            public UHPAJumpPhase AnklePeakPhase;
+            public float LandingReach, CrouchReach;
         }
 
         /// <param name="froude">Walking or running speed before the jump (0 = standing).</param>
@@ -59,7 +64,7 @@ namespace UHPA.Tests
             float dt = 1f / hostHz;
             float L = body.MinimumLegReach, g = settings.Gravity;
             float speed = math.sqrt(froude * g * L);
-            float ledgeZ = 1.5f * L, ledge = ledgeFraction * L;
+            float ledgeZ = 3f * L, ledge = ledgeFraction * L;
             float Floor(float z) => ledgeFraction > 0f && z < ledgeZ ? ledge : 0f;
             var state = new UHPAGaitState();
             float z0 = 0f, y = Floor(z0), vy = 0f;
@@ -80,6 +85,8 @@ namespace UHPA.Tests
             var previousOutput = state.LastOutput;
             float3 leftVelocity = float3.zero, rightVelocity = float3.zero;
             var previousPhase = UHPAJumpPhase.None;
+            float apexSpeed = float.PositiveInfinity, firstStep = -1f, lastStep = -1f;
+            int recoveredSteps = 0, previousSteps = 0;
             for (int frame = 0; frame < 5 * hostHz; frame++)
             {
                 float t = frame * dt;
@@ -117,12 +124,13 @@ namespace UHPA.Tests
                 input.JumpRequested = (byte)(frame == pressFrame ? 1 : 0);
                 float impact = landFrame == frame ? -(vy - 0f) : 0f;
                 if (landFrame == frame) input.VerticalVelocity = 0f;
-                GaitCycle.Step(ref state, body, settings, Hits(input, state), out var output);
+                GaitCycle.Step(ref state, body, settings, Hits(input, state, ledgeFraction > 0f ? Floor : (System.Func<float, float>)null), out var output);
                 if (frame < takeoff / dt && frame >= pressFrame && pressFrame >= 0)
                 {
                     result.CrouchMin = math.min(result.CrouchMin, state.Jump.Offset);
                     result.CrouchEnd = state.Jump.Offset;
                     result.PreTakeoffVelocity = state.Jump.OffsetVelocity;
+                    result.GroundExtensionVelocity = math.max(result.GroundExtensionVelocity, state.Jump.OffsetVelocity);
                 }
                 if (landFrame >= 0 && frame >= landFrame)
                 {
@@ -133,6 +141,13 @@ namespace UHPA.Tests
                         result.AbsorbPeakSeconds = state.Jump.Seconds;
                     }
                     result.LandingSpeed = math.max(result.LandingSpeed, state.Jump.LandingSpeed);
+                    if (frame == landFrame) result.LandingFrequency = math.length(state.SmoothedVelocity) / state.Stride;
+                    int steps = state.LeftFoot.StepCount + state.RightFoot.StepCount;
+                    if (steps > previousSteps && frame > landFrame)
+                    {
+                        if (firstStep < 0f) { firstStep = t; result.FirstStepSeconds = (frame - landFrame) * dt; }
+                        lastStep = t; recoveredSteps += steps - previousSteps;
+                    }
                 }
                 if (state.Jump.Drive != 0f) result.Drive = state.Jump.Drive;
                 var lv = (output.LeftFoot.Position - previousOutput.LeftFoot.Position) / dt;
@@ -149,21 +164,49 @@ namespace UHPA.Tests
                 {
                     result.AirSamples++;
                     result.MaxAirLean = math.max(result.MaxAirLean, output.TorsoLeanRadians);
+                    if (apexFraction > 0f && math.abs(vy) < apexSpeed)
+                    {
+                        apexSpeed = math.abs(vy);
+                        float KneeZ(in UHPALimbData leg, in UHPAFootGaitOutput foot)
+                        {
+                            float3 hip = body.HipsReference + output.PelvisOffsetInRoot + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
+                            float3 ankle = foot.Position - input.RootPosition;
+                            return MantleCycle.KneePoint(leg, hip, ankle, MantleCycle.KneeBend(leg, ankle - hip, output.PelvisRotation)).z - hip.z;
+                        }
+                        float lz = KneeZ(body.LeftLeg, output.LeftFoot), rz = KneeZ(body.RightLeg, output.RightFoot);
+                        result.ApexLeadKneeZ = state.Jump.Drive > 0f ? rz : lz;
+                        result.ApexTrailKneeZ = state.Jump.Drive > 0f ? lz : rz;
+                        result.ApexFootSplit = math.abs(output.LeftFoot.Position.z - output.RightFoot.Position.z);
+                        result.ApexArmL = output.LeftHand.ShoulderRadians;
+                        result.ApexArmR = output.RightHand.ShoulderRadians;
+                    }
                 }
                 foreach (var (foot, limb) in new[] { (output.LeftFoot, body.LeftLeg), (output.RightFoot, body.RightLeg) })
                 {
                     float3 hip = body.HipsReference + output.PelvisOffsetInRoot + math.mul(output.PelvisRotation, limb.UpperReference - body.HipsReference);
                     float3 ankle = foot.Position - input.RootPosition;
-                    if (jumping) result.MaxAnkle = math.max(result.MaxAnkle, math.degrees(GaitMath.AnkleDorsiflexion(limb, hip, ankle, foot.Rotation)));
                     if (jumping)
+                    {
+                        float angle = math.degrees(GaitMath.AnkleDorsiflexion(limb, hip, ankle, foot.Rotation));
+                        if (angle > result.MaxAnkle) { result.MaxAnkle = angle; result.AnklePeakTime = t; result.AnklePeakPhase = state.Jump.Phase; }
+                    }
+                    if (jumping || ledgeFraction > 0f && y > 0f)
                     {
                         float3 knee = MantleCycle.KneePoint(limb, hip, ankle, MantleCycle.KneeBend(limb, ankle - hip, output.PelvisRotation));
                         result.MaxHipFlexion = math.max(result.MaxHipFlexion, MantleCycle.HipFlexion(limb, knee - hip, output.PelvisRotation));
                     }
+                    if (state.Jump.Phase == UHPAJumpPhase.Land && state.Jump.LandingSpeed > 0f)
+                        result.LandingReach = math.max(result.LandingReach, math.length(ankle - hip) / limb.Reach);
                     if (state.Jump.Phase == UHPAJumpPhase.Air && state.Jump.Seconds < settings.JumpTakeoffSeconds)
                         result.LaunchReach = math.max(result.LaunchReach, math.length(ankle - hip) / limb.Reach);
+                    if (state.Jump.Phase == UHPAJumpPhase.Crouch)
+                        result.CrouchReach = math.max(result.CrouchReach, math.length(ankle - hip) / limb.Reach);
+                    if (state.Jump.Phase == UHPAJumpPhase.Crouch && state.Jump.Seconds >= settings.JumpTakeoffSeconds * .75f
+                        && foot.Planted != 0)
+                        result.SupportedReach = math.max(result.SupportedReach, math.length(ankle - hip) / limb.Reach);
                 }
                 previousOutput = output; leftVelocity = lv; rightVelocity = rv; previousPhase = state.Jump.Phase;
+                previousSteps = state.LeftFoot.StepCount + state.RightFoot.StepCount;
                 // Sole points of planted feet against the floor under them.
                 foreach (var (foot, fs, limb) in new[] { (output.LeftFoot, state.LeftFoot, body.LeftLeg), (output.RightFoot, state.RightFoot, body.RightLeg) })
                 {
@@ -180,19 +223,36 @@ namespace UHPA.Tests
             result.Resets = state.ResetCount;
             result.NonFinite = state.NonFiniteInputCount;
             result.StepsAfter = state.LeftFoot.StepCount + state.RightFoot.StepCount - stepsAtLanding;
+            if (lastStep > firstStep) result.RecoveryCadence = (recoveredSteps - 1) / (lastStep - firstStep);
             result.PlantedAfter = state.LeftFoot.Planted != 0 && state.RightFoot.Planted != 0
                 || froude > 0f;
             return result;
         }
 
-        private UHPAGaitInput Hits(UHPAGaitInput input, in UHPAGaitState state)
+        private UHPAGaitInput Hits(UHPAGaitInput input, in UHPAGaitState state, System.Func<float, float> floor = null)
         {
             float L = body.MinimumLegReach;
-            UHPAGroundHit Hit(float3 p) => new UHPAGroundHit { Point = new float3(p.x, input.GroundPoint.y, p.z), Normal = new float3(0, 1, 0), Valid = 1 };
+            UHPAGroundHit Hit(float3 p) => new UHPAGroundHit { Point = new float3(p.x, floor == null ? input.GroundPoint.y : floor(p.z), p.z), Normal = new float3(0, 1, 0), Valid = 1 };
             if (state.Initialized != 0)
             {
                 input.LeftGroundHit = Hit(state.LeftFoot.Planted != 0 ? state.LeftFoot.ContactPosition : state.LeftFoot.LandingTarget);
                 input.RightGroundHit = Hit(state.RightFoot.Planted != 0 ? state.RightFoot.ContactPosition : state.RightFoot.LandingTarget);
+                if (floor != null && (state.Jump.Phase == UHPAJumpPhase.Air || state.PreviousInput.Grounded == 0))
+                {
+                    float3 transport = input.RootPosition - state.PreviousRootPosition;
+                    input.LeftGroundHit = Hit(state.LastOutput.LeftFoot.ContactPosition + transport);
+                    input.RightGroundHit = Hit(state.LastOutput.RightFoot.ContactPosition + transport);
+                    UHPAGroundHit Sole(in UHPAFootGaitOutput foot, in UHPALimbData leg, int k) => Hit(foot.Position + transport
+                        + math.mul(math.mul(foot.Rotation, math.inverse(leg.EndRotationInRoot)), FootClearance.SoleOffset(leg, settings.FootLengthHeightFraction * body.Height, k)));
+                    input.LeftHeelHit = Sole(state.LastOutput.LeftFoot, body.LeftLeg, 0);
+                    input.LeftToeHit = Sole(state.LastOutput.LeftFoot, body.LeftLeg, 1);
+                    input.LeftInnerHit = Sole(state.LastOutput.LeftFoot, body.LeftLeg, 2);
+                    input.LeftOuterHit = Sole(state.LastOutput.LeftFoot, body.LeftLeg, 3);
+                    input.RightHeelHit = Sole(state.LastOutput.RightFoot, body.RightLeg, 0);
+                    input.RightToeHit = Sole(state.LastOutput.RightFoot, body.RightLeg, 1);
+                    input.RightInnerHit = Sole(state.LastOutput.RightFoot, body.RightLeg, 2);
+                    input.RightOuterHit = Sole(state.LastOutput.RightFoot, body.RightLeg, 3);
+                }
             }
             _ = L;
             return input;
@@ -207,7 +267,7 @@ namespace UHPA.Tests
             Assert.That(r.Resets, Is.Zero);
             Assert.That(r.NonFinite, Is.Zero);
             Assert.That(r.Landed, Is.True);
-            Assert.That(-r.CrouchMin, Is.GreaterThan(.7f * settings.JumpCrouchFraction * L), "visible countermovement within the compressed input window");
+            Assert.That(-r.CrouchMin, Is.GreaterThan(.7f * settings.JumpCrouchFraction * L * settings.JumpTakeoffSeconds / settings.JumpStandingPreparationSeconds), "small countermovement within the compressed input window");
             float expected = L * math.lerp(settings.JumpAbsorbMinFraction, settings.JumpAbsorbMaxFraction,
                 math.saturate(r.LandingSpeed / math.sqrt(2f * settings.Gravity * L)));
             Assert.That(-r.AbsorbMin, Is.EqualTo(expected).Within(.2f * expected), "absorption depth");
@@ -291,16 +351,17 @@ namespace UHPA.Tests
             var r = Run(froude, .45f, 0f, hostHz);
             float L = body.MinimumLegReach;
             UnityEngine.Debug.Log($"[JumpQuality] Fr{froude} {hostHz}Hz: crouch {-r.CrouchMin/L:F3} end {r.CrouchEnd/L:F3}, propulsion {r.PreTakeoffVelocity:F3}, reach {r.LaunchReach:F3}, absorb {r.AbsorbPeakSeconds:F3}s, ankle {r.MaxAnkle:F2}, feet {r.MaxFootG:F1}g at {r.FootPeakTime:F3}s {r.FootPeakPhase}, arms {math.degrees(r.MaxArmRate):F0}deg/s");
-            Assert.That(r.PreTakeoffVelocity, Is.GreaterThan(0f), "extension starts while the host is grounded");
+            Assert.That(r.GroundExtensionVelocity, Is.GreaterThan(0f), "extension starts while the host is grounded");
             Assert.That(r.CrouchEnd, Is.GreaterThan(r.CrouchMin + .005f * L), "pelvis rises before launch");
-            Assert.That(r.LaunchReach, Is.GreaterThan(.95f), "support leg lengthens before flight tuck");
+            Assert.That(r.CrouchEnd, Is.GreaterThan(-.02f * L), "supported extension completes before launch");
+            Assert.That(r.SupportedReach, Is.GreaterThan(.95f), "support leg lengthens while still grounded, before flight stride/tuck");
+            Assert.That(r.CrouchReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-4f), "extension must keep both legs reachable if support changes during preparation");
             Assert.That(r.LaunchReach, Is.LessThanOrEqualTo(settings.LegExtensionLimit + 1e-4f), "keep the knee away from its straight-chain singularity");
             Assert.That(r.MaxHipFlexion, Is.LessThanOrEqualTo(120f), "anatomical hip flexion limit");
             float tuckLean = math.radians(settings.JumpCrouchLeanDegrees) * settings.JumpTuckFraction
                 / settings.JumpCrouchFraction * (froude == 0f ? 1f : .5f);
-            Assert.That(r.MaxAirLean, Is.GreaterThan(.8f * tuckLean), "flight tuck includes the trunk, not just the feet");
-            float depth = L * math.lerp(settings.JumpAbsorbMinFraction, settings.JumpAbsorbMaxFraction,
-                math.saturate(r.LandingSpeed / math.sqrt(2f * settings.Gravity * L)));
+            if (froude == 0f) Assert.That(r.MaxAirLean, Is.GreaterThan(.8f * tuckLean), "standing flight tuck includes the trunk");
+            float depth = GaitCycle.JumpAbsorptionDepth(body, settings, r.LandingSpeed, froude > 0f);
             float peakTime = math.E * depth / r.LandingSpeed;
             Assert.That(r.AbsorbPeakSeconds, Is.EqualTo(peakTime).Within(2f / hostHz), "peak absorption follows impact speed and allowed depth");
             Assert.That(r.MaxAnkle, Is.LessThan(settings.AnkleDorsiflexionDegrees + 1f));
@@ -312,6 +373,59 @@ namespace UHPA.Tests
             Assert.That(r.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
             Assert.That(r.PlantedAfter, Is.True);
             if (froude > 0f) Assert.That(r.StepsAfter, Is.GreaterThanOrEqualTo(2));
+        }
+
+        [TestCase(30)] [TestCase(60)] [TestCase(120)]
+        public void RunningFlightHasALeadThighAndATrailingThighWithOppositeArms(int hz)
+        {
+            var r = Run(.8f, .5f, 0f, hz);
+            float L = body.MinimumLegReach;
+            Assert.That(r.ApexLeadKneeZ, Is.GreaterThan(.25f * L), "lead thigh forward");
+            Assert.That(r.ApexTrailKneeZ, Is.LessThan(-.05f * L), "trail thigh behind pelvis, not both knees forward");
+            Assert.That(r.ApexFootSplit, Is.GreaterThan(.5f * L), "stride silhouette at apex");
+            Assert.That(r.ApexArmL * r.ApexArmR, Is.LessThan(0f), "one arm forward, the other back");
+            Assert.That((r.ApexArmL - r.ApexArmR) * r.Drive, Is.GreaterThan(0f), "forward arm is opposite lead leg");
+        }
+
+        [TestCase(30)] [TestCase(60)] [TestCase(120)]
+        public void StandingArmsSweepDownByTheApex(int hz)
+        {
+            var r = Run(0f, .45f, 0f, hz);
+            Assert.That(math.max(r.ApexArmL, r.ApexArmR), Is.LessThan(math.radians(45f)), "no shoulder-height hold through flight");
+        }
+
+        [TestCase(.15f, 30)] [TestCase(.15f, 60)] [TestCase(.15f, 120)]
+        [TestCase(.8f, 30)] [TestCase(.8f, 60)] [TestCase(.8f, 120)]
+        public void DropsAbsorbMoreAsHeightIncreasesWithoutResetsOrAnatomicalViolations(float froude, int hz)
+        {
+            float previousDepth = 0f, L = body.MinimumLegReach;
+            foreach (float height in new[] { .5f, 1f, 1.5f })
+            {
+                var r = Run(froude, 0f, height, hz);
+                float depth = -r.AbsorbMin / L;
+                UnityEngine.Debug.Log($"[Drop] Fr{froude} {height}L {hz}Hz: depth{depth:F3} peak{r.AbsorbPeakSeconds:F3}s hip{r.MaxHipFlexion:F1} ankle{r.MaxAnkle:F1} at{r.AnklePeakTime:F3}/{r.AnklePeakPhase} feet{r.MaxFootG:F1}g firstStep{r.FirstStepSeconds:F3} cadence{r.RecoveryCadence:F2}");
+                Assert.That(depth, Is.GreaterThan(previousDepth + .05f), "distinct .5/1/1.5L absorption");
+                Assert.That(r.Resets, Is.Zero);
+                Assert.That(r.NonFinite, Is.Zero);
+                Assert.That(r.MaxHipFlexion, Is.LessThanOrEqualTo(120f));
+                Assert.That(r.MaxAnkle, Is.LessThan(settings.AnkleDorsiflexionDegrees + 1f));
+                Assert.That(r.WorstPenetration, Is.LessThanOrEqualTo(.003f * L));
+                Assert.That(r.StepsAfter, Is.GreaterThanOrEqualTo(2));
+                previousDepth = depth;
+            }
+        }
+
+        [TestCase(30)] [TestCase(60)] [TestCase(120)]
+        public void RunningLandingResumesWithinAStepAndRetainsCadence(int hz)
+        {
+            foreach (var r in new[] { Run(.8f, .5f, 0f, hz), Run(.8f, 0f, .5f, hz) })
+            {
+                float step = .5f / r.LandingFrequency;
+                Assert.That(r.FirstStepSeconds, Is.InRange(1f / hz, step + 2f / hz), "first recovery step fits the running cadence");
+                Assert.That(r.RecoveryCadence, Is.EqualTo(2f * r.LandingFrequency).Within(.15f * r.LandingFrequency), "subsequent step rate is continuous");
+                Assert.That(-r.AbsorbMin / body.MinimumLegReach, Is.LessThan(.18f), "small running landing stays below the old .25L squat");
+                Assert.That(r.LandingReach, Is.LessThanOrEqualTo(1f), "preserved late-swing phase cannot create an unreachable recovery target");
+            }
         }
 
         [Test]
@@ -338,6 +452,15 @@ namespace UHPA.Tests
                 Assert.That(actual.JumpRunningCompressionFraction, Is.EqualTo(settings.JumpRunningCompressionFraction));
                 Assert.That(actual.JumpSplitFraction, Is.EqualTo(settings.JumpSplitFraction));
                 Assert.That(actual.JumpLandingToeDegrees, Is.EqualTo(settings.JumpLandingToeDegrees));
+                Assert.That(actual.JumpStandingPreparationSeconds, Is.EqualTo(settings.JumpStandingPreparationSeconds));
+                Assert.That(actual.JumpRunningPreparationSeconds, Is.EqualTo(settings.JumpRunningPreparationSeconds));
+                Assert.That(actual.JumpLeadHipDegrees, Is.EqualTo(settings.JumpLeadHipDegrees));
+                Assert.That(actual.JumpTrailHipDegrees, Is.EqualTo(settings.JumpTrailHipDegrees));
+                Assert.That(actual.JumpFlightKneeDegrees, Is.EqualTo(settings.JumpFlightKneeDegrees));
+                Assert.That(actual.JumpRunPoseAscentFraction, Is.EqualTo(settings.JumpRunPoseAscentFraction));
+                Assert.That(actual.JumpRunArmDegrees, Is.EqualTo(settings.JumpRunArmDegrees));
+                Assert.That(actual.JumpRunForwardElbowDegrees, Is.EqualTo(settings.JumpRunForwardElbowDegrees));
+                Assert.That(actual.JumpDropMaxHeightFraction, Is.EqualTo(settings.JumpDropMaxHeightFraction));
             }
             finally { UnityEngine.Object.DestroyImmediate(profile); }
         }
@@ -396,17 +519,18 @@ namespace UHPA.Tests
             Assert.Fail("walk-off did not enter Air");
         }
 
-        [Test]
-        public void CancelledJumpUnwindsArmsEvenWithZeroCrouchDepth()
+        [TestCase(30)] [TestCase(60)] [TestCase(120)]
+        public void CancelledJumpUnwindsArmsAndSupportedExtensionEvenWithZeroCrouchDepth(int hz)
         {
             settings.JumpCrouchFraction = 0f;
-            var input = GroundedInput();
+            var input = GroundedInput(1f / hz);
             var state = new UHPAGaitState();
             GaitCycle.Initialize(ref state, body, settings, Hits(input, state));
             float previous = 0f, maximumRate = 0f;
             var previousPhase = UHPAJumpPhase.None;
             var previousFoot = state.LastOutput.LeftFoot;
-            for (int i = 0; i < 240; i++)
+            float previousExtra = 0f;
+            for (int i = 0; i < 2 * hz; i++)
             {
                 input.JumpRequested = (byte)(i == 0 ? 1 : 0);
                 GaitCycle.Step(ref state, body, settings, Hits(input, state), out var output);
@@ -419,11 +543,21 @@ namespace UHPA.Tests
                     Assert.That(math.degrees(angle), Is.LessThan(5f), "cancel must unwind the toe push, not drop its 35-degree pitch");
                     Assert.That(math.distance(previousFoot.Position, output.LeftFoot.Position), Is.LessThan(.01f * body.MinimumLegReach));
                 }
+                float extra = output.PelvisOffsetInRoot.y - state.PelvisOffsetInRoot.y;
+                if (previousPhase == UHPAJumpPhase.Crouch && state.Jump.Phase == UHPAJumpPhase.Land)
+                {
+                    float elapsed = state.Jump.Omega * input.DeltaTime;
+                    Assert.That(previousExtra, Is.GreaterThan(.001f * body.MinimumLegReach), "test must reach supported extension");
+                    Assert.That(extra, Is.GreaterThanOrEqualTo(previousExtra * (1f + elapsed) * math.exp(-elapsed)
+                        - 1e-4f * body.MinimumLegReach), "cancel decays the displayed extension through the existing spring");
+                }
+                previousExtra = extra;
                 previousPhase = state.Jump.Phase;
                 previousFoot = output.LeftFoot;
             }
             Assert.That(state.Jump.Phase, Is.EqualTo(UHPAJumpPhase.None));
             Assert.That(math.abs(previous), Is.LessThan(.001f));
+            Assert.That(math.abs(previousExtra), Is.LessThan(.001f * body.MinimumLegReach));
             float bound = 4f / (math.E * settings.JumpTakeoffSeconds) * math.radians(settings.JumpArmBackDegrees + settings.JumpArmForwardDegrees);
             Assert.That(maximumRate, Is.LessThan(bound * 1.1f), "cancel must not cut the arms straight to idle");
         }

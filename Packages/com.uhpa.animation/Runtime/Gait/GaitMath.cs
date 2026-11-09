@@ -223,12 +223,16 @@ namespace UHPA.Gait
         /// (thigh root), ankle and the foot bone rotation.
         /// </summary>
         public static float AnkleDorsiflexion(in UHPALimbData leg, float3 hip, float3 ankle, quaternion footRotation)
+            => AnkleDorsiflexion(leg, hip, ankle, footRotation, leg.BendDirectionInRoot);
+
+        /// <summary>Same ankle measurement with an explicit bend hint, for a posed knee hinge.</summary>
+        public static float AnkleDorsiflexion(in UHPALimbData leg, float3 hip, float3 ankle, quaternion footRotation, float3 bendHint)
         {
             float a = leg.UpperLength, b = leg.LowerLength;
             float3 toAnkle = ankle - hip;
             float distance = math.clamp(math.length(toAnkle), math.abs(a - b) + 1e-5f, a + b - 1e-5f);
             float3 axis = math.normalizesafe(toAnkle, new float3(0, -1, 0));
-            float3 bend = leg.BendDirectionInRoot - axis * math.dot(leg.BendDirectionInRoot, axis);
+            float3 bend = bendHint - axis * math.dot(bendHint, axis);
             bend = math.normalizesafe(bend, new float3(0, 0, 1));
             float along = (a * a - b * b + distance * distance) / (2f * distance);
             float3 knee = hip + axis * along + bend * math.sqrt(math.max(0f, a * a - along * along));

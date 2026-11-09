@@ -509,7 +509,10 @@ namespace UHPA.Gait
                 float3 up = along * riserSign;
                 float width = spacing * math.dot(along, up);
                 bool paired = false;
-                if (state.StairLastRiserValid != 0 && math.dot(up, state.StairLastUphill) > .7f)
+                // A new view of the same lip can have a different horizontal sample interval. Its
+                // unchanged upper surface identifies it as the same riser, not a second stair tread.
+                if (state.StairLastRiserValid != 0 && math.dot(up, state.StairLastUphill) > .7f
+                    && math.abs(riserUpper[0][0] - state.StairLastRiserHeight) > tolerance)
                 {
                     float a = math.dot(start - state.StairLastRiser, up);
                     float lo = math.min(a, a + width) - state.StairLastHigh;
@@ -540,6 +543,7 @@ namespace UHPA.Gait
                 state.StairLastUphill = up;
                 state.StairLastLow = math.min(0f, width);
                 state.StairLastHigh = math.max(0f, width);
+                state.StairLastRiserHeight = riserUpper[0][0];
                 state.StairLastRiserValid = 1;
                 if (!paired) return;
                 edges = 2;
@@ -701,7 +705,8 @@ namespace UHPA.Gait
         }
 
         private static bool ValidProfile(in UHPASwingProfile profile)
-            => profile.Valid == 0 || (math.all(math.isfinite(profile.HeightsA)) && math.all(math.isfinite(profile.HeightsB)));
+            => profile.Valid == 0 || (math.all(math.isfinite(profile.HeightsA)) && math.all(math.isfinite(profile.HeightsB))
+                && (profile.HasSampleChord == 0 || math.all(math.isfinite(profile.SampleStart)) && math.all(math.isfinite(profile.SampleEnd))));
 
         private static bool ValidPivots(in UHPAFootPivotOverride pivots) => pivots.HasValue == 0
             || (GaitMath.Finite(pivots.HeelOffsetInRoot) && GaitMath.Finite(pivots.ToeOffsetInRoot));

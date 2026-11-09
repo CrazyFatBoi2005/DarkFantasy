@@ -22,6 +22,7 @@ namespace UHPA.Gait
         private readonly int[] footSlots = new int[2];
         private readonly int[] soleSlots = new int[8];
         private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        private readonly float3[] profileStarts = new float3[2], profileEnds = new float3[2];
         // Crawl supports, per side: palm, knee, knee front, then the shin samples.
         private const int CrawlSlotsPerSide = 3 + CrawlContact.ShinSamples;
         private readonly int[] crawlSlots = new int[2 * CrawlSlotsPerSide];
@@ -42,21 +43,55 @@ namespace UHPA.Gait
             in UHPAGaitSettings settings, Vector3 hips, Vector3 rootPosition, Quaternion rootRotation, float height)
         {
             if (owner == 0) owner = batch.RegisterOwner(selfColliders);
+            bool jumpFlight = state.Jump.Phase == UHPAJumpPhase.Air
+                || state.PreviousInput.HasGroundedSample != 0 && state.PreviousInput.Grounded == 0;
+            var flightPose = state.LastOutput;
+            if (jumpFlight && state.PreviousInput.DeltaTime > 0f)
+            {
+                // The released foot can move opposite to the root (a leading foot gathers back
+                // under the hips). Translating last frame's sole probes with the root missed the
+                // ledge under its retreating heel. Preview the pure gait on a copy using the host's
+                // current transform, then query those feet; the real state still advances only once.
+                var preview = state;
+                var next = state.PreviousInput;
+                next.RootPosition = rootPosition;
+                next.RootRotation = rootRotation;
+                next.ActualVelocity = ((float3)rootPosition - state.PreviousRootPosition) / next.DeltaTime;
+                next.VerticalVelocity = math.dot(next.ActualVelocity, math.mul(next.RootRotation, new float3(0, 1, 0)));
+                next.JumpRequested = 0;
+                GaitCycle.Step(ref preview, body, settings, next, out flightPose);
+            }
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
                 var limb = left ? body.LeftLeg : body.RightLeg;
                 var foot = left ? state.LeftFoot : state.RightFoot;
+                var airborneFoot = left ? flightPose.LeftFoot : flightPose.RightFoot;
                 Vector3 point = state.Initialized == 0
                     ? rootPosition + rootRotation * (Vector3)limb.ContactReference
+                    : jumpFlight ? (Vector3)airborneFoot.ContactPosition
                     : (Vector3)(foot.Planted != 0 ? foot.ContactPosition : foot.LandingTarget);
                 footSlots[side] = batch.Add(owner, Probe(hips, point, rootRotation, height));
-                bool swinging = state.Initialized != 0 && foot.Planted == 0;
+                // Frozen gait chords span the old ledge. On touchdown those heights would be read
+                // against the newly landed feet and invent a short stair, multiplying cadence.
+                bool swinging = !jumpFlight && state.Initialized != 0 && foot.Planted == 0;
+                profileStarts[side] = foot.LiftoffPoint;
+                profileEnds[side] = foot.LandingTarget;
                 for (int k = 0; k < UHPASwingProfile.Samples; k++)
                     profileSlots[side * UHPASwingProfile.Samples + k] = swinging
                         ? batch.Add(owner, Probe(hips, Vector3.Lerp(foot.LiftoffPoint, foot.LandingTarget,
                             UHPASwingProfile.Parameter(k)), rootRotation, height)) : -1;
-                if (swinging)
+                if (jumpFlight)
+                {
+                    // Gait anchors stay at takeoff while flight owns the feet. Probing those anchors
+                    // kept lifting a departed foot onto the old ledge, even after a whole-leg drop.
+                    quaternion sole = math.mul(airborneFoot.Rotation, math.inverse(limb.EndRotationInRoot));
+                    for (int k = 0; k < 4; k++)
+                        soleSlots[side * 4 + k] = batch.Add(owner, Probe(hips,
+                            airborneFoot.Position + math.mul(sole,
+                                FootClearance.SoleOffset(limb, settings.FootLengthHeightFraction * body.Height, k)), rootRotation, height));
+                }
+                else if (swinging)
                 {
                     GaitCycle.LandingSolePoints(foot, limb, body, settings, out var heel, out var toe, out var inner, out var outer);
                     soleSlots[side * 4] = batch.Add(owner, Probe(hips, heel, rootRotation, height));
@@ -100,6 +135,7 @@ namespace UHPA.Gait
         public void Fill(UHPASurfaceQueryBatch batch, ref UHPAGaitInput input)
         {
             if (!collected) return;
+            input.HasTerrainProbeSample = 1;
             input.LeftGroundHit = Hit(batch, footSlots[0]);
             input.RightGroundHit = Hit(batch, footSlots[1]);
             input.LeftHeelHit = Hit(batch, soleSlots[0]);
@@ -151,7 +187,9 @@ namespace UHPA.Gait
         private UHPASwingProfile Profile(UHPASurfaceQueryBatch batch, int offset)
         {
             if (profileSlots[offset] < 0) return default;
-            var profile = new UHPASwingProfile { Valid = 1 };
+            int side = offset / UHPASwingProfile.Samples;
+            var profile = new UHPASwingProfile { Valid = 1, HasSampleChord = 1,
+                SampleStart = profileStarts[side], SampleEnd = profileEnds[side] };
             for (int k = 0; k < UHPASwingProfile.Samples; k++)
             {
                 var hit = Hit(batch, profileSlots[offset + k]);

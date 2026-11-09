@@ -37,6 +37,14 @@ namespace UHPA.Playground.Showcase
         private const float RouteHz = 240f;
         private bool jumpGrounded = true, jumpPressed;
         private float jumpVy, jumpLandingSeconds;
+        private float jumpGroundHeight;
+        private Vector3 jumpGroundNormal = Vector3.up;
+        public JumpDropCourse DropCourse { get; private set; }
+        /// <summary>0 outside the appended circuit's three drop cases; otherwise 1=.5L, 2=1L, 3=1.5L.</summary>
+        public int JumpDropIndex { get; private set; }
+        public float DropCourseStartSeconds => routeHalfSeconds;
+        public float JumpRouteSeconds => 2f * routeHalfSeconds + (DropCourse?.Duration ?? 0f);
+        public float JumpGroundHeight => laneOrigin.y + jumpGroundHeight;
         private double previousElapsed;
         private bool vaultRoute;
         private UHPAVaultProbes vaultProbes;
@@ -109,6 +117,8 @@ namespace UHPA.Playground.Showcase
         public UHPACharacter Character { get; private set; }
         public RigBinding Rig => rig;
         public UHPAGaitMotionSource GaitSource { get; private set; }
+        /// <summary>The profile settings currently supplied to this actor's gait (including live tuning).</summary>
+        public UHPAGaitSettings GaitSettings => settings;
         /// <summary>Showcase-wide route speed multiplier (tuning panel).</summary>
         public static float RouteSpeedScale = 1f;
         /// <summary>Seconds per 180 deg turn on the spot (station 4); healthy adults take about 1.0-1.3 s.</summary>
@@ -122,6 +132,7 @@ namespace UHPA.Playground.Showcase
             settings = value;
             GaitSource?.SetSettings(value);
         }
+
         public double TravelledCircleRadians => StationIndex < 2 ? elapsed * WalkSpeed * (StationIndex == 1 ? 2 : 1) / (6 * LegReach) : 0;
         private float WalkSpeed => Mathf.Sqrt(.2f * 9.81f * LegReach);
         private double PathClock => elapsed * (StationIndex == 8
@@ -270,13 +281,35 @@ namespace UHPA.Playground.Showcase
             routeZ = z.ToArray(); routeY = y.ToArray(); routeVy = vyList.ToArray(); routeLanding = land.ToArray();
             routeGrounded = grounded.ToArray(); routePress = press.ToArray();
             routeHalfSeconds = routeZ.Length / RouteHz;
+            float end = routeZ[Mathf.Clamp(Mathf.FloorToInt(routeTurnStart * RouteHz) - 1, 0, routeZ.Length - 1)];
+            DropCourse = new JumpDropCourse(LegReach, BodyHeight, walk, g, end,
+                end - routeZ[0], ramp, turn);
+            StationCenter = new Vector3(StationCenter.x, StationCenter.y, laneOrigin.z + DropCourse.MidpointZ);
+            StationExtent = Mathf.Max(StationExtent, DropCourse.Extent);
         }
 
         private void JumpPath(double seconds, out Vector3 position, out float yaw)
         {
             if (routeZ == null) BuildJumpRoute();
-            double period = 2.0 * routeHalfSeconds;
+            double period = JumpRouteSeconds;
             float t = (float)(seconds % period);
+            float previous = (float)(previousElapsed % period);
+            JumpDropIndex = 0;
+            jumpGroundHeight = 0f; jumpGroundNormal = Vector3.up;
+            if (t >= routeHalfSeconds && t < routeHalfSeconds + DropCourse.Duration)
+            {
+                var sample = DropCourse.At(t - routeHalfSeconds);
+                position = laneOrigin + sample.Position; yaw = sample.Yaw;
+                jumpGrounded = sample.Grounded; jumpVy = sample.VerticalVelocity;
+                jumpLandingSeconds = sample.LandingSeconds; jumpPressed = false;
+                JumpDropIndex = sample.DropIndex;
+                jumpGroundHeight = DropCourse.RootHeight(sample.Position.x, sample.Position.z);
+                jumpGroundNormal = DropCourse.SurfaceNormal(sample.Position.x, sample.Position.z);
+                return;
+            }
+            if (t >= routeHalfSeconds + DropCourse.Duration) t -= DropCourse.Duration;
+            bool previousInCourse = previous >= routeHalfSeconds && previous < routeHalfSeconds + DropCourse.Duration;
+            if (previous >= routeHalfSeconds + DropCourse.Duration) previous -= DropCourse.Duration;
             bool back = t >= routeHalfSeconds;
             float u = back ? t - routeHalfSeconds : t;
             int k = Mathf.Clamp(Mathf.FloorToInt(u * RouteHz), 0, routeZ.Length - 1);
@@ -290,7 +323,8 @@ namespace UHPA.Playground.Showcase
             jumpVy = routeVy[k];
             jumpLandingSeconds = routeLanding[k];
             // A press inside (previous, current] host time.
-            int k0 = Mathf.Clamp(Mathf.FloorToInt((float)((previousElapsed % period) - (back ? routeHalfSeconds : 0)) * RouteHz), -1, routeZ.Length - 1);
+            bool sameHalf = !previousInCourse && (previous >= routeHalfSeconds) == back && previous <= t;
+            int k0 = sameHalf ? Mathf.Clamp(Mathf.FloorToInt((previous - (back ? routeHalfSeconds : 0)) * RouteHz), -1, routeZ.Length - 1) : -1;
             jumpPressed = false;
             for (int i = Mathf.Max(0, k0 + 1); i <= k; i++) if (routePress[i] != 0) jumpPressed = true;
         }
@@ -300,7 +334,7 @@ namespace UHPA.Playground.Showcase
         public void RestartLoop()
         {
             if (!IsBound) return;
-            elapsed = 0;
+            elapsed = previousElapsed = 0;
             if (vaultRoute) { vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
             if (terrain && mantle)
             {
@@ -583,7 +617,8 @@ namespace UHPA.Playground.Showcase
             {
                 RootPosition = rig.Root.position, RootRotation = rig.Root.rotation,
                 ActualVelocity = terrainVelocity, YawRate = math.radians(terrainYawRate),
-                GroundPoint = new Vector3(position.x, laneOrigin.y + course.RootHeight(z), position.z), GroundNormal = (float3)course.RootNormal(z),
+                GroundPoint = new Vector3(position.x, laneOrigin.y + (jumpRoute ? jumpGroundHeight : course.RootHeight(z)), position.z),
+                GroundNormal = jumpRoute ? (float3)jumpGroundNormal : (float3)course.RootNormal(z),
                 HasGroundedSample = 1, Grounded = (byte)(!jumpRoute || jumpGrounded ? 1 : 0),
                 JumpRequested = (byte)(jumpRoute && jumpPressed ? 1 : 0),
                 VerticalVelocity = jumpRoute ? jumpVy * RouteSpeedScale : 0f,

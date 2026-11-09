@@ -56,7 +56,7 @@ namespace UHPA.Playground.Showcase
         {
             "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
             "Склон 20° поперёк", "Лестница низкая — спиной вперёд", "Лестница низкая — боком", "Склон 20° — боком",
-            "Залезание на кубы", "Прыжки: с места и с разбега", "Перелёт через препятствия"
+            "Залезание на кубы", "Прыжки и спрыгивания: 0,5 / 1 / 1,5 ноги", "Перелёт через препятствия"
         };
         /// <summary>Terrain station 10 (index 9): mantle onto cube towers (terrain spec §6b).</summary>
         public const int MantleStation = 9;
@@ -242,6 +242,8 @@ namespace UHPA.Playground.Showcase
                     if (station == VaultStation) loop.ConfigureVaults();
                     Bodies[actorIndex] = loop;
                     loop.Initialize(fixture, gaitProfile, station, body, TerrainTitles[station], TerrainNames[body], center, StationSpacing * .5f, origin);
+                    if (station == JumpStation && loop.IsBound)
+                        loop.DropCourse.BuildGeometry(transform, origin, material, actor.name);
                     if (mantleStation && loop.IsBound) BuildTower(loop.Tower, origin, material, "Station " + (station + 1) + " lane " + (body + 1));
                     if (station == VaultStation && loop.IsBound) BuildVaultWalls(loop, material);
                     string caption = loop.IsBound ? TerrainNames[body] : TerrainNames[body] + "\n" + loop.Failure;
