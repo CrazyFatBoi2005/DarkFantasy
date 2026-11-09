@@ -43,8 +43,35 @@
 - Залезание на уступ сделано отдельно: [mantle.md](mantle.md).
 
 
-- Не сделано по спецификации: ограничение бега под горку (§4), площадка и смена высоты (§5), приставной шаг на высоких ступенях > 0,45 L (§5), неровная земля, стены, бордюры, обратная связь `UHPATerrainFeedback`.
+- Не сделано по спецификации: ограничение бега под горку (§4), площадка и смена высоты (§5), приставной шаг на высоких ступенях > 0,45 L (§5), неровная земля, бордюры, обратная связь `UHPATerrainFeedback`.
 - **Плавность:** остался рывок вверх в самом начале переноса, когда кромка ступени прямо перед носком (≤ 113 g на высокой лестнице). Правильное решение — «сначала поднять, потом нести»: задержать движение вперёд при препятствии впереди. Перескок стопы при старте разворота или ходьбы во время шага доводки исправлен (фаза продолжает открытый перенос; 48–65 g → 21–36 g; тест `WalkingOffAfterATurnKeepsTheOpenSwing`).
 - **Ровная ходьба, основной стенд (замеры ночью):** таз стал плавнее на всех станциях с движением (например, 47 → 12 g). Пики стоп при остановке посреди шага снижены инерциализацией смены цели посадки (только для хостов без профиля пути): «Вперёд–назад» 162 → 96 g, «Боком» 58 → 33 g. Остались старые пики (были и до этой ночи): отрыв первого шага на станции «Старт–стоп» (до 170 g) и скачок опорной стопы на носке при **мгновенной** остановке (412 g в синтетическом тесте; в стенде маршруты тормозят плавно).
 - Числа 0,002 L / 0,005 L / четверть стопы / ×3 скорости догона — наши инженерные пороги, а не опубликованные значения. Подлежат проверке на глаз и на других моделях.
 - Ось «вверх» в профиле — мировая Y.
+
+
+## Walls §6a — 9 November 2026
+
+**Done.** `UHPAWallProbes` adds horizontal rays to the same shared batch (30 maximum per body, fixed arrays/registered owner). Matching chest/foot planes distinguish tall faces from stair risers; ahead/behind side rays cover finite wall ends, and shoulder-origin rays cover front/back/side. `WallAvoidance` shortens landings using all four calibrated sole points and checks final output after swing separation. The posed-shoulder hand adapter preserves the silhouette baseline, reduces the wall-side sagittal swing according to available lateral room, and projects the hand away from surfaces. A latched approach handles partial final controller frames and starts one near-palm brace on a walk-speed stop. Full palm contact lasts 0.4 s, with separate 0.08 s reach/0.12 s return; palm flat, fingers up, elbow bent, slight trunk recoil, no gait reset. Slow approach/occupied hands and other limb-owning modes do not brace. Settings live in profile initializers, including probe proportions and contact timing.
+
+For a new host, create one `UHPAWallProbes` per body alongside `UHPATerrainProbes`; call `walls.Collect(batch, body, profile.Capture(), rootPosition, rootRotation, groundPoint)` before the shared `Schedule/Complete`, then `walls.Fill(batch, ref input)` before `SetInput`. Pre-size the batch for the sum of both `MaximumProbes` values. Root collision/stopping remains the host's responsibility. No bone names or per-character wall calibration are required.
+
+Appended station **13: «Стены: вдоль стены, коридор, упор в стену»**. Each rig has its own measured course: shoulder clearance 0.15 L, corridor 1.4 shoulder widths, front stop at the host capsule envelope. Default showcase remains one Watcher per station; tests use all three lanes. The root stays controller-owned; no new independent physics query and no mantle-file edits.
+
+**Measured before → after, evaluated bones/sole landmarks, 60 Hz (L = measured leg reach):**
+
+| Rig | Minimum sole-wall distance L | Minimum wrist-wall distance L | Full planted brace |
+|---|---:|---:|---:|
+| Watcher | −0.00170 → 0.04999 | 0.01400 → 0.10076 | none → 0.400 s |
+| Mannequin | 0.00765 → 0.05000 | 0.00168 → 0.14347 | none → 0.400 s |
+| Slow Watcher | −0.09306 → 0.04998 | 0.00113 → 0.13055 | none → none |
+
+Planted palm-plane error ≤0.00001 L; volar normal dot against the wall =1.00000. Peak rendered hand travel at 60 Hz: 0.18917 / 0.20931 / 0.10681 L per frame. No resets or nonfinite outputs. Default 13-Watcher showcase `director.Tick`: maximum 17.193 ms, p99 after first second 7.261 ms (render/PNG encoding excluded). The final all39-actor diagnostic capture measured max48.839 ms (baseline86.703 ms); other Unity processes were active under different load, so this is not a controlled before/after performance comparison.
+
+**Visual verification.** Actual NHS/South Tees wall-press-up photos and fall-arrest paper figures inspected, then 20 fps Watcher side/rear PNGs and ffmpeg contact sheets opened after iterations. Initial excessive tuck was rejected (elbow reached155°); final walking fold stays about45–47° for normal rigs and28° for slow Watcher. The final brace matches the flat palm/upward fingers/bent elbow silhouette, with a readable short recoil and return. It is a one-hand upright stop, while the photo references show two-hand leaning press-ups; timing is a profile hypothesis, not reproduced mocap. The diagnostic near corridor renderer is hidden to expose limbs; its collider remains. Rear camera changes side near the stop to show the planted hand.
+
+Artifacts (local scratch, deliberately untracked): `/private/tmp/claude-501/-Users-mike-Dark-Fantasy/7bf9e36a-28cc-416e-ad77-68e261791da1/scratchpad/walls/`. Baseline: `baseline-01/metrics.csv`, `baseline-01/side-sheet.png`. Final: `final-watcher/metrics.csv`, `final-watcher/side-brace-sheet.png`, `final-watcher/rear-brace-sheet.png`, `final-watcher/rear-pass-sheet.png`, `final-watcher/side-pass-20fps.png`, `final-watcher/rear-corridor-20fps.png`, `final-watcher/reference-and-watcher.png`. Default-budget capture: `after-03-default/metrics.csv`. Research/independent source verification and limitations are recorded in [spec §6a](../specs/terrain-phase-b.md#wall-implementation-reference-and-design-2026-11-09).
+
+**Verified so far.** Final full UHPA EditMode 517/517 (including actual Burst execution and zero managed bytes across 1000 gait updates); final focused PlayMode2/2 (film plus the permanent all-rig station test). Full UHPA PlayMode 301/303; only the two user-listed known failures: zombie crawl support and station 5 mannequin hip acceleration 38.5246 g (limit 35 g). No new failures. Film tools were removed before the full suites; the temporary assistant-relay bootstrap and generated test assets were removed afterward. EditMode rules include rotated full soles, side/front and oblique corners, invalid samples, 30/60/120Hz contact timing, partial stop frames, stale approach clearing, Burst execution, and managed-allocation checks.
+
+**Not verified / limitations.** No exact walking-wall-impact mocap was obtained; reference photos establish pose, fall-arrest studies establish sequence. No claim of continuous full-mesh collision on arbitrary concave/moving geometry: perception uses sampled static planes, four calibrated sole landmarks and palm depth. No user visual acceptance yet; no push.

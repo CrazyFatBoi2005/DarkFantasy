@@ -6,6 +6,31 @@ namespace UHPA.Gait
     [CreateAssetMenu(menuName = "UHPA/Gait Cycle Profile")]
     public sealed class UHPAGaitProfile : ScriptableObject
     {
+        [Header("Walls (§6a; clearance and hold hypotheses)")]
+        [SerializeField, Range(.02f,.3f), Tooltip("Seconds to reach the wall before the planted hold; reference-informed timing hypothesis.") ]
+        private float wallBraceReachSeconds = .08f;
+        [SerializeField, Range(.02f,.5f), Tooltip("Seconds to release and return from the brace; timing hypothesis.") ]
+        private float wallBraceReturnSeconds = .12f;
+        [SerializeField, Range(0f,1f), Tooltip("Palm height below shoulder divided by measured upper-arm length; chest-height pose hypothesis.") ]
+        private float wallBraceShoulderDropFraction = .5f;
+        [SerializeField, Range(.5f,.98f), Tooltip("Farthest reachable wall as a fraction of measured arm reach; keeps an elbow flexion reserve.") ]
+        private float wallBraceReachFraction = .9f;
+        [SerializeField, Range(.3f,1f), Tooltip("Low hand probe drop below shoulder divided by measured arm reach.") ]
+        private float wallProbeHandDropFraction = .8f;
+        [SerializeField, Range(.1f,2f), Tooltip("Minimum side-probe lead/trail divided by leg reach; measured arm reach may require more.") ]
+        private float wallProbeLookaheadFraction = .5f;
+
+        [SerializeField, Range(.001f,.2f), Tooltip("Complete sole clearance from a tall vertical face, divided by leg reach.")]
+        private float wallFootClearanceFraction = .05f;
+        [SerializeField, Range(.001f,.2f), Tooltip("Free-hand surface clearance divided by leg reach.")]
+        private float wallHandClearanceFraction = .03f;
+        [SerializeField, Range(.3f,.5f), Tooltip("Fully planted wall-palm duration in seconds, excluding reach and return; hypothesis.")]
+        private float wallBraceSeconds = .4f;
+        [SerializeField, Range(.01f,1f), Tooltip("Minimum pre-stop speed squared / gravity / leg reach; separates walk from slow approach.")]
+        private float wallBraceFroude = .15f;
+        [SerializeField, Range(0f,10f), Tooltip("Small backward trunk lean during the wall brace; hypothesis.")]
+        private float wallBraceLeanDegrees = 4f;
+
         [Header("Healthy crawl")]
         [SerializeField, Range(.001f,.1f), Tooltip("Crawl speed squared divided by gravity times leg reach; balance hypothesis.")]
         private float crawlFroude = .03f;
@@ -306,6 +331,9 @@ namespace UHPA.Gait
         {
             var settings = new UHPAGaitSettings
             {
+                WallBraceReachSeconds = wallBraceReachSeconds, WallBraceReturnSeconds = wallBraceReturnSeconds, WallBraceShoulderDropFraction = wallBraceShoulderDropFraction, WallBraceReachFraction = wallBraceReachFraction, WallProbeHandDropFraction = wallProbeHandDropFraction, WallProbeLookaheadFraction = wallProbeLookaheadFraction,
+                WallFootClearanceFraction = wallFootClearanceFraction, WallHandClearanceFraction = wallHandClearanceFraction,
+                WallBraceSeconds = wallBraceSeconds, WallBraceFroude = wallBraceFroude, WallBraceLeanDegrees = wallBraceLeanDegrees,
                 CrawlFroude = crawlFroude, CrawlStrideFraction = crawlStrideFraction,
                 CrawlHeldSpeedFactor = crawlHeldSpeedFactor, CrawlTransitionSeconds = crawlTransitionSeconds,
                 CrawlPalmOffsetFraction = crawlPalmOffsetFraction,

@@ -29,6 +29,7 @@ namespace UHPA.Playground.Showcase
         private Vector3 terrainVelocity;
         private float terrainYawRate;
         private UHPATerrainProbes terrainProbes;
+        private UHPAWallProbes wallProbes;
         // Jump station (spec jump.md): a ballistic host route precomputed at 240 Hz (absolute, no drift).
         private bool jumpRoute;
         private float[] routeZ, routeY, routeVy, routeLanding;
@@ -46,6 +47,10 @@ namespace UHPA.Playground.Showcase
         public float JumpRouteSeconds => 2f * routeHalfSeconds + (DropCourse?.Duration ?? 0f);
         public float JumpGroundHeight => laneOrigin.y + jumpGroundHeight;
         private double previousElapsed;
+        private bool wallsRoute;
+        public bool IsWalls => wallsRoute;
+        public WallCourse Walls { get; private set; }
+        public float WallStopSeconds => Walls?.StopSeconds ?? 0f;
         private bool vaultRoute;
         private UHPAVaultProbes vaultProbes;
         private UHPAVaultCommand vaultCommand;
@@ -219,6 +224,9 @@ namespace UHPA.Playground.Showcase
         /// <summary>Jump station: call after ConfigureTerrain and before Initialize.</summary>
         public void ConfigureJumps() => jumpRoute = true;
 
+        /// <summary>Wall station: a close pass, a shoulder-width corridor, then a hard controller stop.</summary>
+        public void ConfigureWalls() => wallsRoute = true;
+
         public void ConfigureVaults() => vaultRoute = true;
 
         /// <summary>
@@ -358,6 +366,12 @@ namespace UHPA.Playground.Showcase
             }
             if (terrain)
             {
+                if (wallsRoute)
+                {
+                    Walls = new WallCourse(Character.RigData.Body, WalkSpeed * terrainSpeedFactor, CapsuleRadius, settings.GaitResponseSeconds);
+                    StationCenter = laneOrigin + Vector3.forward * (Walls.EndFace * .5f);
+                    StationExtent = Mathf.Max(StationExtent, Walls.EndFace * .5f + BodyHeight);
+                }
                 TerrainPath(0, out var start, out var startYaw);
                 transform.SetPositionAndRotation(start, Quaternion.Euler(0, startYaw, 0));
                 terrainVelocity = Vector3.zero; terrainYawRate = 0;
@@ -409,6 +423,7 @@ namespace UHPA.Playground.Showcase
         // Speed ramps in and out over 0.8 s (no instantaneous starts or stops).
         private void TerrainPath(double seconds, out Vector3 position, out float yaw)
         {
+            if (wallsRoute) { position = laneOrigin + Walls.Position((float)seconds); yaw = 0f; return; }
             if (jumpRoute) { JumpPath(seconds, out position, out yaw); return; }
             if (vaultRoute) { VaultPath(seconds, out position, out yaw); return; }
             float walk = WalkSpeed * terrainSpeedFactor, ramp = .8f, pause = 1f;
@@ -565,6 +580,15 @@ namespace UHPA.Playground.Showcase
             terrainProbes ??= new UHPATerrainProbes(GetComponentsInChildren<Collider>(true));
             terrainProbes.Collect(batch, GaitSource.State, Character.RigData.Body, settings,
                 rig[BoneRole.Hips].position, rig.Root.position, rig.Root.rotation, rig.Height);
+            if (!mantle && !vaultRoute)
+            {
+                wallProbes ??= new UHPAWallProbes(GetComponentsInChildren<Collider>(true));
+                var point = transform.position;
+                float z = point.z - laneOrigin.z;
+                float groundY = laneOrigin.y + (jumpRoute ? jumpGroundHeight : course.RootHeight(z));
+                wallProbes.Collect(batch, Character.RigData.Body, settings, rig.Root.position, rig.Root.rotation,
+                    new Vector3(point.x, groundY, point.z));
+            }
             mantleProbes?.Collect(batch, Character.RigData.Body, settings);
             if (vaultRoute)
             {
@@ -638,6 +662,7 @@ namespace UHPA.Playground.Showcase
             // Keep the flat course support through approach, vault and the exit pose transition.
             if (batch != null && (!vaultRoute || (input.Vault.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))
                 terrainProbes?.Fill(batch, ref input);
+            if (batch != null && !mantle && !vaultRoute) wallProbes?.Fill(batch, ref input);
             if (mantle)
             {
                 input.GroundNormal = new float3(0, 1, 0);

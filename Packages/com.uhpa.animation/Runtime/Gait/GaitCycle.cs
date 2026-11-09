@@ -111,8 +111,15 @@ namespace UHPA.Gait
                 Integrate(ref state, body, settings, sample);
                 CrawlCycle.Integrate(ref state.Crawl, body, settings, sample);
             }
+            WallAvoidance.AdvanceBrace(ref state.WallBrace, before, current, body, settings,
+                mantling || state.Crawl.Blend > 0f || state.Jump.Phase != UHPAJumpPhase.None);
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
+            float recoil = math.radians(settings.WallBraceLeanDegrees) * state.WallBrace.Weight;
+            output.TorsoLeanRadians -= recoil;
+            output.HeadRotation = math.mul(math.inverse(math.mul(math.mul(
+                quaternion.RotateY(output.TorsoCounterYawRadians), quaternion.RotateX(output.TorsoLeanRadians)),
+                output.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians));
             ApplyJump(ref state, body, settings, current, ref output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
             MantleApply(ref state, body, settings, current, ref output);
@@ -716,6 +723,9 @@ namespace UHPA.Gait
         private static bool ValidPivots(in UHPAFootPivotOverride pivots) => pivots.HasValue == 0
             || (GaitMath.Finite(pivots.HeelOffsetInRoot) && GaitMath.Finite(pivots.ToeOffsetInRoot));
 
+        private static bool ValidWalls(in UHPAWallPlanes walls)
+            => ValidHit(walls.Front) && ValidHit(walls.Back) && ValidHit(walls.Left) && ValidHit(walls.Right);
+
         private static bool ValidInput(in UHPAGaitInput input)
         {
             return GaitMath.Finite(input.RootPosition) && GaitMath.ValidRotation(input.RootRotation)
@@ -724,6 +734,7 @@ namespace UHPA.Gait
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
                 && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)
                 && VaultCycle.ValidCommand(input.Vault)
+                && (input.Walls.Valid == 0 || (ValidWalls(input.Walls.Feet) && ValidWalls(input.Walls.Chest) && ValidWalls(input.Walls.Hands)))
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)

@@ -18,6 +18,7 @@ namespace UHPA.Gait
         private UHPAGaitInput input;
         private UHPAGaitState state;
         private UHPAGaitOutput output;
+        private float leftWallSwingScale = 1f, rightWallSwingScale = 1f;
 
         public UHPAGaitState State => state;
         public UHPAGaitOutput Output => output;
@@ -45,6 +46,7 @@ namespace UHPA.Gait
         public void Reset()
         {
             state = default;
+            leftWallSwingScale = rightWallSwingScale = 1f;
             output = default;
             input = default;
             input.RootRotation = quaternion.identity;
@@ -99,6 +101,14 @@ namespace UHPA.Gait
                         output.RightHand, body.RightArm, torso, 1f, output.Mantle.RightPalm, output.Mantle.RightPalmWeight, output.Mantle.RightPalmPlanted, accepted, inverseRoot),
                     ProceduralWeight = 1f
                 };
+                if (output.CrawlBlend <= 0f && output.Mantle.Blend <= 0f && output.Vault.Blend <= 0f
+                    && state.Jump.Phase == UHPAJumpPhase.None)
+                {
+                    pose.LeftArm = WallAvoidance.Hand(pose.LeftArm, output.LeftHand, body.LeftArm, body, settings,
+                        accepted, output, state.WallBrace, -1f, ref leftWallSwingScale);
+                    pose.RightArm = WallAvoidance.Hand(pose.RightArm, output.RightHand, body.RightArm, body, settings,
+                        accepted, output, state.WallBrace, 1f, ref rightWallSwingScale);
+                }
             }
         }
 

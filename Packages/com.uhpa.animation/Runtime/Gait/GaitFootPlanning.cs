@@ -27,7 +27,8 @@ namespace UHPA.Gait
             float3 point = limb.ContactReference;
             float width = GaitMath.HipWidth(body) * s.MinimumHalfWidthFraction;
             point.x = left ? math.min(point.x, -width) : math.max(point.x, width);
-            return ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
+            float3 contact = ProjectFoot(input.RootPosition + math.mul(input.RootRotation, point), input, left, out normal);
+            return WallAvoidance.Landing(contact, GaitMath.FootRotation(input.RootRotation, limb, normal, s), limb, body, s, input.Walls);
         }
 
         private static float3 ProjectFoot(float3 point, in UHPAGaitInput input, bool left, out float3 normal)
@@ -123,6 +124,7 @@ namespace UHPA.Gait
             }
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
+            target = WallAvoidance.Landing(target, GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s), limb, body, s, input.Walls);
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
             foot.LandingRotation = GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s);

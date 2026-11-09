@@ -69,6 +69,25 @@
 - **Руки:** мах ограничивается тем же способом, что зазор от одежды, но по пробам окружения: 2 коротких луча от плеча вперёд/назад вдоль маха (в общем пакете). Кисть не заходит за поверхность ближе `0,03·L`.
 - **Опора рукой (необязательно):** при упоре в стену на скорости ≥ ходьбы ближняя рука ставится ладонью на стену на высоте груди на 0,3–0,5 с, корпус чуть отклоняется назад.
 
+### Wall implementation reference and design (2026-11-09)
+
+Evidence is about protective **forward falls** and slow wall press-ups; transferring the sequence to a walking wall stop is an inference, not an exact motion-capture reproduction.
+
+| Claim | Source 1 | Source 2 | Confidence |
+|---|---|---|---|
+| Orient the hand before contact, then yield through elbow flexion | [Borrelli 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC8895474/) | [Chou 2009](https://pubmed.ncbi.nlm.nih.gov/19643518/) | High for sequence; wall-stop transfer inferred |
+| Flat palm, fingers upward, elbow bent below/outside shoulder | [NHS wall press-up photo](https://www.nhs.uk/live-well/exercise/strength-exercises/) | [South Tees side photos/video](https://www.southtees.nhs.uk/resources/combined-press-ups/) | High for pose; these are slow exercises |
+| Aperture response scales to shoulder width | [Warren & Whang 1987](https://pubmed.ncbi.nlm.nih.gov/2958586/) | [Hackney & Cinelli 2011](https://pubmed.ncbi.nlm.nih.gov/21429749/) | High; no published arm-tuck angle |
+| Separate target/hint, environmental sensing and contact persistence | [Unity Two Bone IK](https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.3/manual/constraints/TwoBoneIKConstraint.html) | [Epic Foot Placement](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/AnimationWarpingRuntime/FAnimNode_FootPlacement) | High for mechanism; no automatic wall-hand behavior claimed |
+
+Chou's 24.6° neutral / 40.3° internally rotated / 3.9° externally rotated elbow flexion comes from **15 young men in a one-arm 5 cm simulated fall**. These are not upright wall-stop targets. Borrelli supports preparation and post-contact yielding, but no universal exact absorption time. [GASP](https://dev.epicgames.com/documentation/unreal-engine/game-animation-sample-project-in-unreal-engine?lang=en-US) warns that root-offset translation without collision checks can clip: motion matching alone does not provide wall clearance. [Ubisoft's IK Rig talk](https://www.gdcvault.com/play/1023279/IK-Rig-Procedural-Pose) supports skeleton-independent procedural environmental reaction.
+
+Chosen design: horizontal probes in the existing shared batch; persistent world wall planes constrain the full four-point sole at planning and final output, and constrain the hand after the actual shoulder transform. The controller continues to own the root. A once-per-host actual velocity loss into a reachable wall starts a single world-fixed near-palm brace; occupied hands, crawl, airborne jumps, mantle and vault retain their limb ownership. No gait phase reset.
+
+Alternatives considered: lowering all arm swing globally loses the unaffected arm's counterbalance; foot-only downward terrain profiles cannot observe a tall vertical face. Local plane constraints preserve the ordinary gait away from observed walls. Runtime always emits a pose.
+
+Profile hypotheses (all exposed in `UHPAGaitProfile` initializers): foot margin 0.05 L; free-hand margin 0.03 L plus measured palm depth; brace planted contact 0.4 s plus 0.08 s reach and 0.12 s return; minimum incoming Froude 0.15 (normal station walk 0.20, slow Watcher 0.072); backward lean 4°. Brace target is half a measured upper-arm length below the shoulder; all distances scale with the rig. The corridor is 1.4 measured shoulder widths; close pass starts 0.15 L from shoulder. Additional profile controls: wall reachable within 0.9 arm reach; low probe 0.8 arm reach below shoulder; side lookahead at least 0.5 L and at least one measured arm reach. Root-cardinal, ahead/behind-side and shoulder-origin front/back/side rays total at most 30 per body; registered owners and fixed slot arrays are reused. The neutral outboard hand envelope determines the wall-side sagittal swing scale; it follows the existing gait velocity response time without changing phase. Full contact uses calibrated palm depth and a world-fixed point; the palm-normal/thumb frame makes fingers point upward. Plane projection is bounded and repeated for oblique corners. These are engineering settings, not published constants. Final measured results belong in [the phase-B note](../notes/phase-b-terrain.md).
+
 ## 6б. Залезание на уступ (по кнопке)
 
 Решение 7 ноября: могут все, запуск кнопкой действия у уступа. Корнем владеет контроллер: он запрашивает у UHPA проверку уступа и затем ведёт корень по траектории, которую считает UHPA (так устроено в ALS — гравитация на время залезания выключена, корень идёт по кривой); UHPA ставит руки и ноги в найденные точки контакта (вместо подгонки клипов).

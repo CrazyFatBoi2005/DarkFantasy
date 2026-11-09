@@ -76,6 +76,7 @@ namespace UHPA.Gait
     /// SupportId zero means static world. Supply the absolute support pose as well as its delta.</summary>
     public struct UHPAGaitInput
     {
+        public UHPAWallSample Walls;
         public float3 RootPosition;
         public quaternion RootRotation;
         public float3 ActualVelocity;
@@ -303,6 +304,7 @@ namespace UHPA.Gait
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
     public struct UHPAGaitState
     {
+        public UHPAWallBraceState WallBrace;
         public UHPACrawlState Crawl;
         public UHPAJumpState Jump;
         public byte Initialized;

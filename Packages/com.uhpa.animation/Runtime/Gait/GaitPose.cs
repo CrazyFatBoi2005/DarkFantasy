@@ -489,6 +489,20 @@ namespace UHPA.Gait
             else if (output.RightFoot.Planted == 0 && output.LeftFoot.Planted != 0)
                 SeparateSwing(ref output.RightFoot, output.LeftFoot, input.RootPosition, input.RootRotation, 1f,
                     state.RightFoot.StepToSpacing > 0f ? math.min(clearance, state.RightFoot.StepToSpacing) : clearance);
+            if (input.Walls.Valid != 0)
+            {
+                ConstrainWallFoot(ref output.LeftFoot, body.LeftLeg, body, s, input.Walls.Feet);
+                ConstrainWallFoot(ref output.RightFoot, body.RightLeg, body, s, input.Walls.Feet);
+            }
+        }
+
+        private static void ConstrainWallFoot(ref UHPAFootGaitOutput foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, in UHPAWallPlanes walls)
+        {
+            float3 safe = WallAvoidance.ConstrainSole(foot.Position, foot.Rotation, limb,
+                s.FootLengthHeightFraction * body.Height, walls, s.WallFootClearanceFraction * body.MinimumLegReach);
+            foot.ContactPosition += safe - foot.Position;
+            foot.Position = safe;
         }
 
         private static void SeparateSwing(ref UHPAFootGaitOutput swing, in UHPAFootGaitOutput stance,

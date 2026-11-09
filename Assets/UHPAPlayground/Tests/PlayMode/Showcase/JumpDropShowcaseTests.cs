@@ -126,7 +126,7 @@ namespace UHPA.Playground.Tests.Showcase
         public IEnumerator ThreeLedgesAreRealWalkOffsAndEveryBodyClosesItsRouteWithoutReset()
         {
             var director = Build();
-            Assert.That(director.Bodies.Length, Is.EqualTo(36), "drop cases reuse the existing station actors (12 terrain stations x 3 bodies, incl. vault station 12)");
+            Assert.That(director.Bodies.Length, Is.EqualTo(3 * GaitShowcaseDirector.TerrainStationCount), "drop cases reuse the existing station actors");
             var bodies = new List<GaitShowcaseLoop>();
             foreach (var body in director.Bodies)
                 if (body.StationIndex == GaitShowcaseDirector.JumpStation) bodies.Add(body);

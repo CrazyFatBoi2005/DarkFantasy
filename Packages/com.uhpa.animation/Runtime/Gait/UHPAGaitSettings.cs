@@ -5,6 +5,8 @@ namespace UHPA.Gait
     /// <summary>All distances are fractions of leg reach unless explicitly named otherwise.</summary>
     public struct UHPAGaitSettings
     {
+        public float WallBraceReachSeconds, WallBraceReturnSeconds, WallBraceShoulderDropFraction, WallBraceReachFraction, WallProbeHandDropFraction, WallProbeLookaheadFraction;
+        public float WallFootClearanceFraction, WallHandClearanceFraction, WallBraceSeconds, WallBraceFroude, WallBraceLeanDegrees;
         public float CrawlFroude, CrawlStrideFraction, CrawlHeldSpeedFactor, CrawlTransitionSeconds, CrawlPalmOffsetFraction;
         /// <summary>Crawl cadence on a stair flight over the flat cadence (hypothesis 1: see CrawlCycle.StairSpeedFactor).</summary>
         public float CrawlStairCadenceFraction;
@@ -178,6 +180,8 @@ namespace UHPA.Gait
 
         public static UHPAGaitSettings Default => new UHPAGaitSettings
         {
+            WallBraceReachSeconds = .08f, WallBraceReturnSeconds = .12f, WallBraceShoulderDropFraction = .5f, WallBraceReachFraction = .9f, WallProbeHandDropFraction = .8f, WallProbeLookaheadFraction = .5f,
+            WallFootClearanceFraction = .05f, WallHandClearanceFraction = .03f, WallBraceSeconds = .4f, WallBraceFroude = .15f, WallBraceLeanDegrees = 4f,
             CrawlFroude = .03f, CrawlStrideFraction = .8f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
             CrawlStairCadenceFraction = 1f,
             SpeedResponseSeconds = 0.12f,
@@ -315,6 +319,17 @@ namespace UHPA.Gait
         {
             var defaults = UHPAGaitSettings.Default;
             int count = 0;
+            count += Clamp(ref value.WallBraceReachSeconds, .02f, .3f, defaults.WallBraceReachSeconds);
+            count += Clamp(ref value.WallBraceReturnSeconds, .02f, .5f, defaults.WallBraceReturnSeconds);
+            count += Clamp(ref value.WallBraceShoulderDropFraction, 0f, 1f, defaults.WallBraceShoulderDropFraction);
+            count += Clamp(ref value.WallBraceReachFraction, .5f, .98f, defaults.WallBraceReachFraction);
+            count += Clamp(ref value.WallProbeHandDropFraction, .3f, 1f, defaults.WallProbeHandDropFraction);
+            count += Clamp(ref value.WallProbeLookaheadFraction, .1f, 2f, defaults.WallProbeLookaheadFraction);
+            count += Clamp(ref value.WallFootClearanceFraction, .001f, .2f, defaults.WallFootClearanceFraction);
+            count += Clamp(ref value.WallHandClearanceFraction, .001f, .2f, defaults.WallHandClearanceFraction);
+            count += Clamp(ref value.WallBraceSeconds, .3f, .5f, defaults.WallBraceSeconds);
+            count += Clamp(ref value.WallBraceFroude, .01f, 1f, defaults.WallBraceFroude);
+            count += Clamp(ref value.WallBraceLeanDegrees, 0f, 10f, defaults.WallBraceLeanDegrees);
             count += Clamp(ref value.CrawlFroude, .001f, .1f, defaults.CrawlFroude);
             count += Clamp(ref value.CrawlStrideFraction, .1f, 1f, defaults.CrawlStrideFraction);
             count += Clamp(ref value.CrawlHeldSpeedFactor, .1f, 1f, defaults.CrawlHeldSpeedFactor);
