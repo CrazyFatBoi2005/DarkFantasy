@@ -531,7 +531,7 @@ namespace UHPA.Gait
                 RefineRecoveryLanding(ref foot, left, state, body, s, input);
                 if (foot.TerrainRejected == 0)
                     foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(foot.SwingSeconds, .01f));
-                EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
                 if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
                 return;
             }
