@@ -12,6 +12,13 @@ namespace UHPA.Baked
         public readonly float MinimumLegReach;
         public readonly float3 HipsReference;
         public readonly float3 HeadReference;
+        public readonly float3 NeckReference;
+        /// <summary>Optional mapped clavicle pivots in the bind root rotation frame, in metres.</summary>
+        public readonly float3 LeftClavicleReference, RightClavicleReference;
+        // Bytes keep the body blittable across the native traversal planner boundary.
+        public readonly byte LeftClaviclePresent, RightClaviclePresent;
+        public bool HasLeftClavicle => LeftClaviclePresent != 0;
+        public bool HasRightClavicle => RightClaviclePresent != 0;
         /// <summary>Spine and chest joints in the bind root frame (chest = spine when the rig has no chest):
         /// pivots of the torso lean, for shoulder estimates under a bent trunk (mantle).</summary>
         public readonly float3 SpineReference, ChestReference;
@@ -37,6 +44,14 @@ namespace UHPA.Baked
             HeadReference = new float3(
                 measurements.HeadReference.x, measurements.HeadReference.y,
                 measurements.HeadReference.z);
+            NeckReference = measurements.Rig[UHPA.Anatomy.BoneRole.Neck] != null
+                ? BindPoint(measurements, UHPA.Anatomy.BoneRole.Neck) : HeadReference;
+            LeftClaviclePresent = measurements.Rig[UHPA.Anatomy.BoneRole.LeftShoulder] != null ? (byte)1 : (byte)0;
+            RightClaviclePresent = measurements.Rig[UHPA.Anatomy.BoneRole.RightShoulder] != null ? (byte)1 : (byte)0;
+            LeftClavicleReference = LeftClaviclePresent != 0
+                ? BindPoint(measurements, UHPA.Anatomy.BoneRole.LeftShoulder) : float3.zero;
+            RightClavicleReference = RightClaviclePresent != 0
+                ? BindPoint(measurements, UHPA.Anatomy.BoneRole.RightShoulder) : float3.zero;
             RootScaleAtBind = new float3(
                 measurements.RootScaleAtBind.x, measurements.RootScaleAtBind.y,
                 measurements.RootScaleAtBind.z);
