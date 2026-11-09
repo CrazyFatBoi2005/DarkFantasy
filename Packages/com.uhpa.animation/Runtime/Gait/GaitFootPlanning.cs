@@ -595,7 +595,7 @@ namespace UHPA.Gait
                 foot.LandingTarget = ProtectObstacleLanding(ref foot, foot.LandingTarget, left ? body.LeftLeg : body.RightLeg, body, s, input,
                     input.RootPosition + state.SmoothedVelocity * ((1f - foot.SwingProgress) * foot.SwingSeconds), state.Mode == UHPAGaitMode.Run);
                 foot.LandingTarget = StopBeforeObstacle(foot.LandingTarget, left ? body.LeftLeg : body.RightLeg, body, s, input);
-                EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             }
             else if (foot.Planted == 0)
             {
@@ -604,7 +604,7 @@ namespace UHPA.Gait
                     // Keep the reaching foot airborne, rather than invent support over empty space.
                     // Replanning also permits a host that stops or turns away from the edge to recover.
                     Retarget(ref foot, left, state, body, s, input, yaw, false);
-                    EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                    EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
                 }
                 else Plant(ref foot, input);
             }
@@ -622,7 +622,7 @@ namespace UHPA.Gait
             }
         }
 
-        private static void EvaluateSwing(ref UHPAFootGaitState foot, in UHPAGaitState state,
+        private static void EvaluateSwing(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPASwingProfile profile, in UHPALimbData limb)
         {
             float u = foot.SwingProgress;
@@ -635,10 +635,10 @@ namespace UHPA.Gait
             else
             {
                 float3 along = math.normalizesafe((foot.Obstacle.Far - foot.Obstacle.Near) * new float3(1, 0, 1));
-                if (foot.ObstacleLeading <= 0f || state.FreshProbes != 0)
-                    ObstacleSweepExtents(ref foot, limb, state, body, s, along);
-                float2 path = ObstacleSwingPath(foot.Obstacle, foot.LiftoffPoint, foot.LandingTarget,
-                    foot.ObstacleLeading, foot.ObstacleTrailing, s.ObstacleClearanceFraction * body.MinimumLegReach, u, out foot.ObstaclePrelift, out _);
+                ObstacleSweepExtents(ref foot, limb, state, body, s, along);
+                ref var curve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
+                float2 path = curve.Evaluate(foot.Obstacle, foot.LiftoffPoint, foot.LandingTarget,
+                    foot.ObstacleLeading, foot.ObstacleTrailing, s.ObstacleClearanceFraction * body.MinimumLegReach, u, out foot.ObstaclePrelift);
                 blend = path.x; lift = path.y;
             }
             // Lowering is never faster than a linear descent to zero at touchdown: a re-plan that changes the
@@ -867,8 +867,8 @@ namespace UHPA.Gait
             if (state.Transition == UHPAGaitTransition.Stopping)
             {
                 state.Phase = math.frac(state.Phase + math.max(s.WalkFrequencyMin, state.Frequency) * input.DeltaTime);
-                FinishSwing(ref state.LeftFoot, true, state, body, s, input);
-                FinishSwing(ref state.RightFoot, false, state, body, s, input);
+                FinishSwing(ref state.LeftFoot, true, ref state, body, s, input);
+                FinishSwing(ref state.RightFoot, false, ref state, body, s, input);
                 bool doubleSupport = state.Phase < state.DutyFactor && math.frac(state.Phase + .5f) < state.DutyFactor;
                 if (state.LeftFoot.Planted == 0 || state.RightFoot.Planted == 0 || !doubleSupport) return;
                 state.Transition = UHPAGaitTransition.Settling;
@@ -876,9 +876,9 @@ namespace UHPA.Gait
                 SettleBudget(ref state.RightFoot, body.RightLeg, body, s, input, false);
             }
             if (state.LeftFoot.Planted == 0 || state.LeftFoot.SettleStepsRemaining > 0)
-                SettleFoot(ref state.LeftFoot, true, state, body, s, input);
+                SettleFoot(ref state.LeftFoot, true, ref state, body, s, input);
             else if (state.RightFoot.Planted == 0 || state.RightFoot.SettleStepsRemaining > 0)
-                SettleFoot(ref state.RightFoot, false, state, body, s, input);
+                SettleFoot(ref state.RightFoot, false, ref state, body, s, input);
             else
             {
                 state.Transition = UHPAGaitTransition.Returning;
@@ -897,14 +897,14 @@ namespace UHPA.Gait
                 : error > s.TwoSettleStepsFraction * body.MinimumLegReach ? 2 : 1);
         }
 
-        private static void SettleFoot(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
+        private static void SettleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, 0f, true);
-            FinishSwing(ref foot, left, state, body, s, input);
+            FinishSwing(ref foot, left, ref state, body, s, input);
         }
 
-        private static void FinishSwing(ref UHPAFootGaitState foot, bool left, in UHPAGaitState state,
+        private static void FinishSwing(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) return;
@@ -921,7 +921,7 @@ namespace UHPA.Gait
             }
             foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(.01f, foot.SwingSeconds));
             foot.TargetFrozen = (byte)(foot.LandingUnsupported == 0 ? 1 : 0);
-            EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+            EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
         }
 

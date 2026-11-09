@@ -45,7 +45,7 @@ namespace UHPA.Playground.Showcase
             if (obstaclePhase == ObstacleRoutePhase.Travel)
             {
                 var feedback = GaitSource.TerrainFeedback;
-                var gait = GaitSource.State;
+                ref readonly var gait = ref GaitSource.State;
                 float seenHeight = Mathf.Max(Mathf.Max(gait.LeftFoot.Obstacle.Height, gait.RightFoot.Obstacle.Height),
                     Mathf.Max(gait.PreviousInput.LeftObstacle.Height, gait.PreviousInput.RightObstacle.Height));
                 // Step-over is a grounded action. Keep flat running, but use the existing walking
@@ -81,7 +81,7 @@ namespace UHPA.Playground.Showcase
                 Vector3 rootBefore = rig.Root.position;
                 Vector3 rootProposed = rootBefore + proposed - before;
                 Vector3 rootAfter = (Vector3)GaitCycle.ConstrainObstacleRoot(rootBefore, rootProposed, rig.Root.rotation,
-                    GaitSource.State, Character.RigData.Body, settings);
+                    in gait, Character.RigData.Body, settings);
                 transform.position = before + rootAfter - rootBefore;
                 if (obstacleStopping && (obstacleSpeed <= 1e-4f * LegReach || distance >= remaining))
                 {

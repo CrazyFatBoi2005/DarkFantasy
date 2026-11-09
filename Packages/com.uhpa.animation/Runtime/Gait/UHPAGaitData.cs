@@ -145,6 +145,7 @@ namespace UHPA.Gait
 
     public struct UHPAFootGaitState
     {
+        public UHPAObstacleSweepCache ObstacleSweep;
         public UHPAObstacleSpan Obstacle;
         public byte ObstacleBlocked;
         public byte ObstaclePrelift;
@@ -310,6 +311,8 @@ namespace UHPA.Gait
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
     public struct UHPAGaitState
     {
+        // Leg-only tables must not be duplicated in the four crawl support states.
+        public UHPAObstacleSwingCurve LeftObstacleCurve, RightObstacleCurve;
         public UHPAWallBraceState WallBrace;
         /// <summary>Terrain §4: downhill walking latch, released only above the hysteresis grade.</summary>
         public byte DownhillRunLimited;

@@ -30,11 +30,21 @@ namespace UHPA.Gait
             }
         }
 
-        private static void ObstacleSweepExtents(ref UHPAFootGaitState foot, in UHPALimbData limb,
+        internal static void ObstacleSweepExtents(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, float3 direction)
         {
-            float leading = 0f, trailing = 0f, previous = 0f, error = 0f;
+            bool executed = false;
+            UHPAObstaclePlanner.TrySweep(ref executed, ref foot, limb, state, body, s, direction);
+            if (executed) return;
+            ObstacleSweepExtentsCore(ref foot, limb, state, body, s, direction);
+        }
+
+        internal static void ObstacleSweepExtentsCore(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, float3 direction)
+        {
             float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, state.PreviousInput.RootRotation, state.PreviousInput.GroundNormal);
+            if (foot.ObstacleSweep.Reuse(foot, direction, backward, state.Mode == UHPAGaitMode.Run, s)) return;
+            float leading = 0f, trailing = 0f, previous = 0f, error = 0f;
             // Bound the existing ankle-correction blend as well as the sole. SoleOffset alone is
             // ankle-relative and misses the moving contact-to-ankle correction during toe-off.
             for (int k = 0; k <= UHPASwingProfile.Samples * 2; k++)
@@ -115,11 +125,25 @@ namespace UHPA.Gait
             return result;
         }
 
-        private static float3 PlanObstacleLanding(ref UHPAFootGaitState foot, float3 target, bool left,
+        internal static float3 PlanObstacleLanding(ref UHPAFootGaitState foot, float3 target, bool left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body,
             in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral)
         {
             var seen = left ? input.LeftObstacle : input.RightObstacle;
+            if (seen.Valid == 0 && foot.Obstacle.Valid == 0) return target;
+            bool executed = false;
+            float3 result = target;
+            UHPAObstaclePlanner.TryLanding(ref executed, ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral, ref result);
+            if (executed) return result;
+            return PlanObstacleLandingCore(ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral);
+        }
+
+        internal static float3 PlanObstacleLandingCore(ref UHPAFootGaitState foot, float3 target, bool left,
+            in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral)
+        {
+            var seen = left ? input.LeftObstacle : input.RightObstacle;
+            if (seen.Valid == 0 && foot.Obstacle.Valid == 0) return target;
             if (seen.Valid != 0 && seen.Height <= (s.StepOverFraction + .002f) * body.MinimumLegReach)
             {
                 if (foot.Obstacle.Valid == 0) SetObstacleSwingCadence(ref foot, state, body, s, neutral);
@@ -172,7 +196,7 @@ namespace UHPA.Gait
             float3 supportAnkle = FootOutput(supportFoot, otherLimb, body, s).Position;
             // Prefer the ordinary landing if both legs can reach; otherwise try just beyond the back.
             // The overlap of posed reach envelopes determines extra crossing time, without resetting phase.
-            for (int candidate = 0; candidate < 2; candidate++)
+            for (int candidate = 0; !prepareFirst && candidate < 2; candidate++)
             {
                 landingRoot = originalRoot;
                 if (candidate != 0) across = minimumAcross;
@@ -376,7 +400,18 @@ namespace UHPA.Gait
 
         // Toe-up is a ground-relative preference, while the ankle bound is shin-relative. A lifted
         // trailing shin can be almost horizontal; forcing +10 degrees there folded the actual ankle.
-        private static void ConstrainObstacleAnkle(ref UHPAFootGaitState foot, in UHPALimbData limb,
+        internal static void ConstrainObstacleAnkle(ref UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
+        {
+            if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
+                && input.TerrainObstacleHit.Valid == 0 && state.TerrainFeedback.Blocked == 0)) return;
+            bool executed = false;
+            UHPAObstaclePlanner.TryAnkle(ref executed, ref foot, limb, state, body, s, input);
+            if (executed) return;
+            ConstrainObstacleAnkleCore(ref foot, limb, state, body, s, input);
+        }
+
+        internal static void ConstrainObstacleAnkleCore(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
@@ -418,69 +453,6 @@ namespace UHPA.Gait
             }
         }
 
-        private static float2 ObstacleSwingPath(in UHPAObstacleSpan obstacle, float3 start, float3 end,
-            float leading, float trailing, float clearance, float u, out byte prelift, out float pathLength)
-        {
-            prelift = 0;
-            pathLength = math.distance(start, end);
-            float blend = GaitMath.SmootherStep(u);
-            float3 direction = math.normalizesafe((obstacle.Far - obstacle.Near) * new float3(1, 0, 1));
-            float length = math.dot(end - start, direction);
-            float near = math.dot(obstacle.Near - start, direction) - leading;
-            float far = math.dot(obstacle.Far - start, direction) + trailing;
-            if (length <= 1e-5f || near >= length || far <= 0f) return new float2(blend, 0f);
-            float top = obstacle.Near.y + obstacle.Height + clearance;
-            float verticalStart = near <= 0f ? math.max(0f, top - start.y) : 0f;
-            float verticalEnd = far >= length ? math.max(0f, top - end.y) : 0f;
-            prelift = (byte)(verticalStart > 0f ? 1 : 0);
-            float4 sections = new float4(0f, math.saturate(near / length), math.saturate(far / length), 1f);
-            float total = verticalStart + verticalEnd;
-            for (int section = 0; section < 3; section++)
-            {
-                float a = sections[section], b = sections[section + 1];
-                if (b - a <= 1e-8f) continue;
-                float lastX = a, lastY = a <= 0f ? start.y + verticalStart
-                    : math.lerp(start.y, end.y, a) + StepOverLift(obstacle, start, end, leading, trailing, clearance, a);
-                for (int k = 1; k <= UHPASwingProfile.Samples; k++)
-                {
-                    float x = math.lerp(a, b, k / (float)UHPASwingProfile.Samples);
-                    float y = x >= 1f ? end.y + verticalEnd
-                        : math.lerp(start.y, end.y, x) + StepOverLift(obstacle, start, end, leading, trailing, clearance, x);
-                    total += math.length(new float2((x - lastX) * length, y - lastY));
-                    lastX = x; lastY = y;
-                }
-            }
-            pathLength = total;
-            // Constant arc speed avoids concentrating the entire high transfer at mid-swing.
-            // Toe-off and touchdown still retain the established roll/correction blends.
-            float remaining = math.saturate(u) * total;
-            if (remaining <= verticalStart) return new float2(0f, remaining);
-            remaining -= verticalStart;
-            for (int section = 0; section < 3; section++)
-            {
-                float a = sections[section], b = sections[section + 1];
-                if (b - a <= 1e-8f) continue;
-                float lastX = a, lastY = a <= 0f ? start.y + verticalStart
-                    : math.lerp(start.y, end.y, a) + StepOverLift(obstacle, start, end, leading, trailing, clearance, a);
-                for (int k = 1; k <= UHPASwingProfile.Samples; k++)
-                {
-                    float x = math.lerp(a, b, k / (float)UHPASwingProfile.Samples);
-                    float y = x >= 1f ? end.y + verticalEnd
-                        : math.lerp(start.y, end.y, x) + StepOverLift(obstacle, start, end, leading, trailing, clearance, x);
-                    float distance = math.length(new float2((x - lastX) * length, y - lastY));
-                    if (distance > 1e-8f && remaining <= distance)
-                    {
-                        float t = remaining / distance;
-                        float parameter = math.lerp(lastX, x, t);
-                        float height = math.lerp(lastY, y, t) - math.lerp(start.y, end.y, parameter);
-                        return new float2(parameter, math.max(0f, height));
-                    }
-                    remaining -= distance; lastX = x; lastY = y;
-                }
-            }
-            return new float2(1f, math.max(0f, verticalEnd - remaining));
-        }
-
         /// <summary>Spatial envelope for an isolated obstacle, dilated by the measured whole sole.
         /// The lead peaks late and trail early because each crosses the same world-space obstacle.
         /// Heights and widths come from probes, not a universal apex-time constant.</summary>
@@ -488,7 +460,7 @@ namespace UHPA.Gait
             float halfSole, float clearance, float blend)
             => StepOverLift(obstacle, liftoff, landing, halfSole, halfSole, clearance, blend);
 
-        private static float StepOverLift(in UHPAObstacleSpan obstacle, float3 liftoff, float3 landing,
+        internal static float StepOverLift(in UHPAObstacleSpan obstacle, float3 liftoff, float3 landing,
             float leading, float trailing, float clearance, float blend)
         {
             if (obstacle.Valid == 0) return 0f;

@@ -20,9 +20,10 @@ namespace UHPA.Gait
         private UHPAGaitOutput output;
         private float leftWallSwingScale = 1f, rightWallSwingScale = 1f;
 
-        public UHPAGaitState State => state;
+        /// <summary>Live readonly view, valid until the next Fill/Reset. Use a value local only when a snapshot is needed.</summary>
+        public ref readonly UHPAGaitState State => ref state;
         public UHPATerrainFeedback TerrainFeedback => state.TerrainFeedback;
-        public UHPAGaitOutput Output => output;
+        public ref readonly UHPAGaitOutput Output => ref output;
         public UHPAFootPivotOverride LeftPivots { get; }
         public UHPAFootPivotOverride RightPivots { get; }
 
@@ -30,6 +31,7 @@ namespace UHPA.Gait
 
         public UHPAGaitMotionSource(UHPARigData rig, in UHPAGaitSettings settings, bool nativeTraversal)
         {
+            UHPAObstaclePlanner.Warmup();
             this.nativeTraversal = nativeTraversal;
             if (nativeTraversal) UHPATraversalPlanner.Warmup();
             body = rig.Body;
@@ -61,6 +63,7 @@ namespace UHPA.Gait
             var validated = value;
             UHPAGaitValidation.Validate(ref validated);
             settings = validated;
+            state.LeftFoot.ObstacleLeading = state.RightFoot.ObstacleLeading = 0f;
         }
 
         public void SetInput(in UHPAGaitInput sample)

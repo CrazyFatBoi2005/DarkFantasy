@@ -22,12 +22,17 @@ namespace UHPA.Gait
         private delegate int VaultBodyDelegate(in UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAGaitInput input);
 
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate int VaultFlightDelegate(in UHPAVaultState plan, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input, int first, int last);
+        private static readonly VaultFlightDelegate VaultFlight;
         private static readonly VaultBodyDelegate VaultBody;
         private static readonly VaultDelegate Vault;
         private static readonly MantleDelegate Mantle;
 
         static UHPATraversalPlanner()
         {
+            VaultFlight = BurstCompiler.CompileFunctionPointer<VaultFlightDelegate>(CheckVaultFlight).Invoke;
             Vault = BurstCompiler.CompileFunctionPointer<VaultDelegate>(PlanVault).Invoke;
             VaultBody = BurstCompiler.CompileFunctionPointer<VaultBodyDelegate>(CheckVaultBody).Invoke;
             Mantle = BurstCompiler.CompileFunctionPointer<MantleDelegate>(PlanMantle).Invoke;
@@ -53,6 +58,21 @@ namespace UHPA.Gait
             clear = VaultBody(state, body, settings, input) != 0;
             executed = true;
         }
+
+        [BurstDiscard]
+        internal static void TryVaultFlight(ref bool executed, ref bool clear, in UHPAVaultState plan,
+            in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input, int first, int last)
+        {
+            if (!BurstCompiler.IsEnabled) return;
+            clear = VaultFlight(plan, body, settings, input, first, last) != 0;
+            executed = true;
+        }
+
+        [BurstCompile(DisableDirectCall = true, CompileSynchronously = true, FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
+        [MonoPInvokeCallback(typeof(VaultFlightDelegate))]
+        private static int CheckVaultFlight(in UHPAVaultState plan, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input, int first, int last)
+            => GaitCycle.VaultFlightClears(plan, body, settings, input, first, last) ? 1 : 0;
 
         [BurstCompile(DisableDirectCall = true, CompileSynchronously = true, FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
         [MonoPInvokeCallback(typeof(VaultBodyDelegate))]
