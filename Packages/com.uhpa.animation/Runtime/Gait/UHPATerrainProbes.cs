@@ -22,6 +22,7 @@ namespace UHPA.Gait
         private readonly int[] footSlots = new int[2];
         private readonly int[] soleSlots = new int[8];
         private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
+        private readonly int[] profileSides = new int[4 * UHPASwingProfile.Samples];
         private readonly float3[] profileStarts = new float3[2], profileEnds = new float3[2];
         // Crawl supports, per side: palm, knee, knee front, then the shin samples.
         private const int CrawlSlotsPerSide = 3 + CrawlContact.ShinSamples;
@@ -31,6 +32,7 @@ namespace UHPA.Gait
         private readonly IReadOnlyList<Collider> selfColliders;
         private int owner;
         private bool collected;
+        private readonly UHPATerrainFootholdProbes footholds = new UHPATerrainFootholdProbes();
 
         /// <param name="selfColliders">The body's own colliders, ignored by its probes (may be null).</param>
         public UHPATerrainProbes(IReadOnlyList<Collider> selfColliders = null) => this.selfColliders = selfColliders;
@@ -81,6 +83,14 @@ namespace UHPA.Gait
                     profileSlots[side * UHPASwingProfile.Samples + k] = swinging
                         ? batch.Add(owner, Probe(hips, Vector3.Lerp(foot.LiftoffPoint, foot.LandingTarget,
                             UHPASwingProfile.Parameter(k)), rootRotation, height)) : -1;
+                float3 lateral = math.mul((quaternion)rootRotation, new float3(1, 0, 0));
+                float width = math.max(math.abs(FootClearance.SoleOffset(limb, settings.FootLengthHeightFraction * body.Height, 2).x),
+                    math.abs(FootClearance.SoleOffset(limb, settings.FootLengthHeightFraction * body.Height, 3).x));
+                for (int k = 0; k < UHPASwingProfile.Samples; k++)
+                    for (int edge = 0; edge < 2; edge++)
+                        profileSides[(side * UHPASwingProfile.Samples + k) * 2 + edge] = swinging && settings.FootholdSupportFraction > 0f
+                            ? batch.Add(owner, Probe(hips, (Vector3)(math.lerp(foot.LiftoffPoint, foot.LandingTarget,
+                                UHPASwingProfile.Parameter(k)) + lateral * width * (edge == 0 ? -1f : 1f)), rootRotation, height)) : -1;
                 if (jumpFlight)
                 {
                     // Gait anchors stay at takeoff while flight owns the feet. Probing those anchors
@@ -101,6 +111,7 @@ namespace UHPA.Gait
                 }
                 else for (int k = 0; k < 4; k++) soleSlots[side * 4 + k] = -1;
             }
+            footholds.Collect(batch, owner, state, body, settings, hips, rootPosition, rootRotation, height, jumpFlight, footSlots, soleSlots);
             // Crawl (once its supports exist): each palm and knee at its planted contact or landing target,
             // the stretch just ahead of each knee and the surface under each shin.
             for (int side = 0; side < 2; side++)
@@ -148,6 +159,7 @@ namespace UHPA.Gait
             input.RightOuterHit = Hit(batch, soleSlots[7]);
             input.LeftSwingProfile = Profile(batch, 0);
             input.RightSwingProfile = Profile(batch, UHPASwingProfile.Samples);
+            footholds.Fill(batch, ref input);
             input.LeftPalmGroundHit = Hit(batch, crawlSlots[0]);
             input.LeftKneeGroundHit = Hit(batch, crawlSlots[1]);
             input.LeftKneeFrontHit = Hit(batch, crawlSlots[2]);
@@ -169,7 +181,7 @@ namespace UHPA.Gait
         }
 
         /// <summary>Probes per body and frame at most (sizing for the shared batch).</summary>
-        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4) + 2 * CrawlSlotsPerSide + 1;
+        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4) + 2 * CrawlSlotsPerSide + 1 + UHPATerrainFootholdProbes.MaximumProbes + 4 * UHPASwingProfile.Samples;
 
         // A vertical line from one body height above to two below the candidate (stairs down), any surface
         // up to 60 deg (slopes to 30 deg plus margin), joint envelope generous: placement is the gait's job.
@@ -188,13 +200,24 @@ namespace UHPA.Gait
         {
             if (profileSlots[offset] < 0) return default;
             int side = offset / UHPASwingProfile.Samples;
-            var profile = new UHPASwingProfile { Valid = 1, HasSampleChord = 1,
+            var profile = new UHPASwingProfile { Valid = 1, HasSampleChord = 1, HasCentreHeights = 1,
                 SampleStart = profileStarts[side], SampleEnd = profileEnds[side] };
             for (int k = 0; k < UHPASwingProfile.Samples; k++)
             {
                 var hit = Hit(batch, profileSlots[offset + k]);
                 if (hit.Valid == 0) return default;
-                if (k < 4) profile.HeightsA[k] = hit.Point.y; else profile.HeightsB[k - 4] = hit.Point.y;
+                if (k < 4) profile.CentreHeightsA[k] = hit.Point.y; else profile.CentreHeightsB[k - 4] = hit.Point.y;
+                float height = hit.Point.y;
+                for (int edge = 0; edge < 2; edge++)
+                {
+                    var across = Hit(batch, profileSides[(side * UHPASwingProfile.Samples + k) * 2 + edge]);
+                    if (across.Valid == 0) continue;
+                    float predicted = hit.Point.y - math.dot(hit.Normal.xz, across.Point.xz - hit.Point.xz) / math.max(hit.Normal.y, 1e-4f);
+                    // A continuous cross-slope already has an exact support plane. Only a distinct
+                    // raised object beside the chord needs a wider swing envelope.
+                    if (across.Point.y > predicted + 1e-4f) height = math.max(height, across.Point.y);
+                }
+                if (k < 4) profile.HeightsA[k] = height; else profile.HeightsB[k - 4] = height;
             }
             return profile;
         }

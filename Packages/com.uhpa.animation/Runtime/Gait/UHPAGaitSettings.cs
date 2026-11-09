@@ -55,6 +55,16 @@ namespace UHPA.Gait
         public float AnkleInversionDegrees;
         public float AnkleEversionDegrees;
         public float PelvisSmoothingHalfLife;
+        public float FootholdClearanceFraction;
+        public float RoughGroundHeightFraction;
+        public float FootholdSupportFraction;
+        public float FootholdPlaneToleranceFraction;
+        public float FootholdSlopeDegrees;
+        public float FootholdOffsetFraction;
+        public float FootholdSideOffsetFraction;
+        public float GapStepExtension;
+        public float MicroTerrainFraction;
+        public float MicroTerrainHalfLife;
         public float TerrainLeanFraction;
         public float DownhillLeanMaxDegrees;
         public float StairGazeTreads;
@@ -227,6 +237,16 @@ namespace UHPA.Gait
             AnkleInversionDegrees = 35f,
             AnkleEversionDegrees = 15f,
             PelvisSmoothingHalfLife = 0.05f,
+            FootholdClearanceFraction = .04f,
+            RoughGroundHeightFraction = .2f,
+            FootholdSupportFraction = .75f,
+            FootholdPlaneToleranceFraction = .02f,
+            FootholdSlopeDegrees = 35f,
+            FootholdOffsetFraction = .15f,
+            FootholdSideOffsetFraction = .1f,
+            GapStepExtension = 1.2f,
+            MicroTerrainFraction = .01f,
+            MicroTerrainHalfLife = .05f,
             TerrainLeanFraction = 0.5f,
             DownhillLeanMaxDegrees = 8f,
             StairGazeTreads = 3f,
@@ -368,6 +388,16 @@ namespace UHPA.Gait
             count += Clamp(ref value.AnkleInversionDegrees, 0f, 60f, defaults.AnkleInversionDegrees);
             count += Clamp(ref value.AnkleEversionDegrees, 0f, 45f, defaults.AnkleEversionDegrees);
             count += Clamp(ref value.PelvisSmoothingHalfLife, 0f, 0.3f, defaults.PelvisSmoothingHalfLife);
+            count += Clamp(ref value.FootholdClearanceFraction, 0f, .1f, defaults.FootholdClearanceFraction);
+            count += Clamp(ref value.RoughGroundHeightFraction, .01f, .5f, defaults.RoughGroundHeightFraction);
+            count += Clamp(ref value.FootholdSupportFraction, .5f, 1f, defaults.FootholdSupportFraction);
+            count += Clamp(ref value.FootholdPlaneToleranceFraction, .001f, .05f, defaults.FootholdPlaneToleranceFraction);
+            count += Clamp(ref value.FootholdSlopeDegrees, 0f, 60f, defaults.FootholdSlopeDegrees);
+            count += Clamp(ref value.FootholdOffsetFraction, .01f, .3f, defaults.FootholdOffsetFraction);
+            count += Clamp(ref value.FootholdSideOffsetFraction, .01f, .5f, defaults.FootholdSideOffsetFraction);
+            count += Clamp(ref value.GapStepExtension, 1f, 1.2f, defaults.GapStepExtension);
+            count += Clamp(ref value.MicroTerrainFraction, 0f, .02f, defaults.MicroTerrainFraction);
+            count += Clamp(ref value.MicroTerrainHalfLife, 0f, .3f, defaults.MicroTerrainHalfLife);
             count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
             count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);

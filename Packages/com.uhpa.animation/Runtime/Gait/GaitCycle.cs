@@ -72,6 +72,8 @@ namespace UHPA.Gait
             var current = input;
             Normalize(ref current);
             var before = state.PreviousInput;
+            state.TerrainBlocked = (byte)(current.LeftFoothold.Blocked != 0 || current.RightFoothold.Blocked != 0 ? 1 : 0);
+            state.TerrainBlockedReason = state.TerrainBlocked != 0 ? UHPATerrainBlockedReason.NoSupport : UHPATerrainBlockedReason.None;
             // Terrain §6b: while mantling the cycle is frozen and the mantle pose replaces it.
             bool mantling = MantleAdvance(ref state, body, settings, current);
             // The vault (docs/uhpa/specs/vault.md) freezes the cycle the same way while it poses the body.
@@ -296,6 +298,12 @@ namespace UHPA.Gait
             float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal);
             float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
                 foot.SwingProgress, running, backward, s, out var pivot);
+            if (foot.RecoveringSupport != 0)
+            {
+                float touchdown = GaitMath.Roll(foot.Phase, state.DutyFactor, false, 1f, running, backward, s, out _);
+                target = math.lerp(foot.RecoveryRollRadians, touchdown, GaitMath.SmootherStep(foot.SwingProgress));
+                pivot = GaitMath.RollPivot(target);
+            }
             if (state.Transition != UHPAGaitTransition.Moving && state.Transition != UHPAGaitTransition.Starting)
                 target = 0f;
             // Terrain §4: the ankle stays within its weight-bearing dorsiflexion range. Uphill and on
@@ -415,10 +423,29 @@ namespace UHPA.Gait
             in UHPAFootGaitState foot, in UHPAGaitSettings s, in UHPABodyData body, float dt)
         {
             state.StairSeconds += dt;
-            if (state.StairSeconds > 1f / math.max(state.Frequency, s.WalkFrequencyMin)) state.StairTread = 0f;
+            state.StairCycleAge += dt * math.max(state.Frequency, s.WalkFrequencyMin);
+            if (state.StairCycleAge > 1f)
+            {
+                state.StairTread = 0f;
+                state.StairLastRiserValid = state.StairFlightEntered = 0;
+                state.StairFlightStartHeight = state.StairCycleAge = 0f;
+            }
             if (state.StairTread <= 0f) state.StairEdgeValid = 0;
-            if (profile.Valid == 0 || foot.Planted != 0 || state.FreshProbes == 0) return;
             float tolerance = .005f * body.MinimumLegReach;
+            if (state.StairEdgeValid != 0 && ((state.LeftFoot.Planted != 0
+                && math.abs(state.LeftFoot.ContactPosition.y - state.StairFlightStartHeight) > tolerance)
+                || (state.RightFoot.Planted != 0
+                && math.abs(state.RightFoot.ContactPosition.y - state.StairFlightStartHeight) > tolerance)))
+                state.StairFlightEntered = 1;
+            if (profile.Valid == 0 || foot.Planted != 0 || state.FreshProbes == 0) return;
+            if (TerrainFoothold.MixedHeights(profile, foot.LiftoffPoint.y,
+                landingHit.Valid != 0 ? landingHit.Point.y : foot.LandingTarget.y, tolerance))
+            {
+                state.StairTread = 0f;
+                state.StairEdgeValid = state.StairLastRiserValid = state.StairFlightEntered = 0;
+                state.StairFlightStartHeight = state.StairCycleAge = 0f;
+                return;
+            }
             float chord = math.length((foot.LandingTarget - foot.LiftoffPoint).xz);
             float spacing = chord / (UHPASwingProfile.Samples + 1f);
             // The host probes the landing target of the previous update; once the target has moved away
@@ -444,7 +471,7 @@ namespace UHPA.Gait
             int lastRiser = -2;
             for (int k = 0; k < count; k++)
             {
-                float height = k < UHPASwingProfile.Samples ? profile.Height(k) : landingHit.Point.y;
+                float height = k < UHPASwingProfile.Samples ? profile.PerceptionHeight(k) : landingHit.Point.y;
                 bool jump = math.abs(height - previous) > tolerance;
                 if (jump && k == lastRiser + 1) slopeAfterRiser = true;
                 bool riser = jump && levelBefore;
@@ -452,6 +479,14 @@ namespace UHPA.Gait
                 levelBefore = !jump;
                 if (riser)
                 {
+                    float rise = math.abs(height - previous);
+                    if ((state.StairEdgeValid != 0 || edges > 0) && state.StairRise > 0f
+                        && math.abs(rise - state.StairRise) > tolerance)
+                    {
+                        ClearStairFlight(ref state);
+                        edges = riserCount = 0;
+                        treadLower = treadUpper = 0f;
+                    }
                     lower = k * spacing;
                     upper = (k + 1) * spacing;
                     if (riserCount < 12)
@@ -486,6 +521,21 @@ namespace UHPA.Gait
             }
             // Treads shorter than the foot are not stepped one per step (terrain §5).
             float footLength = 2f * GaitMath.FootHalfLength(body.LeftLeg, s, body);
+            var other = math.distance(foot.LiftoffPoint, state.LeftFoot.LiftoffPoint) < tolerance ? state.RightFoot : state.LeftFoot;
+            bool flatLanding = state.StairFlightEntered != 0 && edges == 0 && landing && other.Planted != 0
+                && math.abs(other.ContactPosition.y - foot.LiftoffPoint.y) <= tolerance
+                && math.abs(landingHit.Point.y - foot.LiftoffPoint.y) <= tolerance
+                && chord > math.max(state.StairTreadMax, footLength);
+            if (flatLanding)
+                for (int k = 0; k < UHPASwingProfile.Samples; k++)
+                    flatLanding &= math.abs(profile.PerceptionHeight(k) - foot.LiftoffPoint.y) <= tolerance;
+            if (flatLanding)
+            {
+                // A level transfer longer than a tread proves a landing. Forget the old flight's
+                // anchor and last single riser before pairing observations on the next flight.
+                ClearStairFlight(ref state);
+                return;
+            }
             if (edges == 1 && riserCount == 1 && chord > 1e-4f && !slopeAfterRiser)
             {
                 float3 along = math.normalize((foot.LandingTarget - foot.LiftoffPoint) * new float3(1, 0, 1));
@@ -504,7 +554,7 @@ namespace UHPA.Gait
                         && FoldRiser(ref state, start, spacing * math.dot(along, state.StairUphill), riserUpper[0][0], false, footLength))
                     {
                         RecentreStairEdge(ref state);
-                        state.StairSeconds = 0f;
+                        state.StairSeconds = state.StairCycleAge = 0f;
                     }
                     return;
                 }
@@ -550,6 +600,7 @@ namespace UHPA.Gait
                 state.StairLastHigh = math.max(0f, width);
                 state.StairLastRiserHeight = riserUpper[0][0];
                 state.StairLastRiserValid = 1;
+                state.StairSeconds = state.StairCycleAge = 0f;
                 if (!paired) return;
                 edges = 2;
             }
@@ -567,7 +618,7 @@ namespace UHPA.Gait
                 state.StairTreadMax = treadUpper;
             }
             state.StairTread = math.max(.5f * (state.StairTreadMin + state.StairTreadMax), footLength);
-            state.StairSeconds = 0f;
+            state.StairSeconds = state.StairCycleAge = 0f;
 
             // Footstep planning: the riser edges, each known to within one sample interval, all lie on one
             // grid of period StairTread. Fold every interval into the grid phase around the stored edge and
@@ -582,6 +633,8 @@ namespace UHPA.Gait
                 start.y = 0f;
                 if (state.StairEdgeValid == 0)
                 {
+                    state.StairFlightStartHeight = foot.LiftoffPoint.y;
+                    state.StairFlightEntered = 0;
                     state.StairEdge = state.StairAnchor = start;
                     state.StairEdgeHeight = riserUpper[r / 4][r % 4];
                     state.StairUphill = uphill;
@@ -711,7 +764,12 @@ namespace UHPA.Gait
 
         private static bool ValidProfile(in UHPASwingProfile profile)
             => profile.Valid == 0 || (math.all(math.isfinite(profile.HeightsA)) && math.all(math.isfinite(profile.HeightsB))
+                && (profile.HasCentreHeights == 0 || math.all(math.isfinite(profile.CentreHeightsA)) && math.all(math.isfinite(profile.CentreHeightsB)))
                 && (profile.HasSampleChord == 0 || math.all(math.isfinite(profile.SampleStart)) && math.all(math.isfinite(profile.SampleEnd))));
+
+        private static bool ValidFoothold(in UHPATerrainFoothold sample) => sample.HasSample == 0
+            || GaitMath.Finite(sample.SampleTarget) && math.isfinite(sample.ClearanceHeight) && (sample.Supported == 0
+                || GaitMath.Finite(sample.Point) && ValidNormal(sample.Normal));
 
         private static bool ValidPivots(in UHPAFootPivotOverride pivots) => pivots.HasValue == 0
             || (GaitMath.Finite(pivots.HeelOffsetInRoot) && GaitMath.Finite(pivots.ToeOffsetInRoot));
@@ -725,6 +783,7 @@ namespace UHPA.Gait
                 && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)
                 && VaultCycle.ValidCommand(input.Vault)
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
+                && ValidFoothold(input.LeftFoothold) && ValidFoothold(input.RightFoothold)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
                 && ValidHit(input.LeftKneeGroundHit) && ValidHit(input.RightKneeGroundHit)
