@@ -200,7 +200,9 @@ namespace UHPA.Gait
             // landing's stair cadence (a single ledge otherwise became a6Hz stair at touchdown).
             state.StairEdgeValid = state.StairLastRiserValid = 0;
             state.StairTread = state.StairTreadMin = state.StairTreadMax = state.StairRise = 0f;
-            state.StairSeconds = 0f;
+            state.StairSeconds = state.StairCycleAge = 0f;
+            state.StairFlightEntered = 0;
+            state.StairFlightStartHeight = 0f;
             state.LeftFoot.StairLead = state.RightFoot.StairLead = 0f;
             state.LeftFoot.StepToSpacing = state.RightFoot.StepToSpacing = 0f;
             jump.Seconds = input.DeltaTime;

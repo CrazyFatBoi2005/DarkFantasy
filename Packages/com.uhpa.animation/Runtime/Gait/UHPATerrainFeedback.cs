@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace UHPA.Gait
 {
-    public enum UHPATerrainBlockedReason : byte { None, ObstacleTooHigh, InsufficientLandingSpace }
+    public enum UHPATerrainBlockedReason : byte { None, ObstacleTooHigh, InsufficientLandingSpace, NoSupport }
     public enum UHPATerrainAction : byte { None, StepOver, Mantle, Vault }
 
     /// <summary>Per-body terrain advice. The controller continues to own root motion and action selection.</summary>
@@ -34,7 +34,7 @@ namespace UHPA.Gait
 
         public static bool TryFindSpan(in FixedList512Bytes<UHPAGroundHit> samples, float3 start,
             float3 direction, float spacing, float3 planePoint, float3 planeNormal, float tolerance,
-            out UHPAObstacleSpan span)
+            out UHPAObstacleSpan span, float minimumFarFloorLength = 0f, float soleHalfWidth = 0f, float maximumSurfaceDeviation = float.PositiveInfinity, float soleHalfLength = 0f)
         {
             span = default;
             if (samples.Length == 0 || spacing <= 0f || planeNormal.y <= 1e-3f) return false;
@@ -43,7 +43,8 @@ namespace UHPA.Gait
             if (math.abs(start.y - PlaneHeight(start, planePoint, planeNormal)) > tolerance) return false;
             int first = -1, last = -1;
             float peak = 0f;
-            for (int k = 0; k < samples.Length; k++)
+            // Any appended samples prove the landing only; they cannot change the approach edges.
+            for (int k = 0; k < math.min(samples.Length, Samples); k++)
             {
                 var hit = samples[k];
                 // A missing ray cannot establish either an obstacle edge or safe landing beyond it.
@@ -54,14 +55,35 @@ namespace UHPA.Gait
                 {
                     if (first < 0) first = k;
                     last = k;
-                    peak = math.max(peak, elevation);
+                    float lateral = SoleRise(hit.Normal, planeNormal, direction, soleHalfWidth, 0f);
+                    // This representation has one height across the sole. A materially tilted top
+                    // belongs to measured terrain placement rather than an isolated flat span.
+                    if (lateral > maximumSurfaceDeviation) return false;
+                    peak = math.max(peak, elevation + lateral);
                 }
                 else if (first >= 0)
                 {
-                    // Each edge lies somewhere in the adjacent sample interval. Reserve that whole
-                    // interval rather than promising a landing against an unseen vertical face.
+                    float floorTolerance = math.min(tolerance, maximumSurfaceDeviation);
+                    if (math.abs(elevation) + SoleRise(hit.Normal, planeNormal, direction, soleHalfWidth, soleHalfLength)
+                        > floorTolerance) return false;
+                    // Each edge keeps the foundation's conservative sample interval.
                     float3 near = start + direction * (first * spacing);
                     float3 far = start + direction * ((last + 2) * spacing);
+                    bool floorProven = minimumFarFloorLength <= 0f;
+                    for (int beyond = k + 1; beyond < samples.Length; beyond++)
+                    {
+                        var floor = samples[beyond];
+                        if (floor.Valid == 0 || math.abs(floor.Point.y
+                            - PlaneHeight(floor.Point, planePoint, planeNormal))
+                            + SoleRise(floor.Normal, planeNormal, direction, soleHalfWidth, soleHalfLength) > floorTolerance) return false;
+                        if (minimumFarFloorLength > 0f
+                            && math.dot(floor.Point - far, direction) >= minimumFarFloorLength)
+                        {
+                            floorProven = true;
+                            break;
+                        }
+                    }
+                    if (!floorProven) return false;
                     near.y = PlaneHeight(near, planePoint, planeNormal);
                     far.y = PlaneHeight(far, planePoint, planeNormal);
                     span = new UHPAObstacleSpan { Valid = 1, Near = near, Far = far,
@@ -76,7 +98,7 @@ namespace UHPA.Gait
         /// <summary>Refine two conservative edge intervals using eight samples per edge.
         /// Missing data or loss of either floor/raised bracket preserves the accepted span.</summary>
         public static UHPAObstacleSpan RefineSpan(in FixedList512Bytes<UHPAGroundHit> samples,
-            in UHPAObstacleSpan initialSpan, float3 planePoint, float3 planeNormal, float tolerance)
+            in UHPAObstacleSpan initialSpan, float3 planePoint, float3 planeNormal, float tolerance, float soleHalfWidth = 0f)
         {
             const int edgeSamples = Samples / 2;
             if (initialSpan.Valid == 0 || initialSpan.EdgeResolution <= 0f
@@ -89,7 +111,9 @@ namespace UHPA.Gait
                 if (hit.Valid == 0) return initialSpan;
                 float elevation = hit.Point.y - PlaneHeight(hit.Point, planePoint, planeNormal);
                 if (!math.isfinite(elevation) || elevation < -tolerance) return initialSpan;
-                peak = math.max(peak, elevation);
+                float3 travel = math.normalizesafe((initialSpan.Far - initialSpan.Near) * new float3(1, 0, 1));
+                peak = math.max(peak, elevation + (elevation > tolerance
+                    ? SoleRise(hit.Normal, planeNormal, travel, soleHalfWidth, 0f) : 0f));
                 bool raised = elevation > tolerance;
                 if (k < edgeSamples)
                 {
@@ -156,6 +180,17 @@ namespace UHPA.Gait
                 previous = elevation;
             }
             return false;
+        }
+
+        // A sampled tilted top is a plane across the sole, not a constant centreline height.
+        // Bound the rectangular sole in both axes relative to the supporting plane.
+        private static float SoleRise(float3 normal, float3 planeNormal, float3 direction, float halfWidth, float halfLength)
+        {
+            if (halfWidth <= 0f && halfLength <= 0f || normal.y <= 1e-3f || planeNormal.y <= 1e-3f) return 0f;
+            float3 side = math.cross(new float3(0, 1, 0), direction);
+            float3 relative = planeNormal / planeNormal.y - normal / normal.y;
+            return math.abs(math.dot(relative, side)) * halfWidth
+                + math.abs(math.dot(relative, direction)) * halfLength;
         }
 
         public static float PlaneHeight(float3 point, float3 planePoint, float3 planeNormal)

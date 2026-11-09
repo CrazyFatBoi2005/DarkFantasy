@@ -61,7 +61,8 @@ namespace UHPA.Playground.Showcase
             "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
             "Склон 20° поперёк", "Лестница низкая — спиной вперёд", "Лестница низкая — боком", "Склон 20° — боком",
             "Залезание на кубы", "Прыжки и спрыгивания: 0,5 / 1 / 1,5 ноги", "Перелёт через препятствия", "Стены: вдоль стены, коридор, упор в стену",
-            "Препятствия: бордюр, бревно, обломки, высокое"
+            "Препятствия: бордюр, бревно, обломки, высокое",
+            "Неровная земля (камни)", "Щели и края", "Лестница с площадкой"
         };
         /// <summary>Terrain station 10 (index 9): mantle onto cube towers (terrain spec §6b).</summary>
         public const int MantleStation = 9;
@@ -72,8 +73,11 @@ namespace UHPA.Playground.Showcase
         public const int VaultStation = 11;
         public const int WallsStation = 12;
         public const int ObstacleStation = 13;
+        public const int UnevenStation = 14;
+        public const int GapsStation = 15;
+        public const int LandingStairsStation = 16;
         public static int TerrainStationCount => TerrainTitles.Length;
-        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0, 0, 0, 0, 0 };
+        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0, 0, 0, 0, 0, 0, 0, 0 };
         // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
         private static readonly int[] TerrainModels = { 0, 2, 0 };
         private static readonly string[] TerrainNames = { "Watcher", "манекен", "Watcher · медленно" };
@@ -182,6 +186,9 @@ namespace UHPA.Playground.Showcase
                 case 6:
                 case 7: return TerrainCourse.Stairs(.25f * leg, .45f * leg, 6);
                 case 8: return TerrainCourse.Slope(20, 4 * leg);
+                case UnevenStation: return TerrainCourse.Uneven(leg);
+                case GapsStation: return TerrainCourse.Gaps(leg);
+                case LandingStairsStation: return TerrainCourse.LandingStairs(leg);
                 // Mantle station: flat floor; each lane builds its own cube tower (MantleTower). Jumps: flat floor.
                 default: return TerrainCourse.Slope(0, 4 * leg);
             }
@@ -225,6 +232,7 @@ namespace UHPA.Playground.Showcase
                     : station == VaultStation ? OverviewCenter + new Vector3(0, 0, 2.5f * StationSpacing)
                     : station == WallsStation ? OverviewCenter + new Vector3(0, 0, -2.5f * StationSpacing)
                     : station == ObstacleStation ? OverviewCenter + new Vector3(0, 0, -5f * StationSpacing)
+                    : station >= UnevenStation ? OverviewCenter + new Vector3((station - GapsStation) * StationSpacing, 0, 4f * StationSpacing)
                     : OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0,
                         (station / 3 - .5f * ((grid + 2) / 3 - 1)) * StationSpacing);
                 if (station == MantleStation) CreateCrawlFloor(center, "Mantle station floor");
@@ -232,10 +240,11 @@ namespace UHPA.Playground.Showcase
                 if (station == VaultStation) CreateCrawlFloor(center, "Vault station floor");
                 if (station == WallsStation) CreateCrawlFloor(center, "Wall station floor");
                 if (station == ObstacleStation) CreateCrawlFloor(center, "Obstacle station floor");
+                if (station == UnevenStation || station == LandingStairsStation) CreateCrawlFloor(center, "Station " + (station + 1) + " floor");
                 var course = TerrainStationCourse(station, l);
                 var start = station == WallsStation ? center + Vector3.back * (6f * l) : station == VaultStation || station == ObstacleStation ? center : center + Vector3.back * (course.Run * .5f);
                 bool mantleStation = station == MantleStation;
-                if (!course.IsCross && !mantleStation && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
+                if (!course.IsCross && !course.IsUneven && !course.IsGaps && !mantleStation && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
                 labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
                     center + Vector3.up * (course.Top + h * (mantleStation ? 3.3f : 2.5f)), Color.white, null, center);
                 for (int body = 0; body < bodyCount; body++)
@@ -243,6 +252,9 @@ namespace UHPA.Playground.Showcase
                     int model = TerrainModels[body];
                     var fixture = fixtures.Fixtures[model];
                     var origin = start + Vector3.right * ((watcherOnly ? 0 : body - 1) * lane);
+                    if (course.IsGaps) origin.y += 1.5f * l;
+                    if (course.IsUneven) BuildUnevenLane(course, origin, material, "Station " + (station + 1) + " lane " + (body + 1));
+                    if (course.IsGaps) BuildGapLane(course, origin, material, "Station " + (station + 1) + " lane " + (body + 1));
                     if (course.IsCross) BuildCrossLane(course, origin, l, material, "Station " + (station + 1) + " lane " + (body + 1));
                     var actor = fixture.Prefab != null ? Instantiate(fixture.Prefab, transform) : new GameObject("Missing lab fixture");
                     actor.transform.SetParent(transform, true);
@@ -287,7 +299,22 @@ namespace UHPA.Playground.Showcase
             root.SetParent(transform, true);
             float plateau = StationSpacing * .5f - course.Run * .5f;
             float top = course.Top;
-            if (course.IsStairs)
+            if (course.HasLanding)
+            {
+                for (int k = 1; k <= 3; k++)
+                {
+                    float level = k * course.Rise;
+                    Box(root, start + new Vector3(0, level * .5f, (k - .5f) * course.Tread),
+                        new Vector3(width, level, course.Tread), Quaternion.identity, material, "First flight " + k);
+                    level = 3f * course.Rise + k * course.SecondRise;
+                    Box(root, start + new Vector3(0, level * .5f, course.SecondFlightStart + (k - .5f) * course.Tread),
+                        new Vector3(width, level, course.Tread), Quaternion.identity, material, "Second flight " + k);
+                }
+                float landingHeight = 3f * course.Rise;
+                Box(root, start + new Vector3(0, landingHeight * .5f, course.FirstFlightEnd + course.LandingLength * .5f),
+                    new Vector3(width, landingHeight, course.LandingLength), Quaternion.identity, material, "Level landing");
+            }
+            else if (course.IsStairs)
             {
                 for (int k = 1; k <= course.Steps; k++)
                     Box(root, start + new Vector3(0, k * course.Rise * .5f, (k - .5f) * course.Tread),
@@ -302,6 +329,49 @@ namespace UHPA.Playground.Showcase
                 Box(root, surfaceMid - rotation * Vector3.up * (thickness * .5f), new Vector3(width, thickness, length), rotation, material, "Slope");
             }
             Box(root, start + new Vector3(0, top * .5f, course.Run + plateau * .5f), new Vector3(width, top, plateau), Quaternion.identity, material, "Plateau");
+        }
+
+        private void BuildUnevenLane(in TerrainCourse course, Vector3 origin, Material material, string name)
+        {
+            var root = new GameObject(name + " rocks").transform;
+            root.SetParent(transform, true);
+            for (int row = 0; row < TerrainCourse.StoneRows; row++)
+                for (int column = 0; column < TerrainCourse.StoneColumns; column++)
+                {
+                    course.Stone(row, column, out var center, out var size, out var rotation);
+                    Box(root, origin + center, size, rotation, material, "Stone " + row + "-" + column);
+                }
+            const int segments = 48;
+            float spacing = (course.Run - course.BumpsStart) / segments;
+            for (int k = 0; k < segments; k++)
+            {
+                float z0 = course.BumpsStart + k * spacing, z1 = z0 + spacing;
+                float y0 = course.BumpHeight(z0), y1 = course.BumpHeight(z1);
+                float angle = Mathf.Atan2(y1 - y0, spacing);
+                var rotation = Quaternion.Euler(-angle * Mathf.Rad2Deg, 0, 0);
+                float thickness = .1f * course.Leg;
+                var surface = origin + new Vector3(0, .5f * (y0 + y1), .5f * (z0 + z1));
+                Box(root, surface - rotation * Vector3.up * (thickness * .5f),
+                    new Vector3(2.4f * course.Leg, thickness, spacing / Mathf.Cos(angle)), rotation, material, "Bump " + k);
+            }
+        }
+
+        private void BuildGapLane(in TerrainCourse course, Vector3 origin, Material material, string name)
+        {
+            var root = new GameObject(name + " gaps").transform;
+            root.SetParent(transform, true);
+            float leg = course.Leg;
+            // No backing floor: both openings expose genuinely absent support to the shared query batch.
+            void Platform(float from, float to, float width, string title)
+            {
+                Box(root, origin + new Vector3(0, -.2f * leg, .5f * (from + to)),
+                    new Vector3(width, .4f * leg, to - from), Quaternion.identity, material, title);
+            }
+            Platform(-6f * leg, course.SmallGapStart, 2.4f * leg, "Approach bank");
+            Platform(course.SmallGapEnd, course.LedgeStart, 2.4f * leg, "Small gap far bank");
+            Platform(course.LedgeStart, course.LedgeEnd, course.LedgeWidth, "Narrow ledge");
+            Platform(course.LedgeEnd, course.WideGapStart, 2.4f * leg, "Stopping bank");
+            Platform(course.WideGapEnd, course.Run + 6f * leg, 2.4f * leg, "Wide gap far bank");
         }
 
         // Mantle lane: one box per cube from the floor to its top (the cubes' heights are the lane body's own).

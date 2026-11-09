@@ -25,6 +25,13 @@ namespace UHPA.Gait
                 * math.saturate(speed / (s.PelvisYawSpeedFraction * math.sqrt(s.Gravity * length))) * wave;
             float list = -math.radians(s.PelvisListDegrees) * wave;
             float running = GaitMath.RunningWeight(state.DutyFactor, s);
+            bool measuredTerrain = state.LeftFoot.MeasuredLanding != 0 || state.RightFoot.MeasuredLanding != 0
+                || state.LeftFoot.TerrainRejected != 0 || state.RightFoot.TerrainRejected != 0
+                || state.LeftFoot.RecoveringSupport != 0 || state.RightFoot.RecoveringSupport != 0;
+            // A terrain reach ceiling can disappear at liftoff even though the flat running curve is
+            // continuous. Retain its existing spring, then fade out using the same profile half-life.
+            state.TerrainPelvisBlend = measuredTerrain ? 1f : state.TerrainPelvisBlend
+                * (s.PelvisSmoothingHalfLife > 0f ? math.exp(-math.LN2 * dt / s.PelvisSmoothingHalfLife) : 0f);
             float supportHeight = SupportHeight(body, state, input);
             float3 rest = new float3(0, supportHeight - s.PelvisRestLowerFraction * length, 0);
             if (active)
@@ -38,17 +45,19 @@ namespace UHPA.Gait
                 float ceiling = offset.y;
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
                 ConstrainPelvis(ref ceiling, offset, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
-                // Walking only: the spring-mass running curve is already anchored at touchdown.
-                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.LeftFoot, body.LeftLeg, body, s, input);
-                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, 1f - running, state, state.RightFoot, body.RightLeg, body, s, input);
+                // Flat running is already anchored at touchdown. Measured terrain needs the actual
+                // upcoming foot's reach bound before contact, as walking does, to avoid a downward snap.
+                float anticipation = math.max(1f - running, state.TerrainPelvisBlend);
+                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, anticipation, state, state.LeftFoot, body.LeftLeg, body, s, input);
+                AnticipateTouchdown(ref ceiling, offset, pelvisRotation, anticipation, state, state.RightFoot, body.RightLeg, body, s, input);
                 float floor = supportHeight - s.MaxPelvisDropFraction * length;
                 offset.y = math.max(floor, ceiling);
                 // The target jumps when the cycle phase restarts (sway and bob follow the phase) or a landing
                 // re-plan moves the support (20-38 g at the pelvis at 60 Hz). A critically damped spring
                 // (Holden, "Spring-It-On") follows it; planted-leg reach still caps the smoothed height.
-                // Walking only: the spring-mass running curve is continuous by construction, and lagging it
-                // let the reach cap kink it (5.5 g at Froude 3). The half-life fades out with RunningWeight.
-                float halfLife = s.PelvisSmoothingHalfLife * (1f - running);
+                // Flat running is continuous by construction, and lagging it let the reach cap kink it
+                // (5.5 g at Froude 3). Terrain reach changes retain this spring until their blend fades.
+                float halfLife = s.PelvisSmoothingHalfLife * math.max(1f - running, state.TerrainPelvisBlend);
                 if (halfLife <= 1e-4f)
                     state.PelvisVelocity = (offset - state.PelvisOffsetInRoot) / dt;
                 else
