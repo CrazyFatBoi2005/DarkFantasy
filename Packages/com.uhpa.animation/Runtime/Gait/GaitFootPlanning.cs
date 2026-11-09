@@ -124,7 +124,7 @@ namespace UHPA.Gait
             }
             // A deep drop is not a stair. Planting the leading foot on its bottom while the host still
             // stood on top pulled the pelvis down by the entire ledge height before flight began.
-            foot.LandingUnsupported = (byte)(UnsupportedLanding(foot, left, target, state, body, s, input) ? 1 : 0);
+            foot.LandingUnsupported = (byte)(foot.TerrainRejected != 0 || UnsupportedLanding(foot, left, target, state, body, s, input) ? 1 : 0);
             if (foot.LandingUnsupported != 0)
             {
                 target.y = foot.StepOverBase;
@@ -136,6 +136,13 @@ namespace UHPA.Gait
             target = ProtectObstacleLanding(ref foot, target, limb, body, s, input, landingRoot, state.Mode == UHPAGaitMode.Run);
             target = StopBeforeObstacle(target, limb, body, s, input);
             target = WallAvoidance.Landing(target, GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s), limb, body, s, input.Walls);
+            var foothold = left ? input.LeftFoothold : input.RightFoothold;
+            if (foothold.HasSample != 0 && math.abs(target.y - foot.LandingTarget.y) < s.MicroTerrainFraction * body.MinimumLegReach)
+            {
+                target.y = TerrainFoothold.FilterHeight(foot.LandingTarget.y, target.y, body.MinimumLegReach, input.DeltaTime, s);
+                normal = TerrainFoothold.FilterNormal(foot.LandingNormal, normal,
+                    GaitMath.FootHalfLength(limb, s, body), body.MinimumLegReach, input.DeltaTime, s);
+            }
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
             foot.LandingRotation = GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s);
@@ -219,7 +226,7 @@ namespace UHPA.Gait
                     : math.lerp(foot.LiftoffPoint, hit.Point, UHPASwingProfile.Parameter(k));
                 float a = SupportPlaneHeight(foot.LiftoffPoint, foot.LiftoffNormal, point);
                 float b = SupportPlaneHeight(hit.Point, hit.Normal, point);
-                if (math.abs(profile.Height(k) - (lower ? math.min(a, b) : math.max(a, b))) > tolerance) return false;
+                if (math.abs(profile.PerceptionHeight(k) - (lower ? math.min(a, b) : math.max(a, b))) > tolerance) return false;
             }
             return true;
         }
@@ -431,6 +438,9 @@ namespace UHPA.Gait
             CaptureLiftoffCorrection(ref foot, left ? body.LeftLeg : body.RightLeg, body, s);
             foot.Planted = 0;
             foot.TargetFrozen = 0;
+            foot.MeasuredLanding = foot.TerrainRejected = foot.RecoveringSupport = 0;
+            foot.RejectionHeight = foot.ContactPosition.y;
+            foot.RejectedFootprint = foot.ContactPosition.xz;
             foot.LandingUnsupported = 0;
             foot.SwingProgress = 0f;
             foot.LandingShift = 0f;
@@ -464,6 +474,7 @@ namespace UHPA.Gait
         private static void UpdateLandingShift(ref UHPAFootGaitState foot, bool left, in UHPAGaitInput input,
             in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, float tread)
         {
+            if (foot.MeasuredLanding != 0) return;
             var contact = left ? input.LeftGroundHit : input.RightGroundHit;
             if (contact.Valid == 0) return;
             // Below the terrain acceptance (no sole point more than 0.003 L under the surface, spec §9), so
@@ -514,6 +525,16 @@ namespace UHPA.Gait
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw, float yawDelta)
         {
+            ApplyMeasuredFoothold(ref foot, left, state, body, s, input);
+            if (foot.RecoveringSupport != 0)
+            {
+                RefineRecoveryLanding(ref foot, left, state, body, s, input);
+                if (foot.TerrainRejected == 0)
+                    foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(foot.SwingSeconds, .01f));
+                EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
+                return;
+            }
             float phase = math.frac(state.Phase + (left ? 0f : .5f));
             foot.Phase = phase;
             if (foot.Planted == 0 && UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
@@ -583,7 +604,7 @@ namespace UHPA.Gait
                     // hit right under it sets the height.
                     var hit = left ? input.LeftGroundHit : input.RightGroundHit;
                     float tolerance = .005f * body.MinimumLegReach;
-                    if (foot.Obstacle.Valid == 0 && input.TerrainObstacleHit.Valid == 0
+                    if (foot.MeasuredLanding == 0 && foot.Obstacle.Valid == 0 && input.TerrainObstacleHit.Valid == 0
                         && hit.Valid != 0 && math.length((hit.Point - foot.LandingTarget).xz) <= tolerance
                         && math.abs(hit.Point.y - foot.LandingTarget.y) > tolerance)
                     {
@@ -679,6 +700,19 @@ namespace UHPA.Gait
             foot.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
             foot.Normal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal,
                 GaitMath.SmootherStep(u)), foot.LiftoffNormal);
+            if (foot.TerrainRejected != 0)
+            {
+                float2 sampledChord = foot.RejectedFootprint - foot.LiftoffPoint.xz;
+                // A rejected end-of-swing foot must not follow a replanned target past the footprint
+                // actually queried this frame. That one-frame drift put a toe onto an unseen riser.
+                if (math.dot(foot.ContactPosition.xz - foot.RejectedFootprint, sampledChord) > 0f)
+                {
+                    foot.ContactPosition.x = foot.RejectedFootprint.x;
+                    foot.ContactPosition.z = foot.RejectedFootprint.y;
+                }
+                KeepSoleAboveHeight(ref foot, limb, body, s,
+                    foot.RejectionHeight + s.FootholdClearanceFraction * body.MinimumLegReach);
+            }
         }
 
         /// <summary>
@@ -833,6 +867,7 @@ namespace UHPA.Gait
         private static void Plant(ref UHPAFootGaitState foot, in UHPAGaitInput input)
         {
             foot.Planted = 1;
+            foot.RecoveringSupport = 0;
             foot.SwingProgress = 1f;
             foot.ContactPosition = foot.LandingTarget;
             foot.ContactRotation = foot.LandingRotation;
@@ -908,6 +943,7 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) return;
+            ApplyMeasuredFoothold(ref foot, left, state, body, s, input);
             if (foot.LandingUnsupported != 0 || UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
             {
                 foot.LandingUnsupported = 1;

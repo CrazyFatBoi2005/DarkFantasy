@@ -56,6 +56,7 @@ namespace UHPA.Playground.Tests.Showcase
         public IEnumerator WatcherOnlyKeepsEveryStationAndCameraNavigation()
         {
             var director = Build(true);
+            Assert.That(GaitShowcaseDirector.TerrainStationCount, Is.EqualTo(17));
             Assert.That(director.Bodies.Length, Is.EqualTo(GaitShowcaseDirector.TerrainStationCount));
             var camera = director.GetComponentInChildren<GaitShowcaseCamera>();
             const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -106,7 +107,7 @@ namespace UHPA.Playground.Tests.Showcase
         {
             var director = Build();
             var bodies = director.Bodies;
-            // 9 terrain stations, the mantle station (10, MantleShowcaseTests) the jumps (11) and vaults (12), three bodies each.
+            // Every station has Watcher, mannequin and slow Watcher; specialized courses have their own tests.
             Assert.That(bodies.Length, Is.EqualTo(3 * GaitShowcaseDirector.TerrainStationCount));
             var lowest = new float[bodies.Length];
             var maxDorsi = new float[bodies.Length];

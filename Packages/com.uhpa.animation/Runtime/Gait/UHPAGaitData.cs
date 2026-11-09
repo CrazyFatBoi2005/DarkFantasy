@@ -22,6 +22,8 @@ namespace UHPA.Gait
     public struct UHPASwingProfile
     {
         public float4 HeightsA, HeightsB;
+        public float4 CentreHeightsA, CentreHeightsB;
+        public byte HasCentreHeights;
         public byte Valid;
         /// <summary>World chord actually queried. Optional for hosts supplying heights on the current
         /// chord directly; batched hosts retain it because a landing can be replanned after collection.</summary>
@@ -31,6 +33,9 @@ namespace UHPA.Gait
         public const int Samples = 8;
         public static float Parameter(int k) => (k + 1) / (Samples + 1f);
         public float Height(int k) => k < 4 ? HeightsA[k] : HeightsB[k - 4];
+
+        public float PerceptionHeight(int k) => HasCentreHeights == 0 ? Height(k)
+            : k < 4 ? CentreHeightsA[k] : CentreHeightsB[k - 4];
 
         public float ParameterOnChord(int k, float3 start, float3 end)
         {
@@ -138,6 +143,7 @@ namespace UHPA.Gait
         /// where the heel and toe probes cannot see them).</summary>
         public UHPAGroundHit LeftInnerHit, LeftOuterHit, RightInnerHit, RightOuterHit;
         /// <summary>Terrain §6b: the controller's mantle command (see MantleCycle).</summary>
+        public UHPATerrainFoothold LeftFoothold, RightFoothold;
         public UHPAMantleCommand Mantle;
         /// <summary>Vault (docs/uhpa/specs/vault.md): a thin obstacle ahead of the running body (see VaultCycle).</summary>
         public UHPAVaultCommand Vault;
@@ -153,6 +159,9 @@ namespace UHPA.Gait
         public byte Planted;
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
+        public byte MeasuredLanding, TerrainRejected, RecoveringSupport;
+        public float RejectionHeight, RecoveryRollRadians;
+        public float2 RejectedFootprint;
         /// <summary>The next surface is below walkable step reach; keep this foot free until the host falls.</summary>
         public byte LandingUnsupported;
         public byte SettleStepsRemaining;
@@ -331,6 +340,11 @@ namespace UHPA.Gait
         /// the time since it was last seen. StairTreadMin/Max: the interval the true depth is known to lie
         /// in (intersection of all bounded measurements of the current flight); StairTread is its middle.</summary>
         public float StairTread, StairSeconds, StairTreadMin, StairTreadMax;
+        // Integrated gait cycles since the last observed riser; catch-up cannot shorten past time.
+        public float StairCycleAge;
+        // A predicted first riser is not yet a traversed flight: the approach floor is not a landing.
+        public float StairFlightStartHeight;
+        public byte StairFlightEntered;
         /// <summary>Terrain §5 footstep planning: a world point on one riser edge (nosing line) and the
         /// horizontal uphill direction of the flight; edges repeat every StairTread along it. The edge is
         /// known to lie within [StairEdgeLow, StairEdgeHigh] metres of StairEdge along the direction.</summary>
@@ -373,6 +387,7 @@ namespace UHPA.Gait
         public quaternion PelvisRotation;
         // Velocity of the smoothed pelvis offset (critically damped spring).
         public float3 PelvisVelocity;
+        public float TerrainPelvisBlend;
         public float TorsoLeanRadians;
         public float TorsoCounterYawRadians;
         /// <summary>Terrain §4/§5: extra head pitch (radians, + = down) toward the treads ahead going down stairs.</summary>

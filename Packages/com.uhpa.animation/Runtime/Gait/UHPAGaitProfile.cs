@@ -142,6 +142,27 @@ namespace UHPA.Gait
         private float ankleEversionDegrees = 15f;
         [SerializeField, Range(0f, 0.3f), Tooltip("Half-life (s) of the critically damped spring that smooths the pelvis target, so phase restarts and landing re-plans do not jump it. 0 disables. Leg reach still caps the smoothed height.")]
         private float pelvisSmoothingHalfLife = 0.05f;
+        [Header("Footholds (terrain §2/§6 — initial hypotheses)")]
+        [SerializeField, Range(0f, .1f), Tooltip("Clearance above the measured terrain while an unsupported landing is replanned; divided by measured leg length (terrain §3 hypothesis).")]
+        private float footholdClearanceFraction = .04f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Largest local height change classified as rough ground, divided by measured leg length; larger steps keep the stair planner.")]
+        private float roughGroundHeightFraction = .2f;
+        [SerializeField, Range(.5f, 1f), Tooltip("Minimum supported sole sample fraction; exposed edges require all four samples.")]
+        private float footholdSupportFraction = .75f;
+        [SerializeField, Range(.001f, .05f), Tooltip("Sole plane agreement divided by measured leg length.")]
+        private float footholdPlaneToleranceFraction = .02f;
+        [SerializeField, Range(0f, 60f), Tooltip("Maximum candidate surface slope in degrees.")]
+        private float footholdSlopeDegrees = 35f;
+        [SerializeField, Range(.01f, .3f), Tooltip("First candidate offset divided by current stride. Second offset is twice this.")]
+        private float footholdOffsetFraction = .15f;
+        [SerializeField, Range(.01f, .5f), Tooltip("Side candidate offset divided by measured hip width.")]
+        private float footholdSideOffsetFraction = .1f;
+        [SerializeField, Range(1f, 1.2f), Tooltip("Maximum same-foot gap chord relative to the maximum ordinary stride. Reach still limits it.")]
+        private float gapStepExtension = 1.2f;
+        [SerializeField, Range(0f, .02f), Tooltip("Small surface-height changes divided by measured leg length are filtered.")]
+        private float microTerrainFraction = .01f;
+        [SerializeField, Range(0f, .3f), Tooltip("Micro-surface filtering half-life in seconds; upward clearance is never delayed.")]
+        private float microTerrainHalfLife = .05f;
         [SerializeField, Range(0f, 1f), Tooltip("Torso lean toward the slope or stair pitch along the walking direction, as a fraction of it (terrain spec §4: 0.5, a hypothesis). Uphill and up stairs the trunk leans forward (Leroux, Fung & Barbeau 2002; stair ascent at least twice the level-walking flexion); down slopes it leans back; down stairs it stays upright.")]
         private float terrainLeanFraction = 0.5f;
         [SerializeField, Range(0f, 20f), Tooltip("Largest backward torso lean walking down a slope (terrain spec §4: 8 deg). Leroux et al. 2002: the trunk tilts back progressively with the downhill grade.")]
@@ -415,6 +436,16 @@ namespace UHPA.Gait
                 AnkleInversionDegrees = ankleInversionDegrees,
                 AnkleEversionDegrees = ankleEversionDegrees,
                 PelvisSmoothingHalfLife = pelvisSmoothingHalfLife,
+                FootholdClearanceFraction = footholdClearanceFraction,
+                RoughGroundHeightFraction = roughGroundHeightFraction,
+                FootholdSupportFraction = footholdSupportFraction,
+                FootholdPlaneToleranceFraction = footholdPlaneToleranceFraction,
+                FootholdSlopeDegrees = footholdSlopeDegrees,
+                FootholdOffsetFraction = footholdOffsetFraction,
+                FootholdSideOffsetFraction = footholdSideOffsetFraction,
+                GapStepExtension = gapStepExtension,
+                MicroTerrainFraction = microTerrainFraction,
+                MicroTerrainHalfLife = microTerrainHalfLife,
                 TerrainLeanFraction = terrainLeanFraction,
                 DownhillLeanMaxDegrees = downhillLeanMaxDegrees,
                 DownhillRunLimitDegrees = downhillRunLimitDegrees,

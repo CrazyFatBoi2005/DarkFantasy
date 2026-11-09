@@ -28,6 +28,11 @@ namespace UHPA.Playground.Showcase
         private float terrainFacing;
         private Vector3 terrainVelocity;
         private float terrainYawRate;
+        private bool gapStopLatched;
+        private float gapClockScale = 1f;
+        /// <summary>Optional running comparison on the rocks; the slow lane remains a slow walk.</summary>
+        public bool RunUneven { get; set; }
+        public bool GapControllerStopped => course.IsGaps && gapStopLatched && gapClockScale <= 0f;
         private UHPATerrainProbes terrainProbes;
         private UHPAWallProbes wallProbes;
         // Jump station (spec jump.md): a ballistic host route precomputed at 240 Hz (absolute, no drift).
@@ -350,6 +355,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!IsBound) return;
             elapsed = previousElapsed = 0;
+            gapStopLatched = false; gapClockScale = 1f;
             if (vaultRoute) { vaultRouteRate = 1f; vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
             if (obstacleRoute) { RestartObstacles(); return; }
             if (terrain && mantle)
@@ -428,7 +434,7 @@ namespace UHPA.Playground.Showcase
             if (wallsRoute) { position = laneOrigin + Walls.Position((float)seconds); yaw = 0f; return; }
             if (jumpRoute) { JumpPath(seconds, out position, out yaw); return; }
             if (vaultRoute) { VaultPath(seconds, out position, out yaw); return; }
-            float walk = WalkSpeed * terrainSpeedFactor, ramp = .8f, pause = 1f;
+            float walk = WalkSpeed * terrainSpeedFactor * (course.IsUneven && RunUneven && BodyIndex != 2 ? 2f : 1f), ramp = .8f, pause = 1f;
             float turn = Mathf.Max(.1f, StandingTurnSeconds);
             float start = -2.5f * LegReach, end = course.Run + 2.5f * LegReach, span = end - start;
             float legSeconds = span / walk + ramp;
@@ -589,8 +595,19 @@ namespace UHPA.Playground.Showcase
                         dt * (1f - settings.VaultSlowSpeedFraction) / Mathf.Max(duration, dt));
                 }
             }
-            elapsed += dt * RouteSpeedScale * (vaultRoute ? vaultRouteRate : 1f);
+            if (course.IsGaps)
+            {
+                // The controller consumes animation feedback; the route clock then decelerates smoothly.
+                // A final capsule-sized safety margin prevents a late response from carrying the host off.
+                float z = transform.position.z - laneOrigin.z;
+                if (z > course.WideGapStart - LegReach && GaitSource.State.TerrainFeedback.Blocked != 0)
+                    gapStopLatched = true;
+                if (z >= course.WideGapStart - CapsuleRadius - .1f * LegReach) gapStopLatched = true;
+                if (gapStopLatched) gapClockScale = Mathf.MoveTowards(gapClockScale, 0f, dt / settings.RestReturnSeconds);
+            }
+            elapsed += dt * RouteSpeedScale * (vaultRoute ? vaultRouteRate : course.IsGaps ? gapClockScale : 1f);
             TerrainPath(elapsed, out var position, out var yaw);
+            if (course.IsGaps) position.z = Mathf.Min(position.z, laneOrigin.z + course.WideGapStart - .15f * LegReach);
             terrainVelocity = (position - transform.position) / dt;
             terrainYawRate = Mathf.DeltaAngle(transform.eulerAngles.y, yaw) / dt;
             transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
@@ -680,6 +697,7 @@ namespace UHPA.Playground.Showcase
                 LandingSeconds = jumpRoute ? jumpLandingSeconds / Mathf.Max(RouteSpeedScale, 1e-3f) : 0f,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
+            if (course.IsUneven && RunUneven && BodyIndex != 2) input.Running = 1;
             if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
             if (obstacleRoute) input.Running = (byte)(ObstacleRunning ? 1 : 0);
             // Once traversal owns the wall, its top must not become an ordinary gait landing.
