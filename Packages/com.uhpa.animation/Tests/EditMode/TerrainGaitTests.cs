@@ -11,7 +11,7 @@ namespace UHPA.Tests
     /// per-foot ground hits probed like the terrain lab (planted contact or landing target), and sole
     /// landmark clearance against the true surface.
     /// </summary>
-    public sealed class TerrainGaitTests
+    public sealed partial class TerrainGaitTests
     {
         private HumanoidTestRig rig;
         private UHPARigData baked;
@@ -82,6 +82,8 @@ namespace UHPA.Tests
             public int Steps;
             public float MaxDorsi, MinDorsi;  // planted ankle dorsiflexion range (deg, + = shin over foot)
             public int Resets;
+            public int SameTreadLandings;
+            public int UnsupportedDescendingFrames, DescendingPlantEvents, SameTreadDescendingLandings;
             public int TreadSkips;               // stair touchdowns two or more step levels from the other foot
             public float LeanMean, HeadPitchMean; // torso lean and extra head pitch on the course (deg, + = forward/down)
             public float PelvisRollMax;          // largest pelvis roll (deg)
@@ -129,9 +131,34 @@ namespace UHPA.Tests
                 int before = state.LeftFoot.StepCount + state.RightFoot.StepCount;
                 bool leftWasPlanted = state.LeftFoot.Planted != 0, rightWasPlanted = state.RightFoot.Planted != 0;
                 GaitCycle.Step(ref state, body, settings, probed, out var output);
+                if (input.HasGroundedSample != 0 && input.Grounded != 0 && surface.Rise > 0f
+                    && input.ActualVelocity.y < 0f && state.Mode == UHPAGaitMode.Walk
+                    && state.Transition == UHPAGaitTransition.Moving)
+                {
+                    if (state.LeftFoot.Planted == 0 && state.RightFoot.Planted == 0
+                        || state.LeftFoot.LandingUnsupported != 0 && state.RightFoot.LandingUnsupported != 0)
+                        metrics.UnsupportedDescendingFrames++;
+                    if (!leftWasPlanted && state.LeftFoot.Planted != 0) metrics.DescendingPlantEvents++;
+                    if (!rightWasPlanted && state.RightFoot.Planted != 0) metrics.DescendingPlantEvents++;
+                    if (surface.Level(state.LeftFoot.ContactPosition.z) > 0
+                        && surface.Level(state.LeftFoot.ContactPosition.z) < surface.Steps
+                        && surface.Level(state.LeftFoot.ContactPosition.z) == surface.Level(state.RightFoot.ContactPosition.z)
+                        && state.LeftFoot.Planted != 0 && state.RightFoot.Planted != 0
+                        && (!leftWasPlanted || !rightWasPlanted)) metrics.SameTreadDescendingLandings++;
+                }
                 // Terrain §5, one tread per step: a landing is at most one step level from the other foot.
                 if (surface.Rise > 0f && state.Initialized != 0)
                 {
+                    if (!leftWasPlanted && state.LeftFoot.Planted != 0
+                        && surface.Level(state.LeftFoot.ContactPosition.z) > 0
+                        && surface.Level(state.LeftFoot.ContactPosition.z) < surface.Steps
+                        && surface.Level(state.LeftFoot.ContactPosition.z) == surface.Level(state.RightFoot.ContactPosition.z))
+                        metrics.SameTreadLandings++;
+                    if (!rightWasPlanted && state.RightFoot.Planted != 0
+                        && surface.Level(state.RightFoot.ContactPosition.z) > 0
+                        && surface.Level(state.RightFoot.ContactPosition.z) < surface.Steps
+                        && surface.Level(state.RightFoot.ContactPosition.z) == surface.Level(state.LeftFoot.ContactPosition.z))
+                        metrics.SameTreadLandings++;
                     if (!leftWasPlanted && state.LeftFoot.Planted != 0
                         && math.abs(surface.Level(state.LeftFoot.ContactPosition.z) - surface.Level(state.RightFoot.ContactPosition.z)) >= 2)
                         metrics.TreadSkips++;

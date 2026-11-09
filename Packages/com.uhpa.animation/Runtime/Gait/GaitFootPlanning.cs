@@ -108,7 +108,7 @@ namespace UHPA.Gait
             // lifted it 1.9 m to get there.
             var stepOverOther = left ? state.RightFoot : state.LeftFoot;
             foot.StepOverBase = stepOverOther.Planted != 0 ? math.max(foot.LiftoffPoint.y, stepOverOther.ContactPosition.y) : foot.LiftoffPoint.y;
-            if (foot.Planted == 0 && target.y - foot.StepOverBase > s.StepOverFraction * body.MinimumLegReach)
+            if (foot.Planted == 0 && StepExceedsHeightLimit(target.y, foot.StepOverBase, body.MinimumLegReach, s))
             {
                 target.y = foot.StepOverBase;
                 normal = math.mul(input.RootRotation, new float3(0, 1, 0));
@@ -157,6 +157,22 @@ namespace UHPA.Gait
                 return false;
             var profile = left ? input.LeftSwingProfile : input.RightSwingProfile;
             if (ConnectedSupportPlanes(foot, hit, profile, tolerance)) return false;
+            // Reversing on a known plateau must plan the first down-step before the root crosses
+            // the nosing. A lone ledge cannot create this memory, and its spatial bounds cannot
+            // authorize an unseen edge farther along the same infinite grid.
+            if (input.HasSupportTransport == 0
+                && !StepExceedsHeightLimit(state.StairMemory.UpperHeight,
+                    state.StairMemory.UpperHeight - state.StairMemory.Rise, body.MinimumLegReach, s)
+                && IsRememberedStepDown(state.StairMemory, foot.LiftoffPoint, hit.Point, body.MinimumLegReach, tolerance))
+                return false;
+            // A controller already following a grounded ramp is descending supported terrain,
+            // even before the repeated tread grid is reacquired after a plateau. Allow one reachable
+            // step down; a true walk-off still has a flat support normal or an airborne controller.
+            float3 relativeVelocity = input.ActualVelocity
+                - (input.HasSupportTransport != 0 ? input.SupportVelocity : float3.zero);
+            if (relativeVelocity.y < 0f && math.dot(groundNormal.xz, relativeVelocity.xz) > 0f
+                && !StepExceedsHeightLimit(foot.LiftoffPoint.y, hit.Point.y, body.MinimumLegReach, s))
+                return false;
             var other = left ? state.RightFoot : state.LeftFoot;
             // A descending foot advances two risers from its own liftoff, but only one from the other
             // support. A single observed cliff can update StairRise before the old grid expires; that
@@ -283,6 +299,10 @@ namespace UHPA.Gait
                 float liftTread = TreadOf(foot.LiftoffPoint.y, liftAt, period, state);
                 float otherTread = TreadOf(other.ContactPosition.y, otherAt, period, state);
                 float tread = leading ? (both ? otherTread : liftTread) + direction : otherTread - (both ? 0f : direction);
+                // On the top plateau equal heights alias different horizontal treads. A trailing
+                // sole on a narrow tread must still advance; otherwise it swings in place until the
+                // grid expires, then replans across the final riser with stale height samples.
+                if (!both) tread = direction * math.max(direction * tread, direction * liftTread + 1f);
                 float target;
                 if (both)
                 {
@@ -300,10 +320,14 @@ namespace UHPA.Gait
                 // pair centres: the phase plans each foot about its hip, step-to about the pair's middle, and
                 // taken per foot the difference read as a lead of opposite sign for each foot.
                 float hipSide = math.dot(math.mul(input.RootRotation, new float3(limb.UpperReference.x - body.HipsReference.x, 0f, 0f)), uphill);
-                float pairSide = both ? (leading ? .5f : -.5f) * direction * spacing : 0f;
+                // A narrow tread holds one foot; the pair then rests a tread apart. Its centre
+                // still needs the half-tread offset, otherwise alternating feet demand opposite cadences.
+                float pairSide = (leading ? .5f : -.5f) * direction * (both ? spacing : period);
                 foot.StairLead = ((target - pairSide) - (at - hipSide)) * direction;
                 return candidate + uphill * (target - at);
             }
+            if (HighStairStepTo(state.StairRise, body.MinimumLegReach, s))
+                return HighStairLanding(candidate, ref foot, other, state, direction, current, otherAt);
             float next = (math.floor(otherAt / period) + direction + .5f) * period;
             float3 planned = candidate + uphill * (next - current);
             planned.y = other.ContactPosition.y + direction * state.StairRise;
@@ -428,7 +452,7 @@ namespace UHPA.Gait
             float bound0 = math.max(2f * half, tread);
             // Terrain §3: the planned landing is over a wall (its probe is above the step-over height): move it
             // back, along the walking direction, until it is in front of the wall.
-            if (contact.Point.y - math.max(foot.StepOverBase, foot.LiftoffPoint.y) > s.StepOverFraction * body.MinimumLegReach)
+            if (StepExceedsHeightLimit(contact.Point.y, math.max(foot.StepOverBase, foot.LiftoffPoint.y), body.MinimumLegReach, s))
             {
                 foot.LandingShift = math.clamp(foot.LandingShift - step, -bound0, bound0);
                 return;
@@ -705,7 +729,7 @@ namespace UHPA.Gait
                 }
                 float height = j < 0 ? foot.LiftoffPoint.y : j == UHPASwingProfile.Samples ? foot.LandingTarget.y : profile.Height(j);
                 // Terrain §3: higher than the step-over height is a wall, not something to lift the foot over.
-                if (height - math.max(foot.StepOverBase, foot.LiftoffPoint.y) > s.StepOverFraction * body.MinimumLegReach) continue;
+                if (StepExceedsHeightLimit(height, math.max(foot.StepOverBase, foot.LiftoffPoint.y), body.MinimumLegReach, s)) continue;
                 float excess = height - chordHere;
                 if (excess <= 0f) continue;
                 float weight;

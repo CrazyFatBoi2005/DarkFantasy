@@ -65,6 +65,13 @@ namespace UHPA.Gait
                     float reach = float.MaxValue;
                     ConstrainPelvis(ref reach, smoothed, pelvisRotation, state.LeftFoot, body.LeftLeg, body, s, input);
                     ConstrainPelvis(ref reach, smoothed, pelvisRotation, state.RightFoot, body.RightLeg, body, s, input);
+                    // Anticipation must constrain the rendered spring state too: smoothing only its target
+                    // leaves a lag that the planted reach cap removes in one frame at touchdown.
+                    if (state.StairTread > 0f)
+                    {
+                        AnticipateTouchdown(ref reach, smoothed, pelvisRotation, 1f - running, state, state.LeftFoot, body.LeftLeg, body, s, input);
+                        AnticipateTouchdown(ref reach, smoothed, pelvisRotation, 1f - running, state, state.RightFoot, body.RightLeg, body, s, input);
+                    }
                     float bound = math.max(floor, reach);
                     if (smoothed.y > bound)
                     {
