@@ -53,10 +53,17 @@ namespace UHPA.Playground.Tests.Showcase
             public float[] PalmError = new float[3], FootError = new float[3], RightOutside = {float.MaxValue,float.MaxValue,float.MaxValue};
             public float[] KneeStep = new float[4], FootStep = new float[4], HandStep = new float[4], HipStep = new float[4], JointTurn = new float[4], BendTurn = new float[4];
             public float[] HipFlexion=new float[4], AnkleFlexion=new float[4];
+            public Vector3 PreviousHipVelocity; public bool HadHipVelocity;
+            public float[] HipAccelerationG=new float[4]; public string[] HipAccelerationWhere=new string[4];
+            public float[] CurrentSupportHullMarginL={float.NaN,float.NaN,float.NaN}, StandingSupportHullMarginL={float.NaN,float.NaN,float.NaN};
+            public float[] FirstHandSkinSeconds={-1,-1,-1};public string[] FirstHandSkinSide=new string[3],FirstHandSkinKind=new string[3];
+            public float[] FirstObservedPalmSeconds={-1,-1,-1};public string[] FirstObservedPalmSide=new string[3];
+            public float[] FirstPalmSeconds={-1,-1,-1}, BothFeetSeconds={-1,-1,-1}, StandingSeconds={-1,-1,-1};
+            public float[] ApproachMinimumSpeedL={float.MaxValue,float.MaxValue,float.MaxValue}, ApproachDwellSeconds=new float[3], ApproachLongestDwellSeconds=new float[3];
             public string[] HipFlexionWhere=new string[4], AnkleFlexionWhere=new string[4], HipStepWhere=new string[4];
             public string[] JointTurnWhere = new string[4], HandStepWhere = new string[4];
             public Vector3[] PreviousBend = new Vector3[2];
-            public bool[] ContactOrderFailed = new bool[3], PalmSupportLost = new bool[3], RightSupportLost = new bool[3], PlanInvalid = new bool[3];
+            public bool[] ContactOrderFailed = new bool[3], PalmSupportLost = new bool[3], RightSupportLost = new bool[3], PlanInvalid = new bool[3], PositivePatchMissing = new bool[3];
             public int[] KneeBeforeSole = new int[3]; public SkinHand[] HandSkins;
 
         }
@@ -105,6 +112,59 @@ namespace UHPA.Playground.Tests.Showcase
             var points=new Vector3[4];
             for(int i=0;i<4;i++)points[i]=foot.position+(Vector3)math.rotate(q,FootClearance.SoleOffset(leg,b.GaitSettings.FootLengthHeightFraction*data.Height,i));
             return points;
+        }
+        static bool ClipFootAxis(float origin,float delta,float low,float high,ref float begin,ref float end)
+        {
+            if(Mathf.Abs(delta)<1e-12f)return origin>=low&&origin<=high;
+            float a=(low-origin)/delta,b=(high-origin)/delta;
+            begin=Mathf.Max(begin,Mathf.Min(a,b));end=Mathf.Min(end,Mathf.Max(a,b));return end>begin;
+        }
+        static bool SupportedForefoot(GaitShowcaseLoop b,int cube,Vector3[] sole,out Vector3 pivot)
+        {
+            float face=b.LaneOrigin.z+b.Tower.Face(cube),half=b.Tower.Width*.5f;
+            var toe=sole[1];var delta=sole[0]-toe;float begin=0,end=1;
+            bool span=ClipFootAxis(toe.x-b.LaneOrigin.x,delta.x,-half,half,ref begin,ref end)
+                &&ClipFootAxis(toe.z-face,delta.z,0,b.Tower.Depth,ref begin,ref end)&&end>begin;
+            pivot=span?toe+delta*((begin+end)*.5f):toe;
+            // The four calibrated landmarks form a perimeter, not rectangle corners. Clipping
+            // that perimeter also rejects a zero-area line/point contact along the finite edge.
+            var polygon=new List<Vector2>();foreach(int i in SolePerimeter)polygon.Add(new Vector2(sole[i].x-b.LaneOrigin.x,sole[i].z-face));
+            for(int boundary=0;boundary<4&&polygon.Count>0;boundary++)
+            {
+                var input=polygon;polygon=new List<Vector2>();
+                float Distance(Vector2 v)=>boundary==0?v.x+half:boundary==1?half-v.x:boundary==2?v.y:b.Tower.Depth-v.y;
+                var previous=input[input.Count-1];float previousDistance=Distance(previous);
+                foreach(var current in input)
+                {
+                    float currentDistance=Distance(current);
+                    if((currentDistance>=0)!=(previousDistance>=0))polygon.Add(Vector2.LerpUnclamped(previous,current,previousDistance/(previousDistance-currentDistance)));
+                    if(currentDistance>=0)polygon.Add(current);
+                    previous=current;previousDistance=currentDistance;
+                }
+            }
+            float twiceArea=0;for(int i=0;i<polygon.Count;i++){var a=polygon[i];var c=polygon[(i+1)%polygon.Count];twiceArea+=a.x*c.y-a.y*c.x;}
+            return span&&Mathf.Abs(twiceArea)>0;
+        }
+        static float SoleContactError(GaitShowcaseLoop b,int cube,bool left,float t,Vector3[] sole,out bool supported)
+        {
+            var p=b.MantlePlan;float error=0;supported=true;
+            bool initial=!left&&t<MantleReference.RecenterOn(p);
+            if(!initial){foreach(var point in sole)error=Mathf.Max(error,Surface(b,cube,point));return error/b.LegReach;}
+            float top=b.LaneOrigin.y+b.Tower.Top(cube),face=b.LaneOrigin.z+b.Tower.Face(cube);
+            float minDepth=float.MaxValue,maxDepth=float.MinValue;
+            foreach(var point in sole)
+            {
+                float depth=point.z-face;minDepth=Mathf.Min(minDepth,depth);maxDepth=Mathf.Max(maxDepth,depth);
+                error=Mathf.Max(error,Mathf.Abs(point.y-top));
+                error=Mathf.Max(error,Mathf.Abs(point.x-b.LaneOrigin.x)-b.Tower.Width*.5f);
+                error=Mathf.Max(error,depth-b.Tower.Depth);
+            }
+            float span=maxDepth-minDepth,actualFraction=span>0?Mathf.Clamp01(maxDepth/span):0;
+            // The cache describes this calibrated target shoe, not a universal source coverage bound.
+            error=Mathf.Max(error,Mathf.Abs(actualFraction-MantleReference.InitialLeadSupportFraction(p))*span);
+            supported=SupportedForefoot(b,cube,sole,out var pivot);
+            error=Mathf.Max(error,Surface(b,cube,pivot));
+            return error/b.LegReach;
         }
         static SkinHand[] HandSkins(GaitShowcaseLoop b)
         {
@@ -257,7 +317,39 @@ namespace UHPA.Playground.Tests.Showcase
         {
             var b=r.Body;var gaitState=b.GaitSource.State;r.Resets=Mathf.Max(r.Resets,gaitState.ResetCount);r.NonFinite=Mathf.Max(r.NonFinite,gaitState.NonFiniteInputCount);int cube=b.MantlePlan.Valid!=0?PlanCube(b):Mathf.Clamp(b.MantleCube,0,3);var output=b.GaitSource.Output;var data=b.Character.RigData.Body;
             var plan=b.MantlePlan;float l=b.LegReach,t=b.MantleTime;
+            var actualHips=b.Rig[BoneRole.Hips].position;
+            var hipVelocity=r.HadPrevious?(actualHips-r.Previous[0])/Dt:Vector3.zero;
+            float hipAccelerationG=r.HadHipVelocity?(hipVelocity-r.PreviousHipVelocity).magnitude/Dt/9.81f:0;
+            if(r.HadHipVelocity&&output.Mantle.Blend>0&&hipAccelerationG>r.HipAccelerationG[cube])
+            {r.HipAccelerationG[cube]=hipAccelerationG;r.HipAccelerationWhere[cube]=$"frame{frame} t{t:F6} active{b.MantleActive}";}
+            r.PreviousHipVelocity=hipVelocity;r.HadHipVelocity=r.HadPrevious;
+            // Observe contact independently of planned anchors and planted flags, including approach.
+            int observedCube=b.MantleActive?cube:Mathf.Clamp(b.MantleCube,0,3);
+            if(observedCube<3&&r.FirstObservedPalmSeconds[observedCube]<0)
+            {
+                foreach(bool left in new[]{true,false})
+                {
+                    var arm=left?data.LeftArm:data.RightArm;var hand=b.Rig[left?BoneRole.LeftHand:BoneRole.RightHand];
+                    var actualPalm=hand.position+hand.rotation*(Vector3)arm.PalmNormalLocal*CrawlContact.PalmDepth(arm,data,b.GaitSettings);
+                    if(Surface(b,observedCube,actualPalm)/l<=ContactToleranceL)
+                    {r.FirstObservedPalmSeconds[observedCube]=frame*Dt;r.FirstObservedPalmSide[observedCube]=left?"Left":"Right";break;}
+                }
+            }
             BakeHands(r);
+            // Reuse this frame's original baked mesh: no additional BakeMesh or predicted contact.
+            if(observedCube<3&&r.FirstHandSkinSeconds[observedCube]<0)
+            {
+                for(int side=0;side<2;side++)if(HandSkinTouchesTop(r,observedCube,side,out string kind))
+                {r.FirstHandSkinSeconds[observedCube]=frame*Dt;r.FirstHandSkinSide[observedCube]=side==0?"Left":"Right";r.FirstHandSkinKind[observedCube]=kind;break;}
+            }
+            if(b.MantleActive&&cube<3&&FirstObservedHandSeconds(r,cube)<0&&r.HadPrevious)
+            {
+                float speed=hipVelocity.magnitude/l;r.ApproachMinimumSpeedL[cube]=Mathf.Min(r.ApproachMinimumSpeedL[cube],speed);
+                // Diagnostic near-still threshold only; no acceptance bound is inferred from it.
+                r.ApproachDwellSeconds[cube]=speed<.02f?r.ApproachDwellSeconds[cube]+Dt:0;
+                r.ApproachLongestDwellSeconds[cube]=Mathf.Max(r.ApproachLongestDwellSeconds[cube],r.ApproachDwellSeconds[cube]);
+            }
+
             var pen=Penetration(b);pen[4]=Mathf.Max(pen[4],Mathf.Max(HandSkinPenetration(r,0),HandSkinPenetration(r,1)));
             for(int i=0;i<6;i++)if(pen[i]/l>r.Worst[cube,i]){r.Worst[cube,i]=pen[i]/l;r.Where[cube,i]=$"frame{frame} t{t:F5} active{b.MantleActive}";}
             float ks=0,fs=0,hs=0,ps=0,turn=0,bturn=0;string turnBone="",handBone="";
@@ -308,22 +400,108 @@ namespace UHPA.Playground.Tests.Showcase
                     pe[s]=Mathf.Max(Surface(b,cube,palm)/l,math.distance((float3)palm,left?output.Mantle.LeftPalm:output.Mantle.RightPalm)/l);bool planted=(left?output.Mantle.LeftPalmPlanted:output.Mantle.RightPalmPlanted)!=0;
                     if(planted){r.PalmError[cube]=Mathf.Max(r.PalmError[cube],pe[s]);if(pe[s]<=ContactToleranceL)mask|=1<<s;}
                     var sole=Sole(b,left);float error=0,margin=float.MaxValue;
-                    foreach(var point in sole){error=Mathf.Max(error,Surface(b,cube,point)/l);margin=Mathf.Min(margin,(Vector3.Dot(point,(Vector3)plan.Right)-extent)/l);}
-                    fe[s]=error;bool onTop=(left?output.LeftFoot.Planted:output.RightFoot.Planted)!=0&&error<=ContactToleranceL;
+                    error=SoleContactError(b,cube,left,t,sole,out bool supported);foreach(var point in sole)margin=Mathf.Min(margin,(Vector3.Dot(point,(Vector3)plan.Right)-extent)/l);
+                    fe[s]=error;bool onTop=(left?output.LeftFoot.Planted:output.RightFoot.Planted)!=0&&supported&&error<=ContactToleranceL;
                     if(left)leftTop=onTop;else{rightTop=onTop;outside=margin;}
+                    if(!left&&output.RightFoot.Planted!=0&&t>=plan.Times.LeadOn&&t<MantleReference.RecenterOn(plan)&&!supported)r.PositivePatchMissing[cube]=true;
                     if((left?output.LeftFoot.Planted:output.RightFoot.Planted)!=0 && t>=(left?plan.Times.TrailOn:plan.Times.LeadOn))r.FootError[cube]=Mathf.Max(r.FootError[cube],Mathf.Max(error,math.distance((float3)b.Rig[left?BoneRole.LeftFoot:BoneRole.RightFoot].position,left?output.LeftFoot.Position:output.RightFoot.Position)/l));
                     var knee=b.Rig[left?BoneRole.LeftLowerLeg:BoneRole.RightLowerLeg].position;
                     if(r.RightAt[cube]<0&&Surface(b,cube,knee-Vector3.up*(left?data.LeftLeg:data.RightLeg).MiddleContactDepth)/l<=ContactToleranceL)r.KneeBeforeSole[cube]++;
                 }
                 // Initial both-hand support precedes the right sole. A recorded hand may recover
                 // before touchdown; at least one strictly anchored palm must continue supporting.
+                if(mask!=0&&r.FirstPalmSeconds[cube]<0)r.FirstPalmSeconds[cube]=frame*Dt;
                 if(mask==3&&r.HandAt[cube]<0)r.HandAt[cube]=t;
                 if(rightTop&&r.RightAt[cube]<0){r.RightAt[cube]=t;r.RightOutside[cube]=outside;r.ContactOrderFailed[cube]|=r.HandAt[cube]<0||r.HandAt[cube]>=t||mask==0;}
                 if(leftTop&&r.LeftAt[cube]<0){r.LeftAt[cube]=t;r.ContactOrderFailed[cube]|=r.RightAt[cube]<0||r.RightAt[cube]>=t;}
                 if(r.HandAt[cube]>=0&&r.RightAt[cube]<0&&mask==0)r.PalmSupportLost[cube]=true;
                 if(r.RightAt[cube]>=0&&r.LeftAt[cube]<0&&!rightTop)r.RightSupportLost[cube]=true;
+                bool fullSoles=true;foreach(bool left in new[]{true,false})foreach(var point in Sole(b,left))fullSoles&=Surface(b,cube,point)/l<=ContactToleranceL;
+                bool bothWeighted=output.LeftFoot.Planted!=0&&output.RightFoot.Planted!=0&&output.LeftFoot.Weight>=1f-1e-5f&&output.RightFoot.Weight>=1f-1e-5f;
+                if(fullSoles&&bothWeighted&&r.BothFeetSeconds[cube]<0)r.BothFeetSeconds[cube]=frame*Dt;
+                // Observe the final posed hips and actual sole surfaces; plan duration is not an event clock.
+                bool hipsOverSupport=HipsOverSoleHull(b,actualHips,out float supportHullMarginL);r.CurrentSupportHullMarginL[cube]=supportHullMarginL;
+                bool standing=fullSoles&&bothWeighted&&hipsOverSupport&&output.Mantle.LeftPalmPlanted==0&&output.Mantle.RightPalmPlanted==0&&Mathf.Abs(actualHips.y-plan.HipStandHeight)/l<=ContactToleranceL;
+                if(standing&&FirstObservedHandSeconds(r,cube)>=0&&r.StandingSeconds[cube]<0){r.StandingSeconds[cube]=frame*Dt;r.StandingSupportHullMarginL[cube]=supportHullMarginL;}
             }
 
+        }
+        static float FirstObservedHandSeconds(Record r,int cube)
+        {
+            float palm=r.FirstObservedPalmSeconds[cube],skin=r.FirstHandSkinSeconds[cube];
+            return skin<0?palm:(palm<0?skin:Mathf.Min(palm,skin));
+        }
+        static string FirstObservedHandSide(Record r,int cube)
+            => r.FirstHandSkinSeconds[cube]>=0&&(r.FirstObservedPalmSeconds[cube]<0||r.FirstHandSkinSeconds[cube]<=r.FirstObservedPalmSeconds[cube])
+                ? r.FirstHandSkinSide[cube]:r.FirstObservedPalmSide[cube];
+        static bool ClipTopAxis(float origin,float delta,float min,float max,ref float lo,ref float hi)
+        {
+            if(delta==0)return origin>=min&&origin<=max;
+            float a=(min-origin)/delta,b=(max-origin)/delta;
+            lo=Mathf.Max(lo,Mathf.Min(a,b));hi=Mathf.Min(hi,Mathf.Max(a,b));return lo<=hi;
+        }
+        static bool HandSkinTouchesTop(Record r,int cube,int side,out string kind)
+        {
+            var b=r.Body;float top=b.LaneOrigin.y+b.Tower.Top(cube);
+            float minX=b.LaneOrigin.x-b.Tower.Width*.5f,maxX=b.LaneOrigin.x+b.Tower.Width*.5f;
+            float minZ=b.LaneOrigin.z+b.Tower.Face(cube),maxZ=minZ+b.Tower.Depth;
+            foreach(var sample in r.HandSkins)
+            {
+                foreach(int id in side==0?sample.LeftIndices:sample.Indices)
+                    if(Surface(b,cube,sample.World[id])/b.LegReach<=ContactToleranceL){kind="Vertex";return true;}
+                var edges=sample.Edges[side];
+                for(int i=0;i<edges.Length;i+=2)
+                {
+                    var a=sample.World[edges[i]];var z=sample.World[edges[i+1]];float dy=z.y-a.y;
+                    if(dy==0)
+                    {
+                        if(a.y!=top)continue;
+                        float lo=0,hi=1;
+                        if(ClipTopAxis(a.x,z.x-a.x,minX,maxX,ref lo,ref hi)&&ClipTopAxis(a.z,z.z-a.z,minZ,maxZ,ref lo,ref hi))
+                        {kind="CoplanarEdge";return true;}
+                    }
+                    else
+                    {
+                        float u=(top-a.y)/dy;if(u<0||u>1)continue;var point=a+(z-a)*u;
+                        if(point.x>=minX&&point.x<=maxX&&point.z>=minZ&&point.z<=maxZ){kind="EdgeTopCrossing";return true;}
+                    }
+                }
+            }
+            kind=null;return false;
+        }
+        static float HullCross(Vector2 a,Vector2 b,Vector2 c)
+            => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+        static bool HipsOverSoleHull(GaitShowcaseLoop b,Vector3 hips,out float signedMarginL)
+        {
+            var points=new List<Vector2>(8);
+            foreach(bool left in new[]{true,false})foreach(var point in Sole(b,left))points.Add(new Vector2(point.x,point.z));
+            points.Sort((a,c)=>a.x!=c.x?a.x.CompareTo(c.x):a.y.CompareTo(c.y));
+            var hull=new List<Vector2>(16);
+            foreach(var point in points)
+            {
+                while(hull.Count>=2&&HullCross(hull[hull.Count-2],hull[hull.Count-1],point)<=0)hull.RemoveAt(hull.Count-1);
+                hull.Add(point);
+            }
+            int lowerCount=hull.Count;
+            for(int i=points.Count-2;i>=0;i--)
+            {
+                var point=points[i];
+                while(hull.Count>lowerCount&&HullCross(hull[hull.Count-2],hull[hull.Count-1],point)<=0)hull.RemoveAt(hull.Count-1);
+                hull.Add(point);
+            }
+            if(hull.Count>0)hull.RemoveAt(hull.Count-1);
+            signedMarginL=float.NegativeInfinity;
+            if(hull.Count<3)return false;
+            bool inside=true;float distance=float.MaxValue;var projection=new Vector2(hips.x,hips.z);
+            for(int i=0;i<hull.Count;i++)
+            {
+                var a=hull[i];var c=hull[(i+1)%hull.Count];var edge=c-a;
+                inside&=HullCross(a,c,projection)>=0;
+                float fraction=edge.sqrMagnitude>0?Mathf.Clamp01(Vector2.Dot(projection-a,edge)/edge.sqrMagnitude):0;
+                distance=Mathf.Min(distance,Vector2.Distance(projection,a+edge*fraction));
+            }
+            signedMarginL=(inside?distance:-distance)/b.LegReach;
+            return inside;
         }
         static string Summary(Record r)
         {
@@ -333,8 +511,10 @@ namespace UHPA.Playground.Tests.Showcase
             {
                 s.AppendLine($"Cube {c}: kneeStep={r.KneeStep[c]:F6}L footStep={r.FootStep[c]:F6}L handStep={r.HandStep[c]:F6}L hipStep={r.HipStep[c]:F6}L jointTurn={r.JointTurn[c]:F3}deg @ {r.JointTurnWhere[c]} handStep@ {r.HandStepWhere[c]} bendTurn={r.BendTurn[c]:F3}deg");
                 s.AppendLine($"Cube {c}: actualHip={r.HipFlexion[c]:F6}deg @ {r.HipFlexionWhere[c]}; actualAnkle={r.AnkleFlexion[c]:F6}deg @ {r.AnkleFlexionWhere[c]}; hipStep@ {r.HipStepWhere[c]}");
+                s.AppendLine($"  hipsAcceleration={r.HipAccelerationG[c]:F6}g @ {r.HipAccelerationWhere[c]}");
+                if(c<3)s.AppendLine($"  actualEventsSeconds observedPalm/scheduledPalm/bothFeet/standing={r.FirstObservedPalmSeconds[c]:F6}/{r.FirstPalmSeconds[c]:F6}/{r.BothFeetSeconds[c]:F6}/{r.StandingSeconds[c]:F6}; observedToStanding={r.StandingSeconds[c]-r.FirstObservedPalmSeconds[c]:F6}s; scheduledToStanding={r.StandingSeconds[c]-r.FirstPalmSeconds[c]:F6}s; observedToScheduled={r.FirstPalmSeconds[c]-r.FirstObservedPalmSeconds[c]:F6}s; standingHipsHullMargin={r.StandingSupportHullMarginL[c]:F6}L; firstHandSkin={r.FirstHandSkinSeconds[c]:F6}s/{r.FirstHandSkinSide[c]}/{r.FirstHandSkinKind[c]}; firstObservedHand={FirstObservedHandSeconds(r,c):F6}s/{FirstObservedHandSide(r,c)}; actualHandToStanding={r.StandingSeconds[c]-FirstObservedHandSeconds(r,c):F6}s; firstObservedSide={r.FirstObservedPalmSide[c]}; approachMinSpeed={r.ApproachMinimumSpeedL[c]:F6}L/s; longestApproachDwellBelow.02L/s={r.ApproachLongestDwellSeconds[c]:F6}s");
                 for(int j=0;j<6;j++)s.AppendLine($"  {parts[j]} penetration={r.Worst[c,j]:F6}L ({r.Worst[c,j]*r.Body.LegReach:F6}m) @ {r.Where[c,j]}");
-                if(c<3)s.AppendLine($"  hands/right/left={r.HandAt[c]:F6}/{r.RightAt[c]:F6}/{r.LeftAt[c]:F6}; outsideHand={r.RightOutside[c]:F6}L; palmError={r.PalmError[c]:F6}L footError={r.FootError[c]:F6}L; invalidPlan={r.PlanInvalid[c]} orderFail={r.ContactOrderFailed[c]} palmLost={r.PalmSupportLost[c]} rightLost={r.RightSupportLost[c]} kneeBeforeSole={r.KneeBeforeSole[c]}");
+                if(c<3)s.AppendLine($"  hands/right/left={r.HandAt[c]:F6}/{r.RightAt[c]:F6}/{r.LeftAt[c]:F6}; outsideHand={r.RightOutside[c]:F6}L; palmError={r.PalmError[c]:F6}L footError={r.FootError[c]:F6}L; invalidPlan={r.PlanInvalid[c]} orderFail={r.ContactOrderFailed[c]} palmLost={r.PalmSupportLost[c]} rightLost={r.RightSupportLost[c]} positivePatchMissing={r.PositivePatchMissing[c]} kneeBeforeSole={r.KneeBeforeSole[c]}");
             }
             return s.ToString();
         }
@@ -384,11 +564,16 @@ namespace UHPA.Playground.Tests.Showcase
                     for(int c=0;c<3;c++)
                     {
                         for(int i=0;i<6;i++)Assert.That(r.Worst[c,i],Is.LessThanOrEqualTo(PenetrationToleranceL),$"{r.Body.name} cube{c} part{i} penetrates at {r.Where[c,i]}");
-                        Assert.That(r.PlanInvalid[c]||r.ContactOrderFailed[c]||r.PalmSupportLost[c]||r.RightSupportLost[c],Is.False,$"{r.Body.name} cube{c} contact sequence");
+                        Assert.That(r.PlanInvalid[c]||r.ContactOrderFailed[c]||r.PalmSupportLost[c]||r.RightSupportLost[c]||r.PositivePatchMissing[c],Is.False,$"{r.Body.name} cube{c} contact sequence");
                         Assert.That(r.HandAt[c],Is.GreaterThanOrEqualTo(0));Assert.That(r.RightAt[c],Is.GreaterThan(r.HandAt[c]));Assert.That(r.LeftAt[c],Is.GreaterThan(r.RightAt[c]).And.LessThan(1));
                         Assert.That(r.RightOutside[c],Is.GreaterThanOrEqualTo(-ContactToleranceL),$"{r.Body.name} cube{c}: right footprint overlaps right hand");
                         Assert.That(r.PalmError[c],Is.LessThanOrEqualTo(ContactToleranceL));Assert.That(r.FootError[c],Is.LessThanOrEqualTo(ContactToleranceL));Assert.That(r.KneeBeforeSole[c],Is.Zero);
                         // Source-derived bounds with the explicit retarget margin above, including approach and both exit boundaries.
+                        Assert.That(r.HipAccelerationG[c],Is.LessThan(21f),$"{r.Body.name} cube{c} actual hips acceleration @ {r.HipAccelerationWhere[c]}");
+                        Assert.That(r.FirstPalmSeconds[c],Is.GreaterThanOrEqualTo(0),$"{r.Body.name} cube{c} no actual palm contact");
+                        Assert.That(FirstObservedHandSeconds(r,c),Is.GreaterThanOrEqualTo(0),$"{r.Body.name} cube{c} no observed hand top contact (owned skin or calibrated palm proxy)");
+                        Assert.That(r.StandingSeconds[c],Is.GreaterThan(FirstObservedHandSeconds(r,c)),$"{r.Body.name} cube{c} no actual standing support");
+                        Assert.That(r.StandingSeconds[c]-FirstObservedHandSeconds(r,c),Is.InRange(1f-Dt,1.5f+Dt),$"{r.Body.name} cube{c} actual contact-to-standing time");
                         Assert.That(r.HipStep[c],Is.LessThanOrEqualTo(MaximumHipStepL),$"{r.Body.name} cube{c} hips jump @ {r.HipStepWhere[c]}");
                         Assert.That(r.HipFlexion[c],Is.LessThanOrEqualTo(r.Body.Settings.MantleHipFlexionDegrees+HipProfileAllowanceDegrees),$"{r.Body.name} cube{c} posed hip profile @ {r.HipFlexionWhere[c]}");
                         Assert.That(r.AnkleFlexion[c],Is.LessThanOrEqualTo(r.Body.Settings.AnkleDorsiflexionDegrees+AnkleNumericToleranceDegrees),$"{r.Body.name} cube{c} posed ankle profile @ {r.AnkleFlexionWhere[c]}");

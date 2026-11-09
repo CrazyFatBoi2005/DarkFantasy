@@ -196,7 +196,7 @@ namespace UHPA.Gait
             return new UHPAMantleRay
             {
                 Origin = origin, Direction = Forward(input.RootRotation),
-                Length = math.max(input.CapsuleRadius, 0f) + FaceReachFraction * body.MinimumLegReach
+                Length = MantleReference.ApproachQueryDistance(body,input.CapsuleRadius)
             };
         }
 

@@ -428,7 +428,7 @@ namespace UHPA.Playground.Showcase
 
         // Align the moving query with the measured clip's first hip pose. The pure helper respects the
         // existing probe reach and imported hip origin, so the source approach retains its forward travel.
-        private float Standoff => MantleReference.ApproachStandoff(Character.RigData.Body, CapsuleRadius);
+        private float Standoff => MantleReference.ApproachStandoff(Character.RigData.Body, CapsuleRadius, Tower.Rise(mantleCube));
 
         private void BeginWalk(float speed)
         {

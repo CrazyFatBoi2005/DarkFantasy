@@ -38,8 +38,31 @@ namespace UHPA.Gait
         public byte Valid;
         public byte ReferenceDriven;
         public float ReferenceLegLength;
+        /// <summary>Measured target bind segments for the actual Neck–Hips observable, independent
+        /// of source metadata pitch. Neck uses the baked optional-Neck/Head fallback.</summary>
+        public float3 ReferenceHipToSpine, ReferenceSpineToChest, ReferenceChestToNeck;
+        /// <summary>Measured optional clavicle pivots/segments relative to the chest. Bounds include
+        /// the existing contact margin; squared radii retain the analytic arm-circle precision.</summary>
+        public float3 ReferenceLeftArmPivot, ReferenceRightArmPivot, ReferenceLeftArmSegment, ReferenceRightArmSegment;
+        public double2 ReferenceArmMinimumSquared, ReferenceArmMaximumSquared;
+        public float ReferenceLeftPalmDepth, ReferenceRightPalmDepth;
+        public byte ReferenceArmClavicles;
+        /// <summary>Explicit recenter clock anchors; zero retains legacy source timing for old plans.</summary>
+        public float HandApexTime, LeadRiseTime, TrailRiseTime, LeadCrossTime, TrailCrossTime, WeightTransferTime, RecenterOffTime, RecenterOnTime;
+        /// <summary>Measured first edge-hand interaction, before stable bilateral hand support.</summary>
+        public float FirstHandContactTime;
+        /// <summary>Measured walking-to-reach crop: I7f540 / I15f750.</summary>
+        public float FootCaptureTime;
+        /// <summary>Derived source-key right knee-pole adaptation, carried over captured main keys.</summary>
+        public float PoleAnticipationStartTime, PoleAnticipationPeakTime, PoleAnticipationEndTime, RightPoleAnticipation;
+        /// <summary>Canonical source-clock seconds and its positive C1 contact retiming map.</summary>
+        public float SourceClockDuration, SourceClockFirstSeconds, SourceClockJoinSeconds, SourceClockScale;
         public float3 ReferenceLeadPlant;
+        /// <summary>Actual calibrated first-right flat-sole depth fraction on top; not a mocap shoe-outline fraction.</summary>
+        public float ReferenceLeadSupportFraction;
         public UHPAMantleReferencePoses ReferencePoses;
+        /// <summary>First full-sole, unassisted standing landmark; the source follow-through ends at 1.</summary>
+        public float StandingTime;
         public UHPAMantleClass Class;
         /// <summary>1 when the left leg leads (it reaches the top first).</summary>
         public byte LeadLeft;
@@ -47,7 +70,7 @@ namespace UHPA.Gait
         /// <summary>1 when the lead knee lands on the top before the foot (PullPress, and Press or StepUp when
         /// the body cannot set the foot on the top within the hip flexion limit).</summary>
         public byte KneeFirst;
-        /// <summary>T in seconds: k·√(L/g) + c·Δh/L (k, c: profile settings).</summary>
+        /// <summary>Whole pose-plan seconds: approach, profile contact-to-standing duration, and source follow-through.</summary>
         public float Duration;
         public float Height;
         public float3 StartRoot;
@@ -95,6 +118,11 @@ namespace UHPA.Gait
     {
         public byte Active;
         public float Time;
+        public byte LegsCaptured;
+        public float LegCaptureTime;
+        public float3 WalkingHip, WalkingHipVelocity;
+        public float3 LegStartHipOffset, LegStartHipVelocity;
+        public quaternion LegStartPelvisRotation;
         /// <summary>1 → 0 after a finish or abort (palm release and inertialization window).</summary>
         public float BlendOut;
         public UHPAMantlePlan Plan;
@@ -146,6 +174,9 @@ namespace UHPA.Gait
         /// <summary>Recorded knee bend vectors in world space, used by the skeleton-agnostic two-bone IK.</summary>
         public float ReferenceBendWeight;
         public float3 LeftKneeHint, RightKneeHint;
+        public float ReferenceLegBendWeight;
+        /// <summary>Additional signed hinge on the final live chain, after source/base blending.</summary>
+        public float LiveTorsoHinge;
     }
 
     /// <summary>
@@ -201,9 +232,11 @@ namespace UHPA.Gait
                 : t < TransferEnd ? UHPAMantlePhase.Transfer : UHPAMantlePhase.Stand;
 
         /// <summary>T = k·√(L/g) + c·Δh/L, seconds.</summary>
+        /// <summary>Nominal approach plus configured contact-to-standing time, before the planned
+        /// clip adds its measured follow-through after the standing landmark. Use plan.Duration to play it.</summary>
         public static float Duration(in UHPABodyData body, in UHPAGaitSettings s, float height)
         {
-            return MantleReference.Duration(body, height);
+            return MantleReference.Duration(body, s, height);
         }
 
         internal static float S(float u) => GaitMath.SmootherStep(u);
@@ -321,6 +354,35 @@ namespace UHPA.Gait
             float3 bind = leg.MiddleReference - leg.UpperReference;
             float angle = math.degrees(math.atan2(local.z, -local.y) - math.atan2(bind.z, -bind.y));
             return angle < -120f ? angle + 360f : angle > 240f ? angle - 360f : angle;
+        }
+
+        /// <summary>Closest pole on the two-bone knee circle satisfying the pelvis sagittal hip limit.
+        /// Only the knee plane changes: joint, ankle, segment lengths and contact goals stay fixed.</summary>
+        public static float3 LimitHipPole(in UHPALimbData leg, float3 reach, float3 pole,
+            quaternion pelvis, float limitDegrees)
+        {
+            float distance = math.length(reach);
+            if (distance < 1e-6f) return pole;
+            float3 axis = reach / distance;
+            float3 direction = math.normalizesafe(pole - axis * math.dot(pole, axis), pole);
+            float along = (leg.UpperLength * leg.UpperLength - leg.LowerLength * leg.LowerLength
+                + distance * distance) / (2f * distance);
+            float radius = math.sqrt(math.max(0f, leg.UpperLength * leg.UpperLength - along * along));
+            float3 thigh = axis * along + direction * radius;
+            if (radius < 1e-6f || HipFlexion(leg, thigh, pelvis) <= limitDegrees) return direction;
+            float3 bind = leg.MiddleReference - leg.UpperReference;
+            float boundary = math.atan2(bind.z, -bind.y) + math.radians(limitDegrees);
+            float3 normal = math.rotate(pelvis, new float3(0f, math.sin(boundary), math.cos(boundary)));
+            float3 cross = math.normalizesafe(math.cross(axis, direction));
+            float a = radius * math.dot(normal, direction), b = radius * math.dot(normal, cross);
+            float magnitude = math.sqrt(a * a + b * b);
+            float constant = along * math.dot(normal, axis);
+            if (magnitude < 1e-6f || math.abs(constant) > magnitude) return direction;
+            float phase = math.atan2(b, a), span = math.acos(math.clamp(-constant / magnitude, -1f, 1f));
+            float first = math.atan2(math.sin(phase - span), math.cos(phase - span));
+            float second = math.atan2(math.sin(phase + span), math.cos(phase + span));
+            float angle = math.abs(first) <= math.abs(second) ? first : second;
+            return direction * math.cos(angle) + cross * math.sin(angle);
         }
 
         /// <summary>Distance (metres) from a point to the trunk line: hips bone, spine, chest and head, posed
@@ -599,7 +661,7 @@ namespace UHPA.Gait
                 referenceDepth = math.lerp(referenceWall, referenceDepth, S((referenceRise - .6f) / .4f));
                 position = hip + plan.Into * (referenceDepth - math.dot(hip - plan.EdgePoint, plan.Into));
                 position.y = math.lerp(plan.StartRoot.y, plan.EdgePoint.y, referenceRise);
-                rotation = math.slerp(plan.StartRotation, plan.Rotation, S(t / plan.Times.HandPlant));
+                rotation = math.slerp(plan.StartRotation, plan.Rotation, MantleReference.EntryBlend(plan,t));
                 return;
             }
             t = math.saturate(t);
@@ -664,6 +726,9 @@ namespace UHPA.Gait
                 state.Mantle.Time = math.saturate(command.Time);
                 state.Mantle.BlendOut = 0f;
                 state.Mantle.InertiaPending = 0;
+                // The measured walking prefix uses the real locomotion integrator. Freeze only
+                // after MantleApply captures its current lower body at the reach crop.
+                if(command.Plan.ReferenceDriven!=0 && state.Mantle.LegsCaptured==0) return false;
                 state.PreviousRootPosition = input.RootPosition;
                 state.PreviousRootRotation = input.RootRotation;
                 return true;
@@ -714,6 +779,8 @@ namespace UHPA.Gait
             in UHPAMantlePlan plan)
         {
             ref var m = ref state.Mantle;
+            m.LegsCaptured=(byte)(plan.ReferenceDriven!=0?0:1);
+            m.LegCaptureTime=0f;
             var last = state.LastOutput;
             var previous = state.PreviousInput;
             m.StartLeftAnkle = last.LeftFoot.Position;
@@ -723,6 +790,7 @@ namespace UHPA.Gait
             m.StartLeftRotation = last.LeftFoot.Rotation;
             m.StartRightRotation = last.RightFoot.Rotation;
             m.StartPelvisRotation = last.PelvisRotation;
+            m.LegStartPelvisRotation=last.PelvisRotation;
             m.StartHead = last.HeadRotation;
             m.StartLean = last.TorsoLeanRadians;
             m.StartCounterYaw = last.TorsoCounterYawRadians;
@@ -730,6 +798,7 @@ namespace UHPA.Gait
             m.StartRightPalm = CaptureMantlePalm(body, s, body.RightArm, last.RightHand, last, previous, plan);
             m.InertiaPending = 0;
             float3 hip = previous.RootPosition + math.mul(previous.RootRotation, body.HipsReference + last.PelvisOffsetInRoot);
+            m.WalkingHip=hip;m.WalkingHipVelocity=state.SmoothedVelocity;
             m.StartHipOffset = hip - MantleCycle.PelvisPoint(plan, 0f);
             float3 velocity = state.SmoothedVelocity;
             velocity.y = 0f;
@@ -879,6 +948,43 @@ namespace UHPA.Gait
             CaptureAnchors(ref foot, input);
         }
 
+        private static void CaptureWalkingLegs(ref UHPAMantleState m,in UHPABodyData body,
+            in UHPAGaitInput input,in UHPAGaitOutput walking)
+        {
+            m.LegsCaptured=1;m.LegCaptureTime=m.Time;
+            m.StartLeftAnkle=walking.LeftFoot.Position;m.StartRightAnkle=walking.RightFoot.Position;
+            m.StartLeftRotation=walking.LeftFoot.Rotation;m.StartRightRotation=walking.RightFoot.Rotation;
+            m.StartLeftPlanted=walking.LeftFoot.Planted;m.StartRightPlanted=walking.RightFoot.Planted;
+            m.LegStartPelvisRotation=walking.PelvisRotation;
+            float3 hip=input.RootPosition+math.rotate(input.RootRotation,body.HipsReference+walking.PelvisOffsetInRoot);
+            m.LegStartHipOffset=hip-MantleReference.Sample(m.Plan,m.Time).Hips;
+            m.LegStartHipVelocity=m.WalkingHipVelocity-MantleReference.HipVelocity(m.Plan,m.Time);
+        }
+
+        // Capture matching hypothesis: retain the existing critically damped onset, then remove
+        // only its endpoint tail so the measured bilateral hand-support pose matches the baked body
+        // exactly (position and velocity). No capture offset survives into floor-contact release.
+        private static float3 LegCaptureOffset(in UHPAMantleState m,float time)
+        {
+            float duration=(m.Plan.Times.HandPlant-m.LegCaptureTime)*m.Plan.Duration;
+            float seconds=math.max(0f,time-m.LegCaptureTime)*m.Plan.Duration;
+            if(duration<=0f||seconds>=duration) return float3.zero;
+            float y=2f*math.LN2/MantleStartHalfLife;
+            float3 end=Decay(m.LegStartHipOffset,m.LegStartHipVelocity,duration,MantleStartHalfLife);
+            float3 endRate=math.exp(-y*duration)*(m.LegStartHipVelocity
+                -y*(m.LegStartHipVelocity+m.LegStartHipOffset*y)*duration);
+            float u=seconds/duration,u2=u*u,u3=u2*u;
+            float3 tail=(-2f*u3+3f*u2)*end+(u3-u2)*duration*endRate;
+            return Decay(m.LegStartHipOffset,m.LegStartHipVelocity,seconds,MantleStartHalfLife)-tail;
+        }
+
+        private static float LegCaptureBlend(in UHPAMantleState m,float time)
+        {
+            if(m.LegsCaptured==0||time<=m.LegCaptureTime) return 0f;
+            float start=MantleReference.EntryBlend(m.Plan,m.LegCaptureTime);
+            return MantleCycle.S((MantleReference.EntryBlend(m.Plan,time)-start)/math.max(1f-start,1e-6f));
+        }
+
         internal static void MantleApply(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
             in UHPAGaitInput input, ref UHPAGaitOutput output)
         {
@@ -891,8 +997,22 @@ namespace UHPA.Gait
             }
             ref var plan = ref m.Plan;
             float t = m.Time;
+            bool walkingPrelude=plan.ReferenceDriven!=0 && m.LegsCaptured==0;
+            if(walkingPrelude)
+            {
+                float3 hip=input.RootPosition+math.rotate(input.RootRotation,body.HipsReference+output.PelvisOffsetInRoot);
+                m.WalkingHipVelocity=(hip-m.WalkingHip)/math.max(input.DeltaTime,1e-6f);
+                m.WalkingHip=hip;
+                if(t>=plan.FootCaptureTime) CaptureWalkingLegs(ref m,body,input,output);
+            }
             var frame = MantleFrameAt(m, body, s, t);
             MantleFeet(m, body, s, t, frame, out var left, out var right);
+            if(walkingPrelude)
+            {
+                left=output.LeftFoot;right=output.RightFoot;
+                frame.Hip=input.RootPosition+math.rotate(input.RootRotation,body.HipsReference+output.PelvisOffsetInRoot);
+                frame.Pelvis=output.PelvisRotation;
+            }
             float w = MantleCycle.S(t / MantleCycle.ReachEnd);
             output.LeftFoot = left;
             output.RightFoot = right;
@@ -916,8 +1036,9 @@ namespace UHPA.Gait
                 LeftPalmPlanted = frame.LeftPlanted,
                 RightPalmPlanted = frame.RightPlanted,
                 Pitch = frame.Pitch,
-                KneeHingeWeight = 1f,
-                ReferenceBendWeight = plan.ReferenceDriven * MantleCycle.S(t / plan.Times.HandPlant),
+                KneeHingeWeight = plan.ReferenceDriven!=0?LegCaptureBlend(m,t):1f,
+                ReferenceLegBendWeight = plan.ReferenceDriven*LegCaptureBlend(m,t),
+                ReferenceBendWeight = plan.ReferenceDriven * MantleReference.EntryBlend(plan,t),
                 LeftKneeHint = plan.ReferenceDriven != 0 ? MantleReference.KneeBend(plan, t, body.LeftLeg, true,
                     left.Position - frame.Hip - math.rotate(math.mul(frame.Rotation, frame.Pelvis), body.LeftLeg.UpperReference - body.HipsReference)) : float3.zero,
                 RightKneeHint = plan.ReferenceDriven != 0 ? MantleReference.KneeBend(plan, t, body.RightLeg, false,
@@ -1003,6 +1124,7 @@ namespace UHPA.Gait
                 float3 hip = input.RootPosition + math.rotate(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot);
                 quaternion pelvis = math.mul(input.RootRotation, output.PelvisRotation);
                 output.Mantle.ReferenceBendWeight = MantleCycle.S(m.BlendOut);
+                output.Mantle.ReferenceLegBendWeight = MantleCycle.S(m.BlendOut);
                 output.Mantle.LeftKneeHint = MantleReference.KneeBend(m.Plan, m.Time, body.LeftLeg, true,
                     output.LeftFoot.Position - hip - math.rotate(pelvis, body.LeftLeg.UpperReference - body.HipsReference));
                 output.Mantle.RightKneeHint = MantleReference.KneeBend(m.Plan, m.Time, body.RightLeg, false,
@@ -1114,9 +1236,9 @@ namespace UHPA.Gait
             MantleCycle.SampleRoot(p, t, out _, out quaternion rotation);
             var frame = new MantleFrame
             {
-                Hip = pose.Hips + Decay(m.StartHipOffset, m.StartHipVelocity, t * p.Duration, MantleStartHalfLife),
+                Hip = pose.Hips + LegCaptureOffset(m,t),
                 Rotation = rotation, Pitch = pose.Pitch,
-                Pelvis = math.slerp(m.StartPelvisRotation, MantleReference.PelvisRotation(p, t), MantleCycle.S(t / p.Times.HandPlant)),
+                Pelvis = math.slerp(m.LegStartPelvisRotation, MantleReference.PelvisRotation(p, t), LegCaptureBlend(m,t)),
                 Lean = pose.Pitch - pose.PelvisPitch
             };
             var leftSupport = ReferenceMantleFootRaw(m, body, s, t, true);
@@ -1127,7 +1249,7 @@ namespace UHPA.Gait
                 bool left = side == 0;
                 if ((left ? p.LeftPalmUsed : p.RightPalmUsed) == 0) continue;
                 float release = left ? p.Times.LeftRelease : p.Times.RightRelease;
-                float u = math.saturate(t / p.Times.HandPlant);
+                float u = MantleReference.EntryBlend(p,t);
                 float r = math.saturate((t - release) / MantleCycle.ReleaseSpan);
                 // Contact release and pose driving are separate: the source hand travels above the
                 // box after it lets go. An immediate walking-arm blend would cut through the box.
@@ -1142,13 +1264,26 @@ namespace UHPA.Gait
                     float3 vertical = p.TopNormal * math.dot(offset, p.TopNormal);
                     // Fade the captured vertical displacement by the measured reach apex (I7 f570,
                     // I15 f780), while horizontal displacement follows the full recorded hand reach.
-                    point += (offset - vertical) * (1f - MantleCycle.S(u))
+                    point += (offset - vertical) * (1f - u)
                         + vertical * (1f - MantleCycle.S(t / MantleReference.HandReachApex(p)));
                 }
                 if (left) { frame.LeftPalm = point; frame.LeftPalmWeight = weight; frame.LeftPlanted = planted; }
                 else { frame.RightPalm = point; frame.RightPalmWeight = weight; frame.RightPlanted = planted; }
             }
             return frame;
+        }
+
+        // Main-key planning uses exactly the same post-hand-contact goal and support-height path
+        // as the live gait. No walking capture is involved after both floor releases.
+        internal static void ReferenceLegGoalForPlan(in UHPAMantlePlan plan,in UHPABodyData body,
+            in UHPAGaitSettings settings,float time,bool left,out float3 hips,out quaternion pelvis,out float3 ankle)
+        {
+            var state=new UHPAMantleState{Plan=plan,Time=time,LegsCaptured=1,
+                StartLeftRotation=quaternion.identity,StartRightRotation=quaternion.identity,
+                LegStartPelvisRotation=quaternion.identity};
+            var frame=ReferenceMantleFrame(state,body,settings,time);
+            var foot=ReferenceMantleFoot(state,body,settings,time,frame,left);
+            hips=frame.Hip;pelvis=math.mul(frame.Rotation,frame.Pelvis);ankle=foot.Position;
         }
 
         private static UHPAFootGaitOutput ReferenceMantleFoot(in UHPAMantleState m, in UHPABodyData body,
@@ -1161,20 +1296,20 @@ namespace UHPA.Gait
             {
                 float u = math.saturate((t - off) / (on - off));
                 float3 correction = frame.Hip - MantleReference.Sample(m.Plan, t).Hips;
-                float3 offset = correction * (1f - MantleReference.FreeFootContactBlend(m.Plan, t, left));
+                float3 offset = correction * MantleReference.FreeFootBodyOffsetBlend(m.Plan,t,left)
+                    * (1f - MantleReference.FreeFootContactBlend(m.Plan, t, left));
                 foot.Position += offset;
                 foot.ContactPosition += offset;
             }
             float3 joint = frame.Hip + math.rotate(math.mul(frame.Rotation, frame.Pelvis),
                 (left ? body.LeftLeg : body.RightLeg).UpperReference - body.HipsReference);
-            float swingProgress = math.saturate((t - off) / (on - off));
-            if (foot.Planted == 0 && t < on && (t <= off || swingProgress < .8f))
+            if (foot.Planted == 0 && t < on)
             {
                 var leg = left ? body.LeftLeg : body.RightLeg;
-                float3 reachable = t > off
-                    ? MantleReference.ReferenceFreeAnkle(m.Plan, t, leg, left, joint, foot.Position,
-                        foot.Rotation, s.FootLengthHeightFraction * body.Height)
-                    : MantleReference.FreeAnkle(leg, joint, foot.Position, MantleReference.ContactMargin * body.MinimumLegReach);
+                // Preparation and flight share the same physical annulus/floor projection. Switching
+                // from a height-only correction to a different XY warp at Off creates a handoff seam.
+                float3 reachable = MantleReference.ReferenceFreeAnkle(m.Plan,t,leg,left,joint,foot.Position,
+                    foot.Rotation,s.FootLengthHeightFraction*body.Height);
                 foot.ContactPosition += reachable - foot.Position;
                 foot.Position = reachable;
             }
@@ -1192,11 +1327,12 @@ namespace UHPA.Gait
             float on = left ? p.Times.TrailOn : p.Times.LeadOn;
             float3 startAnkle = left ? m.StartLeftAnkle : m.StartRightAnkle;
             quaternion startRotation = left ? m.StartLeftRotation : m.StartRightRotation;
-            quaternion flat = GaitMath.FootRotation(p.Rotation, leg, p.TopNormal, s);
+            float footLength=s.FootLengthHeightFraction*body.Height;
+            quaternion referenceRotation=MantleReference.ReferenceFootRotation(p,t,leg,s,left,footLength);
             float3 actualStart = startAnkle - AnkleOffset(leg, startRotation);
             float3 first = left ? startPose.LeftSole : startPose.RightSole;
-            float3 floorStart = first;
-            floorStart.y = p.EdgePoint.y - p.Height;
+            float3 floorStart=MantleReference.FloorReferenceAnkle(p,t,leg,s,left,footLength)
+                -AnkleOffset(leg,referenceRotation);
             float u = math.saturate((t - off) / (on - off));
             float3 sole;
             quaternion rotation;
@@ -1204,36 +1340,34 @@ namespace UHPA.Gait
             if (t <= off)
             {
                 // Finish the incoming walking step first, then prepare the other foot. Each half of
-                // the measured reach is a preparation step (timing adaptation hypothesis), so the body
+                // the incoming reach is a preparation step (timing adaptation hypothesis), so the body
                 // never prepares both feet in the air together.
                 bool leftFirst = m.StartLeftPlanted == 0 && m.StartRightPlanted != 0;
                 if (m.StartLeftPlanted == m.StartRightPlanted)
                     leftFirst = m.StartLeftAnkle.y - AnkleOffset(body.LeftLeg, m.StartLeftRotation).y
                         >= m.StartRightAnkle.y - AnkleOffset(body.RightLeg, m.StartRightRotation).y;
                 bool incomingFirst = left == leftFirst;
-                float begin = incomingFirst ? 0f : .5f * p.Times.HandPlant;
-                float end = incomingFirst ? .5f * p.Times.HandPlant : p.Times.HandPlant;
+                float firstOff=math.min(p.Times.HandPlant,math.min(p.Times.LeadOff,p.Times.TrailOff));
+                float split = math.lerp(m.LegCaptureTime,firstOff,.5f);
+                float begin = incomingFirst ? m.LegCaptureTime : split;
+                float end = incomingFirst ? split : off;
                 float uPreparation = math.saturate((t - begin) / (end - begin));
                 float settle = MantleCycle.S(uPreparation);
                 sole = math.lerp(actualStart, floorStart, settle);
                 float preparationLift = .106573371f * p.ReferenceLegLength; // I7 f540 mirrored left sole height/L.
                 sole += p.TopNormal * (preparationLift * math.sin(math.PI * uPreparation));
-                rotation = math.slerp(startRotation, flat, settle);
+                rotation = math.slerp(startRotation, referenceRotation, settle);
                 planted = t <= begin ? (left ? m.StartLeftPlanted : m.StartRightPlanted)
-                    : (byte)(t >= end ? 1 : 0);
+                    : (byte)(t >= end && t < off ? 1 : 0);
             }
             else
             {
                 sole = left ? pose.LeftSole : pose.RightSole;
-                rotation = flat;
+                rotation = referenceRotation;
                 planted = (byte)(t >= on ? 1 : 0);
             }
             if (!left && t > MantleReference.RecenterOff(p) && t < MantleReference.RecenterOn(p)) planted = 0;
             float3 ankle = sole + AnkleOffset(leg, rotation);
-            // Measured raw I7 floor toe-off at original f570/f615. Only the top contacts require a flat
-            // sole; rolling about the real floor toe lets the final floor support keep its anatomical reach.
-            RollOnToes(p, leg, s.FootLengthHeightFraction * body.Height,
-                MantleReference.ToeOffAngle(p, t, left), ref ankle, ref rotation);
             return new UHPAFootGaitOutput
             {
                 Position = ankle, ContactPosition = ankle - AnkleOffset(leg, rotation),
