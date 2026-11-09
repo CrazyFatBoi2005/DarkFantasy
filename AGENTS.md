@@ -11,6 +11,13 @@ Skill paths below are relative to the repository root.
 - For new concepts or substantial mechanic changes, also use the installed `brainstorming` skill. Ask focused questions only when the answer materially affects the design; reuse answers already present in project context.
 - Pure implementation, editor setup, or technical debugging only needs game-design review when it changes player-facing behavior or requires a design decision.
 
+## Game-design reference notes — mandatory
+
+- For every game-design question, discussion, proposal, review, or task, consult this repository’s [/notes](notes/README.md) before answering, alongside `game-design-theory` and the accepted project design. Start with [the index](notes/00_оглавление.md), read the relevant sections of [game-design notes](notes/01_геймдизайн.md) and other applicable topics, and check [superseded advice](notes/99_устаревшие_советы.md).
+- Check the proposed design against the relevant ideas and explain how they apply to the current question. Include a link to the specific local note (and section when possible) in the response; if no relevant guidance exists, say so instead of inventing support.
+- These notes contain useful reference ideas, not automatically accepted DarkFantasy decisions. Keep source context and limitations in mind, distinguish proposals from approved design, and verify original citations when needed.
+- Imported from [Dis1re/xk_streamparser](https://github.com/Dis1re/xk_streamparser), revision `33e04eb08444d845d9678e1c0d64995b1ea3e6b2`. Only `notes/` is imported; relative references to upstream `streams/` or `app/` can be followed in that source repository.
+
 ## Automatic review after feature approval
 
 - When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
