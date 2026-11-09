@@ -155,8 +155,12 @@ namespace UHPA.Gait
         public UHPAObstacleSpan Obstacle;
         public byte ObstacleBlocked;
         public byte ObstaclePrelift;
-        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll;
         public byte Planted;
+        /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
+        public byte LiftPending;
+        public byte SwingTracked;
+        public byte RollBoundValid;
+        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll;
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
         public byte MeasuredLanding, TerrainRejected, RecoveringSupport;
@@ -165,8 +169,6 @@ namespace UHPA.Gait
         /// <summary>The next surface is below walkable step reach; keep this foot free until the host falls.</summary>
         public byte LandingUnsupported;
         public byte SettleStepsRemaining;
-        /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
-        public byte LiftPending;
         /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
         public float LandingShift;
         /// <summary>Terrain §2: landing shift across the walking direction (root right, metres), from the sole
@@ -193,7 +195,6 @@ namespace UHPA.Gait
         // Horizontal inertialization of landing re-plans: offset faded out by touchdown.
         public float3 SwingOffset, LastLandingTarget;
         public float SwingOffsetBlend;
-        public byte SwingTracked;
         /// <summary>Crawl: phase span of the current swing (shortened when a liftoff was delayed).</summary>
         public float SwingSpan;
         public float Phase;
@@ -203,7 +204,6 @@ namespace UHPA.Gait
         /// <summary>Terrain §4: the planted ankle-range roll bound of the previous sub-step (radians; 0 when
         /// none: swinging, reset, or not yet computed). See <see cref="RollBoundValid"/>.</summary>
         public float RollBound;
-        public byte RollBoundValid;
         public UHPAFootPivot Pivot;
         public int StepCount;
         public float3 LastPlantPosition;
