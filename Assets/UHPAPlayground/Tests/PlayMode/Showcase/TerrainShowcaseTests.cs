@@ -107,7 +107,7 @@ namespace UHPA.Playground.Tests.Showcase
             var director = Build();
             var bodies = director.Bodies;
             // 9 terrain stations, the mantle station (10, MantleShowcaseTests) the jumps (11) and vaults (12), three bodies each.
-            Assert.That(bodies.Length, Is.EqualTo(36));
+            Assert.That(bodies.Length, Is.EqualTo(GaitShowcaseDirector.TerrainStationCount * 3));
             var lowest = new float[bodies.Length];
             var maxDorsi = new float[bodies.Length];
             var topReached = new bool[bodies.Length];

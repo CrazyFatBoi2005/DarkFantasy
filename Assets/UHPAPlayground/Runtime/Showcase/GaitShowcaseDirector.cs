@@ -60,7 +60,8 @@ namespace UHPA.Playground.Showcase
         {
             "Склон 10°", "Склон 20°", "Склон 30°", "Лестница низкая (подступёнок 0,25 ноги)", "Лестница высокая (0,4 ноги)",
             "Склон 20° поперёк", "Лестница низкая — спиной вперёд", "Лестница низкая — боком", "Склон 20° — боком",
-            "Залезание на кубы", "Прыжки и спрыгивания: 0,5 / 1 / 1,5 ноги", "Перелёт через препятствия"
+            "Залезание на кубы", "Прыжки и спрыгивания: 0,5 / 1 / 1,5 ноги", "Перелёт через препятствия",
+            "Препятствия: бордюр, бревно, обломки, высокое"
         };
         /// <summary>Terrain station 10 (index 9): mantle onto cube towers (terrain spec §6b).</summary>
         public const int MantleStation = 9;
@@ -69,8 +70,9 @@ namespace UHPA.Playground.Showcase
         /// <summary>Terrain station 11 (index 10): standing and running jumps (spec jump.md).</summary>
         public const int JumpStation = 10;
         public const int VaultStation = 11;
+        public const int ObstacleStation = 12;
         public static int TerrainStationCount => TerrainTitles.Length;
-        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0, 0, 0 };
+        private static readonly float[] TerrainFacing = { 0, 0, 0, 0, 0, 0, 180, 90, 90, 0, 0, 0, 0 };
         // Terrain lanes: the main body twice (normal and slower walk) and the mannequin for comparison.
         private static readonly int[] TerrainModels = { 0, 2, 0 };
         private static readonly string[] TerrainNames = { "Watcher", "манекен", "Watcher · медленно" };
@@ -220,13 +222,15 @@ namespace UHPA.Playground.Showcase
                     ? OverviewCenter + new Vector3(2.5f * StationSpacing, 0, 0)
                     : station == JumpStation ? OverviewCenter + new Vector3(-2.5f * StationSpacing, 0, 0)
                     : station == VaultStation ? OverviewCenter + new Vector3(0, 0, 2.5f * StationSpacing)
+                    : station == ObstacleStation ? OverviewCenter + new Vector3(0, 0, -2.5f * StationSpacing)
                     : OverviewCenter + new Vector3((station % 3 - 1f) * StationSpacing, 0,
                         (station / 3 - .5f * ((grid + 2) / 3 - 1)) * StationSpacing);
                 if (station == MantleStation) CreateCrawlFloor(center, "Mantle station floor");
                 if (station == JumpStation) CreateCrawlFloor(center, "Jump station floor");
                 if (station == VaultStation) CreateCrawlFloor(center, "Vault station floor");
+                if (station == ObstacleStation) CreateCrawlFloor(center, "Obstacle station floor");
                 var course = TerrainStationCourse(station, l);
-                var start = station == VaultStation ? center : center + Vector3.back * (course.Run * .5f);
+                var start = station == VaultStation || station == ObstacleStation ? center : center + Vector3.back * (course.Run * .5f);
                 bool mantleStation = station == MantleStation;
                 if (!course.IsCross && !mantleStation && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
                 labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
@@ -246,12 +250,15 @@ namespace UHPA.Playground.Showcase
                     if (mantleStation) loop.ConfigureMantle();
                     if (station == JumpStation) loop.ConfigureJumps();
                     if (station == VaultStation) loop.ConfigureVaults();
+                    if (station == ObstacleStation) loop.ConfigureObstacles();
                     Bodies[actorIndex] = loop;
                     loop.Initialize(fixture, gaitProfile, station, body, TerrainTitles[station], TerrainNames[body], center, StationSpacing * .5f, origin);
                     if (station == JumpStation && loop.IsBound)
                         loop.DropCourse.BuildGeometry(transform, origin, material, actor.name);
                     if (mantleStation && loop.IsBound) BuildTower(loop.Tower, origin, material, "Station " + (station + 1) + " lane " + (body + 1));
                     if (station == VaultStation && loop.IsBound) BuildVaultWalls(loop, material);
+                    if (station == ObstacleStation && loop.IsBound)
+                        loop.Obstacles.BuildGeometry(transform, origin, material, actor.name);
                     string caption = loop.IsBound ? TerrainNames[body] : TerrainNames[body] + "\n" + loop.Failure;
                     labels[stations + actorIndex++] = CreateLabel(caption, loop.LabelPosition, loop.IsBound ? new Color(.8f, .88f, 1) : Color.red, loop, origin);
                 }

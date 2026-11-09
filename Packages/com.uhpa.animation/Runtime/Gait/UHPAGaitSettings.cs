@@ -52,6 +52,7 @@ namespace UHPA.Gait
         public float FootLengthHeightFraction;
         public float RollRateDegrees;
         public float AnkleDorsiflexionDegrees;
+        public float AnklePlantarflexionDegrees;
         public float AnkleInversionDegrees;
         public float AnkleEversionDegrees;
         public float PelvisSmoothingHalfLife;
@@ -59,6 +60,9 @@ namespace UHPA.Gait
         public float DownhillLeanMaxDegrees;
         public float StairGazeTreads;
         public float StepOverFraction;
+        public float ObstacleLookaheadFraction;
+        public float ObstacleClearanceFraction;
+        public float ObstacleToeUpDegrees;
         public float JumpTakeoffSeconds;
         public float JumpCrouchFraction;
         public float JumpTuckFraction;
@@ -224,6 +228,7 @@ namespace UHPA.Gait
             FootLengthHeightFraction = 0.15f,
             RollRateDegrees = 240f,
             AnkleDorsiflexionDegrees = 40f,
+            AnklePlantarflexionDegrees = 50f,
             AnkleInversionDegrees = 35f,
             AnkleEversionDegrees = 15f,
             PelvisSmoothingHalfLife = 0.05f,
@@ -231,6 +236,9 @@ namespace UHPA.Gait
             DownhillLeanMaxDegrees = 8f,
             StairGazeTreads = 3f,
             StepOverFraction = 0.5f,
+            ObstacleLookaheadFraction = 1.5f,
+            ObstacleClearanceFraction = .04f,
+            ObstacleToeUpDegrees = 10f,
             JumpTakeoffSeconds = 0.12f,
             JumpCrouchFraction = 0.25f,
             JumpTuckFraction = 0.25f,
@@ -364,6 +372,7 @@ namespace UHPA.Gait
             count += Clamp(ref value.ToeRollStart, 0.5f, 0.99f, defaults.ToeRollStart);
             count += Clamp(ref value.FootLengthHeightFraction, 0.05f, 0.3f, defaults.FootLengthHeightFraction);
             count += Clamp(ref value.RollRateDegrees, 1f, 240f, defaults.RollRateDegrees);
+            count += Clamp(ref value.AnklePlantarflexionDegrees, 20f, 80f, defaults.AnklePlantarflexionDegrees);
             count += Clamp(ref value.AnkleDorsiflexionDegrees, 10f, 60f, defaults.AnkleDorsiflexionDegrees);
             count += Clamp(ref value.AnkleInversionDegrees, 0f, 60f, defaults.AnkleInversionDegrees);
             count += Clamp(ref value.AnkleEversionDegrees, 0f, 45f, defaults.AnkleEversionDegrees);
@@ -371,6 +380,9 @@ namespace UHPA.Gait
             count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
             count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
+            count += Clamp(ref value.ObstacleLookaheadFraction, .5f, 3f, defaults.ObstacleLookaheadFraction);
+            count += Clamp(ref value.ObstacleClearanceFraction, .005f, .2f, defaults.ObstacleClearanceFraction);
+            count += Clamp(ref value.ObstacleToeUpDegrees, 0f, 20f, defaults.ObstacleToeUpDegrees);
             count += Clamp(ref value.StepOverFraction, 0.1f, 1f, defaults.StepOverFraction);
             count += Clamp(ref value.JumpTakeoffSeconds, 0f, 1f, defaults.JumpTakeoffSeconds);
             count += Clamp(ref value.JumpCrouchFraction, 0f, 0.5f, defaults.JumpCrouchFraction);

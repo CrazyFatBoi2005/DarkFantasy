@@ -20,6 +20,7 @@ namespace UHPA.Gait
         private UHPAGaitOutput output;
 
         public UHPAGaitState State => state;
+        public UHPATerrainFeedback TerrainFeedback => state.TerrainFeedback;
         public UHPAGaitOutput Output => output;
         public UHPAFootPivotOverride LeftPivots { get; }
         public UHPAFootPivotOverride RightPivots { get; }
@@ -124,16 +125,18 @@ namespace UHPA.Gait
             }
             bool left = leg.UpperRole == body.LeftLeg.UpperRole;
             float3 position = math.mul(inverseRoot, foot.Position - accepted.RootPosition);
-            // Terrain §6b and jumps: the knee bends about its hinge axis
-            // (MantleCycle.KneeBend), which is defined for every ankle in the leg plane: the feet go far behind
-            // and in front of the hips, where the gait's forward hint would line up with the leg and flip the knee.
+            // Traversal keeps its established hinge. An ordinary obstacle crossing may abduct the
+            // hip, so its bend follows that reach axis without a lateral hinge singularity.
             float3 bend = new float3(0, 0, 1);
-            if (output.Mantle.KneeHingeWeight > 0f || state.Jump.Phase != UHPAJumpPhase.None)
+            bool obstacle = left ? state.LeftFoot.Obstacle.Valid != 0 : state.RightFoot.Obstacle.Valid != 0;
+            if (output.Mantle.KneeHingeWeight > 0f || state.Jump.Phase != UHPAJumpPhase.None || obstacle)
             {
                 float3 joint = body.HipsReference + output.PelvisOffsetInRoot
                     + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
-                bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, output.PelvisRotation),
-                    state.Jump.Phase != UHPAJumpPhase.None ? 1f : math.saturate(output.Mantle.KneeHingeWeight)), bend);
+                if (output.Mantle.KneeHingeWeight > 0f || state.Jump.Phase != UHPAJumpPhase.None)
+                    bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, output.PelvisRotation),
+                        state.Jump.Phase != UHPAJumpPhase.None ? 1f : math.saturate(output.Mantle.KneeHingeWeight)), bend);
+                else bend = GaitCycle.ObstacleKneeBend(leg, position - joint, output.PelvisRotation);
             }
             return new UHPALimbTarget
             {

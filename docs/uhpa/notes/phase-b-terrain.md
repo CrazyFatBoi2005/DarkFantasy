@@ -43,8 +43,24 @@
 - Залезание на уступ сделано отдельно: [mantle.md](mantle.md).
 
 
-- Не сделано по спецификации: ограничение бега под горку (§4), площадка и смена высоты (§5), приставной шаг на высоких ступенях > 0,45 L (§5), неровная земля, стены, бордюры, обратная связь `UHPATerrainFeedback`.
+- Не сделано по спецификации: ограничение бега под горку (§4), площадка и смена высоты (§5), приставной шаг на высоких ступенях > 0,45 L (§5), неровная земля, стены. Бордюры и обратная связь `UHPATerrainFeedback` реализованы ниже (2026-11-09).
 - **Плавность:** остался рывок вверх в самом начале переноса, когда кромка ступени прямо перед носком (≤ 113 g на высокой лестнице). Правильное решение — «сначала поднять, потом нести»: задержать движение вперёд при препятствии впереди. Перескок стопы при старте разворота или ходьбы во время шага доводки исправлен (фаза продолжает открытый перенос; 48–65 g → 21–36 g; тест `WalkingOffAfterATurnKeepsTheOpenSwing`).
 - **Ровная ходьба, основной стенд (замеры ночью):** таз стал плавнее на всех станциях с движением (например, 47 → 12 g). Пики стоп при остановке посреди шага снижены инерциализацией смены цели посадки (только для хостов без профиля пути): «Вперёд–назад» 162 → 96 g, «Боком» 58 → 33 g. Остались старые пики (были и до этой ночи): отрыв первого шага на станции «Старт–стоп» (до 170 g) и скачок опорной стопы на носке при **мгновенной** остановке (412 g в синтетическом тесте; в стенде маршруты тормозят плавно).
 - Числа 0,002 L / 0,005 L / четверть стопы / ×3 скорости догона — наши инженерные пороги, а не опубликованные значения. Подлежат проверке на глаз и на других моделях.
 - Ось «вверх» в профиле — мировая Y.
+
+
+## Obstacle crossing and feedback — 2026-11-09
+
+- **Done:** isolated-obstacle batched scans, whole-sole before/far placement, lead/trail clearance, toe-up preference, knee workspace/hinge transport, ankle guards, and public blittable feedback. Appended station 13 contains curb/log/.5 L box/wide low/.7 L blocker/wall; its host brakes, gathers, turns and cycles walk/slow/run. Mantle/vault queries remain unchanged. [Design and primary sources](../specs/terrain-phase-b.md#1-восприятие-профиль-пути-стопы).
+- **Verified:** final EditMode **545/545** (`run21/edit.xml`). Targeted slope/drop/native-query/film rerun **8/9**, with only the exact known mannequin hips acceleration failure (`film36/test.xml`). **Full PlayMode 302/304** (`run22/play.xml`): only the two user-known failures remain—Crawl zombie knee/shin support, and Terrain `5 · манекен hips acceleration peak` (38.525 g against 35 g). Jump/drop, slopes, stairs, vault and mantle have no new failures. The new start-plane invariant fixes false bumps at ramp joins; close-curb detection is retained. Film36's 3,000 body/frame samples exactly match film35, excluding timing.
+
+| Evaluated measurement | Watcher | Mannequin | Slow Watcher |
+| --- | ---: | ---: | ---: |
+| Lowest sole (L) | −0.00000755 | −0.00000594 | −0.00000864 |
+| Ankle range (degrees) | −49.00…43.93 | −49.02…41.75 | −49.00…42.39 |
+| Maximum knee-direction change (degrees/frame) | 26.09 | 24.54 | 21.20 |
+
+- **Measured iteration comparison:** Watcher sole minimum film26 −0.03750 L → film35 −0.00000755 L; knee-direction peak film29 81.89° → film35 26.09°. This is an implementation comparison, not a measured foundation baseline. Default 13-Watcher showcase, 3,600 ticks: mean **3.542 ms**, p99 **6.929 ms**, max **22.110 ms**, including batched queries/gait/graph evaluation.
+- **Visual verification:** 20 fps side/rear frames and contact sheets opened for all four lows, the stopping step, and slow/run box passes. Primary reference: [Hofmann & Dürr Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC9510118/). Early trail lift and broad lead clearance are present; the tallest-box abduction/clearance remains conspicuously cautious and is not fitted mocap. Final fresh sheets: scratch `film36/final-{curb,log,box,wide,stop}-{side,rear}.png`; slow/run sheets: `film35/final-{slow-box,run-box}-{side,rear}.png`. Full scratch path and provenance are in the [verification handoff](../../../.claude/handoffs/2026-11-09-181902-uhpa-obstacles.md).
+- **Not done / not verified:** full-speed hurdling, arbitrary uneven-ground combinations and exact mocap channel/amplitude matching are outside this flat-lane implementation. The run pass keeps flat running and chooses existing walk pace above ordinary run lift. Render/GPU/editor frame intervals were not benchmarked; the performance figures measure `director.Tick`. Tuning remains profile hypotheses. Recording tools were removed before final suites; the temporary relay test bootstrap was removed after verification.

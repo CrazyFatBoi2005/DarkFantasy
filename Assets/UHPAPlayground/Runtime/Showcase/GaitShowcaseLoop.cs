@@ -11,7 +11,7 @@ using UnityEngine;
 namespace UHPA.Playground.Showcase
 {
     /// <summary>One owned actor; samples closed paths and feeds actual controller motion to Phase A.</summary>
-    public sealed class GaitShowcaseLoop : MonoBehaviour
+    public sealed partial class GaitShowcaseLoop : MonoBehaviour
     {
         private CharacterController capsule;
         private LabCharacterMotor motor;
@@ -342,6 +342,7 @@ namespace UHPA.Playground.Showcase
             if (!IsBound) return;
             elapsed = previousElapsed = 0;
             if (vaultRoute) { vaultCommand = default; vaultProbes = null; VaultLog.Clear(); }
+            if (obstacleRoute) { RestartObstacles(); return; }
             if (terrain && mantle)
             {
                 Tower = new MantleTower(LegReach, BodyHeight);
@@ -550,6 +551,7 @@ namespace UHPA.Playground.Showcase
         {
             if (!IsBound || dt <= 0) return;
             if (mantle) { MoveMantle(dt); return; }
+            if (obstacleRoute) { MoveObstacles(dt); return; }
             previousElapsed = elapsed;
             elapsed += dt * RouteSpeedScale;
             TerrainPath(elapsed, out var position, out var yaw);
@@ -634,6 +636,7 @@ namespace UHPA.Playground.Showcase
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
             if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
+            if (obstacleRoute) input.Running = (byte)(ObstacleRunning ? 1 : 0);
             // Once traversal owns the wall, its top must not become an ordinary gait landing.
             // Keep the flat course support through approach, vault and the exit pose transition.
             if (batch != null && (!vaultRoute || (input.Vault.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))

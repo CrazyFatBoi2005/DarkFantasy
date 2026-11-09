@@ -125,6 +125,8 @@ namespace UHPA.Gait
         public byte HasTerrainProbeSample;
         public UHPAGroundHit LeftGroundHit;
         public UHPAGroundHit RightGroundHit;
+        public UHPAObstacleSpan LeftObstacle, RightObstacle;
+        public UHPAGroundHit TerrainObstacleHit;
         public UHPASwingProfile LeftSwingProfile;
         public UHPASwingProfile RightSwingProfile;
         /// <summary>Terrain §2: hits under the heel and toe of each landing target (points from
@@ -142,6 +144,10 @@ namespace UHPA.Gait
 
     public struct UHPAFootGaitState
     {
+        public UHPAObstacleSpan Obstacle;
+        public byte ObstacleBlocked;
+        public byte ObstaclePrelift;
+        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll;
         public byte Planted;
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
@@ -303,6 +309,7 @@ namespace UHPA.Gait
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
     public struct UHPAGaitState
     {
+        public UHPATerrainFeedback TerrainFeedback;
         public UHPACrawlState Crawl;
         public UHPAJumpState Jump;
         public byte Initialized;
