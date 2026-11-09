@@ -1,4 +1,6 @@
 using UHPA.Baked;
+using Unity.Collections;
+using Unity.Profiling;
 using Unity.Mathematics;
 
 namespace UHPA.Gait
@@ -356,6 +358,10 @@ namespace UHPA.Gait
             float2 finish = new float2(math.dot(b - o.EdgePoint, o.Into), b.y - o.FloorHeight);
             float2 delta = finish - start;
             float2 size = new float2(o.Depth, o.EdgePoint.y - o.FloorHeight);
+            // A separating axis proves every sphere on the segment clear. Most trajectory samples
+            // are wholly before/after/above the wall; avoid solving their nearest box feature again.
+            if (Separated(start, finish, size, r, r)) return 0f;
+            if (math.all(start == finish)) return math.max(0f, r - BoxDistance(start, size));
             float minimum = math.min(BoxDistance(start, size), BoxDistance(finish, size));
             // In the interior the signed distance is the maximum of four affine face distances. Its minimum
             // is at an endpoint or an intersection of two of those lines. Outside, the nearest feature is an
@@ -393,6 +399,7 @@ namespace UHPA.Gait
             float2 start = new float2(math.dot(a - o.EdgePoint, o.Into), a.y - o.FloorHeight);
             float2 finish = new float2(math.dot(b - o.EdgePoint, o.Into), b.y - o.FloorHeight);
             float2 size = new float2(o.Depth, o.EdgePoint.y - o.FloorHeight);
+            if (Separated(start, finish, size, radiusA, radiusB)) return 0f;
             float minimum = math.min(BoxDistance(start, size) - radiusA, BoxDistance(finish, size) - radiusB);
             float low = 0f, high = 1f;
             for (int k = 0; k < 48; k++)
@@ -449,6 +456,12 @@ namespace UHPA.Gait
             return angle;
         }
 
+        private static bool Separated(float2 start, float2 finish, float2 size, float radiusA, float radiusB)
+            => math.max(start.x + radiusA, finish.x + radiusB) < 0f
+                || math.min(start.x - radiusA, finish.x - radiusB) > size.x
+                || math.max(start.y + radiusA, finish.y + radiusB) < 0f
+                || math.min(start.y - radiusA, finish.y - radiusB) > size.y;
+
         private static float BoxDistance(float2 point, float2 size)
         {
             float2 d = math.abs(point - size * .5f) - size * .5f;
@@ -477,6 +490,17 @@ namespace UHPA.Gait
 
     public static partial class GaitCycle
     {
+        private static readonly ProfilerMarker VaultPlanMarker = new ProfilerMarker("UHPA.Vault.Plan");
+        private static readonly ProfilerMarker VaultCaptureMarker = new ProfilerMarker("UHPA.Vault.Capture");
+        private static readonly ProfilerMarker VaultReachMarker = new ProfilerMarker("UHPA.Vault.Reach");
+        private static readonly ProfilerMarker VaultFlightMarker = new ProfilerMarker("UHPA.Vault.Flight");
+        private static readonly ProfilerMarker VaultReturnMarker = new ProfilerMarker("UHPA.Vault.Return");
+        private struct VaultPlanCandidate
+        {
+            public float Factor, Launch, Speed;
+            public int Candidate, Lowering;
+        }
+
         /// <summary>Advance an engaged vault; finish it into the gait. True while the vault poses the body (the
         /// gait cycle is frozen, as during the mantle).</summary>
         internal static bool VaultAdvance(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
@@ -515,13 +539,13 @@ namespace UHPA.Gait
         /// <summary>After the gait output: arm and engage during a planted stance, pose an engaged vault, or hand the pose
         /// back to the gait through the exit inertialization.</summary>
         internal static void VaultApply(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
-            in UHPAGaitInput input, ref UHPAGaitOutput output)
+            in UHPAGaitInput input, ref UHPAGaitOutput output, bool nativeTraversal)
         {
             ref var v = ref state.Vault;
             if (!VaultActive(v.Phase))
             {
                 if (v.BlendOut > 0f) VaultInertia(ref v, body, s, input, ref output);
-                VaultArm(ref state, body, s, input, output);
+                VaultArm(ref state, body, s, input, output, nativeTraversal);
             }
             if (VaultActive(v.Phase)) VaultPose(ref state, body, s, input, ref output);
             output.Vault = new UHPAVaultOutput
@@ -535,9 +559,75 @@ namespace UHPA.Gait
         }
 
         // Armed: choose a feasible contact plan within the current planted foot's remaining stance.
-        private static void VaultArm(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
-            in UHPAGaitInput input, in UHPAGaitOutput output)
+        internal struct VaultPlanContext
         {
+            public float Height, Depth, Speed, Stance, LandingLead;
+            public float3 LeadVelocity, HipVelocity;
+            public byte TrailLeft, Hand;
+        }
+        internal struct VaultPlanChoice
+        {
+            public int Candidate, Lowering;
+            public byte Found, Envelope;
+        }
+
+        private static float VaultStanceFactor(int candidate, in UHPAGaitSettings s)
+            => candidate <= 4
+                ? math.lerp(s.VaultStanceMinimumFactor, math.min(s.VaultStanceMaximumFactor, 1f), candidate / 4f)
+                : math.lerp(1f, s.VaultStanceMaximumFactor, (candidate - 4) / 2f);
+
+        private static void VaultArm(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, in UHPAGaitOutput output, bool nativeTraversal)
+        {
+            if (!VaultPrepare(ref state, body, s, input, output, out var context)) return;
+            if (!nativeTraversal)
+            {
+                VaultArmSearch(ref state, body, s, input, output, context, out _);
+                return;
+            }
+            var beforePlan = state;
+            bool executed = false;
+            var choice = default(VaultPlanChoice);
+            UHPATraversalPlanner.TryVault(ref executed, ref state, body, s, input, output, context, out choice);
+            if (!executed)
+            {
+                VaultArmSearch(ref state, body, s, input, output, context, out _);
+                return;
+            }
+            state = beforePlan;
+            if (choice.Found == 0)
+            {
+                if (context.Depth > -s.VaultClearanceFraction * math.max(body.MinimumLegReach, 1e-4f))
+                {
+                    state.Vault.Phase = UHPAVaultPhase.Missed;
+                    state.Vault.Missed++;
+                }
+                return;
+            }
+            // Native math ranks/validates candidates, but finite-difference velocities amplify even
+            // one ULP at world coordinates. Recapture the winner with host math before posing it.
+            var candidateSettings = s;
+            float factor = VaultStanceFactor(choice.Candidate, s);
+            candidateSettings.VaultStanceMinimumFactor = candidateSettings.VaultStanceMaximumFactor = factor;
+            var o = state.Vault.Obstacle;
+            float minimumLaunch = VaultCycle.CentredLaunchHeight(o, body, candidateSettings, context.Height,
+                context.Depth + context.Speed * context.Stance * factor, context.Speed);
+            float launch = math.lerp(context.Height, minimumLaunch, choice.Lowering / 16f);
+            VaultCapture(ref state, body, candidateSettings, input, output, o, context.TrailLeft != 0, context.Hand != 0,
+                context.Depth, context.Speed, context.Stance, context.LeadVelocity, context.HipVelocity, launch);
+            state.Vault.EdgeSwing = choice.Envelope;
+            if (state.Vault.HandUsed != 0 && VaultTakeoffReachable(state.Vault, body, s, input)
+                && VaultFlightClears(state, body, s, input)
+                && VaultPlanHandReturn(ref state.Vault, body, s, input)) return;
+            // Retain the managed fallback for a native/host feasibility disagreement at a threshold.
+            state = beforePlan;
+            VaultArmSearch(ref state, body, s, input, output, context, out _);
+        }
+
+        private static bool VaultPrepare(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, in UHPAGaitOutput output, out VaultPlanContext context)
+        {
+            context = default;
             ref var v = ref state.Vault;
             var command = input.Vault;
             bool leftPlanted = state.LeftFoot.Planted != 0, rightPlanted = state.RightFoot.Planted != 0;
@@ -556,71 +646,112 @@ namespace UHPA.Gait
             if (command.Armed == 0 || command.Obstacle.Valid == 0)
             {
                 if (v.Phase == UHPAVaultPhase.Armed || v.Phase == UHPAVaultPhase.Missed) v.Phase = UHPAVaultPhase.None;
-                return;
+                return false;
             }
             var o = command.Obstacle;
             float depth = math.dot(hip - o.EdgePoint, o.Into);
             // Past the face (a finished vault the host has not disarmed yet, or a body already beside it).
-            if (depth >= 0f) { if (v.Phase == UHPAVaultPhase.Armed) v.Phase = UHPAVaultPhase.None; return; }
-            if (v.Phase == UHPAVaultPhase.Missed) return;
+            if (depth >= 0f) { if (v.Phase == UHPAVaultPhase.Armed) v.Phase = UHPAVaultPhase.None; return false; }
+            if (v.Phase == UHPAVaultPhase.Missed) return false;
             v.Phase = UHPAVaultPhase.Armed;
             v.Obstacle = o;
-            if (!leftPlanted && !rightPlanted) return;
-            if ((state.Jump.Phase == UHPAJumpPhase.Air || state.Jump.Phase == UHPAJumpPhase.Crouch) || state.Crawl.Blend > 0f || MantleEngaged(state)) return;
+            if (!leftPlanted && !rightPlanted) return false;
+            if ((state.Jump.Phase == UHPAJumpPhase.Air || state.Jump.Phase == UHPAJumpPhase.Crouch) || state.Crawl.Blend > 0f || MantleEngaged(state)) return false;
             float l = math.max(body.MinimumLegReach, 1e-4f);
             float speed = math.dot(input.ActualVelocity, o.Into);
-            if (speed < VaultCycle.MinimumSpeed(body, s)) return;
+            if (speed < VaultCycle.MinimumSpeed(body, s)) return false;
             bool trailLeft = leftPlanted && (!rightPlanted || leftDown);
             // The selected speed vault uses the takeoff foot's same-side hand. A held hand cannot plant.
             bool hand = (trailLeft ? input.LeftHandHeld : input.RightHandHeld) == 0;
             float rate = speed / math.max(state.Stride, 1e-3f);
             float selectedPhase = trailLeft ? state.LeftFoot.Phase : state.RightFoot.Phase;
-            if (selectedPhase >= state.DutyFactor) return;
+            if (selectedPhase >= state.DutyFactor) return false;
             float stance = (state.DutyFactor - selectedPhase) / rate;
             float landingLead = math.max(s.VaultLandingReachFraction * l, .5f * state.DutyFactor * state.Stride);
+            context = new VaultPlanContext
+            {
+                Height = hip.y, Depth = depth, Speed = speed, Stance = stance, LandingLead = landingLead,
+                LeadVelocity = trailLeft ? rightVelocity : leftVelocity, HipVelocity = hipVelocity,
+                TrailLeft = (byte)(trailLeft ? 1 : 0), Hand = (byte)(hand ? 1 : 0)
+            };
+            return true;
+        }
+
+        internal static void VaultArmSearch(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, in UHPAGaitOutput output, in VaultPlanContext context, out VaultPlanChoice choice)
+        {
+            choice = default;
+            ref var v = ref state.Vault;
+            var o = v.Obstacle;
+            float depth = context.Depth, speed = context.Speed, stance = context.Stance;
+            float landingLead = context.LandingLead, l = math.max(body.MinimumLegReach, 1e-4f);
+            using var planning = VaultPlanMarker.Auto();
             var beforePlan = state;
-            var bestPlan = state;
-            bool found = false;
-            float bestSpeed = float.PositiveInfinity;
-            // Compare complete plans for candidate remaining-stance durations: a lower ballistic speed
-            // can still leave no reachable palm or too little time to fold the takeoff leg.
+            // Rank cheap ballistic candidates first. The exhaustive search kept the first feasible
+            // minimum speed; stable ordering retains that exact winner, without posing every slower plan.
+            var candidates = new FixedList4096Bytes<VaultPlanCandidate>();
             bool extend = s.VaultStanceMaximumFactor > 1f;
             for (int candidate = 0; candidate <= (extend ? 6 : 4); candidate++)
             {
                 var candidateSettings = s;
-                float factor = candidate <= 4
-                    ? math.lerp(s.VaultStanceMinimumFactor, math.min(s.VaultStanceMaximumFactor, 1f), candidate / 4f)
-                    : math.lerp(1f, s.VaultStanceMaximumFactor, (candidate - 4) / 2f);
+                float factor = VaultStanceFactor(candidate, s);
                 candidateSettings.VaultStanceMinimumFactor = candidateSettings.VaultStanceMaximumFactor = factor;
-                float minimumLaunch = VaultCycle.CentredLaunchHeight(o, body, candidateSettings, hip.y, depth + speed * stance * factor, speed);
+                float minimumLaunch = VaultCycle.CentredLaunchHeight(o, body, candidateSettings, context.Height, depth + speed * stance * factor, speed);
+                float previousLaunch = float.NaN;
                 for (int lowering = 0; lowering <= 16; lowering++)
                 {
-                    float launch = math.lerp(hip.y, minimumLaunch, lowering / 16f);
-                    if (!VaultCycle.TryTakeoff(o, body, candidateSettings, depth, hip.y, speed, stance, out _, out float vy, out _, landingLead, launch)
-                        || vy >= bestSpeed) continue;
-                    state = beforePlan;
-                    VaultCapture(ref state, body, candidateSettings, input, output, o, trailLeft, hand, depth, speed, stance,
-                        trailLeft ? rightVelocity : leftVelocity, hipVelocity, launch);
-                    bool reachable = v.HandUsed != 0 && VaultTakeoffReachable(v, body, s, input);
-                    if (v.HandUsed == 0 || !reachable) continue;
-                    if (!VaultFlightClears(state, body, s, input))
+                    float launch = math.lerp(context.Height, minimumLaunch, lowering / 16f);
+                    // Clamped launch ranges can repeat the identical failed trajectory seventeen times.
+                    if (launch == previousLaunch) continue;
+                    previousLaunch = launch;
+                    if (!VaultCycle.TryTakeoff(o, body, candidateSettings, depth, context.Height, speed, stance, out _, out float vy, out _, landingLead, launch)) continue;
+                    var item = new VaultPlanCandidate { Factor = factor, Launch = launch, Speed = vy, Candidate = candidate, Lowering = lowering };
+                    int index = candidates.Length;
+                    candidates.Add(item);
+                    while (index > 0 && candidates[index - 1].Speed > vy)
                     {
-                        bool edgeClear = false;
-                        for (byte envelope = 1; envelope <= 5; envelope++)
-                        {
-                            state.Vault.EdgeSwing = envelope;
-                            if (!VaultFlightClears(state, body, s, input)) continue;
-                            edgeClear = true;
-                            break;
-                        }
-                        if (!edgeClear) continue;
+                        candidates[index] = candidates[index - 1];
+                        index--;
                     }
-                    if (!VaultPlanHandReturn(ref state.Vault, body, s, input)) continue;
-                    found = true; bestSpeed = vy; bestPlan = state;
+                    candidates[index] = item;
                 }
             }
-            state = found ? bestPlan : beforePlan;
-            if (found) return;
+            for (int candidate = 0; candidate < candidates.Length; candidate++)
+            {
+                var item = candidates[candidate];
+                var candidateSettings = s;
+                candidateSettings.VaultStanceMinimumFactor = candidateSettings.VaultStanceMaximumFactor = item.Factor;
+                state = beforePlan;
+                VaultCapture(ref state, body, candidateSettings, input, output, o, context.TrailLeft != 0, context.Hand != 0, depth, speed, stance,
+                    context.LeadVelocity, context.HipVelocity, item.Launch);
+                bool reachable = v.HandUsed != 0 && VaultTakeoffReachable(v, body, s, input);
+                if (v.HandUsed == 0 || !reachable) continue;
+                if (!VaultFlightClears(state, body, s, input))
+                {
+                    // Nonzero envelopes differ only before both legs finish folding. Certify their
+                    // shared suffix once, including its fixed-grid continuity checks, then reuse it.
+                    int common = VaultCommonFlightSample(state.Vault);
+                    state.Vault.EdgeSwing = 1;
+                    if (!VaultFlightClears(state, body, s, input, common)) continue;
+                    bool edgeClear = false;
+                    for (byte envelope = 1; envelope <= 5; envelope++)
+                    {
+                        state.Vault.EdgeSwing = envelope;
+                        // Include the first shared sample: continuity across the prefix boundary
+                        // still depends on this envelope's last varying pose.
+                        if (!VaultFlightClears(state, body, s, input, 0, common)) continue;
+                        edgeClear = true;
+                        break;
+                    }
+                    if (!edgeClear) continue;
+                }
+                if (VaultPlanHandReturn(ref state.Vault, body, s, input))
+                {
+                    choice = new VaultPlanChoice { Found = 1, Candidate = item.Candidate, Lowering = item.Lowering, Envelope = state.Vault.EdgeSwing };
+                    return;
+                }
+            }
+            state = beforePlan;
             if (depth > -s.VaultClearanceFraction * l)
             {
                 v.Phase = UHPAVaultPhase.Missed;
@@ -633,6 +764,7 @@ namespace UHPA.Gait
             in UHPAGaitInput input, in UHPAGaitOutput output, in UHPAVaultObstacle o, bool trailLeft, bool hand,
             float depth, float speed, float stance, float3 leadVelocity, float3 hipVelocity, float launchHeight)
         {
+            using var profile = VaultCaptureMarker.Auto();
             ref var v = ref state.Vault;
             float l = math.max(body.MinimumLegReach, 1e-4f), g = s.Gravity;
             float landingLead = math.max(s.VaultLandingReachFraction * l, .5f * state.DutyFactor * state.Stride);
@@ -782,12 +914,24 @@ namespace UHPA.Gait
 
         // A partially folded leg can already clear a low wall. Check the actual interpolated
         // path instead of requiring its final toe envelope to be fully folded before the front face.
-        private static bool VaultFlightClears(UHPAGaitState plan, in UHPABodyData body,
-            in UHPAGaitSettings s, in UHPAGaitInput input)
+        private static int VaultCommonFlightSample(in UHPAVaultState v)
         {
+            int samples = math.max(1, (int)math.ceil(v.End * 120f));
+            float after = math.max(v.CrossStart, v.LandStart);
+            int first = math.max(0, (int)math.floor(after * samples / v.End));
+            // Strictly after LeadOn: at its exact endpoint the lead still samples the varying Hermite.
+            while (first <= samples && v.End * first / samples <= after) first++;
+            return first;
+        }
+
+        private static bool VaultFlightClears(UHPAGaitState plan, in UHPABodyData body,
+            in UHPAGaitSettings s, in UHPAGaitInput input, int firstSample = 0, int lastSample = int.MaxValue)
+        {
+            using var profile = VaultFlightMarker.Auto();
             var v = plan.Vault;
             if (v.CrossStart >= v.Touchdown) return false;
             int samples = math.max(1, (int)math.ceil(v.End * 120f));
+            float3 tuckOffset = VaultCycle.TuckOffset(body, s);
             float3 previousLeft = float3.zero, previousRight = float3.zero;
             float3 previousLeftKnee = float3.zero, previousRightKnee = float3.zero;
             float3 previousLeftFoot = float3.zero, previousRightFoot = float3.zero;
@@ -795,12 +939,15 @@ namespace UHPA.Gait
             float maximumStep = .3f * body.MinimumLegReach * 60f * v.End / samples;
             // Preserve the established showcase knee-turn budget (30 degrees per 60 Hz frame).
             float minimumBendDot = math.cos(math.radians(30f) * 60f * v.End / samples);
-            for (int k = 0; k <= samples; k++)
+            for (int k = firstSample; k <= math.min(samples, lastSample); k++)
             {
                 float t = v.End * k / samples;
                 plan.Vault.Seconds = t;
                 var pose = default(UHPAGaitOutput);
-                VaultPose(ref plan, body, s, input, ref pose);
+                var frame = VaultFrameAt(v, body, s, input, t, false);
+                VaultFeet(v, body, s, input, frame, t, tuckOffset, out pose.LeftFoot, out pose.RightFoot);
+                pose.PelvisOffsetInRoot = math.mul(math.inverse(input.RootRotation), frame.Hip - input.RootPosition) - body.HipsReference;
+                pose.PelvisRotation = frame.Pelvis;
                 float3 hip = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + pose.PelvisOffsetInRoot);
                 quaternion pelvis = math.mul(input.RootRotation, pose.PelvisRotation);
                 if (VaultCycle.Penetration(v.Obstacle, hip, hip, s.VaultPelvisRadiusFraction * body.Height) > 0f) return false;
@@ -813,8 +960,8 @@ namespace UHPA.Gait
                     float3 legAxis = math.normalizesafe(foot.Position - joint);
                     float3 bend = math.normalizesafe(knee - joint - legAxis * math.dot(knee - joint, legAxis));
                     float3 previous = side == 0 ? previousLeft : previousRight;
-                    if (k > 0 && math.dot(previous, bend) < minimumBendDot) return false;
-                    if (k > 0 && (math.distance(knee, side == 0 ? previousLeftKnee : previousRightKnee) >= maximumStep
+                    if (k > firstSample && math.dot(previous, bend) < minimumBendDot) return false;
+                    if (k > firstSample && (math.distance(knee, side == 0 ? previousLeftKnee : previousRightKnee) >= maximumStep
                         || math.distance(foot.Position, side == 0 ? previousLeftFoot : previousRightFoot) >= maximumStep)) return false;
                     if (side == 0) { previousLeft = bend; previousLeftKnee = knee; previousLeftFoot = foot.Position; }
                     else { previousRight = bend; previousRightKnee = knee; previousRightFoot = foot.Position; }
@@ -844,6 +991,7 @@ namespace UHPA.Gait
         private static bool VaultPlanHandReturn(ref UHPAVaultState v, in UHPABodyData body,
             in UHPAGaitSettings s, in UHPAGaitInput input)
         {
+            using var profile = VaultReturnMarker.Auto();
             if (v.HandUsed == 0) return true;
             float last = v.End - s.VaultHandReleaseSeconds;
             if (last < v.HandRelease) return false;
@@ -955,6 +1103,7 @@ namespace UHPA.Gait
 
         private static bool VaultTakeoffReachable(in UHPAVaultState v, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
+            using var profile = VaultReachMarker.Auto();
             var leg = v.TrailLeft != 0 ? body.LeftLeg : body.RightLeg;
             int samples = math.max(1, (int)math.ceil(v.ToeOff * 240f));
             for (int k = 0; k <= samples; k++)
@@ -1045,11 +1194,11 @@ namespace UHPA.Gait
         // Hips, bounded pelvis/trunk pose and palm at t (world). Unreachable free wrists are clamped
         // to anatomical arm reach; the contact planner never adds roll to reach the wall.
         private static VaultFrame VaultFrameAt(in UHPAVaultState v, in UHPABodyData body, in UHPAGaitSettings s,
-            in UHPAGaitInput input, float t)
+            in UHPAGaitInput input, float t, bool includePalm = true)
         {
             float3 hip = VaultHip(v, t) + Decay(v.StartHipOffset, v.StartHipVelocity, t, s.VaultStartHalfLife);
             var frame = new VaultFrame { Hip = hip };
-            if (v.HandUsed != 0)
+            if (includePalm && v.HandUsed != 0)
             {
                 var arm = v.TrailLeft != 0 ? body.LeftArm : body.RightArm;
                 float3 wrist = v.Palm + v.Obstacle.TopNormal * CrawlContact.PalmDepth(arm, body, s);
@@ -1130,12 +1279,19 @@ namespace UHPA.Gait
             return VaultJoint(body, leg, frame) + math.mul(frame.World, tuck);
         }
 
+        private static float3 VaultTuck(in UHPAVaultState v, in UHPABodyData body, in UHPALimbData leg,
+            in VaultFrame frame, float3 tuck)
+        {
+            tuck.x *= v.Side;
+            return VaultJoint(body, leg, frame) + math.mul(frame.World, tuck);
+        }
+
         // Lead foot core target (ankle, world) before the start offset decay: tucked, then down onto its landing.
         private static float3 VaultLeadCore(in UHPAVaultState v, in UHPABodyData body, in UHPAGaitSettings s,
-            in VaultFrame frame, float t, bool left)
+            in VaultFrame frame, float t, bool left, float3 tuckOffset)
         {
             var leg = left ? body.LeftLeg : body.RightLeg;
-            float3 tuck = VaultTuck(v, body, s, leg, frame);
+            float3 tuck = VaultTuck(v, body, leg, frame, tuckOffset);
             if (t < v.LandStart)
             {
                 tuck = VaultEdgeSwing(v, body, s, leg, v.StartLeadPosition, v.LeadFold, v.StartLeadVelocity,
@@ -1219,19 +1375,18 @@ namespace UHPA.Gait
             return target;
         }
 
-        private static void VaultPose(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
-            in UHPAGaitInput input, ref UHPAGaitOutput output)
+        private static void VaultFeet(in UHPAVaultState v, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, in VaultFrame frame, float t, float3 tuckOffset, out UHPAFootGaitOutput left, out UHPAFootGaitOutput right)
         {
-            ref var v = ref state.Vault;
-            float t = v.Seconds;
-            var frame = VaultFrameAt(v, body, s, input, t);
             bool trailLeft = v.TrailLeft != 0;
-            var left = VaultFoot(v, body, s, input, frame, t, true, trailLeft);
-            var right = VaultFoot(v, body, s, input, frame, t, false, trailLeft);
+            left = VaultFoot(v, body, s, input, frame, t, true, trailLeft, tuckOffset);
+            right = VaultFoot(v, body, s, input, frame, t, false, trailLeft, tuckOffset);
             float3 across = math.mul(input.RootRotation, new float3(1, 0, 0));
             float minimumSeparation = .25f * math.distance(body.LeftLeg.UpperReference, body.RightLeg.UpperReference);
             for (int pass = 0; pass < 5; pass++)
             {
+                var previousLeft = left;
+                var previousRight = right;
                 float separation = math.dot(right.Position - left.Position, across);
                 if (separation < minimumSeparation)
                 {
@@ -1244,7 +1399,21 @@ namespace UHPA.Gait
                 }
                 VaultContactLimits(body.LeftLeg, body, s, v.Obstacle, frame, ref left);
                 VaultContactLimits(body.RightLeg, body, s, v.Obstacle, frame, ref right);
+                // At a fixed point the remaining deterministic passes cannot change either target.
+                if (math.all(math.asuint(left.Position) == math.asuint(previousLeft.Position)) && math.all(math.asuint(right.Position) == math.asuint(previousRight.Position))
+                    && math.all(math.asuint(left.Rotation.value) == math.asuint(previousLeft.Rotation.value))
+                    && math.all(math.asuint(right.Rotation.value) == math.asuint(previousRight.Rotation.value))) break;
             }
+        }
+
+        private static void VaultPose(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s,
+            in UHPAGaitInput input, ref UHPAGaitOutput output)
+        {
+            ref var v = ref state.Vault;
+            float t = v.Seconds;
+            var frame = VaultFrameAt(v, body, s, input, t);
+            bool trailLeft = v.TrailLeft != 0;
+            VaultFeet(v, body, s, input, frame, t, VaultCycle.TuckOffset(body, s), out var left, out var right);
             output.LeftFoot = left;
             output.RightFoot = right;
             output.PelvisOffsetInRoot = math.mul(math.inverse(input.RootRotation), frame.Hip - input.RootPosition) - body.HipsReference;
@@ -1325,6 +1494,8 @@ namespace UHPA.Gait
             float footLength = s.FootLengthHeightFraction * body.Height;
             for (int pass = 0; pass < 3; pass++)
             {
+                float3 previousPosition = foot.Position;
+                quaternion previousRotation = foot.Rotation;
                 float3 knee = MantleCycle.KneePoint(leg, joint, foot.Position, MantleCycle.KneeBend(leg, foot.Position - joint, frame.World));
                 // Four degrees below the task ceiling leaves room for the solved rig's numerical error.
                 const float flexionLimit = 116f;
@@ -1359,12 +1530,13 @@ namespace UHPA.Gait
                 for (int point = 0; point < 4; point++)
                     lift = math.max(lift, floor - (foot.Position + math.mul(sole, FootClearance.SoleOffset(leg, footLength, point))).y);
                 foot.Position.y += lift;
+                if (math.all(math.asuint(foot.Position) == math.asuint(previousPosition)) && math.all(math.asuint(foot.Rotation.value) == math.asuint(previousRotation.value))) break;
             }
             foot.ContactPosition = foot.Position - VaultAnkleOffset(leg, foot.Rotation);
         }
 
         private static UHPAFootGaitOutput VaultFoot(in UHPAVaultState v, in UHPABodyData body, in UHPAGaitSettings s,
-            in UHPAGaitInput input, in VaultFrame frame, float t, bool left, bool trailLeft)
+            in UHPAGaitInput input, in VaultFrame frame, float t, bool left, bool trailLeft, float3 tuckOffset)
         {
             var leg = left ? body.LeftLeg : body.RightLeg;
             bool trail = left == trailLeft;
@@ -1387,7 +1559,7 @@ namespace UHPA.Gait
                 {
                     float3 rolled = v.TrailToeContact;
                     quaternion rolledRotation = v.TrailToeRotation;
-                    float3 extended = VaultTuck(v, body, s, leg, frame);
+                    float3 extended = VaultTuck(v, body, leg, frame, tuckOffset);
                     // Cubic Hermite keeps zero endpoint velocity without the quintic's narrow speed peak.
                     float out_ = math.smoothstep(0f, 1f, (t - v.ToeOff) / math.max(v.CrossStart - v.ToeOff, 1e-3f));
                     float3 joint = VaultJoint(body, leg, frame);
@@ -1417,7 +1589,7 @@ namespace UHPA.Gait
                 {
                     // The knee drive: from the swing pose at the touchdown into the tuck (start offset decaying),
                     // then down onto the landing.
-                    ankle = VaultLeadCore(v, body, s, frame, t, left);
+                    ankle = VaultLeadCore(v, body, s, frame, t, left, tuckOffset);
                     rotation = math.slerp(v.StartLeadRotation, air, VaultCycle.S(t / math.max(v.LandStart, 1e-3f)));
                     if (t > v.LandStart)
                         rotation = math.slerp(rotation, landing, VaultCycle.S((t - v.LandStart) / math.max(v.Touchdown - v.LandStart, 1e-3f)));

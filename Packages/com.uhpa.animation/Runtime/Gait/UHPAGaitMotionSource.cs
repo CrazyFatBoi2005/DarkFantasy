@@ -12,6 +12,7 @@ namespace UHPA.Gait
         private static readonly ProfilerMarker StepMarker = new ProfilerMarker("UHPA.Gait.Step");
         private static readonly ProfilerMarker FillMarker = new ProfilerMarker("UHPA.Gait.Fill");
         private readonly UHPABodyData body;
+        private readonly bool nativeTraversal;
         private UHPAGaitSettings settings;
         private readonly bool hasChest, hasNeck;
         private UHPAGaitInput input;
@@ -23,8 +24,12 @@ namespace UHPA.Gait
         public UHPAFootPivotOverride LeftPivots { get; }
         public UHPAFootPivotOverride RightPivots { get; }
 
-        public UHPAGaitMotionSource(UHPARigData rig, in UHPAGaitSettings settings)
+        public UHPAGaitMotionSource(UHPARigData rig, in UHPAGaitSettings settings) : this(rig, settings, false) { }
+
+        public UHPAGaitMotionSource(UHPARigData rig, in UHPAGaitSettings settings, bool nativeTraversal)
         {
+            this.nativeTraversal = nativeTraversal;
+            if (nativeTraversal) UHPATraversalPlanner.Warmup();
             body = rig.Body;
             var validated = settings;
             UHPAGaitValidation.Validate(ref validated);
@@ -33,6 +38,15 @@ namespace UHPA.Gait
             hasNeck = rig.Bones[(int)BoneRole.Neck].Present != 0;
             LeftPivots = Pivots(rig.Bones[body.LeftLeg.EndRole]);
             RightPivots = Pivots(rig.Bones[body.RightLeg.EndRole]);
+            Reset();
+        }
+
+        /// <summary>Restart the same bound source without replacing its managed bridge.</summary>
+        public void Reset()
+        {
+            state = default;
+            output = default;
+            input = default;
             input.RootRotation = quaternion.identity;
             input.GroundNormal = new float3(0, 1, 0);
             input.SupportRotation = input.SupportDeltaRotation = quaternion.identity;
@@ -59,7 +73,7 @@ namespace UHPA.Gait
             {
                 input.DeltaTime = deltaTime;
                 using (StepMarker.Auto())
-                    GaitCycle.Step(ref state, body, settings, input, out output);
+                    GaitCycle.Step(ref state, body, settings, input, out output, nativeTraversal);
                 // Rejected samples preserve the gait's last accepted world pose and controller frame.
                 var accepted = state.PreviousInput;
                 quaternion inverseRoot = math.inverse(accepted.RootRotation);

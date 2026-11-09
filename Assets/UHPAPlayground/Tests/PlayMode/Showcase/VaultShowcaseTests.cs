@@ -41,6 +41,7 @@ namespace UHPA.Playground.Tests.Showcase
                 if (director != null) break;
             }
             Assert.That(director, Is.Not.Null);
+            director.ConfigureWatcherOnly(false);
             director.ManualStepping = true;
             director.Initialize();
             return director;

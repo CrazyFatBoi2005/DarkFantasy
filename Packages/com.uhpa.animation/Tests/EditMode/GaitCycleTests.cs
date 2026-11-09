@@ -76,6 +76,35 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void ReusedMotionSourceMatchesFreshSource()
+        {
+            var reused = new UHPAGaitMotionSource(baked, settings);
+            var pose = new UHPAPoseInput();
+            var input = Input();
+            for (int frame = 0; frame < 120; frame++)
+            {
+                input.RootPosition.z += .01f;
+                input.ActualVelocity.z = 1.2f;
+                reused.SetInput(input);
+                reused.Fill(ref pose, input.DeltaTime);
+            }
+            reused.Reset();
+            var fresh = new UHPAGaitMotionSource(baked, settings);
+            var expected = new UHPAPoseInput();
+            input = Input();
+            input.RootPosition = new float3(2, 0, -3);
+            input.RootRotation = quaternion.RotateY(.4f);
+            reused.SetInput(input);
+            fresh.SetInput(input);
+            reused.Fill(ref pose, input.DeltaTime);
+            fresh.Fill(ref expected, input.DeltaTime);
+            Assert.That(reused.State, Is.EqualTo(fresh.State));
+            Assert.That(reused.Output, Is.EqualTo(fresh.Output));
+            Assert.That(pose, Is.EqualTo(expected));
+
+        }
+
+        [Test]
         public void MotionSourceConvertsFeetToControllerRootFrame()
         {
             var source = new UHPAGaitMotionSource(baked, settings);
