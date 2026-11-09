@@ -24,30 +24,39 @@ I9's nominal first-hand→takeoff phase is.66736s, takeoff→both feet.45881s, a
 
 The nonuniform phase schedule below is therefore explicitly a **retiming hypothesis**, informed by the measured ~1.4-second quality reference and the user's target. Captured geometry and contact order come from I7/I15. Support pauses and recentering shrink most; the high mantle retains more time for its initial pull and foot clearance. Source hand-anchor→stand durations are I7 `(960−600)×.008342 = 3.00312s` and I15 `(1140−795)×.008342 = 2.87799s`; these anchor times do not independently establish first finger contact.
 
-| Event after hand anchor | Low fraction / seconds | High fraction / seconds |
+| Event after first edge-hand interaction | Low fraction / seconds | High fraction / seconds |
 |---|---:|---:|
-| Right sole plant | .23 / .230 | .38 / .570 |
-| Weight transfer | .36 / .360 | .49 / .735 |
-| Left sole plant | .67 / .670 | .72 / 1.080 |
-| Right recenter liftoff | .70 / .700 | .75 / 1.125 |
-| Right recenter touchdown | .82 / .820 | .87 / 1.305 |
+| Stable both-hand anchor | .05 / .050 | .0433 / .065 |
+| Right sole plant | .25 / .250 | .40 / .600 |
+| Weight transfer | .38 / .380 | .5067 / .760 |
+| Left sole plant | .68 / .680 | .72 / 1.080 |
+| Right recenter liftoff | .72 / .720 | .76 / 1.140 |
+| Right recenter touchdown | .85 / .850 | .88 / 1.320 |
 | Final recorded stand key | 1 / 1.000 | 1 / 1.500 |
 
 These are construction-clock fractions before the physical standing-landmark correction, not final measured event times. A monotone C1 Hermite clock maps these events onto the recorded poses. Body, limbs and clearance transitions must all use that same source clock; accelerating a separate limb clock changes silhouettes. Approach keeps its source physical duration with the existing square-root body-size scaling hypothesis. The first schedule reached standing before its final captured key (.917–1.333s). A derived standing landmark now applies the profile interval to the standing event and retains the remaining source follow-through afterward. Its predicate and configured-interval tests pass. An independent geometric first-palm-contact observation starts the actual timer even before scheduled hand support. The earlier PlayMode draft measured about1.07–1.52s, but the completed clock-repair/ankle-depth film supersedes that result: low/middle/high observed intervals are Watcher1.15/1.25/1.95s, mannequin1.1667/1.25/2.00s, Zombie1.0667/1.45/1.90s. The long high intervals start at illegal entry-hand crossings from inside the box; actual-input tracing proves the IK goal itself takes that path. Scheduled stable-hand→standing remains1.5s. The user’s first-actual-contact timing and physical entry requirements are therefore **not yet met**, and no timer compensation is accepted as a repair.
 
-Current validation is **failing**. The latest coherent source-foot/clavicle/body retarget film is `fast-film-20261110-013221`: all nine climbs complete, with24 verified640×480/15fps MP4s and six side/rear sheets independently inspected by the coordinator and film owner. First contact now includes both the calibrated palm proxy and actual hand-owned skin vertices/incident edges; the earlier proxy-only films could miss early material contact. Standing requires both calibrated soles supported, neutral hips height, and the hips projection inside the actual sole convex hull (a geometric support test, not a force/COM measurement). Observed first-hand-contact→standing intervals are:
+The current timing revision uses nominal first-contact source frames580/775, the midpoints of the measured brackets above. It retains actual source walking from I7 frame500 and I15 frame676, with physical source rate until first contact. Nine measured low-prefix keys500,505,…540 restore the hand reach that the earlier crop omitted; canonical low time remains `(frame−540)/420`, so these prefix values are negative and do not renumber existing contact events. Entry query/standoff now uses measured source pelvis depth1.122L/1.619L, adapted to actual leg length and the controller-to-hip offset, instead of squeezing the approach into the old short face-ray range. This query change does not raise the accepted box-height cap.
 
-| Body | Low | Middle | High |
-|---|---:|---:|---:|
-| Watcher | 1.150s | 1.433s | 2.000s |
-| Mannequin | 1.300s | 1.500s | 2.033s |
-| Zombie | 1.300s | 1.533s | 1.917s |
+The body-capture envelope is the smooth blend of each recording's source progress from its walking start to stable hand plant; virtual and native pelvis/spine/chest/clavicle chains share that envelope. It is a retarget hypothesis, with measured endpoints. A positive rational-quadratic scalar time map joins unit incoming walking speed to the scaled first-contact→standing clock by stable hand plant. It preserves C1 velocity and cached source-key times even for custom profile durations; the rest of the contact clock scales uniformly. This is scalar time inversion, not a posture search. The four clock-cache floats do not change the508-byte pose packet. New physical/visual results remain pending; the diagnostic table below still describes the earlier013221 candidate.
 
-The high box still exceeds the requested interval. The focused suite now passes **91/91** (`fast-focused-20261110-013024`), including original low/middle/high fixtures and new source/retarget regressions. Actual maximum hips acceleration in the nine filmed cases is11.93g, below the unchanged21g bound; active leg-goal reach is≤.995. Repairs preserve the current signed annulus branch, decouple free-foot top-clearance height from the body trajectory, project free feet onto the physical reachable annulus and calibrated floor, and remove a floor-contact C0 jump at liftoff. None widens physical limits. These results supersede the old107.6g synthetic and60.36g actual failures.
+Current validation is **failing**. Latest frozen candidate: focused EditMode **122/122 pass** (`041407`), all-nine actual film `fast-film-20261110-041533`, expanded actual entry `fast-entry-probe-20261110-041647`. The new I1 lower-body/I7 upper-body variant improves lower-box limb clearance, but introduces physical failures that the focused synthetic fixtures do not catch. All original penetration, contact, joint, acceleration and continuity limits remain unchanged.
 
-Physical acceptance nevertheless remains blocked: entry hand goals/material still penetrate the box, ankles exceed their profile limits, and high Watcher has a.348L knee step/43.85° turn. Native IK reproduces requested endpoints and predicted knees, so these are retarget-trajectory defects. An independent knee-circle calculation proves that with the offending frame's hip and ankle fixed, the closest120°-valid knee is still.348L from the previous knee: changing only the knee pole cannot repair it. A proposed guarded-depth body correction was numerically rejected because it worsens that step to.389L. The actual trajectory must change; no knee/hip/continuity tolerance change is accepted. No final acceptance is claimed.
+The film contains24 verified640×480/15fps MP4s and six side/rear sheets, all inspected by the coordinator. First hand contact is the earliest actual hand-owned skin vertex/incident edge or calibrated palm reaching the finite physical top. Standing requires both calibrated soles supported, neutral hips height, and hips projection within their convex hull; this is a geometric support test, not force/COM measurement.
 
-Earlier broad runs passed568/573 EditMode and299/303 PlayMode. Subsequent targeted packet/native and walking fixes pass; Terrain now has only the permitted pre-existing mannequin hips peak38.5246g. Final full suites must be repeated after physical mantle repairs. The first broad EditMode run aborted in Mono large-value argument copying; explicit boxing repairs that isolated NUnit assertion. Artifact paths below are relative to the task scratch directory. Earlier film/metrics sections are historical diagnostics, superseded by this status.
+| Body | Low hand→stand | Middle | High | Low/middle/high peak hips acceleration |
+|---|---:|---:|---:|---|
+| Watcher | 1.133s | 1.283s | 1.667s | 12.983 /12.016 /12.523g |
+| Mannequin | .983s | 1.100s | 1.517s | 11.510 /9.214 /9.968g |
+| Zombie | 1.183s | 1.400s | 1.667s | 23.470 /16.719 /6.168g |
+
+High-box first-contact duration remains too long. Low-box thigh penetration is now zero for all three bodies, with shin penetration Watcher.01005L and mannequin/Zombie zero (previous lower reference Watcher.186L, mannequin.307L). However, Watcher low knee step.46949L and115.73° whole-joint turn, mannequin low knee step.17850L, and Zombie low foot IK error.15210L/hips23.47g remain unacceptable. Actual ankle angles reach48.70–138.10°, exceeding existing profile bounds. Hand skin still penetrates by up to.20249L. Complete per-body/per-box diagnostics, exact peak frames, source-mask weights and timestamp provenance are in the film's `all9-physical-metrics-20261110.{md,json}` and `metrics-summary.json`.
+
+The real walking prelude retains live UHPA hips/feet/pelvis until measured low540/high750, then captures legs separately from the original hand capture. It removes an earlier synthetic support swap that jumped hips by.35–.52L. The world-space hand approach uses captured source curves with endpoint similarity and both endpoint tangent corrections; the signed torso adjustment uses the actual final blended shoulder chain. Earlier I7-only output verified all18 preplant wrist/palm trajectories clear, but that result does not establish the new I1 hybrid: latest Watcher low shoulder/body timing causes preplant wrist error.03994L despite box-clear input goals. Entry and body channels must be reverified together after corrections.
+
+Source-key knee anticipation fixes the former Watcher high right-knee pop, reducing its actual step from.342L to.11108L without changing hips/ankles or bounds. Remaining high mannequin left forearm turn158.35° is a physical limb-direction flip, not merely axial twist. Independent full original-mesh CPU skinning reproduces baked hands; a source-forearm twist-only counterfactual worsens Zombie skin penetration and was rejected. Earlier chest-carried released-hand FK and candidate posture searches were also rejected; they are not production repairs.
+
+Targeted native packet/optional-shoulder checks pass29/29 with a508-byte pose. Walking roll regressions pass8/8; the checked Terrain course has only its permitted pre-existing mannequin hips38.5246g failure. Final full two-assembly EditMode and four-assembly PlayMode suites must still run after the remaining mantle repairs. Diagnostic films collected with enforcement disabled do not establish physical acceptance. Artifact paths in this document are relative to the task scratch directory; earlier status sections are historical evidence.
 
 ## Accepted motion and source
 
@@ -168,6 +177,31 @@ Floor departures use sole-minimum height above medianfloor+.01L for10 consecutiv
 Between the two measured h/L values, reference positions, full rotations and measured event clocks/durations blend by height. Per-limb liftoff clocks remain independent. The fast high body clock retains a larger fraction for pull-before-foot than the low clock; absolute capture durations are superseded by the fast schedule above. Outside this measured height interval, height/proportion scaling remains a hypothesis under the physical/joint checks. Actual accepted visual/physical results are still pending.
 
 Source/extraction contact sheets use MP4 timestamps `BVH frame * .008342 s`, quantized to the authors'30fps render. Normalizing by total GIF length is invalid because previews may be truncated to10seconds. Corrected scratch artifacts: `I7-source-vs-extracted-exact-20261109.jpg`, `I15-source-vs-extracted-exact-20261109.jpg`; trajectory plots: `I7-curves.png`, `I15-curves.png`.
+
+## Lower-box leg reference: HOLD I1
+
+[Pinned I1 BVH](https://media.githubusercontent.com/media/rai-opensource/hold/f80b04d384d4ec8922c88deada878c88597a3cf9/data/bvh/100_percent_scale/I1.bvh), [author preview](https://media.githubusercontent.com/media/rai-opensource/hold/f80b04d384d4ec8922c88deada878c88597a3cf9/docs/preview/mp4/I1.mp4); same authors, performer, upstream revision and CC BY4.0 license. Derived measurements and alignment: `climb-lower-keyposes.json`. This is a real sequential **step-up without initiating loaded hands**, combined explicitly with I7's upper-body/hand channels. It must not be described as a captured hands-first I1 mantle.
+
+The inferred active-window crate top is.560739m = **.623590517L**, much closer to the station's.7L box than I7's1.04247L. At first right-foot loading, I1 hips remain1.025717L above the floor, rather than lowering the entire I7 pelvis by the box-height difference. Dense source leading hip/knee maxima are99.138°/122.569° and the calibrated neutral-up ankle maxima30.717° lead/32.820° trail. These source observations do not establish target acceptance. I5 was also measured (.62519L, more folded); I3 jumps with both feet and was rejected.
+
+| I1 frame | Measured lower-body event | Shared I7 phase landmark |
+|---:|---|---:|
+|740|Genuine walking prelude|500|
+|780|Walking-to-reference leg capture|540|
+|808|Right floor departure|570|
+|850 /865|Right edge clearance /apex|608.415 /622.134|
+|890|Right sole placement|645|
+|895|Deepest loading /transfer|705|
+|915|Left floor departure, after right placement|735|
+|950|Left edge clearance|780|
+|990|Left sole placement|825|
+|1020|Upright, both feet|960|
+
+The table's cross-clip phase alignment is a retarget hypothesis, preserving measured event order. Source I1 time stays `(frame−780)/240`, with eight negative walking-prefix keys and the unchanged frame780 spatial origin. I1's recorded right lead maps to target right via `M=(−Y,Z,X)`; I7's source left lead is mirrored separately. Rotation conjugation preserves proper rotations across the reflected coordinate basis.
+
+The lower-body blend is0 at I7's measured height and1 at I1's height, clamped beyond the measured interval. It changes hips, pelvis, legs, actual ankles and FootD, preserving I7 global spine/chest/clavicle/hand channels. Body-height adaptation uses the blended measured box heights. Trailing liftoff/rise blend toward the actual later I1 floor push; initial lead-ankle depth and floor anchors use the same lower geometry. The existing right recenter arc remains a target-contact-layout adaptation. Capture inertialization now ends with zero offset/velocity at stable hand plant, retaining its initial decay and matching velocity; this removes an otherwise residual floor-release discontinuity.
+
+This candidate passes **122/122 focused tests** (`041407`), including unchanged physical bounds, raw numerical source samples, preserved upper channels, actual floor-contact order, native parity and capture C1. All-nine actual filming completed (`041533`) and rejects the candidate: improved low shin clearance is accompanied by knee/reach/acceleration failures, as reported above. Scratch source/extraction sheets and reduction checks: `fast-timing/lower-box-source-20261110/`. No raw capture is committed.
 
 ## Verification status (O2/O draft, not acceptance)
 
