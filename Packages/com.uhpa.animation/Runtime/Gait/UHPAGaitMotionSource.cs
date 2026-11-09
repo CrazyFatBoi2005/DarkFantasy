@@ -142,7 +142,10 @@ namespace UHPA.Gait
             {
                 float3 joint = body.HipsReference + output.PelvisOffsetInRoot
                     + math.mul(output.PelvisRotation, leg.UpperReference - body.HipsReference);
-                bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, output.PelvisRotation),
+                quaternion legPlane = output.Vault.Blend > 0f
+                    ? VaultCycle.HurdleLegRotation(state.Vault, body, leg, output.PelvisRotation, state.Vault.Seconds)
+                    : output.PelvisRotation;
+                bend = math.normalizesafe(math.lerp(bend, MantleCycle.KneeBend(leg, position - joint, legPlane),
                     state.Jump.Phase != UHPAJumpPhase.None ? 1f : math.saturate(output.Mantle.KneeHingeWeight)), bend);
             }
             return new UHPALimbTarget

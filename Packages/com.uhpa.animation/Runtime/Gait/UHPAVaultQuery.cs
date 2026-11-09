@@ -100,7 +100,7 @@ namespace UHPA.Gait
         public static UHPAMantleRay FaceRay(in UHPABodyData body, in UHPAGaitSettings s, in UHPAVaultQueryInput input, int index)
         {
             var ray = UHPAMantleQuery.FaceRay(body, Mantle(input), index);
-            ray.Length = math.max(input.CapsuleRadius, 0f) + s.VaultLookaheadHeightFraction * body.Height + s.VaultLookaheadSeconds * Speed(input);
+            ray.Length = math.max(input.CapsuleRadius, 0f) + VaultCycle.Lookahead(body, s, Speed(input));
             return ray;
         }
 
@@ -160,7 +160,6 @@ namespace UHPA.Gait
             for (int k = 0; k < TopRayCount; k++)
                 if (!FiniteHit(topHits[k])) return Reject(ref result, UHPAVaultReason.InvalidInput);
             if (input.Grounded == 0) return Reject(ref result, UHPAVaultReason.Airborne);
-            if (input.LeftHandHeld != 0 && input.RightHandHeld != 0) return Reject(ref result, UHPAVaultReason.HandsOccupied);
             var face = Face(input, faceHits);
             if (face.Valid == 0) return Reject(ref result, UHPAVaultReason.NoFace);
             result.FaceDistance = face.Distance;
@@ -206,6 +205,8 @@ namespace UHPA.Gait
                 Depth = depth, Height = height,
                 FloorHeight = input.SupportPoint.y, BackFloorHeight = landing.Point.y
             };
+            if (!VaultCycle.IsHurdle(result.Obstacle, body, s) && input.LeftHandHeld != 0 && input.RightHandHeld != 0)
+                return Reject(ref result, UHPAVaultReason.HandsOccupied);
             result.Allowed = 1;
             result.Reason = UHPAVaultReason.None;
             return result;

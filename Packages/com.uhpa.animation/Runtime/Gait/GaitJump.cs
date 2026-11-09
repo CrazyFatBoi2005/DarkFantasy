@@ -318,6 +318,15 @@ namespace UHPA.Gait
             CaptureAnchors(ref foot, input);
         }
 
+        /// <summary>Planar ankle offset from the running-jump reference joint angles, shared with hurdle adaptation.</summary>
+        public static float3 RunningJumpAnkleOffset(in UHPALimbData limb, in UHPAGaitSettings s, bool lead)
+        {
+            float hip = math.radians(lead ? s.JumpLeadHipDegrees : s.JumpTrailHipDegrees);
+            float shin = hip - math.radians(s.JumpFlightKneeDegrees);
+            return new float3(0f, -limb.UpperLength * math.cos(hip) - limb.LowerLength * math.cos(shin),
+                limb.UpperLength * math.sin(hip) + limb.LowerLength * math.sin(shin));
+        }
+
         /// <summary>
         /// Contact point of a foot in flight, in world space. Standing jump: both under the hips, lifted
         /// toward a tuck at the apex. Running jump: the driving leg forward and raised, the pushing leg
@@ -348,11 +357,7 @@ namespace UHPA.Gait
             {
                 // Construct the two segments first: lifting two ankle goals made both IK knees drive
                 // forward. The reference trail thigh must remain behind the hip, not in a bilateral tuck.
-                float hip = math.radians(drive > 0f ? s.JumpLeadHipDegrees : s.JumpTrailHipDegrees);
-                float shin = hip - math.radians(s.JumpFlightKneeDegrees);
-                float3 ankle = new float3(0f,
-                    -limb.UpperLength * math.cos(hip) - limb.LowerLength * math.cos(shin),
-                    limb.UpperLength * math.sin(hip) + limb.LowerLength * math.sin(shin));
+                float3 ankle = RunningJumpAnkleOffset(limb, s, drive > 0f);
                 float3 hipPosition = body.HipsReference + state.PelvisOffsetInRoot + new float3(0, jump.Offset, 0)
                     + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
                 float3 stride = hipPosition + math.mul(state.PelvisRotation, ankle) - (limb.EndReference - c);

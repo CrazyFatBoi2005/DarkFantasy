@@ -122,6 +122,7 @@ namespace UHPA.Gait
                 target.y = foot.StepOverBase;
                 normal = math.mul(input.RootRotation, new float3(0, 1, 0));
             }
+            target = VaultCycle.HurdleApproachLanding(target, limb, body, s, input);
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
             target = WallAvoidance.Landing(target, GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s), limb, body, s, input.Walls);

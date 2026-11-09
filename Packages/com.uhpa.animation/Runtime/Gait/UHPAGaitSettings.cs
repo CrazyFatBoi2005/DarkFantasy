@@ -79,8 +79,16 @@ namespace UHPA.Gait
         public float JumpRunningCompressionFraction;
         public float JumpSplitFraction;
         public float JumpLandingToeDegrees;
-        /// <summary>Vault (docs/uhpa/specs/vault.md): obstacle clearance margin / L;
-        /// engineering safety allowance, not measured motion.</summary>
+        /// <summary>Hurdle proportions use standing hip-to-floor leg height except JumpFraction,
+        /// which uses segment reach L, matching the approved station11 running jump.</summary>
+        public float HurdleReferenceSpeed;
+        public float HurdleTakeoffLegFraction;
+        public float HurdleJumpFraction;
+        public float HurdleMaximumLegFraction;
+        public float VaultSlowHeightFraction;
+        public float VaultSlowSpeedFraction;
+        public float VaultSlowApproachSteps;
+        /// <summary>Obstacle clearance margin / L; engineering allowance, not measured motion.</summary>
         public float VaultClearanceFraction;
         /// <summary>Maximum obstacle height / H; project eligibility limit, not a measured human limit.</summary>
         public float VaultMaximumHeightFraction;
@@ -256,6 +264,13 @@ namespace UHPA.Gait
             JumpRunningCompressionFraction = .054f / .233f,
             JumpSplitFraction = .5f,
             JumpLandingToeDegrees = 21.25f,
+            HurdleReferenceSpeed = 1.03f,
+            HurdleTakeoffLegFraction = .72f,
+            HurdleJumpFraction = .5f,
+            HurdleMaximumLegFraction = .6f,
+            VaultSlowHeightFraction = .65f,
+            VaultSlowSpeedFraction = .85f,
+            VaultSlowApproachSteps = 2f,
             VaultMaximumHeightFraction = 1f,
             VaultMaximumDepthFraction = .33f,
             VaultLandingProbeFraction = .5f,
@@ -411,6 +426,13 @@ namespace UHPA.Gait
             count += Clamp(ref value.JumpRunningCompressionFraction, .05f, .95f, defaults.JumpRunningCompressionFraction);
             count += Clamp(ref value.JumpSplitFraction, 0f, .5f, defaults.JumpSplitFraction);
             count += Clamp(ref value.JumpLandingToeDegrees, 0f, 40f, defaults.JumpLandingToeDegrees);
+            count += Clamp(ref value.HurdleReferenceSpeed, .1f, 3f, defaults.HurdleReferenceSpeed);
+            count += Clamp(ref value.HurdleTakeoffLegFraction, 0f, 2f, defaults.HurdleTakeoffLegFraction);
+            count += Clamp(ref value.HurdleJumpFraction, 0f, 2f, defaults.HurdleJumpFraction);
+            count += Clamp(ref value.HurdleMaximumLegFraction, 0f, 1f, defaults.HurdleMaximumLegFraction);
+            count += Clamp(ref value.VaultSlowHeightFraction, .3f, 1f, defaults.VaultSlowHeightFraction);
+            count += Clamp(ref value.VaultSlowSpeedFraction, .5f, 1f, defaults.VaultSlowSpeedFraction);
+            count += Clamp(ref value.VaultSlowApproachSteps, 1f, 4f, defaults.VaultSlowApproachSteps);
             count += Clamp(ref value.VaultMaximumHeightFraction, 0.3f, 1f, defaults.VaultMaximumHeightFraction);
             count += Clamp(ref value.VaultMaximumDepthFraction, 0.05f, 0.5f, defaults.VaultMaximumDepthFraction);
             count += Clamp(ref value.VaultLandingProbeFraction, 0.1f, 2f, defaults.VaultLandingProbeFraction);
