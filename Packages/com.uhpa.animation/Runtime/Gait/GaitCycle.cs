@@ -171,12 +171,14 @@ namespace UHPA.Gait
                 && math.abs(yawRate) < s.IdleYawRate;
             bool running = input.Running != 0 || (state.Mode == UHPAGaitMode.Run
                 ? state.Froude >= s.RunExitFroude : state.Froude > s.RunEnterFroude);
+            running &= !DownhillGait.RestrictsRunning(ref state.DownhillRunLimited, velocity, input.GroundNormal, s);
             state.Mode = idle ? UHPAGaitMode.Idle : running ? UHPAGaitMode.Run : UHPAGaitMode.Walk;
             float response = GaitMath.Response(dt, s.GaitResponseSeconds);
             state.DutyFactor = math.lerp(state.DutyFactor, GaitMath.Duty(state.Froude, running && !idle, s), response);
             float3 localVelocity = math.mul(math.inverse(input.RootRotation), state.SmoothedVelocity);
             GaitMath.StrideAndFrequency(speed, state.Froude, length, running, localVelocity, s,
                 out float stride, out float frequency);
+            float previousStride = state.Stride;
             state.Stride = math.lerp(state.Stride, stride, response);
             // Turning on the spot steps at |yaw rate| / (2 TurnStepRadians) cycles per second; without it
             // the swing time came from the zero walking speed (slowest cadence, 0.58 s instead of 0.35 s),
@@ -207,7 +209,7 @@ namespace UHPA.Gait
             // drew ahead of it, by 0.45 m at the top of the flight walking backward (ankle 46.6 deg).
             float horizontalSpeed = math.length(stairTravel);
             float planar = horizontalSpeed > 1e-4f ? math.max(1f, speed / horizontalSpeed) : 1f;
-            float stairStride = (stairSideways ? 1f : 2f) * state.StairTread * planar;
+            float stairStride = (stairSideways || HighStairStepTo(state.StairRise, length, s) ? 1f : 2f) * state.StairTread * planar;
             if (state.StairTread > 0f && state.Stride > stairStride)
             {
                 state.Stride = stairStride;
@@ -219,7 +221,17 @@ namespace UHPA.Gait
             // The stride stays at least half the stair stride (the cadence at most doubles) when the body is
             // ahead of its feet instead (lead < 0).
             float lead = state.LeftFoot.Planted == 0 ? state.LeftFoot.StairLead : state.RightFoot.Planted == 0 ? state.RightFoot.StairLead : 0f;
-            if (state.StairTread > 0f && lead != 0f)
+            float swingSpacing = state.LeftFoot.Planted == 0 ? state.LeftFoot.StepToSpacing : state.RightFoot.StepToSpacing;
+            if (state.StairTread > 0f && stairSideways && swingSpacing == 0f)
+            {
+                // A narrow tread holds one sole. Lead is a held geometric error, not a displacement
+                // every integration tick: filter the desired stride once, including grid acquisition.
+                float targetStride = math.max(math.min(math.min(stride, reachableStride), stairStride)
+                    + lead * planar, .5f * stairStride);
+                state.Stride = math.lerp(previousStride, targetStride, response);
+                state.Frequency = speed / state.Stride;
+            }
+            else if (state.StairTread > 0f && lead != 0f)
             {
                 state.Stride = math.max(state.Stride + lead * planar, .5f * stairStride);
                 state.Frequency = speed / state.Stride;
@@ -511,6 +523,7 @@ namespace UHPA.Gait
                         && FoldRiser(ref state, start, spacing * math.dot(along, state.StairUphill), riserUpper[0][0], false, footLength))
                     {
                         RecentreStairEdge(ref state);
+                        RememberStairRiser(ref state, start, spacing * math.dot(along, state.StairUphill), riserUpper[0][0]);
                         state.StairSeconds = 0f;
                     }
                     return;
@@ -587,6 +600,7 @@ namespace UHPA.Gait
             {
                 float3 start = foot.LiftoffPoint + math.normalize(direction) * riserLower[r / 4][r % 4];
                 start.y = 0f;
+                bool confirmedRiser = true;
                 if (state.StairEdgeValid == 0)
                 {
                     state.StairEdge = state.StairAnchor = start;
@@ -597,8 +611,10 @@ namespace UHPA.Gait
                     state.StairEdgeHigh = state.StairAnchorHigh = math.max(0f, width);
                     state.StairEdgeValid = 1;
                 }
-                else FoldRiser(ref state, start, spacing * math.dot(math.normalize(direction), state.StairUphill), riserUpper[r / 4][r % 4], true, footLength);
+                else confirmedRiser = FoldRiser(ref state, start, spacing * math.dot(math.normalize(direction), state.StairUphill), riserUpper[r / 4][r % 4], true, footLength);
                 RecentreStairEdge(ref state);
+                if (confirmedRiser)
+                    RememberStairRiser(ref state, start, spacing * math.dot(math.normalize(direction), state.StairUphill), riserUpper[r / 4][r % 4]);
             }
         }
 

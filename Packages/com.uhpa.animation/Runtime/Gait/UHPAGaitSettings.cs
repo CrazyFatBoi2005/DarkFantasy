@@ -59,6 +59,11 @@ namespace UHPA.Gait
         public float PelvisSmoothingHalfLife;
         public float TerrainLeanFraction;
         public float DownhillLeanMaxDegrees;
+        /// <summary>Terrain §4 policy hypotheses: stop running below minus this grade; resume after
+        /// the grade recovers by DownhillRunHysteresisDegrees. Not a universal human transition.</summary>
+        public float DownhillRunLimitDegrees, DownhillRunHysteresisDegrees;
+        /// <summary>Terrain §5 step-to policy threshold in leg lengths; project hypothesis.</summary>
+        public float StairStepToRiseFraction;
         public float StairGazeTreads;
         public float StepOverFraction;
         public float JumpTakeoffSeconds;
@@ -233,6 +238,9 @@ namespace UHPA.Gait
             PelvisSmoothingHalfLife = 0.05f,
             TerrainLeanFraction = 0.5f,
             DownhillLeanMaxDegrees = 8f,
+            DownhillRunLimitDegrees = 15f,
+            DownhillRunHysteresisDegrees = 3f,
+            StairStepToRiseFraction = .45f,
             StairGazeTreads = 3f,
             StepOverFraction = 0.5f,
             JumpTakeoffSeconds = 0.12f,
@@ -385,6 +393,9 @@ namespace UHPA.Gait
             count += Clamp(ref value.PelvisSmoothingHalfLife, 0f, 0.3f, defaults.PelvisSmoothingHalfLife);
             count += Clamp(ref value.TerrainLeanFraction, 0f, 1f, defaults.TerrainLeanFraction);
             count += Clamp(ref value.DownhillLeanMaxDegrees, 0f, 20f, defaults.DownhillLeanMaxDegrees);
+            count += Clamp(ref value.DownhillRunLimitDegrees, 1f, 45f, defaults.DownhillRunLimitDegrees);
+            count += Clamp(ref value.DownhillRunHysteresisDegrees, 0f, 10f, defaults.DownhillRunHysteresisDegrees);
+            count += Clamp(ref value.StairStepToRiseFraction, .1f, 1f, defaults.StairStepToRiseFraction);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
             count += Clamp(ref value.StepOverFraction, 0.1f, 1f, defaults.StepOverFraction);
             count += Clamp(ref value.JumpTakeoffSeconds, 0f, 1f, defaults.JumpTakeoffSeconds);

@@ -2,6 +2,16 @@
 
 Дата: 8 ноября 2026. Спецификация: [terrain-phase-b.md](../specs/terrain-phase-b.md). Здесь — что сделано, чем измерено и что открыто.
 
+## Known terrain fixes — 9 November 2026
+
+**Done:** final-spring touchdown anticipation during active stairs; narrow sideways pair-centre/cadence correction and plateau progress; profile-backed downhill run restriction (below −15°, release at −12°); step-to above 0.45 L with a test-only 0.5 L course. Inclusive step-height comparisons account only for float roundoff. A local confirmed-riser cache permits smooth first descent after a plateau without treating isolated walk-off ledges as stairs. Sources and hypotheses: [spec §§4–5](../specs/terrain-phase-b.md).
+
+**Verified:** station-5 mannequin hips 38.52 → 27.01 g (35 g guard unchanged); station-8 mannequin cadence 8.142 → 5.606 Hz (physical cadence ratio 2.06 → 1.42), foot peak 76 g, no measured sole penetration/reset. High course: each rig makes 14 descending touchdowns / 7 paired landings on all seven interior treads, with planted support; hips peaks Watcher 10.91 g, mannequin 14.23 g, slow Watcher 11.05 g. Real 20°/30° station running requests select walking downhill. JumpDrop complete-route failure did not recur in repeated focused runs; no separate jump rewrite. Full EditMode (package + playground): **539/539 passed**. Full four-assembly PlayMode: **304/305 passed**, only the known `CrawlShowcaseTests.ThreeBodiesAndHeldVariantsKeepEvaluatedSupportsForFiveSeconds` zombie knee/shin failure; terrain acceptance and JumpDrop pass. JumpDrop passed five focused runs plus this full suite.
+
+**Visual:** 20 fps side/rear PNGs were tiled with ffmpeg and opened. Final normal captures: scratch `terrain-fixes/final09/contacts/`; final 0.5 L ascent/first-descent/descent: `terrain-fixes/final16/contacts/`; downhill: `terrain-fixes/fix06/downhill/`. Compared with CMU83_02/83_27 previews: lead/trail order and support transfer are continuous; the previous repeated tiny swings, hover and first-descent snap are absent. The CMU camera is oblique and has no visible stair geometry, so this is a qualitative comparison, not an angle/timing fit; the high-riser pose remains a deep crouch.
+
+**Performance / not verified:** final capture-free benchmark (60 warm + 1440 measured frames): default 12 Watchers mean 3.720 / p99 10.227 / max 57.160 ms; comparison 36 actors mean 13.274 / p99 34.143 / max 76.434 ms, no GC during measured ticks. Thus the 36-actor maximum exceeds the 60 ms target under the concurrent Unity load; isolated performance and a regression comparison against the base are not proven. Earlier diagnostics also had outliers (75.091 ms without capture, 139.603 ms while encoding PNGs). Moving high stairs and human visual acceptance are not verified. Downhill policy controls animation gait; the external controller still owns root speed. The known crawl zombie-knee failure is unchanged and out of scope. No new shipped station or mantle edit. All temporary tools/generated outputs were removed or archived in task scratch.
+
 ## Сделано
 
 | Тема | Решение | Источник / замер |
@@ -43,7 +53,7 @@
 - Залезание на уступ сделано отдельно: [mantle.md](mantle.md).
 
 
-- Не сделано по спецификации: ограничение бега под горку (§4), площадка и смена высоты (§5), приставной шаг на высоких ступенях > 0,45 L (§5), неровная земля, бордюры, обратная связь `UHPATerrainFeedback`.
+- Не сделано по спецификации: площадка и смена высоты (§5), неровная земля, бордюры, обратная связь `UHPATerrainFeedback`.
 - **Плавность:** остался рывок вверх в самом начале переноса, когда кромка ступени прямо перед носком (≤ 113 g на высокой лестнице). Правильное решение — «сначала поднять, потом нести»: задержать движение вперёд при препятствии впереди. Перескок стопы при старте разворота или ходьбы во время шага доводки исправлен (фаза продолжает открытый перенос; 48–65 g → 21–36 g; тест `WalkingOffAfterATurnKeepsTheOpenSwing`).
 - **Ровная ходьба, основной стенд (замеры ночью):** таз стал плавнее на всех станциях с движением (например, 47 → 12 g). Пики стоп при остановке посреди шага снижены инерциализацией смены цели посадки (только для хостов без профиля пути): «Вперёд–назад» 162 → 96 g, «Боком» 58 → 33 g. Остались старые пики (были и до этой ночи): отрыв первого шага на станции «Старт–стоп» (до 170 g) и скачок опорной стопы на носке при **мгновенной** остановке (412 g в синтетическом тесте; в стенде маршруты тормозят плавно).
 - Числа 0,002 L / 0,005 L / четверть стопы / ×3 скорости догона — наши инженерные пороги, а не опубликованные значения. Подлежат проверке на глаз и на других моделях.

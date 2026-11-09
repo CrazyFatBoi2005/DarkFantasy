@@ -305,6 +305,8 @@ namespace UHPA.Gait
     public struct UHPAGaitState
     {
         public UHPAWallBraceState WallBrace;
+        /// <summary>Terrain §4: downhill walking latch, released only above the hysteresis grade.</summary>
+        public byte DownhillRunLimited;
         public UHPACrawlState Crawl;
         public UHPAJumpState Jump;
         public byte Initialized;
@@ -342,6 +344,8 @@ namespace UHPA.Gait
         /// <summary>Riser height of the flight (metres; exact, from the probed heights).</summary>
         public float StairRise;
         public byte StairEdgeValid;
+        /// <summary>Last actually observed riser of a confirmed flight; survives a plateau pause.</summary>
+        public UHPAStairRiserMemory StairMemory;
         /// <summary>1 on the first 240 Hz sub-step of a host update, when the host's probes still match
         /// the planned chords and landings.</summary>
         public byte FreshProbes;

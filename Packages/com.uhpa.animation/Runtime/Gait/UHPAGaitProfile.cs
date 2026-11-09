@@ -144,8 +144,14 @@ namespace UHPA.Gait
         private float terrainLeanFraction = 0.5f;
         [SerializeField, Range(0f, 20f), Tooltip("Largest backward torso lean walking down a slope (terrain spec §4: 8 deg). Leroux et al. 2002: the trunk tilts back progressively with the downhill grade.")]
         private float downhillLeanMaxDegrees = 8f;
+        [SerializeField, Range(1f, 45f), Tooltip("Force walking when the grade along actual travel is below minus this angle. Terrain spec §4 policy hypothesis (15 degrees), not a measured human gait transition. Downhill stability: Hunter et al. 2010, PMID 20399434.")]
+        private float downhillRunLimitDegrees = 15f;
+        [SerializeField, Range(0f, 10f), Tooltip("Grade must recover this many degrees before running resumes. Terrain spec §4 hysteresis hypothesis (3 degrees); avoids toggling near the limit.")]
+        private float downhillRunHysteresisDegrees = 3f;
         [SerializeField, Range(0f, 8f), Tooltip("Down stairs the head pitches toward the treads this many steps ahead (Zietz & Hollands 2009: about 3), only by the extra angle compared with level ground at that distance; the eyes cover the rest. 0 disables.")]
         private float stairGazeTreads = 3f;
+        [SerializeField, Range(.1f, 1f), Tooltip("Above this riser / leg length, the trailing foot joins the leading foot on each tread. Terrain spec §5 hypothesis: .45 L. Step-to lead/trail asymmetry: Reid et al. 2007, PMID 17986909.")]
+        private float stairStepToRiseFraction = .45f;
         [SerializeField, Range(0.1f, 1f), Tooltip("Highest surface a walking foot steps onto or over, fraction of leg length (terrain spec §3: 0.5, the knee up to the hip). Higher is a wall: the foot stays on its own level in front of it (climbing it is the mantle's job).")]
         private float stepOverFraction = 0.5f;
         [Header("Jump (docs/uhpa/specs/jump.md)")]
@@ -387,6 +393,9 @@ namespace UHPA.Gait
                 PelvisSmoothingHalfLife = pelvisSmoothingHalfLife,
                 TerrainLeanFraction = terrainLeanFraction,
                 DownhillLeanMaxDegrees = downhillLeanMaxDegrees,
+                DownhillRunLimitDegrees = downhillRunLimitDegrees,
+                DownhillRunHysteresisDegrees = downhillRunHysteresisDegrees,
+                StairStepToRiseFraction = stairStepToRiseFraction,
                 StairGazeTreads = stairGazeTreads,
                 StepOverFraction = stepOverFraction,
                 JumpTakeoffSeconds = jumpTakeoffSeconds,
