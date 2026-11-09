@@ -10,9 +10,10 @@ namespace UHPA.Animation
         public float3 Position;
         // Root-axis displacement from the evaluated upper joint (default remains absolute root space).
         public byte PositionRelativeToUpper;
-        public quaternion Rotation;
+        // Keep both mode bytes together so each limb pays for alignment padding only once.
         // Opt-in forearm/shin frame; zero preserves existing absolute root-frame targets.
         public byte RotationRelativeToLower;
+        public quaternion Rotation;
         public float3 BendHint;
         public float Weight;
         // Reference-mantle forearms carry the incoming lower frame with the solved upper before alignment.
