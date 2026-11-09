@@ -46,6 +46,11 @@ namespace UHPA.Gait
 
         public static void Step(ref UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAGaitInput input, out UHPAGaitOutput output)
+            => Step(ref state, body, settings, input, out output, false);
+
+        /// <summary>Hosts that warm the native traversal planner can opt into its cached searches.</summary>
+        public static void Step(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input, out UHPAGaitOutput output, bool nativeTraversal)
         {
             if (state.Initialized == 0)
             {
@@ -111,7 +116,7 @@ namespace UHPA.Gait
             ApplyJump(ref state, body, settings, current, ref output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
             MantleApply(ref state, body, settings, current, ref output);
-            VaultApply(ref state, body, settings, current, ref output);
+            VaultApply(ref state, body, settings, current, ref output, nativeTraversal);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
             {

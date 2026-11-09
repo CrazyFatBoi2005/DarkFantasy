@@ -31,7 +31,7 @@ namespace UHPA.Playground.Tests.Showcase
             temporaryScene = default;
         }
 
-        private GaitShowcaseDirector Build()
+        private GaitShowcaseDirector Build(bool watcherOnly = false)
         {
             var setup = Type.GetType("UHPA.Playground.Editor.GaitShowcaseSceneSetup, UHPA.Playground.Showcase.Editor", true);
             var build = setup.GetMethod("BuildTerrainScene", new[] { typeof(bool) });
@@ -46,9 +46,45 @@ namespace UHPA.Playground.Tests.Showcase
             }
             Assert.That(director, Is.Not.Null);
             Assert.That(director.Terrain, Is.True);
+            director.ConfigureWatcherOnly(watcherOnly);
             director.ManualStepping = true;
             director.Initialize();
             return director;
+        }
+
+        [UnityTest]
+        public IEnumerator WatcherOnlyKeepsEveryStationAndCameraNavigation()
+        {
+            var director = Build(true);
+            Assert.That(director.Bodies.Length, Is.EqualTo(GaitShowcaseDirector.TerrainStationCount));
+            var camera = director.GetComponentInChildren<GaitShowcaseCamera>();
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var select = typeof(GaitShowcaseCamera).GetMethod("SelectStation", flags);
+            var follow = typeof(GaitShowcaseCamera).GetMethod("CycleFollow", flags);
+            var step = typeof(GaitShowcaseCamera).GetMethod("StepStation", flags);
+            var stationField = typeof(GaitShowcaseCamera).GetField("station", flags);
+            var followedField = typeof(GaitShowcaseCamera).GetField("followed", flags);
+            for (int station = 0; station < director.Bodies.Length; station++)
+            {
+                var body = director.Bodies[station];
+                Assert.That(body.StationIndex, Is.EqualTo(station));
+                Assert.That(body.BodyIndex, Is.Zero);
+                Assert.That(body.BodyName, Is.EqualTo("Watcher"));
+                Assert.That(body.Failure, Is.Null, body.name);
+                Assert.That(body.LaneOrigin.x, Is.EqualTo(body.StationCenter.x).Within(.001f));
+                select.Invoke(camera, new object[] { station });
+                follow.Invoke(camera, null);
+                follow.Invoke(camera, null);
+                Assert.That(followedField.GetValue(camera), Is.EqualTo(0));
+                step.Invoke(camera, new object[] { 1 });
+                Assert.That(stationField.GetValue(camera), Is.EqualTo((station + 1) % director.Bodies.Length));
+            }
+            // The same handlers back 0 (overview) and [ (wrap to the last station).
+            typeof(GaitShowcaseCamera).GetMethod("Overview", flags).Invoke(camera, new object[] { false });
+            step.Invoke(camera, new object[] { -1 });
+            Assert.That(stationField.GetValue(camera), Is.EqualTo(director.Bodies.Length - 1));
+            for (int frame = 0; frame < 60; frame++) director.Tick(1f / 60);
+            yield return null;
         }
 
         // Step level (height step) under a world point: the course height over the rise.

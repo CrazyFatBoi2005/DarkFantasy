@@ -40,6 +40,7 @@ namespace UHPA.Playground.Tests.Showcase
             {
                 var director = root.GetComponentInChildren<GaitShowcaseDirector>();
                 if (director == null) continue;
+                director.ConfigureWatcherOnly(false);
                 director.ManualStepping = true;
                 director.Initialize();
                 return director;

@@ -6564,6 +6564,7 @@ MonoBehaviour:
   gaitProfile: {fileID: 11400000, guid: 8939fb3abbcfa4ab2842a160c2274db8, type: 2}
   labelFont: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
   terrain: 1
+  watcherOnly: 1
   bodyLabelPixels: 18
   stationLabelPixels: 24
   minimumLabelScale: 0.015

@@ -73,7 +73,7 @@ namespace UHPA.Playground.Showcase
         public float VaultWallDepth => .12f * BodyHeight;
         // Six leg reaches leave a complete landing/recovery stride between neighbouring barriers.
         public float VaultWallFront(int index) => (index - 1) * 6f * LegReach;
-        public readonly List<UHPAVaultResult> VaultLog = new List<UHPAVaultResult>();
+        public readonly List<UHPAVaultResult> VaultLog = new List<UHPAVaultResult>(64);
         // Mantle station (terrain §6b): a kinematic host walks to each cube and, still walking, presses the
         // button at the press distance; it follows the mantle root path and walks on at the exit speed. A
         // rejected cube stops the walk before the face.
@@ -92,7 +92,7 @@ namespace UHPA.Playground.Showcase
         /// <summary>Controller capsule radius of the mantle host (as the flat showcase capsule).</summary>
         public float CapsuleRadius => .15f * BodyHeight;
         /// <summary>Every finished query of this run: the cube index and its result.</summary>
-        public readonly List<KeyValuePair<int, UHPAMantleResult>> MantleLog = new List<KeyValuePair<int, UHPAMantleResult>>();
+        public readonly List<KeyValuePair<int, UHPAMantleResult>> MantleLog = new List<KeyValuePair<int, UHPAMantleResult>>(MantleTower.Cubes);
         public UHPAMantlePlan MantlePlan => mantlePlan;
         public bool MantleActive => mantleActive;
         public float MantleTime => mantleTime;
@@ -331,6 +331,12 @@ namespace UHPA.Playground.Showcase
         /// <summary>Mantle station: call after ConfigureTerrain and before Initialize.</summary>
         public void ConfigureMantle() => mantle = true;
 
+        private void ResetGaitSource()
+        {
+            if (GaitSource == null) GaitSource = new UHPAGaitMotionSource(Character.RigData, settings, nativeTraversal: terrain);
+            else GaitSource.Reset();
+        }
+
         public void RestartLoop()
         {
             if (!IsBound) return;
@@ -345,7 +351,7 @@ namespace UHPA.Playground.Showcase
                 MantleLog.Clear();
                 BeginWalk(0f);
                 transform.SetPositionAndRotation(laneOrigin, Quaternion.identity);
-                GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
+                ResetGaitSource();
                 Character.SetMotionSource(GaitSource);
                 FeedTerrain(null, 0);
                 return;
@@ -355,7 +361,7 @@ namespace UHPA.Playground.Showcase
                 TerrainPath(0, out var start, out var startYaw);
                 transform.SetPositionAndRotation(start, Quaternion.Euler(0, startYaw, 0));
                 terrainVelocity = Vector3.zero; terrainYawRate = 0;
-                GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
+                ResetGaitSource();
                 Character.SetMotionSource(GaitSource);
                 FeedTerrain(null, 0);
                 return;
@@ -365,7 +371,7 @@ namespace UHPA.Playground.Showcase
             transform.SetPositionAndRotation(laneOrigin + offset, Quaternion.Euler(0, yaw, 0));
             capsule.enabled = true;
             motor.ResetMotion();
-            GaitSource = new UHPAGaitMotionSource(Character.RigData, settings);
+            ResetGaitSource();
             Character.SetMotionSource(GaitSource);
             Feed(default, 0);
         }
@@ -528,6 +534,8 @@ namespace UHPA.Playground.Showcase
                 if (vaultProbes.TryTakeResult(out var result) && result.Allowed != 0)
                 {
                     vaultCommand = new UHPAVaultCommand { Armed = 1, Obstacle = result.Obstacle };
+                    // Keep bounded diagnostic history even when the scene is left running overnight.
+                    if (VaultLog.Count == VaultLog.Capacity) VaultLog.RemoveAt(0);
                     VaultLog.Add(result);
                 }
             }
@@ -578,7 +586,7 @@ namespace UHPA.Playground.Showcase
                 if (mantleProbes.TryTakeResult(out var result))
                 {
                     MantleLog.Add(new KeyValuePair<int, UHPAMantleResult>(mantleCube, result));
-                    if (MantleCycle.TryPlan(result, Character.RigData.Body, settings, MantleQueryInput(walkSpeed), out mantlePlan))
+                    if (UHPATraversalPlanner.TryPlanMantle(result, Character.RigData.Body, settings, MantleQueryInput(walkSpeed), out mantlePlan))
                     {
                         mantleStep = MantleStep.Climb;
                         mantleTime = 0;

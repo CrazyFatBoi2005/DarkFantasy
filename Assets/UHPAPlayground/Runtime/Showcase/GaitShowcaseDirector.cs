@@ -18,7 +18,11 @@ namespace UHPA.Playground.Showcase
         [SerializeField] private Font labelFont;
         [SerializeField, Tooltip("Terrain showcase (spec terrain §8): slopes and stairs instead of the flat gait stations.")]
         private bool terrain;
+        [SerializeField, Tooltip("Terrain showcase: show one Watcher per station. Disable before Play to compare all three lanes.")]
+        private bool watcherOnly = true;
+        public bool WatcherOnly => watcherOnly;
         private UHPASurfaceQueryBatch surfaceBatch;
+        private PhysicsSupportFrameResolver surfaceResolver;
         public bool Terrain => terrain;
         private TMP_FontAsset runtimeFont;
         private Label[] labels;
@@ -79,6 +83,7 @@ namespace UHPA.Playground.Showcase
         }
         public void ConfigureFont(Font font) => labelFont = font;
         public void ConfigureTerrain(bool value) => terrain = value;
+        public void ConfigureWatcherOnly(bool value) => watcherOnly = value;
 
         private static void Measure(DamageRiskMatrix matrix, out float height, out float reach)
         {
@@ -198,7 +203,8 @@ namespace UHPA.Playground.Showcase
                 runtimeFont.TryAddCharacters("0123456789 ·–(),°" + string.Join("", TerrainTitles) + string.Join("", TerrainNames), out _);
             }
             int stations = TerrainTitles.Length;
-            Bodies = new GaitShowcaseLoop[stations * 3];
+            int bodyCount = watcherOnly ? 1 : 3;
+            Bodies = new GaitShowcaseLoop[stations * bodyCount];
             labels = new Label[stations + Bodies.Length];
             Material material = null;
             var floor = transform.Find("Flat showcase floor");
@@ -225,11 +231,11 @@ namespace UHPA.Playground.Showcase
                 if (!course.IsCross && !mantleStation && course.Top > 0f) BuildCourse(course, start, 3 * lane + h, material, "Station " + (station + 1));
                 labels[station] = CreateLabel((station + 1) + " · " + TerrainTitles[station],
                     center + Vector3.up * (course.Top + h * (mantleStation ? 3.3f : 2.5f)), Color.white, null, center);
-                for (int body = 0; body < 3; body++)
+                for (int body = 0; body < bodyCount; body++)
                 {
                     int model = TerrainModels[body];
                     var fixture = fixtures.Fixtures[model];
-                    var origin = start + Vector3.right * ((body - 1) * lane);
+                    var origin = start + Vector3.right * ((watcherOnly ? 0 : body - 1) * lane);
                     if (course.IsCross) BuildCrossLane(course, origin, l, material, "Station " + (station + 1) + " lane " + (body + 1));
                     var actor = fixture.Prefab != null ? Instantiate(fixture.Prefab, transform) : new GameObject("Missing lab fixture");
                     actor.transform.SetParent(transform, true);
@@ -251,8 +257,13 @@ namespace UHPA.Playground.Showcase
                 }
             }
             UnityEngine.Physics.SyncTransforms();
+            // Register static route geometry during setup, rather than allocate on its first footfall.
+            surfaceResolver = new PhysicsSupportFrameResolver();
+            foreach (var collider in GetComponentsInChildren<Collider>(true))
+                if (collider.enabled) surfaceResolver.Resolve(collider);
             surfaceBatch = new UHPASurfaceQueryBatch(gameObject.scene.GetPhysicsScene(),
-                Bodies.Length * (UHPATerrainProbes.MaximumProbes + UHPAMantleProbes.MaximumProbes + UHPAVaultProbes.MaximumProbes));
+                Bodies.Length * (UHPATerrainProbes.MaximumProbes + UHPAMantleProbes.MaximumProbes + UHPAVaultProbes.MaximumProbes),
+                resolver: surfaceResolver);
             view = GetComponentInChildren<Camera>();
         }
 
@@ -427,6 +438,8 @@ namespace UHPA.Playground.Showcase
         {
             surfaceBatch?.Dispose();
             surfaceBatch = null;
+            surfaceResolver?.Dispose();
+            surfaceResolver = null;
             if (runtimeFont == null) return;
             if (runtimeFont.material != null) Destroy(runtimeFont.material);
             var atlases = runtimeFont.atlasTextures;

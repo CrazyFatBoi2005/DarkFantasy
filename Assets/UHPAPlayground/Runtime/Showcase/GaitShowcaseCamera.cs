@@ -126,7 +126,7 @@ namespace UHPA.Playground.Showcase
         {
             if (followed < 0) return;
             followed = -1;
-            var body = FindBody(station, 1);
+            var body = FindBody(station, 1) ?? FindBody(station, 0);
             if (body != null) SetCaption((station + 1) + " · " + body.StationTitle);
         }
 
@@ -145,7 +145,7 @@ namespace UHPA.Playground.Showcase
         {
             station = index;
             followed = -1;
-            var body = FindBody(index, 1);
+            var body = FindBody(index, 1) ?? FindBody(index, 0);
             if (body == null) return;
             var focus = body.StationCenter + Vector3.up * body.BodyHeight * .6f;
             float extent = Mathf.Max(body.BodyHeight * 2, body.StationExtent);

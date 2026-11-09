@@ -12,6 +12,37 @@ namespace UHPA.Tests
 {
     public sealed class VaultGeometryTests
     {
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void CapsuleSeparatingBoundsKeepSmallIntrusionsOnEveryWallFace(int side)
+        {
+            var obstacle = new UHPAVaultObstacle
+            {
+                EdgePoint = new float3(0, 1, 3), Into = new float3(0, 0, 1),
+                Right = new float3(1, 0, 0), FloorHeight = 0, Depth = .2f
+            };
+            var a = new float3(0, .4f, 3.1f);
+            var b = new float3(0, .6f, 3.1f);
+            float3 inward;
+            if (side < 2)
+            {
+                a.z = b.z = side == 0 ? 3f - .11f : 3.2f + .11f;
+                inward = new float3(0, 0, side == 0 ? .02f : -.02f);
+            }
+            else
+            {
+                a.z = 3.05f; b.z = 3.15f;
+                a.y = b.y = side == 2 ? -.11f : 1.11f;
+                inward = new float3(0, side == 2 ? .02f : -.02f, 0);
+            }
+            Assert.That(VaultCycle.Penetration(obstacle, a, b, .1f), Is.Zero);
+            Assert.That(VaultCycle.Penetration(obstacle, a, b, .05f, .1f), Is.Zero);
+            Assert.That(VaultCycle.Penetration(obstacle, a + inward, b + inward, .1f), Is.EqualTo(.01f).Within(1e-6f));
+            Assert.That(VaultCycle.Penetration(obstacle, a + inward, b + inward, .05f, .1f), Is.EqualTo(.01f).Within(1e-6f));
+        }
+
         [TestCase(1f, .85f, 2f, .2f)]
         [TestCase(1f, 1.2f, 3f, .3f)]
         [TestCase(.5f, .5f, 1f, .15f)]
