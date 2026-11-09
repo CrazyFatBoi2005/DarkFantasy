@@ -43,6 +43,7 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yawRate, bool neutral)
         {
             var limb = left ? body.LeftLeg : body.RightLeg;
+            foot.ObstacleBlocked = 0;
             float3 target;
             float3 normal;
             float3 landingRoot = input.RootPosition;
@@ -89,7 +90,12 @@ namespace UHPA.Gait
                     left ? body.RightLeg : body.LeftLeg, state, body, s, input, landingRoot);
                 // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
                 world += math.mul(input.RootRotation, new float3(foot.LandingShiftSide, 0f, foot.LandingShift));
+                world = PlanObstacleLanding(ref foot, world, left, state, limb, body, s, input, ref landingRoot, neutral);
                 target = ProjectFoot(world, input, left, out normal);
+            }
+            if (neutral)
+            {
+                target = PlanObstacleLanding(ref foot, target, left, state, limb, body, s, input, ref landingRoot, true);
             }
             if (neutral && foot.SettleStepsRemaining > 1)
                 target = math.lerp(foot.LiftoffPoint, target, .5f);
@@ -103,6 +109,8 @@ namespace UHPA.Gait
                 target.y = foot.LandingTarget.y;
                 normal = foot.LandingNormal;
             }
+            // A confirmed obstacle span owns the floor landing even if the old target hit its top.
+            if (foot.Obstacle.Valid != 0) { target.y = foot.Obstacle.Near.y; normal = new float3(0, 1, 0); }
             // Terrain §3: a surface more than StepOverFraction of the leg above the support (the higher of the
             // liftoff and the other planted foot) is a wall, not a step: the landing stays on the support level (the landing shift then moves it back off the
             // wall). Walking up to a cube 0.9 H high the foot was planted on its top, 1.3 m up, and the swing
@@ -125,6 +133,8 @@ namespace UHPA.Gait
             target = VaultCycle.HurdleApproachLanding(target, limb, body, s, input);
             target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
                 state.Mode == UHPAGaitMode.Run);
+            target = ProtectObstacleLanding(ref foot, target, limb, body, s, input, landingRoot, state.Mode == UHPAGaitMode.Run);
+            target = StopBeforeObstacle(target, limb, body, s, input);
             target = WallAvoidance.Landing(target, GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s), limb, body, s, input.Walls);
             foot.LandingTarget = target;
             foot.LandingNormal = normal;
@@ -410,6 +420,8 @@ namespace UHPA.Gait
             if (foot.Planted != 0) return;
             foot.LandingTarget = LimitLandingReach(foot.LandingTarget, foot.LandingNormal,
                 input.RootPosition, foot.Pivots, limb, body, s, input, running);
+            foot.LandingTarget = ProtectObstacleLanding(ref foot, foot.LandingTarget, limb, body, s,
+                input, input.RootPosition, running);
             CaptureAnchors(ref foot, input);
         }
 
@@ -429,7 +441,15 @@ namespace UHPA.Gait
             foot.SwingOffset = float3.zero;
             foot.SwingOffsetBlend = 0f;
             foot.SwingTracked = 0;
+            if (!neutral) foot.Obstacle = default;
+            foot.ObstacleBlocked = 0;
+            foot.ObstaclePrelift = 0;
+            foot.ObstacleLeading = foot.ObstacleTrailing = 0f;
+            foot.ObstacleLiftoffRoll = foot.RollRadians;
             foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
+            if (state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
+                || input.LeftObstacle.Valid != 0 || input.RightObstacle.Valid != 0)
+                SetObstacleSwingCadence(ref foot, state, body, s, neutral);
             foot.LiftoffPoint = foot.ContactPosition;
             foot.LiftoffRotation = foot.ContactRotation;
             foot.LiftoffNormal = foot.Normal;
@@ -509,6 +529,33 @@ namespace UHPA.Gait
                 if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, yaw, turnOnly);
                 float u = (phase - state.DutyFactor) / (1f - state.DutyFactor);
                 foot.SwingProgress = math.max(foot.SwingProgress, u);
+                // A cached previous obstacle can leave the lookahead only after this swing began.
+                // New batched evidence outranks target freezing; do not land on the next obstacle.
+                var newlySeen = left ? input.LeftObstacle : input.RightObstacle;
+                if (foot.Obstacle.Valid == 0 && newlySeen.Valid != 0
+                    && newlySeen.Height <= (s.StepOverFraction + .002f) * body.MinimumLegReach)
+                {
+                    var leg = left ? body.LeftLeg : body.RightLeg;
+                    float3 along = math.normalizesafe((newlySeen.Far - newlySeen.Near) * new float3(1, 0, 1));
+                    ObstacleSoleExtents(leg, body, s, input.RootRotation, along, out float leading, out float trailing);
+                    float margin = s.ObstacleClearanceFraction * body.MinimumLegReach;
+                    if (math.dot(foot.LiftoffPoint - newlySeen.Far, along) < trailing + margin - .002f * body.MinimumLegReach)
+                    {
+                        bool safeBefore = math.dot(newlySeen.Near - foot.LandingTarget, along) >= leading + margin;
+                        bool safeAfter = math.dot(foot.LandingTarget - newlySeen.Far, along) >= trailing + margin;
+                        if (foot.TargetFrozen != 0 && (safeBefore || safeAfter))
+                        {
+                            // Preserve a valid frozen chord: recomputing ordinary stride near touchdown
+                            // would teleport a safe preparation step across the newly perceived obstacle.
+                            SetObstacleSwingCadence(ref foot, state, body, s, turnOnly);
+                            foot.Obstacle = newlySeen;
+                            foot.LandingTarget.y = newlySeen.Near.y;
+                            foot.LandingNormal = new float3(0, 1, 0);
+                            CaptureAnchors(ref foot, input);
+                        }
+                        else Retarget(ref foot, left, state, body, s, input, yaw, turnOnly);
+                    }
+                }
                 if (foot.TargetFrozen == 0)
                 {
                     if (u < s.RetargetUntil || foot.LandingUnsupported != 0)
@@ -536,7 +583,8 @@ namespace UHPA.Gait
                     // hit right under it sets the height.
                     var hit = left ? input.LeftGroundHit : input.RightGroundHit;
                     float tolerance = .005f * body.MinimumLegReach;
-                    if (hit.Valid != 0 && math.length((hit.Point - foot.LandingTarget).xz) <= tolerance
+                    if (foot.Obstacle.Valid == 0 && input.TerrainObstacleHit.Valid == 0
+                        && hit.Valid != 0 && math.length((hit.Point - foot.LandingTarget).xz) <= tolerance
                         && math.abs(hit.Point.y - foot.LandingTarget.y) > tolerance)
                     {
                         foot.LandingTarget.y = hit.Point.y;
@@ -544,6 +592,9 @@ namespace UHPA.Gait
                         CaptureAnchors(ref foot, input);
                     }
                 }
+                foot.LandingTarget = ProtectObstacleLanding(ref foot, foot.LandingTarget, left ? body.LeftLeg : body.RightLeg, body, s, input,
+                    input.RootPosition + state.SmoothedVelocity * ((1f - foot.SwingProgress) * foot.SwingSeconds), state.Mode == UHPAGaitMode.Run);
+                foot.LandingTarget = StopBeforeObstacle(foot.LandingTarget, left ? body.LeftLeg : body.RightLeg, body, s, input);
                 EvaluateSwing(ref foot, state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
             }
             else if (foot.Planted == 0)
@@ -578,7 +629,18 @@ namespace UHPA.Gait
             float height = s.FootLiftFraction * body.MinimumLegReach
                 * (s.LiftSpeedBase + (1f - s.LiftSpeedBase) * math.min(1f, state.Froude / s.LiftFroude))
                 * (state.Mode == UHPAGaitMode.Run ? s.RunLiftFactor : 1f);
-            float lift = ObstacleLift(foot, profile, limb, body, s, GaitMath.SmootherStep(u), u);
+            float blend = GaitMath.SmootherStep(u);
+            float lift;
+            if (foot.Obstacle.Valid == 0) lift = ObstacleLift(foot, profile, limb, body, s, blend, u);
+            else
+            {
+                float3 along = math.normalizesafe((foot.Obstacle.Far - foot.Obstacle.Near) * new float3(1, 0, 1));
+                if (foot.ObstacleLeading <= 0f || state.FreshProbes != 0)
+                    ObstacleSweepExtents(ref foot, limb, state, body, s, along);
+                float2 path = ObstacleSwingPath(foot.Obstacle, foot.LiftoffPoint, foot.LandingTarget,
+                    foot.ObstacleLeading, foot.ObstacleTrailing, s.ObstacleClearanceFraction * body.MinimumLegReach, u, out foot.ObstaclePrelift, out _);
+                blend = path.x; lift = path.y;
+            }
             // Lowering is never faster than a linear descent to zero at touchdown: a re-plan that changes the
             // landing tread mid-swing dropped the foot 0.27 m in a frame. Holding the foot higher for a moment
             // cannot cut into the surface; raising stays immediate (clearance first).
@@ -595,8 +657,7 @@ namespace UHPA.Gait
             // (inertialization); the vertical part stays with the clearance rules (raising must be immediate).
             // Not for a terrain host (swing profile present): its obstacle lift is planned for the chord
             // position, and an offset foot cut 0.18 L into a riser.
-            float blend = GaitMath.SmootherStep(u);
-            if (profile.Valid != 0 && !FlatSwingSurface(foot, profile, body)) foot.SwingOffset = float3.zero;
+            if (foot.Obstacle.Valid != 0 || profile.Valid != 0 && !FlatSwingSurface(foot, profile, body)) foot.SwingOffset = float3.zero;
             else if (foot.SwingTracked != 0 && math.any(foot.LandingTarget != foot.LastLandingTarget))
             {
                 float3 jump = math.lerp(foot.LiftoffPoint, foot.LastLandingTarget, blend) - math.lerp(foot.LiftoffPoint, foot.LandingTarget, blend);
@@ -606,9 +667,12 @@ namespace UHPA.Gait
             }
             foot.LastLandingTarget = foot.LandingTarget;
             foot.SwingTracked = 1;
-            foot.ContactPosition = GaitMath.SwingPoint(foot.LiftoffPoint, foot.LandingTarget,
-                foot.LiftoffNormal, foot.LandingNormal, u, height, s.SwingPeak)
-                + new float3(0f, lift, 0f) + foot.SwingOffset * SwingOffsetFade(foot.SwingOffsetBlend, blend);
+            float3 swingNormal = math.normalizesafe(math.lerp(foot.LiftoffNormal, foot.LandingNormal, blend), foot.LiftoffNormal);
+            float baseLift = height * GaitMath.SwingLift(u, s.SwingPeak);
+            float extraLift = foot.Obstacle.Valid != 0 ? math.max(0f, lift - baseLift * swingNormal.y) : lift;
+            foot.ContactPosition = math.lerp(foot.LiftoffPoint, foot.LandingTarget, blend)
+                + swingNormal * baseLift
+                + new float3(0f, extraLift, 0f) + foot.SwingOffset * SwingOffsetFade(foot.SwingOffsetBlend, blend);
             foot.LiftoffTreadEnd = LiftoffSurfaceEnd(foot, profile, body, limb, s);
             foot.LandingTreadStart = LandingSurfaceStart(foot, profile, body, limb, s);
             foot.SwingProfileSpacing = profile.SpacingOnChord(foot.LiftoffPoint, foot.LandingTarget);

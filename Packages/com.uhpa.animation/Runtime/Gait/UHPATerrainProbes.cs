@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.Collections;
 using UHPA.Baked;
 using UHPA.Contacts;
 using UHPA.Contacts.Batched;
@@ -20,6 +21,13 @@ namespace UHPA.Gait
     public sealed class UHPATerrainProbes
     {
         private readonly int[] footSlots = new int[2];
+        private readonly int[] obstacleSlots = new int[2 * UHPAObstaclePerception.Samples];
+        private readonly float3[] obstacleStarts = new float3[2];
+        private readonly float[] obstacleSpacings = new float[2];
+        private readonly UHPAObstacleSpan[] obstacleRefinements = new UHPAObstacleSpan[2];
+        private float3 obstacleDirection;
+        private float obstacleTolerance, obstacleStepLimit;
+        private int obstacleFaceSlot = -1;
         private readonly int[] soleSlots = new int[8];
         private readonly int[] profileSlots = new int[2 * UHPASwingProfile.Samples];
         private readonly float3[] profileStarts = new float3[2], profileEnds = new float3[2];
@@ -61,6 +69,22 @@ namespace UHPA.Gait
                 next.JumpRequested = 0;
                 GaitCycle.Step(ref preview, body, settings, next, out flightPose);
             }
+            float3 rootDelta = (float3)rootPosition - state.PreviousRootPosition;
+            float3 travel = state.Initialized != 0 && state.PreviousInput.DeltaTime > 0f
+                ? rootDelta / state.PreviousInput.DeltaTime : state.PreviousInput.ActualVelocity;
+            travel.y = 0f;
+            float idleSpeed = settings.IdleSpeedFraction * math.sqrt(settings.Gravity * body.MinimumLegReach);
+            if (math.lengthsq(travel) < idleSpeed * idleSpeed) travel = float3.zero;
+            float3 facing = rootRotation * Vector3.forward;
+            facing.y = 0f;
+            obstacleDirection = math.normalizesafe(travel, math.normalizesafe(facing, new float3(0, 0, 1)));
+            // A run must see floor beyond its next stride before either target freezes.
+            float lookahead = math.max(settings.ObstacleLookaheadFraction * body.MinimumLegReach,
+                state.Stride + settings.FootLengthHeightFraction * body.Height);
+            obstacleTolerance = .005f * body.MinimumLegReach;
+            obstacleStepLimit = settings.StepOverFraction * body.MinimumLegReach;
+            bool obstacleScan = !jumpFlight && state.PreviousInput.CrawlRequested == 0
+                && state.PreviousInput.Mantle.Active == 0 && state.PreviousInput.Vault.Armed == 0;
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
@@ -72,6 +96,33 @@ namespace UHPA.Gait
                     : jumpFlight ? (Vector3)airborneFoot.ContactPosition
                     : (Vector3)(foot.Planted != 0 ? foot.ContactPosition : foot.LandingTarget);
                 footSlots[side] = batch.Add(owner, Probe(hips, point, rootRotation, height));
+                obstacleStarts[side] = state.Initialized == 0 ? (float3)point
+                    : foot.Planted != 0 ? foot.ContactPosition : foot.LiftoffPoint;
+                // The root's face ray can see farther than a trailing foot's original scan.
+                // Preserve that foot's takeoff coverage while reaching the same forward horizon.
+                float behindRoot = math.max(0f,
+                    math.dot((float3)rootPosition - obstacleStarts[side], obstacleDirection));
+                obstacleSpacings[side] = (lookahead + behindRoot) / UHPAObstaclePerception.Samples;
+                var obstacle = foot.Obstacle;
+                if (obstacle.EdgeResolution > 0f)
+                    obstacle.EdgeResolution = math.max(obstacle.EdgeResolution, obstacleTolerance);
+                obstacleRefinements[side] = obstacle.Valid != 0 && obstacle.EdgeResolution > 0f
+                    && math.dot(math.normalizesafe((obstacle.Far - obstacle.Near) * new float3(1, 0, 1)), obstacleDirection) > 1f - 1e-4f
+                    ? obstacle : default;
+                for (int k = 0; k < UHPAObstaclePerception.Samples; k++)
+                {
+                    float3 ahead = obstacleStarts[side] + obstacleDirection * ((k + 1) * obstacleSpacings[side]);
+                    if (obstacleRefinements[side].Valid != 0)
+                    {
+                        int half = UHPAObstaclePerception.Samples / 2;
+                        float t = (k % half) / (half - 1f);
+                        ahead = k < half ? obstacle.Near + obstacleDirection * (t * obstacle.EdgeResolution)
+                            : obstacle.Far - obstacleDirection * ((1f - t) * obstacle.EdgeResolution);
+                    }
+                    obstacleSlots[side * UHPAObstaclePerception.Samples + k] = obstacleScan
+                        ? batch.Add(owner, new SupportProbeRequest(hips, ahead, rootRotation, Vector3.zero,
+                            Vector3.up, height, height * 2f, 0f, height * 4f, 90f)) : -1;
+                }
                 // Frozen gait chords span the old ledge. On touchdown those heights would be read
                 // against the newly landed feet and invent a short stair, multiplying cadence.
                 bool swinging = !jumpFlight && state.Initialized != 0 && foot.Planted == 0;
@@ -126,6 +177,21 @@ namespace UHPA.Gait
             }
             aheadSlot = state.Crawl.Initialized != 0
                 ? batch.Add(owner, Probe(hips, (Vector3)state.Crawl.AheadPoint, rootRotation, height)) : -1;
+            float3 groundNormal = math.normalizesafe(state.PreviousInput.GroundNormal, new float3(0, 1, 0));
+            float3 ground = state.Initialized != 0 ? state.PreviousInput.GroundPoint : (float3)rootPosition;
+            ground.x = rootPosition.x;
+            ground.z = rootPosition.z;
+            if (state.Initialized != 0)
+                ground.y = UHPAObstaclePerception.PlaneHeight(ground, state.PreviousInput.GroundPoint, groundNormal);
+            float3 faceStart = ground + new float3(0, (settings.StepOverFraction + .002f)
+                * body.MinimumLegReach, 0);
+            // Follow the support plane so a continuous uphill slope cannot look like a high wall.
+            float3 faceDirection = obstacleDirection;
+            faceDirection.y = -math.dot(obstacleDirection.xz, groundNormal.xz) / math.max(groundNormal.y, 1e-3f);
+            faceDirection = math.normalizesafe(faceDirection, obstacleDirection);
+            obstacleFaceSlot = obstacleScan ? batch.Add(owner, new SupportProbeRequest(hips,
+                faceStart, rootRotation, Vector3.zero, -faceDirection, 0f, lookahead,
+                0f, height * 4f, 45f)) : -1;
             collected = true;
         }
 
@@ -136,6 +202,19 @@ namespace UHPA.Gait
         {
             if (!collected) return;
             input.HasTerrainProbeSample = 1;
+            var leftObstacleSamples = ObstacleSamples(batch, 0);
+            var rightObstacleSamples = ObstacleSamples(batch, 1);
+            input.LeftObstacle = Obstacle(leftObstacleSamples, 0, input.GroundPoint, input.GroundNormal);
+            input.RightObstacle = Obstacle(rightObstacleSamples, 1, input.GroundPoint, input.GroundNormal);
+            input.TerrainObstacleHit = Hit(batch, obstacleFaceSlot);
+            if (input.TerrainObstacleHit.Valid != 0
+                && UHPAObstaclePerception.FaceContinuesPassableRise(leftObstacleSamples, obstacleStarts[0],
+                    obstacleDirection, input.TerrainObstacleHit, input.GroundPoint, input.GroundNormal,
+                    obstacleStepLimit, obstacleTolerance)
+                && UHPAObstaclePerception.FaceContinuesPassableRise(rightObstacleSamples, obstacleStarts[1],
+                    obstacleDirection, input.TerrainObstacleHit, input.GroundPoint, input.GroundNormal,
+                    obstacleStepLimit, obstacleTolerance))
+                input.TerrainObstacleHit = default;
             input.LeftGroundHit = Hit(batch, footSlots[0]);
             input.RightGroundHit = Hit(batch, footSlots[1]);
             input.LeftHeelHit = Hit(batch, soleSlots[0]);
@@ -159,6 +238,27 @@ namespace UHPA.Gait
             input.CrawlAheadHit = Hit(batch, aheadSlot);
         }
 
+        private FixedList512Bytes<UHPAGroundHit> ObstacleSamples(UHPASurfaceQueryBatch batch, int side)
+        {
+            var samples = new FixedList512Bytes<UHPAGroundHit>();
+            int offset = side * UHPAObstaclePerception.Samples;
+            if (obstacleSlots[offset] < 0) return samples;
+            for (int k = 0; k < UHPAObstaclePerception.Samples; k++)
+                samples.Add(Hit(batch, obstacleSlots[offset + k]));
+            return samples;
+        }
+
+        private UHPAObstacleSpan Obstacle(in FixedList512Bytes<UHPAGroundHit> samples, int side,
+            float3 ground, float3 normal)
+        {
+            if (obstacleRefinements[side].Valid != 0)
+                return UHPAObstaclePerception.RefineSpan(samples, obstacleRefinements[side], ground,
+                    math.normalizesafe(normal, new float3(0, 1, 0)), obstacleTolerance);
+            UHPAObstaclePerception.TryFindSpan(samples, obstacleStarts[side], obstacleDirection,
+                obstacleSpacings[side], ground, math.normalizesafe(normal, new float3(0, 1, 0)), obstacleTolerance, out var span);
+            return span;
+        }
+
         private UHPAShinProfile Shin(UHPASurfaceQueryBatch batch, int offset)
         {
             var a = Hit(batch, crawlSlots[offset]);
@@ -169,7 +269,7 @@ namespace UHPA.Gait
         }
 
         /// <summary>Probes per body and frame at most (sizing for the shared batch).</summary>
-        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4) + 2 * CrawlSlotsPerSide + 1;
+        public const int MaximumProbes = 2 * (1 + UHPASwingProfile.Samples + 4 + UHPAObstaclePerception.Samples) + 2 * CrawlSlotsPerSide + 2;
 
         // A vertical line from one body height above to two below the candidate (stairs down), any surface
         // up to 60 deg (slopes to 30 deg plus margin), joint envelope generous: placement is the gait's job.

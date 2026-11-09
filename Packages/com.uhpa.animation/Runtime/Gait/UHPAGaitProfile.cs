@@ -134,6 +134,8 @@ namespace UHPA.Gait
         private float rollRateDegrees = 240f;
         [SerializeField, Range(10f, 60f), Tooltip("Weight-bearing ankle dorsiflexion limit (shin over foot, from the bind pose). Beyond it the heel rises onto the toes. 40 deg: weight-bearing lunge norm (Bennell et al. 1998) and the mean peak on a 30 deg incline (Robbins, Grimmitt & Hoogkamer, UMass).")]
         private float ankleDorsiflexionDegrees = 40f;
+        [SerializeField, Range(20f, 80f), Tooltip("Obstacle swing plantarflexion bound. AMSSM reference range 40-50 degrees; 50 also retains the existing terrain acceptance bound. Profile choice, not a universal human maximum.")]
+        private float anklePlantarflexionDegrees = 50f;
         [SerializeField, Range(0f, 60f), Tooltip("Foot inversion limit (sole turned inward) when a foot follows a side slope. 35 deg: AAOS normal range of motion.")]
         private float ankleInversionDegrees = 35f;
         [SerializeField, Range(0f, 45f), Tooltip("Foot eversion limit (sole turned outward). 15 deg: AAOS normal range of motion. Beyond the limits the foot rests on its edge.")]
@@ -154,6 +156,12 @@ namespace UHPA.Gait
         private float stairStepToRiseFraction = .45f;
         [SerializeField, Range(0.1f, 1f), Tooltip("Highest surface a walking foot steps onto or over, fraction of leg length (terrain spec §3: 0.5, the knee up to the hip). Higher is a wall: the foot stays on its own level in front of it (climbing it is the mantle's job).")]
         private float stepOverFraction = 0.5f;
+        [SerializeField, Range(.5f, 3f), Tooltip("Forward terrain scan / measured leg length; 1.5 L covers a walking step plus both sole margins. Engineering horizon, not a human limit.")]
+        private float obstacleLookaheadFraction = 1.5f;
+        [SerializeField, Range(.005f, .2f), Tooltip("Whole-sole obstacle clearance / L. Terrain spec safety hypothesis; lead and trail are checked independently (Patla 1996, Loverro 2013).")]
+        private float obstacleClearanceFraction = .04f;
+        [SerializeField, Range(0f, 20f), Tooltip("Toe-up pitch during obstacle crossing, degrees. Terrain spec hypothesis; anatomical ankle limits still apply.")]
+        private float obstacleToeUpDegrees = 10f;
         [Header("Jump (docs/uhpa/specs/jump.md)")]
         [SerializeField, Range(0f, 1f), Tooltip("Seconds the controller waits after the jump press before taking off, so the crouch shows (user decision 2026-11-08: a short delay; 0 = instant). A human countermovement takes 0.5-0.9 s, too slow for play.")]
         private float jumpTakeoffSeconds = 0.12f;
@@ -403,6 +411,7 @@ namespace UHPA.Gait
                 FootLengthHeightFraction = footLengthHeightFraction,
                 RollRateDegrees = rollRateDegrees,
                 AnkleDorsiflexionDegrees = ankleDorsiflexionDegrees,
+                AnklePlantarflexionDegrees = anklePlantarflexionDegrees,
                 AnkleInversionDegrees = ankleInversionDegrees,
                 AnkleEversionDegrees = ankleEversionDegrees,
                 PelvisSmoothingHalfLife = pelvisSmoothingHalfLife,
@@ -413,6 +422,9 @@ namespace UHPA.Gait
                 StairStepToRiseFraction = stairStepToRiseFraction,
                 StairGazeTreads = stairGazeTreads,
                 StepOverFraction = stepOverFraction,
+                ObstacleLookaheadFraction = obstacleLookaheadFraction,
+                ObstacleClearanceFraction = obstacleClearanceFraction,
+                ObstacleToeUpDegrees = obstacleToeUpDegrees,
                 JumpTakeoffSeconds = jumpTakeoffSeconds,
                 JumpCrouchFraction = jumpCrouchFraction,
                 JumpTuckFraction = jumpTuckFraction,

@@ -126,6 +126,8 @@ namespace UHPA.Gait
         public byte HasTerrainProbeSample;
         public UHPAGroundHit LeftGroundHit;
         public UHPAGroundHit RightGroundHit;
+        public UHPAObstacleSpan LeftObstacle, RightObstacle;
+        public UHPAGroundHit TerrainObstacleHit;
         public UHPASwingProfile LeftSwingProfile;
         public UHPASwingProfile RightSwingProfile;
         /// <summary>Terrain §2: hits under the heel and toe of each landing target (points from
@@ -143,6 +145,10 @@ namespace UHPA.Gait
 
     public struct UHPAFootGaitState
     {
+        public UHPAObstacleSpan Obstacle;
+        public byte ObstacleBlocked;
+        public byte ObstaclePrelift;
+        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll;
         public byte Planted;
         public UHPAFootPivotOverride Pivots;
         public byte TargetFrozen;
@@ -307,6 +313,7 @@ namespace UHPA.Gait
         public UHPAWallBraceState WallBrace;
         /// <summary>Terrain §4: downhill walking latch, released only above the hysteresis grade.</summary>
         public byte DownhillRunLimited;
+        public UHPATerrainFeedback TerrainFeedback;
         public UHPACrawlState Crawl;
         public UHPAJumpState Jump;
         public byte Initialized;

@@ -72,6 +72,7 @@ namespace UHPA.Gait
             var current = input;
             Normalize(ref current);
             var before = state.PreviousInput;
+            state.TerrainFeedback = ObstacleFeedback(current, body, settings);
             // Terrain §6b: while mantling the cycle is frozen and the mantle pose replaces it.
             bool mantling = MantleAdvance(ref state, body, settings, current);
             // The vault (docs/uhpa/specs/vault.md) freezes the cycle the same way while it poses the body.
@@ -113,6 +114,7 @@ namespace UHPA.Gait
             }
             WallAvoidance.AdvanceBrace(ref state.WallBrace, before, current, body, settings,
                 mantling || state.Crawl.Blend > 0f || state.Jump.Phase != UHPAJumpPhase.None);
+            CollectObstacleFeedback(ref state);
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
             float recoil = math.radians(settings.WallBraceLeanDegrees) * state.WallBrace.Weight;
@@ -167,7 +169,8 @@ namespace UHPA.Gait
                 state.PreviousRootRotation = input.RootRotation;
                 return;
             }
-            bool idle = speed < s.IdleSpeedFraction * math.sqrt(s.Gravity * length)
+            bool obstacleTransfer = ObstacleTransferActive(state, body, s);
+            bool idle = !obstacleTransfer && speed < s.IdleSpeedFraction * math.sqrt(s.Gravity * length)
                 && math.abs(yawRate) < s.IdleYawRate;
             bool running = input.Running != 0 || (state.Mode == UHPAGaitMode.Run
                 ? state.Froude >= s.RunExitFroude : state.Froude > s.RunEnterFroude);
@@ -194,8 +197,12 @@ namespace UHPA.Gait
             // Terrain §5: one tread per step on stairs. The stride (two steps) is capped at two treads, so
             // at the controller's speed the cadence rises instead of feet skipping steps and swinging
             // through the nosings in between.
-            DetectStairs(ref state, input.LeftSwingProfile, input.LeftGroundHit, state.LeftFoot, s, body, dt);
-            DetectStairs(ref state, input.RightSwingProfile, input.RightGroundHit, state.RightFoot, s, body, 0f);
+            // An isolated bump is not a flight: interpreting its front/back as two stair edges
+            // collapsed the cadence to a tiny tread and popped a curb swing upward in one frame.
+            bool leftObstacle = input.LeftObstacle.Valid != 0 || state.LeftFoot.Obstacle.Valid != 0;
+            bool rightObstacle = input.RightObstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0;
+            DetectStairs(ref state, leftObstacle ? default : input.LeftSwingProfile, input.LeftGroundHit, state.LeftFoot, s, body, dt);
+            DetectStairs(ref state, rightObstacle ? default : input.RightSwingProfile, input.RightGroundHit, state.RightFoot, s, body, 0f);
             // Walking sideways on stairs is step-to (see GaitFootPlanning.OnTread): each foot moves one tread
             // per cycle, so the cycle covers one tread, not two.
             float3 stairTravel = state.SmoothedVelocity * new float3(1, 0, 1);
@@ -243,7 +250,7 @@ namespace UHPA.Gait
             }
             else if (!idle)
             {
-                bool translating = speed >= s.IdleSpeedFraction * math.sqrt(s.Gravity * length);
+                bool translating = obstacleTransfer || speed >= s.IdleSpeedFraction * math.sqrt(s.Gravity * length);
                 // Step once the stance feet would lag the body by more than TurnStepDegrees at touchdown:
                 // current heading error plus the yaw accumulated over one swing at the slowest walking
                 // cadence. Slow heading adjustments still wait for the threshold; a fast turn starts at
@@ -268,7 +275,9 @@ namespace UHPA.Gait
                     StopStep(ref state, body, s, input);
                 if (state.Transition == UHPAGaitTransition.Starting || state.Transition == UHPAGaitTransition.Moving)
                 {
-                    state.Phase = math.frac(state.Phase + GaitMath.PhaseAdvance(math.length(motion), math.abs(yawDelta), body, state.Stride));
+                    float phaseAdvance = obstacleTransfer ? ObstaclePhaseAdvance(state, s, dt)
+                        : GaitMath.PhaseAdvance(math.length(motion), math.abs(yawDelta), body, state.Stride);
+                    state.Phase = math.frac(state.Phase + phaseAdvance);
                     CycleFoot(ref state.LeftFoot, true, ref state, body, s, input, yawRate, yawDelta);
                     CycleFoot(ref state.RightFoot, false, ref state, body, s, input, yawRate, yawDelta);
                     state.Transition = UHPAGaitTransition.Moving;
@@ -281,6 +290,8 @@ namespace UHPA.Gait
             UpdateRoll(ref state.LeftFoot, body.LeftLeg, state, body, s, input, dt);
             UpdateRoll(ref state.RightFoot, body.RightLeg, state, body, s, input, dt);
             UpdateBody(ref state, body, s, input);
+            ConstrainObstacleAnkle(ref state.LeftFoot, body.LeftLeg, state, body, s, input);
+            ConstrainObstacleAnkle(ref state.RightFoot, body.RightLeg, state, body, s, input);
             state.PreviousRootPosition = input.RootPosition;
             state.PreviousRootRotation = input.RootRotation;
         }
@@ -311,10 +322,19 @@ namespace UHPA.Gait
         private static void UpdateRoll(ref UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float dt)
         {
+            float previousRoll = foot.RollRadians;
             bool running = state.Mode == UHPAGaitMode.Run;
             float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal);
             float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
                 foot.SwingProgress, running, backward, s, out var pivot);
+            if (foot.Planted == 0 && foot.Obstacle.Valid != 0)
+            {
+                float envelope = GaitMath.SwingLift(foot.SwingProgress, s.SwingPeak);
+                target = math.lerp(target, math.radians(s.ObstacleToeUpDegrees), envelope);
+                if (foot.ObstaclePrelift != 0 && foot.ContactPosition.y < foot.Obstacle.Near.y + foot.Obstacle.Height
+                    + s.ObstacleClearanceFraction * body.MinimumLegReach)
+                    target = foot.ObstacleLiftoffRoll;
+            }
             if (state.Transition != UHPAGaitTransition.Moving && state.Transition != UHPAGaitTransition.Starting)
                 target = 0f;
             // Terrain §4: the ankle stays within its weight-bearing dorsiflexion range. Uphill and on
@@ -372,6 +392,7 @@ namespace UHPA.Gait
                 change = math.min(change, math.max(bound - foot.RollRadians, -(3f * maxChange + boundDrop)));
             }
             foot.RollRadians += change;
+            ConstrainObstacleSupportRoll(ref foot, previousRoll, limb, state, body, s, input);
             if (bound < float.MaxValue) { foot.RollBound = bound; foot.RollBoundValid = 1; }
             else foot.RollBoundValid = 0;
             // The requested phase can change before the slew-limited angle crosses zero.
@@ -388,7 +409,17 @@ namespace UHPA.Gait
             // The jump layer's crouch and landing absorption lower the pelvis on top of the gait's.
             float3 hip = body.HipsReference + state.PelvisOffsetInRoot + new float3(0f, state.Jump.Offset, 0f)
                 + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
-            return GaitMath.AnkleDorsiflexion(limb, hip, math.mul(toRoot, output.Position - root), math.mul(toRoot, output.Rotation));
+            float3 ankle = math.mul(toRoot, output.Position - root);
+            float3 bend = foot.Obstacle.Valid != 0
+                ? state.Jump.Phase != UHPAJumpPhase.None
+                    ? math.normalizesafe(MantleCycle.KneeBend(limb, ankle - hip, state.PelvisRotation), new float3(0, 0, 1))
+                    : ObstacleKneeBend(limb, ankle - hip, state.PelvisRotation)
+                : limb.BendDirectionInRoot;
+            if (state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
+                || input.TerrainObstacleHit.Valid != 0 || state.TerrainFeedback.Blocked != 0)
+                return ObstacleAnkleDorsiflexion(limb, hip, ankle, math.mul(toRoot, output.Rotation),
+                    foot.Obstacle.Valid != 0 ? bend : new float3(0, 0, 1));
+            return GaitMath.AnkleDorsiflexion(limb, hip, ankle, math.mul(toRoot, output.Rotation), bend);
         }
 
         private static bool FiniteOutput(in UHPAGaitOutput output)
@@ -751,6 +782,7 @@ namespace UHPA.Gait
                 && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)
                 && VaultCycle.ValidCommand(input.Vault)
                 && (input.Walls.Valid == 0 || (ValidWalls(input.Walls.Feet) && ValidWalls(input.Walls.Chest) && ValidWalls(input.Walls.Hands)))
+                && ValidObstacle(input.LeftObstacle) && ValidObstacle(input.RightObstacle) && ValidHit(input.TerrainObstacleHit)
                 && ValidPivots(input.LeftPivots) && ValidPivots(input.RightPivots)
                 && ValidHit(input.LeftGroundHit) && ValidHit(input.RightGroundHit)
                 && ValidHit(input.LeftPalmGroundHit) && ValidHit(input.RightPalmGroundHit)
