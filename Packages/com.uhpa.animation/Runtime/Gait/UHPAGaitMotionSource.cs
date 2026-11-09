@@ -216,14 +216,20 @@ namespace UHPA.Gait
             quaternion carried = math.mul(torso, output.PelvisRotation);
             quaternion walking = PalmOrientation.MedialInRoot(arm, hand.ElbowInRoot - arm.UpperReference,
                 hand.TargetInRoot - arm.UpperReference, carried, side);
+            float3 position = math.lerp(shoulder + baseline.Position, wrist, weight);
+            float3 contactBend = new float3(side * .4f, 0, -1);
+            float3 bend = output.Vault.Blend > 0f
+                ? VaultCycle.ArmBend(baseline.BendHint, contactBend, position - shoulder, weight, side,
+                    state.Vault.Seconds <= state.Vault.HandRelease ? state.Vault.ApproachArmBendAngle : state.Vault.ReturnArmBendAngle)
+                : math.lerp(baseline.BendHint, contactBend, weight);
             return new UHPALimbTarget
             {
-                Position = math.lerp(shoulder + baseline.Position, wrist, weight),
+                Position = position,
                 ContactNormal = normal,
                 ContactDepth = planted != 0 ? depth : 0f,
                 Rotation = math.slerp(walking, PalmOrientation.PalmDownInRoot(arm, normal), weight),
                 // Elbows back and a little out while pressing on the ledge.
-                BendHint = math.lerp(baseline.BendHint, new float3(side * .4f, 0, -1), weight),
+                BendHint = bend,
                 Weight = baseline.Weight
             };
         }

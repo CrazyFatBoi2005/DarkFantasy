@@ -625,9 +625,10 @@ namespace UHPA.Playground.Showcase
                 LandingSeconds = jumpRoute ? jumpLandingSeconds / Mathf.Max(RouteSpeedScale, 1e-3f) : 0f,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = dt
             };
-            // A vault freezes the gait's old foot plan; those probes refer to the approach, not the landing.
-            // The first frame after reseeding collects fresh probes at the new contacts.
-            if (batch != null && (!vaultRoute || GaitSource.Output.Vault.Blend <= 0f))
+            if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
+            // Once traversal owns the wall, its top must not become an ordinary gait landing.
+            // Keep the flat course support through approach, vault and the exit pose transition.
+            if (batch != null && (!vaultRoute || (input.Vault.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))
                 terrainProbes?.Fill(batch, ref input);
             if (mantle)
             {
@@ -635,7 +636,6 @@ namespace UHPA.Playground.Showcase
                 input.GroundPoint = laneOrigin + new Vector3(0, Tower.SurfaceHeight(z), z);
                 input.Mantle = UpdateMantle(batch);
             }
-            if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
             GaitSource.SetInput(input);
             Character.Tick(dt);
             Character.Graph.Evaluate(dt);

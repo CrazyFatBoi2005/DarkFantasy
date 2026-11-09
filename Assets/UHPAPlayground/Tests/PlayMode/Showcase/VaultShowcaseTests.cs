@@ -50,6 +50,7 @@ namespace UHPA.Playground.Tests.Showcase
         {
             public Vector3 Hips, Velocity;
             public float Penetration, HipsPeakG, KneeTurn, FeetCrossing, HipFlexion, PalmError;
+            public float TrunkTilt, TakeoffWristAboveHead = float.NegativeInfinity, TrailCrossingWindow, ContactDuration;
             public float FloorSolePenetration, AnkleDorsiflexion, AnklePlantarflexion, AnkleTargetError;
             public string Where, HipsWhere, KneeWhere, FlexionWhere, PalmWhere;
             public string FloorSoleWhere, AnkleDorsiWhere, AnklePlantarWhere, AnkleTargetWhere;
@@ -140,6 +141,15 @@ namespace UHPA.Playground.Tests.Showcase
                     bool returning = body.Rig.Root.forward.z < 0f;
                     string direction = returning ? "return" : "outbound";
                     string at = $"{direction}, wall {NearestWall(body, hips) + 1}, frame {frame}, {state.Vault.Phase}, t {state.Vault.Seconds:F3}, handLeft {state.Vault.TrailLeft}, weights {body.GaitSource.Output.Mantle.LeftPalmWeight:F2}/{body.GaitSource.Output.Mantle.RightPalmWeight:F2}, plant {state.Vault.HandPlant:F3}..{state.Vault.HandRelease:F3}";
+                    if (state.Vault.Phase == UHPAVaultPhase.Flight)
+                    {
+                        m.TrunkTilt = Mathf.Max(m.TrunkTilt, Vector3.Angle(Vector3.up, body.Rig[BoneRole.Neck].position - hips));
+                        m.TrailCrossingWindow = Mathf.Max(m.TrailCrossingWindow, state.Vault.CrossEnd - state.Vault.CrossStart);
+                        m.ContactDuration = Mathf.Max(m.ContactDuration, state.Vault.HandRelease - state.Vault.HandPlant);
+                    }
+                    if (state.Vault.Phase == UHPAVaultPhase.Takeoff)
+                        m.TakeoffWristAboveHead = Mathf.Max(m.TakeoffWristAboveHead,
+                            (Mathf.Max(body.Rig[BoneRole.LeftHand].position.y, body.Rig[BoneRole.RightHand].position.y) - body.Rig[BoneRole.Head].position.y) / body.LegReach);
                     var velocity = (hips - m.Hips) / dt;
                     if (frame > 1)
                     {
@@ -275,6 +285,7 @@ namespace UHPA.Playground.Tests.Showcase
             {
                 var body = bodies[k]; var m = metrics[k];
                 Debug.Log($"[Vault] {body.name}: completed {m.Completed}, missed {m.Missed}, resets {m.Resets}, nonfinite {m.NonFinite}, penetration {m.Penetration / body.LegReach:F5} L ({m.Where}), hips {m.HipsPeakG:F1} g ({m.HipsWhere}), knee turn {m.KneeTurn:F1}° ({m.KneeWhere}), hip flexion {m.HipFlexion:F1}° ({m.FlexionWhere}), crossing {m.FeetCrossing:F4} L, planted frames [outbound walls 1–3, return walls 1–3: {string.Join(", ", m.PlantFrames)}], actual palm error {m.PalmError / body.LegReach:F5} L ({m.PalmWhere})");
+                Debug.Log($"[VaultStyle] {body.name}: trunk tilt {m.TrunkTilt:F2} deg, takeoff wrist above head {m.TakeoffWristAboveHead:F4} L, trail crossing window {m.TrailCrossingWindow:F3} s, contact {m.ContactDuration:F3} s");
                 Debug.Log($"[VaultFloorAnkle] {body.name}: floor sole penetration {m.FloorSolePenetration / body.LegReach:F5} L ({m.FloorSoleWhere}), actual ankle dorsiflexion {m.AnkleDorsiflexion:F1}° (profile limit {body.Settings.AnkleDorsiflexionDegrees:F1}°; {m.AnkleDorsiWhere}), plantarflexion {m.AnklePlantarflexion:F1}° ({m.AnklePlantarWhere}), requested-vs-solved ankle error {m.AnkleTargetError / body.LegReach:F5} L ({m.AnkleTargetWhere})");
             }
             // Log every body's diagnostics before assertions so a Watcher failure cannot hide the
@@ -296,6 +307,13 @@ namespace UHPA.Playground.Tests.Showcase
                     body.name + " ankle dorsiflexion exceeds its profile limit: " + m.AnkleDorsiWhere);
                 Assert.That(m.AnklePlantarflexion, Is.LessThanOrEqualTo(body.Settings.VaultPlantarflexionDegrees + ankleAngleTolerance),
                     body.name + " ankle plantarflexion exceeds its profile limit: " + m.AnklePlantarWhere);
+                // Fixed reference regression envelope: SFU's ~50-degree maximum plus the primary
+                // camera's ~10-degree landmark uncertainty; independent of tunable profile angles.
+                Assert.That(m.TrunkTilt, Is.LessThanOrEqualTo(60f), body.name + " trunk exceeds the selected reference envelope");
+                Assert.That(m.TakeoffWristAboveHead, Is.LessThanOrEqualTo(0f), body.name + " raises a wrist above the head before toe-off");
+                Assert.That(m.HipsPeakG, Is.LessThanOrEqualTo(body.Settings.VaultLoadAccelerationG), body.name + " hips acceleration: " + m.HipsWhere);
+                Assert.That(m.PalmError / body.LegReach, Is.LessThanOrEqualTo(.005f), body.name + " planted palm misses: " + m.PalmWhere);
+                Assert.That(m.ContactDuration, Is.LessThanOrEqualTo(body.Settings.VaultHandContactSeconds + dt), body.name + " long contact hold");
                 Assert.That(m.Resets, Is.Zero, body.name + " gait reset");
                 Assert.That(m.NonFinite, Is.Zero, body.name + " non-finite gait input/output");
                 for (int passage = 0; passage < m.PlantFrames.Length; passage++)
