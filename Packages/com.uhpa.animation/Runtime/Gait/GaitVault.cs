@@ -924,7 +924,7 @@ namespace UHPA.Gait
             return first;
         }
 
-        private static bool VaultFlightClears(UHPAGaitState plan, in UHPABodyData body,
+        private static bool VaultFlightClears(in UHPAGaitState plan, in UHPABodyData body,
             in UHPAGaitSettings s, in UHPAGaitInput input, int firstSample = 0, int lastSample = int.MaxValue)
         {
             using var profile = VaultFlightMarker.Auto();
@@ -942,7 +942,6 @@ namespace UHPA.Gait
             for (int k = firstSample; k <= math.min(samples, lastSample); k++)
             {
                 float t = v.End * k / samples;
-                plan.Vault.Seconds = t;
                 var pose = default(UHPAGaitOutput);
                 var frame = VaultFrameAt(v, body, s, input, t, false);
                 VaultFeet(v, body, s, input, frame, t, tuckOffset, out pose.LeftFoot, out pose.RightFoot);

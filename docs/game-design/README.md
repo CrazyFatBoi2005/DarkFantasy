@@ -13,6 +13,8 @@
 
 - [Контакты с окружением, этап 5](../superpowers/plans/2026-11-06-uhpa-stage-5-surfaces.md): [основание 5.1](../uhpa/notes/history-stages-1-5.md) и [поиск поверхности 5.2a](../uhpa/notes/history-stages-1-5.md) и [ходьба на платформе 5.2b](../uhpa/notes/history-stages-1-5.md) проверены; [запуск платформы со скриншотом и видео](../uhpa/moving-platforms.md). [Независимые опоры 5.3a](../uhpa/notes/history-stages-1-5.md) также проверены; [статическая лаборатория](../uhpa/surface-contacts.md). [Движение по склону 5.3b1](../uhpa/notes/history-stages-1-5.md) проверено; [запуск и видео](../uhpa/slopes.md). [Проверка свободной траектории заданного объёма 5.3b2a](../uhpa/notes/history-stages-1-5.md) также готова, без подключения к ногам; [иллюстрация](../uhpa/foot-path-clearance.md). Следом — контактные переходы, калибровка стоп и контроллер ступени.
 
+- [Reference-driven box climb](../uhpa/specs/climb.md): accepted two-hand, right-sole-outside-hands sequence; HOLD I7 attribution, extracted poses, adaptation and validation status.
+
 ## Руководство для чтения
 
 - [Полный дизайн документ для нового участника](../onboarding/books/DarkFantasy-Game-Design.pdf): 44 страницы, последовательное описание игры, механик, мира, сюжета и текущих ограничений. [Браузерная версия](../onboarding/books/DarkFantasy-Game-Design.html).

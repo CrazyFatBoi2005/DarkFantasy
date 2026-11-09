@@ -1,5 +1,7 @@
 # Залезание на уступ (заметка о реализации)
 
+> Current replacement: [reference-driven climb specification](../specs/climb.md). The implementation notes below describe the superseded constraint-planned mantle and remain historical.
+
 Дата: 8 ноября 2026. Спецификация: [terrain-phase-b.md §6б](../specs/terrain-phase-b.md). Здесь — что сделано, как подключить, чем измерено и что открыто.
 
 ## История

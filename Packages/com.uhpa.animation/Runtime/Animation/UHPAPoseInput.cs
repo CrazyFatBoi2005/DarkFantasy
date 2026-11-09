@@ -15,6 +15,8 @@ namespace UHPA.Animation
         public byte RotationRelativeToLower;
         public float3 BendHint;
         public float Weight;
+        // Reference-mantle forearms carry the incoming lower frame with the solved upper before alignment.
+        public float LowerBaseFollowWeight;
         // Separate knee target keeps ankle IK continuous throughout the stand/crawl blend.
         public float MiddleTargetWeight;
         public float3 MiddlePosition;
@@ -25,7 +27,7 @@ namespace UHPA.Animation
 
         public bool IsFinite => BurstTwoSegmentSolver.Finite(Position)
             && BurstTwoSegmentSolver.Finite(Rotation) && BurstTwoSegmentSolver.Finite(BendHint)
-            && math.isfinite(Weight) && math.isfinite(MiddleTargetWeight)
+            && math.isfinite(Weight) && math.isfinite(LowerBaseFollowWeight) && math.isfinite(MiddleTargetWeight)
             && BurstTwoSegmentSolver.Finite(MiddlePosition) && BurstTwoSegmentSolver.Finite(TrailingDirection)
             && BurstTwoSegmentSolver.Finite(ContactNormal) && math.isfinite(ContactDepth);
     }

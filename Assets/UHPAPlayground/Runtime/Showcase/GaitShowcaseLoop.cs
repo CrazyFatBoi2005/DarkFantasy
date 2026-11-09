@@ -426,9 +426,9 @@ namespace UHPA.Playground.Showcase
             position = laneOrigin + new Vector3(0, course.RootHeight(z), z);
         }
 
-        // The button is pressed 0.3 L beyond the capsule radius from the next face, walking: the mantle's
-        // load-up carries the approach speed to the wall (walking gait does not avoid walls, terrain §6a).
-        private float Standoff => CapsuleRadius + .3f * LegReach;
+        // Align the moving query with the measured clip's first hip pose. The pure helper respects the
+        // existing probe reach and imported hip origin, so the source approach retains its forward travel.
+        private float Standoff => MantleReference.ApproachStandoff(Character.RigData.Body, CapsuleRadius);
 
         private void BeginWalk(float speed)
         {

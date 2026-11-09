@@ -468,8 +468,8 @@ namespace UHPA.Gait
                 HeadRotation = math.mul(math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
                     state.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians)),
-                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
-                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 LeftStepCount = state.LeftFoot.StepCount,
                 RightStepCount = state.RightFoot.StepCount,
                 ResetCount = state.ResetCount,

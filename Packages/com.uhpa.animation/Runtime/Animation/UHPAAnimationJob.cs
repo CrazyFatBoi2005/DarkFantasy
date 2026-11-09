@@ -106,7 +106,8 @@ namespace UHPA.Animation
                         + math.rotate(Input.RootRotation, target.Position),
                     Rotation = target.RotationRelativeToLower != 0
                         ? quaternion.identity : math.mul(Input.RootRotation, target.Rotation),
-                    BendDirection = math.rotate(Input.RootRotation, target.BendHint)
+                    BendDirection = math.rotate(Input.RootRotation, target.BendHint),
+                    LowerBaseFollowWeight = target.LowerBaseFollowWeight
                 };
                 if (i >= 2 && target.ContactDepth <= 0f)
                 {
