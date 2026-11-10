@@ -38,6 +38,10 @@ namespace UHPA.Gait
         public byte Valid;
         public byte ReferenceDriven;
         public float ReferenceLegLength;
+        /// <summary>Measured target bind hips, used to retarget floor stride to the actual hip sockets.</summary>
+        public float3 ReferenceHipsReference;
+        /// <summary>Source-FK grip span correction in signed ledge-lateral metres, left/right.</summary>
+        public float2 ReferenceGripWidthDelta;
         /// <summary>Measured target bind segments for the actual Neck–Hips observable, independent
         /// of source metadata pitch. Neck uses the baked optional-Neck/Head fallback.</summary>
         public float3 ReferenceHipToSpine, ReferenceSpineToChest, ReferenceChestToNeck;

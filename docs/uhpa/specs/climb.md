@@ -191,7 +191,8 @@ The inferred active-window crate top is.560739m = **.623590517L**, much closer t
 |740|Genuine walking prelude|500|
 |780|Walking-to-reference leg capture|540|
 |808|Right floor departure|570|
-|850 /865|Right edge clearance /apex|608.415 /622.134|
+|824|Peak right-ankle upward velocity, supplementary boundary|584.634|
+|850 /855 /865|Vertical-clear proxy /estimated toe-front crossing /apex|608.415 /612.988 /622.134|
 |890|Right sole placement|645|
 |895|Deepest loading /transfer|705|
 |915|Left floor departure, after right placement|735|
@@ -199,7 +200,11 @@ The inferred active-window crate top is.560739m = **.623590517L**, much closer t
 |990|Left sole placement|825|
 |1020|Upright, both feet|960|
 
+Dense measurement corrects the earlier reused I7 rise/cross phases. I1 right-ankle upward velocity peaks at824 (**1.9982294L/s**, robust plateau822–825); estimated toe-origin depth changes−.008526L→+.012594L at854→855 while remaining.071–.079L above the top. The actor ankle itself crosses at870. Thus824 is a kinematic rise landmark and855 a front-crossing **proxy**, neither a force event nor a complete shoe outline. The earlier850 key is vertical clearance before the face (mean estimated sole depth−.17382L), not front crossing. Exact824/855 normalized poses are retained as supplementary boundaries, making20 runtime lower-track samples including walking prefix. Low rise/cross blend these measured events with the original I7 events by height; I7/I15 endpoints remain unchanged, as do the main contact clock and physical tolerances. The target shoe still uses its calibrated envelope.
+
 The table's cross-clip phase alignment is a retarget hypothesis, preserving measured event order. Source I1 time stays `(frame−780)/240`, with eight negative walking-prefix keys and the unchanged frame780 spatial origin. I1's recorded right lead maps to target right via `M=(−Y,Z,X)`; I7's source left lead is mirrored separately. Rotation conjugation preserves proper rotations across the reflected coordinate basis.
+
+I1 bind-relative right hip socket is `(.094723397264,+.002073599991,−.002651966798)L`; left is its exact negative. Across all18 retained frames, pelvis-delta FK reconstructs both sockets within4.45e−16L. The same measured performer has source hip spacing around±.095L, while Zombie is approximately±.33L. Global actor-scaled contact widths must therefore be distinguished from anatomy-retargeted contacts. These numbers establish the discrepancy, not a completed correction.
 
 The lower-body blend is0 at I7's measured height and1 at I1's height, clamped beyond the measured interval. The next retarget aligns I1 hips, ankles and sole proxies together in the horizontal plane to the matching I7 hip location before anatomical blending. This preserves I1 height, pelvis and relative joint directions while sharing the I7 upper-body approach frame. Original I1 first-top ankle projection remains the contact endpoint; horizontal alignment is a cross-clip adaptation, not a modified source measurement. It changes hips, pelvis, legs, actual ankles and FootD, preserving I7 global spine/chest/clavicle/hand channels. Body-height adaptation uses the blended measured box heights. Trailing liftoff/rise blend toward the actual later I1 floor push; initial lead-ankle depth and floor anchors use the same lower geometry. The existing right recenter arc remains a target-contact-layout adaptation. Capture inertialization now ends with zero offset/velocity at stable hand plant, retaining its initial decay and matching velocity; this removes an otherwise residual floor-release discontinuity.
 

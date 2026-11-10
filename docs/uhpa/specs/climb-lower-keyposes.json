@@ -89,8 +89,16 @@
       "I7CanonicalFrame": 570
     },
     {
+      "I1Frame": 824,
+      "I7CanonicalFrame": 584.6341463414634
+    },
+    {
       "I1Frame": 850,
       "I7CanonicalFrame": 608.4146341463414
+    },
+    {
+      "I1Frame": 855,
+      "I7CanonicalFrame": 612.9878048780488
     },
     {
       "I1Frame": 865,
@@ -2816,5 +2824,329 @@
         "scope": "Actualtargetupper/lowerlengthratios, analyticcapturedlegFKvector; notsourcefootglobalposeorphysicaltest."
       }
     ]
+  },
+  "sourceHipSocketMeasurement": {
+    "definition": "inverse(source pelvis bind-relative delta) * (source upper-leg joint - source pelvis), divided by source L; normalized mapping M=(-Y,Z,X). All retained frames reconstruct the socket within 4.45e-16 L.",
+    "right": [
+      0.09472339726415314,
+      0.002073599990903375,
+      -0.002651966798295138
+    ],
+    "left": [
+      -0.09472339726415314,
+      -0.002073599990903375,
+      0.002651966798295138
+    ],
+    "floorLiftoffAnkleMinusEstimatedSoleAverageX_L": {
+      "rightFrame808": -0.001604433,
+      "leftFrame915": -0.016139526
+    },
+    "estimatedMarkerCaveat": "Estimated sole marker average is not a full target-shoe outline or anatomical palm/heel measurement."
+  },
+  "kinematicBoundaryPoses": [
+    {
+      "sourceFrame": 824,
+      "sourceSeconds": 6.873808,
+      "T_Original780to1020": 0.18333333333333332,
+      "Hips": [
+        -0.04617386372482512,
+        1.0625159955404802,
+        -0.7806725572521871
+      ],
+      "HipVelocityRightUpDepthLps": [
+        -0.04599258096742607,
+        0.14530989349128481,
+        0.7738751667127822
+      ],
+      "PelvisRotation": [
+        0.004909398517826686,
+        -0.014301087283229588,
+        0.003958702807965454,
+        0.9998778452295005
+      ],
+      "ChestRotation": [
+        0.08784706514544537,
+        -0.008785931921914045,
+        0.03396239714161821,
+        0.9955160752725143
+      ],
+      "SpineRotation": [
+        0.05400150324612315,
+        -0.009854372314537379,
+        0.028020128436158295,
+        0.9980989937856198
+      ],
+      "PitchDegrees": 4.11269937380388,
+      "PelvisDegrees": -7.333234767980433,
+      "floorProxyHeightsL": {
+        "Right": {
+          "heel": 0.35326214341473716,
+          "toe": 0.2332222674009401
+        },
+        "Left": {
+          "heel": 0.0052108227923334865,
+          "toe": 0.00744161372172997
+        }
+      },
+      "RightAnkle": [
+        0.07733816463603527,
+        0.42310728242273604,
+        -0.8691511917843207
+      ],
+      "RightSole": [
+        0.07472602047008209,
+        0.29324220540783863,
+        -0.9048182912038195
+      ],
+      "RightKnee": [
+        0.08425262957235992,
+        -0.3929612178844087,
+        0.32302662879870353
+      ],
+      "RightReach": [
+        0.028771312875960332,
+        -0.6422450553146956,
+        -0.08856064937910241
+      ],
+      "RightPalm": [
+        0.3218505859361584,
+        1.0188117444193734,
+        -0.7088056388153062
+      ],
+      "RightElbow": [
+        0.17965082487858303,
+        -0.261543540463726,
+        -0.1164250822758705
+      ],
+      "RightArmReach": [
+        0.24826401764122846,
+        -0.5161826232449975,
+        0.024770244159616858
+      ],
+      "RightFootRotation": [
+        0.4020537353005414,
+        0.015117165137028665,
+        -0.10882688341348877,
+        0.9089999860811929
+      ],
+      "RightClavicleMotion": [
+        0.06028450977333939,
+        -0.032622135982745035,
+        -0.22207409527270072,
+        0.972617432670278
+      ],
+      "LeftAnkle": [
+        -0.09076580858660387,
+        0.11224632498971843,
+        -0.6183139510401502
+      ],
+      "LeftSole": [
+        -0.09942801481596894,
+        0.006326218257031728,
+        -0.540340444073125
+      ],
+      "LeftKnee": [
+        0.017184848409784632,
+        -0.46729521092761156,
+        0.21726273056684695
+      ],
+      "LeftReach": [
+        0.050148770623121314,
+        -0.9474333283538099,
+        0.16244062105900575
+      ],
+      "LeftPalm": [
+        -0.4132359472059886,
+        0.9428561046759653,
+        -0.7433465053230985
+      ],
+      "LeftElbow": [
+        -0.1263255896611858,
+        -0.2967112563578825,
+        -0.10118556205348661
+      ],
+      "LeftArmReach": [
+        -0.16315961608289958,
+        -0.5781399165947543,
+        -0.006707434410952484
+      ],
+      "LeftFootRotation": [
+        -0.012575505665087562,
+        0.013301461457342179,
+        -0.015550594925124284,
+        0.9997115117761928
+      ],
+      "LeftClavicleMotion": [
+        0.044507798785122045,
+        0.04944621878923181,
+        0.1655630576942746,
+        0.9839527433884581
+      ]
+    },
+    {
+      "sourceFrame": 855,
+      "sourceSeconds": 7.13241,
+      "T_Original780to1020": 0.3125,
+      "Hips": [
+        -0.038767362462606064,
+        1.110435836289582,
+        -0.5853900314795645
+      ],
+      "HipVelocityRightUpDepthLps": [
+        0.031994838933861555,
+        0.004665914011189097,
+        0.7125517254228642
+      ],
+      "PelvisRotation": [
+        -0.08939428329611351,
+        -0.07339696014822063,
+        0.08194005773981118,
+        0.9899027100137523
+      ],
+      "ChestRotation": [
+        0.11847727943621908,
+        0.003292415174974514,
+        0.02781397076401379,
+        0.9925616743004165
+      ],
+      "SpineRotation": [
+        0.06631233939884505,
+        -0.0177098756415208,
+        0.04395233388973055,
+        0.9966730789450772
+      ],
+      "PitchDegrees": 3.5792013464874826,
+      "PelvisDegrees": -19.094143908070237,
+      "floorProxyHeightsL": {
+        "Right": {
+          "heel": 0.6612373748435699,
+          "toe": 0.7043424378294575
+        },
+        "Left": {
+          "heel": 0.007663441254940544,
+          "toe": 0.0068270248427434645
+        }
+      },
+      "RightAnkle": [
+        0.051088400311934616,
+        0.7652133609979457,
+        -0.166189293657733
+      ],
+      "RightSole": [
+        0.059423126220161646,
+        0.6827899063365136,
+        -0.06099756601992129
+      ],
+      "RightKnee": [
+        0.06928802174698269,
+        0.10710411739756785,
+        0.4995909380112775
+      ],
+      "RightReach": [
+        -0.0026901178297009504,
+        -0.3634071829694028,
+        0.4097969553943326
+      ],
+      "RightPalm": [
+        0.2942822141830657,
+        1.036374418362603,
+        -0.595753058339957
+      ],
+      "RightElbow": [
+        0.16473530202553288,
+        -0.2574096969794499,
+        -0.14434947311404903
+      ],
+      "RightArmReach": [
+        0.23763499997586202,
+        -0.5263888765451006,
+        -0.035626026208906536
+      ],
+      "RightFootRotation": [
+        -0.1704155578785085,
+        -0.04746058593866402,
+        -0.042623043224376496,
+        0.983305296742374
+      ],
+      "RightClavicleMotion": [
+        0.06276929931255683,
+        -0.028474798294365628,
+        -0.23286119289455207,
+        0.9700643616635095
+      ],
+      "LeftAnkle": [
+        -0.09181968006064883,
+        0.11472957068785936,
+        -0.6178289659150016
+      ],
+      "LeftSole": [
+        -0.09940359416852687,
+        0.0072452330488420045,
+        -0.5422663311272203
+      ],
+      "LeftKnee": [
+        -0.0012445450074869632,
+        -0.5079467929140076,
+        0.08861001038375294
+      ],
+      "LeftReach": [
+        0.03949356300619887,
+        -0.9775215579239561,
+        -0.023035152007938105
+      ],
+      "LeftPalm": [
+        -0.45096126731601704,
+        1.0207624107286162,
+        -0.438579632881895
+      ],
+      "LeftElbow": [
+        -0.15870030771859442,
+        -0.2901467144735267,
+        -0.06973764142154994
+      ],
+      "LeftArmReach": [
+        -0.18804947015133122,
+        -0.534460397958006,
+        0.10036351564311473
+      ],
+      "LeftFootRotation": [
+        -0.0029850549319402806,
+        0.01384137846236942,
+        -0.01078753009161914,
+        0.999841554889492
+      ],
+      "LeftClavicleMotion": [
+        0.04640177351214317,
+        0.08665855538376029,
+        0.15539533276277126,
+        0.982949368354889
+      ]
+    }
+  ],
+  "kinematicBoundaryMeasurements": {
+    "rise": {
+      "sourceFrame": 824,
+      "definition": "Central-difference maximum right-ankle vertical velocity during808..890 flight. Kinematic landmark, not force/contact event.",
+      "verticalVelocityLps": 1.9982294,
+      "peakPlateauFrames": [
+        822,
+        825
+      ],
+      "smoothingCheck": "\u00b12 frame velocity window peaks823; \u00b13/4 windows peak824."
+    },
+    "crossingProxy": {
+      "sourceFrame": 855,
+      "definition": "First estimated toe-marker origin passing the inferred front plane. Not full shoe clearance; target runtime uses calibrated physical shoe envelope.",
+      "lastBehindFrame": 854,
+      "depthAt854L": -0.00852553,
+      "depthAt855L": 0.01259385,
+      "heightAboveTopAt854L": 0.07062,
+      "heightAboveTopAt855L": 0.07861
+    },
+    "verticalClearanceProxy": {
+      "sourceFrame": 851,
+      "definition": "Both estimated heel/toe origins exceed top+.01L; diagnostic threshold, not force or real shoe outline."
+    },
+    "caveat": "Existing850 key is a vertical-clear proxy before the face, not the physical front-cross event. Original actor ankle crosses the front only at870."
   }
 }

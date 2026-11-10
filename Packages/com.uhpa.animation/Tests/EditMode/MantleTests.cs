@@ -566,6 +566,8 @@ namespace UHPA.Tests
         [TestCase(0)]
         [TestCase(1)]
         [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
         public void LowerBodyHybridRetainsIndependentI1GeometryAndI7UpperChannels(int sample)
         {
             float height=.623590517f*L;
@@ -574,21 +576,24 @@ namespace UHPA.Tests
             Assert.That(MantleCycle.TryPlan(result,body,settings,input,out var plan),Is.True);
             Assert.That(MantleReference.LowerReferenceBlend(plan),Is.EqualTo(1f));
             var upper=PlanAtReferenceBlend(0f);
-            float[] frames={540f,645f,735f};
-            int[] indices={0,3,5};
-            float time=MantleReference.ReferenceKeyTime(plan,indices[sample],false);
-            float upperTime=MantleReference.ReferenceKeyTime(upper,indices[sample],false);
+            float[] frames={540f,645f,735f,570f+75f*16f/82f,570f+75f*47f/82f};
+            float time=TimeAtLowSourceFrame(plan,frames[sample]);
+            float upperTime=TimeAtLowSourceFrame(upper,frames[sample]);
             Assert.That(MantleReference.SourceLowFrame(plan,time),Is.EqualTo(frames[sample]).Within(.001f));
             var source=SourceSample(plan,time);var upperSource=SourceSample(upper,upperTime);
             float3[][] expectedVectors={
                 new[]{new float3(0f,1.09423272467f,-1.13783050701f),new float3(0.0373398562073f,0.11939084623f,-1.28046139738f),new float3(-0.114157525364f,0.156659018581f,-0.909598019749f),new float3(-0.0215219473761f,-0.515122118406f,-0.00701684929095f),new float3(-0.0291834125973f,-0.44934745231f,0.251193994346f),new float3(-0.0573008704504f,-0.979448474173f,-0.14022946006f),new float3(-0.0195167987063f,-0.932967110354f,0.225831056947f)},
                 new[]{new float3(-0.026434314565f,1.02571702756f,-0.375861667694f),new float3(0.0158994226341f,0.720167123058f,0.0477262275896f),new float3(-0.0961457350074f,0.13776548671f,-0.605186760894f),new float3(0.0325603671815f,0.144545620291f,0.493872061781f),new float3(-0.0350338466888f,-0.504465001139f,0.100751771576f),new float3(-0.049104791511f,-0.325137899632f,0.40812307559f),new float3(0.0217271082677f,-0.868363545716f,-0.213860273507f)},
-                new[]{new float3(-0.0071507211886f,1.19141803177f,-0.239464163217f),new float3(0.0131206250626f,0.716668697771f,0.0639577929359f),new float3(-0.11771503312f,0.224603632649f,-0.509843301181f),new float3(-0.0117877695793f,-0.0628619970068f,0.511637220191f),new float3(-0.0231769987138f,-0.512140911566f,-0.0551157027952f),new float3(-0.0722222321686f,-0.487993139543f,0.287503592545f),new float3(-0.0180707335113f,-0.953570593582f,-0.254460774356f)}
+                new[]{new float3(-0.0071507211886f,1.19141803177f,-0.239464163217f),new float3(0.0131206250626f,0.716668697771f,0.0639577929359f),new float3(-0.11771503312f,0.224603632649f,-0.509843301181f),new float3(-0.0117877695793f,-0.0628619970068f,0.511637220191f),new float3(-0.0231769987138f,-0.512140911566f,-0.0551157027952f),new float3(-0.0722222321686f,-0.487993139543f,0.287503592545f),new float3(-0.0180707335113f,-0.953570593582f,-0.254460774356f)},
+                new[]{new float3(-0.0461738637248f,1.06251599554f,-0.780672557252f),new float3(0.077338164636f,0.423107282423f,-0.869151191784f),new float3(-0.0907658085866f,0.11224632499f,-0.61831395104f),new float3(0.0842526295724f,-0.392961217884f,0.323026628799f),new float3(0.0171848484098f,-0.467295210928f,0.217262730567f),new float3(0.028771312876f,-0.642245055315f,-0.0885606493791f),new float3(0.0501487706231f,-0.947433328354f,0.162440621059f)},
+                new[]{new float3(-0.0387673624626f,1.11043583629f,-0.58539003148f),new float3(0.0510884003119f,0.765213360998f,-0.166189293658f),new float3(-0.0918196800606f,0.114729570688f,-0.617828965915f),new float3(0.069288021747f,0.107104117398f,0.499590938011f),new float3(-0.00124454500749f,-0.507946792914f,0.0886100103838f),new float3(-0.0026901178297f,-0.363407182969f,0.409796955394f),new float3(0.0394935630062f,-0.977521557924f,-0.0230351520079f)}
             };
             quaternion[][] expectedRotations={
                 new[]{new quaternion(0.0150336997394f,-0.000792436021733f,0.01297249033f,0.999802517706f),new quaternion(-0.000869608780074f,-0.0488515785902f,-0.00480304385782f,0.998794121839f),new quaternion(-0.00894576347436f,0.00530956714919f,0.0376596907296f,0.999236473267f)},
                 new[]{new quaternion(-0.084058096891f,-0.105832308623f,0.0870722340002f,0.986991481658f),new quaternion(-0.0532255619563f,-0.0895942964872f,-0.0446171243747f,0.99355383035f),new quaternion(0.0711359209339f,0.0197651486108f,0.0153786366351f,0.997152203622f)},
-                new[]{new quaternion(0.0699759403149f,-0.092590654267f,0.06409634533f,0.991172032008f),new quaternion(0.00858423570121f,-0.0932448817277f,-0.021189726816f,0.995380680145f),new quaternion(0.355064447989f,0.0150398118754f,0.0888182699403f,0.930491459798f)}
+                new[]{new quaternion(0.0699759403149f,-0.092590654267f,0.06409634533f,0.991172032008f),new quaternion(0.00858423570121f,-0.0932448817277f,-0.021189726816f,0.995380680145f),new quaternion(0.355064447989f,0.0150398118754f,0.0888182699403f,0.930491459798f)},
+                new[]{new quaternion(0.00490939851783f,-0.0143010872832f,0.00395870280797f,0.99987784523f),new quaternion(0.402053735301f,0.015117165137f,-0.108826883413f,0.908999986081f),new quaternion(-0.0125755056651f,0.0133014614573f,-0.0155505949251f,0.999711511776f)},
+                new[]{new quaternion(-0.0893942832961f,-0.0733969601482f,0.0819400577398f,0.989902710014f),new quaternion(-0.170415557879f,-0.0474605859387f,-0.0426230432244f,0.983305296742f),new quaternion(-0.00298505493194f,0.0138413784624f,-0.0107875300916f,0.999841554889f)}
             };
             // The approved lower-body source frame uses I7's whole-body XZ origin. Preserve
             // independent I1 body-relative geometry, while retaining its measured absolute height.
@@ -814,6 +819,230 @@ namespace UHPA.Tests
             Assert.That(accelerationSamples,Is.GreaterThan(1));
             Assert.That(warpedSamples,Is.GreaterThan(1));
             Assert.That(peak,Is.LessThan(21f),"the low source580→600 body must keep the existing physical acceleration guard; "+where);
+        }
+
+        [TestCase(.7f)]
+        [TestCase(MantleReference.SourceHeightOverLeg)]
+        [TestCase(MantleReference.HighHeightOverLeg)]
+        public void FloorLaunchUsesTheMeasuredHipSocketDeltaOnlyAcrossTheLedge(float heightOverLeg)
+        {
+            var anatomy=MantleMeasuredBodyFixtures.ExactZombieBody043752();float l=anatomy.MinimumLegReach;
+            float height=heightOverLeg*l;var query=Input();query.CapsuleRadius=.15f*anatomy.Height;
+            var boxes=new[]{Ledge(height,query.CapsuleRadius+.05f*l)};var faces=new UHPAMantleFaceHits();
+            for(int k=0;k<UHPAMantleQuery.FaceRayCount;k++) faces[k]=Cast(boxes,UHPAMantleQuery.FaceRay(anatomy,query,k));
+            var face=UHPAMantleQuery.Face(query,faces);var tops=new UHPAMantleTopHits();
+            for(int k=0;k<UHPAMantleQuery.TopRayCount;k++) tops[k]=Cast(boxes,UHPAMantleQuery.TopRay(anatomy,settings,query,face,k));
+            var hit=UHPAMantleQuery.Evaluate(anatomy,settings,query,faces,tops);
+            Assert.That(MantleCycle.TryPlan(hit,anatomy,settings,query,out var plan),Is.True);
+            Assert.That(math.distance(plan.ReferenceHipsReference,anatomy.HipsReference),Is.LessThan(1e-6f));
+            // Independent performer bind sockets, measured from canonical source frame0.
+            float3 i7=new float3(.094679318852f,-.002295469321f,.003796331959f);
+            float3 i1=new float3(.094723397264f,.002073599991f,-.002651966798f);
+            float3 i15=new float3(.094729268102f,-.001634246708f,.002747678412f);
+            float3 rightSocket=math.lerp(math.lerp(i7,i1,MantleReference.LowerReferenceBlend(plan)),i15,MantleReference.ReferenceBlend(plan));
+            quaternion yaw=quaternion.RotateY(math.radians(63f));var turned=plan;
+            turned.Rotation=math.mul(yaw,plan.Rotation);turned.Right=math.rotate(yaw,plan.Right);
+            turned.Into=math.rotate(yaw,plan.Into);turned.EdgePoint=math.rotate(yaw,plan.EdgePoint);
+            foreach(bool left in new[]{false,true})
+            {
+                var leg=left?anatomy.LeftLeg:anatomy.RightLeg;float3 socket=left?-rightSocket:rightSocket;
+                float off=left?plan.Times.TrailOff:plan.Times.LeadOff;
+                float3 delta=leg.UpperReference-anatomy.HipsReference-socket*l;
+                float3 expected=plan.Right*math.dot(plan.Right,math.rotate(math.mul(plan.Rotation,MantleReference.PelvisRotation(plan,off)),delta));
+                var neutral=plan;neutral.ReferenceHipsReference=leg.UpperReference-socket*l;
+                foreach(float time in new[]{0f,off*.5f,off})
+                {
+                    float length=settings.FootLengthHeightFraction*anatomy.Height;
+                    float3 actual=MantleReference.FloorReferenceAnkle(plan,time,leg,settings,left,length);
+                    float3 sourceAligned=MantleReference.FloorReferenceAnkle(neutral,time,leg,settings,left,length);
+                    Assert.That(math.distance(actual-sourceAligned,expected),Is.LessThan(1e-6f*l));
+                    Assert.That(actual.y,Is.EqualTo(sourceAligned.y).Within(1e-6f*l));
+                    Assert.That(math.dot(actual-sourceAligned,plan.Into),Is.EqualTo(0f).Within(1e-6f*l));
+                    float3 rotated=MantleReference.FloorReferenceAnkle(turned,time,leg,settings,left,length);
+                    Assert.That(math.distance(rotated,math.rotate(yaw,actual)),Is.LessThan(1e-5f*l));
+                }
+            }
+        }
+
+        private static float TimeAtLowSourceFrame(in UHPAMantlePlan plan,float frame)
+        {
+            float lo=0f,hi=1f;
+            for(int i=0;i<30;i++){float mid=(lo+hi)*.5f;if(MantleReference.SourceLowFrame(plan,mid)<frame)lo=mid;else hi=mid;}
+            return hi;
+        }
+
+        [TestCase(0f)]
+        [TestCase(.5f)]
+        [TestCase(1f)]
+        public void LowerRiseAndToeCrossingStayOnTheirMeasuredSourcePhasesAcrossProfiles(float lowerWeight)
+        {
+            float height=math.lerp(MantleReference.SourceHeightOverLeg,.623590517f,lowerWeight)*L;
+            var query=Input();var hit=Query(new[]{Ledge(height,Capsule+.05f*L)},query);
+            Assert.That(MantleCycle.TryPlan(hit,body,settings,query,out var original),Is.True);
+            settings.MantleLowClimbSeconds=.8f;settings.MantleHighClimbSeconds=1.8f;
+            Assert.That(MantleCycle.TryPlan(hit,body,settings,query,out var custom),Is.True);
+            Assert.That(UHPATraversalPlanner.TryPlanMantle(hit,body,settings,query,out var native),Is.True);
+            float rise=math.lerp(615f,570f+75f*16f/82f,lowerWeight);
+            float crossing=math.lerp(630f,570f+75f*47f/82f,lowerWeight);
+            foreach(var plan in new[]{original,custom,native})
+            {
+                Assert.That(MantleReference.SourceLowFrame(plan,plan.LeadRiseTime),Is.EqualTo(rise).Within(.001f));
+                Assert.That(MantleReference.SourceLowFrame(plan,plan.LeadCrossTime),Is.EqualTo(crossing).Within(.001f));
+                Assert.That(plan.LeadRiseTime,Is.LessThan(plan.LeadCrossTime));
+                Assert.That(plan.LeadCrossTime,Is.LessThan(plan.Times.LeadOn));
+                Assert.That(MantleReference.FreeFootContactBlend(plan,plan.LeadRiseTime,false),Is.EqualTo(0f).Within(1e-5f));
+                Assert.That(MantleReference.FreeFootContactBlend(plan,plan.LeadCrossTime,false),Is.EqualTo(1f).Within(1e-5f));
+                if(lowerWeight==1f)
+                {
+                    Assert.That(MantleReference.SourceLowerFrame(plan,plan.LeadRiseTime),Is.EqualTo(824f).Within(.001f));
+                    Assert.That(MantleReference.SourceLowerFrame(plan,plan.LeadCrossTime),Is.EqualTo(855f).Within(.001f));
+                }
+            }
+            Assert.That(native.LeadRiseTime,Is.EqualTo(custom.LeadRiseTime).Within(1e-6f));
+            Assert.That(native.LeadCrossTime,Is.EqualTo(custom.LeadCrossTime).Within(1e-6f));
+        }
+
+        private static float3 IndependentNeutralSourceWrist(in UHPAMantlePlan plan,float time,
+            in UHPABodyData anatomy,bool left)
+        {
+            var arm=left?anatomy.LeftArm:anatomy.RightArm;
+            var source=SourceSample(plan,time);
+            var arms=typeof(MantleReference).GetMethod("ArmSource",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)
+                .Invoke(null,new object[]{plan,time});
+            quaternion pelvis=SourceField<quaternion>(source,"PelvisRotation");
+            quaternion spine=SourceField<quaternion>(source,"SpineRotation");
+            quaternion chest=SourceField<quaternion>(source,"ChestRotation");
+            float3 shoulder=math.rotate(pelvis,anatomy.SpineReference-anatomy.HipsReference)
+                +math.rotate(spine,anatomy.ChestReference-anatomy.SpineReference);
+            if(left?anatomy.HasLeftClavicle:anatomy.HasRightClavicle)
+            {
+                float3 pivot=left?anatomy.LeftClavicleReference:anatomy.RightClavicleReference;
+                shoulder+=math.rotate(chest,pivot-anatomy.ChestReference)
+                    +math.rotate(math.mul(chest,SourceField<quaternion>(arms,left?"LeftClavicleMotion":"RightClavicleMotion")),arm.UpperReference-pivot);
+            }
+            else shoulder+=math.rotate(chest,arm.UpperReference-anatomy.ChestReference);
+            float3 upper=SourceField<float3>(arms,left?"LeftElbow":"RightElbow");
+            float3 reach=SourceField<float3>(arms,left?"LeftArmReach":"RightArmReach");
+            return math.rotate(plan.Rotation,shoulder+math.normalizesafe(upper)*arm.UpperLength
+                +math.normalizesafe(reach-upper)*arm.LowerLength);
+        }
+
+        [TestCase(0f)]
+        [TestCase(.5f)]
+        [TestCase(1f)]
+        public void GripWidthMatchesTheActualSourceProportionsAndPreservesTheCapturedMidpoint(float blend)
+        {
+            var plan=PlanAtReferenceBlend(blend);float time=plan.Times.HandPlant;
+            float3 left=IndependentNeutralSourceWrist(plan,time,body,true),right=IndependentNeutralSourceWrist(plan,time,body,false);
+            float depth=math.dot(plan.TopNormal,plan.Right)*(CrawlContact.PalmDepth(body.RightArm,body,settings)-CrawlContact.PalmDepth(body.LeftArm,body,settings));
+            Assert.That(math.dot(plan.RightPalm-plan.LeftPalm,plan.Right),Is.EqualTo(math.dot(right-left,plan.Right)-depth).Within(1e-5f*L));
+            Assert.That(plan.ReferenceGripWidthDelta.x+plan.ReferenceGripWidthDelta.y,Is.EqualTo(0f).Within(1e-6f*L));
+            float rawMid=math.lerp((.065849711f-.301359383f)*.5f,(.501027869f-.278765422f)*.5f,blend)*L;
+            Assert.That(math.dot((plan.LeftPalm+plan.RightPalm)*.5f-plan.EdgePoint,plan.Right),Is.EqualTo(rawMid).Within(1e-5f*L));
+            Assert.That(plan.LeftPalm.y,Is.EqualTo(plan.EdgePoint.y).Within(1e-5f*L));
+            Assert.That(plan.RightPalm.y,Is.EqualTo(plan.EdgePoint.y).Within(1e-5f*L));
+        }
+
+        private static float SourcePhase(in UHPAMantlePlan plan,float time)
+            => math.lerp((MantleReference.SourceLowFrame(plan,time)-540f)/420f,
+                (MantleReference.SourceHighFrame(plan,time)-676f)/464f,MantleReference.ReferenceBlend(plan));
+        private static float TimeAtSourcePhase(in UHPAMantlePlan plan,float phase)
+        {
+            float lo=0f,hi=1f;
+            for(int i=0;i<30;i++){float mid=(lo+hi)*.5f;if(SourcePhase(plan,mid)<phase)lo=mid;else hi=mid;}
+            return hi;
+        }
+        private static float GripRetargetWeight(in UHPAMantlePlan plan,float time,bool left)
+        {
+            var raw=plan;raw.LeftPalm-=plan.Right*plan.ReferenceGripWidthDelta.x;
+            raw.RightPalm-=plan.Right*plan.ReferenceGripWidthDelta.y;raw.ReferenceGripWidthDelta=float2.zero;
+            float delta=left?plan.ReferenceGripWidthDelta.x:plan.ReferenceGripWidthDelta.y;
+            return math.dot(MantleReference.Palm(plan,time,left)-MantleReference.Palm(raw,time,left),plan.Right)/delta;
+        }
+
+        [TestCase(0f)]
+        [TestCase(.5f)]
+        [TestCase(1f)]
+        public void GripWidthUnloadsContinuouslyOnTheMeasuredSourceRecoveryAcrossProfiles(float blend)
+        {
+            var original=PlanAtReferenceBlend(blend);
+            settings.MantleLowClimbSeconds=.8f;settings.MantleHighClimbSeconds=1.8f;
+            var custom=PlanAtReferenceBlend(blend);
+            foreach(bool left in new[]{false,true})
+            {
+                float delta=left?original.ReferenceGripWidthDelta.x:original.ReferenceGripWidthDelta.y;
+                Assert.That(math.abs(delta),Is.GreaterThan(1e-5f*L),"the fixture must actually adapt grip width");
+                float release=left?original.Times.LeftRelease:original.Times.RightRelease;
+                float start=SourcePhase(original,release);
+                float end=math.lerp(left?240f/420f:165f/420f,left?299f/464f:209f/464f,blend);
+                float previous=1f;
+                for(int k=0;k<=20;k++)
+                {
+                    float phase=math.lerp(start,end,k/20f);
+                    float before=TimeAtSourcePhase(original,phase),after=TimeAtSourcePhase(custom,phase);
+                    float weight=GripRetargetWeight(original,before,left);
+                    Assert.That(weight,Is.InRange(-1e-4f,1.0001f));
+                    Assert.That(weight,Is.LessThanOrEqualTo(previous+1e-4f));
+                    Assert.That(GripRetargetWeight(custom,after,left),Is.EqualTo(weight).Within(1e-4f));
+                    previous=weight;
+                }
+                Assert.That(GripRetargetWeight(original,release,left),Is.EqualTo(1f).Within(1e-4f));
+                Assert.That(GripRetargetWeight(original,TimeAtSourcePhase(original,end),left),Is.EqualTo(0f).Within(1e-4f));
+                float phaseStep=(end-start)*.001f;
+                float nearStart=1f-GripRetargetWeight(original,TimeAtSourcePhase(original,start+phaseStep),left);
+                float fartherStart=1f-GripRetargetWeight(original,TimeAtSourcePhase(original,start+2f*phaseStep),left);
+                Assert.That(math.abs(nearStart),Is.LessThanOrEqualTo(.4f*math.abs(fartherStart)+1e-4f),"recovery starts with zero source-phase velocity");
+            }
+        }
+
+        [TestCase(0f)]
+        [TestCase(.25f)]
+        [TestCase(.5f)]
+        [TestCase(.75f)]
+        [TestCase(1f)]
+        public void CompositeSwingUsesItsOwnActualDepartureAndLandingAcrossProfiles(float blend)
+        {
+            foreach(bool customProfile in new[]{false,true})
+            {
+                settings.MantleLowClimbSeconds=customProfile?.8f:1f;
+                settings.MantleHighClimbSeconds=customProfile?1.8f:1.5f;
+                var managed=PlanAtReferenceBlend(blend);var query=Input();
+                var hit=Query(new[]{Ledge(managed.Height,Capsule+.05f*L)},query);
+                Assert.That(UHPATraversalPlanner.TryPlanMantle(hit,body,settings,query,out var native),Is.True);
+                foreach(var plan in new[]{managed,native})
+                foreach(bool left in new[]{false,true})
+                {
+                    float off=left?plan.Times.TrailOff:plan.Times.LeadOff;
+                    float on=left?plan.Times.TrailOn:plan.Times.LeadOn;
+                    Assert.That(MantleReference.SourceSwingProgress(plan,off,left),Is.EqualTo(0f));
+                    Assert.That(MantleReference.SourceSwingProgress(plan,on,left),Is.EqualTo(1f));
+                    Assert.That(MantleReference.SourceSwingProgress(plan,math.max(0f,off-.001f),left),Is.EqualTo(0f));
+                    Assert.That(MantleReference.SourceSwingProgress(plan,math.min(1f,on+.001f),left),Is.EqualTo(1f));
+                    float previous=0f;
+                    for(int sample=0;sample<=100;sample++)
+                    {
+                        float progress=MantleReference.SourceSwingProgress(plan,math.lerp(off,on,sample/100f),left);
+                        Assert.That(math.isfinite(progress),Is.True);
+                        Assert.That(progress,Is.InRange(0f,1f));
+                        Assert.That(progress,Is.GreaterThanOrEqualTo(previous-1e-6f));previous=progress;
+                    }
+                }
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HandReleaseProxiesUseTheMeasuredQuietAnchorsAndRetainSupportThroughRightLanding(bool high)
+        {
+            var plan=PlanAtReferenceBlend(high?1f:0f);
+            float right=high?MantleReference.SourceHighFrame(plan,plan.Times.RightRelease):MantleReference.SourceLowFrame(plan,plan.Times.RightRelease);
+            float left=high?MantleReference.SourceHighFrame(plan,plan.Times.LeftRelease):MantleReference.SourceLowFrame(plan,plan.Times.LeftRelease);
+            Assert.That(right,Is.EqualTo(high?835f:660f).Within(.001f));
+            Assert.That(left,Is.EqualTo(high?900f:735f).Within(.001f));
+            Assert.That(plan.Times.RightRelease,Is.GreaterThan(plan.Times.HandPlant));
+            Assert.That(plan.Times.LeftRelease,Is.GreaterThan(plan.Times.LeadOn),"the left hand must support until the right foot reaches the box");
+            Assert.That(math.distance(MantleReference.Palm(plan,plan.Times.HandPlant,true),plan.LeftPalm),Is.LessThan(1e-5f*L));
+            Assert.That(math.distance(MantleReference.Palm(plan,plan.Times.HandPlant,false),plan.RightPalm),Is.LessThan(1e-5f*L));
         }
 
         private static string DescribeReferenceInterval(in UHPAMantlePlan plan, float time)
@@ -1659,8 +1888,8 @@ namespace UHPA.Tests
             float left = math.lerp(-.301359383f, -.278765422f, blend);
             float rightDepth = math.lerp(.034528347f, .017472762f, blend);
             float leftDepth = math.max(.005f, math.lerp(-.030745399f, -.024114090f, blend));
-            Assert.That(math.dot(plan.RightPalm - plan.EdgePoint, plan.Right) / L, Is.EqualTo(right).Within(1e-5f));
-            Assert.That(math.dot(plan.LeftPalm - plan.EdgePoint, plan.Right) / L, Is.EqualTo(left).Within(1e-5f));
+            Assert.That((math.dot(plan.RightPalm - plan.EdgePoint, plan.Right)-plan.ReferenceGripWidthDelta.y) / L, Is.EqualTo(right).Within(1e-5f));
+            Assert.That((math.dot(plan.LeftPalm - plan.EdgePoint, plan.Right)-plan.ReferenceGripWidthDelta.x) / L, Is.EqualTo(left).Within(1e-5f));
             Assert.That(math.dot(plan.RightPalm - plan.EdgePoint, plan.Into) / L, Is.EqualTo(rightDepth).Within(1e-5f));
             Assert.That(math.dot(plan.LeftPalm - plan.EdgePoint, plan.Into) / L, Is.EqualTo(leftDepth).Within(1e-5f));
             Assert.That(plan.RightPalm.y, Is.EqualTo(plan.EdgePoint.y).Within(1e-5f * L));
@@ -1853,14 +2082,16 @@ namespace UHPA.Tests
             var plan = PlanAtReferenceBlend(1f);
             Assert.That(plan.Times.RightRelease, Is.LessThan(plan.Times.LeadOn), "I15 releases the leading hand before the foot lands");
             Assert.That(plan.Times.LeftRelease, Is.GreaterThan(plan.Times.LeadOn), "the opposite palm continues to support");
-            Assert.That(MantleReference.SourceHighFrame(plan, plan.Times.RightRelease), Is.EqualTo(855f).Within(1e-3f));
+            Assert.That(MantleReference.SourceHighFrame(plan, plan.Times.RightRelease), Is.EqualTo(835f).Within(1e-3f));
             float touchdown = MantleReference.ReferenceKeyTime(plan, 4, true); // Measured raw I15 frame885.
             Assert.That(MantleReference.SourceHighFrame(plan, touchdown), Is.EqualTo(885f).Within(1e-3f));
-            // Canonical source right wrist at release855 and recovery885, in normalized right/up/depth.
-            var atRelease = new float3(.408419479f, 1.514681565f, .028207602f);
+            // The raw source curve retains the measured825→850 boundary interpolation. The
+            // earlier835 release proxy changes its anchor; the independent885 key stays exact.
+            var atRelease = math.lerp(new float3(.506464639f,1.484238642f,.030391398f),
+                new float3(.446302542f,1.511446545f,.031702420f),10f/25f);
             var atTouchdown = new float3(.141037508f, 1.511758527f, .300695662f);
             float3 delta = atTouchdown - atRelease;
-            float3 expected = plan.RightPalm + plan.Right * (delta.x * L)
+            float3 expected = plan.RightPalm - plan.Right*plan.ReferenceGripWidthDelta.y + plan.Right * (delta.x * L)
                 + new float3(0, delta.y * L, 0) + plan.Into * (delta.z * L);
             float3 recovered = MantleReference.Palm(plan, touchdown, false);
             Assert.That(math.distance(recovered, expected), Is.LessThan(1e-5f * L));
@@ -2061,6 +2292,8 @@ namespace UHPA.Tests
             Assert.That(native.StandingTime, Is.EqualTo(managed.StandingTime).Within(1e-6f));
             Assert.That(native.FirstHandContactTime, Is.EqualTo(managed.FirstHandContactTime).Within(1e-6f));
             Assert.That(native.FootCaptureTime, Is.EqualTo(managed.FootCaptureTime).Within(1e-6f));
+            Assert.That(math.distance(native.ReferenceHipsReference,managed.ReferenceHipsReference),Is.LessThan(1e-6f));
+            Assert.That(math.distance(native.ReferenceGripWidthDelta,managed.ReferenceGripWidthDelta),Is.LessThan(1e-6f));
             Assert.That(native.PoleAnticipationStartTime, Is.EqualTo(managed.PoleAnticipationStartTime).Within(1e-6f));
             Assert.That(native.PoleAnticipationPeakTime, Is.EqualTo(managed.PoleAnticipationPeakTime).Within(1e-6f));
             Assert.That(native.PoleAnticipationEndTime, Is.EqualTo(managed.PoleAnticipationEndTime).Within(1e-6f));
