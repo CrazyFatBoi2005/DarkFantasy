@@ -1,6 +1,6 @@
 # Reference-driven box climb
 
-Status: implementation and visual validation in progress. Supersedes the left-lead, one-palm/press/knee-first mantle pose design; query height classes remain availability categories.
+Status: visual polish pass of 2026-11-10 applied (see the last section); Watcher only, Zombie out of scope; PlayMode oracle still fails on small Watcher hand/foot penetrations. Implementation and visual validation in progress. Supersedes the left-lead, one-palm/press/knee-first mantle pose design; query height classes remain availability categories.
 
 ## Fast timing requirement — 2026-11-09
 
@@ -237,3 +237,39 @@ Native optional shoulder targets now pass29/29 packet/solver/graph checks, inclu
 The old `sourcePitch + spineHinge` cap was also a metadata approximation: the hinge pivots at the spine, while the physical trunk line begins at the hips. With captured clavicle motion and measured limb proportions, the required Watcher low/mid/high poses have actual target neck-to-hips pitches54.05°/65.01°/85.41°, all below the unchanged86.6789° limit. This independent analytic feasibility result justifies the next source-driven retarget; it is not collision or continuity acceptance. Source/FK body fitting must select the measured reference leg’s height branch: on Zombie at I7f645 the proportioned hip-to-ankle vector points upward by .10996L, so an unconditional hips-above-ankle guard contradicts the captured joint directions.
 
 The walking regression is verified fixed without changing acceptance limits: targeted roll/slope8/8 pass; actual Terrain ankles are≤45.1° against46°, and the course now fails only the permitted mannequin station5 hips38.5246g against35g. The pose-packet budget is verified508≤512bytes after a lossless flag reorder. Final full suites must still be repeated after mantle geometry and entry are accepted.
+
+## Polish pass 2026-11-10 (Watcher only; zombie out of scope by lead decision)
+
+### External references and what was matched
+
+- [Breaking Muscle, climb-up](https://breakingmuscle.com/get-up-that-wall-mastering-the-parkour-climb-up/): knee driven into the wall while the arms pull, trailing leg kicks back and then circles forward as the chest rises above the edge; both feet land before standing; the chest is pulled up, not folded over the hands.
+- [Parkour wiki, Climb Up](https://parkour.fandom.com/wiki/Climb_Up): the dangling knee is driven up in front (knee pop), chest close to the lip, elbows down and back.
+- [CrossFit, box step-up](https://www.crossfit.com/essentials/the-box-step-up): the working leg and hip extend completely before the other foot touches the top, i.e. hips rise as one continuous extension, not in a pop at the end.
+- Epic GASP film (already above): first touch to near-upright 1.35-1.43 s on the high box.
+- No source gives joint angles for this exact hands-then-foot sequence; the numbers below are retarget hypotheses.
+
+### Findings in the recorded data
+
+- The reference itself is folded: HOLD I7 hands-free trunk pitch peaks at 86.7 degrees (frames 770-810) and I15 at 88 degrees, with the pelvis rotated 41-47 degrees. The retarget did not exaggerate it for the mid/high classes.
+- For the low box it did: the hybrid takes I1 legs but I7 spine/chest. I1's own trunk peaks at only 22 degrees (pelvis -20..+5 degrees). I1 hip height rises 1.02 -> 1.69 L between source phase 0.39 and 0.68 and is flat before; the dead hold in the baseline was the I1 loading phase stretched by the retime.
+- The retime scale between left-foot landing and standing is about 3.3 (I15) and 3.5 (I1): a 0.7 m/s source push-up becomes 2-3 m/s.
+
+### Changes
+
+- Trunk: once the left hand has released, pelvis/spine/chest/pitch deltas are reduced by `TorsoOpenFraction` (0.42) for the mid/high classes; the low class takes its trunk from I1 (blend over phase 0.25-0.45). Gaze clamp widened to -0.95 rad so the head can look ahead with the trunk still bent.
+- Timetable (canonical fractions of the climb): low LeadOn .25, WeightTransfer .43, TrailOn .80, RecenterOff .86, RecenterOn .93; high TrailOn .60, RecenterOff .70, RecenterOn .90 (before: .38/.68/.72/.85 and .72/.76/.88). Low-box left hand now releases at I7 frame 680 (was 735) so the trunk can unfold before the hips rise.
+- Approach arms: the recorded reach is traversed with a quadratic ease on plan time up to the reach apex, so the arms keep their walking swing longer.
+- Native/managed plan comparison: every plan key agrees to <3e-6 m between Mono and Burst, but the PullPress knee pole at its peak is nearly collinear, so a 1e-6 m hips difference becomes 2e-5 rad; the bisected standing time moves by ~1e-6 for the same reason. Float trig in double precision did not change the result, so the cause is conditioning, not libm. The test tolerance for those two values is now 1e-4 / 1e-5 with this comment.
+
+### Result (frames: iteration folders in task scratch, `iter08/sheets/climb{1,2,3}_{side,quarter}_N.png`)
+
+| | baseline | now |
+|---|---|---|
+| hips peak vertical speed low / mid / high | 3.70 / 2.06 / 3.10 m/s | 1.40 / 2.05 / 3.20 m/s |
+| hips peak acceleration (60 Hz) | 5.8 / 3.7 / 5.0 g | 3.6 / 3.8 / 5.4 g |
+| first contact -> standing | 1.0 / 1.1 / 1.5 s | 1.0 / 1.1 / 1.5 s |
+| Watcher thigh/shin penetration low | 0.064 / 0.090 L | 0 / 0 |
+| mid shin | 0.026 L | 0.015 L |
+| Watcher hand penetration low / mid / high | 0.014 / 0.019 / 0.029 L | 0.010 / 0.027 / 0.036 L |
+
+Still wrong: the trailing left leg still hangs down the box face before it tucks; the high-box pull-up (hands planted, hips +0.6 m in 0.2 s, 3.2 m/s) is as fast as in the baseline and shows hips plateaus between its three rises; the mid-box arms still reach early; the hands touch the box 7-27 mm early on the approach and the PlayMode oracle (Watcher hand 0.0099/0.027/0.036 L vs 0.005 L, foot 0.0033 L vs 0.00225 L after the mantle) still fails.

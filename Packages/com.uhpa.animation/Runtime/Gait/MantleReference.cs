@@ -135,7 +135,7 @@ namespace UHPA.Gait
         public const float TrailOff = 75f / 420f;
         public const float TrailOn = 285f / 420f;
         public const float RightRelease = 120f / 420f;
-        public const float LeftRelease = 195f / 420f;
+        public const float LeftRelease = 140f / 420f;
         public const float LeadRecenterOff = 315f / 420f;
         public const float LeadRecenterOn = 375f / 420f;
         // Hypothesis: enough air above the estimated prop top to flatten the source edge/toe contact.
@@ -223,7 +223,8 @@ namespace UHPA.Gait
         {
             int i=0;for(;i<LowerKeyCount-2&&time>LowerKey(i+1).T;i++) { }
             var a=LowerKey(i);var b=LowerKey(i+1);
-            return Interpolate(a,b,math.saturate((time-a.T)/(b.T-a.T)),time);
+            float u=math.saturate((time-a.T)/(b.T-a.T));
+            return Interpolate(a,b,u,time);
         }
         private static SourceKey LowBodySource(in UHPAMantlePlan p,float time)
         {
@@ -243,6 +244,15 @@ namespace UHPA.Gait
             upper.RightAnkle=lower.RightAnkle;upper.LeftAnkle=lower.LeftAnkle;
             upper.RightSole=lower.RightSole;upper.LeftSole=lower.LeftSole;
             upper.RightFootRotation=lower.RightFootRotation;upper.LeftFootRotation=lower.LeftFootRotation;
+            // Posture follows the measured I1 trunk once both hands have let go. I7's hands-free
+            // 87 degree fold belongs to a different (crawling) take; I1 peaks near 22 degrees.
+            float openTorso=Smooth(math.saturate((time-(LeftRelease-.05f))/.2f));
+            if(openTorso>0f)
+            {
+                upper.SpineRotation=math.slerp(upper.SpineRotation,lower.SpineRotation,openTorso);
+                upper.ChestRotation=math.slerp(upper.ChestRotation,lower.ChestRotation,openTorso);
+                upper.Pitch=math.lerp(upper.Pitch,lower.Pitch,openTorso);
+            }
             return upper;
         }
 
@@ -472,12 +482,12 @@ namespace UHPA.Gait
             // Hypothesis: retain short contact acquisition, spend most high-box time on pull/feet,
             // compress the recorded recenter/settling. Seconds are measured from FIRST touch.
             p.FirstHandContactTime = approach;
-            p.WeightTransferTime = approach + climb * math.lerp(.38f, .76f / 1.5f, blend);
-            p.RecenterOffTime = approach + climb * math.lerp(.72f, 1.14f / 1.5f, blend);
-            p.RecenterOnTime = approach + climb * math.lerp(.85f, 1.32f / 1.5f, blend);
+            p.WeightTransferTime = approach + climb * math.lerp(.43f, .76f / 1.5f, blend);
+            p.RecenterOffTime = approach + climb * math.lerp(.86f, 1.05f / 1.5f, blend);
+            p.RecenterOnTime = approach + climb * math.lerp(.93f, 1.35f / 1.5f, blend);
             p.Times.HandPlant = approach + climb * math.lerp(.05f, .065f / 1.5f, blend);
             p.Times.LeadOn = approach + climb * math.lerp(.25f, .60f / 1.5f, blend);
-            p.Times.TrailOn = approach + climb * math.lerp(.68f, 1.08f / 1.5f, blend);
+            p.Times.TrailOn = approach + climb * math.lerp(.80f, .90f / 1.5f, blend);
             p.Times.KneeOn = p.Times.KneeOff = p.Times.LeadOn;
             p.Times.LeadOff = math.lerp(PlanTime(p, LeadOff, false), PlanTime(p, HighLeadOff, true), blend);
             p.Times.TrailOff = math.lerp(PlanTime(p, LowTrailOff(p), false), PlanTime(p, HighTrailOff, true), blend);
@@ -1001,8 +1011,24 @@ namespace UHPA.Gait
             return last>first?math.saturate((RawSourceSwingProgress(p,t,left)-first)/(last-first)):0f;
         }
 
+        /// <summary>Retarget hypothesis (lead decision 2026-11-10): HOLD's hands-free crouch is folded
+        /// ~85 degrees with the head below the shoulders. Once the last hand has released, the recorded
+        /// trunk rotations are reduced by <see cref="TorsoOpenFraction"/> so the chest stays open.</summary>
+        public const float TorsoOpenFraction=.42f;
         private static SourceKey Source(in UHPAMantlePlan p, float t)
-            => Interpolate(LowBodySource(p,SourceTime(p, t, false)), HighSource(SourceTime(p, t, true)), Blend(p), t);
+        {
+            var key=Interpolate(LowBodySource(p,SourceTime(p, t, false)), HighSource(SourceTime(p, t, true)), Blend(p), t);
+            float span=.06f;
+            float open=TorsoOpenFraction*(1f-LowerReferenceBlend(p))*Smooth(math.saturate((t-p.Times.LeftRelease)/span));
+            if(open>0f)
+            {
+                key.PelvisRotation=math.slerp(key.PelvisRotation,quaternion.identity,open);
+                key.SpineRotation=math.slerp(key.SpineRotation,quaternion.identity,open);
+                key.ChestRotation=math.slerp(key.ChestRotation,quaternion.identity,open);
+                key.Pitch*=1f-open;key.Pelvis*=1f-open;
+            }
+            return key;
+        }
         private static void AddTime(ref FixedList512Bytes<float> times, float t)
         {
             int at = 0;
@@ -2135,11 +2161,18 @@ namespace UHPA.Gait
         /// <summary>Exact one-sided recorded wrist derivative per unit EntryPhase, in world metres.</summary>
         public static float3 EntryPalmTangent(in UHPAMantlePlan p,float time,bool left,bool outgoing)
         {
-            float blend=Blend(p),low=PhaseDerivative(p,time,false),high=PhaseDerivative(p,time,true);
-            float rate=math.lerp(low,high,blend);
+            float blend=Blend(p),rate=math.lerp(PhaseDerivative(p,time,false),PhaseDerivative(p,time,true),blend);
             if(rate==0f) return float3.zero;
-            float3 derivative=math.lerp(LowPalmRate(SourceTime(p,time,false),left,outgoing)*low,
-                HighPalmRate(SourceTime(p,time,true),left,outgoing)*high,blend);
+            // Palm() samples the recorded hand path at the eased time tau = apex*u^2 before the reach apex.
+            float tau=time,chain=1f;
+            if((time<p.HandApexTime||(time==p.HandApexTime&&!outgoing))&&p.HandApexTime>0f)
+            {
+                float u=math.saturate(time/p.HandApexTime);
+                tau=p.HandApexTime*u*u;chain=2f*u;
+            }
+            float low=PhaseDerivative(p,tau,false)*chain,high=PhaseDerivative(p,tau,true)*chain;
+            float3 derivative=math.lerp(LowPalmRate(SourceTime(p,tau,false),left,outgoing)*low,
+                HighPalmRate(SourceTime(p,tau,true),left,outgoing)*high,blend);
             float range=SourceProgress(p,p.HandApexTime)-SourceProgress(p,0f);
             return Vector(p,derivative*(range*p.ReferenceLegLength/rate));
         }
@@ -2179,7 +2212,16 @@ namespace UHPA.Gait
             float release = left ? p.Times.LeftRelease : p.Times.RightRelease;
             if (t >= p.Times.HandPlant && t <= release) return plant;
             float anchor = t < p.Times.HandPlant ? p.Times.HandPlant : release;
-            return plant + Vector(p, (SourcePalm(p, t, left) - SourcePalm(p, anchor, left)) * p.ReferenceLegLength);
+            // Approach arms: the recorded reach starts while the feet are still walking, which reads as a
+            // stiff zombie reach. Traverse the same recorded hand path later (quadratic ease-in on plan time up to the
+            // recorded reach apex) so the arms stay in their walking swing until just before the edge.
+            float sample = t;
+            if (t < p.HandApexTime && p.HandApexTime > 0f)
+            {
+                float u = math.saturate(t / p.HandApexTime);
+                sample = p.HandApexTime * u * u;
+            }
+            return plant + Vector(p, (SourcePalm(p, sample, left) - SourcePalm(p, anchor, left)) * p.ReferenceLegLength);
         }
 
         /// <summary>Captured bone ankle with metric height and calibrated departure/contact endpoint

@@ -1156,7 +1156,7 @@ namespace UHPA.Gait
             float3 target = math.lerp(edge, ahead, MantleCycle.S((t - .35f) / .4f));
             float3 d = target - head;
             float down = math.atan2(-d.y, math.max(math.length(new float3(d.x, 0, d.z)), 1e-3f));
-            return math.clamp(down - frame.Pitch, -.6f, .5f);
+            return math.clamp(down - frame.Pitch, -.95f, .5f);
         }
 
         // A point on the torso (bind root frame, above the chest) relative to the hips bone, posed.
