@@ -93,6 +93,8 @@ namespace DarkFantasy.Items
             }
             return bone.localRotation;
         }
+        // Whoever owns the pose says how far down the body is: UHPA's crawl blend, else the legacy rig's.
+        private float CrawlWeight => swayGait && swayGait.UhpaOwnsPose ? swayGait.CrawlWeight : posture != null ? posture.CrawlWeight : 0f;
         private void Update() { Restore(); }
         private void LateUpdate() { Tick(Time.deltaTime); }
         private void OnDisable() { Restore(); weight = 0f; seeded = false; swayItem = null; swayAngles = Vector3.zero; }
@@ -144,9 +146,9 @@ namespace DarkFantasy.Items
             float pitch = camera != null ? Mathf.Clamp(Mathf.Asin(Mathf.Clamp(camera.transform.forward.y, -1f, 1f)) * Mathf.Rad2Deg,
                 -gazePitchInfluence, gazePitchInfluence) : 0f;
             forward = Quaternion.AngleAxis(-pitch, right) * forward;
-            Vector3 offset = Vector3.Lerp(item.ResolveCarryWristOffset(wristOffset), crawlWristOffset, posture != null ? posture.CrawlWeight : 0f);
+            Vector3 offset = Vector3.Lerp(item.ResolveCarryWristOffset(wristOffset), crawlWristOffset, CrawlWeight);
             Vector3 target = upper.position + (right * offset.x + transform.up * offset.y + forward * offset.z) * length;
-            if (item.StabilizeCarryEyeHeight && camera != null && (posture == null || posture.CrawlWeight < .01f))
+            if (item.StabilizeCarryEyeHeight && camera != null && CrawlWeight < .01f)
                 target.y = camera.transform.position.y + item.CarryEyeHeightOffset + forward.y * length;
             Quaternion gripInItem = Quaternion.Inverse(item.transform.rotation) * item.Grip.rotation;
             Quaternion socketInHand = Quaternion.Inverse(hand.rotation) * socket.rotation;
@@ -156,7 +158,7 @@ namespace DarkFantasy.Items
                 wristRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(forward, transform.up), transform.up)
                     * Quaternion.Euler(item.GripProfile.WristEuler) * Quaternion.Inverse(socketInHand);
             var profile = item.GripProfile;
-            bool displayActive = camera && profile && profile.DisplayAnchorEnabled && (posture == null || posture.CrawlWeight < .01f);
+            bool displayActive = camera && profile && profile.DisplayAnchorEnabled && CrawlWeight < .01f;
             Quaternion sway = Quaternion.identity;
             if (camera)
             {
@@ -167,7 +169,7 @@ namespace DarkFantasy.Items
                 float speed = swayMover ? Vector3.ProjectOnPlane(swayMover.WorldVelocity, Vector3.up).magnitude / Mathf.Max(.1f, swayMover.WalkSpeed) : 0f;
                 float phase = swayGait && swayGait.UhpaOwnsPose ? swayGait.CarryGaitPhase : 0f;
                 var desired = ResolveSwayAngles(phase, speed, rate, walkSwayDegrees, turnSwayDegrees) * item.CarrySway;
-                if (posture && posture.CrawlWeight > .01f) desired = Vector3.zero;
+                if (CrawlWeight > .01f) desired = Vector3.zero;
                 swayAngles = Vector3.Lerp(swayAngles, desired, 1f - Mathf.Exp(-Mathf.Max(0f, deltaTime) / Mathf.Max(.01f, swayResponse)));
                 sway = Quaternion.Euler(swayAngles);
             }

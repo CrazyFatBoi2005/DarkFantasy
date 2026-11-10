@@ -108,6 +108,9 @@ namespace DarkFantasy.Locomotion
 
         private Vector3 achievedHorizontal;
         private bool stableGrounded;
+        /// <summary>Upper bound on the sneak/crawl speed in m/s from an animation runtime that sets how fast its
+        /// limbs can carry the body (UHPA CrawlSpeedCap). Infinity (the default) leaves the speed alone.</summary>
+        public float ExternalSpeedCap { get; set; } = float.PositiveInfinity;
         public Vector3 WorldVelocity => achievedHorizontal + Vector3.up * vertical;
         public Vector3 Acceleration => smoothedAcceleration;
         public float VerticalSpeed => vertical;
@@ -375,6 +378,7 @@ namespace DarkFantasy.Locomotion
                 ? Quaternion.Euler(0f, crossControl.ReferenceRotation(skeleton).eulerAngles.y, 0f) * new Vector3(move.x, 0f, move.y)
                 : transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
+            if (sneaking && ExternalSpeedCap < wanted.magnitude) wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
             // input AWAY from the motion — the strafe flip — gets its own, much harder steering.
             // With only the plain acceleration the flip spent 0.45-0.7 s sliding the old way

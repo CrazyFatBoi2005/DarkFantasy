@@ -226,12 +226,23 @@ namespace DarkFantasy.Locomotion
 
             // Locomotion must not drag the viewpoint behind the animated shoulders.
             // Keep the eye on the body frame; only posture height is animated.
-            float crawl = postureRig != null ? postureRig.CrawlWeight : 0f;
+            // The crawl weight comes from whoever owns the pose: UHPA's 0.4 s blend, else the legacy rig's.
+            float crawl = watcher != null && watcher.UhpaOwnsPose ? watcher.CrawlWeight
+                : postureRig != null ? postureRig.CrawlWeight : 0f;
             Vector3 target = localOffset;
             float lowEye = capsule != null
                 ? capsule.center.y + capsule.height * .5f - .12f
                 : boneLocal.y;
             target.y = Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
+            if (watcher != null && watcher.UhpaOwnsPose && crawl > 0f)
+            {
+                // The UHPA crawl carries the head about half a metre ahead of the capsule axis. Height stays on the
+                // capsule (never above the low roof), but the eye follows the head bone across the floor plane,
+                // faded in and out with the same blend as the pose.
+                Vector3 headLocal = body.InverseTransformPoint(head.position);
+                target.x = Mathf.Lerp(target.x, headLocal.x + trim.x, crawl);
+                target.z = Mathf.Lerp(target.z, headLocal.z + trim.z, crawl);
+            }
             if (!seeded)
             {
                 smoothedLocalEye = target;
