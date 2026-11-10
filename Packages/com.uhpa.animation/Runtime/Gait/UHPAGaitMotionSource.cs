@@ -32,6 +32,7 @@ namespace UHPA.Gait
         public UHPAGaitMotionSource(UHPARigData rig, in UHPAGaitSettings settings, bool nativeTraversal)
         {
             UHPAObstaclePlanner.Warmup();
+            UHPAObstacleRollPlanner.Warmup();
             this.nativeTraversal = nativeTraversal;
             if (nativeTraversal) UHPATraversalPlanner.Warmup();
             body = rig.Body;
@@ -64,6 +65,8 @@ namespace UHPA.Gait
             UHPAGaitValidation.Validate(ref validated);
             settings = validated;
             state.LeftFoot.ObstacleLeading = state.RightFoot.ObstacleLeading = 0f;
+            state.LeftObstacleCurve.PairPlan.Valid = state.RightObstacleCurve.PairPlan.Valid = 0;
+            state.LeftObstacleCurve.RollCurve.Invalidate(); state.RightObstacleCurve.RollCurve.Invalidate();
         }
 
         public void SetInput(in UHPAGaitInput sample)

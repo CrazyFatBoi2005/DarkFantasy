@@ -9,40 +9,69 @@ namespace UHPA.Tests
         private static UHPAObstacleSpan Span(float near = .4f, float far = .65f) => new UHPAObstacleSpan
         { Valid = 1, Near = new float3(0, 0, near), Far = new float3(0, 0, far), Height = .25f };
 
-        // Numerical equivalence to the frozen pre-cache implementation, not a gameplay tolerance.
-        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
-        [TestCase(4)] [TestCase(5)] [TestCase(6)] [TestCase(7)] [TestCase(8)]
-        public void CachedCurvePreservesTheVerifiedLegacyTrajectory(int variant)
+        [TestCase(.4f, .65f)]
+        [TestCase(.12f, .32f)]
+        [TestCase(.25f, .8f)]
+        [TestCase(-.1f, .65f)]
+        [TestCase(.4f, 1.1f)]
+        public void SmoothSwingPreservesTheExpandedFrontTopAndBackClearance(float near, float far)
         {
-            var obstacle = Span();
-            float3 start = float3.zero, end = new float3(0, 0, 1);
-            float front = .12f, back = .08f, margin = .04f;
-            switch (variant)
-            {
-                case 1: obstacle.Near.z = .12f; obstacle.Far.z = .32f; break; // trail
-                case 2: obstacle.Near.z = .25f; obstacle.Far.z = .8f; break; // wide
-                case 3: obstacle.Near.z = -.1f; break; // vertical takeoff
-                case 4: obstacle.Far.z = 1.1f; break; // vertical landing
-                case 5: end.x = .4f; break; // lateral drift
-                case 6: end = new float3(.2f, 0, 0); break; // lateral preparation
-                case 7: start.y = .08f; end.y = -.03f; break; // slanted chord
-                case 8:
-                    obstacle.Near.z = -.4f; obstacle.Far.z = -.65f; end.z = -1;
-                    break; // opposite travel direction
-            }
+            var obstacle = Span(near, far);
             var curve = new UHPAObstacleSwingCurve();
-            for (int tick = 0; tick <= 480; tick++)
+            float3 start = float3.zero, end = new float3(0, 0, 1);
+            float previousX = 0f;
+            for (int tick = 0; tick <= 1000; tick++)
             {
-                float progress = tick / 480f;
-                float2 expected = LegacyPath(obstacle, start, end, front, back, margin, progress,
-                    out byte expectedPrelift, out _);
-                float2 actual = curve.Evaluate(obstacle, start, end, front, back, margin, progress,
-                    out byte actualPrelift);
-                Assert.That(actual.x, Is.EqualTo(expected.x).Within(2e-5f), $"parameter at {tick}/480");
-                Assert.That(actual.y, Is.EqualTo(expected.y).Within(2e-5f), $"lift at {tick}/480");
-                Assert.That(actualPrelift, Is.EqualTo(expectedPrelift));
+                float2 point = curve.Evaluate(obstacle, start, end, .12f, .08f, .04f, tick / 1000f, out _);
+                Assert.That(point.x, Is.GreaterThanOrEqualTo(previousX - 2e-6f), "Quintic evaluation may differ by a few float ULPs near rest.");
+                Assert.That(point.y, Is.GreaterThanOrEqualTo(0f));
+                // Stationary endpoint rise/lower is intentional when the expanded foot already
+                // overlaps a face: do not advance before achieving its required clearance.
+                if (point.x > 1e-6f && point.x < 1f - 1e-6f
+                    && point.x >= near - .12f && point.x <= far + .08f)
+                    Assert.That(point.y, Is.GreaterThanOrEqualTo(.29f - 1e-6f));
+                previousX = point.x;
             }
-            Assert.That(curve.Revision, Is.EqualTo(1), "Time progression must reuse the accepted geometry.");
+            Assert.That(curve.Revision, Is.EqualTo(1));
+            Assert.That(curve.Evaluate(obstacle, start, end, .12f, .08f, .04f, 0f, out _), Is.EqualTo(float2.zero));
+            Assert.That(curve.Evaluate(obstacle, start, end, .12f, .08f, .04f, 1f, out _), Is.EqualTo(new float2(1f, 0f)));
+        }
+
+        [TestCase(.4f, .65f)]
+        [TestCase(-.1f, .65f)]
+        [TestCase(.4f, 1.1f)]
+        public void EndpointAndSectionVelocitiesAreContinuous(float near, float far)
+        {
+            var obstacle = Span(near, far);
+            var curve = new UHPAObstacleSwingCurve();
+            float3 end = new float3(0, 0, 1);
+            const float dt = .0005f;
+            float2 previous = curve.Evaluate(obstacle, float3.zero, end, .12f, .08f, .04f, 0f, out _);
+            float2 previousVelocity = float2.zero;
+            for (int tick = 1; tick <= 2000; tick++)
+            {
+                float2 point = curve.Evaluate(obstacle, float3.zero, end, .12f, .08f, .04f, tick * dt, out _);
+                float2 velocity = (point - previous) / dt;
+                Assert.That(math.distance(velocity, previousVelocity), Is.LessThan(.25f), $"velocity discontinuity at {tick * dt}");
+                previous = point; previousVelocity = velocity;
+            }
+            Assert.That(math.length(previousVelocity), Is.LessThan(.01f), "Touchdown must approach rest.");
+        }
+
+        [Test]
+        public void LateralAndNonOverlappingSwingsKeepTheOrdinarySmoothChord()
+        {
+            foreach (var end in new[] { new float3(.2f, 0, 0), new float3(0, 0, .2f), new float3(0, 0, -1) })
+            {
+                var curve = new UHPAObstacleSwingCurve();
+                for (int k = 0; k <= 100; k++)
+                {
+                    float u = k / 100f;
+                    var point = curve.Evaluate(Span(), float3.zero, end, .12f, .08f, .04f, u, out byte prelift);
+                    Assert.That(point, Is.EqualTo(new float2(GaitMath.SmootherStep(u), 0f)));
+                    Assert.That(prelift, Is.Zero);
+                }
+            }
         }
 
         [Test]
@@ -74,89 +103,5 @@ namespace UHPA.Tests
             }
         }
 
-        // Frozen oracle from pre-optimization GaitObstaclePlanning. Keep independent of production
-        // StepOverLift so cached geometry and its source equation cannot regress together unnoticed.
-        private static float2 LegacyPath(in UHPAObstacleSpan obstacle, float3 start, float3 end,
-            float leading, float trailing, float clearance, float u, out byte prelift, out float pathLength)
-        {
-            prelift = 0;
-            pathLength = math.distance(start, end);
-            float blend = GaitMath.SmootherStep(u);
-            float3 direction = math.normalizesafe((obstacle.Far - obstacle.Near) * new float3(1, 0, 1));
-            float length = math.dot(end - start, direction);
-            float near = math.dot(obstacle.Near - start, direction) - leading;
-            float far = math.dot(obstacle.Far - start, direction) + trailing;
-            if (length <= 1e-5f || near >= length || far <= 0f) return new float2(blend, 0f);
-            float top = obstacle.Near.y + obstacle.Height + clearance;
-            float verticalStart = near <= 0f ? math.max(0f, top - start.y) : 0f;
-            float verticalEnd = far >= length ? math.max(0f, top - end.y) : 0f;
-            prelift = (byte)(verticalStart > 0f ? 1 : 0);
-            float4 sections = new float4(0f, math.saturate(near / length), math.saturate(far / length), 1f);
-            float total = verticalStart + verticalEnd;
-            for (int section = 0; section < 3; section++)
-            {
-                float a = sections[section], b = sections[section + 1];
-                if (b - a <= 1e-8f) continue;
-                float lastX = a, lastY = a <= 0f ? start.y + verticalStart
-                    : math.lerp(start.y, end.y, a) + StepOverLift(obstacle, start, end, leading, trailing, clearance, a);
-                for (int k = 1; k <= UHPASwingProfile.Samples; k++)
-                {
-                    float x = math.lerp(a, b, k / (float)UHPASwingProfile.Samples);
-                    float y = x >= 1f ? end.y + verticalEnd
-                        : math.lerp(start.y, end.y, x) + StepOverLift(obstacle, start, end, leading, trailing, clearance, x);
-                    total += math.length(new float2((x - lastX) * length, y - lastY));
-                    lastX = x; lastY = y;
-                }
-            }
-            pathLength = total;
-            // Constant arc speed avoids concentrating the entire high transfer at mid-swing.
-            // Toe-off and touchdown still retain the established roll/correction blends.
-            float remaining = math.saturate(u) * total;
-            if (remaining <= verticalStart) return new float2(0f, remaining);
-            remaining -= verticalStart;
-            for (int section = 0; section < 3; section++)
-            {
-                float a = sections[section], b = sections[section + 1];
-                if (b - a <= 1e-8f) continue;
-                float lastX = a, lastY = a <= 0f ? start.y + verticalStart
-                    : math.lerp(start.y, end.y, a) + StepOverLift(obstacle, start, end, leading, trailing, clearance, a);
-                for (int k = 1; k <= UHPASwingProfile.Samples; k++)
-                {
-                    float x = math.lerp(a, b, k / (float)UHPASwingProfile.Samples);
-                    float y = x >= 1f ? end.y + verticalEnd
-                        : math.lerp(start.y, end.y, x) + StepOverLift(obstacle, start, end, leading, trailing, clearance, x);
-                    float distance = math.length(new float2((x - lastX) * length, y - lastY));
-                    if (distance > 1e-8f && remaining <= distance)
-                    {
-                        float t = remaining / distance;
-                        float parameter = math.lerp(lastX, x, t);
-                        float height = math.lerp(lastY, y, t) - math.lerp(start.y, end.y, parameter);
-                        return new float2(parameter, math.max(0f, height));
-                    }
-                    remaining -= distance; lastX = x; lastY = y;
-                }
-            }
-            return new float2(1f, math.max(0f, verticalEnd - remaining));
-        }
-
-        private static float StepOverLift(in UHPAObstacleSpan obstacle, float3 liftoff, float3 landing,
-            float leading, float trailing, float clearance, float blend)
-        {
-            if (obstacle.Valid == 0) return 0f;
-            float3 direction = math.normalizesafe((obstacle.Far - obstacle.Near) * new float3(1, 0, 1));
-            float length = math.dot(landing - liftoff, direction);
-            if (length <= 1e-5f) return 0f;
-            float near = math.dot(obstacle.Near - liftoff, direction) - leading;
-            float far = math.dot(obstacle.Far - liftoff, direction) + trailing;
-            if (near >= length || far <= 0f) return 0f;
-            float position = blend * length;
-            // Smoothly reach full height before the leading sole crosses the near face and retain it
-            // until the trailing sole clears the far face. The remaining run-up/run-out sets timing.
-            float up = GaitMath.SmootherStep(position / math.max(near, 1e-5f));
-            float down = GaitMath.SmootherStep((length - position) / math.max(length - far, 1e-5f));
-            float floor = math.lerp(liftoff.y, landing.y, blend);
-            float top = obstacle.Near.y + obstacle.Height;
-            return math.max(0f, top + clearance - floor) * math.min(up, down);
-        }
     }
 }

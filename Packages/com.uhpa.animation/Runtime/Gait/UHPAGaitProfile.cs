@@ -183,6 +183,14 @@ namespace UHPA.Gait
         private float obstacleClearanceFraction = .04f;
         [SerializeField, Range(0f, 20f), Tooltip("Toe-up pitch during obstacle crossing, degrees. Terrain spec hypothesis; anatomical ankle limits still apply.")]
         private float obstacleToeUpDegrees = 10f;
+        [SerializeField, Range(.005f, .3f), Tooltip("Toe clearance above the obstacle / L. Proportional fit hypothesis informed by human obstacle trajectories; finite limb volumes are verified independently.")]
+        private float obstacleToeClearanceFraction = .14f;
+        [SerializeField, Range(.1f, .5f), Tooltip("Toe setback before the box / L. .30 L is a project fit hypothesis, not the step-length percentages in Chou & Draganich.")]
+        private float obstacleSetbackFraction = .3f;
+        [SerializeField, Range(.04f, .5f), Tooltip("Preferred heel setback beyond the back face / L. .2 L is a reference-informed fit; a measured whole-foot minimum is the second candidate when full-limb reach rejects it.")]
+        private float obstacleLandingSetbackFraction = .2f;
+        [SerializeField, Range(0f, .2f), Tooltip("Anticipatory pelvis rise / L during crossing; bounded by planted-leg reach. Reference-inspired proportional fit hypothesis.")]
+        private float obstaclePelvisRiseFraction = .08f;
         [Header("Jump (docs/uhpa/specs/jump.md)")]
         [SerializeField, Range(0f, 1f), Tooltip("Seconds the controller waits after the jump press before taking off, so the crouch shows (user decision 2026-11-08: a short delay; 0 = instant). A human countermovement takes 0.5-0.9 s, too slow for play.")]
         private float jumpTakeoffSeconds = 0.12f;
@@ -456,6 +464,9 @@ namespace UHPA.Gait
                 ObstacleLookaheadFraction = obstacleLookaheadFraction,
                 ObstacleClearanceFraction = obstacleClearanceFraction,
                 ObstacleToeUpDegrees = obstacleToeUpDegrees,
+                ObstacleToeClearanceFraction = obstacleToeClearanceFraction, ObstacleSetbackFraction = obstacleSetbackFraction,
+                ObstacleLandingSetbackFraction = obstacleLandingSetbackFraction,
+                ObstaclePelvisRiseFraction = obstaclePelvisRiseFraction,
                 JumpTakeoffSeconds = jumpTakeoffSeconds,
                 JumpCrouchFraction = jumpCrouchFraction,
                 JumpTuckFraction = jumpTuckFraction,

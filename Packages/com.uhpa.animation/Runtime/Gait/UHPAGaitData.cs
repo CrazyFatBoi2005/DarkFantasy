@@ -85,6 +85,8 @@ namespace UHPA.Gait
         public float3 RootPosition;
         public quaternion RootRotation;
         public float3 ActualVelocity;
+        /// <summary>Optional controller speed before obstacle root clipping (m/s). Zero uses measured velocity.</summary>
+        public float ObstacleDesiredSpeed;
         public float YawRate;
         public float3 GroundPoint;
         public float3 GroundNormal;
@@ -151,24 +153,31 @@ namespace UHPA.Gait
 
     public struct UHPAFootGaitState
     {
+        // Six contacts share this payload. Keep flags in one word so richer obstacle caches
+        // do not increase Mono's outgoing struct-copy budget. Readonly getters avoid defensive copies.
+        private uint flags;
+        private readonly byte Flag(int bit) => (byte)((flags >> bit) & 1u);
+        private void Flag(int bit, byte value) => flags = (flags & ~(1u << bit)) | ((value != 0 ? 1u : 0u) << bit);
+        public byte ObstacleBlocked { readonly get => Flag(0); set => Flag(0, value); }
+        public byte ObstaclePrelift { readonly get => Flag(1); set => Flag(1, value); }
+        public byte Planted { readonly get => Flag(2); set => Flag(2, value); }
+        public byte LiftPending { readonly get => Flag(3); set => Flag(3, value); }
+        public byte SwingTracked { readonly get => Flag(4); set => Flag(4, value); }
+        public byte RollBoundValid { readonly get => Flag(5); set => Flag(5, value); }
+        public byte TargetFrozen { readonly get => Flag(6); set => Flag(6, value); }
+        public byte MeasuredLanding { readonly get => Flag(7); set => Flag(7, value); }
+        public byte TerrainRejected { readonly get => Flag(8); set => Flag(8, value); }
+        public byte RecoveringSupport { readonly get => Flag(9); set => Flag(9, value); }
+        public byte LandingUnsupported { readonly get => Flag(10); set => Flag(10, value); }
+        public byte SettleStepsRemaining { readonly get => (byte)(flags >> 16); set => flags = (flags & 0xFF00FFFFu) | ((uint)value << 16); }
         public UHPAObstacleSweepCache ObstacleSweep;
         public UHPAObstacleSpan Obstacle;
-        public byte ObstacleBlocked;
-        public byte ObstaclePrelift;
-        public byte Planted;
         /// <summary>Crawl: a due liftoff waits until the remaining supports keep a stable base.</summary>
-        public byte LiftPending;
-        public byte SwingTracked;
-        public byte RollBoundValid;
-        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll;
+        public float ObstacleLeading, ObstacleTrailing, ObstacleLiftoffRoll, ObstacleTouchdownRoll;
         public UHPAFootPivotOverride Pivots;
-        public byte TargetFrozen;
-        public byte MeasuredLanding, TerrainRejected, RecoveringSupport;
         public float RejectionHeight, RecoveryRollRadians;
         public float2 RejectedFootprint;
         /// <summary>The next surface is below walkable step reach; keep this foot free until the host falls.</summary>
-        public byte LandingUnsupported;
-        public byte SettleStepsRemaining;
         /// <summary>Terrain §2: landing shift along the walking direction that keeps the sole on one tread.</summary>
         public float LandingShift;
         /// <summary>Terrain §2: landing shift across the walking direction (root right, metres), from the sole

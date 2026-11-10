@@ -699,7 +699,7 @@ namespace UHPA.Playground.Showcase
             };
             if (course.IsUneven && RunUneven && BodyIndex != 2) input.Running = 1;
             if (vaultRoute) { input.Running = 1; input.Vault = UpdateVault(batch); }
-            if (obstacleRoute) input.Running = (byte)(ObstacleRunning ? 1 : 0);
+            if (obstacleRoute) { input.Running = (byte)(ObstacleRunning ? 1 : 0); input.ObstacleDesiredSpeed = obstacleDesiredSpeed; }
             // Once traversal owns the wall, its top must not become an ordinary gait landing.
             // Keep the flat course support through approach, vault and the exit pose transition.
             if (batch != null && (!vaultRoute || (vaultCommand.Armed == 0 && GaitSource.Output.Vault.Blend <= 0f)))

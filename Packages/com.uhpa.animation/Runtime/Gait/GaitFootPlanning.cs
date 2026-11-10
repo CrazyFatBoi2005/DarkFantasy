@@ -47,6 +47,8 @@ namespace UHPA.Gait
             float3 target;
             float3 normal;
             float3 landingRoot = input.RootPosition;
+            bool pairedAdmission = false;
+            float3 pairedTarget = default;
             var landingInput = input;
             if (neutral)
             {
@@ -90,12 +92,14 @@ namespace UHPA.Gait
                     left ? body.RightLeg : body.LeftLeg, state, body, s, input, landingRoot);
                 // Terrain §2: shifted along the walking direction until the whole sole rests on one tread.
                 world += math.mul(input.RootRotation, new float3(foot.LandingShiftSide, 0f, foot.LandingShift));
-                world = PlanObstacleLanding(ref foot, world, left, state, limb, body, s, input, ref landingRoot, neutral);
+                world = PlanObstacleLanding(ref foot, world, left, state, limb, body, s, input, ref landingRoot, neutral, out pairedAdmission);
+                if (pairedAdmission) pairedTarget = world;
                 target = ProjectFoot(world, input, left, out normal);
             }
             if (neutral)
             {
-                target = PlanObstacleLanding(ref foot, target, left, state, limb, body, s, input, ref landingRoot, true);
+                target = PlanObstacleLanding(ref foot, target, left, state, limb, body, s, input, ref landingRoot, true, out pairedAdmission);
+                if (pairedAdmission) pairedTarget = target;
             }
             if (neutral && foot.SettleStepsRemaining > 1)
                 target = math.lerp(foot.LiftoffPoint, target, .5f);
@@ -131,8 +135,11 @@ namespace UHPA.Gait
                 normal = math.mul(input.RootRotation, new float3(0, 1, 0));
             }
             target = VaultCycle.HurdleApproachLanding(target, limb, body, s, input);
-            target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
-                state.Mode == UHPAGaitMode.Run);
+            // Exact paired admission includes the common pelvis XZ offset. The ordinary root-only
+            // reach plane would rewrite that proved endpoint; final terrain filters still run below.
+            if (!pairedAdmission || math.any(target != pairedTarget))
+                target = LimitLandingReach(target, normal, landingRoot, foot.Pivots, limb, body, s, input,
+                    state.Mode == UHPAGaitMode.Run);
             target = ProtectObstacleLanding(ref foot, target, limb, body, s, input, landingRoot, state.Mode == UHPAGaitMode.Run);
             target = StopBeforeObstacle(target, limb, body, s, input);
             target = WallAvoidance.Landing(target, GaitMath.FootRotation(landingInput.RootRotation, limb, normal, s), limb, body, s, input.Walls);
@@ -456,6 +463,8 @@ namespace UHPA.Gait
             foot.ObstaclePrelift = 0;
             foot.ObstacleLeading = foot.ObstacleTrailing = 0f;
             foot.ObstacleLiftoffRoll = foot.RollRadians;
+            foot.ObstacleTouchdownRoll = GaitMath.TouchdownRoll(state.Mode == UHPAGaitMode.Run,
+                GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal), s);
             foot.SwingSeconds = (1f - state.DutyFactor) / math.max(state.Frequency, s.WalkFrequencyMin);
             if (state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
                 || input.LeftObstacle.Valid != 0 || input.RightObstacle.Valid != 0)
@@ -522,21 +531,150 @@ namespace UHPA.Gait
             foot.LandingShift = math.clamp(foot.LandingShift + shift.y, -bound, bound);
         }
 
+        private static bool ObstaclePairMatches(in UHPAFootGaitState foot, in UHPAObstacleSwingCurve curve)
+            => foot.Obstacle.Valid != 0 && curve.PairPlan.Valid != 0
+                && math.all(curve.PairPlan.Takeoff == foot.LiftoffPoint)
+                && math.all(curve.PairPlan.Landing == foot.LandingTarget);
+
+        private static bool ObstacleClockMatches(in UHPAFootGaitState foot, in UHPAObstacleSwingCurve curve)
+            => ObstaclePairMatches(foot, curve) && curve.RollCurve.IsValid
+                && foot.SwingProgress >= curve.RollCurve.StartProgress
+                && foot.SwingProgress >= curve.PairPlan.Progress;
+
+        /// <summary>Preparation resumes ordinary stance; a proved crossing retains its support gate.</summary>
+        public static byte ObstacleCompletedClockPhase(in UHPAFootGaitState foot, in UHPAObstacleSwingCurve curve,
+            float scheduledPhase, float dutyFactor)
+        {
+            if (scheduledPhase >= dutyFactor) return 3;
+            return (byte)(ObstaclePairMatches(foot, curve)
+                && math.dot(foot.LandingTarget - foot.Obstacle.Far,
+                    (foot.Obstacle.Far - foot.Obstacle.Near) * new float3(1, 0, 1)) > 0f ? 2 : 0);
+        }
+
+        private static void PlantObstacleFoot(ref UHPAFootGaitState foot, ref UHPAObstacleSwingCurve curve,
+            in UHPAGaitInput input)
+        {
+            Plant(ref foot, input);
+            curve.PreparationReady = (byte)(foot.Obstacle.Valid != 0 && !ObstaclePairMatches(foot, curve)
+                && math.dot(foot.ContactPosition - foot.Obstacle.Near,
+                    (foot.Obstacle.Far - foot.Obstacle.Near) * new float3(1, 0, 1)) < 0f ? 1 : 0);
+        }
+
+        /// <summary>Reacquire obstacle route ownership without replacing a matching physical clock.</summary>
+        public static void ActivateObstacleClock(in UHPAFootGaitState foot, ref UHPAObstacleSwingCurve curve)
+        {
+            if (!ObstacleClockMatches(foot, curve)) curve.PairProgress = foot.SwingProgress;
+            curve.PairTransfer = 1;
+        }
+
+        /// <summary>Advance the physical transfer clock and its matching cached geometric clock.</summary>
+        public static float AdvanceObstacleClock(ref UHPAFootGaitState foot, ref UHPAObstacleSwingCurve curve, float deltaTime)
+        {
+            bool matching = ObstacleClockMatches(foot, curve);
+            if (!matching)
+            {
+                // Recovery and a new swing can retain the preceding transfer's cache. Its scalar
+                // clock has no meaning on the new chord; resume identity time at the live pose.
+                curve.PairProgress = foot.SwingProgress;
+            }
+            curve.PairProgress = math.min(1f, curve.PairProgress
+                + math.max(0f, deltaTime) / math.max(foot.SwingSeconds, .01f));
+            float progress = matching ? curve.RollCurve.GeometryProgress(curve.PairProgress) : curve.PairProgress;
+            foot.SwingProgress = math.max(foot.SwingProgress, progress);
+            return foot.SwingProgress;
+        }
+
         private static void CycleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float yaw, float yawDelta)
         {
             ApplyMeasuredFoothold(ref foot, left, state, body, s, input);
             if (foot.RecoveringSupport != 0)
             {
+                if (left) state.LeftObstacleCurve.PairTransfer = 0; else state.RightObstacleCurve.PairTransfer = 0;
                 RefineRecoveryLanding(ref foot, left, state, body, s, input);
+                ref var recoveryCurve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
                 if (foot.TerrainRejected == 0)
-                    foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(foot.SwingSeconds, .01f));
+                {
+                    AdvanceObstacleClock(ref foot, ref recoveryCurve, input.DeltaTime);
+                }
                 EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
-                if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
+                if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0)
+                    PlantObstacleFoot(ref foot, ref recoveryCurve, input);
                 return;
             }
             float phase = math.frac(state.Phase + (left ? 0f : .5f));
+            var otherSupport = left ? state.RightFoot : state.LeftFoot;
+            var otherPlan = left ? state.RightObstacleCurve.PairPlan : state.LeftObstacleCurve.PairPlan;
+            if (foot.Planted != 0 && otherSupport.Planted == 0 && otherPlan.Valid != 0
+                && math.all(otherPlan.SupportPosition == foot.ContactPosition)
+                && math.all(otherPlan.Landing == otherSupport.LandingTarget))
+            {
+                // A grounded transfer retains its material support even if a run/walk duty change
+                // moves the generic stance boundary. The support flattens before its next toe-off.
+                foot.Phase = 0f;
+                return;
+            }
             foot.Phase = phase;
+            ref var pairCurve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
+            ref var supportingCurve = ref (left ? ref state.RightObstacleCurve : ref state.LeftObstacleCurve);
+            if (foot.Planted != 0 && otherSupport.Planted != 0 && supportingCurve.PreparationReady != 0)
+            {
+                // One admission attempt belongs to this real support exchange, not to every frame.
+                // Reuse all landing filters and then prove the final pair before changing the live foot.
+                supportingCurve.PreparationReady = 0;
+                var span = otherSupport.Obstacle;
+                float3 along = (span.Far - span.Near) * new float3(1, 0, 1);
+                if (span.Valid != 0 && math.dot(foot.ContactPosition - span.Near, along) < 0f
+                    && math.dot(otherSupport.ContactPosition - span.Near, along) < 0f)
+                {
+                    var candidate = foot;
+                    BeginSwing(ref candidate, left, state, body, s, input, yaw, false);
+                    var candidatePlan = pairCurve.PairPlan;
+                    CacheObstaclePair(ref candidatePlan, ref candidate, left, state, body, s);
+                    if (candidatePlan.Valid != 0)
+                    {
+                        foot = candidate; pairCurve.PairPlan = candidatePlan;
+                        pairCurve.RollCurve.Invalidate(); pairCurve.PreparationReady = 0;
+                        pairCurve.PairTransfer = 1; pairCurve.PairProgress = 0f;
+                    }
+                }
+            }
+            // A completed preparation clock must not hold the trail foot for another cycle after
+            // the lead foot has landed. The support exchange owns this liftoff, regardless of duty.
+            if (ObstacleTrailReady(foot, left ? state.RightFoot : state.LeftFoot, body, s))
+            {
+                BeginSwing(ref foot, left, state, body, s, input, yaw, false);
+                pairCurve.PreparationReady = 0;
+                pairCurve.PairTransfer = 1; pairCurve.PairProgress = 0f;
+            }
+            if (pairCurve.PairTransfer == 1 && foot.Planted != 0)
+                pairCurve.PairTransfer = ObstacleCompletedClockPhase(foot, pairCurve, phase, state.DutyFactor);
+            if (pairCurve.PairTransfer == 2)
+            {
+                foot.Phase = 0f;
+                if (phase >= state.DutyFactor) pairCurve.PairTransfer = 3;
+                return;
+            }
+            if (pairCurve.PairTransfer == 3)
+            {
+                if (phase < state.DutyFactor) pairCurve.PairTransfer = 0;
+                else { foot.Phase = 0f; return; }
+            }
+            var firstSeenSpan = left ? input.LeftObstacle : input.RightObstacle;
+            if (pairCurve.PairTransfer == 0 && foot.Planted == 0 && (foot.Obstacle.Valid != 0
+                || firstSeenSpan.Valid != 0 && firstSeenSpan.Height <= (s.StepOverFraction + .002f) * body.MinimumLegReach))
+            {
+                // Obstacle time is physical swing time. A changing run/walk duty factor must not
+                // plant a partially completed transfer merely because the cycle boundary moved.
+                ActivateObstacleClock(foot, ref pairCurve);
+            }
+            bool pairActive = pairCurve.PairTransfer == 1;
+            float pairGeometry = foot.SwingProgress;
+            if (pairActive)
+            {
+                pairGeometry = AdvanceObstacleClock(ref foot, ref pairCurve, input.DeltaTime);
+                phase = state.DutyFactor + (1f - state.DutyFactor) * pairCurve.PairProgress;
+            }
             if (foot.Planted == 0 && UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
             {
                 foot.TargetFrozen = 0;
@@ -547,8 +685,12 @@ namespace UHPA.Gait
             {
                 bool turnOnly = math.length(state.SmoothedVelocity)
                     < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach);
-                if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, yaw, turnOnly);
-                float u = (phase - state.DutyFactor) / (1f - state.DutyFactor);
+                if (foot.Planted != 0)
+                {
+                    pairCurve.PreparationReady = 0;
+                    BeginSwing(ref foot, left, state, body, s, input, yaw, turnOnly);
+                }
+                float u = pairActive ? pairGeometry : (phase - state.DutyFactor) / (1f - state.DutyFactor);
                 foot.SwingProgress = math.max(foot.SwingProgress, u);
                 // A cached previous obstacle can leave the lookahead only after this swing began.
                 // New batched evidence outranks target freezing; do not land on the next obstacle.
@@ -617,6 +759,12 @@ namespace UHPA.Gait
                     input.RootPosition + state.SmoothedVelocity * ((1f - foot.SwingProgress) * foot.SwingSeconds), state.Mode == UHPAGaitMode.Run);
                 foot.LandingTarget = StopBeforeObstacle(foot.LandingTarget, left ? body.LeftLeg : body.RightLeg, body, s, input);
                 EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
+                if (pairActive && foot.SwingProgress >= 1f && foot.LandingUnsupported == 0)
+                {
+                    PlantObstacleFoot(ref foot, ref pairCurve, input); foot.Phase = 0f;
+                    float scheduled = math.frac(state.Phase + (left ? 0f : .5f));
+                    pairCurve.PairTransfer = ObstacleCompletedClockPhase(foot, pairCurve, scheduled, state.DutyFactor);
+                }
             }
             else if (foot.Planted == 0)
             {
@@ -627,7 +775,7 @@ namespace UHPA.Gait
                     Retarget(ref foot, left, state, body, s, input, yaw, false);
                     EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
                 }
-                else Plant(ref foot, input);
+                else PlantObstacleFoot(ref foot, ref pairCurve, input);
             }
             else if (foot.Pivot == UHPAFootPivot.Ankle
                 && math.length(state.SmoothedVelocity) < s.IdleSpeedFraction * math.sqrt(s.Gravity * body.MinimumLegReach))
@@ -652,14 +800,33 @@ namespace UHPA.Gait
                 * (state.Mode == UHPAGaitMode.Run ? s.RunLiftFactor : 1f);
             float blend = GaitMath.SmootherStep(u);
             float lift;
-            if (foot.Obstacle.Valid == 0) lift = ObstacleLift(foot, profile, limb, body, s, blend, u);
+            if (foot.Obstacle.Valid == 0)
+            {
+                lift = ObstacleLift(foot, profile, limb, body, s, blend, u);
+                ref var ordinaryCurve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
+                ordinaryCurve.PairPlan.Valid = 0; ordinaryCurve.RollCurve.Invalidate();
+            }
             else
             {
                 float3 along = math.normalizesafe((foot.Obstacle.Far - foot.Obstacle.Near) * new float3(1, 0, 1));
                 ObstacleSweepExtents(ref foot, limb, state, body, s, along);
                 ref var curve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
+                bool sameTransfer = curve.RollCurve.IsValid && math.all(curve.PairPlan.Takeoff == foot.LiftoffPoint)
+                    && foot.SwingProgress >= curve.PairPlan.Progress;
+                float previousSeconds = foot.SwingSeconds;
+                if (sameTransfer) foot.SwingSeconds = curve.RollCurve.BaseSeconds;
+                CacheObstaclePair(ref curve.PairPlan, ref foot, left, state, body, s);
                 float2 path = curve.Evaluate(foot.Obstacle, foot.LiftoffPoint, foot.LandingTarget,
-                    foot.ObstacleLeading, foot.ObstacleTrailing, s.ObstacleClearanceFraction * body.MinimumLegReach, u, out foot.ObstaclePrelift);
+                    foot.ObstacleLeading, foot.ObstacleTrailing, s.ObstacleToeClearanceFraction * body.MinimumLegReach, u, out byte obstaclePrelift);
+                foot.ObstaclePrelift = obstaclePrelift;
+                int clockRevision = curve.RollCurve.Revision;
+                UHPAObstacleRollPlanner.Ensure(ref curve.RollCurve, foot, limb, state, body, s, curve.PairPlan, curve);
+                if (curve.RollCurve.IsValid)
+                {
+                    if (curve.RollCurve.Revision != clockRevision) curve.PairProgress = foot.SwingProgress;
+                    foot.SwingSeconds = math.max(foot.SwingSeconds, curve.RollCurve.MinimumSeconds);
+                    if (sameTransfer) foot.SwingSeconds = math.max(foot.SwingSeconds, previousSeconds);
+                }
                 blend = path.x; lift = path.y;
             }
             // Lowering is never faster than a linear descent to zero at touchdown: a re-plan that changes the
@@ -887,6 +1054,7 @@ namespace UHPA.Gait
             if (state.Transition != UHPAGaitTransition.Stopping && state.Transition != UHPAGaitTransition.Settling)
             {
                 state.Transition = UHPAGaitTransition.Stopping;
+                state.LeftObstacleCurve.PairTransfer = state.RightObstacleCurve.PairTransfer = 0;
                 state.LeftFoot.SettleStepsRemaining = state.RightFoot.SettleStepsRemaining = 0;
                 // A swing aimed at where a turning body would face at touchdown overshoots once the turn
                 // stops (~40 deg at 144 deg/s) and then needs an extra settle step: re-aim it at the neutral
@@ -935,7 +1103,12 @@ namespace UHPA.Gait
         private static void SettleFoot(ref UHPAFootGaitState foot, bool left, ref UHPAGaitState state,
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted != 0) BeginSwing(ref foot, left, state, body, s, input, 0f, true);
+            if (left) state.LeftObstacleCurve.PairTransfer = 0; else state.RightObstacleCurve.PairTransfer = 0;
+            if (foot.Planted != 0)
+            {
+                if (left) state.LeftObstacleCurve.PreparationReady = 0; else state.RightObstacleCurve.PreparationReady = 0;
+                BeginSwing(ref foot, left, state, body, s, input, 0f, true);
+            }
             FinishSwing(ref foot, left, ref state, body, s, input);
         }
 
@@ -943,6 +1116,8 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0) return;
+            if (left) state.LeftObstacleCurve.PairTransfer = 0; else state.RightObstacleCurve.PairTransfer = 0;
+            ref var finishingCurve = ref (left ? ref state.LeftObstacleCurve : ref state.RightObstacleCurve);
             ApplyMeasuredFoothold(ref foot, left, state, body, s, input);
             if (foot.LandingUnsupported != 0 || UnsupportedLanding(foot, left, foot.LandingTarget, state, body, s, input))
             {
@@ -953,12 +1128,16 @@ namespace UHPA.Gait
                 // fresh neutral support is found, gather from that current position as a new free-foot
                 // transfer instead of snapping an already-complete swing onto the changed target.
                 if (foot.LandingUnsupported == 0)
+                {
+                    finishingCurve.PreparationReady = 0;
                     BeginSwing(ref foot, left, state, body, s, input, 0f, true);
+                }
             }
-            foot.SwingProgress = math.min(1f, foot.SwingProgress + input.DeltaTime / math.max(.01f, foot.SwingSeconds));
+            AdvanceObstacleClock(ref foot, ref finishingCurve, input.DeltaTime);
             foot.TargetFrozen = (byte)(foot.LandingUnsupported == 0 ? 1 : 0);
             EvaluateSwing(ref foot, left, ref state, body, s, left ? input.LeftSwingProfile : input.RightSwingProfile, left ? body.LeftLeg : body.RightLeg);
-            if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0) Plant(ref foot, input);
+            if (foot.SwingProgress >= 1f && foot.LandingUnsupported == 0)
+                PlantObstacleFoot(ref foot, ref finishingCurve, input);
         }
 
         private static float HeadingError(in UHPAFootGaitState foot, in UHPALimbData limb, in UHPAGaitInput input)

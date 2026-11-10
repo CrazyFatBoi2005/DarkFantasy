@@ -27,6 +27,69 @@ namespace UHPA.Gait
             return math.normalizesafe(bend - axis * math.dot(bend, axis), math.mul(pelvis, bindBend));
         }
 
+        private static float ObstacleSupportToeOff(in UHPAFootGaitState foot, in UHPALimbData leg,
+            in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input)
+        {
+            if (foot.Planted == 0) return float.MaxValue;
+            var pairedFoot = leg.UpperRole == body.LeftLeg.UpperRole ? state.RightFoot : state.LeftFoot;
+            var supportPlan = leg.UpperRole == body.LeftLeg.UpperRole ? state.RightObstacleCurve.PairPlan : state.LeftObstacleCurve.PairPlan;
+            bool ownsPair = pairedFoot.Planted == 0 && pairedFoot.Obstacle.Valid != 0 && supportPlan.Valid != 0
+                && math.all(supportPlan.Takeoff == pairedFoot.LiftoffPoint)
+                && math.all(supportPlan.Landing == pairedFoot.LandingTarget)
+                && math.all(supportPlan.SupportPosition == foot.ContactPosition);
+            if (ownsPair)
+            {
+                return ObstaclePairSupportRoll(supportPlan, pairedFoot.SwingProgress, body, settings);
+            }
+            var span = ObstacleAheadOfSupport(foot.ContactPosition, state);
+            if (span.Valid == 0 || span.Height <= 0f) return float.MaxValue;
+            float3 along = math.normalizesafe((span.Far - span.Near) * new float3(1, 0, 1));
+            if (math.dot(foot.ContactPosition - span.Near, along) >= 0f) return float.MaxValue;
+            float reach = body.MinimumLegReach;
+            float anticipation = GaitMath.SmootherStep(math.saturate(1f + math.dot(input.RootPosition - span.Near, along) / reach));
+            if (ownsPair)
+                anticipation = math.max(anticipation, GaitMath.SmootherStep(pairedFoot.SwingProgress / math.max(settings.SwingPeak, 1e-5f)));
+            float height = math.saturate(span.Height / math.max(settings.StepOverFraction * reach, 1e-5f));
+            return -math.radians(settings.AnklePlantarflexionDegrees) * anticipation * height;
+        }
+
+        internal static float ObstaclePairSupportRoll(in UHPAObstaclePairPlan plan, float progress,
+            in UHPABodyData body, in UHPAGaitSettings settings)
+        {
+            float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1f, 0f, 1f));
+            float target = math.dot(plan.SupportPosition - plan.Near, along) < 0f
+                ? math.min(plan.SupportRoll, -math.radians(settings.AnklePlantarflexionDegrees)
+                    * math.saturate(plan.Height / math.max(settings.StepOverFraction * body.MinimumLegReach, 1e-5f))) : 0f;
+            float local = math.saturate((progress - plan.StartProgress) / math.max(1f - plan.StartProgress, 1e-5f));
+            return math.lerp(plan.SupportRoll, target, GaitMath.SmootherStep(local / math.max(settings.SwingPeak, 1e-5f)));
+        }
+
+        private static bool ObstacleTrailReady(in UHPAFootGaitState foot, in UHPAFootGaitState other,
+            in UHPABodyData body, in UHPAGaitSettings settings)
+        {
+            if (foot.Planted == 0 || other.Planted == 0) return false;
+            var span = other.Obstacle.Valid != 0 ? other.Obstacle : foot.Obstacle;
+            if (span.Valid == 0) return false;
+            float3 along = math.normalizesafe((span.Far - span.Near) * new float3(1, 0, 1));
+            float margin = settings.ObstacleClearanceFraction * body.MinimumLegReach;
+            return math.dot(foot.ContactPosition - span.Near, along) < 0f
+                && math.dot(other.ContactPosition - span.Far, along) > margin
+                && math.dot(other.LiftoffPoint - span.Near, along) < 0f;
+        }
+
+        private static float ObstaclePelvisRise(in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings settings)
+        {
+            float weight = 0f;
+            for (int side = 0; side < 2; side++)
+            {
+                var foot = side == 0 ? state.LeftFoot : state.RightFoot;
+                if (foot.Obstacle.Valid == 0 || foot.Planted != 0) continue;
+                weight = math.max(weight, GaitMath.SwingLift(foot.SwingProgress, settings.SwingPeak)
+                    * math.saturate(foot.Obstacle.Height / math.max(settings.StepOverFraction * body.MinimumLegReach, 1e-5f)));
+            }
+            return settings.ObstaclePelvisRiseFraction * body.MinimumLegReach * weight;
+        }
+
         // A waiting body may still need its trailing heel raised. Flattening that foot while
         // it remains planted can invalidate reach even though the motor has not moved the root.
         private static void ConstrainObstacleSupportRoll(ref UHPAFootGaitState foot, float previousRoll,
@@ -72,16 +135,25 @@ namespace UHPA.Gait
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input)
         {
             if (foot.Obstacle.Valid == 0) return 0f;
+            var output = FootOutput(foot, limb, body, settings);
+            float3 hip = body.HipsReference + state.PelvisOffsetInRoot
+                + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
+            float3 delta = math.mul(math.inverse(input.RootRotation), output.Position - input.RootPosition) - hip;
+            float shift = ObstacleInnerReachShift(limb, body, settings, delta);
+            float side = limb.UpperRole == body.LeftLeg.UpperRole ? -1f : 1f;
+            if (shift > 0f) foot.ContactPosition += math.mul(input.RootRotation, new float3(side * shift, 0, 0));
+            return shift;
+        }
+
+        public static float ObstacleInnerReachShift(in UHPALimbData limb, in UHPABodyData body,
+            in UHPAGaitSettings settings, float3 delta)
+        {
             float maximumFlexion = math.clamp(limb.FlexionLimitsRadians.y, 0f, math.PI);
             float inner = math.sqrt(math.max(0f, limb.UpperLength * limb.UpperLength
                 + limb.LowerLength * limb.LowerLength
                 + 2f * limb.UpperLength * limb.LowerLength * math.cos(maximumFlexion)));
             // Use the existing reach reserve on both boundaries of the limb workspace.
             inner += (1f - settings.LegExtensionLimit) * body.MinimumLegReach;
-            var output = FootOutput(foot, limb, body, settings);
-            float3 hip = body.HipsReference + state.PelvisOffsetInRoot
-                + math.mul(state.PelvisRotation, limb.UpperReference - body.HipsReference);
-            float3 delta = math.mul(math.inverse(input.RootRotation), output.Position - input.RootPosition) - hip;
             float anticipation = math.max(settings.ObstacleClearanceFraction * body.MinimumLegReach,
                 .5f * GaitMath.HipWidth(body));
             float outer = inner + anticipation;
@@ -96,7 +168,6 @@ namespace UHPA.Gait
             float weight = GaitMath.SmootherStep(math.saturate((outer - distance) / math.max(anticipation, 1e-6f)));
             float target = math.max(needed, math.lerp(side * delta.x, buffered, weight));
             float shift = math.max(0f, target - side * delta.x);
-            if (shift > 0f) foot.ContactPosition += math.mul(input.RootRotation, new float3(side * shift, 0, 0));
             return shift;
         }
 

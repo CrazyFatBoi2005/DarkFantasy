@@ -79,6 +79,7 @@ namespace UHPA.Gait
         public float StepOverFraction;
         public float ObstacleLookaheadFraction;
         public float ObstacleClearanceFraction;
+        public float ObstacleToeClearanceFraction, ObstacleSetbackFraction, ObstaclePelvisRiseFraction, ObstacleLandingSetbackFraction;
         public float ObstacleToeUpDegrees;
         public float JumpTakeoffSeconds;
         public float JumpCrouchFraction;
@@ -278,6 +279,7 @@ namespace UHPA.Gait
             StepOverFraction = 0.5f,
             ObstacleLookaheadFraction = 1.5f,
             ObstacleClearanceFraction = .04f,
+            ObstacleToeClearanceFraction = .14f, ObstacleSetbackFraction = .3f, ObstacleLandingSetbackFraction = .2f, ObstaclePelvisRiseFraction = .08f,
             ObstacleToeUpDegrees = 10f,
             JumpTakeoffSeconds = 0.12f,
             JumpCrouchFraction = 0.25f,
@@ -452,6 +454,10 @@ namespace UHPA.Gait
             count += Clamp(ref value.StairStepToRiseFraction, .1f, 1f, defaults.StairStepToRiseFraction);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
             count += Clamp(ref value.ObstacleLookaheadFraction, .5f, 3f, defaults.ObstacleLookaheadFraction);
+            count += Clamp(ref value.ObstacleToeClearanceFraction, .005f, .3f, defaults.ObstacleToeClearanceFraction);
+            count += Clamp(ref value.ObstacleLandingSetbackFraction, .04f, .5f, defaults.ObstacleLandingSetbackFraction);
+            count += Clamp(ref value.ObstacleSetbackFraction, .1f, .5f, defaults.ObstacleSetbackFraction);
+            count += Clamp(ref value.ObstaclePelvisRiseFraction, 0f, .2f, defaults.ObstaclePelvisRiseFraction);
             count += Clamp(ref value.ObstacleClearanceFraction, .005f, .2f, defaults.ObstacleClearanceFraction);
             count += Clamp(ref value.ObstacleToeUpDegrees, 0f, 20f, defaults.ObstacleToeUpDegrees);
             count += Clamp(ref value.StepOverFraction, 0.1f, 1f, defaults.StepOverFraction);
