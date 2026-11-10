@@ -148,10 +148,13 @@ namespace UHPA.Gait
                     }
                 }
             }
-            minimumSeconds = math.max(math.max(baseSeconds, total / remaining), MaximumDerivative / rollRateRadians);
+            // The summed MoveIt interval costs already bound every interval's mean ankle, support and
+            // root rate. The extra composed-derivative product bounds were up to 1.4x longer (1.14 s versus
+            // 0.81 s for a trail swing), which stretched a crossing to ~2 s; keep them only for the root,
+            // whose speed is the controller's, and leave the within-interval peak to the runtime ankle limits.
+            minimumSeconds = math.max(baseSeconds, total / remaining);
             if (coupled)
             {
-                minimumSeconds = math.max(minimumSeconds, maximumSupportDerivative / rollRateRadians);
                 if (root.x > 0f) minimumSeconds = math.max(minimumSeconds, maximumRootDerivative / math.max(root.y, 1e-5f));
             }
             else minimumSeconds = math.max(minimumSeconds, baseSeconds * maximumSourceDerivative);
@@ -168,8 +171,8 @@ namespace UHPA.Gait
             cost = math.max(cost, math.abs(channels.z - channels.y) * math.abs(b - a) / rollRate);
             if (root.x > 0f)
             {
-                float rootFrom = trailing ? a : ChannelLinear(from, channels.x);
-                float rootTo = trailing ? b : ChannelLinear(to, channels.x);
+                float rootFrom = ChannelLinear(from, channels.x);
+                float rootTo = ChannelLinear(to, channels.x);
                 cost = math.max(cost, root.x * math.abs(rootTo - rootFrom) / math.max(root.y, 1e-5f));
             }
             return cost;
@@ -190,8 +193,7 @@ namespace UHPA.Gait
             if (a <= .5f && b >= .5f) factor = 1.875f;
             factor /= width;
             supportRate = math.abs(channels.z - channels.y) * factor;
-            rootRate = rootDistance * (trailing ? factor
-                : to > channels.x && from < 1f ? 1f / math.max(1f - channels.x, 1e-5f) : 0f);
+            rootRate = rootDistance * (to > channels.x && from < 1f ? 1f / math.max(1f - channels.x, 1e-5f) : 0f);
         }
 
         private static float QuinticDerivative(float progress)

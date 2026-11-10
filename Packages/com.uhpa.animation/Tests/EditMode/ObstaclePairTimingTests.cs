@@ -28,16 +28,21 @@ namespace UHPA.Tests
                 StartPelvis = new float3(-.02f,-.08f,0f), EndPelvis = new float3(.02f,-.03f,0f) };
         }
         [TestCase(1f)] [TestCase(-1f)]
-        public void TrailBodyReachesItsNewSupportByFootClearancePeak(float direction)
+        public void TrailBodyKeepsTravellingLinearlyThroughTheWholeTransfer(float direction)
         {
             var lead = Plan(false, .2f, direction); var trail = Plan(true, .2f, direction);
             float peak = .2f + .8f * settings.SwingPeak;
-            Assert.That(GaitCycle.ObstacleRootProgress(trail, peak, settings.SwingPeak), Is.EqualTo(1f).Within(1e-6f));
-            Assert.That(GaitCycle.ObstacleRootProgress(lead, peak, settings.SwingPeak), Is.LessThan(1f));
+            // The body used to finish its travel by the clearance peak and stand still for the rest of
+            // the swing; now trail and lead progress at the same constant rate and finish at touchdown.
+            Assert.That(GaitCycle.ObstacleRootProgress(trail, peak, settings.SwingPeak), Is.EqualTo(settings.SwingPeak).Within(1e-6f));
+            Assert.That(GaitCycle.ObstacleRootProgress(lead, peak, settings.SwingPeak), Is.EqualTo(settings.SwingPeak).Within(1e-6f));
+            float previous = 0f;
             for (int i = 0; i <= 100; i++)
             {
-                float u = math.lerp(peak, 1f, i / 100f);
-                Assert.That(GaitCycle.ObstacleRootProgress(trail, u, settings.SwingPeak), Is.EqualTo(1f).Within(1e-6f));
+                float u = math.lerp(.2f, 1f, i / 100f);
+                float value = GaitCycle.ObstacleRootProgress(trail, u, settings.SwingPeak);
+                Assert.That(value, Is.EqualTo(i / 100f).Within(1e-5f));
+                Assert.That(value, Is.GreaterThanOrEqualTo(previous)); previous = value;
             }
         }
         [Test]

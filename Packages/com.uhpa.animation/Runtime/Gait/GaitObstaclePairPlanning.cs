@@ -152,10 +152,10 @@ namespace UHPA.Gait
         {
             float local = math.saturate((progress - plan.StartProgress) / math.max(1f - plan.StartProgress, 1e-5f));
             float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1, 0, 1));
-            // Trail clearance peaks earlier: carry the body over its new lead support while
-            // the trailing knee folds, rather than delaying that support transfer to touchdown.
-            return math.dot(plan.SupportPosition - plan.Far, along) > 0f
-                ? GaitMath.SmootherStep(local / math.max(peak, 1e-5f)) : local;
+            // The body keeps travelling at the controller's pace through the whole transfer. A root that
+            // finished its travel in the first SwingPeak of the swing stood still while the trail leg
+            // folded and carried over the box (~0.6 s with the leg stretched behind).
+            return local;
         }
 
         private static bool PlannedObstacleRoot(float3 current, ref float3 proposed, in UHPAGaitState state, in UHPAGaitSettings settings)

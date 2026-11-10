@@ -248,7 +248,7 @@ namespace UHPA.Gait
                     GaitMath.StrideAndFrequency(desiredSpeed, froude, legLength, false,
                         math.mul(math.inverse(input.RootRotation), direction * desiredSpeed), s, out float stride, out _);
                     trailingSetback = math.max(trailingSetback,
-                        math.dot(other.ContactPosition - obstacle.Far, direction) + .5f * stride);
+                        math.dot(other.ContactPosition - obstacle.Far, direction) + .25f * stride);
                 }
                 for (int candidate = 0; candidate < 2; candidate++)
                 {
