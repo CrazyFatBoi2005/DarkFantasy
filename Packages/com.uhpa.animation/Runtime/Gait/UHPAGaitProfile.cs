@@ -38,6 +38,8 @@ namespace UHPA.Gait
         private float crawlStrideFraction = .8f;
         [SerializeField, Range(.1f,1f), Tooltip("Speed multiplier with one occupied hand.")]
         private float crawlHeldSpeedFactor = .7f;
+        [SerializeField, Range(.1f,1f), Tooltip("Speed multiplier per missing leg (three supports). Unvalidated balance hypothesis: reuses the one-hand factor.")]
+        private float crawlMissingLegSpeedFactor = .7f;
         [SerializeField, Range(.05f,2f), Tooltip("Seconds to blend between standing and crawl pose.")]
         private float crawlTransitionSeconds = .4f;
         [SerializeField, Range(.001f,.1f), Tooltip("Fallback palm sole depth divided by leg reach.")]
@@ -385,7 +387,7 @@ namespace UHPA.Gait
                 WallFootClearanceFraction = wallFootClearanceFraction, WallHandClearanceFraction = wallHandClearanceFraction,
                 WallBraceSeconds = wallBraceSeconds, WallBraceFroude = wallBraceFroude, WallBraceLeanDegrees = wallBraceLeanDegrees,
                 CrawlFroude = crawlFroude, CrawlStrideFraction = crawlStrideFraction,
-                CrawlHeldSpeedFactor = crawlHeldSpeedFactor, CrawlTransitionSeconds = crawlTransitionSeconds,
+                CrawlHeldSpeedFactor = crawlHeldSpeedFactor, CrawlMissingLegSpeedFactor = crawlMissingLegSpeedFactor, CrawlTransitionSeconds = crawlTransitionSeconds,
                 CrawlPalmOffsetFraction = crawlPalmOffsetFraction,
                 CrawlStairCadenceFraction = crawlStairCadenceFraction,
                 SpeedResponseSeconds = speedResponseSeconds,

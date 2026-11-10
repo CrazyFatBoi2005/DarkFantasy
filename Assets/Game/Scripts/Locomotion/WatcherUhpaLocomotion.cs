@@ -29,6 +29,7 @@ namespace DarkFantasy.Locomotion
         private StealthTarget stealth;
         private ItemHands hands;
         private ItemThrowMotion throwing;
+        private WatcherLegLoss legLoss;
         private UHPACharacter character;
         private WatcherStyleMotionSource gait;
         [SerializeField] private WatcherGaitProfile characterStyle;
@@ -78,6 +79,9 @@ namespace DarkFantasy.Locomotion
             stealth = GetComponent<StealthTarget>();
             hands = GetComponent<ItemHands>();
             throwing = GetComponent<ItemThrowMotion>();
+            // Leg loss is part of the Watcher body: every scene that has the adapter gets its API and debug keys.
+            legLoss = GetComponent<WatcherLegLoss>();
+            if (legLoss == null) legLoss = gameObject.AddComponent<WatcherLegLoss>();
         }
 
         private bool PhysicsOwnsPose => ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
@@ -111,16 +115,88 @@ namespace DarkFantasy.Locomotion
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
                 HasGroundedSample = 1, Grounded = 1,
                 RightHandHeld = rightHeld, LeftHandHeld = leftHeld,
+                LeftLegMissing = (byte)(legLoss != null && legLoss.LeftMissing ? 1 : 0),
+                RightLegMissing = (byte)(legLoss != null && legLoss.RightMissing ? 1 : 0),
+                CrawlImmediate = (byte)(Time.time < immediateUntil ? 1 : 0),
                 CrawlRequested = CrawlRequest(stealth != null && stealth.SneakRequested, stealth != null && stealth.CrawlIntent),
                 Running = (byte)(Vector3.ProjectOnPlane(mover.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             };
+            UpdateFeetFirst(Time.deltaTime);
             FeedTerrain(ref input);
             gait.SetInput(input);
             character.Tick(Time.deltaTime);
             character.Graph.Evaluate(Time.deltaTime);
+            ApplyPoseFade(Time.deltaTime);
+            if (legLoss != null) legLoss.ApplyLegVisual();
             // The mover reads this next frame; UHPA never moves the root, it only says how fast the limbs can carry it.
             mover.ExternalSpeedCap = gait.GaitOutput.CrawlBlend > 0f || input.CrawlRequested != 0
                 ? gait.GaitOutput.CrawlSpeedCap : float.PositiveInfinity;
+        }
+
+        // Feet-first descent (UHPA CrawlDescendBackward): the body turns itself to face uphill while the gaze and the
+        // player's intent stay put (the mover inverts the move input into the body frame), then turns back at the bottom.
+        private const float TurnDegreesPerSecond = 270f;
+        private bool feetFirst;
+        private float lastRequested;
+        private Vector3 lastFacing;
+        private void UpdateFeetFirst(float dt)
+        {
+            bool requested = gait != null && gait.GaitOutput.CrawlDescendBackward != 0;
+            // Hysteresis: the request can drop for a moment while the body is half turned on the landing.
+            if (requested) { feetFirst = true; lastRequested = Time.time; lastFacing = gait.GaitOutput.CrawlFacing; }
+            if (!requested && Time.time - lastRequested < .75f) requested = feetFirst;
+            if (feetFirst && dt > 0f)
+            {
+                float current = transform.eulerAngles.y;
+                float target = requested
+                    ? Mathf.Atan2(lastFacing.x, lastFacing.z) * Mathf.Rad2Deg
+                    : current + mover.LookYaw;
+                float next = Mathf.MoveTowardsAngle(current, target, TurnDegreesPerSecond * dt);
+                mover.TurnBody(Mathf.DeltaAngle(current, next));
+                if (!requested && Mathf.Abs(mover.LookYaw) < 15f) feetFirst = false;
+            }
+            mover.FeetFirst = feetFirst;
+        }
+        public bool FeetFirstDescent => feetFirst;
+
+        // Pose-difference fade: the lying ragdoll pose is captured on hand-over and faded into the crawl pose the graph
+        // produces (per-bone local rotations, hips position), so the body never passes through a standing pose.
+        private Transform[] fadeBones;
+        private Vector3[] fadePositions;
+        private Quaternion[] fadeRotations;
+        private float fadeElapsed, fadeSeconds, immediateUntil;
+        public bool PoseFading => fadeBones != null;
+        public void BeginPoseFade(float seconds)
+        {
+            immediateUntil = Time.time + .5f;
+            if (rigBinding == null) return;
+            var list = new System.Collections.Generic.List<Transform>();
+            foreach (var pair in rigBinding.Bones) if (pair.Value != null) list.Add(pair.Value);
+            fadeBones = list.ToArray();
+            fadePositions = new Vector3[fadeBones.Length];
+            fadeRotations = new Quaternion[fadeBones.Length];
+            for (int i = 0; i < fadeBones.Length; i++)
+            {
+                fadePositions[i] = fadeBones[i].localPosition;
+                fadeRotations[i] = fadeBones[i].localRotation;
+            }
+            fadeElapsed = 0f;
+            fadeSeconds = Mathf.Max(.05f, seconds);
+        }
+
+        private void ApplyPoseFade(float dt)
+        {
+            if (fadeBones == null) return;
+            fadeElapsed += dt;
+            float t = Mathf.Clamp01(fadeElapsed / fadeSeconds);
+            float w = t * t * t * (t * (t * 6f - 15f) + 10f);
+            for (int i = 0; i < fadeBones.Length; i++)
+            {
+                var bone = fadeBones[i];
+                bone.localRotation = Quaternion.Slerp(fadeRotations[i], bone.localRotation, w);
+                bone.localPosition = Vector3.Lerp(fadePositions[i], bone.localPosition, w);
+            }
+            if (t >= 1f) fadeBones = null;
         }
 
         // Frame order of the reference host: Clear -> Collect -> Schedule/Complete -> Fill -> SetInput.
@@ -187,6 +263,9 @@ namespace DarkFantasy.Locomotion
             if (character && character.enabled) character.enabled = false;
             gait = null;
             terrainProbes = null;
+            if (mover) mover.FeetFirst = false;
+            feetFirst = false;
+            fadeBones = null;
             if (mover) mover.ExternalSpeedCap = float.PositiveInfinity;
             if (batch != null) { WatcherSurfaceBatch.Release(); batch = null; }
             if (legacy && !PhysicsOwnsPose) legacy.enabled = true;

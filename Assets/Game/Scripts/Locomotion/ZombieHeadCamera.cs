@@ -266,8 +266,28 @@ namespace DarkFantasy.Locomotion
                 * Mathf.Sqrt(1f + lens.aspect * lens.aspect) : .03f;
             float radius = Mathf.Max(.04f, Mathf.Sqrt(near*near+halfPlane*halfPlane)+.005f);
             eyeWorld = wallClamp.Resolve(body, anchor, eyeWorld, radius, obstructionMask);
+            Quaternion eyeRotation = LookRotation(body);
+            if (handoverRemaining > 0f)
+            {
+                // Coming back from a ragdoll the lens hangs where the skull left it: ease onto the living eye.
+                handoverRemaining = Mathf.Max(0f, handoverRemaining - Time.deltaTime);
+                float t = handoverSeconds > 0f ? 1f - handoverRemaining / handoverSeconds : 1f;
+                t = t * t * (3f - 2f * t);
+                eyeWorld = Vector3.Lerp(handoverPosition, eyeWorld, t);
+                eyeRotation = Quaternion.Slerp(handoverRotation, eyeRotation, t);
+            }
             transform.position = eyeWorld;
-            transform.rotation = LookRotation(body);
+            transform.rotation = eyeRotation;
+        }
+
+        private Vector3 handoverPosition;
+        private Quaternion handoverRotation;
+        private float handoverRemaining, handoverSeconds;
+        /// <summary>Start from this world pose and ease onto the eye over the given time (ragdoll hand-over).</summary>
+        public void BeginHandoverBlend(Vector3 position, Quaternion rotation, float seconds)
+        {
+            handoverPosition = position; handoverRotation = rotation;
+            handoverSeconds = handoverRemaining = Mathf.Max(0f, seconds);
         }
 
         /// <summary>The face offset for the current gaze — the boom the eye rides, in the

@@ -111,6 +111,15 @@ namespace DarkFantasy.Locomotion
         /// <summary>Upper bound on the sneak/crawl speed in m/s from an animation runtime that sets how fast its
         /// limbs can carry the body (UHPA CrawlSpeedCap). Infinity (the default) leaves the speed alone.</summary>
         public float ExternalSpeedCap { get; set; } = float.PositiveInfinity;
+        /// <summary>Feet-first descent: the body faces uphill while the player still moves where they look (the move
+        /// input is read in the gaze frame) and the body does not chase the gaze.</summary>
+        public bool FeetFirst { get; set; }
+        /// <summary>Turns the body about its vertical axis while the gaze stays where it was in the world.</summary>
+        public void TurnBody(float degrees)
+        {
+            transform.Rotate(0f, degrees, 0f);
+            lookYaw = Mathf.DeltaAngle(0f, lookYaw - degrees);
+        }
         public Vector3 WorldVelocity => achievedHorizontal + Vector3.up * vertical;
         public Vector3 Acceleration => smoothedAcceleration;
         public float VerticalSpeed => vertical;
@@ -376,6 +385,7 @@ namespace DarkFantasy.Locomotion
                 * (sneaking ? stealthTarget.MovementMultiplier : 1f);
             Vector3 wishDirection = crossControl
                 ? Quaternion.Euler(0f, crossControl.ReferenceRotation(skeleton).eulerAngles.y, 0f) * new Vector3(move.x, 0f, move.y)
+                : FeetFirst ? Quaternion.Euler(0f, transform.eulerAngles.y + lookYaw, 0f) * new Vector3(move.x, 0f, move.y)
                 : transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
             if (sneaking && ExternalSpeedCap < wanted.magnitude) wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
@@ -463,6 +473,7 @@ namespace DarkFantasy.Locomotion
         /// </summary>
         private void CatchUpBody(Vector2 move, float dt)
         {
+            if (FeetFirst) return;
             bool moving = move.sqrMagnitude > 1e-4f;
             float target = moving ? 0f : Mathf.Sign(lookYaw) * Mathf.Max(headYawLimit, 0f);
             if (!moving && Mathf.Abs(lookYaw) <= headYawLimit)

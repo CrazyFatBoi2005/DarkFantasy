@@ -280,6 +280,109 @@ namespace UHPA.Tests
             Assert.That(state.LastOutput.RightFoot.Weight, Is.GreaterThan(0));
         }
 
+        // Supports in the order LH, RK, RH, LK of PhaseForSupport; a lost leg removes its knee slot.
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LostLegCrawlsOnThreeSupportsAtSeventyPercentSpeed(bool left)
+        {
+            var healthy = Input();
+            var lost = healthy;
+            if (left) lost.LeftLegMissing = 1; else lost.RightLegMissing = 1;
+            Assert.That(CrawlCycle.SpeedCap(body, settings, lost),
+                Is.EqualTo(CrawlCycle.SpeedCap(body, settings, healthy) * settings.CrawlMissingLegSpeedFactor).Within(1e-6f));
+            Assert.That(settings.CrawlMissingLegSpeedFactor, Is.EqualTo(settings.CrawlHeldSpeedFactor), "hypothesis: the three-support factor");
+            var source = new UHPAGaitMotionSource(baked, settings);
+            var pose = new UHPAPoseInput();
+            float travel = .5f * math.sqrt(settings.Gravity * body.MinimumLegReach) * .3f;
+            int swingFrames = 0;
+            for (int frame = 0; frame < 120 * 12; frame++)
+            {
+                lost.RootPosition.z = frame * travel / 120f;
+                lost.ActualVelocity.z = travel;
+                source.SetInput(lost);
+                source.Fill(ref pose, lost.DeltaTime);
+                Assert.That(pose.IsFinite, Is.True, $"frame {frame}");
+                var output = source.Output;
+                var missing = left ? output.LeftKnee : output.RightKnee;
+                var present = left ? output.RightKnee : output.LeftKnee;
+                var missingLeg = left ? pose.LeftLeg : pose.RightLeg;
+                if (frame > 120)
+                {
+                    Assert.That(missing.Weight, Is.Zero, "no support from the lost leg");
+                    Assert.That(missingLeg.Weight, Is.Zero, "the lost leg is not driven");
+                    Assert.That(present.Weight, Is.GreaterThan(0));
+                    Assert.That(output.LeftPalm.Weight, Is.GreaterThan(0));
+                    Assert.That(output.RightPalm.Weight, Is.GreaterThan(0));
+                    Assert.That(output.CrawlSpeedCap, Is.EqualTo(CrawlCycle.SpeedCap(body, settings, lost)).Within(1e-5f));
+                    var crawl = source.State.Crawl;
+                    int planted = crawl.LeftPalm.Planted + crawl.RightPalm.Planted + (left ? crawl.RightKnee.Planted : crawl.LeftKnee.Planted);
+                    // Three real supports: at least two on the floor at every moment.
+                    Assert.That(planted, Is.GreaterThanOrEqualTo(2), $"frame {frame}");
+                    if (planted == 2) swingFrames++;
+                }
+            }
+            Assert.That(source.Output.Mode, Is.EqualTo(UHPAGaitMode.Crawl));
+            Assert.That(swingFrames, Is.GreaterThan(100), "the three supports swing one at a time");
+        }
+
+        [Test]
+        public void LostLegSlotsAreThreeEvenPhases()
+        {
+            // Left leg lost: LH 0, RK 1, RH 2; right leg lost: LH 0, RH 1, LK 3 (see CrawlCycle.Integrate).
+            foreach (int[] slots in new[] { new[] { 0, 1, 2 }, new[] { 0, 1, 3 } })
+            {
+                const int samples = 900;
+                int maxSwinging = 0;
+                for (int i = 0; i < samples; i++)
+                {
+                    int swinging = 0;
+                    foreach (int slot in slots)
+                        if (CrawlCycle.PhaseForSupport(i / (float)samples, slot, true) >= CrawlCycle.ThreeSupportDuty) swinging++;
+                    maxSwinging = math.max(maxSwinging, swinging);
+                }
+                Assert.That(maxSwinging, Is.EqualTo(1), "one support swings at a time");
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ImmediateCrawlSkipsTheStandingPose(bool left)
+        {
+            var source = new UHPAGaitMotionSource(baked, settings);
+            var pose = new UHPAPoseInput();
+            var input = Input();
+            if (left) input.LeftLegMissing = 1; else input.RightLegMissing = 1;
+            input.CrawlImmediate = 1;
+            for (int frame = 0; frame < 3; frame++)
+            {
+                source.SetInput(input);
+                source.Fill(ref pose, input.DeltaTime);
+                Assert.That(source.Output.CrawlBlend, Is.EqualTo(1f).Within(1e-4f), $"frame {frame}");
+                Assert.That(pose.IsFinite, Is.True);
+                Assert.That(math.degrees(RotationAngle(pose.PelvisRotation)), Is.InRange(40f, 95f), "body already prone");
+            }
+        }
+
+        [Test]
+        public void BothLegsLostAndMixedCasesStayFinite()
+        {
+            var source = new UHPAGaitMotionSource(baked, settings);
+            var pose = new UHPAPoseInput();
+            var input = Input();
+            for (int frame = 0; frame < 120 * 6; frame++)
+            {
+                input.LeftLegMissing = (byte)(frame >= 60 && frame < 500 ? 1 : 0);
+                input.RightLegMissing = (byte)(frame >= 240 && frame < 600 ? 1 : 0);
+                input.RightHandHeld = (byte)(frame >= 300 && frame < 400 ? 1 : 0);
+                input.RootPosition.z = frame * .0015f;
+                input.ActualVelocity.z = .18f;
+                source.SetInput(input);
+                source.Fill(ref pose, input.DeltaTime);
+                Assert.That(pose.IsFinite, Is.True, $"frame {frame}");
+                Assert.That(math.isfinite(source.Output.CrawlSpeedCap), Is.True);
+            }
+        }
+
         [Test]
         public void TwoHandedItemRejectsCrawlAndKeepsUprightPose()
         {

@@ -25,6 +25,8 @@ namespace DarkFantasy.EditorTests
         public CrawlCapsule Capsule { get; private set; }
         public CharacterController Body { get; private set; }
         public Camera View { get; private set; }
+        public WatcherLegLoss LegLoss { get; private set; }
+        public ZombieRagdoll Ragdoll { get; private set; }
 
         // Edit mode: open the scene. The test then yields EnterPlayMode itself (the runner only handles it at the top level).
         public static void OpenScene()
@@ -48,6 +50,8 @@ namespace DarkFantasy.EditorTests
             Capsule = Player.GetComponent<CrawlCapsule>();
             Body = Player.GetComponent<CharacterController>();
             View = Player.GetComponentInChildren<Camera>();
+            LegLoss = Player.GetComponent<WatcherLegLoss>();
+            Ragdoll = Player.GetComponent<ZombieRagdoll>();
             typeof(StealthTarget).GetField("readLocalInput", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Stealth, false);
             Mover.Autopilot = true;
             Mover.AutoMove = Vector2.zero;

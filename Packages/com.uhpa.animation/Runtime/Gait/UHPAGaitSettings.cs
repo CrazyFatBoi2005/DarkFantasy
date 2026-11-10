@@ -7,7 +7,7 @@ namespace UHPA.Gait
     {
         public float WallBraceReachSeconds, WallBraceReturnSeconds, WallBraceShoulderDropFraction, WallBraceReachFraction, WallProbeHandDropFraction, WallProbeLookaheadFraction;
         public float WallFootClearanceFraction, WallHandClearanceFraction, WallBraceSeconds, WallBraceFroude, WallBraceLeanDegrees;
-        public float CrawlFroude, CrawlStrideFraction, CrawlHeldSpeedFactor, CrawlTransitionSeconds, CrawlPalmOffsetFraction;
+        public float CrawlFroude, CrawlStrideFraction, CrawlHeldSpeedFactor, CrawlMissingLegSpeedFactor, CrawlTransitionSeconds, CrawlPalmOffsetFraction;
         /// <summary>Crawl cadence on a stair flight over the flat cadence (hypothesis 1: see CrawlCycle.StairSpeedFactor).</summary>
         public float CrawlStairCadenceFraction;
         public float SpeedResponseSeconds;
@@ -209,7 +209,7 @@ namespace UHPA.Gait
         {
             WallBraceReachSeconds = .08f, WallBraceReturnSeconds = .12f, WallBraceShoulderDropFraction = .5f, WallBraceReachFraction = .9f, WallProbeHandDropFraction = .8f, WallProbeLookaheadFraction = .5f,
             WallFootClearanceFraction = .05f, WallHandClearanceFraction = .03f, WallBraceSeconds = .4f, WallBraceFroude = .15f, WallBraceLeanDegrees = 4f,
-            CrawlFroude = .03f, CrawlStrideFraction = .8f, CrawlHeldSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
+            CrawlFroude = .03f, CrawlStrideFraction = .8f, CrawlHeldSpeedFactor = .7f, CrawlMissingLegSpeedFactor = .7f, CrawlTransitionSeconds = .4f, CrawlPalmOffsetFraction = .025f,
             CrawlStairCadenceFraction = 1f,
             SpeedResponseSeconds = 0.12f,
             Gravity = 9.81f,
@@ -384,6 +384,7 @@ namespace UHPA.Gait
             count += Clamp(ref value.CrawlFroude, .001f, .1f, defaults.CrawlFroude);
             count += Clamp(ref value.CrawlStrideFraction, .1f, 1f, defaults.CrawlStrideFraction);
             count += Clamp(ref value.CrawlHeldSpeedFactor, .1f, 1f, defaults.CrawlHeldSpeedFactor);
+            count += Clamp(ref value.CrawlMissingLegSpeedFactor, .1f, 1f, defaults.CrawlMissingLegSpeedFactor);
             count += Clamp(ref value.CrawlTransitionSeconds, .05f, 2f, defaults.CrawlTransitionSeconds);
             count += Clamp(ref value.CrawlPalmOffsetFraction, .001f, .1f, defaults.CrawlPalmOffsetFraction);
             count += Clamp(ref value.CrawlStairCadenceFraction, .25f, 1.5f, defaults.CrawlStairCadenceFraction);

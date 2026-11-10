@@ -105,6 +105,9 @@ namespace UHPA.Gait
                         output.RightHand, body.RightArm, torso, 1f, output.Mantle.RightPalm, output.Mantle.RightPalmWeight, output.Mantle.RightPalmPlanted, accepted, inverseRoot),
                     ProceduralWeight = 1f
                 };
+                // A lost leg is not driven: the host hides it or lets it trail (zero weight, no knee target).
+                if (accepted.LeftLegMissing != 0) pose.LeftLeg = LostLeg(pose.LeftLeg);
+                if (accepted.RightLegMissing != 0) pose.RightLeg = LostLeg(pose.RightLeg);
                 if (output.CrawlBlend <= 0f && output.Mantle.Blend <= 0f && output.Vault.Blend <= 0f
                     && state.Jump.Phase == UHPAJumpPhase.None)
                 {
@@ -114,6 +117,14 @@ namespace UHPA.Gait
                         accepted, output, state.WallBrace, 1f, ref rightWallSwingScale);
                 }
             }
+        }
+
+        private static UHPALimbTarget LostLeg(UHPALimbTarget leg)
+        {
+            leg.Weight = 0f;
+            leg.MiddleTargetWeight = 0f;
+            leg.ContactDepth = 0f;
+            return leg;
         }
 
         private static float3 HitNormal(in UHPAGroundHit hit, float3 fallback)

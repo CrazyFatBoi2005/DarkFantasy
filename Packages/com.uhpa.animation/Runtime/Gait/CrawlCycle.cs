@@ -31,7 +31,15 @@ namespace UHPA.Gait
         public static float SpeedCap(in UHPABodyData body, in UHPAGaitSettings settings, in UHPAGaitInput input)
             => input.LeftHandHeld != 0 && input.RightHandHeld != 0 ? 0f
                 : math.sqrt(settings.CrawlFroude * settings.Gravity * math.max(body.MinimumLegReach, 1e-4f))
-                    * (input.LeftHandHeld != 0 || input.RightHandHeld != 0 ? settings.CrawlHeldSpeedFactor : 1f);
+                    * (input.LeftHandHeld != 0 || input.RightHandHeld != 0 ? settings.CrawlHeldSpeedFactor : 1f)
+                    * (input.LeftLegMissing != 0 ? settings.CrawlMissingLegSpeedFactor : 1f)
+                    * (input.RightLegMissing != 0 ? settings.CrawlMissingLegSpeedFactor : 1f);
+
+        /// <summary>A lost leg has no knee support (see <see cref="UHPAGaitInput.LeftLegMissing"/>).</summary>
+        public static bool LegMissing(in UHPAGaitInput input, bool left) => (left ? input.LeftLegMissing : input.RightLegMissing) != 0;
+        /// <summary>Three (or fewer) supports: a held hand or a missing leg takes its slot out of the cycle.</summary>
+        public static bool ReducedSupports(in UHPAGaitInput input)
+            => input.LeftHandHeld != 0 || input.RightHandHeld != 0 || input.LeftLegMissing != 0 || input.RightLegMissing != 0;
 
         // Indices are LH, RK, RH, LK. A missing hand consumes no swing slot. Phase >= duty is swing.
         // backward: crawl weight travelling opposite the facing (UHPACrawlState.Backward). The limb that leads
@@ -50,13 +58,14 @@ namespace UHPA.Gait
         {
             bool allowed = input.CrawlRequested != 0 && !(input.LeftHandHeld != 0 && input.RightHandHeld != 0);
             float target = allowed ? 1f : 0f;
+            if (allowed && input.CrawlImmediate != 0 && state.Blend < 1f) state.Blend = 1f;
             state.Blend = math.clamp(state.Blend + (allowed ? 1f : -1f)
                 * input.DeltaTime / settings.CrawlTransitionSeconds, 0f, 1f);
             if (state.Blend == 0f && target == 0f) { state.Initialized = 0; state.BodySolved = 0; return; }
             float nominalStride = settings.CrawlStrideFraction * math.max(body.MinimumLegReach, 1e-4f);
             if (state.Stride <= 0f || state.Initialized == 0) state.Stride = nominalStride;
             state.NominalPitch = CrawlBodySolver.NominalPitch(body, settings, nominalStride);
-            state.DutyFactor = Duty(input.LeftHandHeld != 0 || input.RightHandHeld != 0);  // knee duty
+            state.DutyFactor = Duty(ReducedSupports(input));  // knee duty
             if (state.Initialized == 0)
             {
                 state.Initialized = 1;
@@ -90,17 +99,26 @@ namespace UHPA.Gait
             AdaptStride(ref state, body, settings, input, advance);
             UpdateTravel(ref state, body, settings, input, advance);
             float back = state.Backward;
-            bool three = input.LeftHandHeld != 0 || input.RightHandHeld != 0;
+            bool three = ReducedSupports(input);
+            bool leftKneeLost = LegMissing(input, true), rightKneeLost = LegMissing(input, false);
             float lift = .035f * body.MinimumLegReach;
             float rise = 0f;
-            Update(ref state.RightKnee, Nominal(body,input,false,false),KneeHit(input,false),
+            // A lost leg keeps a phantom knee parked under the hip: it is re-seeded every frame so it is always
+            // planted and in place when the leg is restored, and it carries no weight anywhere.
+            if (rightKneeLost) Seed(ref state.RightKnee, Landing(body,state,settings,input,false,false,0f), KneeHit(input,false), input);
+            else Update(ref state.RightKnee, Nominal(body,input,false,false),KneeHit(input,false),
                 PhaseForSupport(state.Phase,1,three,back),advance,lift,input,body,state,settings,false,false,ref rise);
-            Update(ref state.LeftKnee, Nominal(body,input,true,false),KneeHit(input,true),
+            if (leftKneeLost) Seed(ref state.LeftKnee, Landing(body,state,settings,input,true,false,0f), KneeHit(input,true), input);
+            else Update(ref state.LeftKnee, Nominal(body,input,true,false),KneeHit(input,true),
                 PhaseForSupport(state.Phase,3,three,back),advance,lift,input,body,state,settings,true,false,ref rise);
+            // Palm slots: with one hand held the free palm takes slot 0; with a lost leg the supports are
+            // LH, RK, RH (left leg lost) or LH, RH, LK (right leg lost), so the right palm moves to slot 1.
+            int leftPalmSlot = input.LeftHandHeld != 0 ? 2 : 0;
+            int rightPalmSlot = input.LeftHandHeld != 0 ? 0 : rightKneeLost && !leftKneeLost ? 1 : 2;
             Update(ref state.LeftPalm, Nominal(body,input,true,true), input.LeftPalmGroundHit,
-                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 2 : 0,three,back), advance, lift, input, body, state, settings, true, true, ref rise);
+                PhaseForSupport(state.Phase, leftPalmSlot,three,back), advance, lift, input, body, state, settings, true, true, ref rise);
             Update(ref state.RightPalm, Nominal(body,input,false,true), input.RightPalmGroundHit,
-                PhaseForSupport(state.Phase, input.LeftHandHeld != 0 ? 0 : 2,three,back),advance,lift,input,body,state,settings,false,true,ref rise);
+                PhaseForSupport(state.Phase, rightPalmSlot,three,back),advance,lift,input,body,state,settings,false,true,ref rise);
             state.StairSeconds += input.DeltaTime;
             if (rise > 0f)
             {
@@ -139,6 +157,8 @@ namespace UHPA.Gait
             output.RightKnee.Position += math.rotate(input.RootRotation, KneeRollOffset(state, state.RightKnee, body.RightLeg, input));
             output.LeftPalm = Contact(state.LeftPalm);
             output.RightPalm = Contact(state.RightPalm);
+            if (LegMissing(input, true)) output.LeftKnee.Weight = 0f;
+            if (LegMissing(input, false)) output.RightKnee.Weight = 0f;
             output.LeftPalm.Weight = input.LeftHandHeld != 0 ? 0f : 1f;
             output.RightPalm.Weight = input.RightHandHeld != 0 ? 0f : 1f;
             // Whole-body solve: pelvis position and orientation against all four supports.
@@ -565,7 +585,8 @@ namespace UHPA.Gait
             float lead = float.MinValue, low = float.MaxValue, high = float.MinValue;
             for (int k = 0; k < 4; k++)
             {
-                if (k == 0 && input.LeftHandHeld != 0 || k == 1 && input.RightHandHeld != 0) continue;
+                if (k == 0 && input.LeftHandHeld != 0 || k == 1 && input.RightHandHeld != 0
+                    || k == 2 && LegMissing(input, true) || k == 3 && LegMissing(input, false)) continue;
                 var support = k == 0 ? state.LeftPalm : k == 1 ? state.RightPalm : k == 2 ? state.LeftKnee : state.RightKnee;
                 lead = math.max(lead, math.dot(Target(support) - input.RootPosition, state.TravelDirection));
                 if (support.Planted == 0) continue;
@@ -672,6 +693,16 @@ namespace UHPA.Gait
             bool rh = crawl.RightPalm.Planted != 0 && !(palm && !left);
             bool lk = crawl.LeftKnee.Planted != 0 && !(!palm && left);
             bool rk = crawl.RightKnee.Planted != 0 && !(!palm && !left);
+            if (input.LeftLegMissing != 0 || input.RightLegMissing != 0)
+            {
+                // Every remaining support but the one lifting must carry the body.
+                bool ok = true;
+                if (input.LeftHandHeld == 0) ok &= lh || palm && left;
+                if (input.RightHandHeld == 0) ok &= rh || palm && !left;
+                if (input.LeftLegMissing == 0) ok &= lk || !palm && left;
+                if (input.RightLegMissing == 0) ok &= rk || !palm && !left;
+                return ok;
+            }
             if (input.LeftHandHeld != 0 || input.RightHandHeld != 0)
             {
                 bool freePalm = input.LeftHandHeld != 0 ? rh : lh;

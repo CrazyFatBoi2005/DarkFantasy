@@ -125,6 +125,12 @@ namespace UHPA.Gait
         public UHPAGroundHit CrawlAheadHit;
         public byte LeftHandHeld;
         public byte RightHandHeld;
+        /// <summary>Crawl: a lost leg has no knee or foot support (the remaining supports re-phase into three slots,
+        /// the same as with one hand held). The host hides or relaxes the leg; zero means present.</summary>
+        public byte LeftLegMissing, RightLegMissing;
+        /// <summary>Crawl: start the crawl already fully blended (the host fades in its own lying pose, e.g. after a
+        /// ragdoll), instead of passing through the standing pose. Only acts while the crawl is not yet running.</summary>
+        public byte CrawlImmediate;
         public float DeltaTime;
         /// <summary>Terrain queries own the per-foot hits (future landing targets while swinging),
         /// even when an individual swing profile is unavailable. Zero preserves single-plane hosts.</summary>

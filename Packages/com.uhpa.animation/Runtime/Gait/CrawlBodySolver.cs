@@ -102,7 +102,7 @@ namespace UHPA.Gait
             // A held hand is no support.
             float wlp = 1e-3f + (input.LeftHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.LeftPalm));
             float wrp = 1e-3f + (input.RightHandHeld != 0 ? 0f : CrawlCycle.SupportWeight(state.RightPalm));
-            float wlk = 1e-3f + CrawlCycle.SupportWeight(state.LeftKnee), wrk = 1e-3f + CrawlCycle.SupportWeight(state.RightKnee);
+            float wlk = 1e-3f + (input.LeftLegMissing != 0 ? 0f : CrawlCycle.SupportWeight(state.LeftKnee)), wrk = 1e-3f + (input.RightLegMissing != 0 ? 0f : CrawlCycle.SupportWeight(state.RightKnee));
             float3 front = (wlp * lp + wrp * rp) / (wlp + wrp), rear = (wlk * lk + wrk * rk) / (wlk + wrk);
             float3 rightSide = (wrp * rp + wrk * rk) / (wrp + wrk), leftSide = (wlp * lp + wlk * lk) / (wlp + wlk);
             float3 along = front - rear, across = rightSide - leftSide;
@@ -194,8 +194,8 @@ namespace UHPA.Gait
                 // the liftoff-to-landing path during swing). Fading a swinging support out and back in
                 // made the trunk chase the changing support set (pelvis, chest and head re-pitching
                 // whenever a diagonal pair swung). Landings are planned reachable from the nominal body.
-                LeftKneeWeight = 1f,
-                RightKneeWeight = 1f,
+                LeftKneeWeight = input.LeftLegMissing != 0 ? 0f : 1f,
+                RightKneeWeight = input.RightLegMissing != 0 ? 0f : 1f,
                 // A palm carries load like a stance ground reaction: a half-sine over its stance (sine-wave
                 // force model, Morin et al. 2005), squared for a smooth start, zero in swing. With full weight
                 // the trunk followed the swinging hand's path; with a swing fade-in the trunk re-pitched to
@@ -211,6 +211,10 @@ namespace UHPA.Gait
                 Scale = math.max(body.MinimumLegReach, 1e-4f),
             };
             float kneePlane = .5f * (problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth + problem.RightKnee.y - body.RightLeg.MiddleContactDepth);
+            // A lost leg is no support: the plane is the remaining knee's (or the root plane with both gone).
+            if (input.LeftLegMissing != 0 && input.RightLegMissing == 0) kneePlane = problem.RightKnee.y - body.RightLeg.MiddleContactDepth;
+            else if (input.RightLegMissing != 0 && input.LeftLegMissing == 0) kneePlane = problem.LeftKnee.y - body.LeftLeg.MiddleContactDepth;
+            else if (input.LeftLegMissing != 0) kneePlane = math.dot(input.GroundPoint - input.RootPosition, input.GroundNormal);
             problem.Pitch = state.NominalPitch;
             problem.Incline = Incline(state, input);
             problem.Desired = new float3(0f, DesiredOffsetY(body, kneePlane, state.NominalPitch), 0f);
