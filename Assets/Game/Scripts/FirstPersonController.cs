@@ -112,6 +112,8 @@ namespace DarkFantasy
 
         private void OnDisable()
         {
+            var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+            if (net != null && net.IsSpawned && !net.IsOwner) return;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -124,7 +126,7 @@ namespace DarkFantasy
                 return;
             }
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None
@@ -137,7 +139,7 @@ namespace DarkFantasy
                 showDebugOverlay = !showDebugOverlay;
             }
 
-            Look(Mouse.current);
+            if (!DarkFantasy.Map.PlayerMapView.Blocks(this)) Look(Mouse.current);
             Move(keyboard);
         }
 
@@ -200,7 +202,9 @@ namespace DarkFantasy
             Vector2 input = new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
-            input = Vector2.ClampMagnitude(input, 1f);
+            bool mapBlocked = DarkFantasy.Map.PlayerMapView.Blocks(this);
+            input = mapBlocked ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
+            if (mapBlocked) horizontalVelocity = Vector3.zero;
             Vector3 wishDirection = (transform.right * input.x) + (transform.forward * input.y);
 
             UpdateTimers(keyboard, deltaTime);
@@ -325,6 +329,7 @@ namespace DarkFantasy
 
         private void UpdateTimers(Keyboard keyboard, float deltaTime)
         {
+            if (DarkFantasy.Map.PlayerMapView.Blocks(this)) { jumpBufferTimer = 0f; return; }
             coyoteTimer = isGrounded ? coyoteTime : coyoteTimer - deltaTime;
 
             if (keyboard.spaceKey.wasPressedThisFrame)

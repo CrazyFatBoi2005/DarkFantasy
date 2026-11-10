@@ -315,7 +315,7 @@ namespace DarkFantasy.Locomotion
             }
             else if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame && DarkFantasy.Net.NetPlayer.Local == null)
+                if (keyboard.escapeKey.wasPressedThisFrame && DarkFantasy.Net.NetPlayer.Local == null && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
                 {
                     Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                         ? CursorLockMode.None
@@ -336,10 +336,12 @@ namespace DarkFantasy.Locomotion
                 sprinting = keyboard.leftShiftKey.isPressed;
                 jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
 
-                Look(Mouse.current, dt);
-                CatchUpBody(move, dt);
+                if (!DarkFantasy.Map.PlayerMapView.Blocks(this))
+                { Look(Mouse.current, dt); CatchUpBody(move, dt); }
             }
 
+            if (DarkFantasy.Map.PlayerMapView.Blocks(this))
+            { move = Vector2.zero; sprinting = false; jumpPressed = false; horizontal = Vector3.zero; }
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             bool sneaking = stealthTarget != null && stealthTarget.SneakRequested;
             if (sneaking) { sprinting = false; jumpPressed = false; }

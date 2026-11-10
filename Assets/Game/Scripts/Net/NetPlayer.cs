@@ -234,6 +234,7 @@ namespace DarkFantasy.Net
             bool owner = IsOwner;
 
             SetEnabled(GetComponent<PlayerZombieMover>(), owner);
+            SetEnabled(GetComponent<FirstPersonController>(), owner);
             // The head camera lives on the Camera child, not the root — belt and braces next to the
             // GameObject.SetActive below, so it stays off even if that child is ever re-parented.
             SetEnabled(GetComponentInChildren<ZombieHeadCamera>(true), owner);

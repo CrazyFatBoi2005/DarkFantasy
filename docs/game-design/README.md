@@ -117,3 +117,5 @@ This index records decisions supported by the current project and the item/throw
 - [Мастерская хватов](grip-workshop.md): контакты ладони, пальцы, точки отображения и покачивание.
 - [Согласованная реакция материалов на свет](material-light-consistency.md): исправление полос факела и общий стандарт.
 - [Проверка движения спиной](../uhpa/watcher-backward-validation.md):12 сценариев с предметами и пустыми руками.
+
+- [Карта игроков: ТЗ](player-map-spec.md) · [Реализация и лаборатория](player-map-runtime.md) · [Задание дизайнеру](player-map-designer-brief.md).

@@ -304,12 +304,22 @@ namespace DarkFantasy.Items
             if (!focused) { CancelCharge(); throwMotion?.Cancel(); }
         }
 
+        public void SuspendForMap()
+        {
+            CancelCharge();
+            throwMotion?.Cancel();
+            if (reachingFor != null && held == null) StanceEmpty();
+            reachingFor = null;
+            heavyPlacement?.Hide();
+        }
+
         /// <summary>
         /// Take the nearest thing in front of the eye. Public so an autopilot can drive it without
         /// a keyboard, the way <c>DebugMover</c> drives locomotion.
         /// </summary>
         public bool TryTake()
         {
+            if (DarkFantasy.Map.PlayerMapView.Blocks(this)) return false;
             if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
                 return false;
@@ -397,6 +407,7 @@ namespace DarkFantasy.Items
         /// <summary>Set the held item down where the hand is.</summary>
         public bool Place()
         {
+            if (DarkFantasy.Map.PlayerMapView.Blocks(this)) return false;
             if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
             { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
@@ -482,6 +493,7 @@ namespace DarkFantasy.Items
 
         private bool ThrowWithPower(float powerFraction)
         {
+            if (DarkFantasy.Map.PlayerMapView.Blocks(this)) return false;
             if (held == null || held.HandCount != 1 || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
             CancelCharge();
             held.Release(launch);
@@ -581,7 +593,7 @@ namespace DarkFantasy.Items
         private bool CanShowCursor()
         {
             Camera view = ViewCamera;
-            return AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
+            return !DarkFantasy.Map.PlayerMapView.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
         }
 
