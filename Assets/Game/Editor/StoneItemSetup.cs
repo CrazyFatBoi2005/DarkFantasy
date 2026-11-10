@@ -77,14 +77,14 @@ namespace DarkFantasy.EditorTools
                 // This is an offline practice target, not another local input owner.
                 foreach (var network in target.GetComponentsInChildren<NetworkBehaviour>(true)) Object.DestroyImmediate(network);
                 foreach (var network in target.GetComponentsInChildren<NetworkObject>(true)) Object.DestroyImmediate(network);
-                foreach (var mover in target.GetComponentsInChildren<PlayerZombieMover>(true)) mover.enabled = false;
+                foreach (var mover in target.GetComponentsInChildren<PlayerBodyMover>(true)) mover.enabled = false;
                 foreach (var controls in target.GetComponentsInChildren<ItemHands>(true)) controls.enabled = false;
                 foreach (var look in target.GetComponentsInChildren<HeadYawLook>(true)) look.enabled = false;
                 foreach (var hide in target.GetComponentsInChildren<HeadSelfHide>(true)) hide.enabled = false;
                 foreach (var camera in target.GetComponentsInChildren<Camera>(true)) camera.gameObject.SetActive(false);
                 foreach (var listener in target.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;
-                var receiver = target.GetComponent<ZombieImpactReceiver>();
-                if (receiver == null) receiver = target.AddComponent<ZombieImpactReceiver>();
+                var receiver = target.GetComponent<PlayerImpactReceiver>();
+                if (receiver == null) receiver = target.AddComponent<PlayerImpactReceiver>();
                 var receiverSettings = new SerializedObject(receiver);
                 receiverSettings.FindProperty("idlePracticeTarget").boolValue = true;
                 receiverSettings.ApplyModifiedPropertiesWithoutUndo();
@@ -93,7 +93,7 @@ namespace DarkFantasy.EditorTools
                 Undo.RegisterCreatedObjectUndo(target, "Build Stone Knockdown Test");
             }
             var practice = GameObject.Find("Stone_Target_Zombie");
-            if (practice != null && practice.TryGetComponent(out ZombieImpactReceiver practiceReceiver))
+            if (practice != null && practice.TryGetComponent(out PlayerImpactReceiver practiceReceiver))
             {
                 var settings = new SerializedObject(practiceReceiver);
                 settings.FindProperty("idlePracticeTarget").boolValue = true;

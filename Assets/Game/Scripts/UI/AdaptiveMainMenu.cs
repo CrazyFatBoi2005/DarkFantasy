@@ -24,8 +24,8 @@ namespace DarkFantasy.UI
         Text status;
         Text members;
         Text footer;
-        ZombiePortrait portrait;
-        public ZombiePortrait Portrait => portrait;
+        PlayerPortrait portrait;
+        public PlayerPortrait Portrait => portrait;
         string language;
         public string Language => language;
         public const string LanguagePreference = "DarkFantasy.Language";
@@ -70,7 +70,7 @@ namespace DarkFantasy.UI
         bool wasVisible;
         bool preview;
         NetPlayer inputOwner;
-        PlayerZombieMover blockedMover;
+        PlayerBodyMover blockedMover;
         ItemHands blockedHands;
         bool restoreMover, restoreHands;
         bool wasConnected;
@@ -92,7 +92,7 @@ namespace DarkFantasy.UI
             bool inLobby = activeScene == "Lobby";
             var keyboard = Keyboard.current;
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
-                keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape)
             {
                 if (sessionMenu && page == Page.Settings) Show(Page.Room);
                 else SetSessionMenu(!sessionMenu);
@@ -166,7 +166,7 @@ namespace DarkFantasy.UI
             if (blockedMover != null) blockedMover.enabled = restoreMover;
             if (blockedHands != null) blockedHands.enabled = restoreHands;
             inputOwner = owner;
-            blockedMover = owner != null ? owner.GetComponent<PlayerZombieMover>() : null;
+            blockedMover = owner != null ? owner.GetComponent<PlayerBodyMover>() : null;
             blockedHands = owner != null ? owner.GetComponent<ItemHands>() : null;
             restoreMover = blockedMover != null && blockedMover.enabled;
             restoreHands = blockedHands != null && blockedHands.enabled;
@@ -214,7 +214,7 @@ namespace DarkFantasy.UI
             MenuUi.Label(frame, "Prompt", "", 22,
                 new Vector2(1320f, 36f), new Vector2(66f, -770f));
             var portraitPanel = MenuUi.Rect("Player portrait", frame, new Vector2(490f, 620f), new Vector2(900f, -90f));
-            portrait = portraitPanel.gameObject.AddComponent<ZombiePortrait>();
+            portrait = portraitPanel.gameObject.AddComponent<PlayerPortrait>();
             portrait.Build();
             UpdateChrome();
             Show(Page.Main);

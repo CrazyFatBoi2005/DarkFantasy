@@ -39,9 +39,9 @@ namespace DarkFantasy.EditorTests
             bool success = target != null;
             if (target != null)
             {
-                var ragdoll = target.GetComponent<ZombieRagdoll>();
-                var receiver = target.GetComponent<ZombieImpactReceiver>();
-                var driver = target.GetComponent<PlayerZombieMover>();
+                var ragdoll = target.GetComponent<PlayerRagdoll>();
+                var receiver = target.GetComponent<PlayerImpactReceiver>();
+                var driver = target.GetComponent<PlayerBodyMover>();
                 var hands = target.GetComponent<ItemHands>();
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StoneItemSetupPath);
                 var stoneObject = Object.Instantiate(prefab);
@@ -76,7 +76,7 @@ namespace DarkFantasy.EditorTests
                     if (cycle == 0 && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
                     {
                         while (Time.time < knockedAt + .5f) yield return null;
-                        Capture(Camera.main, "Library/StoneValidation/head-knockdown-ascii.png");
+                        Capture(Camera.main, "Library/StoneValidation/head-knockdown-render.png");
                     }
                     float stillDownAt = knockedAt + 2.75f;
                     while (Time.time < stillDownAt) yield return null;
@@ -107,11 +107,11 @@ namespace DarkFantasy.EditorTests
                         }
                         yield return null;
                     }
-                    report.AppendLine($"recovery clip={target.GetComponent<ZombieRecovery>().LastClipName} maximumLocalBoneLengthError={maximumLengthError}");
+                    report.AppendLine($"recovery clip={target.GetComponent<PlayerRecovery>().LastClipName} maximumLocalBoneLengthError={maximumLengthError}");
                     success &= maximumLengthError < .0001f;
                     bool recovered = !ragdoll.Dead && !ragdoll.KnockedDown && driver.enabled
                         && driver.Autopilot && !hands.enabled && ragdoll.HeadHitCollider.enabled;
-                    report.AppendLine($"cycle={cycle} recovered={recovered} position={target.transform.position} dead={ragdoll.Dead} rising={ragdoll.Rising} knocked={ragdoll.KnockedDown} driver={driver.enabled} auto={driver.Autopilot} hands={hands.enabled} headZone={ragdoll.HeadHitCollider.enabled} ragdollEnabled={ragdoll.enabled} time={Time.time} recoverAt={typeof(ZombieRagdoll).GetField("recoverAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(ragdoll)}");
+                    report.AppendLine($"cycle={cycle} recovered={recovered} position={target.transform.position} dead={ragdoll.Dead} rising={ragdoll.Rising} knocked={ragdoll.KnockedDown} driver={driver.enabled} auto={driver.Autopilot} hands={hands.enabled} headZone={ragdoll.HeadHitCollider.enabled} ragdollEnabled={ragdoll.enabled} time={Time.time} recoverAt={typeof(PlayerRagdoll).GetField("recoverAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(ragdoll)}");
                     success &= recovered && Cursor.lockState == originalCursor;
                     if (!recovered) break;
                 }
@@ -173,9 +173,9 @@ namespace DarkFantasy.EditorTests
                     report.AppendLine($"direct push displacement={target.transform.position - diagnosticStart}");
                 }
                 var player = GameObject.Find("Player");
-                var playerRagdoll = player != null ? player.GetComponent<ZombieRagdoll>() : null;
+                var playerRagdoll = player != null ? player.GetComponent<PlayerRagdoll>() : null;
                 var playerHands = player != null ? player.GetComponent<ItemHands>() : null;
-                var playerDriver = player != null ? player.GetComponent<PlayerZombieMover>() : null;
+                var playerDriver = player != null ? player.GetComponent<PlayerBodyMover>() : null;
                 if (playerRagdoll != null && playerHands != null && playerDriver != null)
                 {
                     bool hadHands = playerHands.enabled;

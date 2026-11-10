@@ -47,7 +47,7 @@ namespace DarkFantasy.Inspection
             ReleaseSnapshotResources();
             if (!ownsInput) return;
             ownsInput = false;
-            var ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.ZombieRagdoll>();
+            var ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.PlayerRagdoll>();
             bool activeBody = ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising);
             if (movement != null) movement.enabled = movementWasEnabled && activeBody;
             if (itemInput != null) itemInput.enabled = itemInputWasEnabled && activeBody;
@@ -103,7 +103,7 @@ namespace DarkFantasy.Inspection
             previewCamera.enabled = false; previewCamera.orthographic = true; previewCamera.nearClipPlane = .1f; previewCamera.farClipPlane = 5;
             previewCamera.clearFlags = CameraClearFlags.SolidColor; previewCamera.backgroundColor = new Color(.025f, .03f, .035f, 0);
             previewCamera.cullingMask = 1 << 31;
-            // URP FullScreenPass features skip Preview cameras; this keeps world ASCII/fog
+            // URP FullScreenPass features skip Preview cameras; this keeps world grading/fog
             // out of the inspection texture without mutating the shared renderer or pipeline.
             previewCamera.cameraType = CameraType.Preview;
             previewCamera.allowHDR = false;

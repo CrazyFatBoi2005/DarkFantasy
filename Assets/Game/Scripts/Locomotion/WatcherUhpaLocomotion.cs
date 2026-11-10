@@ -21,9 +21,9 @@ namespace DarkFantasy.Locomotion
         [Header("First migration slice")]
         [Tooltip("UHPA owns healthy grounded locomotion. Carry and throw layers own occupied arms; other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private ProceduralRig legacy;
-        private ZombieRagdoll ragdoll;
+        private PlayerRagdoll ragdoll;
         private StealthTarget stealth;
         private ItemHands hands;
         private ItemThrowMotion throwing;
@@ -42,9 +42,9 @@ namespace DarkFantasy.Locomotion
 
         private void Start()
         {
-            mover = GetComponent<PlayerZombieMover>();
+            mover = GetComponent<PlayerBodyMover>();
             legacy = GetComponent<ProceduralRig>();
-            ragdoll = GetComponent<ZombieRagdoll>();
+            ragdoll = GetComponent<PlayerRagdoll>();
             stealth = GetComponent<StealthTarget>();
             hands = GetComponent<ItemHands>();
             throwing = GetComponent<ItemThrowMotion>();

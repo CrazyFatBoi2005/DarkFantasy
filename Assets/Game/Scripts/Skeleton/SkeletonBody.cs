@@ -30,9 +30,9 @@ namespace DarkFantasy.Skeleton
         private Vector3 skullEyeOffset = new Vector3(0f, .1f, .16f);
         private Camera actionCamera;
         private SkeletonWorld world;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private ItemHands hands;
-        private ZombieHeadCamera headCamera;
+        private PlayerHeadCamera headCamera;
         private bool alternateView;
         private bool savedHeadCamera;
         private int savedCullingMask;
@@ -88,7 +88,7 @@ namespace DarkFantasy.Skeleton
         {
             get
             {
-                var ragdoll = GetComponent<ZombieRagdoll>(); var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+                var ragdoll = GetComponent<PlayerRagdoll>(); var net = GetComponent<DarkFantasy.Net.NetPlayer>();
                 return (ragdoll && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) || (net && (net.Caught || net.Escaped));
             }
         }
@@ -97,9 +97,9 @@ namespace DarkFantasy.Skeleton
         public Transform Socket(SkeletonSlot slot) => parts[(int)slot].Socket;
         private void Awake()
         {
-            mover = GetComponent<PlayerZombieMover>(); hands = GetComponent<ItemHands>();
+            mover = GetComponent<PlayerBodyMover>(); hands = GetComponent<ItemHands>();
             if (!viewCamera) viewCamera = GetComponentInChildren<Camera>(true);
-            if (viewCamera) headCamera = viewCamera.GetComponent<ZombieHeadCamera>();
+            if (viewCamera) headCamera = viewCamera.GetComponent<PlayerHeadCamera>();
         }
         private void Start()
         {
@@ -146,7 +146,7 @@ namespace DarkFantasy.Skeleton
         }
         public void ApplyAssembly()
         {
-            var ragdoll = GetComponent<ZombieRagdoll>();
+            var ragdoll = GetComponent<PlayerRagdoll>();
             if (ragdoll) ragdoll.RefreshHeadZone();
             if (hands)
             {

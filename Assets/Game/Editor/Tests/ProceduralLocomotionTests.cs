@@ -1158,33 +1158,33 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void PlayerZombieMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude()
+        public void PlayerBodyMover_DirectionalSpeedFactorBlendsByDirectionNotByMagnitude()
         {
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(Vector2.zero, 0.7f, 0.8f),
+                PlayerBodyMover.DirectionalSpeedFactor(Vector2.zero, 0.7f, 0.8f),
                 Is.EqualTo(1f),
                 "No input is no scaling: the factor multiplies a wish speed of zero and must "
                 + "not carry a stale directional discount into the next press.");
 
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(Vector2.up, 0.7f, 0.8f),
+                PlayerBodyMover.DirectionalSpeedFactor(Vector2.up, 0.7f, 0.8f),
                 Is.EqualTo(1f), "Dead ahead is full speed.");
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(Vector2.down, 0.7f, 0.8f),
+                PlayerBodyMover.DirectionalSpeedFactor(Vector2.down, 0.7f, 0.8f),
                 Is.EqualTo(0.7f).Within(1e-5f),
                 "Straight back is the backward factor — the planner's backward profile plants "
                 + "short, and full speed against short plants is the torso sailing off its feet.");
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(Vector2.right, 0.7f, 0.8f),
+                PlayerBodyMover.DirectionalSpeedFactor(Vector2.right, 0.7f, 0.8f),
                 Is.EqualTo(0.8f).Within(1e-5f), "Square across is the strafe factor.");
 
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f),
+                PlayerBodyMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f),
                 Is.EqualTo(Mathf.Lerp(1f, 0.8f, Mathf.Sqrt(0.5f))).Within(1e-5f),
                 "Diagonals blend by direction. And by DIRECTION only:");
             Assert.That(
-                PlayerZombieMover.DirectionalSpeedFactor(new Vector2(0.1f, 0.1f), 0.7f, 0.8f),
-                Is.EqualTo(PlayerZombieMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f))
+                PlayerBodyMover.DirectionalSpeedFactor(new Vector2(0.1f, 0.1f), 0.7f, 0.8f),
+                Is.EqualTo(PlayerBodyMover.DirectionalSpeedFactor(new Vector2(1f, 1f), 0.7f, 0.8f))
                     .Within(1e-5f),
                 "a gentle stick and a slammed one at the same angle get the same factor — "
                 + "magnitude already scales the wish speed once, and scaling it twice through "
@@ -2554,7 +2554,7 @@ namespace DarkFantasy.EditorTests
         public void RestStance_PutsBothFeetUnderTheBodyAndMovesThemWithIt()
         {
             RigMetrics m = Zombie();
-            Vector3 facing = Facing(75f);            // the zombie is spawned yawed in the test scene
+            Vector3 facing = Facing(75f);            // the character is spawned yawed in the test scene
             var ground = new Vector3(-13f, 1.2f, -13f);
 
             Vector3 left, right;

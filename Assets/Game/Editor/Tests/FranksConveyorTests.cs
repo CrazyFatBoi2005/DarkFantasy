@@ -40,7 +40,7 @@ namespace DarkFantasy.EditorTests
             }
             finally{Object.DestroyImmediate(root);}
         }
-        [Test] public void LiftTransportsPassengerAndRestoresController()
+        [Test] public void LiftTransportsPassengerWithoutTakingController()
         {
             var root=new GameObject("Passenger lift");var actor=new GameObject("Passenger");
             try
@@ -48,9 +48,15 @@ namespace DarkFantasy.EditorTests
                 var cabin=new GameObject("Room");cabin.transform.SetParent(root.transform);
                 var cc=actor.AddComponent<CharacterController>();actor.transform.position=Vector3.up*.1f;
                 var lift=root.AddComponent<RuneFreightLift>();lift.Configure(cabin.transform,Vector3.zero,Vector3.down*26,null,null,null);
-                Assert.IsTrue(lift.Request(false));Assert.IsFalse(cc.enabled);
+                Assert.IsTrue(lift.Request(false));Assert.IsTrue(cc.enabled);
+                lift.Tick(.2f);
+                cc.Move(new Vector3(.7f,0,.35f));
+                Assert.That(actor.transform.position.x,Is.EqualTo(.7f).Within(.001f));
+                actor.transform.rotation=Quaternion.Euler(0,65,0);
                 for(int i=0;i<400;i++)lift.Tick(.02f);
                 Assert.AreEqual(-25.9f,actor.transform.position.y,.002f);Assert.IsTrue(cc.enabled);
+                Assert.That(actor.transform.position.z,Is.EqualTo(.35f).Within(.001f));
+                Assert.That(actor.transform.eulerAngles.y,Is.EqualTo(65f).Within(.001f));
                 Assert.IsTrue(lift.Request(true));lift.Tick(.1f);lift.CancelTrip();Assert.IsTrue(cc.enabled);Assert.IsFalse(lift.IsMoving);Object.DestroyImmediate(root);
             }
             finally{if(root!=null)Object.DestroyImmediate(root);Object.DestroyImmediate(actor);}

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
+    [DefaultExecutionOrder(-300)]
     public sealed class RuneFreightLift : MonoBehaviour
     {
         [Header("Room and landings")]
@@ -16,19 +16,15 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Vector3 passengerHalfSize=new Vector3(2.4f,2.8f,2.4f);
         [SerializeField, Min(.5f)] private float speed=5f;
         [SerializeField, Min(.1f)] private float passengerHeight = 3.5f;
-        private struct ControllerState { public CharacterController component; public bool enabled; }
         private struct BodyState
         {
             public Rigidbody body; public bool kinematic, sleeping;
             public Vector3 velocity, angularVelocity;
         }
-        private readonly List<ControllerState> passengers = new List<ControllerState>();
+        private readonly List<Transform> passengers = new List<Transform>();
         private readonly List<BodyState> bodies = new List<BodyState>();
         private readonly List<Transform> transported = new List<Transform>();
         private readonly List<DarkFantasy.Tests.SheepWanderAgent> sheepAgents = new List<DarkFantasy.Tests.SheepWanderAgent>();
-        private readonly List<PlayerZombieMover> movers=new List<PlayerZombieMover>();
-        private readonly List<ProceduralRig> rigs=new List<ProceduralRig>();
-        private readonly List<WatcherUhpaLocomotion> poseOwners=new List<WatcherUhpaLocomotion>();
         private Vector3 target;
         private bool moving;
         public bool IsMoving => moving;
@@ -44,26 +40,19 @@ namespace DarkFantasy.FranksConveyor
             target=goUp?upper:lower;
             if(Vector3.Distance(cabin.position,target)<.05f)return false;
             Physics.SyncTransforms();
-            passengers.Clear();bodies.Clear();transported.Clear();sheepAgents.Clear();movers.Clear();rigs.Clear();poseOwners.Clear();
+            passengers.Clear();bodies.Clear();transported.Clear();sheepAgents.Clear();
             foreach(var cc in FindObjectsByType<CharacterController>(FindObjectsSortMode.None))
             {
                 if(cc.gameObject.scene != gameObject.scene || !InsideRoom(cc.transform.position))continue;
-                passengers.Add(new ControllerState { component = cc, enabled = cc.enabled });
-                transported.Add(cc.transform);cc.enabled=false;
-                var owner=cc.GetComponent<WatcherUhpaLocomotion>();if(owner!=null&&owner.enabled){owner.enabled=false;poseOwners.Add(owner);}
-                var rig=cc.GetComponent<ProceduralRig>();if(rig!=null&&rig.enabled){rig.enabled=false;rigs.Add(rig);}
-                var mover=cc.GetComponent<PlayerZombieMover>();if(mover!=null&&mover.enabled){mover.enabled=false;movers.Add(mover);}
+                passengers.Add(cc.transform);
+                transported.Add(cc.transform);
             }
             foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
             {
                 if (body.gameObject.scene != gameObject.scene || body.transform.IsChildOf(cabin)) continue;
-                // Carried children are frozen as cargo but translated only with their carrier.
-                bool carried = false;
-                foreach (var cc in passengers)
-                    if (body.transform.IsChildOf(cc.component.transform)) { carried = true; break; }
-                // Do not pull a held child away from a character who did not board.
-                if (!carried && body.GetComponentInParent<CharacterController>() != null) continue;
-                if (!carried && !InsideRoom(body.worldCenterOfMass)) continue;
+                // Carried items and the player rig already follow their parent. Leave their physics ownership alone.
+                if (body.GetComponentInParent<CharacterController>() != null) continue;
+                if (!InsideRoom(body.worldCenterOfMass)) continue;
                 bodies.Add(new BodyState { body = body, kinematic = body.isKinematic,
                     sleeping = body.IsSleeping(), velocity = body.linearVelocity, angularVelocity = body.angularVelocity });
                 body.isKinematic = true;
@@ -71,21 +60,28 @@ namespace DarkFantasy.FranksConveyor
                 var sheep = body.GetComponent<DarkFantasy.Tests.SheepWanderAgent>();
                 if (sheep != null && sheep.enabled) { sheep.enabled = false; sheepAgents.Add(sheep); }
             }
-            moving=true;RefreshGates();return true;
+            moving=true;RefreshGates();
+            Physics.SyncTransforms();
+            return true;
         }
         void Update(){Tick(Time.deltaTime);}
         public void Tick(float dt)
         {
             if(!moving||dt<=0)return;
+            RemoveSeparatedPassengers();
             var old=cabin.position;cabin.position=Vector3.MoveTowards(old,target,speed*dt);
             var delta=cabin.position-old;
             TranslatePassengers(delta);
+            // Publish the cabin and passenger displacement before their normal controller updates.
+            // Translate from their current positions so walking and turning remain independent.
+            Physics.SyncTransforms();
             if(Vector3.Distance(cabin.position,target)>.001f)return;
             moving=false;
             RestorePassengers();RefreshGates();
+            Physics.SyncTransforms();
         }
 
-        private bool InsideRoom(Vector3 world)
+        private bool InsideRoom(Vector3 world, float separationTolerance = 0)
         {
             // Existing generated room uses this dedicated floor collider. Decorative wall/roof
             // bounds must not enlarge boarding volume; old serialized half sizes remain fallback.
@@ -111,7 +107,23 @@ namespace DarkFantasy.FranksConveyor
                 half.z = Mathf.Max(.1f, bounds.extents.z - .15f);
                 break;
             }
-            return ContainsPassenger(cabin.InverseTransformPoint(world) - origin, half);
+            var passengerLocal = cabin.InverseTransformPoint(world) - origin;
+            if (separationTolerance <= 0) return ContainsPassenger(passengerLocal, half);
+            return Mathf.Abs(passengerLocal.x) < half.x + separationTolerance &&
+                Mathf.Abs(passengerLocal.z) < half.z + separationTolerance &&
+                passengerLocal.y > -.3f - separationTolerance && passengerLocal.y < half.y * 2 + separationTolerance;
+        }
+
+        private void RemoveSeparatedPassengers()
+        {
+            // A rescue, death reset or other external relocation owns the passenger after leaving the cabin.
+            for (int i = passengers.Count - 1; i >= 0; i--)
+            {
+                var passenger = passengers[i];
+                if (passenger && passenger.gameObject.scene == gameObject.scene && InsideRoom(passenger.position, .35f)) continue;
+                transported.Remove(passenger);
+                passengers.RemoveAt(i);
+            }
         }
 
         private void TranslatePassengers(Vector3 delta)
@@ -141,13 +153,8 @@ namespace DarkFantasy.FranksConveyor
                     if (state.sleeping) state.body.Sleep(); else state.body.WakeUp();
                 }
             }
-            foreach (var state in passengers) if (state.component != null) state.component.enabled = state.enabled;
-            foreach (var mover in movers) if (mover != null) { mover.ResetMotionAfterRecovery(); mover.enabled = true; }
-            foreach (var rig in rigs) if (rig != null) rig.enabled = true;
-            foreach (var owner in poseOwners) if (owner != null) owner.enabled = true;
             foreach (var sheep in sheepAgents) if (sheep != null) sheep.enabled = true;
             passengers.Clear(); bodies.Clear(); transported.Clear(); sheepAgents.Clear();
-            movers.Clear(); rigs.Clear(); poseOwners.Clear();
         }
         void RefreshGates()
         {
@@ -160,10 +167,12 @@ namespace DarkFantasy.FranksConveyor
         {
             if(moving&&cabin!=null)
             {
+                RemoveSeparatedPassengers();
                 var landing=Vector3.Distance(cabin.position,upper)<Vector3.Distance(cabin.position,lower)?upper:lower;
                 var delta=landing-cabin.position;cabin.position=landing;TranslatePassengers(delta);
             }
             RestorePassengers();moving=false;RefreshGates();
+            Physics.SyncTransforms();
         }
     }
 }

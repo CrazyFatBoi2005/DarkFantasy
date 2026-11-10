@@ -46,7 +46,7 @@ namespace DarkFantasy.EditorTools
             }
 
             var go = new GameObject(MicTestName);
-            go.AddComponent<ZombieVoiceMicTest>();
+            go.AddComponent<PlayerVoiceMicTest>();
             EditorSceneManager.MarkSceneDirty(go.scene);
             Debug.Log("[VoiceTest] Мик-тест добавлен. Жми Play, говори в микрофон (наушники!).");
         }

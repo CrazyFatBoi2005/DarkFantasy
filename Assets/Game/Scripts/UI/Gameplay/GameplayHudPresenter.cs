@@ -13,7 +13,7 @@ namespace DarkFantasy.UI
         [SerializeField, Tooltip("Optional explicit local player; otherwise resolves local network player or MainCamera owner.")]
         private ItemHands player;
         private ItemHands bound;
-        private ZombieRagdoll ragdoll;
+        private PlayerRagdoll ragdoll;
         private CrawlCapsule crawl;
         private NetPlayer net;
         private ItemInspectionInput inspection;
@@ -28,7 +28,7 @@ namespace DarkFantasy.UI
         {
             if (candidate == bound) return;
             Release(); bound = candidate;
-            ragdoll = bound ? bound.GetComponentInChildren<ZombieRagdoll>() : null;
+            ragdoll = bound ? bound.GetComponentInChildren<PlayerRagdoll>() : null;
             crawl = bound ? bound.GetComponent<CrawlCapsule>() : null;
             net = bound ? bound.GetComponent<NetPlayer>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;

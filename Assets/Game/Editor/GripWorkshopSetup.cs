@@ -69,9 +69,9 @@ namespace DarkFantasy.EditorTools
             {
                 string n = b.GetType().Name;
                 if (n == "FirstPersonController" || n == "HeadSelfHide" || n == "ItemInspectionInput" || n == "QuestSheetViewer"
-                    || n == "HeadYawLook" || n == "CharacterWardrobe" || n == "ItemHandCursor" || n.Contains("Ascii") || n.Contains("Readable") || n == "FogCamera") b.enabled = false;
+                    || n == "HeadYawLook" || n == "CharacterWardrobe" || n == "ItemHandCursor" || n.Contains("Readable") || n == "FogCamera") b.enabled = false;
             }
-            var mover = clone.GetComponent<PlayerZombieMover>();
+            var mover = clone.GetComponent<PlayerBodyMover>();
             var moveSettings = new SerializedObject(mover); moveSettings.FindProperty("showDebugOverlay").boolValue = false; moveSettings.ApplyModifiedPropertiesWithoutUndo();
             var hands = clone.GetComponent<ItemHands>(); var handSettings = new SerializedObject(hands);
             handSettings.FindProperty("startingItem").objectReferenceValue = null; handSettings.ApplyModifiedPropertiesWithoutUndo();

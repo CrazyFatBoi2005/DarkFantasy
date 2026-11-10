@@ -220,7 +220,7 @@ namespace DarkFantasy.Tests
                 Assert.That(rig.FindProperty("animator").objectReferenceValue, Is.EqualTo(animator));
                 Assert.That(rig.FindProperty("walkingClip").objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Walking")));
                 Assert.That(rig.FindProperty("runningClip").objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Running")));
-                var recovery = new SerializedObject(instance.GetComponent<ZombieRecovery>());
+                var recovery = new SerializedObject(instance.GetComponent<PlayerRecovery>());
                 Assert.That(recovery.FindProperty("clips").arraySize, Is.EqualTo(2));
                 Assert.That(recovery.FindProperty("clips").GetArrayElementAtIndex(0).objectReferenceValue, Is.EqualTo(GloomSproutMotionSetup.LoadClip("Stand_Up2")));
                 var hands = new SerializedObject(instance.GetComponent<ItemHands>());

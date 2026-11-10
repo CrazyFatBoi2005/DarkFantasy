@@ -14,8 +14,8 @@ namespace DarkFantasy.Rendering
         [SerializeField] private BillboardRenderingMode renderingMode;
         private static readonly HashSet<AnimatedBillboard> active = new HashSet<AnimatedBillboard>();
         public static IEnumerable<AnimatedBillboard> ActiveBillboards => active;
-        public BillboardRenderingMode EffectiveRenderingMode => overrideRenderingMode ? renderingMode : profile != null ? profile.RenderingMode : BillboardRenderingMode.AsciiIntegrated;
-        public bool CanDrawAfterAscii => meshRenderer != null && meshRenderer.enabled && !previousForceRenderingOff;
+        public BillboardRenderingMode EffectiveRenderingMode => overrideRenderingMode ? renderingMode : profile != null ? profile.RenderingMode : BillboardRenderingMode.WorldIntegrated;
+        public bool CanDrawAfterPostProcessing => meshRenderer != null && meshRenderer.enabled && !previousForceRenderingOff;
         public Mesh DrawMesh => generatedMesh;
         public Material DrawMaterial => runtimeMaterial;
         public Bounds DrawBounds => meshRenderer != null ? meshRenderer.bounds : new Bounds(transform.position, Vector3.zero);
@@ -68,7 +68,7 @@ namespace DarkFantasy.Rendering
             }
             float radius = Mathf.Max(profile.Size.x, profile.Size.y) * 2;
             generatedMesh.bounds = new Bounds(Vector3.zero, Vector3.one * radius);
-            meshRenderer.forceRenderingOff = previousForceRenderingOff || EffectiveRenderingMode == BillboardRenderingMode.AfterAscii;
+            meshRenderer.forceRenderingOff = previousForceRenderingOff || EffectiveRenderingMode == BillboardRenderingMode.AfterPostProcessing;
             ApplyProperties();
         }
         protected void ApplyProperties()

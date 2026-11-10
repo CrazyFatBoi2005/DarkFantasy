@@ -1,6 +1,6 @@
 using System.IO;
 using System.Reflection;
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using DarkFantasy.Feedback;
 using NUnit.Framework;
 using UnityEditor;
@@ -14,10 +14,6 @@ namespace DarkFantasy.EditorTests
     {
         private static void Set(object target, string name, object value) => target.GetType()
             .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
-        private static void RenderBoundary(AsciiRuntimeController controller, string method, Camera camera) =>
-            typeof(AsciiRuntimeController).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)
-                .Invoke(controller, new object[] { default(ScriptableRenderContext), camera });
-
         [Test]
         public void EnvelopeStartsImmediatelyFadesMonotonicallyAndReachesExactZero()
         {
@@ -114,52 +110,33 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void MaterialEffectIsScopedToTargetCameraAndCleanupRestoresZero()
+        public void MaterialEffectIsScopedToItsPresenterAndCleanupRestoresZero()
         {
-            var root = new GameObject("Feedback material scope");
             var target = new GameObject("Affected eye", typeof(Camera));
             var observer = new GameObject("Observer", typeof(Camera));
-            var feature = ScriptableObject.CreateInstance<FullScreenPassRendererFeature>();
-            var template = new Material(Shader.Find("Hidden/AsciiRenderer/Glyph"));
-            var atlas = new Texture2D(2, 2);
+            var template = new Material(Shader.Find("Hidden/DarkFantasy/PixelPresent"));
+            var affected = new Material(template);
+            var other = new Material(template);
             try
             {
-                var controller = root.AddComponent<AsciiRuntimeController>();
-                Set(controller, "rendererFeature", feature);
-                Set(controller, "materialTemplate", template);
-                Set(controller, "glyphAtlas", atlas);
-                Assert.That(controller.Apply(), Is.True);
-                Camera eye = target.GetComponent<Camera>();
-                Camera other = observer.GetComponent<Camera>();
-                controller.SetHeadImpact(eye, 1f, .25f);
-                RenderBoundary(controller, "BeginCameraRendering", eye);
-                Assert.That(controller.Material.GetVector("_HeadImpact").x, Is.EqualTo(1f));
-                RenderBoundary(controller, "BeginCameraRendering", other);
-                Assert.That(controller.Material.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
-                RenderBoundary(controller, "BeginCameraRendering", eye);
-                RenderBoundary(controller, "EndCameraRendering", eye);
-                Assert.That(controller.Material.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
+                var canvas = target.AddComponent<ReadablePixelCanvas>();
+                var observerCanvas = observer.AddComponent<ReadablePixelCanvas>();
+                Set(canvas, "displayMaterial", affected);
+                Set(observerCanvas, "displayMaterial", other);
+                canvas.SetHeadImpact(1f, .25f);
+                Assert.That(affected.GetVector("_HeadImpact").x, Is.EqualTo(1f));
+                Assert.That(other.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
                 Assert.That(template.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
-                controller.ClearHeadImpact(other);
-                RenderBoundary(controller, "BeginCameraRendering", eye);
-                Assert.That(controller.Material.GetVector("_HeadImpact").x, Is.EqualTo(1f));
-                controller.ClearHeadImpact(eye);
-                RenderBoundary(controller, "BeginCameraRendering", eye);
-                Assert.That(controller.Material.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
-                controller.enabled = false;
-                controller.SetHeadImpact(eye, 1f, 0f);
-                controller.enabled = true;
-                RenderBoundary(controller, "BeginCameraRendering", eye);
-                Assert.That(controller.Material.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
+                canvas.ClearHeadImpact();
+                Assert.That(affected.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
+                canvas.enabled = false;
+                canvas.SetHeadImpact(1f, 0f);
+                Assert.That(affected.GetVector("_HeadImpact"), Is.EqualTo(Vector4.zero));
             }
             finally
             {
-                Object.DestroyImmediate(root);
-                Object.DestroyImmediate(target);
-                Object.DestroyImmediate(observer);
-                Object.DestroyImmediate(feature);
-                Object.DestroyImmediate(template);
-                Object.DestroyImmediate(atlas);
+                Object.DestroyImmediate(target); Object.DestroyImmediate(observer);
+                Object.DestroyImmediate(affected); Object.DestroyImmediate(other); Object.DestroyImmediate(template);
             }
         }
 
@@ -168,7 +145,7 @@ namespace DarkFantasy.EditorTests
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
                 Assert.Ignore("Requires Metal GPU test run.");
-            var template = AssetDatabase.LoadAssetAtPath<Material>("Assets/AsciiRenderer/Materials/AsciiB1.mat");
+            var template = Shader.Find("Hidden/DarkFantasy/PixelPresent");
             Assert.That(template, Is.Not.Null);
             var material = new Material(template);
             var input = new Texture2D(640, 360, TextureFormat.RGB24, false, true);
@@ -186,8 +163,6 @@ namespace DarkFantasy.EditorTests
                     }
                 input.Apply();
                 target.Create();
-                material.EnableKeyword("_SOURCE_MAIN_TEX");
-                material.SetFloat("_EffectEnabled", 1f);
                 string folder = "Library/HeadImpactValidation";
                 Directory.CreateDirectory(folder);
                 material.SetVector("_HeadImpact", Vector4.zero);

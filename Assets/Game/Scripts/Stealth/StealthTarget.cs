@@ -42,7 +42,7 @@ namespace DarkFantasy.Stealth
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
         public int Modifier => (characteristics != null ? characteristics.Get(Characteristic.Dexterity) : fallbackDexterity) + ClassModifier + FormBonus;
         public bool IsLocal => skeleton != null ? skeleton.Local : net == null || !net.IsSpawned || net.IsOwner;
-        private DarkFantasy.Locomotion.PlayerZombieMover mover;
+        private DarkFantasy.Locomotion.PlayerBodyMover mover;
         private float SneakSpeedLimit => mover != null ? mover.WalkSpeed * MovementMultiplier + .15f : 1.5f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -60,7 +60,7 @@ namespace DarkFantasy.Stealth
             }
             net = GetComponent<DarkFantasy.Net.NetPlayer>();
             skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            mover = GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+            mover = GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
             var animator = GetComponentInChildren<Animator>();
             if (animator != null && animator.isHuman)
             {

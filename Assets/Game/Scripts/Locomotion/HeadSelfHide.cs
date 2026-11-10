@@ -15,7 +15,7 @@ namespace DarkFantasy.Locomotion
     /// and accepted — the owner's shadow is headless too (same geometry feeds the shadow pass),
     /// which nobody has ever noticed in thirty years of the trick.
     ///
-    /// Order 200: after ProceduralRig (100), HeadYawLook (120), ZombieHeadCamera (150) and the
+    /// Order 200: after ProceduralRig (100), HeadYawLook (120), PlayerHeadCamera (150) and the
     /// ragdoll's bone copy, so nothing downstream un-shrinks or re-reads the scale. Stays active
     /// through death on purpose: the dead camera is glued right next to the physics skull, the
     /// one place the visual skull would fill the lens again.

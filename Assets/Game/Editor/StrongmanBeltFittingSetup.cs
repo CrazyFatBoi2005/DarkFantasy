@@ -271,7 +271,7 @@ namespace DarkFantasy.EditorTools
             {
                 var data=(UnityEngine.Rendering.Universal.ScriptableRendererData)renderers.GetArrayElementAtIndex(i).objectReferenceValue;
                 foreach(var feature in data.rendererFeatures)
-                    if(feature.isActive && (feature.name.Contains("ASCII") || feature.name.Contains("Unknown") || feature.name.Contains("Fog"))) {effects.Add(feature);feature.SetActive(false);}
+                    if(feature.isActive && (feature.name.Contains("Unknown") || feature.name.Contains("Fog"))) {effects.Add(feature);feature.SetActive(false);}
             }
             try {camera.targetTexture=rt;for(int i=0;i<3;i++){camera.Render();GL.Flush();}RenderTexture.active=rt;image.ReadPixels(new Rect(0,0,1000,1000),0,0);image.Apply();File.WriteAllBytes(path,image.EncodeToPNG());}
             finally {foreach(var effect in effects)effect.SetActive(true);RenderTexture.active=previous;camera.targetTexture=previousTarget;Object.DestroyImmediate(image);Object.DestroyImmediate(rt);}

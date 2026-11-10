@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using DarkFantasy.Dialogue;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Locomotion;
@@ -14,7 +15,7 @@ namespace DarkFantasy.EditorTools
         private static double deadline;
         private static WorkerDialogueInteractor player;
         private static WorkerDialogueNpc npc;
-        private static PlayerZombieMover mover;
+        private static PlayerBodyMover mover;
         static WorkerDialoguePreview() { EditorApplication.update += Tick; }
         private static void Tick()
         {
@@ -66,10 +67,10 @@ namespace DarkFantasy.EditorTools
         {
             if(!EditorApplication.isPlaying||EditorApplication.isCompiling)throw new InvalidOperationException("Preview requires stable Play Mode; it never starts Play automatically");
             if(stage!=0)throw new InvalidOperationException("Preview already running");
-            player=UnityEngine.Object.FindFirstObjectByType<WorkerDialogueInteractor>();npc=UnityEngine.Object.FindFirstObjectByType<WorkerDialogueNpc>();
+            player=UnityEngine.Object.FindFirstObjectByType<WorkerDialogueInteractor>();npc=UnityEngine.Object.FindObjectsByType<WorkerDialogueNpc>(FindObjectsSortMode.None).FirstOrDefault(worker=>worker.name=="OldWorker_DIALOGUE_PLACEHOLDER");
             var level=UnityEngine.Object.FindFirstObjectByType<ConveyorLevel>();
             if(player==null||npc==null||level==null)throw new InvalidOperationException("Installed worker/player/level missing");
-            mover=player.GetComponent<PlayerZombieMover>();
+            mover=player.GetComponent<PlayerBodyMover>();
             if(mover==null||player.ViewCamera==null)throw new InvalidOperationException("Actual player camera/mover missing");
             player.Close();
             var gameType=typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView");

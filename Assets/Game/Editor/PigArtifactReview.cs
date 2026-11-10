@@ -27,7 +27,7 @@ namespace DarkFantasy.EditorTools
                 if(phase==0)
                 {
                     var bodies=UnityEngine.Object.FindObjectsByType<SkeletonBody>(FindObjectsSortMode.None).OrderBy(b=>b.BodyId).ToArray();var world=UnityEngine.Object.FindFirstObjectByType<SkeletonWorld>();foreach(var b in bodies)if(!b.World)world.Register(b);actor=bodies[0];target=bodies[1].GetComponent<PigTransformation>();
-                    foreach(var b in bodies){b.GetComponent<PlayerZombieMover>().enabled=false;var cc=b.GetComponent<CharacterController>();cc.enabled=false;b.transform.position=b==actor?new Vector3(0,.1f,0):b==bodies[1]?new Vector3(0,.1f,3):new Vector3(8,.1f,3);cc.enabled=true;}
+                    foreach(var b in bodies){b.GetComponent<PlayerBodyMover>().enabled=false;var cc=b.GetComponent<CharacterController>();cc.enabled=false;b.transform.position=b==actor?new Vector3(0,.1f,0):b==bodies[1]?new Vector3(0,.1f,3):new Vector3(8,.1f,3);cc.enabled=true;}
                     item=UnityEngine.Object.FindObjectsByType<NetworkArtifact>(FindObjectsSortMode.None).First(a=>a.Definition&&a.Definition.DefinitionId=="frank.pig-transformation");item.transform.SetParent(actor.transform,true);
                     height=target.GetComponent<CharacterController>().height;Physics.SyncTransforms();aim=new Ray(actor.transform.position+Vector3.up,Vector3.forward);partStates.Clear();foreach(var part in target.GetComponent<SkeletonBody>().World.Parts)if(part&&part.Location==PartLocation.Installed&&part.Target==target.GetComponent<SkeletonBody>().BodyId)foreach(var r in part.GetComponentsInChildren<Renderer>(true))partStates[r]=r.forceRenderingOff;
                     Check(partStates.Count>0,"External installed skeleton renderers found");

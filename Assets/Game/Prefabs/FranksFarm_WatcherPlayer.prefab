@@ -4105,11 +4105,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 1921158296107095015}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -4171,6 +4177,7 @@ GameObject:
   - component: {fileID: 7651478452834532058}
   - component: {fileID: 7167955685228269810}
   - component: {fileID: 5324547221879763888}
+  - component: {fileID: 3451128734381387801}
   m_Layer: 0
   m_Name: Watcher
   m_TagString: Untagged
@@ -4240,6 +4247,27 @@ MonoBehaviour:
   maxLag: 0.11
   mouthOpen: 0
   openDegrees: 26
+--- !u!114 &3451128734381387801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5891871136050468167}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 741145a609b0e4349a936b2fa4825bc3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.VFX.NecromancerHeadVfx
+  tint: {r: 0.12, g: 0.72, b: 0.76, a: 1}
+  usePlayerColor: 1
+  glow: 1.15
+  flowSpeed: 0.45
+  haze: 0.025
+  nearbyDistance: 1.25
+  minimumSpread: 0.012
+  maximumSpread: 0.22
+  diffuseDistance: 3
 --- !u!1 &5901538386068089716
 GameObject:
   m_ObjectHideFlags: 0
@@ -4455,6 +4483,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!114 &8343992871325332411
 MonoBehaviour:
@@ -4551,6 +4580,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!1 &6041958852874680126
 GameObject:
@@ -6557,6 +6587,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &6958267983577793767
 MonoBehaviour:
   m_ObjectHideFlags: 0

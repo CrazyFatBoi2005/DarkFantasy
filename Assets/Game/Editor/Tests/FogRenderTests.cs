@@ -1,6 +1,5 @@
 using System.IO;
 using System.Reflection;
-using AsciiRenderer;
 using DarkFantasy.Rendering;
 using DarkFantasy.EditorTools;
 using NUnit.Framework;
@@ -20,9 +19,8 @@ namespace DarkFantasy.EditorTests
             FogSetup.Install();
             var root=new GameObject("Fog rendering regression");
             Material wallMaterial=null,particleMaterial=null,lineMaterial=null;
-            RenderTexture target=null;Texture2D pixels=null;GameObject ascii=null;
+            RenderTexture target=null;Texture2D pixels=null;GameObject atmosphere=null;
             var oldActive=RenderTexture.active;
-            FullScreenPassRendererFeature asciiFeature=null;
             try
             {
                 var cameraGO=new GameObject("Fog camera",typeof(Camera));cameraGO.transform.SetParent(root.transform);
@@ -33,9 +31,8 @@ namespace DarkFantasy.EditorTests
                 camera.GetUniversalAdditionalCameraData().renderPostProcessing=true;
                 target=new RenderTexture(960,540,24,RenderTextureFormat.ARGB32);target.Create();camera.targetTexture=target;
                 pixels=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
-                ascii=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(AsciiRendererPrefab.PrefabPath));
-                var controller=ascii.GetComponent<AsciiRuntimeController>();controller.Settings.fixedCanvas=false;controller.Apply();
-                var fog=ascii.GetComponent<FogController>();Assert.That(fog,Is.Not.Null);
+                atmosphere=new GameObject("Fog fixture",typeof(FogController));
+                var fog=atmosphere.GetComponent<FogController>();Assert.That(fog,Is.Not.Null);
                 typeof(FogController).GetField("targetCamera",BindingFlags.Instance|BindingFlags.NonPublic).SetValue(fog,camera);
                 fog.Background=FogState.Default;
                 wallMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));wallMaterial.SetColor("_BaseColor",new Color(.01f,.01f,.01f));
@@ -46,10 +43,6 @@ namespace DarkFantasy.EditorTests
                 var left=Quad(root.transform,camera,new Vector3(-1.2f,.6f,4),.35f,particleMaterial);
                 var right=Quad(root.transform,camera,new Vector3(1.2f,.6f,4),.35f,particleMaterial);
                 left.SetActive(false);right.SetActive(false);
-                // Keep the common ASCII pass bypassed only for the radiometric own-depth comparison.
-                controller.enabled=false;
-                asciiFeature=(FullScreenPassRendererFeature)new SerializedObject(controller).FindProperty("rendererFeature").objectReferenceValue;
-                asciiFeature.SetActive(false);
                 Shader.SetGlobalVector("_DFColdFogParams",Vector4.zero);
                 var baseline=Capture(camera,target,pixels,"backgrounds");
                 left.SetActive(true);right.SetActive(true);
@@ -69,19 +62,7 @@ namespace DarkFantasy.EditorTests
                 float farSignal=GreenDelta(camera,far.GetPosition(0)*.5f+far.GetPosition(1)*.5f,noLines,lines,target);
                 Assert.That(nearSignal,Is.GreaterThan(30),"Launch end must stay clear with fog enabled.");
                 Assert.That(farSignal,Is.LessThan(nearSignal*.3f),"Very distant trajectory must attenuate.");
-                controller.enabled=true;controller.Apply();asciiFeature.SetActive(true);
-                near.enabled=false;far.enabled=false;
-                var asciiBackground=Capture(camera,target,pixels,"common-ascii-background");
-                left.SetActive(true);right.SetActive(true);near.enabled=true;far.enabled=true;
-                var asciiEffects=Capture(camera,target,pixels,"common-ascii-fog");
-                float asciiWall=DeltaAt(camera,left.transform.position,asciiBackground,asciiEffects,target);
-                float asciiSky=DeltaAt(camera,right.transform.position,asciiBackground,asciiEffects,target);
-                Assert.That(asciiWall,Is.GreaterThan(5));Assert.That(asciiSky,Is.GreaterThan(5));
-                Assert.That(asciiWall/asciiSky,Is.InRange(.5f,2f),"Final ASCII must preserve both nearby particles.");
-                float asciiNear=GreenDelta(camera,(near.GetPosition(0)+near.GetPosition(1))*.5f,asciiBackground,asciiEffects,target);
-                float asciiFar=GreenDelta(camera,(far.GetPosition(0)+far.GetPosition(1))*.5f,asciiBackground,asciiEffects,target);
-                Assert.That(asciiNear,Is.GreaterThan(30));Assert.That(asciiFar,Is.LessThan(asciiNear*.3f));
-                Debug.Log($"[DarkFantasy] Final ASCII fog signals particles={asciiWall:F2}/{asciiSky:F2}, trajectory={asciiNear:F2}/{asciiFar:F2}");
+                left.SetActive(true);right.SetActive(true);
                 Assert.That(ShaderUtil.ShaderHasError(particleMaterial.shader),Is.False);
                 Assert.That(ShaderUtil.ShaderHasError(lineMaterial.shader),Is.False);
                 Assert.That(ShaderUtil.ShaderHasError(Shader.Find("Hidden/DarkFantasy/WorldFog")),Is.False);
@@ -97,7 +78,7 @@ namespace DarkFantasy.EditorTests
             }
             finally
             {
-                RenderTexture.active=oldActive;if(asciiFeature!=null)asciiFeature.SetActive(true);if(ascii!=null) Object.DestroyImmediate(ascii);Object.DestroyImmediate(root);
+                RenderTexture.active=oldActive;if(atmosphere!=null) Object.DestroyImmediate(atmosphere);Object.DestroyImmediate(root);
                 foreach(var m in new[]{wallMaterial,particleMaterial,lineMaterial}) if(m!=null) Object.DestroyImmediate(m);
                 if(target!=null) {target.Release();Object.DestroyImmediate(target);}if(pixels!=null)Object.DestroyImmediate(pixels);
             }

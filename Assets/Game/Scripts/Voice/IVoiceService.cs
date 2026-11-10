@@ -10,7 +10,7 @@ namespace DarkFantasy.Voice
         bool IsConnected { get; }
 
         /// Голос удалённого игрока появился в сцене как обычный AudioSource
-        /// (зомби-цепочка уже навешана). Ключ — id участника.
+        /// (цепочка голосовых эффектов уже навешана). Ключ — id участника.
         event Action<string, AudioSource> PlayerVoiceReady;
 
         /// Участник ушёл, его AudioSource уничтожен.

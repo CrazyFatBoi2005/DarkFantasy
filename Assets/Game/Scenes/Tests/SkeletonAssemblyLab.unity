@@ -1387,7 +1387,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 320788904
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -2542,6 +2542,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!114 &254405735
 MonoBehaviour:
@@ -2644,6 +2645,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!81 &254405739
 AudioListener:
@@ -5973,11 +5975,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 775340963}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -6341,6 +6349,7 @@ MonoBehaviour:
   cameraObstacles:
     serializedVersion: 2
     m_Bits: 4294967295
+  skullEyeOffset: {x: 0, y: 0.1, z: 0.16}
 --- !u!114 &658643516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6465,7 +6474,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 3810636230
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -6537,6 +6546,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &658643523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7922,6 +7935,7 @@ GameObject:
   m_Component:
   - component: {fileID: 722035618}
   - component: {fileID: 722035617}
+  - component: {fileID: 722035619}
   m_Layer: 0
   m_Name: Lab light
   m_TagString: Untagged
@@ -8009,6 +8023,35 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &722035619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 722035616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &726576904
 GameObject:
   m_ObjectHideFlags: 0
@@ -13715,6 +13758,7 @@ MonoBehaviour:
   cameraObstacles:
     serializedVersion: 2
     m_Bits: 4294967295
+  skullEyeOffset: {x: 0, y: 0.1, z: 0.16}
 --- !u!114 &1203136787
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13839,7 +13883,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 1753370559
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -13911,6 +13955,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &1203136794
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -14717,11 +14765,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 99516201}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -16004,6 +16058,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!114 &1385245610
 MonoBehaviour:
@@ -16106,6 +16161,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!81 &1385245614
 AudioListener:
@@ -17029,6 +17085,7 @@ MonoBehaviour:
   cameraObstacles:
     serializedVersion: 2
     m_Bits: 4294967295
+  skullEyeOffset: {x: 0, y: 0.1, z: 0.16}
 --- !u!114 &1521432357
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17153,7 +17210,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 2197588132
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -17225,6 +17282,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &1521432364
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18390,6 +18451,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!114 &1625974570
 MonoBehaviour:
@@ -18492,6 +18554,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!81 &1625974574
 AudioListener:
@@ -21587,11 +21650,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 987338949}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65

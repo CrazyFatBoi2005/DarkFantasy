@@ -79,7 +79,7 @@ namespace DarkFantasy.EditorTests
                 "The focus laboratory was replaced during the Play Mode transition.");
             var focus = Object.FindFirstObjectByType<EventFocusPlayer>();
             Assert.That(focus, Is.Not.Null);
-            var mover = focus.GetComponent<PlayerZombieMover>();
+            var mover = focus.GetComponent<PlayerBodyMover>();
             Assert.That(mover.isActiveAndEnabled, Is.True);
             var hands = focus.GetComponent<ItemHands>();
             Assert.That(hands, Is.Not.Null);

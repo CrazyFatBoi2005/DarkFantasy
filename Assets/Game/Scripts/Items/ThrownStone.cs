@@ -70,7 +70,7 @@ namespace DarkFantasy.Items
             LastImpactVelocity = incomingVelocity;
             LastImpactCollider = collider;
             Armed = false;
-            ZombieImpactReceiver target = collider.GetComponentInParent<ZombieImpactReceiver>();
+            PlayerImpactReceiver target = collider.GetComponentInParent<PlayerImpactReceiver>();
             if (target == null || target.Ragdoll == null || target.Ragdoll.Dead
                 || incomingVelocity.sqrMagnitude < minimumImpactSpeed * minimumImpactSpeed) return false;
             bool head = collider == target.Ragdoll.HeadHitCollider || target.IsHeadContact(point, .1f);

@@ -55,3 +55,7 @@ Search tag: `EVENT_FOCUS_INTEGRATION`.
 When asked to add/connect event focus, forced camera attention, event sound, or dialogue steps ("подключить фокус события", "добавить механику фокуса", "шаги ивента", "диалог с фокусом"), read the existing integration guide before implementing another system. It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, independent input locks and multiplayer boundaries. This is a routing note, not authorization to merge or integrate code.
 
 Implemented in this checkout. Guide: [docs/game-design/event-focus.md](docs/game-design/event-focus.md). The source Herdr branch is `codex/event-focus`; use this local guide for integration.
+
+## Scene cleanup and rollback
+
+Before replacing or removing scene content, save a rollback copy outside `Assets`. Do not keep disabled copies in the scene as backups. After the user approves the result, remove that change's temporary rollback copies and confirmed obsolete scene objects; keep referenced objects and unrelated backups. Check active colliders separately from rendering, and preserve current user edits.

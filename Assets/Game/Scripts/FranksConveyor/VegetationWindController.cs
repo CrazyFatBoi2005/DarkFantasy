@@ -38,11 +38,26 @@ namespace DarkFantasy.FranksConveyor
         public void Apply()
         {
             if(Active.Count==0 || Active[Active.Count-1]!=this)return;
-            var d=direction.sqrMagnitude>.0001f?direction.normalized:Vector2.right;
+            var d=WindDirection;
             Shader.SetGlobalVector(FieldId,new Vector4(d.x,d.y,Mathf.Clamp(strength,0,2),1));
             Shader.SetGlobalVector(GustId,new Vector4(Mathf.Clamp(gustSpeed,.15f,2),Mathf.Clamp01(gustAmount),Mathf.Clamp(gustSpatialScale,.01f,.2f),captureTime));
             Shader.SetGlobalVector(DetailId,new Vector4(Mathf.Max(0,fullDetailDistance),Mathf.Max(fullDetailDistance+1,coarseDistance),0,0));
         }
+        Vector2 WindDirection => direction.sqrMagnitude>.0001f ? direction.normalized : Vector2.right;
+
+        void OnDrawGizmosSelected()
+        {
+            var d=WindDirection;
+            var forward=new Vector3(d.x,0,d.y);
+            var side=Vector3.Cross(Vector3.up,forward);
+            var start=transform.position;
+            var tip=start+forward*5f;
+            Gizmos.color=new Color(.2f,.85f,1f);
+            Gizmos.DrawLine(start,tip);
+            Gizmos.DrawLine(tip,tip-forward*.85f+side*.35f);
+            Gizmos.DrawLine(tip,tip-forward*.85f-side*.35f);
+        }
+
         void OnDisable()
         {
             bool owner=Active.Count>0&&Active[Active.Count-1]==this;

@@ -64,15 +64,15 @@ namespace DarkFantasy.EditorTests
    try{var b=go.AddComponent<AnimatedBillboard>();SetField(b,"profile",p);b.RefreshVisual();b.RestartAnimation();float start=go.GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_StartedAt");Assert.That(Mathf.Abs(Time.realtimeSinceStartup-start),Is.LessThan(.1f));}
    finally {Object.DestroyImmediate(go);Object.DestroyImmediate(p);}
   }
-  [Test] public void AfterAsciiSwitchRestoresWorldRendererAndRegistry()
+  [Test] public void PostProcessSwitchRestoresWorldRendererAndRegistry()
   {
    var go=new GameObject("billboard AB switch");var p=ScriptableObject.CreateInstance<AnimatedBillboardProfile>();
    try
    {
     var b=go.AddComponent<AnimatedBillboard>();SetField(b,"profile",p);b.RefreshVisual();var r=go.GetComponent<MeshRenderer>();Assert.That(r.forceRenderingOff,Is.False);
-    SetField(p,"renderingMode",BillboardRenderingMode.AfterAscii);b.RefreshVisual();Assert.That(r.forceRenderingOff,Is.True);
-    SetField(p,"renderingMode",BillboardRenderingMode.AsciiIntegrated);b.RefreshVisual();Assert.That(r.forceRenderingOff,Is.False);
-    SetField(p,"renderingMode",BillboardRenderingMode.AfterAscii);b.RefreshVisual();b.enabled=false;Assert.That(r.forceRenderingOff,Is.False);
+    SetField(p,"renderingMode",BillboardRenderingMode.AfterPostProcessing);b.RefreshVisual();Assert.That(r.forceRenderingOff,Is.True);
+    SetField(p,"renderingMode",BillboardRenderingMode.WorldIntegrated);b.RefreshVisual();Assert.That(r.forceRenderingOff,Is.False);
+    SetField(p,"renderingMode",BillboardRenderingMode.AfterPostProcessing);b.RefreshVisual();b.enabled=false;Assert.That(r.forceRenderingOff,Is.False);
     Assert.That(new System.Collections.Generic.List<AnimatedBillboard>(AnimatedBillboard.ActiveBillboards).Contains(b),Is.False);
    }finally {Object.DestroyImmediate(go);Object.DestroyImmediate(p);}
   }

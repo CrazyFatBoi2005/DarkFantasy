@@ -5,7 +5,7 @@ namespace DarkFantasy.Net
 {
     /// <summary>
     /// Feeds <see cref="ProceduralRig"/> on a body this machine does NOT own. The owner's
-    /// <see cref="PlayerZombieMover"/> is disabled on remote copies — it reads the local keyboard,
+    /// <see cref="PlayerBodyMover"/> is disabled on remote copies — it reads the local keyboard,
     /// so leaving it on would have every client walking every other client's zombie — which leaves
     /// the rig with a dead source and the character glides frozen in its last pose.
     ///
@@ -21,7 +21,7 @@ namespace DarkFantasy.Net
     {
         [SerializeField] private CharacterController controller;
 
-        /// <summary>Matches PlayerZombieMover's own smoothing so a remote body reads like a local one.</summary>
+        /// <summary>Matches PlayerBodyMover's own smoothing so a remote body reads like a local one.</summary>
         [SerializeField] private float accelerationSmoothing = 0.08f;
 
         /// <summary>Below this the body is treated as standing still; kills interpolation jitter.</summary>

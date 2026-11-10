@@ -23,7 +23,7 @@ namespace DarkFantasy.EditorTests
         }
         [TearDown] public void Cleanup()
         {
-            // Restore frozen actors before destroying the test objects.
+            // Restore cargo physics before destroying the test objects.
             if(lift != null) lift.CancelTrip();
             foreach(var go in objects) if(go != null) Object.DestroyImmediate(go);
             objects.Clear();
@@ -81,12 +81,13 @@ namespace DarkFantasy.EditorTests
             Assert.Less(Vector3.Distance(local,sheep.transform.localPosition),.0001f);
             Assert.AreEqual(-24.9f,sheep.transform.position.y,.001f);
         }
-        [Test] public void DisableRestoresOriginallyDisabledControllerAndDynamicCargo()
+        [Test] public void DisablePreservesOriginallyDisabledControllerAndRestoresDynamicCargo()
         {
             var cc=Actor(Vector3.up*.1f,false);var body=Cargo(Vector3.up*.5f,false);
             body.linearVelocity=Vector3.right;
             Assert.IsTrue(lift.Request(false));lift.Tick(.1f);
             Assert.IsTrue(body.isKinematic, "Cargo must be frozen before disable cleanup is tested.");
+            Assert.IsFalse(cc.enabled, "The lift must not take ownership of disabled controllers.");
             lift.enabled=false;
             // This component intentionally does not ExecuteAlways: EditMode does not dispatch
             // its runtime lifecycle. Exercise the actual OnDisable entry point explicitly.
@@ -96,6 +97,17 @@ namespace DarkFantasy.EditorTests
             Assert.IsFalse(body.isKinematic, "Disable must restore dynamic cargo.");
             Assert.AreEqual(Vector3.right,body.linearVelocity);
             Assert.IsFalse(lift.IsMoving);Assert.IsTrue(lift.AtUpper);
+        }
+        [Test] public void ExternallyRelocatedPassengerIsNotPulledBackByLift()
+        {
+            var passenger = Actor(Vector3.up * .1f);
+            Assert.IsTrue(lift.Request(false));
+            lift.Tick(.1f);
+            var checkpoint = new Vector3(16, 3, 4);
+            passenger.transform.position = checkpoint;
+            Finish();
+            Assert.That(passenger.transform.position, Is.EqualTo(checkpoint));
+            Assert.That(passenger.enabled, Is.True);
         }
         [Test] public void OutsideLooseCargoDoesNotBoard()
         {

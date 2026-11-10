@@ -30,7 +30,7 @@ namespace DarkFantasy.WardrobeDemo
             if (GUILayout.Button("Сменить шапку")) ToggleHat();
             if (GUILayout.Button("Снять все вещи")) Clear();
             if (GUILayout.Button("Надеть тестовый набор")) Restore();
-            if (GUILayout.Button(transferred ? "Вернуть набор зомби" : "Перенести набор на манекен")) Transfer();
+            if (GUILayout.Button(transferred ? "Вернуть набор исходной модели" : "Перенести набор на манекен")) Transfer();
             GUILayout.Space(8);GUILayout.Label(status);
             GUILayout.EndArea();
         }

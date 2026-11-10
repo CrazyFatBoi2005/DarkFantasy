@@ -11,6 +11,7 @@ namespace DarkFantasy.FranksConveyor
         private float progress;
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
+        public Camera ViewCamera => view;
         void Start(){view=GetComponentInChildren<Camera>();}
         void Update()
         {

@@ -86,7 +86,7 @@ namespace DarkFantasy.EditorTools
             scene=EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/Tests/ReadablePixelLab.unity");
             try
             {
-                var source=scene.GetRootGameObjects().Single(g=>g.name=="Player"&&g.activeSelf&&g.GetComponent<PlayerZombieMover>());
+                var source=scene.GetRootGameObjects().Single(g=>g.name=="Player"&&g.activeSelf&&g.GetComponent<PlayerBodyMover>());
                 var copy=UnityEngine.Object.Instantiate(source);copy.name="Watcher Player";copy.transform.position=Vector3.zero;copy.transform.rotation=Quaternion.identity;
                 try
                 {
@@ -129,7 +129,7 @@ namespace DarkFantasy.EditorTools
             foreach(var old in scene.GetRootGameObjects().Where(g=>g.name.StartsWith("Walkthrough")).ToArray())UnityEngine.Object.DestroyImmediate(old);
             var player=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(FarmPlayer),scene);
             player.name="Player";player.transform.position=new Vector3(0,.05f,-83);player.transform.rotation=Quaternion.identity;
-            player.GetComponent<PlayerZombieMover>().HideDebugOverlay();
+            player.GetComponent<PlayerBodyMover>().HideDebugOverlay();
             var camera=player.GetComponentInChildren<Camera>();camera.farClipPlane=240;
             // Keep the exact renderer choice and pixel settings authored on the existing player.
             var preview=camera.GetComponent<ReadableRendererPreview>();var so=new SerializedObject(preview);
@@ -222,12 +222,12 @@ namespace DarkFantasy.EditorTools
         public static void ValidateFarmV3()
         {
             var scene=SceneManager.GetActiveScene();var all=SceneObjects(scene).ToArray();
-            if(all.Count(g=>g.GetComponent<PlayerZombieMover>())!=1)throw new Exception("Expected one gameplay player");
+            if(all.Count(g=>g.GetComponent<PlayerBodyMover>())!=1)throw new Exception("Expected one gameplay player");
             if(all.Any(g=>g.GetComponent<FirstPersonController>() && g.GetComponent<FirstPersonController>().enabled))throw new Exception("Old walkthrough driver remains");
             if(all.Count(g=>g.GetComponent<SheepWanderAgent>())!=30)throw new Exception("Expected 30 scripted sheep");
             if(all.Any(g=>g.GetComponent<SheepWalkaroundLabControls>()))throw new Exception("Lab controls leaked into farm");
             if(all.Any(g=>GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(g)>0))throw new Exception("Missing scripts");
-            var player=all.Single(g=>g.GetComponent<PlayerZombieMover>());
+            var player=all.Single(g=>g.GetComponent<PlayerBodyMover>());
             if(player.GetComponentInChildren<ReadablePixelCanvas>()==null||player.GetComponentInChildren<WatcherFloatingSkull>()==null)throw new Exception("Player or renderer incomplete");
             Physics.SyncTransforms();
             var probe=new GameObject("Temporary farm route capsule");

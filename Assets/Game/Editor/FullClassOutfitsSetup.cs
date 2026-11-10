@@ -185,7 +185,7 @@ namespace DarkFantasy.EditorTools
                         var data=list.GetArrayElementAtIndex(i).objectReferenceValue as UnityEngine.Rendering.Universal.ScriptableRendererData;
                         if(data==null)continue;
                         foreach(var feature in data.rendererFeatures)
-                            if(feature!=null&&feature.isActive&&(feature.name.Contains("ASCII")||feature.name.Contains("Unknown")||feature.name.Contains("Fog"))){effects.Add(feature);feature.SetActive(false);}
+                            if(feature!=null&&feature.isActive&&(feature.name.Contains("Unknown")||feature.name.Contains("Fog"))){effects.Add(feature);feature.SetActive(false);}
                     }
                 }
                 rt=new RenderTexture(width,height,24);image=new Texture2D(width,height,TextureFormat.RGB24,false);

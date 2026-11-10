@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -11,6 +11,8 @@ namespace DarkFantasy.Rendering
     {
         [Header("Background fog")]
         [SerializeField] private FogState background = FogState.Default;
+        [SerializeField, Tooltip("Outdoor atmospheric scattering for this controller only; leaves shared renderer material unchanged.")] private bool exteriorLighting;
+        public bool ExteriorLighting { get => exteriorLighting; set => exteriorLighting=value; }
         [Header("View and smoothing")]
         [SerializeField, Min(0f), Tooltip("Seconds to smooth route handoffs and sudden movement. Zero follows position immediately.")] private float smoothingTime = .2f;
         [SerializeField, Tooltip("Optional camera restriction. Empty applies independently to every gameplay camera.")] private Camera targetCamera;
@@ -54,7 +56,6 @@ namespace DarkFantasy.Rendering
 #endif
             if(!controllers.Contains(this)) controllers.Add(this);
             owner=controllers[controllers.Count-1];
-            AsciiRuntimeController.FogManagedExternally=true;
             RenderPipelineManager.beginCameraRendering-=BeginCamera;
             RenderPipelineManager.beginCameraRendering+=BeginCamera;
         }
@@ -62,7 +63,7 @@ namespace DarkFantasy.Rendering
         private void Apply(Camera camera,bool allowOffscreen)
         {
             bool use=isActiveAndEnabled && camera!=null && camera.cameraType==CameraType.Game &&
-                (allowOffscreen || targetCamera==camera || AsciiFixedCanvas.IsGameplayView(camera)) &&
+                (allowOffscreen || targetCamera==camera || GameplayView.IsGameplayView(camera)) &&
                 camera.cullingMask!=0 && (targetCamera==null || camera==targetCamera) &&
                 camera.GetUniversalAdditionalCameraData().renderType==CameraRenderType.Base;
             FogState state=background;
@@ -77,6 +78,7 @@ namespace DarkFantasy.Rendering
                 }
                 state=view.State;
             }
+            Shader.SetGlobalFloat("_DFWorldFogExterior",use && exteriorLighting?1f:0f);
             Shader.SetGlobalFloat("_DFWorldFogActive",use?1f:0f);
             Shader.SetGlobalVector("_DFWorldFogParams",new Vector4(use?state.Density:0f,state.StartDistance,state.EndDistance,state.Softness));
             // Globals do not receive Material.SetColor's color-space handling.
@@ -86,7 +88,7 @@ namespace DarkFantasy.Rendering
         {
             if(owner!=this) return;
             // Stay subscribed while disabled so every following camera explicitly gets zero fog.
-            Shader.SetGlobalFloat("_DFWorldFogActive",0f);
+            Shader.SetGlobalFloat("_DFWorldFogExterior",0f);Shader.SetGlobalFloat("_DFWorldFogActive",0f);
             Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero);views.Clear();
         }
         private void OnDestroy()
@@ -95,8 +97,7 @@ namespace DarkFantasy.Rendering
             controllers.Remove(this);
             if(owner!=this) return;
             owner=controllers.Count>0 ? controllers[controllers.Count-1] : null;
-            AsciiRuntimeController.FogManagedExternally=owner!=null;
-            Shader.SetGlobalFloat("_DFWorldFogActive",0f);Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero);
+            Shader.SetGlobalFloat("_DFWorldFogExterior",0f);Shader.SetGlobalFloat("_DFWorldFogActive",0f);Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero);
         }
         private void OnValidate() { background.Validate(); smoothingTime=Mathf.Max(0f,smoothingTime); }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -111,7 +112,7 @@ namespace DarkFantasy.Rendering
                 }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { owner=null;controllers.Clear();AsciiRuntimeController.FogManagedExternally=false;
-            Shader.SetGlobalFloat("_DFWorldFogActive",0f);Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero); }
+        private static void ResetStatics() { owner=null;controllers.Clear();
+            Shader.SetGlobalFloat("_DFWorldFogExterior",0f);Shader.SetGlobalFloat("_DFWorldFogActive",0f);Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero); }
     }
 }

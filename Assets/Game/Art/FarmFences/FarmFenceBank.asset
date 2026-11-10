@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a1504bc2168c49eb9fa1bafcf49953f, type: 3}
+  m_Name: FarmFenceBank
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FenceBank
+  sections:
+  - {fileID: 1642033549025761955, guid: 4e8f7cfb4c63d45d6b3e3aa3cdef268c, type: 3}
+  - {fileID: 4445548030776516279, guid: 93d2fc5bc85c34ac0a1c6f88924416d5, type: 3}
+  - {fileID: 8194057452515670960, guid: f1b0cf599c0834eaab30d391bd6b3485, type: 3}
+  - {fileID: 1344868523057819831, guid: 95a43d044222443f79a86d26c3c6794b, type: 3}
+  - {fileID: 4666249776023446418, guid: d52096bbaa7a2436cb8d887527457cad, type: 3}
+  - {fileID: 298087973414283958, guid: ee8355d9d23e8436cad0d036d0755d96, type: 3}
+  - {fileID: 7032201062744471568, guid: ca53c1db8c9154efd9fa8ac0a47d4ebe, type: 3}
+  - {fileID: 2906999446006963633, guid: 519bf20d5dbd8436a8e94bc89f4acced, type: 3}
+  post: {fileID: 4846954996875593965, guid: fbebf40bb05d14086b7aade72ec2cccf, type: 3}
+  nativeLength: 2.4
+  nativeHeight: 1.2

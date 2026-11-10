@@ -25,6 +25,7 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/Franks Conveyor/Apply Reference One Environment")]
         public static void Apply()
         {
+            FenceSceneMigration.RequireLegacyScene();
             var scene=SceneManager.GetActiveScene();
             if(scene.path!=FranksConveyorBuilder.ScenePath||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode||EditorApplication.isCompiling||EditorApplication.isUpdating)throw new InvalidOperationException("Need saved idle FranksConveyor");
             var roots=scene.GetRootGameObjects();

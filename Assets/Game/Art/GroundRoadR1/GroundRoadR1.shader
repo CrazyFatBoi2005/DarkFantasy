@@ -9,6 +9,9 @@ Shader "DarkFantasy/Ground Road R1"
   _LegacySoilColor("Existing soil boundary",Color)=(.22,.25,.17,1)
   _MetersPerTile("Soil metres per repeat",Float)=2.5
   _LitterMeters("Litter metres per repeat",Float)=2
+  [HideInInspector] _PathMask("Baked route mask",2D)="black"{}
+  [HideInInspector] _PathMaskBounds("Route mask world bounds",Vector)=(0,0,1,1)
+  [HideInInspector] _PathMaskEnabled("Use route mask",Float)=0
   _StoneMode("Individual landing stone",Float)=0
  }
  SubShader {
@@ -26,7 +29,9 @@ Shader "DarkFantasy/Ground Road R1"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
    TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
+   TEXTURE2D(_PathMask);SAMPLER(sampler_PathMask);
    CBUFFER_START(UnityPerMaterial)
+   float4 _PathMaskBounds;float _PathMaskEnabled;
    float4 _Tint,_LegacyRoadColor,_LegacySoilColor;float _MetersPerTile,_LitterMeters,_StoneMode;
    CBUFFER_END
    struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 road:TEXCOORD0;float2 foot:TEXCOORD1;};
@@ -35,6 +40,15 @@ Shader "DarkFantasy/Ground Road R1"
    float Hash(float2 p){p=frac(p*float2(123.34,456.21));p+=dot(p,p+45.32);return frac(p.x*p.y);}
    float Noise(float2 p){float2 a=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(Hash(a),Hash(a+float2(1,0)),f.x),lerp(Hash(a+float2(0,1)),Hash(a+1),f.x),f.y);}
    half4 Frag(V i):SV_Target {
+    float authoredCoverage = -1;
+    if (_PathMaskEnabled > .5)
+    {
+     float2 maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
+     float inside=step(0,maskUV.x)*step(0,maskUV.y)*step(maskUV.x,1)*step(maskUV.y,1);
+     float4 route=SAMPLE_TEXTURE2D(_PathMask,sampler_PathMask,saturate(maskUV));
+     i.road=route.rg; i.foot=float2(1000,route.b);
+     authoredCoverage=route.a*inside;
+    }
     float2 uv=i.world.xz/max(.1,_MetersPerTile);
     float blend=smoothstep(.25,.75,Noise(i.world.xz*.11));
     half3 soilA=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv).rgb;
@@ -49,6 +63,7 @@ Shader "DarkFantasy/Ground Road R1"
     float fringe=(Noise(i.world.xz*2.1)-.5)*.5+(Noise(i.world.xz*.51)-.5)*.4;
     float mainRoad=1-smoothstep(i.foot.y-.7,i.foot.y+.45,abs(i.road.x)+fringe);
     float footRoad=1-smoothstep(.5,1.05,abs(i.foot.x)+fringe*.5);
+    if(authoredCoverage>=0){mainRoad=authoredCoverage;footRoad=0;}
     float travelled=max(mainRoad,footRoad);
     float wobble=.055*sin(i.road.y*.72)+.03*sin(i.road.y*1.71);
     float variableWidth=.84+.25*Noise(float2(i.road.y*.7+3,i.road.x+17));
@@ -90,5 +105,22 @@ Shader "DarkFantasy/Ground Road R1"
    }
    ENDHLSL
   }
+  // The low-resolution gameplay target can request a depth prepass.
+  // Ground must contribute there so world fog uses its surface distance, not the sky behind it.
+  Pass {
+   Name "DepthOnly"
+   Tags { "LightMode"="DepthOnly" }
+   ZWrite On ColorMask R Cull Back
+   HLSLPROGRAM
+   #pragma vertex DepthVert
+   #pragma fragment DepthFrag
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   struct DepthInput { float4 positionOS:POSITION; };
+   struct DepthOutput { float4 positionCS:SV_POSITION; };
+   DepthOutput DepthVert(DepthInput v){DepthOutput o;o.positionCS=TransformObjectToHClip(v.positionOS.xyz);return o;}
+   half DepthFrag(DepthOutput i):SV_Target{return i.positionCS.z;}
+   ENDHLSL
+  }
+
  }
 }

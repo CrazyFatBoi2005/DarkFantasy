@@ -105,9 +105,9 @@ namespace DarkFantasy.EventFocus
             { Cancel(); return; }
             rotation = Turn(rotation, (tracksTarget ? target.position : point) - view.transform.position,
                 turnSpeed, Time.unscaledDeltaTime, turnSettleSeconds);
-            GetComponent<ZombieRagdoll>()?.SetEventFocusLook(rotation);
+            GetComponent<PlayerRagdoll>()?.SetEventFocusLook(rotation);
             GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.SetEventFocusLook(rotation);
-            var mover = GetComponent<PlayerZombieMover>();
+            var mover = GetComponent<PlayerBodyMover>();
             if (mover != null) mover.SetEventFocusLook(rotation);
             var simple = GetComponent<FirstPersonController>();
             if (simple != null) simple.SetEventFocusLook(rotation);

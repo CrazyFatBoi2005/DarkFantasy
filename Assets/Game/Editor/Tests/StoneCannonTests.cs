@@ -55,7 +55,7 @@ namespace DarkFantasy.EditorTests
             var targetObject = new GameObject("Head target");
             targetObject.SetActive(false);
             targetObject.transform.position = origin + Vector3.forward * 3.5f;
-            var target = targetObject.AddComponent<ZombieRagdoll>();
+            var target = targetObject.AddComponent<PlayerRagdoll>();
             var head = new GameObject("Head").transform;
             head.SetParent(targetObject.transform, false);
             var physics = new GameObject("Physics");
@@ -104,7 +104,7 @@ namespace DarkFantasy.EditorTests
             var targetObject = new GameObject("Relocated head target");
             targetObject.SetActive(false);
             targetObject.transform.position = origin + Vector3.forward * 3.5f;
-            var target = targetObject.AddComponent<ZombieRagdoll>();
+            var target = targetObject.AddComponent<PlayerRagdoll>();
             var head = new GameObject("Head").transform;
             head.SetParent(targetObject.transform, false);
             var physics = new GameObject("Physics");

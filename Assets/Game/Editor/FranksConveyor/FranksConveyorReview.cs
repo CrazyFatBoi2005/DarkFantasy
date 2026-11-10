@@ -21,7 +21,7 @@ namespace DarkFantasy.EditorTools
         static RuneFreightLift lift;
         static ConveyorLevel level;
         static ConveyorSorting sorting;
-        static PlayerZombieMover mover;
+        static PlayerBodyMover mover;
         static FranksConveyorReview(){EditorApplication.update+=Tick;Application.logMessageReceived+=Log;}
         [MenuItem("Dark Fantasy/Franks Conveyor/Play Prototype")]
         public static void PlayPrototype()
@@ -64,7 +64,7 @@ namespace DarkFantasy.EditorTools
             if(EditorApplication.timeSinceStartup<deadline)return;
             try
             {
-                if(phase==0){mover=UnityEngine.Object.FindFirstObjectByType<PlayerZombieMover>();level=UnityEngine.Object.FindFirstObjectByType<ConveyorLevel>();sorting=UnityEngine.Object.FindFirstObjectByType<ConveyorSorting>();lift=UnityEngine.Object.FindFirstObjectByType<RuneFreightLift>();Place(new Vector3(0,.2f,-12),0);phase++;deadline=EditorApplication.timeSinceStartup+3;return;}
+                if(phase==0){mover=UnityEngine.Object.FindFirstObjectByType<PlayerBodyMover>();level=UnityEngine.Object.FindFirstObjectByType<ConveyorLevel>();sorting=UnityEngine.Object.FindFirstObjectByType<ConveyorSorting>();lift=UnityEngine.Object.FindFirstObjectByType<RuneFreightLift>();Place(new Vector3(0,.2f,-12),0);phase++;deadline=EditorApplication.timeSinceStartup+3;return;}
                 if(phase==1){ScreenCapture.CaptureScreenshot(Output+"/play-arrival.png");phase=11;deadline=EditorApplication.timeSinceStartup+1;return;}
                 if(phase==11){Place(new Vector3(-5.5f,.15f,24),0);mover.Autopilot=true;mover.AutoMove=Vector2.up;mover.AutoSprint=true;routeDeadline=EditorApplication.timeSinceStartup+35;phase=12;deadline=0;return;}
                 if(phase==12)

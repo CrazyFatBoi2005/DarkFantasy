@@ -17,7 +17,7 @@ namespace DarkFantasy.Locomotion
         private GUIStyle markerStyle;
         private CharacterController body;
         private ProceduralRig rig;
-        private ZombieRagdoll ragdoll;
+        private PlayerRagdoll ragdoll;
         private DarkFantasy.Items.ItemHands items;
         private int OccupiedHands => items != null && items.Held != null ? items.Held.HandCount : 0;
         private Vector3 velocity, acceleration;
@@ -54,7 +54,7 @@ namespace DarkFantasy.Locomotion
             posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
             if(posture == null) posture = gameObject.AddComponent<DarkFantasy.Stealth.CrawlCapsule>();
             rig = GetComponent<ProceduralRig>();
-            ragdoll = GetComponent<ZombieRagdoll>();
+            ragdoll = GetComponent<PlayerRagdoll>();
             foreach (var manual in GetComponents<DebugMover>()) manual.enabled = false;
             foreach (var probe in GetComponents<BenchProbe>()) probe.enabled = false;
             rig.SetSource(this);
@@ -111,7 +111,7 @@ namespace DarkFantasy.Locomotion
         {
             if (!showMarker || Event.current.type != EventType.Repaint) return;
             Camera view = Camera.main;
-            if (!AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)) return;
+            if (!DarkFantasy.Rendering.GameplayView.IsGameplayView(view)) return;
             float height = rig != null && rig.Metrics.IsValid ? rig.Metrics.Height : 1.7f;
             Vector3 screen = view.WorldToViewportPoint(transform.position + Vector3.up * (height + .15f));
             if (screen.z <= 0f || screen.x < 0f || screen.x > 1f || screen.y < 0f || screen.y > 1f) return;

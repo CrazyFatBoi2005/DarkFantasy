@@ -1,4 +1,4 @@
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -13,8 +13,6 @@ namespace DarkFantasy.Rendering
         [SerializeField] private UniversalRenderPipelineAsset pipeline;
         [SerializeField] private int readableIndex = -1;
         [SerializeField] private int originalIndex = -1;
-        [SerializeField] private AsciiRuntimeController[] legacyControllers;
-        private bool[] enabledBefore;
         private UniversalAdditionalCameraData cameraData;
         private bool applied, previousMode;
 
@@ -23,9 +21,6 @@ namespace DarkFantasy.Rendering
         private void OnEnable()
         {
             cameraData = GetComponent<Camera>().GetUniversalAdditionalCameraData();
-            enabledBefore = new bool[legacyControllers != null ? legacyControllers.Length : 0];
-            for (int i = 0; i < enabledBefore.Length; i++)
-                enabledBefore[i] = legacyControllers[i] != null && legacyControllers[i].enabled;
             Apply();
         }
         private void Update()
@@ -37,8 +32,6 @@ namespace DarkFantasy.Rendering
         {
             if (cameraData == null || pipeline == null || readableIndex < 0
                 || GraphicsSettings.currentRenderPipeline != pipeline) return;
-            for (int i = 0; i < enabledBefore.Length; i++)
-                if (legacyControllers[i] != null) legacyControllers[i].enabled = !readable && enabledBefore[i];
             cameraData.SetRenderer(readable ? readableIndex : originalIndex);
             previousMode = readable;
             applied = true;
@@ -48,8 +41,6 @@ namespace DarkFantasy.Rendering
         {
             if (!applied) return;
             if (cameraData != null) cameraData.SetRenderer(originalIndex);
-            for (int i = 0; i < enabledBefore.Length; i++)
-                if (legacyControllers[i] != null) legacyControllers[i].enabled = enabledBefore[i];
             applied = false;
         }
     }

@@ -8,7 +8,7 @@ namespace DarkFantasy.Items
     [DefaultExecutionOrder(250)]
     public sealed partial class GripWorkshop : MonoBehaviour
     {
-        [SerializeField] private PlayerZombieMover player;
+        [SerializeField] private PlayerBodyMover player;
         [SerializeField] private ItemHands hands;
         [SerializeField] private Camera eye;
         [SerializeField] private Camera studio;
@@ -67,7 +67,7 @@ namespace DarkFantasy.Items
 
         public GripPoseProfile Draft => drafts != null ? drafts[selected] : null;
         public HeldItem CurrentItem => items != null && items.Length > selected ? items[selected] : null;
-        public void Configure(PlayerZombieMover mover, ItemHands carrier, Camera first, Camera preview, HeldItem[] props, GameObject course)
+        public void Configure(PlayerBodyMover mover, ItemHands carrier, Camera first, Camera preview, HeldItem[] props, GameObject course)
         { player = mover; hands = carrier; eye = first; studio = preview; items = props; stairs = course; }
         private void Start()
         {
