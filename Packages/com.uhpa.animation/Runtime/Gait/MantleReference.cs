@@ -1014,7 +1014,10 @@ namespace UHPA.Gait
         /// <summary>Retarget hypothesis (lead decision 2026-11-10): HOLD's hands-free crouch is folded
         /// ~85 degrees with the head below the shoulders. Once the last hand has released, the recorded
         /// trunk rotations are reduced by <see cref="TorsoOpenFraction"/> so the chest stays open.</summary>
-        public const float TorsoOpenFraction=.42f;
+        public const float TorsoOpenFraction=.5f;
+        /// <summary>Approach palm clearance above the plant height (leg lengths) reached over the last
+        /// <see cref="ApproachPalmRamp"/> of horizontal travel; see ReferenceMantleFrame.</summary>
+        public const float ApproachPalmClearance=.07f, ApproachPalmRamp=.05f;
         private static SourceKey Source(in UHPAMantlePlan p, float t)
         {
             var key=Interpolate(LowBodySource(p,SourceTime(p, t, false)), HighSource(SourceTime(p, t, true)), Blend(p), t);
@@ -1583,7 +1586,8 @@ namespace UHPA.Gait
             {
                 bool left = side == 0;
                 if ((left ? p.LeftPalmUsed : p.RightPalmUsed) == 0) continue;
-                if (t < p.Times.HandPlant || t > (left ? p.Times.LeftRelease : p.Times.RightRelease)) continue;
+                float armRelease = (left ? p.Times.LeftRelease : p.Times.RightRelease);
+                if (t < p.Times.HandPlant || t > armRelease) continue;
                 var arm = left ? body.LeftArm : body.RightArm;
                 float3 wrist = (left ? p.LeftPalm : p.RightPalm) + p.TopNormal * CrawlContact.PalmDepth(arm, body, s);
                 float3 shoulder = math.rotate(p.Rotation, ShoulderInRoot(p, t, body, arm, float3.zero));
@@ -2159,16 +2163,22 @@ namespace UHPA.Gait
             return ((left?b.LeftPalm:b.RightPalm)-(left?a.LeftPalm:a.RightPalm))/(b.T-a.T);
         }
         /// <summary>Exact one-sided recorded wrist derivative per unit EntryPhase, in world metres.</summary>
+        /// <summary>End of the eased approach reach: the plant for low/mid boxes (their arms otherwise
+        /// stretch out 0.2 s early), the recorded reach apex for the high box, where it nearly coincides.</summary>
+        private static float ApproachEaseEnd(in UHPAMantlePlan p)
+            => math.lerp(p.Times.HandPlant, p.HandApexTime, Blend(p));
+
         public static float3 EntryPalmTangent(in UHPAMantlePlan p,float time,bool left,bool outgoing)
         {
             float blend=Blend(p),rate=math.lerp(PhaseDerivative(p,time,false),PhaseDerivative(p,time,true),blend);
             if(rate==0f) return float3.zero;
-            // Palm() samples the recorded hand path at the eased time tau = apex*u^2 before the reach apex.
+            // Palm() samples the recorded hand path at the eased time tau = plant*u^2 before the plant.
             float tau=time,chain=1f;
-            if((time<p.HandApexTime||(time==p.HandApexTime&&!outgoing))&&p.HandApexTime>0f)
+            float easeEnd=ApproachEaseEnd(p);
+            if((time<easeEnd||(time==easeEnd&&!outgoing))&&easeEnd>0f)
             {
-                float u=math.saturate(time/p.HandApexTime);
-                tau=p.HandApexTime*u*u;chain=2f*u;
+                float u=math.saturate(time/easeEnd);
+                tau=easeEnd*u*u;chain=2f*u;
             }
             float low=PhaseDerivative(p,tau,false)*chain,high=PhaseDerivative(p,tau,true)*chain;
             float3 derivative=math.lerp(LowPalmRate(SourceTime(p,tau,false),left,outgoing)*low,
@@ -2214,12 +2224,13 @@ namespace UHPA.Gait
             float anchor = t < p.Times.HandPlant ? p.Times.HandPlant : release;
             // Approach arms: the recorded reach starts while the feet are still walking, which reads as a
             // stiff zombie reach. Traverse the same recorded hand path later (quadratic ease-in on plan time up to the
-            // recorded reach apex) so the arms stay in their walking swing until just before the edge.
+            // plant) so the arms stay in their walking swing until just before the edge.
             float sample = t;
-            if (t < p.HandApexTime && p.HandApexTime > 0f)
+            float easeEnd = ApproachEaseEnd(p);
+            if (t < easeEnd && easeEnd > 0f)
             {
-                float u = math.saturate(t / p.HandApexTime);
-                sample = p.HandApexTime * u * u;
+                float u = math.saturate(t / easeEnd);
+                sample = easeEnd * u * u;
             }
             return plant + Vector(p, (SourcePalm(p, sample, left) - SourcePalm(p, anchor, left)) * p.ReferenceLegLength);
         }
@@ -2245,6 +2256,7 @@ namespace UHPA.Gait
             ankle+=launch*(1f-Smooth(progress))+(destination-World(p,to))*Smooth(progress);
             return ankle;
         }
+
 
         private static float3 FootKey(in UHPAMantlePlan p, in UHPABodyData body, in UHPAGaitSettings s, in SourceKey source, float t, bool left)
         {

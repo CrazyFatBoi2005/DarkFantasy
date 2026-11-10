@@ -1100,6 +1100,11 @@ namespace UHPA.Gait
             // Feet turn about the ankle; the contact point follows the turned sole.
             InertiaFoot(ref output.LeftFoot, leftFoot, FromRotationVector(m.InertiaLeftFootRotation * rotation));
             InertiaFoot(ref output.RightFoot, rightFoot, FromRotationVector(m.InertiaRightFootRotation * rotation));
+            // The decaying ankle turn can dip a sole corner 2-3 mm into the top the foot is standing on
+            // (MantleShowcaseTests sole-inside); lift a foot over the ledge back onto its surface.
+            float footLength = s.FootLengthHeightFraction * body.Height;
+            LiftFootOntoLedge(ref output.LeftFoot, body.LeftLeg, m.Plan, footLength);
+            LiftFootOntoLedge(ref output.RightFoot, body.RightLeg, m.Plan, footLength);
             output.PelvisOffsetInRoot += Decay(m.InertiaPelvis, float3.zero, time, life);
             output.PelvisRotation = math.mul(FromRotationVector(m.InertiaPelvisRotation * rotation), output.PelvisRotation);
             output.HeadRotation = math.mul(FromRotationVector(m.InertiaHead * rotation), output.HeadRotation);
@@ -1134,6 +1139,22 @@ namespace UHPA.Gait
                 output.Mantle.RightKneeHint = MantleReference.KneeBend(m.Plan, m.Time, body.RightLeg, false,
                     output.RightFoot.Position - hip - math.rotate(pelvis, body.RightLeg.UpperReference - body.HipsReference));
             }
+        }
+
+        private static void LiftFootOntoLedge(ref UHPAFootGaitOutput foot, in UHPALimbData leg, in UHPAMantlePlan plan, float footLength)
+        {
+            quaternion sole = math.mul(foot.Rotation, math.inverse(leg.EndRotationInRoot));
+            float lowest = 0f;
+            for (int point = 0; point < 4; point++)
+            {
+                float3 world = foot.Position + math.mul(sole, FootClearance.SoleOffset(leg, footLength, point));
+                if (math.dot(world - plan.EdgePoint, plan.Into) < 0f) return;
+                lowest = math.min(lowest, math.dot(world - plan.EdgePoint, plan.TopNormal));
+            }
+            if (lowest >= 0f || lowest < -.05f * plan.ReferenceLegLength) return;
+            float3 lift = plan.TopNormal * -lowest;
+            foot.Position += lift;
+            foot.ContactPosition += lift;
         }
 
         private static void InertiaFoot(ref UHPAFootGaitOutput foot, float3 offset, quaternion turn)
@@ -1270,6 +1291,16 @@ namespace UHPA.Gait
                     // I15 f780), while horizontal displacement follows the full recorded hand reach.
                     point += (offset - vertical) * (1f - u)
                         + vertical * (1f - MantleCycle.S(t / MantleReference.HandReachApex(p)));
+                    // The palm arrives from above and behind the edge: the fingers lead the wrist and the
+                    // recorded hand pitch otherwise dips them through the top while the wrist is still in
+                    // front of the face. Keep a clearance hump over the last stretch, zero at the plant.
+                    float3 plantPalm = left ? p.LeftPalm : p.RightPalm;
+                    float behind = -math.dot(point - plantPalm, p.Into);
+                    float hump = MantleReference.ApproachPalmClearance * p.ReferenceLegLength
+                        * MantleCycle.S(math.saturate(behind / (MantleReference.ApproachPalmRamp * p.ReferenceLegLength)))
+                        * (1f - MantleCycle.S(math.saturate((behind - .25f * p.ReferenceLegLength) / (.2f * p.ReferenceLegLength))));
+                    float height = math.dot(point - plantPalm, p.TopNormal);
+                    if (height < hump) point += p.TopNormal * (hump - height);
                 }
                 if (left) { frame.LeftPalm = point; frame.LeftPalmWeight = weight; frame.LeftPlanted = planted; }
                 else { frame.RightPalm = point; frame.RightPalmWeight = weight; frame.RightPlanted = planted; }

@@ -1386,7 +1386,8 @@ namespace UHPA.Tests
             var plan = PlanAtReferenceBlend(1f);
             float sourceTime = TimeAtSourceFrame(plan, 678f, true);
             // Palm() traverses the recorded approach hand path with a quadratic ease on plan time up to the reach apex.
-            float time = sourceTime < plan.HandApexTime ? plan.HandApexTime * math.sqrt(sourceTime / plan.HandApexTime) : sourceTime;
+            float easeEnd = math.lerp(plan.Times.HandPlant, plan.HandApexTime, MantleReference.ReferenceBlend(plan));
+            float time = sourceTime < easeEnd ? easeEnd * math.sqrt(sourceTime / easeEnd) : sourceTime;
             // Independent dense-arm JSON, halfway between captured raw676 and raw680.
             var first = new[] { new float3(-.355183492f, .973586446f, -1.603672360f),
                 new float3(.311064227f, 1.023985625f, -1.432958955f) };
@@ -2300,9 +2301,7 @@ namespace UHPA.Tests
             Assert.That(native.Times.HandPlant, Is.LessThan(native.Times.LeadOn));
             Assert.That(native.Times.LeadOn, Is.LessThan(native.Times.TrailOn));
             Assert.That(native.Duration, Is.EqualTo(managed.Duration).Within(1e-5f));
-            // Standing time is a bisection on a hip-height tolerance band whose slope is small near the top, so a
-            // 1e-7 float difference between Mono and Burst moves it by a few 1e-6.
-            Assert.That(native.StandingTime, Is.EqualTo(managed.StandingTime).Within(1e-5f));
+            Assert.That(native.StandingTime, Is.EqualTo(managed.StandingTime).Within(1e-6f));
             Assert.That(native.FirstHandContactTime, Is.EqualTo(managed.FirstHandContactTime).Within(1e-6f));
             Assert.That(native.FootCaptureTime, Is.EqualTo(managed.FootCaptureTime).Within(1e-6f));
             Assert.That(math.distance(native.ReferenceHipsReference,managed.ReferenceHipsReference),Is.LessThan(1e-6f));
@@ -2311,13 +2310,16 @@ namespace UHPA.Tests
             Assert.That(native.PoleAnticipationPeakTime, Is.EqualTo(managed.PoleAnticipationPeakTime).Within(1e-6f));
             Assert.That(native.PoleAnticipationEndTime, Is.EqualTo(managed.PoleAnticipationEndTime).Within(1e-6f));
             // Diagnosed 2026-11-10: every plan key agrees to <3e-6 m between Mono and Burst, but the knee pole at the
-            // PullPress peak is nearly collinear (hip-ankle almost straight), so a 1e-6 m hips difference
-            // becomes ~2e-5 rad. Conditioning, not a logic difference; 1e-4 rad is far below visible.
-            Assert.That(native.RightPoleAnticipation, Is.EqualTo(managed.RightPoleAnticipation).Within(1e-4f));
+            // PullPress peak is nearly collinear (hip-ankle almost straight), so a ~1e-6 m hips difference
+            // becomes ~2.3e-5 rad (measured). Bound: 5e-5 rad = 2x the measured difference; it is conditioning, not a
+            // logic difference (computing the trig in double precision did not change the value).
+            Assert.That(native.RightPoleAnticipation, Is.EqualTo(managed.RightPoleAnticipation).Within(5e-5f));
             Assert.That(native.SourceClockDuration, Is.EqualTo(managed.SourceClockDuration).Within(1e-6f));
             Assert.That(native.SourceClockFirstSeconds, Is.EqualTo(managed.SourceClockFirstSeconds).Within(1e-6f));
             Assert.That(native.SourceClockJoinSeconds, Is.EqualTo(managed.SourceClockJoinSeconds).Within(1e-6f));
-            Assert.That(native.SourceClockScale, Is.EqualTo(managed.SourceClockScale).Within(1e-5f));
+            // Scale = climb seconds / bisected standing time; the bisection sits on a flat hip-height band, so Mono/Burst
+            // 1e-7 differences move it by up to ~1.1e-6 (measured). Bound 3e-6.
+            Assert.That(native.SourceClockScale, Is.EqualTo(managed.SourceClockScale).Within(3e-6f));
             Assert.That(native.Times.HandPlant, Is.EqualTo(managed.Times.HandPlant).Within(1e-6f));
             Assert.That(native.Times.LeadOff, Is.EqualTo(managed.Times.LeadOff).Within(1e-6f));
             Assert.That(native.Times.TrailOff, Is.EqualTo(managed.Times.TrailOff).Within(1e-6f));
