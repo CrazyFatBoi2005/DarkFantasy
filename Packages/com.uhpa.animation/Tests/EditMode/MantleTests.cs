@@ -676,13 +676,16 @@ namespace UHPA.Tests
                 Grounded=1,HasGroundedSample=1,DeltaTime=1f/120f
             };
             for(int i=0;i<60;i++){source.SetInput(input);source.Fill(ref pose,input.DeltaTime);}
-            int frames=(int)math.ceil(plan.Duration/input.DeltaTime)+120;
+            int activeLastFrame=(int)math.ceil(plan.Duration/input.DeltaTime);
+            int frames=activeLastFrame+120;
             int walkingHandFrames=0;
             for(int i=0;i<frames;i++)
             {
                 float time=math.min(1f,i*input.DeltaTime/plan.Duration);
                 MantleCycle.SampleRoot(plan,time,out input.RootPosition,out input.RootRotation);
-                input.Mantle=time<1f?new UHPAMantleCommand{Active=1,Time=time,Plan=plan}:default;
+                // Emit the exact final reference frame before returning control to walking.
+                // Skipping t=1 leaves the last captured hand weight positive throughout inertia.
+                input.Mantle=i<=activeLastFrame?new UHPAMantleCommand{Active=1,Time=time,Plan=plan}:default;
                 source.SetInput(input);source.Fill(ref pose,input.DeltaTime);
                 var output=source.Output;
                 foreach(bool left in new[]{false,true})
@@ -742,6 +745,75 @@ namespace UHPA.Tests
                 Assert.That(FootClearance.MinimumHeight(projected,foot,leg,length,plan.EdgePoint,plan.TopNormal),Is.GreaterThanOrEqualTo(-1e-6f*l));
                 Assert.That(math.dot(projected-raw,plan.Into),Is.EqualTo(0f).Within(1e-6f*l));
             }
+        }
+
+        [TestCase(.623590517f)]
+        [TestCase(.7f)]
+        public void ActualZombieProportionsKeepTheLowBodySmoothAndTheWarpedFreeLegReachable(float heightOverLeg)
+        {
+            var anatomy=MantleMeasuredBodyFixtures.ExactZombieBody043752();
+            Assert.That(anatomy.LeftLeg.UpperLength,Is.EqualTo(.324180573f));
+            Assert.That(anatomy.RightLeg.UpperLength,Is.EqualTo(.323540032f));
+            float l=anatomy.MinimumLegReach,height=heightOverLeg*l;
+            var query=Input();query.CapsuleRadius=.15f*anatomy.Height;
+            float standoff=MantleReference.ApproachStandoff(anatomy,query.CapsuleRadius,height);
+            var boxes=new[]{Ledge(height,standoff)};var faces=new UHPAMantleFaceHits();
+            for(int k=0;k<UHPAMantleQuery.FaceRayCount;k++) faces[k]=Cast(boxes,UHPAMantleQuery.FaceRay(anatomy,query,k));
+            var face=UHPAMantleQuery.Face(query,faces);var tops=new UHPAMantleTopHits();
+            for(int k=0;k<UHPAMantleQuery.TopRayCount;k++) tops[k]=Cast(boxes,UHPAMantleQuery.TopRay(anatomy,settings,query,face,k));
+            var hit=UHPAMantleQuery.Evaluate(anatomy,settings,query,faces,tops);
+            Assert.That(hit.Allowed,Is.EqualTo(1),hit.Reason.ToString());
+            Assert.That(MantleCycle.TryPlan(hit,anatomy,settings,query,out var plan),Is.True);
+            var state=new UHPAGaitState();
+            var input=new UHPAGaitInput
+            {
+                RootPosition=new float3(0,.928414643f,0),RootRotation=quaternion.identity,
+                GroundNormal=new float3(0,1,0),SupportRotation=quaternion.identity,
+                SupportDeltaRotation=quaternion.identity,Grounded=1,HasGroundedSample=1,DeltaTime=1f/120f
+            };
+            GaitCycle.Initialize(ref state,anatomy,settings,input);
+            for(int k=0;k<60;k++) GaitCycle.Step(ref state,anatomy,settings,input,out _);
+            float previousSeconds=0f;float3 previousHips=default,previousVelocity=default;
+            float peak=0f;int accelerationSamples=0,warpedSamples=0;
+            string where="";
+            int frames=(int)math.ceil(plan.Duration*120f);
+            for(int frame=1;frame<=frames;frame++)
+            {
+                float seconds=math.min(plan.Duration,frame/120f),time=seconds/plan.Duration;
+                float3 previousRoot=input.RootPosition;
+                input.DeltaTime=seconds-previousSeconds;
+                MantleCycle.SampleRoot(plan,time,out input.RootPosition,out input.RootRotation);
+                input.ActualVelocity=(input.RootPosition-previousRoot)/input.DeltaTime;
+                input.Mantle=new UHPAMantleCommand{Active=1,Time=time,Plan=plan};
+                GaitCycle.Step(ref state,anatomy,settings,input,out var output);
+                float source=MantleReference.SourceLowFrame(plan,time);
+                float3 hip=input.RootPosition+math.rotate(input.RootRotation,anatomy.HipsReference+output.PelvisOffsetInRoot);
+                float3 velocity=(hip-previousHips)/input.DeltaTime;
+                if(frame>2&&source>=578f&&source<=603f)
+                {
+                    float acceleration=math.length(velocity-previousVelocity)/input.DeltaTime/9.81f;
+                    accelerationSamples++;
+                    if(acceleration>peak){peak=acceleration;where=$"source {source:R}, t {time:R}, hips {hip}, frame {frame}";}
+                }
+                if(source>=630f&&source<=638f)
+                {
+                    warpedSamples++;
+                    var foot=output.RightFoot;var leg=anatomy.RightLeg;
+                    Assert.That(foot.Planted,Is.EqualTo(0),"the witness is after crossing and before right landing");
+                    float3 joint=hip+math.rotate(math.mul(input.RootRotation,output.PelvisRotation),leg.UpperReference-anatomy.HipsReference);
+                    float span=math.distance(joint,foot.Position);
+                    float minimum=math.sqrt(leg.UpperLength*leg.UpperLength+leg.LowerLength*leg.LowerLength
+                        +2f*leg.UpperLength*leg.LowerLength*math.cos(leg.FlexionLimitsRadians.y));
+                    float maximum=math.sqrt(leg.UpperLength*leg.UpperLength+leg.LowerLength*leg.LowerLength
+                        +2f*leg.UpperLength*leg.LowerLength*math.cos(leg.FlexionLimitsRadians.x));
+                    Assert.That(span,Is.GreaterThanOrEqualTo(minimum-1e-5f*l).And.LessThanOrEqualTo(maximum+1e-5f*l),
+                        $"actual Zombie post-warp goal at source {source:R}, joint {joint}, ankle {foot.Position}");
+                }
+                previousVelocity=velocity;previousHips=hip;previousSeconds=seconds;
+            }
+            Assert.That(accelerationSamples,Is.GreaterThan(1));
+            Assert.That(warpedSamples,Is.GreaterThan(1));
+            Assert.That(peak,Is.LessThan(21f),"the low source580→600 body must keep the existing physical acceleration guard; "+where);
         }
 
         private static string DescribeReferenceInterval(in UHPAMantlePlan plan, float time)

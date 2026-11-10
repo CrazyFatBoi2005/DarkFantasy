@@ -1363,6 +1363,19 @@ namespace UHPA.Gait
             float3 right=CorrespondenceHips(pose,p,body,s,false);
             float3 left=CorrespondenceHips(pose,p,body,s,true);
             float3 fitted=(right+left*trailing)/(1f+trailing);
+            float lower=LowerReferenceBlend(p);
+            if(lower>0f)
+            {
+                // I1 remains supported by its LEFT floor leg until the RIGHT sole lands. A free
+                // swing cannot own the body root: transfer onto right top support over the measured
+                // first-touch to deepest-load interval, then add left only after its top contact.
+                float phase=SourceProgress(p,pose.Time),rightOn=SourceProgress(p,p.Times.LeadOn);
+                float ontoRight=Smooth((phase-rightOn)/(SourceProgress(p,p.WeightTransferTime)-rightOn));
+                float leftOn=SourceProgress(p,p.Times.TrailOn);
+                float leftTop=Smooth((phase-leftOn)/(SourceProgress(p,RecenterOn(p))-leftOn));
+                float3 lowerFit=math.lerp(left,(right+left*leftTop)/(1f+leftTop),ontoRight);
+                fitted=math.lerp(fitted,lowerFit,lower);
+            }
             pose.Hips=math.lerp(pose.Hips,fitted,capture*fade);
         }
 
