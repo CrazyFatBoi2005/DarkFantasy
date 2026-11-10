@@ -440,7 +440,7 @@ namespace UHPA.Gait
                     ? math.normalizesafe(MantleCycle.KneeBend(limb, ankle - hip, state.PelvisRotation), new float3(0, 0, 1))
                     : ObstacleKneeBend(limb, ankle - hip, state.PelvisRotation)
                 : limb.BendDirectionInRoot;
-            if (state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
+            if (foot.ObstacleLeading > 0f || state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
                 || input.TerrainObstacleHit.Valid != 0 || state.TerrainFeedback.Blocked != 0)
                 return ObstacleAnkleDorsiflexion(limb, hip, ankle, math.mul(toRoot, output.Rotation),
                     foot.Obstacle.Valid != 0 ? bend : new float3(0, 0, 1));

@@ -277,7 +277,7 @@ namespace UHPA.Gait
             StairStepToRiseFraction = .45f,
             StairGazeTreads = 3f,
             StepOverFraction = 0.5f,
-            ObstacleLookaheadFraction = 1.5f,
+            ObstacleLookaheadFraction = 2.25f,
             ObstacleClearanceFraction = .04f,
             ObstacleToeClearanceFraction = .14f, ObstacleSetbackFraction = .3f, ObstacleLandingSetbackFraction = .2f, ObstaclePelvisRiseFraction = .08f,
             ObstacleToeUpDegrees = 10f,

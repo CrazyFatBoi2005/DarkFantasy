@@ -177,8 +177,8 @@ namespace UHPA.Gait
         private float stairStepToRiseFraction = .45f;
         [SerializeField, Range(0.1f, 1f), Tooltip("Highest surface a walking foot steps onto or over, fraction of leg length (terrain spec §3: 0.5, the knee up to the hip). Higher is a wall: the foot stays on its own level in front of it (climbing it is the mantle's job).")]
         private float stepOverFraction = 0.5f;
-        [SerializeField, Range(.5f, 3f), Tooltip("Forward terrain scan / measured leg length; 1.5 L covers a walking step plus both sole margins. Engineering horizon, not a human limit.")]
-        private float obstacleLookaheadFraction = 1.5f;
+        [SerializeField, Range(.5f, 3f), Tooltip("Forward terrain scan / measured leg length; 2.25 L lets a swing see a 0.6 L wide box with its far floor before the swing before take-off starts (a 1.5 L horizon admitted the box mid-swing and popped the foot 0.29 L in one frame). Engineering horizon, not a human limit.")]
+        private float obstacleLookaheadFraction = 2.25f;
         [SerializeField, Range(.005f, .2f), Tooltip("Whole-sole obstacle clearance / L. Terrain spec safety hypothesis; lead and trail are checked independently (Patla 1996, Loverro 2013).")]
         private float obstacleClearanceFraction = .04f;
         [SerializeField, Range(0f, 20f), Tooltip("Toe-up pitch during obstacle crossing, degrees. Terrain spec hypothesis; anatomical ankle limits still apply.")]

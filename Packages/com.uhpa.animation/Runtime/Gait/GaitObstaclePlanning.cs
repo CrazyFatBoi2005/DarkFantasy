@@ -27,20 +27,6 @@ namespace UHPA.Gait
             return radius;
         }
 
-        private static float ObstacleStopRadius(in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s)
-        {
-            float radius = 0f;
-            float3 contactOffset = limb.ContactReference - limb.EndReference;
-            for (int pivot = 0; pivot < 2; pivot++)
-            {
-                float3 anchor = FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, pivot);
-                float lever = math.length((anchor - contactOffset).xz);
-                for (int corner = 0; corner < 8; corner++)
-                    radius = math.max(radius, lever + math.distance(anchor, ObstacleFootCorner(limb, s.FootLengthHeightFraction * body.Height, corner)));
-            }
-            return radius;
-        }
-
         private static void ObstacleSoleExtents(in UHPALimbData limb, in UHPABodyData body,
             in UHPAGaitSettings s, quaternion soleFrame, float3 direction, out float leading, out float trailing)
         {
@@ -209,6 +195,16 @@ namespace UHPA.Gait
             // The arc-length path reserves the swept sole while lifting before carrying.
             float beforeMargin = math.max(foot.ObstacleSweep.Standing.x + margin, neutralLeading + (s.ObstacleSetbackFraction * body.MinimumLegReach) * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f))
                 + math.max(margin, s.VaultThighRadiusFraction * body.Height * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f))));
+            // A swing accepted as an ordinary landing keeps that decision: the ordinary target drifts
+            // with the root during flight, and letting it cross the preparation threshold mid-swing moved
+            // the landing back and switched the swing curve to a crossing curve (0.29 L foot jump in one
+            // frame). Hold the boundary instead; the next step is planned from where this one lands.
+            if (foot.Planted == 0 && foot.SwingProgress > 0f
+                && math.dot(obstacle.Near - foot.LandingTarget, direction) > leading + margin - .002f * body.MinimumLegReach)
+            {
+                if (near <= leading + margin) target -= direction * (leading + margin - near);
+                return target;
+            }
             if (near > leading + margin) return target;
             float3 originalRoot = landingRoot;
             float tolerance = .002f * body.MinimumLegReach;
@@ -499,7 +495,7 @@ namespace UHPA.Gait
             var hit = input.TerrainObstacleHit;
             if (hit.Valid == 0) return target;
             float3 outward = math.normalizesafe(hit.Normal * new float3(1, 0, 1));
-            float margin = ObstacleStopRadius(limb, body, s) + s.ObstacleClearanceFraction * body.MinimumLegReach;
+            float margin = ObstacleSoleRadius(limb, body, s) + s.ObstacleClearanceFraction * body.MinimumLegReach;
             float distance = math.dot(target - hit.Point, outward);
             if (distance < margin)
             {
@@ -514,7 +510,10 @@ namespace UHPA.Gait
         internal static void ConstrainObstacleAnkle(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
+            // A swing that began with an obstacle in view (ObstacleLeading is reset at every swing start)
+            // keeps the obstacle ankle bound after its span is passed: the catch-up step that follows a
+            // crossing is long and measured 47 deg actual dorsiflexion on the mannequin without it.
+            if (foot.Planted != 0 || (foot.ObstacleLeading <= 0f && state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
                 && input.TerrainObstacleHit.Valid == 0 && state.TerrainFeedback.Blocked == 0)) return;
             bool executed = false;
             UHPAObstaclePlanner.TryAnkle(ref executed, ref foot, limb, state, body, s, input);
@@ -525,7 +524,10 @@ namespace UHPA.Gait
         internal static void ConstrainObstacleAnkleCore(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
+            // A swing that began with an obstacle in view (ObstacleLeading is reset at every swing start)
+            // keeps the obstacle ankle bound after its span is passed: the catch-up step that follows a
+            // crossing is long and measured 47 deg actual dorsiflexion on the mannequin without it.
+            if (foot.Planted != 0 || (foot.ObstacleLeading <= 0f && state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
                 && input.TerrainObstacleHit.Valid == 0 && state.TerrainFeedback.Blocked == 0)) return;
             float reserve = math.radians(s.RollRateDegrees / IntegrationHz);
             float minimum = -math.radians(s.AnklePlantarflexionDegrees) + reserve;

@@ -283,7 +283,6 @@ namespace UHPA.Tests
             bool leftCrossed = false, rightCrossed = false;
             float worst = 0f;
             string worstTrace = "No penetration measured.";
-            var trace = new System.Text.StringBuilder("frame,time,side,rootZ,phase,duty,planted,u,seconds,contactZ,liftoffZ,targetZ,obstacle,pairFlag,physicalU,planValid,planRevision,planStart,planProgress,rollRevision,rollValid,rollStart,rollBase,rollMinimum,spanInput\n");
             for (int frame = 0; frame < 1800; frame++)
             {
                 input.RootPosition.z += speed * input.DeltaTime;
@@ -298,9 +297,6 @@ namespace UHPA.Tests
                 for (int side = 0; side < 2; side++)
                 {
                     var foot = side == 0 ? state.LeftFoot : state.RightFoot;
-                    var curve = side == 0 ? state.LeftObstacleCurve : state.RightObstacleCurve;
-                    var seen = side == 0 ? input.LeftObstacle : input.RightObstacle;
-                    trace.AppendLine(System.FormattableString.Invariant($"{frame},{(frame+1)*input.DeltaTime},{side},{input.RootPosition.z},{state.Phase},{state.DutyFactor},{foot.Planted},{foot.SwingProgress},{foot.SwingSeconds},{foot.ContactPosition.z},{foot.LiftoffPoint.z},{foot.LandingTarget.z},{foot.Obstacle.Valid},{curve.PairTransfer},{curve.PairProgress},{curve.PairPlan.Valid},{curve.PairPlan.Revision},{curve.PairPlan.StartProgress},{curve.PairPlan.Progress},{curve.RollCurve.Revision},{curve.RollCurve.IsValid},{curve.RollCurve.StartProgress},{curve.RollCurve.BaseSeconds},{curve.RollCurve.MinimumSeconds},{seen.Valid}"));
                     var evaluated = side == 0 ? pose.LeftFoot : pose.RightFoot;
                     var limb = side == 0 ? body.LeftLeg : body.RightLeg;
                     float clearance = SoleClearance(evaluated, limb, near, far, height, out int solePoint, out float3 worldPoint);
@@ -322,9 +318,10 @@ namespace UHPA.Tests
                 }
                 Assert.That(state.ResetCount, Is.Zero);
                 Assert.That(state.NonFiniteInputCount, Is.Zero);
-                if (input.RootPosition.z > far + 3f * L) break;
+                // The root is driven at constant speed here, so a pair transfer that waits for the lead landing
+                // finishes after the root has passed; keep stepping until both feet have landed.
+                if (input.RootPosition.z > far + 3f * L && leftCrossed && rightCrossed) break;
             }
-            System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"stepover-lifecycle-{heightFraction:F2}-{widthFraction:F2}-{System.DateTime.UtcNow:yyyyMMddTHHmmssfffffff}.csv"), trace.ToString());
             Assert.That(leftCrossed && rightCrossed, Is.True, $"Both feet must land past the obstacle: left {leftCrossed}, right {rightCrossed}, root {input.RootPosition}; left planted/u/seconds/contact/goal {state.LeftFoot.Planted}/{state.LeftFoot.SwingProgress}/{state.LeftFoot.SwingSeconds}/{state.LeftFoot.ContactPosition}/{state.LeftFoot.LandingTarget}; right {state.RightFoot.Planted}/{state.RightFoot.SwingProgress}/{state.RightFoot.SwingSeconds}/{state.RightFoot.ContactPosition}/{state.RightFoot.LandingTarget}; clocks {state.LeftObstacleCurve.PairTransfer}/{state.RightObstacleCurve.PairTransfer}.");
             Assert.That(worst, Is.GreaterThanOrEqualTo(-.003f * L), "Evaluated heel/toe/sole edge penetrated the obstacle. " + worstTrace);
         }
