@@ -93,11 +93,11 @@ namespace DarkFantasy.EditorTools
 
             Undo.RecordObject(controller, "Build Procedural Bench");
             controller.height = metrics.Height;
-            // Same rule as PlayerZombieSetup: the skull is the widest part of this creature, and
+            // Same rule as PlayerBodySetup: the skull is the widest part of this creature, and
             // a capsule that does not cover it lets heads pass through walls and other bodies.
             controller.radius = Mathf.Max(metrics.StanceWidth * 0.5f, metrics.HeadSize * 0.5f);
 
-            // Capped like PlayerZombieSetup and for the same reason: the controller rests
+            // Capped like PlayerBodySetup and for the same reason: the controller rests
             // hovering about one skin width off the floor, and past ~0.06 m of hover the
             // planner's surface-drift grace reads every frame as "the body left the ground" and
             // Resets the gait per frame — feet glued to a gliding body.

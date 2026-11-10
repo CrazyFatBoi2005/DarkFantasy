@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy.Rendering
 {
-    /// <summary>Conceals unknown opaque surfaces independently of ASCII, before world fog.</summary>
+    /// <summary>Conceals unknown opaque surfaces before world fog.</summary>
     public sealed class ReadableUnknownFeature : ScriptableRendererFeature
     {
         [SerializeField] private Material surfaceMaterial;

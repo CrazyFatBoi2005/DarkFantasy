@@ -39,7 +39,7 @@ Shader "Hidden/DarkFantasy/UnknownMask"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
-                // The ASCII pass quantises '?' cells in object space so the marks stay glued to the
+                // The concealment pass quantises '?' cells in object space so the marks stay glued to the
                 // surface instead of sliding across it, so the mask carries the position itself.
                 // Scaled to world units: a raw object-space position would stretch the lattice on
                 // non-uniformly scaled props (the monolith is 2x8x2) while still riding the object.
@@ -55,7 +55,7 @@ Shader "Hidden/DarkFantasy/UnknownMask"
             float4 Frag(Varyings input) : SV_Target
             {
                 // The triplanar decision belongs here, where the real vertex normal is available.
-                // Deriving it in the ASCII pass from ddx/ddy of a point-sampled position was noisy
+                // Deriving it in the fullscreen pass from ddx/ddy of a point-sampled position was noisy
                 // enough to flip the axis inside a single cell, which broke the checkerboard.
                 float3 position = input.positionOS;
                 float3 normal = normalize(input.normalOS);

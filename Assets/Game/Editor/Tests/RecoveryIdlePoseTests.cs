@@ -21,7 +21,7 @@ namespace DarkFantasy.EditorTests
             var player = new GameObject("Gaze regression");
             try
             {
-                var mover = player.AddComponent<PlayerZombieMover>();
+                var mover = player.AddComponent<PlayerBodyMover>();
                 var head = new GameObject("Head").transform;
                 head.SetParent(player.transform, false);
                 Quaternion neutral = Quaternion.Euler(8f, 3f, -4f);

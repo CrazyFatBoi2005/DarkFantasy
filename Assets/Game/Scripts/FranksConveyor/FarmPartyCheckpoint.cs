@@ -1,0 +1,60 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DarkFantasy.FranksConveyor
+{
+    public enum FarmCheckpoint
+    {
+        Arrival, HouseEntered, YardDone, LowerLanding, DayBatchDone, SheepFreed, UpperLanding, BeforeEscapeHouse
+    }
+
+    // This is a local world transaction. A networked farm must make its server the sole caller.
+    public sealed class FarmPartyCheckpoint<TWorld> where TWorld : class
+    {
+        private readonly List<Transform> members = new();
+        private readonly List<Pose> poses = new();
+        private TWorld world;
+        private bool restoring;
+
+        public IReadOnlyList<Transform> Members => members;
+        public FarmCheckpoint Current { get; private set; }
+        public bool HasCheckpoint => world != null;
+
+        public bool Register(Transform member)
+        {
+            if (!member || HasCheckpoint || members.Contains(member)) return false;
+            members.Add(member);
+            return true;
+        }
+
+        public bool Capture(FarmCheckpoint checkpoint, Func<TWorld> capture)
+        {
+            if (restoring || members.Count == 0 || (HasCheckpoint && checkpoint <= Current)) return false;
+            foreach (var member in members)
+                if (!member) return false;
+            var next = capture();
+            if (next == null) return false;
+            poses.Clear();
+            foreach (var member in members)
+                poses.Add(new Pose(member.position, member.rotation));
+            world = next;
+            Current = checkpoint;
+            return true;
+        }
+
+        public bool Restore(Transform defeated, Action<TWorld> restoreWorld, Action<Transform, Pose> place)
+        {
+            if (!defeated || !members.Contains(defeated) || !HasCheckpoint || restoring) return false;
+            restoring = true;
+            try
+            {
+                restoreWorld(world);
+                for (int index = 0; index < members.Count; index++)
+                    if (members[index]) place(members[index], poses[index]);
+                return true;
+            }
+            finally { restoring = false; }
+        }
+    }
+}

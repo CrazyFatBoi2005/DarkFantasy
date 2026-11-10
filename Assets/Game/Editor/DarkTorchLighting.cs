@@ -1,4 +1,3 @@
-using AsciiRenderer;
 using DarkFantasy.Rendering;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -31,15 +30,9 @@ namespace DarkFantasy.EditorTools
                     if(light.name=="Torch_Light" || light.name.StartsWith("Torch_"))
                     {ConfigureTorch(light);EditorUtility.SetDirty(light);sources++;}
                 }
-                foreach(var ascii in root.GetComponentsInChildren<AsciiRuntimeController>(true))
+                foreach(var fog in root.GetComponentsInChildren<FogController>(true))
                 {
-                    ascii.Settings.colorLift=.001f;ascii.Settings.blackPoint=.012f;
-                    ascii.Settings.backgroundColor=new Color(.004f,.005f,.008f,1f);
-                    ascii.Settings.coldFogStrength=1f;ascii.Settings.coldFogStart=2.5f;
-                    ascii.Settings.coldFogEnd=8f;ascii.Settings.coldFogSoftness=10f;
-                    ascii.Settings.coldFogColor=FogState.Default.Color;
-                    var fog=FogSetup.EnsureSceneController(ascii);fog.Background=FogState.Default;
-                    EditorUtility.SetDirty(fog);EditorUtility.SetDirty(ascii);ascii.Apply();
+                    fog.Background=FogState.Default;EditorUtility.SetDirty(fog);
                 }
                 foreach(var route in root.GetComponentsInChildren<FogRoute>(true))
                 {
@@ -56,7 +49,6 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/Rendering/Apply Dark Torch Lighting")]
         public static void Apply()
         {
-            AsciiRendererPrefab.Rebuild();
             const string path="Assets/Game/Prefabs/Item_Torch.prefab";
             if(AssetDatabase.LoadAssetAtPath<GameObject>(path)!=null)
             {

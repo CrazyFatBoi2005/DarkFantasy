@@ -38,7 +38,7 @@ namespace DarkFantasy
             return DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && Allowed(hands && hands.isActiveAndEnabled, !network || !network.IsSpawned || network.IsOwner,
                 PlayerActionLocks.Blocks(this), Cursor.lockState == CursorLockMode.Locked, Time.timeScale > 0f);
         }
-        // Read the rendered gaze after ZombieHeadCamera (150), before hand release (175).
+        // Read the rendered gaze after PlayerHeadCamera (150), before hand release (175).
         private bool UsesRoutedInput => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
         private void LateUpdate()
         {

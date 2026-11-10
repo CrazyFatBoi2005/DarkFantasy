@@ -115,6 +115,7 @@ Shader "DarkFantasy/Vegetation Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex LitPassVertex
+            #pragma multi_compile _ DF_WIND_BYPASS
             #pragma fragment LitPassFragment
 
             // -------------------------------------
@@ -212,6 +213,7 @@ Shader "DarkFantasy/Vegetation Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex ShadowPassVertex
+            #pragma multi_compile _ DF_WIND_BYPASS
             #pragma fragment ShadowPassFragment
 
             // -------------------------------------
@@ -271,6 +273,7 @@ Shader "DarkFantasy/Vegetation Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex LitGBufferPassVertex
+            #pragma multi_compile _ DF_WIND_BYPASS
             #pragma fragment LitGBufferPassFragment
 
             // -------------------------------------
@@ -358,6 +361,7 @@ Shader "DarkFantasy/Vegetation Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex DepthOnlyVertex
+            #pragma multi_compile _ DF_WIND_BYPASS
             #pragma fragment DepthOnlyFragment
 
             // -------------------------------------
@@ -405,6 +409,7 @@ Shader "DarkFantasy/Vegetation Wind Lit"
             // -------------------------------------
             // Shader Stages
             #pragma vertex DepthNormalsVertex
+            #pragma multi_compile _ DF_WIND_BYPASS
             #pragma fragment DepthNormalsFragment
 
             // -------------------------------------

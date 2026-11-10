@@ -14,6 +14,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(0), Tooltip("Authored crown lean in the shared wind direction, even during lulls.")] float baselineLean;
         [SerializeField, Range(1,4), Tooltip("Larger exponent keeps lower trunk straighter and concentrates bend in crown.")] float stiffness = 2.4f;
         [SerializeField, Range(1,8)] float flutterRate = 4.7f;
+        Renderer[] appliedTargets;
         MaterialPropertyBlock[] previous;
         Bounds[] originalBounds;
         static readonly int AnchorId = Shader.PropertyToID("_DFWindAnchor");
@@ -47,6 +48,7 @@ namespace DarkFantasy.FranksConveyor
         void Apply()
         {
             if (targets == null || previous != null) return;
+            appliedTargets = (Renderer[])targets.Clone();
             previous = new MaterialPropertyBlock[targets.Length];
             originalBounds = new Bounds[targets.Length];
             float phase = Mathf.Repeat(anchor.x * 1.719f + anchor.z * .927f, Mathf.PI * 2);
@@ -80,9 +82,9 @@ namespace DarkFantasy.FranksConveyor
 #endif
             if (previous == null) return;
             for (int i = 0; i < previous.Length; ++i)
-                if (targets[i] && previous[i] != null)
-                { targets[i].SetPropertyBlock(previous[i]); targets[i].localBounds = originalBounds[i]; }
-            previous = null; originalBounds = null;
+                if (appliedTargets[i] && previous[i] != null)
+                { appliedTargets[i].SetPropertyBlock(previous[i]); appliedTargets[i].localBounds = originalBounds[i]; }
+            previous = null; originalBounds = null; appliedTargets = null;
         }
     }
 }

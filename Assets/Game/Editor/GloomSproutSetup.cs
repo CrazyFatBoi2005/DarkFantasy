@@ -175,8 +175,8 @@ namespace DarkFantasy.EditorTools
                 var position = host.transform.position; position.y = oldBottom + controller.skinWidth;
                 host.transform.position = position;
             }
-            if (host.GetComponent<ZombieRagdoll>() != null) RagdollBuilder.Build(host, animator, metrics);
-            var recovery = host.GetComponent<ZombieRecovery>();
+            if (host.GetComponent<PlayerRagdoll>() != null) RagdollBuilder.Build(host, animator, metrics);
+            var recovery = host.GetComponent<PlayerRecovery>();
             if (recovery != null)
             {
                 var so = new SerializedObject(recovery); var clips = so.FindProperty("clips"); clips.arraySize = 2;

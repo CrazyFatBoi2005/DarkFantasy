@@ -76,7 +76,7 @@ namespace DarkFantasy.EditorTools
         }
         static void Place(Vector3 p,float yaw,float pitch=0)
         {
-            var mover=UnityEngine.Object.FindFirstObjectByType<PlayerZombieMover>();var cc=mover.GetComponent<CharacterController>();cc.enabled=false;mover.transform.SetPositionAndRotation(p,Quaternion.Euler(0,yaw,0));cc.enabled=true;
+            var mover=UnityEngine.Object.FindFirstObjectByType<PlayerBodyMover>();var cc=mover.GetComponent<CharacterController>();cc.enabled=false;mover.transform.SetPositionAndRotation(p,Quaternion.Euler(0,yaw,0));cc.enabled=true;
             mover.BeginRecoveryLook(Quaternion.Euler(pitch,yaw,0));mover.EndRecoveryLook();
         }
         sealed class Results:ICallbacks

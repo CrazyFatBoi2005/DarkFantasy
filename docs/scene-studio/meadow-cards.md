@@ -1,0 +1,11 @@
+# Farm meadow cards — 2026-11-11
+
+User chose cutout cards with multiple blades and requested denser visual coverage plus a wind direction gizmo. Applied in the live FranksConveyor worktree. VegetationWindController draws a cyan world-XZ arrow on selection, using the same normalization and fallback as the shader.
+
+Converted existing meadow chunk meshes in place to crossed cutout cards. Shared atlas has four silhouettes with up to eight blades per card. Existing wind deforms the cards. Roots on the baked road mask are excluded at generation time. No additional scene copies were retained. Removed the temporary pre-conversion scene snapshot after the user accepted the card appearance. Original mesh assets remain unchanged.
+
+Native count: 402501 -> 62288 triangles, 15572 crossed tufts. Cards receive light/shadow; meadow shadow casting disabled to avoid repeating cutout fill in shadow maps. Captures output/meadow-cards/before.png and after.png use the same Unity editor camera. Geometry counts are for the whole meadow, not per frame. GPU time and live game performance have not been measured. Road rebakes now refilter visible cards from persisted editor-only source meshes.
+
+Implemented: route baking updates the shared exclusion mask and refilters the meadow geometry in the same Undo group. Retained editor-only candidate meshes allow restoring tufts when paths move or are disabled/deleted. Source count 69328 triangles; initial visible count 60720. Added1760 potential tufts under current roads while avoiding other colliders above the ground. This is not a full forest vegetation scatterer and does not touch authored trees/shrubs.
+
+Coverage correction: route exclusion now includes 509 loose grass decorations from older passes (85 excluded by the current mask; none of the remaining visible decoration centers sample road coverage). Card bases are sampled across their width. Added 7668 candidate tufts on the current walkable ground in sparse areas, skipping colliders above ground and authored paving/bed bounds. Final active card layer: 86540 triangles, 215 chunks; candidate cap 100000 triangles. Before/after matched editor camera at output/meadow-coverage. Temporary scene backup in the same folder until acceptance. No GPU measurement was performed for the new coverage.

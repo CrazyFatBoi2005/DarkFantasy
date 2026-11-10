@@ -12,7 +12,7 @@ namespace DarkFantasy.Net
     }
 
     /// <summary>
-    /// The one thing that turns the existing single-player zombie body into a networked one.
+    /// The one thing that turns the existing single-player player body into a networked one.
     /// It does exactly two jobs:
     ///
     /// 1. Owner gating. Every component that reads the local keyboard or renders the local view
@@ -73,7 +73,7 @@ namespace DarkFantasy.Net
                 NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private CharacterController body;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private RemoteLocomotionSource remoteSource;
         private ProceduralRig rig;
         private Light lantern;
@@ -98,7 +98,7 @@ namespace DarkFantasy.Net
         private void Awake()
         {
             body = GetComponent<CharacterController>();
-            mover = GetComponent<PlayerZombieMover>();
+            mover = GetComponent<PlayerBodyMover>();
             rig = GetComponent<ProceduralRig>();
             remoteSource = GetComponent<RemoteLocomotionSource>();
             if (remoteSource == null) remoteSource = gameObject.AddComponent<RemoteLocomotionSource>();
@@ -249,7 +249,7 @@ namespace DarkFantasy.Net
             float contactDistance = (point - transform.position).sqrMagnitude;
             if (float.IsNaN(speedSquared) || float.IsInfinity(speedSquared) || speedSquared < 1f
                 || speedSquared > 10000f || float.IsNaN(contactDistance) || contactDistance > 25f) return;
-            var receiver = GetComponent<ZombieImpactReceiver>();
+            var receiver = GetComponent<PlayerImpactReceiver>();
             if (receiver == null || receiver.Ragdoll == null || receiver.Ragdoll.Dead) return;
             ApplyStoneImpactRpc(velocity, head && receiver.IsHeadContact(point, .12f));
         }
@@ -257,7 +257,7 @@ namespace DarkFantasy.Net
         [Rpc(SendTo.Everyone)]
         private void ApplyStoneImpactRpc(Vector3 velocity, bool head)
         {
-            var receiver = GetComponent<ZombieImpactReceiver>();
+            var receiver = GetComponent<PlayerImpactReceiver>();
             if (receiver != null) receiver.ApplyStoneHit(velocity, head);
         }
 
@@ -273,10 +273,10 @@ namespace DarkFantasy.Net
         {
             bool owner = IsOwner;
 
-            SetEnabled(GetComponent<PlayerZombieMover>(), owner);
+            SetEnabled(GetComponent<PlayerBodyMover>(), owner);
             // The head camera lives on the Camera child, not the root — belt and braces next to the
             // GameObject.SetActive below, so it stays off even if that child is ever re-parented.
-            SetEnabled(GetComponentInChildren<ZombieHeadCamera>(true), owner);
+            SetEnabled(GetComponentInChildren<PlayerHeadCamera>(true), owner);
             SetEnabled(GetComponent<HeadYawLook>(), owner);
             SetEnabled(GetComponent<ItemHands>(), owner);
 
@@ -363,7 +363,7 @@ namespace DarkFantasy.Net
             bool frozen = value && !IsMonster;
             if (IsOwner)
             {
-                var ragdoll = GetComponent<ZombieRagdoll>();
+                var ragdoll = GetComponent<PlayerRagdoll>();
                 SetEnabled(mover, !frozen && (ragdoll == null || !ragdoll.Dead));
             }
             if (lantern != null) lantern.intensity = frozen

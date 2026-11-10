@@ -14,6 +14,9 @@ float DFWindDetailWeight()
 }
 float3 DFWindOffset(float3 world)
 {
+#if defined(DF_WIND_BYPASS)
+    return 0;
+#else
     float h=saturate((world.y-_DFWindAnchor.y)/max(.05,_DFWindAnchor.w));
     float weight=pow(h,max(1,_DFWindResponse.y));
     float time=_CaptureTime>=0?_CaptureTime:(_DFWindGust.w>=0?_DFWindGust.w:_Time.y);
@@ -36,6 +39,7 @@ float3 DFWindOffset(float3 world)
     // Small downward arc conveys crown weight. Height mask anchors every root vertex exactly.
     float drop=-.08*weight*abs(bend);
     return float3(horizontal.x,drop,horizontal.y)*_DFWindParams.w*_DFWindField.w;
+#endif
 }
 float3 DFWindPosition(float3 position)
 {
@@ -44,6 +48,9 @@ float3 DFWindPosition(float3 position)
 }
 float3 DFWindNormal(float3 normal,float3 position)
 {
+#if defined(DF_WIND_BYPASS)
+    return normal;
+#else
     // Distant plants retain the broad silhouette animation without three extra wind evaluations.
     [branch] if(DFWindDetailWeight()<.001)return normal;
     float3 world=TransformObjectToWorld(position);
@@ -51,5 +58,6 @@ float3 DFWindNormal(float3 normal,float3 position)
     float3 derivative=(DFWindOffset(world+float3(0,.025,0))-DFWindOffset(world-float3(0,.025,0)))/.05;
     n.y-=dot(n,derivative);
     return TransformWorldToObjectNormal(normalize(n));
+#endif
 }
 #endif

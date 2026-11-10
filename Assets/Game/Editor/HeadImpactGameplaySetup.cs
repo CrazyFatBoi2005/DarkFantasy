@@ -10,7 +10,7 @@ namespace DarkFantasy.EditorTools
         {
             EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity");
             StoneItemSetup.Build();
-            ZombieRecoverySetup.ConfigureRecoveryForTests();
+            PlayerRecoverySetup.ConfigureRecoveryForTests();
             StoneCannonSetup.Build();
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             AssetDatabase.SaveAssets();

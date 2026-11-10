@@ -14,7 +14,7 @@ namespace DarkFantasy.Items
     /// two-player carry are slice 2 and N1 — a two-handed item is recognised here and refused,
     /// rather than silently going into one fist.
     ///
-    /// Input is polled off <c>Keyboard.current</c> to match <see cref="PlayerZombieMover"/>: this
+    /// Input is polled off <c>Keyboard.current</c> to match <see cref="PlayerBodyMover"/>: this
     /// project has no InputActions asset, and introducing one for a single key would mean an asset,
     /// a generated wrapper and a binding to keep in sync with the movement that is polled anyway.
     /// </summary>
@@ -23,7 +23,7 @@ namespace DarkFantasy.Items
     public sealed class ItemHands : MonoBehaviour, IArtifactCarryReceiver
     {
         [Header("Wiring")]
-        [Tooltip("ItemSocket_R on the right hand bone. Built by Dark Fantasy/Possess Player Zombie.")]
+        [Tooltip("ItemSocket_R on the right hand bone. Built by Dark Fantasy/Labs/Apply Imported Humanoid Body.")]
         [SerializeField] private Transform rightSocket;
 
         [Tooltip("Rig whose shoulder spring carries the pose. Found on this object if empty.")]
@@ -188,7 +188,7 @@ namespace DarkFantasy.Items
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (skeleton && skeleton.Controls) return skeleton.ActionView;
                 Camera view = Camera.main;
-                return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
+                return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                     && view.transform.IsChildOf(transform) ? view : lens;
             }
         }
@@ -683,7 +683,7 @@ namespace DarkFantasy.Items
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton && skeleton.Controls) return skeleton.Controls.InputEnabled(skeleton);
             Camera view = ViewCamera;
-            return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && AsciiRenderer.AsciiFixedCanvas.IsGameplayView(view)
+            return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
         }
 

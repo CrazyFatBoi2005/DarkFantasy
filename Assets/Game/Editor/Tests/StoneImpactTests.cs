@@ -10,8 +10,8 @@ namespace DarkFantasy.EditorTests
     public class StoneImpactTests
     {
         private GameObject target;
-        private ZombieRagdoll ragdoll;
-        private ZombieImpactReceiver receiver;
+        private PlayerRagdoll ragdoll;
+        private PlayerImpactReceiver receiver;
         private CharacterController capsule;
         private Transform hand;
         private GameObject prop;
@@ -36,7 +36,7 @@ namespace DarkFantasy.EditorTests
             capsule.height = 1.8f;
             capsule.center = Vector3.up * .9f;
             capsule.radius = .2f;
-            var mover = target.AddComponent<PlayerZombieMover>();
+            var mover = target.AddComponent<PlayerBodyMover>();
             var hands = target.AddComponent<ItemHands>();
             hand = new GameObject("Socket").transform;
             hand.SetParent(target.transform, false);
@@ -61,7 +61,7 @@ namespace DarkFantasy.EditorTests
             skull.radius = .22f;
             headBody.isKinematic = true;
             physics.SetActive(false);
-            ragdoll = target.AddComponent<ZombieRagdoll>();
+            ragdoll = target.AddComponent<PlayerRagdoll>();
             Set(ragdoll, "physicsRoot", physics);
             Set(ragdoll, "physicsBones", new List<Rigidbody> { hipBody, headBody });
             Set(ragdoll, "visualBones", new List<Transform> { hips, head });
@@ -70,7 +70,7 @@ namespace DarkFantasy.EditorTests
             Set(ragdoll, "capsule", capsule);
             target.SetActive(true);
             Call(ragdoll, "Awake");
-            receiver = target.GetComponent<ZombieImpactReceiver>();
+            receiver = target.GetComponent<PlayerImpactReceiver>();
             Call(receiver, "Awake");
             prop = new GameObject("Test stone", typeof(SphereCollider), typeof(Rigidbody), typeof(HeldItem), typeof(ThrownStone));
             prop.transform.position = origin + Vector3.back * 2f;
@@ -130,7 +130,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(ragdoll.KnockedDown, Is.True);
             Assert.That(ragdoll.Dead, Is.True);
             Assert.That(capsule.enabled, Is.False);
-            Assert.That(target.GetComponent<PlayerZombieMover>().enabled, Is.False);
+            Assert.That(target.GetComponent<PlayerBodyMover>().enabled, Is.False);
             Assert.That(target.GetComponent<ItemHands>().enabled, Is.False);
             Assert.That(ragdoll.HeadHitCollider.enabled, Is.False);
         }

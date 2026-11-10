@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using AsciiRenderer;
 using DarkFantasy.Rendering;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,10 +20,8 @@ namespace DarkFantasy.EditorTools
             camera.transform.SetPositionAndRotation(new Vector3(8,1.7f,0),Quaternion.LookRotation(Vector3.left));
             camera.nearClipPlane=.05f;camera.farClipPlane=200;camera.fieldOfView=70;
             var data=camera.GetUniversalAdditionalCameraData();data.renderPostProcessing=true;data.requiresDepthTexture=true;
-            var ascii=UnityEngine.Object.FindAnyObjectByType<AsciiRuntimeController>();
-            if(ascii==null)ascii=AsciiRendererPrefab.EnsureInScene().GetComponent<AsciiRuntimeController>();
-            var fog=ascii.GetComponent<FogController>();if(fog==null)fog=ascii.gameObject.AddComponent<FogController>();
-            Set(fog,"targetCamera",camera);ascii.Settings.fixedCanvas=false;ascii.Apply();
+            var fog=cameraGO.AddComponent<FogController>();
+            Set(fog,"targetCamera",camera);
             var target=new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32);target.Create();camera.targetTexture=target;
             var texture=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
             Directory.CreateDirectory("output/route-fog/motion");

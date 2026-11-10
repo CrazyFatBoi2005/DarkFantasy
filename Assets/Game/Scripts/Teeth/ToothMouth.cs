@@ -90,7 +90,7 @@ namespace DarkFantasy.Teeth
             if (pickup == null || pickup.Consumed || !pickup.isActiveAndEnabled || !HasFreeSlot
                 || pickup.GetComponent<DarkFantasy.Items.HeldItem>().IsHeld) return false;
             if (IsSpawned && !pickup.IsSpawned) return false;
-            var ragdoll = GetComponent<DarkFantasy.Locomotion.ZombieRagdoll>();
+            var ragdoll = GetComponent<DarkFantasy.Locomotion.PlayerRagdoll>();
             if (ragdoll != null && ragdoll.Dead) return false;
             Vector3 origin = slots[0].transform.parent != null ? slots[0].transform.parent.position : transform.position;
             Vector3 target = pickup.transform.position;

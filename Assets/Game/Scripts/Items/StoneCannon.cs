@@ -27,33 +27,33 @@ namespace DarkFantasy.Items
         public string Status { get; private set; } = "Esc — курсор; кнопка — один настоящий выстрел";
         public int SpawnedStoneCount { get; private set; }
         public HeldItem LastLaunchedStone { get; private set; }
-        public ZombieRagdoll LastTarget { get; private set; }
+        public PlayerRagdoll LastTarget { get; private set; }
         public Transform Muzzle => muzzle;
 
         private void Awake() => pool = new Projectile[Mathf.Clamp(maximumStones, 1, 8)];
 
-        private static bool IsLocalCamera(Camera camera, out ZombieRagdoll target)
+        private static bool IsLocalCamera(Camera camera, out PlayerRagdoll target)
         {
             target = null;
-            if (!AsciiRenderer.AsciiFixedCanvas.IsGameplayView(camera)) return false;
-            target = camera.GetComponentInParent<ZombieRagdoll>();
+            if (!DarkFantasy.Rendering.GameplayView.IsGameplayView(camera)) return false;
+            target = camera.GetComponentInParent<PlayerRagdoll>();
             if (target == null) return false;
             NetPlayer net = target.GetComponent<NetPlayer>();
             return net == null || !net.IsSpawned || net.IsOwner;
         }
 
-        private ZombieRagdoll LocalTarget()
+        private PlayerRagdoll LocalTarget()
         {
-            if (IsLocalCamera(Camera.main, out ZombieRagdoll mainTarget)) return mainTarget;
+            if (IsLocalCamera(Camera.main, out PlayerRagdoll mainTarget)) return mainTarget;
             NetPlayer local = NetPlayer.Local;
             if (local != null && local.IsSpawned && local.IsOwner)
                 foreach (var camera in local.GetComponentsInChildren<Camera>())
-                    if (IsLocalCamera(camera, out ZombieRagdoll ownerTarget)) return ownerTarget;
+                    if (IsLocalCamera(camera, out PlayerRagdoll ownerTarget)) return ownerTarget;
             // An untagged single offline view is usable; ambiguity is a failure, never random aim.
-            ZombieRagdoll onlyTarget = null;
+            PlayerRagdoll onlyTarget = null;
             foreach (var camera in FindObjectsByType<Camera>(FindObjectsSortMode.None))
             {
-                if (!IsLocalCamera(camera, out ZombieRagdoll candidate)) continue;
+                if (!IsLocalCamera(camera, out PlayerRagdoll candidate)) continue;
                 if (onlyTarget != null && onlyTarget != candidate) return null;
                 onlyTarget = candidate;
             }
@@ -66,7 +66,7 @@ namespace DarkFantasy.Items
         private void FireFromInspector() { if (Application.isPlaying) FireAtLocalHead(); }
 
         /// <summary>Real projectile only; public entry also lets physics tests use an explicit target.</summary>
-        public bool FireAt(ZombieRagdoll target)
+        public bool FireAt(PlayerRagdoll target)
         {
             if (pool == null) Awake();
             LastTarget = target;
@@ -176,7 +176,7 @@ namespace DarkFantasy.Items
         private static bool Finite(Vector3 v) => !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)
             && !float.IsInfinity(v.x) && !float.IsInfinity(v.y) && !float.IsInfinity(v.z);
 
-        private bool ClearPath(ThrowLaunch launch, int steps, ZombieRagdoll target)
+        private bool ClearPath(ThrowLaunch launch, int steps, PlayerRagdoll target)
         {
             int count = Physics.OverlapSphereNonAlloc(launch.Origin, launch.Radius + .01f, overlaps, ~0, QueryTriggerInteraction.Ignore);
             if (count == overlaps.Length) return false;
@@ -202,7 +202,7 @@ namespace DarkFantasy.Items
                 {
                     RaycastHit hit = hits[nearest];
                     return hit.collider.transform.IsChildOf(target.transform)
-                        && (hit.collider == target.HeadHitCollider || target.TryGetComponent(out ZombieImpactReceiver receiver) && receiver.IsHeadContact(hit.point, .1f));
+                        && (hit.collider == target.HeadHitCollider || target.TryGetComponent(out PlayerImpactReceiver receiver) && receiver.IsHeadContact(hit.point, .1f));
                 }
             }
             return false;

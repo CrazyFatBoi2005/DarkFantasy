@@ -4105,7 +4105,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 2.7833602
+  m_Intensity: 2.7883317
   m_Range: 6.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -9527,7 +9527,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 0.7468746
+  m_Intensity: 0.74215156
   m_Range: 3.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -10025,7 +10025,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 3.8043275
+  m_Intensity: 3.8837478
   m_Range: 8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -16104,6 +16104,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!114 &822184318
 MonoBehaviour:
@@ -16138,7 +16139,7 @@ MonoBehaviour:
   readableIndex: 1
   originalIndex: -1
   legacyControllers:
-  - {fileID: 954534547}
+  - {fileID: 0}
 --- !u!114 &822184320
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23619,7 +23620,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 954534548}
-  - component: {fileID: 954534547}
   - component: {fileID: 954534549}
   m_Layer: 0
   m_Name: ASCII Renderer B1
@@ -23628,59 +23628,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &954534547
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 954534546}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3f7c239c0f168db429492a19f6029a63, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: AsciiRenderer.Runtime::AsciiRenderer.AsciiRuntimeController
-  rendererFeature: {fileID: 244740370051573159, guid: f288ae1f4751b564a96ac7587541f7a2, type: 2}
-  materialTemplate: {fileID: 2100000, guid: c4883ccf9aece2c4a9d8dc9473c2e40d, type: 2}
-  glyphAtlas: {fileID: 2800000, guid: ea8f90baf880e36428032ded4313e08f, type: 3}
-  settings:
-    enabled: 0
-    fixedCanvas: 1
-    canvasHeight: 1080
-    styleStrength: 0.45
-    coldFogStrength: 1
-    coldFogSoftness: 10
-    coldFogStart: 2.5
-    coldFogEnd: 8
-    coldFogColor: {r: 0.045, g: 0.052, b: 0.065, a: 1}
-    columns: 240
-    glyphAspectRatio: 0.58
-    gamma: 0.6
-    lumaExposure: 8
-    characterOffset: 0
-    minimumGlyphIndex: 0
-    localContrastStrength: 0.15
-    colorGain: 8
-    colorLift: 0.001
-    backgroundColor: {r: 0.004, g: 0.005, b: 0.008, a: 1}
-    preserveSourceColor: 1
-    glyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
-    glyphAlpha: 1
-    backgroundOpacity: 1
-    blackPoint: 0.012
-    blackKnee: 0.005
-    glyphCount: 19
-    rampCount: 12
-    edgeSensitivity: 0.3
-    depthFadeDistance: 42
-    ditherStrength: 0
-    questionBase: 16
-    questionCount: 3
-    unknownCellSizeOS: 0.7
-    unknownPattern: {fileID: 2800000, guid: 3d51da4980ebf3d4ea1c3fcb53e9045e, type: 3}
-    unknownColor: {r: 1, g: 1, b: 1, a: 1}
-    unknownDensity: 1
-    glyphGutter: 0.1
 --- !u!4 &954534548
 Transform:
   m_ObjectHideFlags: 0
@@ -23714,6 +23661,7 @@ MonoBehaviour:
     startDistance: 2.5
     endDistance: 8
     softness: 10
+  exteriorLighting: 0
   smoothingTime: 0.2
   targetCamera: {fileID: 1128340236}
   observer: {fileID: 0}
@@ -26191,7 +26139,7 @@ MonoBehaviour:
   readableIndex: 1
   originalIndex: -1
   legacyControllers:
-  - {fileID: 954534547}
+  - {fileID: 0}
 --- !u!114 &1128340240
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26225,6 +26173,7 @@ MonoBehaviour:
   integerScale: 0
   grain: 0.85
   paletteStrength: 0.91
+  warmLightPreservation: 0
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!1 &1128346842
 GameObject:

@@ -1,0 +1,26 @@
+{
+  "entry_rules_first_match": [
+    { "when": { "phase": "first_shift" }, "node": "frank.welcome" },
+    { "when": { "phase": "rest" }, "node": "frank.rest" }
+  ],
+  "nodes": [
+    {
+      "id": "frank.welcome", "speaker": "Фрэнк",
+      "text": "Работа во дворе: корм, вода и шерсть. Закончите все три дела — спускайтесь на приёмку.",
+      "choices": [
+        { "id": "frank.ask_lift", "text": "Где спуск?", "next": "frank.lift" },
+        { "id": "frank.ready", "text": "Поняли. Идём во двор.", "next": "END" }
+      ]
+    },
+    {
+      "id": "frank.lift", "speaker": "Фрэнк",
+      "text": "За домом — грузовой подъёмник. Войдите в комнату и нажмите F у рычага. Приёмка внизу.",
+      "choices": [{ "id": "frank.lift_done", "text": "Ясно.", "next": "END" }]
+    },
+    {
+      "id": "frank.rest", "speaker": "Фрэнк",
+      "text": "Первую поставку приняли. Перед ночной сменой отдохните в нижнем сарае.",
+      "choices": [{ "id": "frank.rest_done", "text": "Пойдём в сарай.", "next": "END" }]
+    }
+  ]
+}

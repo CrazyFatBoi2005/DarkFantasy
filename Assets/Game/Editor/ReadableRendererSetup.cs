@@ -31,7 +31,7 @@ namespace DarkFantasy.EditorTools
                 AssetDatabase.CreateAsset(renderer, RendererPath);
                 // Reuse gameplay contracts, never share mutable feature instances with legacy.
                 foreach (var feature in source.rendererFeatures)
-                    if (feature != null && (feature.name == FogSetup.FeatureName || feature is AfterAsciiBillboardFeature))
+                    if (feature != null && (feature.name == FogSetup.FeatureName || feature is PostProcessBillboardFeature))
                     {
                         var copy = Object.Instantiate(feature);
                         copy.name = feature.name;
@@ -123,11 +123,6 @@ namespace DarkFantasy.EditorTools
             settings.FindProperty("pipeline").objectReferenceValue = pipeline;
             settings.FindProperty("originalIndex").intValue = original;
             settings.FindProperty("readableIndex").intValue = index;
-            var controllers = camera.gameObject.scene.GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<AsciiRenderer.AsciiRuntimeController>(true)).ToArray();
-            var references = settings.FindProperty("legacyControllers");
-            references.arraySize = controllers.Length;
-            for (int i = 0; i < controllers.Length; i++) references.GetArrayElementAtIndex(i).objectReferenceValue = controllers[i];
             settings.ApplyModifiedProperties();
             AssetDatabase.SaveAssets();
             Debug.Log("[DarkFantasy] Added single-camera readable preview. Enter Play Mode and toggle Readable in Inspector. Scene not auto-saved.");

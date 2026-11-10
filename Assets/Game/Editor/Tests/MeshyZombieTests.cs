@@ -158,7 +158,7 @@ namespace DarkFantasy.EditorTests
             var animator = skin.GetComponentInParent<Animator>();
             var head = animator.GetBoneTransform(HumanBodyBones.Head);
             bool hidden = head.localScale.sqrMagnitude < .001f;
-            var ragdoll = player.GetComponent<ZombieRagdoll>();
+            var ragdoll = player.GetComponent<PlayerRagdoll>();
             bool knocked = ragdoll.KnockDown(Vector3.forward * 1.5f, .5f);
             bool finite = true;
             float deadline = Time.time + 10f;
@@ -167,7 +167,7 @@ namespace DarkFantasy.EditorTests
                 finite &= !float.IsNaN(skin.bounds.center.sqrMagnitude) && skin.bounds.size.magnitude < 10f;
                 yield return null;
             } while (ragdoll.Dead && Time.time < deadline);
-            bool recovered = !ragdoll.Dead && player.GetComponent<PlayerZombieMover>().enabled;
+            bool recovered = !ragdoll.Dead && player.GetComponent<PlayerBodyMover>().enabled;
             bool stillCorrect = skin.sharedMesh == expectedSkin.sharedMesh
                 && skin.sharedMaterials.SequenceEqual(expectedSkin.sharedMaterials);
             System.IO.File.WriteAllText("output/meshy-zombie/play-validation.txt",

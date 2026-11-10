@@ -2,6 +2,10 @@
 
 Scope: confirmed item interaction decisions from November 1 and world/hub direction from November 2, 2026. The restored historical design archive is indexed in design/README.md; newer decisions here supersede conflicting archival proposals.
 
+## Актуализация — 2026-11-11
+
+Игрок — скелет, не зомби. Старые описания выбора зомби-модели ниже являются историей итераций и не определяют текущую идентичность игрока. ASCII-рендер выведен из использования по запросу пользователя; используется Readable renderer. Это не меняет лор существ и NPC, описанных как зомби.
+
 ## Item interaction
 
 The first-person player aims at nearby items. A small open-palm cursor appears only when the aimed item can be picked up with the available hand. The cursor and pickup share target eligibility. Walls block selection; occupied hands and currently unsupported two-handed items do not show a pickup cursor.
@@ -16,7 +20,7 @@ Maximum power depends on hero strength: base launch speed multiplied by a per-he
 
 ## Rendering and forecast limits
 
-Trajectory and contact marker are depth-tested world geometry and follow the common ASCII renderer. Preview uses the same initial launch velocity, centre of mass, gravity and damping as release. Collision checks use a conservative enclosing sphere. Obstacles are treated at their current poses; the preview stops at first contact and does not predict bounces or rotation.
+Trajectory and contact marker are depth-tested world geometry and follow the common gameplay renderer. Preview uses the same initial launch velocity, centre of mass, gravity and damping as release. Collision checks use a conservative enclosing sphere. Obstacles are treated at their current poses; the preview stops at first contact and does not predict bounces or rotation.
 
 ## Provisional tuning
 
@@ -167,3 +171,7 @@ Necromancer door is a large METAL door with a compartment for issuing and receiv
 Для визуала фермы актуальны [пакет уровня](farm/README.md) и [отчёт интеграции](../integration/2026-11-08.md). Старые формулировки выше не заменяют поздние решения в канонических документах. Серый вариант атмосферы требует отдельного согласования; наличие превью не меняет палитру C.
 
 UI развивается на варианте B и общей AshenPanel: [контекст](../ui/context/README.md), [HUD](../ui/gameplay-hud.md). Перенос исходников и префабов не равен завершению всех экранов или установке HUD во все уровни.
+
+
+## 2026-11-09 — уточнение нижней приёмки
+[Принята двухэтажная смена](Конвеер%20Фрэнка/Нижняя%20приёмка%20—%20двухэтажная%20смена.md): верхняя группа видит животное и управляет клеткой X/Z; нижняя читает знаки загонов и направляет голосом. Прежний блок-аут с управлением у второй группы отклонён. Команды фиксируются до конца смены; осмотр 3/5 секунд; раскрытие в загоне после размещения и листа прибытия. Это требования, ещё не реализация.

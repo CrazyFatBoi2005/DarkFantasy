@@ -27,10 +27,10 @@ namespace DarkFantasy.EditorTools
             try
             {
                 SceneManager.SetActiveScene(scene);
-                PlayerZombieMover mover = null;
+                PlayerBodyMover mover = null;
                 foreach (var root in scene.GetRootGameObjects())
                 {
-                    mover = root.GetComponentInChildren<PlayerZombieMover>(true);
+                    mover = root.GetComponentInChildren<PlayerBodyMover>(true);
                     if (mover != null) break;
                 }
                 if (mover == null) throw new System.InvalidOperationException("Test scene has no player mover.");

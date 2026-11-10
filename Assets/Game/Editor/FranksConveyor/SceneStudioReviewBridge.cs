@@ -15,7 +15,7 @@ namespace DarkFantasy.EditorTools
         const string Output = "output/scene-studio-review";
         static double next;
         static TestRunnerApi runner;
-        static SceneStudioReviewBridge() { EditorApplication.update += Poll; }
+        static SceneStudioReviewBridge() { EditorApplication.update += Poll; TestRunnerApi.RegisterTestCallback(new Results()); }
         static void Poll()
         {
             if (EditorApplication.isCompiling || EditorApplication.isUpdating || EditorApplication.timeSinceStartup < next) return;
@@ -51,7 +51,7 @@ namespace DarkFantasy.EditorTools
             var names = File.ReadAllLines(request);
             File.Delete(request);
             runner = ScriptableObject.CreateInstance<TestRunnerApi>();
-            runner.RegisterCallbacks(new Results());
+            SessionState.SetBool("SceneStudioReviewTests", true);
             runner.Execute(new ExecutionSettings(new Filter { testMode = TestMode.EditMode, testNames = names }));
         }
         sealed class Results : ICallbacks
@@ -61,6 +61,9 @@ namespace DarkFantasy.EditorTools
             public void TestFinished(ITestResultAdaptor result) { }
             public void RunFinished(ITestResultAdaptor result)
             {
+                if (!SessionState.GetBool("SceneStudioReviewTests", false)) return;
+                SessionState.SetBool("SceneStudioReviewTests", false);
+                Directory.CreateDirectory(Output);
                 TestRunnerApi.SaveResultToFile(result, Output + "/editmode-results.xml");
                 File.WriteAllText(Output + "/tests.txt", $"{result.ResultState} passed={result.PassCount} failed={result.FailCount}\n");
                 UnityEngine.Object.DestroyImmediate(runner);

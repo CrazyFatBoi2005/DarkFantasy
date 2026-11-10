@@ -32,7 +32,7 @@ namespace DarkFantasy.Checks
             if (presentation == null || presentation.IsPresenting) return;
             GUILayout.BeginArea(new Rect(24, 24, 440, 260), GUI.skin.box);
             GUILayout.Label("ПРОВЕРКА — ВНУТРЕННИЙ ВЗГЛЯД");
-            GUILayout.Label("Зомби закрывает глаза и собирается с мыслями.");
+            GUILayout.Label("Персонаж закрывает глаза и собирается с мыслями.");
             characteristic = (Characteristic)GUILayout.SelectionGrid((int)characteristic,
                 new[] { "СИЛ", "ЛОВ", "ТЕЛ", "ИНТ", "МУД", "ХАР" }, 6);
             context = characteristic == Characteristic.Charisma ? CheckContext.Social : characteristic == Characteristic.Intelligence ? CheckContext.Reading : CheckContext.General;

@@ -1,4 +1,4 @@
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -20,8 +20,17 @@ namespace DarkFantasy.Rendering
         private float grain = .85f;
         [SerializeField, Range(0,1), Tooltip("Colour grading of the 224-line world. Zero shows the original B lighting.")]
         private float paletteStrength;
+        [SerializeField, Range(0,1)] private float warmLightPreservation;
+        public float WarmLightPreservation { get => warmLightPreservation; set => warmLightPreservation=Mathf.Clamp01(value); }
         [SerializeField] private Shader presentation;
         private Material displayMaterial;
+        private Vector4 headImpact;
+        public void SetHeadImpact(float intensity, float elapsed)
+        {
+            headImpact = isActiveAndEnabled ? new Vector4(Mathf.Clamp01(intensity), Mathf.Max(0f, elapsed), 0, 0) : Vector4.zero;
+            if (displayMaterial) displayMaterial.SetVector("_HeadImpact", headImpact);
+        }
+        public void ClearHeadImpact() => SetHeadImpact(0f, 0f);
         private static readonly int GrainId = Shader.PropertyToID("_DFWorldPixelGrain");
         private static readonly int PaletteId = Shader.PropertyToID("_DFWallStudyPalette");
         private ReadableRendererPreview preview;
@@ -48,13 +57,25 @@ namespace DarkFantasy.Rendering
             bool active = target && cam.targetTexture == target;
             Shader.SetGlobalFloat(GrainId, active ? grain : 0f);
             Shader.SetGlobalFloat(PaletteId, active ? paletteStrength : 0f);
+            Shader.SetGlobalFloat("_DFWarmLightPreservation",active?warmLightPreservation:0f);
         }
         private void ClearWorldGrade(ScriptableRenderContext ctx, Camera cam)
         {
             if (cam != world) return;
             Shader.SetGlobalFloat(GrainId, 0f);
             Shader.SetGlobalFloat(PaletteId, 0f);
+            Shader.SetGlobalFloat("_DFWarmLightPreservation",0f);
         }
+        public bool TryGetDisplayRect(out Rect rect)
+        {
+            rect = default;
+            if (!world || !image || !OwnsGameplayTarget(world.targetTexture)) return false;
+            Vector2 size = image.rectTransform.rect.size;
+            if (size.x <= 0 || size.y <= 0) return false;
+            rect = new Rect((new Vector2(Screen.width, Screen.height) - size) * .5f, size);
+            return true;
+        }
+
         private void LateUpdate()
         {
             if (!preview.UsesReadableRenderer || !world.isActiveAndEnabled || world.targetDisplay != 0
@@ -85,7 +106,7 @@ namespace DarkFantasy.Rendering
                 var screen = new GameObject("World pixels", typeof(RectTransform), typeof(RawImage)) { hideFlags = HideFlags.DontSave };
                 screen.transform.SetParent(overlay.transform, false);
                 image = screen.GetComponent<RawImage>(); image.texture = target; image.raycastTarget = false;
-                if (presentation) { displayMaterial = new Material(presentation) { hideFlags = HideFlags.DontSave }; image.material = displayMaterial; }
+                if (presentation) { displayMaterial = new Material(presentation) { hideFlags = HideFlags.DontSave }; displayMaterial.SetVector("_HeadImpact", headImpact); image.material = displayMaterial; }
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(.5f,.5f);
                 image.rectTransform.anchoredPosition = Vector2.zero;
                 lastDisplay = Vector2Int.zero;
@@ -101,10 +122,12 @@ namespace DarkFantasy.Rendering
         }
         private void OnDisable()
         {
+            ClearHeadImpact();
             RenderPipelineManager.beginCameraRendering -= SetWorldGrade;
             RenderPipelineManager.endCameraRendering -= ClearWorldGrade;
             Shader.SetGlobalFloat(GrainId, 0f);
             Shader.SetGlobalFloat(PaletteId, 0f);
+            Shader.SetGlobalFloat("_DFWarmLightPreservation",0f);
             Release();
         }
         private void Release()

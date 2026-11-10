@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "brief_revision": 7,
+  "brief_revision": 9,
   "budget": {
     "limit": 20,
     "unit": "credits",
@@ -357,6 +357,141 @@
         "Samecamera comparativeactualUnity capture; preserveCstops and warm/blue accents; restore userbaseline; no deadtree replacement"
       ],
       "blocker": null
+    },
+    {
+      "id": "overnight-environment",
+      "role": "production",
+      "owner": "/root/art_audit",
+      "required_revision": 8,
+      "status": "running",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "OvernightEnvironmentPass.cs",
+        "OvernightMeadowBuilder.cs",
+        "MeadowSharedWind.shader",
+        "OvernightEnvironmentState.cs"
+      ],
+      "acceptance": [
+        "Actual Unity captures and relevant functional tests",
+        "Preserve C, accepted wind/sign, quest signals and two routes"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "overnight-dialogue",
+      "role": "production",
+      "owner": "/root/independent_judge",
+      "required_revision": 8,
+      "status": "running",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "existing WorkerDialogue system",
+        "AdaptiveMainMenu Escape hook"
+      ],
+      "acceptance": [
+        "Actual Unity captures and relevant functional tests",
+        "Preserve C, accepted wind/sign, quest signals and two routes"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "overnight-look",
+      "role": "production",
+      "owner": "/root",
+      "required_revision": 8,
+      "status": "running",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "FranksConveyorVisualStudy.cs",
+        "OvernightLookPass.cs",
+        "FogController exterior option",
+        "WorldFog opt-in exterior",
+        "OvernightVisualTests.cs"
+      ],
+      "acceptance": [
+        "Actual Unity captures and relevant functional tests",
+        "Preserve C, accepted wind/sign, quest signals and two routes"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "continuous-terrain-r9",
+      "role": "production",
+      "owner": "/root/art_audit",
+      "required_revision": 9,
+      "status": "review",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "Continuous terrain helpers/meshes/state/tests"
+      ],
+      "acceptance": [
+        "True GameView proof in active integration checkout",
+        "Preserve palette C, routes and quest geometry"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "coastal-water-r9",
+      "role": "production",
+      "owner": "/root/independent_judge",
+      "required_revision": 9,
+      "status": "review",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "Coastal water shader/runtime/editor/tests"
+      ],
+      "acceptance": [
+        "True GameView proof in active integration checkout",
+        "Preserve palette C, routes and quest geometry"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "live-render-r9",
+      "role": "production",
+      "owner": "/root",
+      "required_revision": 9,
+      "status": "review",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "FranksConveyorVisualStudy.cs",
+        "OvernightLookPass.cs"
+      ],
+      "acceptance": [
+        "True GameView proof in active integration checkout",
+        "Preserve palette C, routes and quest geometry"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "vegetation-light-r10",
+      "role": "unity-integrator",
+      "owner": "/root",
+      "required_revision": 9,
+      "status": "review",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "Assets/Game/Editor/FranksConveyor/VegetationLightReview.cs",
+        "output/vegetation-light-review/"
+      ],
+      "acceptance": [
+        "Actual Game View matched fog diagnostics with verified runtime state; preserve user transforms and palette C"
+      ],
+      "blocker": null
     }
   ],
   "artifacts": [
@@ -678,6 +813,15 @@
       "reason": "User rejects subtle three-way preview; requests visibly closer reference atmosphere while preserving dense trees. Stronger temporary native preview, approval pending.",
       "affected": [
         "grey-forest-preview"
+      ]
+    },
+    {
+      "revision": 8,
+      "reason": "User accepted wind, requested overnight reference experiments, explicit grass/relief/portal/castle/day-night/dialogue changes AFTER merge/push; initial integration published origin/main54de8f4e.",
+      "affected": [
+        "overnight-environment",
+        "overnight-dialogue",
+        "overnight-look"
       ]
     }
   ],

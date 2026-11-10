@@ -19,8 +19,8 @@ namespace DarkFantasy.EditorTests
             if (!Application.isPlaying) yield return new EnterPlayMode();
             yield return null;
             var player = GameObject.Find("Player");
-            var ragdoll = player.GetComponent<ZombieRagdoll>();
-            var driver = player.GetComponent<PlayerZombieMover>();
+            var ragdoll = player.GetComponent<PlayerRagdoll>();
+            var driver = player.GetComponent<PlayerBodyMover>();
             var hands = player.GetComponent<ItemHands>();
             Camera view = player.GetComponentInChildren<Camera>();
             bool passed = ragdoll.KnockDown(Vector3.forward * 1.5f, 3f);

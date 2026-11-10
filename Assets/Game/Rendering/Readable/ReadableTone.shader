@@ -23,7 +23,7 @@ Shader "Hidden/DarkFantasy/ReadableTone"
             CBUFFER_START(UnityPerMaterial)
             float _Exposure, _Saturation, _HighlightStart, _HighlightCeiling;
             CBUFFER_END
-            float _DFWorldPixelGrain, _DFWallStudyPalette;
+            float _DFWorldPixelGrain, _DFWallStudyPalette, _DFWarmLightPreservation;
             float3 WallPalette(float3 linearColor)
             {
                 float3 c=LinearToSRGB(linearColor);
@@ -40,7 +40,9 @@ Shader "Hidden/DarkFantasy/ReadableTone"
                     ramp+=(stops[k+1]-stops[k])*lerp(t,smoothstep(.18,.82,t),.40);
                 }
                 // Carry part of the lantern hue through the posterised stone response.
-                return SRGBToLinear(saturate(ramp/255.0+.50*(c-l)));
+                float warm=smoothstep(.015,.12,c.r-c.b)*smoothstep(.005,.06,c.g-c.b);
+                float chroma=lerp(.50,.95,saturate(_DFWarmLightPreservation)*warm);
+                return SRGBToLinear(saturate(ramp/255.0+chroma*(c-l)));
             }
             half4 Frag(Varyings input) : SV_Target
             {

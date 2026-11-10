@@ -19,11 +19,13 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform[] releasePoints;
         [SerializeField] private Transform[] gates;
         [SerializeField, Min(.1f)] private float speed=5f;
+        [SerializeField] private bool splitStations = false;
         private int index=-1, dock, end;
         private bool awaiting;
         private int manifestSpecies, manifestPen;
         public event Action Completed;
         public int Index => index;
+        public bool SplitStations => splitStations;
         public int Count => animals==null?0:animals.Length;
         public bool Active => awaiting;
         public int Dock => dock;
@@ -60,6 +62,67 @@ namespace DarkFantasy.FranksConveyor
             if(!awaiting)return null;awaiting=false;
             var go=animals[index].visual;if(go!=null)go.transform.SetParent(null);return go;
         }
+        public sealed class Checkpoint
+        {
+            internal int Index, Dock, End, ManifestSpecies, ManifestPen;
+            internal bool Awaiting;
+            internal Pose Platform;
+            internal CargoPose[] Cargo;
+            internal Quaternion[] Gates;
+        }
+
+        internal struct CargoPose
+        {
+            public GameObject Visual;
+            public Transform Parent;
+            public Pose LocalPose;
+            public Vector3 LocalScale;
+            public bool Active;
+        }
+
+        public Checkpoint CaptureCheckpoint()
+        {
+            var state = new Checkpoint
+            {
+                Index=index, Dock=dock, End=end, ManifestSpecies=manifestSpecies, ManifestPen=manifestPen, Awaiting=awaiting,
+                Platform=platform ? new Pose(platform.position, platform.rotation) : Pose.identity,
+                Cargo=new CargoPose[Count], Gates=new Quaternion[gates?.Length ?? 0],
+            };
+            for (int i=0;i<state.Cargo.Length;i++)
+            {
+                var visual=animals[i].visual;
+                if (!visual) continue;
+                var t=visual.transform;
+                state.Cargo[i]=new CargoPose
+                {
+                    Visual=visual, Parent=t.parent, LocalPose=new Pose(t.localPosition,t.localRotation),
+                    LocalScale=t.localScale, Active=visual.activeSelf,
+                };
+            }
+            for (int i=0;i<state.Gates.Length;i++)
+                if (gates[i]) state.Gates[i]=gates[i].localRotation;
+            return state;
+        }
+
+        public void RestoreCheckpoint(Checkpoint state)
+        {
+            if (state==null) throw new ArgumentNullException(nameof(state));
+            index=state.Index; dock=state.Dock; end=state.End; awaiting=state.Awaiting;
+            manifestSpecies=state.ManifestSpecies; manifestPen=state.ManifestPen;
+            if (platform) platform.SetPositionAndRotation(state.Platform.position,state.Platform.rotation);
+            for (int i=0;i<state.Gates.Length;i++)
+                if (gates[i]) gates[i].localRotation=state.Gates[i];
+            foreach (var cargo in state.Cargo)
+            {
+                if (!cargo.Visual) continue;
+                var t=cargo.Visual.transform;
+                t.SetParent(cargo.Parent,false);
+                t.SetLocalPositionAndRotation(cargo.LocalPose.position,cargo.LocalPose.rotation);
+                t.localScale=cargo.LocalScale;
+                cargo.Visual.SetActive(cargo.Active);
+            }
+        }
+
         void Update(){if(awaiting&&platform!=null)platform.position=Vector3.MoveTowards(platform.position,docks[dock].position,speed*Time.deltaTime);}
     }
 }

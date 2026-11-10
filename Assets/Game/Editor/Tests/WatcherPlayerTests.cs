@@ -16,7 +16,7 @@ namespace DarkFantasy.Tests
         {
             var scene=EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/Tests/ReadablePixelLab.unity");
             try {
-                var hosts=scene.GetRootGameObjects().Where(g=>g.GetComponent<PlayerZombieMover>()).ToArray();
+                var hosts=scene.GetRootGameObjects().Where(g=>g.GetComponent<PlayerBodyMover>()).ToArray();
                 var player=hosts.Single(g=>g.activeSelf && g.name=="Player");
                 Assert.That(hosts.Count(g=>g.activeSelf && g.GetComponentInChildren<WatcherFloatingSkull>()),Is.EqualTo(1));
                 Assert.That(hosts.Any(g=>!g.activeSelf && g.GetComponentInChildren<Animator>(true).name=="GloomSprout"),Is.True);
@@ -29,8 +29,8 @@ namespace DarkFantasy.Tests
                 Assert.That(skull.Find("ToothSockets_Upper"),Is.Not.Null);
                 Assert.That(player.GetComponentInChildren<Camera>().cullingMask & (1<<skull.gameObject.layer),Is.Zero);
                 Assert.That(player.GetComponent<ItemHands>(),Is.Not.Null);
-                Assert.That(player.GetComponent<ZombieRagdoll>().CanRagdoll,Is.True);
-                Assert.That(player.GetComponent<ZombieRecovery>().HasClips,Is.True);
+                Assert.That(player.GetComponent<PlayerRagdoll>().CanRagdoll,Is.True);
+                Assert.That(player.GetComponent<PlayerRecovery>().HasClips,Is.True);
                 var metrics=RigMetrics.Measure(animator,player.GetComponentInChildren<SkinnedMeshRenderer>());
                 Assert.That(metrics.Height,Is.InRange(1.65f,1.75f));
                 Assert.That(metrics.HeadSize,Is.GreaterThan(.1f));

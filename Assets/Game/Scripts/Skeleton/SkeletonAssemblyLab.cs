@@ -51,7 +51,7 @@ namespace DarkFantasy.Skeleton
             if (assemblyTarget)
             {
                 assemblyTarget.SetLocalControl(false);
-                var targetMover = assemblyTarget.GetComponent<PlayerZombieMover>(); if (targetMover) targetMover.enabled = false;
+                var targetMover = assemblyTarget.GetComponent<PlayerBodyMover>(); if (targetMover) targetMover.enabled = false;
                 var targetHands = assemblyTarget.GetComponent<ItemHands>(); if (targetHands) targetHands.enabled = false;
                 foreach (var camera in assemblyTarget.GetComponentsInChildren<Camera>(true)) camera.gameObject.SetActive(false);
                 if (!targetPrepared && world.Authority && assemblyTarget.IsSpawned && world.Body(assemblyTarget.BodyId))
@@ -62,7 +62,7 @@ namespace DarkFantasy.Skeleton
                 bool local = manager.IsListening ? players[i].IsSpawned && players[i].OwnerClientId == manager.LocalClientId
                     && (i == 0 ? manager.IsHost : !manager.IsHost) : i == 0;
                 players[i].SetLocalControl(local);
-                var mover = players[i].GetComponent<PlayerZombieMover>(); if (mover) mover.enabled = local;
+                var mover = players[i].GetComponent<PlayerBodyMover>(); if (mover) mover.enabled = local;
                 var hands = players[i].GetComponent<ItemHands>(); if (hands) hands.enabled = local;
                 foreach (var camera in players[i].GetComponentsInChildren<Camera>(true)) camera.gameObject.SetActive(local);
             }

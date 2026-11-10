@@ -8,8 +8,8 @@ using UnityEngine.Rendering.Universal;
 namespace DarkFantasy.Rendering
 {
     /// <summary>
-    /// Draws every object still flagged as unknown into a screen-space mask the ASCII pass reads.
-    /// Objects are picked by rendering layer, not by material, because the ASCII pass is fullscreen
+    /// Draws every object still flagged as unknown into a screen-space mask used by concealment and fog.
+    /// Objects are picked by rendering layer, not by material, because the effect is fullscreen
     /// and cannot see per-object data any other way. The mask is built locally on each machine, so
     /// two players can disagree about what is known at zero network cost.
     /// </summary>
@@ -101,13 +101,13 @@ namespace DarkFantasy.Rendering
                 RenderTextureDescriptor descriptor = cameraData.cameraTargetDescriptor;
                 descriptor.depthBufferBits = 0;
                 descriptor.msaaSamples = 1;
-                // Carries object-space position in rgb and the unknown flag in a, so the ASCII pass
+                // Carries object-space position in rgb and the unknown flag in a, so the fullscreen pass
                 // can quantise '?' cells on the surface. Four times the bandwidth of the old R8,
                 // acceptable for a single fullscreen target.
                 descriptor.colorFormat = RenderTextureFormat.ARGBHalf;
 
                 // A RenderGraph-owned texture published with SetGlobalTextureAfterPass never
-                // reached the fullscreen ASCII pass — it sampled Unity's default white texture and
+                // reached the fullscreen pass — it sampled Unity's default white texture and
                 // treated the whole screen as unknown. An imported, persistent handle survives
                 // outside the graph, so the global binding is stable.
                 RenderingUtils.ReAllocateHandleIfNeeded(

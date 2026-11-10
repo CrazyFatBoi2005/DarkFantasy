@@ -407,11 +407,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u041A\u043E\u0441\u0442\u044C"
   itemCategory: 2
+  carrySway: 0
   grip: {fileID: 1781085563}
   handCount: 1
   shoulderShiftDegrees: 15
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -2640,7 +2646,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 4.003562
+  m_Intensity: 4.010126
   m_Range: 3
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -4030,11 +4036,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u041A\u0430\u043C\u0435\u043D\u044C"
   itemCategory: 2
+  carrySway: 0
   grip: {fileID: 99975506}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -5404,11 +5416,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0421\u0432\u0435\u0447\u0430"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 63728877}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0.012
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -6181,7 +6199,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 1.1979046
+  m_Intensity: 1.2121699
   m_Range: 1.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -6647,7 +6665,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 5.853823
+  m_Intensity: 5.968066
   m_Range: 3.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -11834,11 +11852,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0422\u044F\u0436\u0451\u043B\u044B\u0439 \u044F\u0449\u0438\u043A"
   itemCategory: 0
+  carrySway: 0
   grip: {fileID: 2098707540}
   handCount: 2
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -17255,7 +17279,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 954534548}
-  - component: {fileID: 954534547}
   - component: {fileID: 954534549}
   m_Layer: 0
   m_Name: ASCII Renderer B1
@@ -17264,59 +17287,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &954534547
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 954534546}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3f7c239c0f168db429492a19f6029a63, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: AsciiRenderer.Runtime::AsciiRenderer.AsciiRuntimeController
-  rendererFeature: {fileID: 244740370051573159, guid: f288ae1f4751b564a96ac7587541f7a2, type: 2}
-  materialTemplate: {fileID: 2100000, guid: c4883ccf9aece2c4a9d8dc9473c2e40d, type: 2}
-  glyphAtlas: {fileID: 2800000, guid: ea8f90baf880e36428032ded4313e08f, type: 3}
-  settings:
-    enabled: 1
-    fixedCanvas: 1
-    canvasHeight: 1080
-    styleStrength: 0.45
-    coldFogStrength: 1
-    coldFogSoftness: 10
-    coldFogStart: 2.5
-    coldFogEnd: 8
-    coldFogColor: {r: 0.045, g: 0.052, b: 0.065, a: 1}
-    columns: 240
-    glyphAspectRatio: 0.58
-    gamma: 0.6
-    lumaExposure: 8
-    characterOffset: 0
-    minimumGlyphIndex: 0
-    localContrastStrength: 0.15
-    colorGain: 8
-    colorLift: 0.001
-    backgroundColor: {r: 0.004, g: 0.005, b: 0.008, a: 1}
-    preserveSourceColor: 1
-    glyphColor: {r: 0.88, g: 0.95, b: 0.9, a: 1}
-    glyphAlpha: 1
-    backgroundOpacity: 1
-    blackPoint: 0.012
-    blackKnee: 0.005
-    glyphCount: 19
-    rampCount: 12
-    edgeSensitivity: 0.3
-    depthFadeDistance: 42
-    ditherStrength: 0
-    questionBase: 16
-    questionCount: 3
-    unknownCellSizeOS: 0.7
-    unknownPattern: {fileID: 2800000, guid: 3d51da4980ebf3d4ea1c3fcb53e9045e, type: 3}
-    unknownColor: {r: 1, g: 1, b: 1, a: 1}
-    unknownDensity: 1
-    glyphGutter: 0.1
 --- !u!4 &954534548
 Transform:
   m_ObjectHideFlags: 0
@@ -17350,6 +17320,7 @@ MonoBehaviour:
     startDistance: 2.5
     endDistance: 8
     softness: 10
+  exteriorLighting: 0
   smoothingTime: 0.2
   targetCamera: {fileID: 0}
   observer: {fileID: 0}
@@ -19450,6 +19421,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!114 &1128340238
 MonoBehaviour:
@@ -20562,6 +20534,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &1192294886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20593,7 +20569,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.EventFocus.EventFocusPlayer
   view: {fileID: 1128340236}
   cue: {fileID: 0}
+  cueEnabled: 1
   cueVolume: 0.15
+  turnSettleSeconds: 0.055
 --- !u!114 &1192294888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22987,11 +22965,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 1421339145}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0.022
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -24345,11 +24329,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u043E\u043D\u0430\u0440\u044C \u0441 \u043A\u043E\u043B\u044C\u0446\u043E\u043C"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 1722378646}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0.008
   usePalmContact: 1
   palmContactAlong: 0.65
@@ -26520,11 +26510,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u041A\u0440\u0443\u0436\u043A\u0430"
   itemCategory: 8
+  carrySway: 0
   grip: {fileID: 1401444430}
   handCount: 1
   shoulderShiftDegrees: -15
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -30668,11 +30664,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u042F\u0449\u0438\u043A"
   itemCategory: 8
+  carrySway: 0
   grip: {fileID: 1394365660}
   handCount: 2
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -31383,6 +31385,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!1 &3449715572806500472
 GameObject:
@@ -31603,11 +31606,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 3558097198911847414}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65

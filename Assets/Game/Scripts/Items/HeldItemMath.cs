@@ -9,7 +9,7 @@ namespace DarkFantasy.Items
     /// Static and Unity-object-free on purpose. Everything else in this folder is plumbing that
     /// only misbehaves visibly; this is the part that fails SILENTLY — a grip off by a rotation
     /// looks like "the artist placed the socket badly", and the socket carries an FBX unit
-    /// counter-scale (see <c>PlayerZombieSetup.BuildItemSocket</c>) that already turned a 3.5 cm
+    /// counter-scale (see <c>PlayerBodySetup.BuildItemSocket</c>) that already turned a 3.5 cm
     /// torch into a 3.5 x 9 m pillar once. Numbers that can lie like that get a test.
     /// </summary>
     public static class HeldItemMath

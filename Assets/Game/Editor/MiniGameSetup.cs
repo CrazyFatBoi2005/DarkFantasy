@@ -31,7 +31,6 @@ namespace DarkFantasy.EditorTools
     {
         const string SourceScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
         const string PlayerPrefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
-        const string AsciiPrefabPath = "Assets/Game/Prefabs/AsciiRendererB1.prefab";
         const string MirrorShaderName = "DarkFantasy/PlanarMirror";
         const string MaterialFolder = "Assets/Game/Materials";
 
@@ -80,7 +79,7 @@ namespace DarkFantasy.EditorTools
         /// <summary>
         /// Snapshots the tuned Player out of the test scene into a network prefab. A snapshot rather
         /// than a fresh build on purpose: that Player carries hand-tuned spring numbers and a
-        /// hand-placed item socket, and regenerating it from <c>Possess Player Zombie</c> would quietly
+        /// hand-placed item socket, and regenerating it from <c>Labs/Apply Imported Humanoid Body</c> would quietly
         /// hand the playtest a different character than the one the design was signed off on.
         /// </summary>
         [MenuItem("Dark Fantasy/Minigames/Build Net Player Prefab", priority = 51)]
@@ -108,7 +107,7 @@ namespace DarkFantasy.EditorTools
             Strip<CameraProbe>(copy);
             Strip<AnimationTester>(copy);
 
-            // The human controller rides along disabled — same contract as PlayerZombieSetup keeps.
+            // The human controller rides along disabled — same contract as PlayerBodySetup keeps.
             var human = copy.GetComponent<FirstPersonController>();
             if (human != null) human.enabled = false;
 
@@ -177,7 +176,6 @@ namespace DarkFantasy.EditorTools
             view.AddComponent<AudioListener>();
 
             NetworkManagerObject(gameScene: "Maze", approveConnections: false);
-            Ascii();
 
             Save(scene, LobbyScenePath);
         }
@@ -203,7 +201,7 @@ namespace DarkFantasy.EditorTools
             int index = 0;
 
             // Every wall is one box. Two hundred boxes is nothing for a machine that renders this
-            // scene through a full-screen ASCII pass anyway, and a mesh-combining step would be one
+            // scene through a gameplay render pass anyway, and a mesh-combining step would be one
             // more thing to debug the first time a corridor comes out sealed.
             foreach (var segment in maze.Segments(CellSize, WallThickness, half))
             {
@@ -273,7 +271,6 @@ namespace DarkFantasy.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             NetworkManagerObject(gameScene: "Maze", approveConnections: false);
-            Ascii();
 
             Save(scene, MazeScenePath);
         }
@@ -353,7 +350,6 @@ namespace DarkFantasy.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             NetworkManagerObject(gameScene: "Playground", approveConnections: false);
-            Ascii();
 
             Save(scene, PlaygroundScenePath);
         }
@@ -443,19 +439,7 @@ namespace DarkFantasy.EditorTools
             hint.sceneName = gameScene;
         }
 
-        static void Ascii()
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AsciiPrefabPath);
-            if (prefab == null)
-            {
-                Debug.LogWarning($"[Minigames] {AsciiPrefabPath} missing — scene gets no ASCII pass.");
-                return;
-            }
 
-            // Always the prefab, never a hand-added AsciiRuntimeController: a fresh component carries
-            // field defaults, and those are a different render, not a milder one. See AGENTS.md.
-            PrefabUtility.InstantiatePrefab(prefab);
-        }
 
         static void Atmosphere(float fogDensity = 0.03f, Color? ambient = null, float sunIntensity = 0.3f)
         {
@@ -468,7 +452,7 @@ namespace DarkFantasy.EditorTools
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = ambient ?? new Color(0.05f, 0.05f, 0.08f);
-            RenderSettings.fog = false; // Common ASCII camera pass owns cold depth fog.
+            RenderSettings.fog = false; // The world-fog renderer pass owns depth fog.
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(0.04f, 0.04f, 0.06f);
             RenderSettings.fogDensity = fogDensity;

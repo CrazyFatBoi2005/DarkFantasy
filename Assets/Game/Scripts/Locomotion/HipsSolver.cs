@@ -75,7 +75,7 @@ namespace DarkFantasy.Locomotion
         /// <summary>
         /// Whether <see cref="yawLag"/> holds a real world yaw yet. It stores an <em>absolute</em>
         /// angle, so there is no neutral value to start it at: zero means "the torso faces world
-        /// +Z", which is a lie on any character that is not, and the zombie is spawned yawed in the
+        /// +Z", which is a lie on any character that is not, and the character is spawned yawed in the
         /// test scene. Seeding on the first <see cref="Solve"/> instead lets <see cref="Reset"/>
         /// stay argument-less while still coming back facing the right way.
         /// </summary>

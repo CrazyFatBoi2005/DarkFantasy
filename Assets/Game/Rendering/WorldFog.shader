@@ -17,7 +17,7 @@ Shader "Hidden/DarkFantasy/WorldFog"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             float4 _DFWorldFogParams;
             float4 _DFWorldFogColor;
-            float _DFWorldFogActive, _LocalLightFog;
+            float _DFWorldFogActive, _LocalLightFog, _DFWorldFogExterior;
             float DistanceAt(float2 uv)
             {
                 float depth=SampleSceneDepth(uv);
@@ -37,7 +37,7 @@ Shader "Hidden/DarkFantasy/WorldFog"
                 float radius=max(0,_DFWorldFogParams.w*fog);
                 // For local light, keep the eight bilinear footprints contiguous.
                 // Widely spaced taps copy a distant flame into eight detached sparks.
-                if (_LocalLightFog > .5) radius=radius/(1+radius);
+                if (_LocalLightFog > .5 && _DFWorldFogExterior < .5) radius=radius/(1+radius);
                 float2 stepUV=radius*_BlitTexture_TexelSize.xy;
                 const float2 offsets[8]={float2(1,0),float2(-1,0),float2(0,1),float2(0,-1),float2(.707,.707),float2(-.707,.707),float2(.707,-.707),float2(-.707,-.707)};
                 [unroll] for(int i=0;i<8;i++)
@@ -48,7 +48,7 @@ Shader "Hidden/DarkFantasy/WorldFog"
                 }
                 float3 scattered=lerp(lerp(center.rgb,total/weight,fog),_DFWorldFogColor.rgb,fog);
                 // Indoor fog loses contrast in the light without painting dark surfaces back in.
-                if (_LocalLightFog > .5)
+                if (_LocalLightFog > .5 && _DFWorldFogExterior < .5)
                     {
                     // At full indoor density the medium still transmits some local light.
                     // Illuminate the haze with the surface signal, never a constant backdrop.

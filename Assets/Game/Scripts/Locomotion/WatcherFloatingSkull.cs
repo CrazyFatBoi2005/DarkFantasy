@@ -33,6 +33,11 @@ namespace DarkFantasy.Locomotion
             restRotation=Quaternion.Inverse(head.rotation)*skull.rotation;
             closedJaw=jaw.localRotation;
         }
+        void Start()
+        {
+            if (!GetComponent<DarkFantasy.VFX.NecromancerHeadVfx>())
+                gameObject.AddComponent<DarkFantasy.VFX.NecromancerHeadVfx>();
+        }
         void OnEnable() => ResetMotion();
         public void ResetMotion()
         {

@@ -3,6 +3,8 @@ name: darkfantasy-setup
 description: Rebuild the greybox test scene, the ASCII fullscreen pass, the glyph atlas, the palette or the movement testbed via the Dark Fantasy editor menu. Use when the scene/renderer looks wrong or empty, after pulling changes, or when a design/04-05 value changed.
 ---
 
+> Legacy setup guide: ASCII-specific menus and palette instructions below were retired on 2026-11-11. Do not recreate ASCII assets or run broad old scene rebuilds. For the current renderer use ReadableRendererSetup and the approved color-palette document; preserve existing scene edits.
+
 # Dark Fantasy setup menu
 
 Everything the project builds procedurally lives in `Assets/Game/Editor/DarkFantasySetup.cs` and `AsciiAtlasBuilder.cs`, exposed as `Dark Fantasy/*` menu items. **Every step is idempotent** — re-running after a failure is the intended recovery, not a risk. Run them with `execute_menu_item`.

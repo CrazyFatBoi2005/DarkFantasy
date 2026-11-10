@@ -11,7 +11,7 @@ namespace DarkFantasy.Equipment
     {
         private NetworkEquipment network;
         private PlayerCharacteristics stats;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private ItemHands hands;
         private bool open, restoreMover, restoreHands;
         private CursorLockMode previousLock;
@@ -22,7 +22,7 @@ namespace DarkFantasy.Equipment
         private void Awake()
         {
             network = GetComponent<NetworkEquipment>(); stats = GetComponent<PlayerCharacteristics>();
-            mover = GetComponent<PlayerZombieMover>(); hands = GetComponent<ItemHands>();
+            mover = GetComponent<PlayerBodyMover>(); hands = GetComponent<ItemHands>();
             network.CheckCompleted += CheckCompleted;
         }
         private void CheckCompleted(DiceCheckResult value) => result = $"d20 {value.Natural} + {value.Modifier} = {value.Total}: {(value.Success ? "успех" : "провал")}";
@@ -64,7 +64,7 @@ namespace DarkFantasy.Equipment
         {
             if (!open) return; open = false;
             var player = GetComponent<DarkFantasy.Net.NetPlayer>();
-            var ragdoll = GetComponent<ZombieRagdoll>();
+            var ragdoll = GetComponent<PlayerRagdoll>();
             if (mover != null && restoreMover && (player == null || !player.Caught) && (ragdoll == null || !ragdoll.Dead)) mover.enabled = true;
             if (hands != null && restoreHands) hands.enabled = true;
             if (cursor) { Cursor.lockState = previousLock; Cursor.visible = previousVisible; }

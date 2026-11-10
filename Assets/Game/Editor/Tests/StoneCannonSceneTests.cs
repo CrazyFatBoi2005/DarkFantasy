@@ -19,10 +19,10 @@ namespace DarkFantasy.EditorTests
         public string Contact { get; private set; } = "none";
         private void OnCollisionEnter(Collision collision)
         {
-            var receiver = collision.collider.GetComponentInParent<ZombieImpactReceiver>();
+            var receiver = collision.collider.GetComponentInParent<PlayerImpactReceiver>();
             var ragdoll = receiver != null ? receiver.Ragdoll : null;
             var net = receiver != null ? receiver.GetComponent<NetPlayer>() : null;
-            var attachedRagdoll = collision.collider.GetComponentInParent<ZombieRagdoll>();
+            var attachedRagdoll = collision.collider.GetComponentInParent<PlayerRagdoll>();
             Contact = collision.collider.name + " parent=" + collision.collider.transform.root.name
                 + " point=" + (collision.contactCount > 0 ? collision.GetContact(0).point.ToString("F4") : "none")
                 + $" receiver={receiver != null} receiverEnabled={(receiver != null && receiver.isActiveAndEnabled)} cachedRagdoll={ragdoll != null}"
@@ -68,11 +68,11 @@ namespace DarkFantasy.EditorTests
             while (Time.time < settle) yield return null;
             var cannon = Object.FindFirstObjectByType<StoneCannon>();
             var player = GameObject.Find("Player");
-            var ragdoll = player != null ? player.GetComponent<ZombieRagdoll>() : null;
+            var ragdoll = player != null ? player.GetComponent<PlayerRagdoll>() : null;
             success &= cannon != null && ragdoll != null;
             if (cannon != null && ragdoll != null)
             {
-                var driver = player.GetComponent<PlayerZombieMover>();
+                var driver = player.GetComponent<PlayerBodyMover>();
                 var hands = player.GetComponent<ItemHands>();
                 bool hadDriver = driver.enabled, hadHands = hands.enabled;
                 for (int cycle = 0; cycle < 2; cycle++)
