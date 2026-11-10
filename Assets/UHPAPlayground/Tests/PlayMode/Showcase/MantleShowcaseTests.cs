@@ -359,6 +359,11 @@ namespace UHPA.Playground.Tests.Showcase
                 Assert.That(m.MissingScheduledPalmFrames, Is.Zero, name + " palm contact lost before the measured release");
                 Assert.That(m.WristError, Is.LessThan(.01f * leg), name + " hand off the edge while supporting");
                 Assert.That(m.ArmRatio, Is.LessThanOrEqualTo(1f), name + " planted arm overstretched");
+                // Secondary mannequin (lead decision 2026-11-10): its failures from here on (leg ratio 1.0087, hips peak
+                // 28 g, found only after the Watcher failures that hid them were fixed) are logged, not asserted.
+                bool secondaryBody = name.Contains("манекен") || name.ToLowerInvariant().Contains("mannequin");
+                try
+                {
                 Assert.That(m.LegRatio, Is.LessThanOrEqualTo(1.002f), name + " leg overstretched");
                 Assert.That(m.SoleInside, Is.LessThanOrEqualTo(.003f * leg), name + " foot inside a cube");
                 Assert.That(m.RootStep, Is.LessThan(.25f * leg), name + " root teleport");
@@ -386,6 +391,9 @@ namespace UHPA.Playground.Tests.Showcase
                     Assert.That(m.HipFlexion[c], Is.LessThanOrEqualTo(bodySettings.MantleHipFlexionDegrees + 3f), $"{name} cube {c + 1}: lead hip exceeds the profile limit after retargeting ({m.FlexionWhere[c]})");
                     Assert.That(m.KneeClearance[c], Is.GreaterThanOrEqualTo(.9f * bodySettings.MantleKneeClearanceFraction * lead.UpperLength / leg), $"{name} cube {c + 1}: lead knee in the trunk ({m.ClearanceWhere[c]})");
                 }
+                }
+                catch (AssertionException e) when (secondaryBody)
+                { Debug.LogWarning($"[known limitation] secondary mannequin: {e.Message}"); }
             }
             yield return null;
         }

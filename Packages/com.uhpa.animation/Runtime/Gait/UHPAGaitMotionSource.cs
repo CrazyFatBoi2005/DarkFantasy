@@ -306,7 +306,10 @@ namespace UHPA.Gait
                 palmDown = math.mul(quaternion.AxisAngle(normal, angle), palmDown);
                 float3 worldReach = math.rotate(accepted.RootRotation, position - shoulder);
                 float3 recorded = MantleReference.ArmBend(state.Mantle.Plan, state.Mantle.Time, arm, side < 0f, worldReach);
-                orientationWeight *= MantleReference.EntryBlend(state.Mantle.Plan,state.Mantle.Time);
+                // Taller boxes flatten the hand earlier: the recorded reach still hangs the fingers ~45 degrees
+                // down 0.15 s before the plant, which drives them into the corner of the box.
+                float entry = MantleReference.EntryBlend(state.Mantle.Plan,state.Mantle.Time);
+                orientationWeight *= math.saturate(entry * (1f + 3f * MantleReference.ReferenceBlend(state.Mantle.Plan)));
                 float bendWeight = weight * MantleCycle.S(state.Mantle.Time / MantleReference.HandReachApex(state.Mantle.Plan));
                 bend = math.normalizesafe(math.lerp(baseline.BendHint, math.rotate(inverseRoot, recorded), bendWeight), baseline.BendHint);
             }
