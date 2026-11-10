@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7274773514736012441
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2205737300895986332}
+  - component: {fileID: 3674057735907939465}
+  m_Layer: 0
+  m_Name: EquipmentArtPreview
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2205737300895986332
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7274773514736012441}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3674057735907939465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7274773514736012441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a17c3db68b3c4656b62c94bab94664c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.UI.EquipmentArtView
+  font: {fileID: 12800000, guid: c363dd414822f4809bf0c1c1b82dd8f4, type: 3}
+  panel: {fileID: 21300000, guid: 45e75b766459645b291bf51563a862ad, type: 3}
+  slot: {fileID: 21300000, guid: 32afbb598e4354daa8948297c70aaa60, type: 3}
+  selectedSlot: {fileID: 21300000, guid: 4a14e04c6bbc0484d8972afb2c91f7f0, type: 3}
+  lantern: {fileID: 21300000, guid: 036b91bad15734e6b9ac3a0e47dc8187, type: 3}
+  designSize: {x: 800, y: 448}
+  english: 0

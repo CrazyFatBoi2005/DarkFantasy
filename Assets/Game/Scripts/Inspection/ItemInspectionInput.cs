@@ -15,6 +15,7 @@ namespace DarkFantasy.Inspection
         private DarkFantasy.Locomotion.ZombieRagdoll ragdoll;
         private ItemHands hands; private QuestSheetViewer viewer; private PlayerCharacteristics stats;
         private void Awake() { ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.ZombieRagdoll>(); hands = GetComponent<ItemHands>(); viewer = GetComponent<QuestSheetViewer>(); stats = GetComponent<PlayerCharacteristics>(); }
+        public InspectableItem HudTarget => isActiveAndEnabled && viewer != null && !viewer.IsOpen && CanInspect() ? Target() : null;
         public InspectableItem Target()
         {
             if (hands == null) return null;
@@ -32,11 +33,11 @@ namespace DarkFantasy.Inspection
             if (!viewer.Open(item, thought)) return false;
             personalThoughts[id] = copy; return true;
         }
-        private bool CanInspect() => hands != null && hands.OwnerViewCamera != null && hands.OwnerViewCamera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
+        private bool CanInspect() => DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && hands != null && hands.OwnerViewCamera != null && (hands.OwnerViewCamera.isActiveAndEnabled || GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null) && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
         private void Update()
         {
             if (viewer.IsOpen && ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) viewer.RequestClose();
-            if (!viewer.IsOpen && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) TryInspect();
+            if (!(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !viewer.IsOpen && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) TryInspect();
         }
     }
 }

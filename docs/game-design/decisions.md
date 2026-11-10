@@ -163,3 +163,94 @@ B was selected after the material comparison. Keep its matte lighting, stone col
 ## 2026-11-07 — залезание на уступы, лестницы-стремянки, стены (UHPA)
 
 Пользователь решил: залезать на объекты (куб, ящик, уступ) могут **все** гуманоиды, но невысоко — ориентир до пояса-груди (гипотеза: 0,6–0,9 роста, уточняется плейтестом); Ловкач — выше и быстрее, это зависит от ещё не принятой системы классов. Запуск — **кнопкой действия у уступа**, без автоматического перелезания. Вертикальные лестницы (стремянка, трап) — **после фазы C**, когда станет ясно, нужны ли они в уровнях. Стены остаются задачей контроллера; UHPA не шагает в стену и держит руки вне окружения. Подробности — [роадмап UHPA](../uhpa/ROADMAP.md).
+
+## 2026-11-07 — Первый уровень, ферма Фрэнка
+
+Пользователь выбрал комфорт/юмор с последующей тревогой, загадками и совместными решениями. Пещера заменена лесом с извилистой тропой; компактная ферма отклонена, исследование большого дома направляется ключом перед спальней. Приняты необязательная история семьи Фрэнка и комната инструментов с артефактом разборки скелетов. Причина раздельных технических брифов: пользователь раздаст их отдельным сессиям, тестирование отдельно, сборка уровня в исходном чате. [Решения и открытые вопросы](farm/level-design.md), [пакеты](farm/README.md).
+
+### Уточнение: перекрёстное управление подтверждено
+
+После обмена головами камера каждого следует своему черепу, а WASD управляет его исходным телом с головой товарища. Каждый «везёт» другого. Это утверждённое правило, не инверсия осей. [Точный пример и оставшиеся вопросы](farm/04-cross-body-control.md).
+
+## 2026-11-07 — фокус события
+
+Пользователь подтвердил обычное торможение с сохранением физики; последнее событие заменяет предыдущее без очереди; после завершения взгляд остаётся на событии. Попросил опираться на игры Mike Klubnika. Подтверждённый референс Buckshot Roulette и границы нашей адаптации описаны в [документе реализации](event-focus.md). Скорость, звук и временные параметры требуют плейтеста.
+
+## 2026-11-07 — шаги фокусируемого события
+
+Пользователь принял прототип фокуса и попросил сохранить настройку звука и внутренних шагов, включая диалог. Добавлены настраиваемый сигнал игрока и EventFocusSequence: последовательные шаги с локальным звуком, UnityEvents и ожиданием длительности либо сигнала завершения. Диалоговая система остаётся внешней; интеграция описана в [руководстве](event-focus.md).
+
+## 2026-11-07 — перенос фокуса в основной проект
+
+Пользователь поручил перенести реализацию фокуса события и шагов диалога вместе с инструкцией. Компоненты, адаптеры ввода, лаборатория и тесты перенесены без замены текущих игровых сцен и чужих изменений. Руководство: [EVENT_FOCUS_INTEGRATION](event-focus.md).
+
+## 2026-11-07 — мастерская ручных хватов
+
+Одобрено пользователем: отдельная Unity-сцена для факела, фонаря и свечи на текущем Watcher. Раздельно редактируются положение предмета, поза руки и пальцы; есть ходьба/ступени и явное сохранение профиля для игры. Автохват — только начальное приближение. Авторская поза кисти имеет приоритет, UHPA продолжает управлять походкой. Общие профили не меняются до Save; несохранённые черновики теряются при Stop. См. [мастерскую](grip-workshop.md).
+
+### Уточнение мастерской хватов
+Пользователь отверг редактирование предмета в осях вложенного FBX как слишком сложное. Утверждены точка/плоскость ладони, точка предмета и совмещение одной кнопкой; поправки в осях ладони и простое сжатие пальцев. Старые авторские настройки сохраняются как исходная поза, расширенные суставы доступны дополнительно.
+
+## 2026-11-07 — принята разборка/сборка скелета
+
+Пользователь принял ручной тест и разрешил перенос в основной проект. Отделяются череп и руки; ноги остаются с туловищем. Руки имеют суставную физику. R разбирает своего игрока, а на чужом теле отсоединяет свою голову; E используется для подбора и установки частей. Текущие игровые сессии не переключать и дополнительные не запускать. Подробности и границы проверки: [реализация](skeleton-assembly-runtime.md).
+
+## 2026-11-07 — независимая точка отображения переносимого предмета
+Пользователь запросил связывать положение в FP через предмет: цель перед камерой → ответная точка на предмете → точка хвата → кисть. Сохранённые хваты и пальцы не переавторуются. В мастерской добавлены направляющие и отдельная вкладка настройки. Начальная общая цель (.79,.50,.30м) получена из пересечения текущих трёх предметов на горизонте, допускает поправку. Реальная рука ограничивает досягаемость; её пропорции не меняются. См. [мастерскую хватов](grip-workshop.md).
+
+## 2026-11-07 — принята палитра C «Пепельная ночь»
+
+После сравнения одного кадра ReadablePixelLab со скелетом пользователь поручил оставить C вместо прежней палитры. В ReadableTone.shader заменены восемь опорных цветов: #050609 #12151D #2C2D35 #424348 #595B59 #85867E #BDBAA9 #F1E6CC. Холодные тени, пепельные полутона, костяной свет. Начало накопления ramp = stops[0] сохраняет ненулевой теневой цвет. Сила палитры и освещение не менялись; дополнительные четыре акцента не внедрялись. Это замена ряда там, где включена палитровая обработка, не включение её во всех сценах. Сравнение: output/palette-c-comparison/comparison.png. Проверка постоянного шейдера: output/palette-c-accepted/original.png (имя original здесь означает основной шейдер, уже C). ShaderHasError=false. ReadableRendererTests: 1/1 упал на яркости неизвестной поверхности (5 при пороге 3); повтор на старом шейдере дал идентичный результат — существующая проблема.
+
+## 2026-11-08 — Настраиваемые артефакты
+
+Приняты два способа применения с наследованием эффектов/стоимости и независимо общими либо раздельными зарядами/кулдаунами. Расход при состоявшемся применении; обязательная недопустимая цель блокирует запуск. [Подробности](artifact-system.md).
+
+## 2026-11-08 — Реализация и перенос артефактов
+
+После одобрения плана реализованы общая основа, сетевое владение, независимые ресурсы, доставки и лаборатория. Саморазборка использует существующую систему скелета; чтение костей адаптировано к активной UHPA. Пользователь запросил повторную проверку и перенос в основной проект с сохранением текущих изменений. Фактические проверки и оставшиеся ограничения — в [runtime guide](artifact-system-runtime.md).
+
+
+## Approved stone portal concept — 2026-11-08
+User approved the GPT Image concept with “Да, прикольено”. Canonical image: design/concepts/portal-stone/approved-portal-r3.png. Accepted visual direction: substantial deep stone arch, broad worn masonry and buttress-like bases, dense opaque muted-blue magical veil, worn level cart passage. Approval is of this concept, not the prior Unity r2 implementation or a generated 3D model. Stone geometry and magical curtain must remain separate; prepare a clean empty-opening stone master before image-to-3D. Meshy generation and spending remain unauthorized. Sign readability/direction/volume and road refinements remain outstanding.
+
+
+## 2026-11-08 — route and cart approval
+User chose quiet unsettling everyday traffic: silent driver, covered cargo, creaking wheels. User approved two connecting paths between portal and house: wide winding cart road and shorter narrow forest path. Both join before house/near portal; no bypass to backyard. House-approach paintover design/concepts/franks-house-approach/proposal-r1.png is awaiting user response.
+
+
+2026-11-08: User approved house approach concept design/concepts/franks-house-approach/proposal-r1.png with “Да, переносим в сцену”. Implement heavy dark porch, worn plaster/timber, ruts/puddles, purposeful facade props and left cliff glimpse, preserving house layout and interactions.
+
+
+2026-11-08: User approved descent as a freight magical room: doors close and room transfers the team below. Preserve bidirectional team/sheep transport; do not substitute mechanical chain elevator. Visual concept and interaction/timing still require implementation and checks.
+
+
+## 2026-11-08 — утверждён объёмный магический указатель r4
+Пользователь принял `design/concepts/magical-sign-r4/proposal-r4.png` и поручил перенос в Unity с сохранением глубины магии и букв, сравнением концепт/игра и видео переливания/движения букв. Контур стрелки целиком из магии; внутри глубокого облака находятся настоящие объёмные готические буквы с обводкой, текстурой и F-косами. Физическая металлическая рама и плоский camera-facing текст не соответствуют принятому решению. Сохраняются голубой акцент, палитра C и направление на дорожную точку. Это приёмка концепта, не реализации. Детали и владение: `docs/scene-studio/franks-portal-arrival/artifacts/visual-revision-r4.md`.
+
+
+## 2026-11-08 — sign r4 implementation accepted; ground rejected
+User accepted the actual sign with “табличка окей” after Unity comparison and videos. Preserve its current appearance; remaining earlier stylistic deviations are no longer blockers to acceptance. Mandatory feature-review-and-fix started for correctness/architecture/performance/test coverage. User rejected ground textures as ugly and boring; ground material direction is now next art scope. Ground concept pending, no new ground look approved yet.
+
+
+## 2026-11-08 — approved ground road r1
+User explicitly accepted design/concepts/ground-road-r1/proposal.png and requested Unity transfer. Compacted gray-brown soil, curved wagon ruts with occasional damp hollows, irregular transition to conifer litter/roots/sparse grass. Preserve palette C, lighting, accepted sign and existing route topology. Implementation currently scoped portal landing and forest road; house-ground defect documented for later. Concept approval is not finished art acceptance.
+
+
+## 2026-11-08 — renewed location direction and master gate
+User explicitly chooses reference1 portal-wayfinding/approved-concept.png as primary spatial architecture: spawn on road beside steep descent to river; route continues through dense dark low-light forest, used for escape from Frank. Reference2 approved portal shape remains; reference4 house approach strongly endorsed. User requests regenerate master3 and show before Meshy. New portal-master-r5.png generated via built-in GPT Image, pending approval; empty passage, no attached pavement, legible deep masonry. Prior budget5 geometry+10 texture remains gated on image approval.
+User requests wind-driven bending trees and foliage; existing sea/wind sound praised and should be preserved. Water should use layered hand-drawn 2D cyclic waves optimized for pixelized screen. Occasional distant 2D ships are optional, not required scope. Geography specified river by spawn; exact river/sea connection unresolved, do not silently substitute ocean. Render seems to compress color too strongly: inspect matching captures with grading/pixel effects isolated before proposing changes; preserve palette C until concrete comparison approved. These are accepted directions, not implemented or verified behavior.
+
+
+## 2026-11-09 — ветер, серый густой лес и сводный звук
+Пользователь поручил команде общую систему ветра: единое направление/сила/порывы, индивидуальная GPU-реакция растительности, неподвижные корни, авторский базовый наклон; всеобщая физическая симуляция не требуется. Художественная сила ветра проверяется по игровому видео, а не количеству подключённых растений.
+Для нового мрачного референса пользователь уточнил: «густые деревья, но более серые» — не заменять лес оголёнными деревьями. Согласовано подготовить три одинаковых кадра: текущий, только постобработка, обработка+пасмурный свет/туман. Эти три варианта подготовлены временно с восстановлением исходных настроек; окончательный вариант пока не выбран. Палитра C остаётся каноном.
+По просьбе пользователя собран [сводный список звуков за 8 ноября](../audio/sound-list-2026-11-08.md): новые решения отделены от старого backlog, предложений и подтверждений реализации.
+
+### Уточнение серой атмосферы — 9 ноября
+
+Пользователь отклонил все три мягких превью: «Нужно заметно ближе к референсу». Густой лес сохраняется. Следующая итерация — более выраженное временное игровое сравнение света, тумана и обработки; постоянный вариант ещё не утверждён. Канонические ступени C не менять.
+
+## 2026-11-09 — объединение работ за 8 ноября и ночного продолжения
+
+Пользователь поручил собрать работы в main и отправить их в репозиторий. Интеграция ведётся в отдельном Herdr checkout, с сохранением исходных рабочих копий. Переносятся актуальные снимки main, фермы, UI, свиного облика и согласованного управления чужим телом; старые тестовые ветки не переигрываются поверх более поздних исправлений. [Состав, исключения и статус проверки](../integration/2026-11-08.md). Это решение о сохранении и объединении работы, а не новое художественное одобрение или заявление об успешном текущем прогоне тестов.

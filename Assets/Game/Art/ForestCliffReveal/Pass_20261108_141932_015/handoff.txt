@@ -1,0 +1,3 @@
+Apply ForestApproachPass next before Play. Original plateau retained disabled. Backup Assets/Game/Art/ForestCliffReveal/Backups/Before_coastline.unity
+Disabled: 
+Validate both routes, visible/collision edge, player-eye main-road drop reveal. No PASS claimed.

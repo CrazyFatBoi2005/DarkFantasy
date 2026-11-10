@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="14" result="Passed" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.6289623">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="866" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.628962" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1653" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-ui-equipment-art/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="479" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.614887" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="7648" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1654" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="479" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.613999" total="14" passed="14" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1656" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="440" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.608712" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1155" name="EquipmentArtTests" fullname="DarkFantasy.EditorTests.EquipmentArtTests" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.020009" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1156" name="MotionSettlesExactlyAndKeepsPositiveFrameDimensions" fullname="DarkFantasy.EditorTests.EquipmentArtTests.MotionSettlesExactlyAndKeepsPositiveFrameDimensions" methodname="MotionSettlesExactlyAndKeepsPositiveFrameDimensions" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" seed="1107257849" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:40Z" duration="0.008037" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1157" name="PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" fullname="DarkFantasy.EditorTests.EquipmentArtTests.PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" methodname="PreviewIsTransparentNonInteractiveAndDoesNotDuplicateOnReenable" classname="DarkFantasy.EditorTests.EquipmentArtTests" runstate="Runnable" seed="1640233790" result="Passed" start-time="2026-11-08 18:15:40Z" end-time="2026-11-08 18:15:43Z" duration="3.004546" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1216" name="GameplayHudTests" fullname="DarkFantasy.EditorTests.GameplayHudTests" classname="DarkFantasy.EditorTests.GameplayHudTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.561480" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1217" name="IncapacitationOverridesLocomotionAndUnknownNamesStayPrivate" fullname="DarkFantasy.EditorTests.GameplayHudTests.IncapacitationOverridesLocomotionAndUnknownNamesStayPrivate" methodname="IncapacitationOverridesLocomotionAndUnknownNamesStayPrivate" classname="DarkFantasy.EditorTests.GameplayHudTests" runstate="Runnable" seed="349457389" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.001617" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1218" name="LocalBindingReleasesLegacyHudAndRendersPixelView" fullname="DarkFantasy.EditorTests.GameplayHudTests.LocalBindingReleasesLegacyHudAndRendersPixelView" methodname="LocalBindingReleasesLegacyHudAndRendersPixelView" classname="DarkFantasy.EditorTests.GameplayHudTests" runstate="Runnable" seed="625719191" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.558850" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Entering playmode with assembly reload locked. Recent script changes might be missing.
+In order to allow script updates call EditorApplication.UnlockReloadAssemblies().
+ItemHands: no ItemSocket_R — nothing can be picked up.
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1267" name="ItemHandsTargetTests" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.010726" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1270" name="BeyondReachIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.BeyondReachIsNotSelectable" methodname="BeyondReachIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1152659026" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.002955" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1268" name="CursorTargetIsTheItemActuallyPickedUp" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.CursorTargetIsTheItemActuallyPickedUp" methodname="CursorTargetIsTheItemActuallyPickedUp" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1248229387" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.002429" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1272" name="HeldItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.HeldItemIsNotSelectable" methodname="HeldItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1709068223" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000206" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1273" name="MissingSocketIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.MissingSocketIsNotSelectable" methodname="MissingSocketIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1992278172" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000160" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1275" name="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" methodname="OwnCollidersAreIgnoredEvenWhenHitBufferIsFull" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1881143552" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000702" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1274" name="ReachAnimationHidesTarget" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.ReachAnimationHidesTarget" methodname="ReachAnimationHidesTarget" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="1579710192" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000202" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1271" name="TwoHandedItemIsNotSelectable" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.TwoHandedItemIsNotSelectable" methodname="TwoHandedItemIsNotSelectable" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="2063862520" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000161" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1269" name="WallBlocksItem" fullname="DarkFantasy.EditorTests.ItemHandsTargetTests.WallBlocksItem" methodname="WallBlocksItem" classname="DarkFantasy.EditorTests.ItemHandsTargetTests" runstate="Runnable" seed="927665748" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000184" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+        <test-suite type="TestSuite" id="1655" name="Tests" fullname="DarkFantasy.Tests" runstate="Runnable" testcasecount="39" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.004059" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1093" name="HeldItemPresentationTests" fullname="DarkFantasy.Tests.HeldItemPresentationTests" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.001727" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1095" name="PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" fullname="DarkFantasy.Tests.HeldItemPresentationTests.PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" methodname="PresentationHasNoGeometryCopiesOrCameraVisibilityOverrides" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" seed="1614204043" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000934" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[ItemHands: no ItemSocket_R — nothing can be picked up.
+]]></output>
+            </test-case>
+            <test-case id="1094" name="UnknownItemCaptionDoesNotRevealItsAuthoredName" fullname="DarkFantasy.Tests.HeldItemPresentationTests.UnknownItemCaptionDoesNotRevealItsAuthoredName" methodname="UnknownItemCaptionDoesNotRevealItsAuthoredName" classname="DarkFantasy.Tests.HeldItemPresentationTests" runstate="Runnable" seed="1104024942" result="Passed" start-time="2026-11-08 18:15:43Z" end-time="2026-11-08 18:15:43Z" duration="0.000255" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,728 @@
+{
+  "schema": 1,
+  "brief_revision": 7,
+  "budget": {
+    "limit": 20,
+    "unit": "credits",
+    "spent": 20,
+    "reserved": 0
+  },
+  "tasks": [
+    {
+      "id": "audit",
+      "role": "art-direction",
+      "owner": "/root/art_audit",
+      "required_revision": 1,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "art-audit"
+      ],
+      "owned_files": [],
+      "acceptance": [
+        "Inspect concept and current evidence; prioritized actionable findings"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "integrate",
+      "role": "unity-integrator",
+      "owner": "/root/arrival_integrator",
+      "required_revision": 4,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "integrate-r4-delivery"
+      ],
+      "owned_files": [
+        "Assets/Game/Editor/FranksConveyor/PortalArrivalPass.cs",
+        "Assets/Game/Art/PortalArrival/",
+        "Assets/Game/Scenes/FranksConveyor.unity",
+        "artifacts/integration.md",
+        "Assets/Game/Editor/Wayfinding/MagicalSignBuilder.cs"
+      ],
+      "acceptance": [
+        "Native improved art pass",
+        "Collider checks",
+        "Matched captures and gameplay-height Readable view",
+        "Preserve palette and VFX ownership"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "judge",
+      "role": "independent-reviewer",
+      "owner": "/root",
+      "required_revision": 4,
+      "status": "done",
+      "deps": [
+        "integrate"
+      ],
+      "inputs": [],
+      "outputs": [
+        "judge-r4-delivery"
+      ],
+      "owned_files": [
+        "artifacts/review.md"
+      ],
+      "acceptance": [
+        "Inspect native evidence against brief; max two fix cycles"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "portal-vfx-r3",
+      "role": "vfx-artist",
+      "owner": "/root/independent_judge",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "portal-vfx-r3-r5-final"
+      ],
+      "owned_files": [
+        "Assets/Game/Art/PortalArrival/VFX/",
+        "Portal curtain editor helper"
+      ],
+      "acceptance": [
+        "Opaque dense curtain matches approved concept",
+        "No global renderer edits",
+        "Integrator validates live result"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "level-audit-r3",
+      "role": "level-design",
+      "owner": "/root/art_audit",
+      "required_revision": 3,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "level-audit-r3-report"
+      ],
+      "owned_files": [
+        "artifacts/level-audit-r3.md"
+      ],
+      "acceptance": [
+        "Zone backlog grounded in existing level and assets"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "sign-r3",
+      "role": "vfx-integration",
+      "owner": "/root",
+      "required_revision": 4,
+      "status": "stale",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "MagicalSignBuilder.cs",
+        "LivingSign.shader",
+        "MagicArrowVolume.shader"
+      ],
+      "acceptance": [
+        "Native visual and functional evidence required"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "forest-r3",
+      "role": "environment",
+      "owner": "/root/art_audit",
+      "required_revision": 3,
+      "status": "running",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "ForestApproachPass.cs"
+      ],
+      "acceptance": [
+        "Native visual and functional evidence required"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "house-r3",
+      "role": "environment",
+      "owner": "/root/art_audit",
+      "required_revision": 3,
+      "status": "running",
+      "deps": [],
+      "inputs": [],
+      "outputs": [],
+      "owned_files": [
+        "HouseApproachDressing.cs"
+      ],
+      "acceptance": [
+        "Native visual and functional evidence required"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "sign-vfx-r4",
+      "role": "production",
+      "owner": "/root/independent_judge",
+      "required_revision": 4,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "sign-vfx-r4-r4-delivery"
+      ],
+      "owned_files": [
+        "new sign volume/contour helper and shaders"
+      ],
+      "acceptance": [
+        "Native visible depth and animated evidence match approved concept"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "sign-glyphs-r4",
+      "role": "production",
+      "owner": "/root/art_audit",
+      "required_revision": 4,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "sign-glyphs-r4-r4-delivery"
+      ],
+      "owned_files": [
+        "new glyph mesh exporter and motion component"
+      ],
+      "acceptance": [
+        "Native visible depth and animated evidence match approved concept"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "ground-r1-source",
+      "role": "environment",
+      "owner": "/root/art_audit",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "ground-r1-source-r5-final"
+      ],
+      "owned_files": [
+        "PortalArrivalPass.cs",
+        "ForestApproachPass.cs",
+        "GroundRoadR1 shader/helper"
+      ],
+      "acceptance": [
+        "Approved ground concept fidelity, same camera comparison, native passage retained"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "ground-r1-integration",
+      "role": "unity-integrator",
+      "owner": "/root/arrival_integrator",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "ground-r1-integration-r5-final"
+      ],
+      "owned_files": [
+        "FranksConveyor ground integration/capture"
+      ],
+      "acceptance": [
+        "Approved ground concept fidelity, same camera comparison, native passage retained"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "ground-r1-review",
+      "role": "independent-reviewer",
+      "owner": "/root",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "ground-r1-review-r5-final"
+      ],
+      "owned_files": [],
+      "acceptance": [
+        "Approved ground concept fidelity, same camera comparison, native passage retained"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "portal-r5-import",
+      "role": "unity-integrator",
+      "owner": "/root/arrival_integrator",
+      "required_revision": 6,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "portal-r5-import-r6-final"
+      ],
+      "owned_files": [
+        "Portal R5 integration and native captures"
+      ],
+      "acceptance": [
+        "Native gameplay evidence; preserve C and accepted sign; no extra paid calls"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "reference-one-environment",
+      "role": "environment",
+      "owner": "/root/art_audit",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "reference-one-environment-delivery"
+      ],
+      "owned_files": [
+        "EnvironmentReferenceOnePass and water shader"
+      ],
+      "acceptance": [
+        "Native gameplay evidence; preserve C and accepted sign; no extra paid calls"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "vegetation-wind",
+      "role": "vfx",
+      "owner": "/root/independent_judge",
+      "required_revision": 6,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "vegetation-wind-r6-final"
+      ],
+      "owned_files": [
+        "New wind helper/runtime shader files"
+      ],
+      "acceptance": [
+        "Native gameplay evidence; preserve C and accepted sign; no extra paid calls"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "scene-look",
+      "role": "rendering",
+      "owner": "/root/independent_judge",
+      "required_revision": 5,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "scene-look-delivery"
+      ],
+      "owned_files": [
+        "FranksConveyorLook.cs",
+        "FranksConveyorLookPass.cs",
+        "ReadablePixelCanvas palette accessor only"
+      ],
+      "acceptance": [
+        "Scene-specific postprocessing applied; artist controls; matched native comparison; preserve C stops and unrelated existing settings"
+      ],
+      "blocker": null
+    },
+    {
+      "id": "grey-forest-preview",
+      "role": "unity-integrator",
+      "owner": "/root/arrival_integrator",
+      "required_revision": 7,
+      "status": "done",
+      "deps": [],
+      "inputs": [],
+      "outputs": [
+        "gray-preview-r7"
+      ],
+      "owned_files": [
+        "temporary matched grey forest preview only"
+      ],
+      "acceptance": [
+        "Samecamera comparativeactualUnity capture; preserveCstops and warm/blue accents; restore userbaseline; no deadtree replacement"
+      ],
+      "blocker": null
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "art-audit",
+      "version": 1,
+      "producer": "audit",
+      "requirements_revision": 1,
+      "path": "artifacts/art-audit.md",
+      "sha256": "fd011801a69d3ded236003feed77c08254bde53993e351e212bd177e6ecf8ce5",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "brief-r1; historical input evaluation only",
+      "evidence": []
+    },
+    {
+      "id": "integration",
+      "version": 1,
+      "producer": "integrate",
+      "requirements_revision": 2,
+      "path": "artifacts/integration.md",
+      "sha256": "ad73d063ab99f5cbdf951a8c2e646357f6acab8b72ef73c549a01db84c553c54",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "brief-r2 scoped portal/apron candidate; overall verification partial",
+      "evidence": []
+    },
+    {
+      "id": "review",
+      "version": 1,
+      "producer": "judge",
+      "requirements_revision": 2,
+      "path": "artifacts/review.md",
+      "sha256": "1ad5f483426ed865efd848c58c0861a2b0cf73808425908eda065515c86eef48",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "brief-r2 scoped portal/apron candidate; overall verification partial",
+      "evidence": []
+    },
+    {
+      "id": "level-audit-r3-report",
+      "version": 1,
+      "producer": "level-audit-r3",
+      "requirements_revision": 3,
+      "path": "artifacts/level-audit-r3.md",
+      "sha256": "4afb5446cb90a286a4aa15be9cd3a03f21285d008b61d8eda09a01dc898277fa",
+      "kind": "report",
+      "status": "current",
+      "evidence": []
+    },
+    {
+      "id": "integrate-r4-delivery",
+      "version": 1,
+      "producer": "integrate",
+      "requirements_revision": 4,
+      "path": "artifacts/sign-r4-integration.md",
+      "sha256": "515deb66c3d1a0eff0ff2a1b1195bf96d5e60ed0aa5fe1f21200affc962dddf8",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "r4 implementation/evidence; artistic fidelity partial, user acceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "judge-r4-delivery",
+      "version": 1,
+      "producer": "judge",
+      "requirements_revision": 4,
+      "path": "artifacts/sign-r4-review.md",
+      "sha256": "b063cf123d4727257213c140e724ec8fec58c54ddd7230c4ff93a49b8d6ae99e",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "r4 implementation/evidence; artistic fidelity partial, user acceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "sign-vfx-r4-r4-delivery",
+      "version": 1,
+      "producer": "sign-vfx-r4",
+      "requirements_revision": 4,
+      "path": "artifacts/sign-r4-volume-contract.md",
+      "sha256": "0aa27273923f0897da20a95e30a010da73cdf71b46ad8647d32753363d7ac4c6",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "r4 implementation/evidence; artistic fidelity partial, user acceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "sign-glyphs-r4-r4-delivery",
+      "version": 1,
+      "producer": "sign-glyphs-r4",
+      "requirements_revision": 4,
+      "path": "artifacts/sign-r4-glyph-handoff.md",
+      "sha256": "010a3e1435eaad841e686f406898318222c5eadb2ca0170bbebe163b05dd3ccf",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "r4 implementation/evidence; artistic fidelity partial, user acceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-source-delivery",
+      "version": 1,
+      "producer": "ground-r1-source",
+      "requirements_revision": 4,
+      "path": "artifacts/ground-road-r1-source.md",
+      "sha256": "b9a0b2b8499e10288b569d958a682e8a35f0909d08a892cdb9edaa0b2d8ead01",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "groundcandidate; userartacceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-integration-delivery",
+      "version": 1,
+      "producer": "ground-r1-integration",
+      "requirements_revision": 4,
+      "path": "artifacts/ground-road-r1-integration.md",
+      "sha256": "091333a9aa78b688044d78ecf8caab6587e47b73fb46849c7975a3a74faa5a5f",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "groundcandidate; userartacceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-review-delivery",
+      "version": 1,
+      "producer": "ground-r1-review",
+      "requirements_revision": 4,
+      "path": "artifacts/ground-road-r1-review.md",
+      "sha256": "60637f3d3955bde5c1a1c5905fb682326401fd7284d9126a271f57ad2b063404",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "groundcandidate; userartacceptance pending",
+      "evidence": []
+    },
+    {
+      "id": "portal-vfx-r3-r5-final",
+      "version": 1,
+      "producer": "portal-vfx-r3",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-restoration-r4.md",
+      "sha256": "d8b0319bd6619ed4287503f71d8644f21fd55512d30525e9ff08e613f121639c",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Technical correction verified; artistic acceptance pending; limitations documented",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-source-r5-final",
+      "version": 1,
+      "producer": "ground-r1-source",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-restoration-r4.md",
+      "sha256": "d8b0319bd6619ed4287503f71d8644f21fd55512d30525e9ff08e613f121639c",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Technical correction verified; artistic acceptance pending; limitations documented",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-integration-r5-final",
+      "version": 1,
+      "producer": "ground-r1-integration",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-restoration-r4.md",
+      "sha256": "d8b0319bd6619ed4287503f71d8644f21fd55512d30525e9ff08e613f121639c",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Technical correction verified; artistic acceptance pending; limitations documented",
+      "evidence": []
+    },
+    {
+      "id": "ground-r1-review-r5-final",
+      "version": 1,
+      "producer": "ground-r1-review",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-restoration-r4.md",
+      "sha256": "d8b0319bd6619ed4287503f71d8644f21fd55512d30525e9ff08e613f121639c",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Technical correction verified; artistic acceptance pending; limitations documented",
+      "evidence": []
+    },
+    {
+      "id": "portal-r5-import-delivery",
+      "version": 1,
+      "producer": "portal-r5-import",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-r5-integration.md",
+      "sha256": "a853b46ee8ec8f171437aca52dfd3a64f242d10d8fc19d05996c41114cbc8d7b",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "Integrated current slice; technical checks passed, artistic acceptance pending; far water edge and model facets disclosed",
+      "evidence": []
+    },
+    {
+      "id": "reference-one-environment-delivery",
+      "version": 1,
+      "producer": "reference-one-environment",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-r5-integration.md",
+      "sha256": "a853b46ee8ec8f171437aca52dfd3a64f242d10d8fc19d05996c41114cbc8d7b",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Integrated current slice; technical checks passed, artistic acceptance pending; far water edge and model facets disclosed",
+      "evidence": []
+    },
+    {
+      "id": "vegetation-wind-delivery",
+      "version": 1,
+      "producer": "vegetation-wind",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-r5-integration.md",
+      "sha256": "a853b46ee8ec8f171437aca52dfd3a64f242d10d8fc19d05996c41114cbc8d7b",
+      "kind": "report",
+      "status": "stale",
+      "compatibility": "Integrated current slice; technical checks passed, artistic acceptance pending; far water edge and model facets disclosed",
+      "evidence": []
+    },
+    {
+      "id": "scene-look-delivery",
+      "version": 1,
+      "producer": "scene-look",
+      "requirements_revision": 5,
+      "path": "artifacts/portal-r5-integration.md",
+      "sha256": "a853b46ee8ec8f171437aca52dfd3a64f242d10d8fc19d05996c41114cbc8d7b",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Integrated current slice; technical checks passed, artistic acceptance pending; far water edge and model facets disclosed",
+      "evidence": []
+    },
+    {
+      "id": "portal-r5-import-r6-final",
+      "version": 1,
+      "producer": "portal-r5-import",
+      "requirements_revision": 6,
+      "path": "artifacts/portal-r6-integration.md",
+      "sha256": "448be1397bb0404494022cd396d185377974ab8150394dc824c7b1243fd79773",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Native integration verified; wind independently sampled visible, artistic user acceptance pending; no GPU benchmark",
+      "evidence": []
+    },
+    {
+      "id": "vegetation-wind-r6-final",
+      "version": 1,
+      "producer": "vegetation-wind",
+      "requirements_revision": 6,
+      "path": "artifacts/portal-r6-integration.md",
+      "sha256": "448be1397bb0404494022cd396d185377974ab8150394dc824c7b1243fd79773",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Native integration verified; wind independently sampled visible, artistic user acceptance pending; no GPU benchmark",
+      "evidence": []
+    },
+    {
+      "id": "gray-preview-r7",
+      "version": 1,
+      "producer": "grey-forest-preview",
+      "requirements_revision": 7,
+      "path": "artifacts/strong-gray-preview.md",
+      "sha256": "0f0a96cde2cf70cd3d6842d1a4f651b8823295500e59925783354d5e37eae919",
+      "kind": "report",
+      "status": "current",
+      "compatibility": "Temporary preview only; scene restored; user approval pending",
+      "evidence": []
+    }
+  ],
+  "leases": {
+    "unity": null,
+    "blender": null
+  },
+  "changes": [
+    {
+      "revision": 2,
+      "reason": "Обнаружен существующий более свежий ForestApproachPass; сохранить чужой лес и ограничить собственную дорогу стыком z=-89.36",
+      "affected": [
+        "integrate",
+        "judge"
+      ]
+    },
+    {
+      "revision": 3,
+      "reason": "Пользователь отклонил r2: прозрачный плоский портал, нечитаемая плоская стрелка с неверным направлением, скучная тропа; требуется согласованный улучшенный концепт каменной арки до Meshy API",
+      "affected": [
+        "integrate",
+        "judge"
+      ]
+    },
+    {
+      "revision": 4,
+      "reason": "User rejected planar portal and sign. Requires deep luminous moving portal VFX; sign outlined magical volume with actual extruded outlined textured independently animated gothic letters inside. New concept approval pending. Freight r8 rejected door-axis symmetry.",
+      "affected": [
+        "integrate",
+        "judge",
+        "portal-vfx-r3",
+        "sign-r3"
+      ]
+    },
+    {
+      "revision": 5,
+      "reason": "User reports overlapping ground textures and rejects current portal appearance. Ground correctness fix required; portal reference review before further art implementation. Accepted sign unchanged.",
+      "affected": [
+        "ground-r1-integration",
+        "ground-r1-review",
+        "ground-r1-source",
+        "portal-vfx-r3"
+      ]
+    },
+    {
+      "revision": 6,
+      "reason": "User rejected unnatural mirrored portal joins and insufficient visible wind; approved local masonry repair and shared strong gust system. Dense gray forest preview requested without dead-tree replacement.",
+      "affected": [
+        "portal-r5-import",
+        "vegetation-wind"
+      ]
+    },
+    {
+      "revision": 7,
+      "reason": "User rejects subtle three-way preview; requests visibly closer reference atmosphere while preserving dense trees. Stronger temporary native preview, approval pending.",
+      "affected": [
+        "grey-forest-preview"
+      ]
+    }
+  ],
+  "pending_jobs": [
+    {
+      "provider": "meshy",
+      "job_id": "01a1bb6d-de14-71cc-bf93-dc24f49f6264",
+      "task_id": "integrate",
+      "status": "succeeded",
+      "reserved_cost": 0,
+      "unit": "credits",
+      "requirements_revision": 3,
+      "last_checked": "2026-11-08 (completion recorded in meshy-job.json; no new provider call)"
+    },
+    {
+      "provider": "meshy",
+      "job_id": "01a1bbf6-7d82-70de-895a-3fe1e0d927b2",
+      "task_id": "integrate",
+      "status": "succeeded",
+      "reserved_cost": 0,
+      "unit": "credits",
+      "requirements_revision": 5,
+      "last_checked": "2026-11-08 succeeded, consumed15, FBX/GLB/basecolor downloaded"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival/r2-before.png",
+      "sha256": "a2562b252d69375530d4b7671678e06905878da19c5d9f303041406b5df8ba61"
+    },
+    {
+      "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival/r2-after.png",
+      "sha256": "1bdd3a78fb9370631a1a1a73cf67a1d225301aeed12837aa6c05911efdb16700"
+    },
+    {
+      "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival-r2/after-arrival-sign-224.png",
+      "sha256": "ae69793123a6cfabb66076ca42567cdeb5ebb90d47705f1181889119479b0e13"
+    },
+    {
+      "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival-r2/play-smoke.txt",
+      "sha256": "169e021f7475e4bba9f3f3b820f2406f075f29e16da718840b2c8bb8741931e9"
+    },
+    {
+      "path": "/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-franks-farm-blockout/output/portal-arrival-r2/functional-validation.txt",
+      "sha256": "25e058c0ec968d714212b2b9c44daf62715bbab8078b9bc48de9e60de4e563d7"
+    }
+  ]
+}

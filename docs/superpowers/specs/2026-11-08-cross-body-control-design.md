@@ -1,0 +1,16 @@
+# Cross-body control — approved implementation design
+
+## Accepted rules
+The player's persistent original body remains the destination of locomotion and ordinary actions. Camera and independent look follow their own skull. Movement and action aiming use the gaze of the skull currently installed on that original body. Example: A drives BodyA relative to SkullB's gaze, while viewing from SkullA on BodyB. R is the explicit exception: detach the player's own skull from whichever body holds it; a carried skull cannot detach itself.
+
+The user confirmed jump, crouch, interaction and other body actions stay with the original body. A headless body cannot act. A free/carried skull does not send any ordinary body actions; its existing hop/self-assembly remain. Disconnect clears input and invalidates every route using that participant as the resident-head owner. Explicit reassignment is required on reconnect. A/B/C cycles use the same identity rule, never a second input owner. Personal class/stats stay with the player.
+
+## Integration
+Add a pure routing resolver and a network coordinator beside SkeletonWorld. Resolve routes from authoritative part identities/revisions and connected participants; never transfer PlayerObject ownership. Replicate independent world-space skull gaze with original-owner, connection and revision checks; never derive it from the body’s rotation, avoiding circular rotation. Action requests carry both skull revisions and the resident identity, validated against the current route before mutation. Existing owner-authoritative movement remains on the original body's owner; shared PlayerZombieMover receives a world-direction override and resident-head orientation instead of reading mouse for that body. Route changes cancel queued actions, jump/throw state and motion; do not replay held commands across a transition.
+
+SkeletonBody keeps camera attached to its own skull and supplies a disabled action-camera proxy at the resident skull, so ItemHands uses existing interaction/throw/placement code at the correct body. Body action eligibility is checked both by local adapters and SkeletonWorld's server requests. Existing event focus locks gate local actions/look; routes and physics retain identity. R uses a revision-checked server request for the original skull only. Shared stealth and view integrations remain opt-in when the coordinator is present.
+
+## Laboratory and verification
+A separate editor menu generates a fresh scene from the accepted assembly lab through Unity's scene APIs, preserving the source. Three virtual players can be selected in one host/editor session for A/B and A/B/C demonstrations. UI names the viewed body, controlled original body and resident head supplying the directional reference. Include swap/cycle/reset actions only in the laboratory.
+
+Pure tests cover normal, A/B, A/B/C, partial, disconnected and carried/free-skull routing, and route revisions. Compile runtime and editor tests against current main Unity references without launching another editor. Do not stop/restart the user's session or launch additional game instances. Full Unity/Play/netcode verification remains pending until the user allows it. Do not claim compilation proves multiplayer correctness. No commit/push; no merge into main without authorization for this second system.

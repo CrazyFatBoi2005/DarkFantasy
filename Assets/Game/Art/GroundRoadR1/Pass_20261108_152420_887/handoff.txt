@@ -1,0 +1,2 @@
+Approved portal-to-forest ground. Backup Assets/Game/Art/GroundRoadR1/Backups/Before_ground 2.unity
+Authored soil/litter, world metre UV, curve-coordinate masks, <=.025m visual ruts. Existing collisions retained. Validate forest lanes and compare native camera. Sign/house/global lighting unchanged.

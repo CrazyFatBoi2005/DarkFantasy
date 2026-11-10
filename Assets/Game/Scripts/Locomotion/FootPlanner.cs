@@ -48,6 +48,8 @@ namespace DarkFantasy.Locomotion
         private bool lastStepWasLeft;
         private int stepIndex;
         private bool stepped;
+        // Reset has no probe. Resolve its provisional flat contacts once ground is available.
+        private bool needsGroundProbe;
 
         /// <summary>How long the body's ground plane has continuously sat further off the feet's
         /// plane than the contact grace. See the debounce at the stalePlant check.</summary>
@@ -234,6 +236,7 @@ namespace DarkFantasy.Locomotion
             stepped = false;
             hanging = false;
             stalePlantSeconds = 0f;
+            needsGroundProbe = true;
 
             Vector3 leftFoot, rightFoot;
             PlaceStance(hipsGround, facing, up, stepInterval, metrics, out leftFoot, out rightFoot);
@@ -257,6 +260,7 @@ namespace DarkFantasy.Locomotion
             right.Position = rightPosition;
             right.Normal = rightNormal;
             plantGround = ground + planeOffset;
+            needsGroundProbe = false;
         }
 
         /// <summary>
@@ -395,6 +399,24 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            bool refreshed = false;
+            if (needsGroundProbe && !hanging)
+            {
+                Foot beforeLeft = left, beforeRight = right;
+                Vector3 stance = Vector3.Cross(up, facing).normalized * (metrics.StanceWidth * .5f);
+                float budget = StepDownBudget(metrics, maxDropFactor, hipsDescentFactor);
+                // Preserve the reset phase and world XZ; only correct the provisional surfaces.
+                Plant(ref left, left.Position - up * metrics.AnkleHeight, hipsGround - stance,
+                    up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+                Plant(ref right, right.Position - up * metrics.AnkleHeight, hipsGround + stance,
+                    up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
+                needsGroundProbe = false;
+                refreshed = (left.Position - beforeLeft.Position).sqrMagnitude > 1e-10f
+                    || (right.Position - beforeRight.Position).sqrMagnitude > 1e-10f
+                    || (left.Normal - beforeLeft.Normal).sqrMagnitude > 1e-10f
+                    || (right.Normal - beforeRight.Normal).sqrMagnitude > 1e-10f;
+            }
+
             bool landed = hanging;
             if (landed)
             {
@@ -422,7 +444,7 @@ namespace DarkFantasy.Locomotion
             // Re-asserted after Tick, which clears the flag on entry. A landing moves both world
             // foot targets, so the pose clock has to sample this frame rather than hold the
             // airborne pose to the next 1/12 s boundary — the same rule the step trigger follows.
-            stepped |= landed;
+            stepped |= landed || refreshed;
         }
 
         /// <summary>
@@ -565,6 +587,7 @@ namespace DarkFantasy.Locomotion
             Plant(ref right, rightRest - lift, hipsGround + stance, up, probeHeight, budget, maxSlopeDegrees, metrics, probe);
             left.PlantFacing = facing;
             right.PlantFacing = facing;
+            needsGroundProbe = false;
         }
 
         private static void Plant(

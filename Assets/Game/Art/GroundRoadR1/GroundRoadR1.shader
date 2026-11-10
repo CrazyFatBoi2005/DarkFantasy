@@ -1,0 +1,94 @@
+Shader "DarkFantasy/Ground Road R1"
+{
+ Properties {
+  _BaseMap("Authored compacted soil",2D)="white"{}
+  _LitterMap("Authored conifer litter",2D)="white"{}
+  _Tint("Local surface tint",Color)=(1,1,1,1)
+  _LegacyGroundMap("Existing forecourt macro",2D)="white"{}
+  _LegacyRoadColor("Existing path boundary",Color)=(.34,.29,.21,1)
+  _LegacySoilColor("Existing soil boundary",Color)=(.22,.25,.17,1)
+  _MetersPerTile("Soil metres per repeat",Float)=2.5
+  _LitterMeters("Litter metres per repeat",Float)=2
+  _StoneMode("Individual landing stone",Float)=0
+ }
+ SubShader {
+  Tags {"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}
+  Pass {
+   Tags {"LightMode"="UniversalForward"} ZWrite On Cull Back
+   HLSLPROGRAM
+   #pragma vertex Vert
+   #pragma fragment Frag
+   #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+   #pragma multi_compile_fragment _ _SHADOWS_SOFT
+   #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+   #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+   #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+   #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+   TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);TEXTURE2D(_LitterMap);SAMPLER(sampler_LitterMap);TEXTURE2D(_LegacyGroundMap);SAMPLER(sampler_LegacyGroundMap);
+   CBUFFER_START(UnityPerMaterial)
+   float4 _Tint,_LegacyRoadColor,_LegacySoilColor;float _MetersPerTile,_LitterMeters,_StoneMode;
+   CBUFFER_END
+   struct A {float4 positionOS:POSITION;float3 normalOS:NORMAL;float2 road:TEXCOORD0;float2 foot:TEXCOORD1;};
+   struct V {float4 positionCS:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;float2 road:TEXCOORD2;float2 foot:TEXCOORD3;};
+   V Vert(A i){V o;o.world=TransformObjectToWorld(i.positionOS.xyz);o.positionCS=TransformWorldToHClip(o.world);o.normal=TransformObjectToWorldNormal(i.normalOS);o.road=i.road;o.foot=i.foot;return o;}
+   float Hash(float2 p){p=frac(p*float2(123.34,456.21));p+=dot(p,p+45.32);return frac(p.x*p.y);}
+   float Noise(float2 p){float2 a=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(Hash(a),Hash(a+float2(1,0)),f.x),lerp(Hash(a+float2(0,1)),Hash(a+1),f.x),f.y);}
+   half4 Frag(V i):SV_Target {
+    float2 uv=i.world.xz/max(.1,_MetersPerTile);
+    float blend=smoothstep(.25,.75,Noise(i.world.xz*.11));
+    half3 soilA=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv).rgb;
+    half3 soilB=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,float2(-uv.y,uv.x)*.83+float2(.37,.61)).rgb;
+    half3 soil=lerp(soilA,soilB,blend*.35);
+    // Preserve authored medium-scale clods through mip reduction; no extra light is introduced.
+    soil=max(soil*1.38-half3(.025,.025,.025),0);
+    float2 lu=i.world.xz/max(.1,_LitterMeters);
+    half3 litter=SAMPLE_TEXTURE2D(_LitterMap,sampler_LitterMap,lu).rgb;
+    half3 litterB=SAMPLE_TEXTURE2D(_LitterMap,sampler_LitterMap,float2(lu.y,-lu.x)*.91+.43).rgb;
+    litter=lerp(litter,litterB,blend*.45);
+    float fringe=(Noise(i.world.xz*2.1)-.5)*.5+(Noise(i.world.xz*.51)-.5)*.4;
+    float mainRoad=1-smoothstep(i.foot.y-.7,i.foot.y+.45,abs(i.road.x)+fringe);
+    float footRoad=1-smoothstep(.5,1.05,abs(i.foot.x)+fringe*.5);
+    float travelled=max(mainRoad,footRoad);
+    float wobble=.055*sin(i.road.y*.72)+.03*sin(i.road.y*1.71);
+    float variableWidth=.84+.25*Noise(float2(i.road.y*.7+3,i.road.x+17));
+    float brokenEdge=(Noise(i.world.xz*8)-.5)*.065;
+    float trackDistance=max(0,abs(abs(i.road.x-wobble)-1.55)+brokenEdge)/variableWidth;
+    float rut=1-smoothstep(.14,.30,trackDistance);
+    float dryBank=(1-smoothstep(.025,.13,abs(trackDistance-.34)))*mainRoad;
+    float pocketNoise=Noise(float2(i.road.y*1.23,i.road.x*3.9))+Noise(i.world.xz*4.5)*.18;
+    float damp=rut*smoothstep(.60,.79,pocketNoise)*mainRoad;
+    half3 albedo=lerp(litter,soil,travelled);
+    float clods=smoothstep(.48,.72,Noise(i.world.xz*9.3));
+    float compression=rut*mainRoad*(.64+.25*Noise(float2(i.road.y*.8,i.road.x))+.11*(1-clods));
+    albedo*=lerp(1,.58,compression);
+    albedo=lerp(albedo,albedo*half3(.64,.74,.82)+half3(.012,.014,.016),damp);
+    albedo+=soil*clods*rut*.11;
+    albedo*=1+dryBank*.22;
+    if(_StoneMode>.5){float grain=dot(soil,half3(.3,.5,.2));albedo=lerp(half3(.21,.225,.215),half3(.43,.45,.42),saturate(grain*3));damp=0;}
+    float3 n=normalize(i.normal);Light light=GetMainLight(TransformWorldToShadowCoord(i.world));
+    half3 illumination=SampleSH(n)+light.color*saturate(dot(n,light.direction))*light.shadowAttenuation;
+    #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
+    InputData inputData=(InputData)0;inputData.positionWS=i.world;inputData.normalizedScreenSpaceUV=GetNormalizedScreenSpaceUV(i.positionCS);
+    #if USE_CLUSTER_LIGHT_LOOP
+    [loop] for(uint lightIndex=0;lightIndex<min(URP_FP_DIRECTIONAL_LIGHTS_COUNT,MAX_VISIBLE_LIGHTS);lightIndex++){
+     CLUSTER_LIGHT_LOOP_SUBTRACTIVE_LIGHT_CHECK
+     Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
+     illumination+=extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
+    }
+    #endif
+    uint count=GetAdditionalLightsCount();
+    LIGHT_LOOP_BEGIN(count)
+     Light extra=GetAdditionalLight(lightIndex,i.world,half4(1,1,1,1));
+     illumination+=extra.color*extra.distanceAttenuation*extra.shadowAttenuation*saturate(dot(n,extra.direction));
+    LIGHT_LOOP_END
+    #endif
+    float3 view=SafeNormalize(GetWorldSpaceViewDir(i.world));float3 halfway=SafeNormalize(view+light.direction);
+    float wetHighlight=pow(saturate(dot(n,halfway)),32)*damp*.24*light.shadowAttenuation;
+    half3 wetSky=SampleSH(reflect(-view,n))*damp*.055;
+    return half4(albedo*_Tint.rgb*illumination+wetHighlight*light.color+wetSky,1);
+   }
+   ENDHLSL
+  }
+ }
+}

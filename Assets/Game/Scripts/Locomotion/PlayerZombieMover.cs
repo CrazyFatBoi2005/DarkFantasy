@@ -154,7 +154,7 @@ namespace DarkFantasy.Locomotion
         public void TickRecoveryLook(float deltaTime = -1f)
         {
             float dt = deltaTime >= 0f ? deltaTime : Time.deltaTime;
-            if (!RecoveryLookActive || dt <= 0f) return;
+            if (!RecoveryLookActive || dt <= 0f || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
             var net = GetComponent<DarkFantasy.Net.NetPlayer>();
             if (net != null && net.IsSpawned && !net.IsOwner) { EndRecoveryLook(); return; }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -168,7 +168,7 @@ namespace DarkFantasy.Locomotion
 
         public void ApplyRecoveryLookDelta(Vector2 mouseDelta, float deltaTime)
         {
-            if (RecoveryLookActive && deltaTime > 0f)
+            if (RecoveryLookActive && deltaTime > 0f && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this))
                 IntegrateLook(mouseDelta, Mathf.Min(deltaTime, 1f / 30f));
         }
 
@@ -294,12 +294,46 @@ namespace DarkFantasy.Locomotion
                 return;
             }
 
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton != null && !skeleton.HasHead)
+            {
+                ResetMotionAfterRecovery();
+                return;
+            }
+            var crossControl = skeleton ? skeleton.Controls : null;
             Keyboard keyboard = Keyboard.current;
             Vector2 move = Vector2.zero;
             bool sprinting = false;
             bool jumpPressed = false;
 
-            if (Autopilot)
+            if (!Autopilot && keyboard != null && keyboard.escapeKey.wasPressedThisFrame
+                && DarkFantasy.Net.NetPlayer.Local == null)
+            {
+                Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
+                    ? CursorLockMode.None : CursorLockMode.Locked;
+                Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+            }
+
+            // Suppress intent only: braking, gravity and collisions continue below.
+            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this))
+            {
+                AutoJump = false;
+                lookVelocity = lookAcceleration = Vector2.zero;
+            }
+            else if (crossControl)
+            {
+                if (crossControl.InputEnabled(skeleton) && keyboard != null)
+                {
+                    move = Vector2.ClampMagnitude(new Vector2((keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
+                        (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)), 1f);
+                    sprinting = keyboard.leftShiftKey.isPressed;
+                    jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
+                }
+                SetEventFocusLook(crossControl.ReferenceRotation(skeleton));
+                if (crossControl.CanAct(skeleton)) CatchUpBody(move, dt);
+                AutoJump = false;
+            }
+            else if (Autopilot)
             {
                 move = Vector2.ClampMagnitude(AutoMove, 1f);
                 transform.Rotate(0f, Mathf.Clamp(AutoTurn, -1f, 1f) * 220f * dt, 0f);
@@ -315,14 +349,6 @@ namespace DarkFantasy.Locomotion
             }
             else if (keyboard != null)
             {
-                if (keyboard.escapeKey.wasPressedThisFrame && DarkFantasy.Net.NetPlayer.Local == null)
-                {
-                    Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
-                        ? CursorLockMode.None
-                        : CursorLockMode.Locked;
-                    Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
-                }
-
                 if (keyboard.f3Key.wasPressedThisFrame)
                 {
                     showDebugOverlay = !showDebugOverlay;
@@ -345,7 +371,9 @@ namespace DarkFantasy.Locomotion
             if (sneaking) { sprinting = false; jumpPressed = false; }
             float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor)
                 * (sneaking ? stealthTarget.MovementMultiplier : 1f);
-            Vector3 wishDirection = transform.right * move.x + transform.forward * move.y;
+            Vector3 wishDirection = crossControl
+                ? Quaternion.Euler(0f, crossControl.ReferenceRotation(skeleton).eulerAngles.y, 0f) * new Vector3(move.x, 0f, move.y)
+                : transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
             // input AWAY from the motion — the strafe flip — gets its own, much harder steering.
@@ -454,6 +482,13 @@ namespace DarkFantasy.Locomotion
             }
             bool accepting = mouse != null && Cursor.lockState == CursorLockMode.Locked;
             IntegrateLook(accepting ? mouse.delta.ReadValue() : Vector2.zero, dt);
+        }
+
+        public void SetEventFocusLook(Quaternion worldView)
+        {
+            lookYaw = Mathf.DeltaAngle(transform.eulerAngles.y, worldView.eulerAngles.y);
+            pitch = Mathf.Clamp(Mathf.DeltaAngle(0f, worldView.eulerAngles.x), -pitchLimit, pitchLimit);
+            lookVelocity = lookAcceleration = Vector2.zero;
         }
 
         private void IntegrateLook(Vector2 mouseDelta, float dt)

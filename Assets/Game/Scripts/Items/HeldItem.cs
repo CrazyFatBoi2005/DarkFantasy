@@ -27,6 +27,9 @@ namespace DarkFantasy.Items
         private ItemCategory itemCategory;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? ItemMetadata.DefaultName(itemCategory) : displayName;
         public ItemCategory Category => itemCategory;
+        [SerializeField, Range(0f, 1f), Tooltip("Soft wrist sway while walking/turning. Zero disables it; authored grip and display anchor stay unchanged.")]
+        private float carrySway;
+        public float CarrySway => carrySway;
 
         [Tooltip("Where the palm takes hold. Its position is the contact point, its axes the way "
                + "the item lies in the hand. Empty falls back to the item's own origin.")]
@@ -64,12 +67,33 @@ namespace DarkFantasy.Items
         }
 
         public Transform Grip => grip != null ? grip : transform;
+        [SerializeField, Tooltip("Authored physical grip shared with the grip workshop. Empty preserves the legacy grip.")]
+        private GripPoseProfile gripProfile;
+        public GripPoseProfile GripProfile => gripProfile;
+        public void SetGripProfile(GripPoseProfile profile) { gripProfile = profile; RefreshAuthoredGrip(); }
+        public void RefreshAuthoredGrip()
+        {
+            if (!IsHeld || !gripProfile) return;
+            transform.localPosition = gripProfile.ItemPosition;
+            transform.localRotation = gripProfile.ItemRotation;
+        }
 
         [Header("Physical carry orientation")]
         [SerializeField, Tooltip("Model orientation in the stabilized physical carry pose.")]
         [UnityEngine.Serialization.FormerlySerializedAs("viewEulerAngles")]
         private Vector3 carryEulerAngles;
         public Quaternion CarryRotation => Quaternion.Euler(carryEulerAngles);
+        [SerializeField, Tooltip("Use this item's authored wrist position instead of the carrier default.")]
+        private bool overrideCarryWristOffset;
+        [SerializeField, Tooltip("Wrist from shoulder in arm lengths: right, up, forward. Solved by real arm IK without stretching.")]
+        private Vector3 carryWristOffset = new Vector3(.08f,.08f,.93f);
+        [SerializeField, Tooltip("Keep wrist height relative to the smoothed eye while climbing stairs; actual arm reach still limits the pose.")]
+        private bool stabilizeCarryEyeHeight;
+        [SerializeField, Tooltip("Wrist height relative to the camera in metres; negative lowers the grip.")]
+        private float carryEyeHeightOffset = -.3f;
+        public bool StabilizeCarryEyeHeight => gripProfile ? gripProfile.EyeHeight : stabilizeCarryEyeHeight;
+        public float CarryEyeHeightOffset => gripProfile ? gripProfile.EyeOffset : carryEyeHeightOffset;
+        public Vector3 ResolveCarryWristOffset(Vector3 fallback) => gripProfile ? gripProfile.WristOffset : overrideCarryWristOffset ? carryWristOffset : fallback;
         [SerializeField, Min(0f), Tooltip("Handle contact radius in metres; zero uses the complete item volume for finger contact.")]
         private float gripContactRadius;
         public float GripContactRadius => gripContactRadius * Mathf.Max(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y), Mathf.Abs(transform.lossyScale.z));
@@ -77,7 +101,7 @@ namespace DarkFantasy.Items
         private bool usePalmContact;
         [SerializeField, Range(.2f, 1f)] private float palmContactAlong = .65f;
         [SerializeField, Min(0f)] private float palmSurfaceOffset = .012f;
-        public bool UsePalmContact => usePalmContact;
+        public bool UsePalmContact => gripProfile == null && usePalmContact;
         public float PalmContactAlong => palmContactAlong;
         public float PalmSurfaceOffset => palmSurfaceOffset;
 
@@ -157,6 +181,11 @@ namespace DarkFantasy.Items
 
             transform.localPosition = localPosition;
             transform.localRotation = localRotation;
+            if (gripProfile)
+            {
+                transform.localPosition = gripProfile.ItemPosition;
+                transform.localRotation = gripProfile.ItemRotation;
+            }
             if (body != null)
             {
                 body.position = body.transform.position;

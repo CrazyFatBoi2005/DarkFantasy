@@ -1,0 +1,42 @@
+[
+  {
+    "path": ".agents/skills/scene-studio/SKILL.md",
+    "sha256": "3e123bfb15db90e595a8f5001fe69d41a764ef08d806cfefce760a5d76cb8d0e"
+  },
+  {
+    "path": ".agents/skills/scene-studio/agents/openai.yaml",
+    "sha256": "75cd38a836fb29f69a69628326dea3d35e5c0a7ae2dfce72e1b192e1be047f11"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/capabilities.md",
+    "sha256": "5e5e2d9f15151040db47b0a88a4564e2ffb58ddfc00d19e65e6aacb492ca22dd"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/delegation.md",
+    "sha256": "1fc508716ca3e3a66214f970ebb891ec6005b4cd68e2c4d8fff101d99d4328bc"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/dry-run.md",
+    "sha256": "3ca8800d7252991103d0d1f0bb1a41fa8492b184ce7e92ab8d220765cf9c3a2f"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/roles.md",
+    "sha256": "2285ecbd789c518f5b69825fecef81503f97b68e6f54abb5e63c6d1ede757453"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/templates.md",
+    "sha256": "99cbd8cc5f0ed0e86c5c12007f61f7a3904baf5b3fa26caa99fc8119f8a313b7"
+  },
+  {
+    "path": ".agents/skills/scene-studio/references/user-guide.md",
+    "sha256": "26a57c67b994260f45245241651c7faac6307f660c7e482c9746238b4444f538"
+  },
+  {
+    "path": ".agents/skills/scene-studio/scripts/studio.py",
+    "sha256": "582906f931098d628edd284d2517a3fa2f4b831ab21c82b1c5a36271217939f0"
+  },
+  {
+    "path": ".agents/skills/scene-studio/scripts/tests/test_studio.py",
+    "sha256": "fff5cd48dc9b8d268780a40e1ef63bc2be2f3f5e8ff9e3de6e718a9427b481f7"
+  }
+]

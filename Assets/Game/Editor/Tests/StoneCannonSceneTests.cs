@@ -7,6 +7,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using DarkFantasy.Locomotion;
 using UnityEditor.SceneManagement;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using NUnit.Framework;
@@ -44,6 +45,20 @@ namespace DarkFantasy.EditorTests
                 var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity", OpenSceneMode.Single);
                 foreach (GameObject root in scene.GetRootGameObjects())
                     if (root.name == "VoiceChat") root.SetActive(false);
+                // The shared showcase now has other actors across the old firing lane.
+                // Keep the real cannon/player, but give this physics contract a clear test floor.
+                var scenePlayer = GameObject.Find("Player");
+                var sceneCannon = Object.FindFirstObjectByType<StoneCannon>();
+                Vector3 offset = new Vector3(200f, .02f, 200f) - scenePlayer.transform.position;
+                scenePlayer.transform.position += offset;
+                sceneCannon.transform.position += offset;
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floor.name = "Cannon test floor";
+                floor.transform.position = new Vector3(200f, -.1f, 200f);
+                floor.transform.localScale = new Vector3(20f, .2f, 20f);
+                var handSettings = new SerializedObject(scenePlayer.GetComponent<ItemHands>());
+                handSettings.FindProperty("startingItem").objectReferenceValue = null;
+                handSettings.ApplyModifiedPropertiesWithoutUndo();
             }
             yield return new EnterPlayMode();
             if (!Application.isPlaying) yield return new EnterPlayMode();
@@ -64,9 +79,31 @@ namespace DarkFantasy.EditorTests
                 {
                     ragdoll.GetHeadSphere(out Vector3 initialHead, out float headRadius);
                     Vector3 initialRoot = player.transform.position;
+                    if (cycle > 0)
+                    {
+                        // A recovered body can turn its head behind its own capsule. Pick the
+                        // exposed side for this head-hit test rather than requiring a body shot.
+                        Vector3 exposed = Vector3.ProjectOnPlane(initialHead - initialRoot, Vector3.up);
+                        if (exposed.sqrMagnitude < .0001f) exposed = player.transform.forward;
+                        cannon.transform.position = initialHead + exposed.normalized * 4f;
+                    }
                     if (cycle == 0) Capture(Camera.main, "Library/HeadImpactValidation/cannon-normal.png");
                     // Regression: authoring direction must not survive a runtime target relocation.
                     if (cycle == 0) cannon.transform.Rotate(0f, 180f, 0f);
+                    if (cycle == 0)
+                    {
+                        // Isolation must not turn into permission to shoot through actual geometry.
+                        var blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        blocker.name = "Intentional cannon obstruction";
+                        blocker.transform.position = (cannon.transform.position + initialHead) * .5f;
+                        blocker.transform.localScale = Vector3.one * 1.5f;
+                        Physics.SyncTransforms();
+                        bool obstructionRejected = !cannon.FireAtLocalHead() && cannon.LastLaunchedStone == null;
+                        report.AppendLine($"intentionalObstructionRejected={obstructionRejected}");
+                        success &= obstructionRejected;
+                        Object.DestroyImmediate(blocker);
+                        Physics.SyncTransforms();
+                    }
                     HeldItem previousShot = cannon.LastLaunchedStone;
                     bool previousStillMoving = previousShot != null
                         && previousShot.GetComponent<Rigidbody>().linearVelocity.sqrMagnitude > .16f;

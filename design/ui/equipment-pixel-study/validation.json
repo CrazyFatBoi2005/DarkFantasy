@@ -1,0 +1,18 @@
+{
+  "browserErrors": [],
+  "spriteCount": 10,
+  "world": [
+    400,
+    224
+  ],
+  "uiA": [
+    400,
+    224
+  ],
+  "uiB": [
+    800,
+    448
+  ],
+  "font": "Departure Mono",
+  "unityValidated": false
+}

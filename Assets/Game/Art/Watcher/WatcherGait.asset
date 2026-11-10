@@ -13,16 +13,19 @@ MonoBehaviour:
   m_Name: WatcherGait
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherGaitProfile
   style:
-    stride: 1.0660197
+    stride: 1.25
     lift: 0.15840943
-    contact: 0.54997724
-    bob: 0
-    sway: 0.20267421
+    contact: 0.5
+    heelRollEnd: 0.25119102
+    toeRollStart: 0.9289679
+    kneeExtensionSpeed: 300
+    bob: 0.028663814
+    sway: 0.36092174
     twist: 2.0397303
     lean: 6.6001453
     arms: 27.053814
     elbow: 31.600876
     asymmetry: 0.09733131
     shoulderTilt: 0.18650055
-    headLag: 0.18478037
-    headTravel: 0.028995352
+    headLag: 0.29362312
+    headTravel: 0.03066217

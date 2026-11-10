@@ -1228,6 +1228,9 @@ namespace DarkFantasy.Locomotion
             {
                 chain.SetPoseShiftTarget(springs, poseShifts[i].bone, poseShifts[i].degrees);
             }
+            // Commands can arrive while the rig is disabled for a full-body clip. Settle
+            // after applying them, and after any suppression transition reset above.
+            if (samplingRecoveryIdle) chain.ResetMotion(settlePoseShift: true);
 
             chain.Tick(
                 dt, springs,

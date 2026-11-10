@@ -1,0 +1,15 @@
+{
+  "task_id": "01a1bb6d-de14-71cc-bf93-dc24f49f6264",
+  "task_type": "image-to-3d",
+  "status": "SUCCEEDED",
+  "ai_model": "meshy-t2",
+  "model_type": "smart-topology",
+  "target_polycount": 1000,
+  "should_texture": false,
+  "target_formats": [
+    "fbx",
+    "glb"
+  ],
+  "authorized_credits": 5,
+  "consumed_credits": 5
+}

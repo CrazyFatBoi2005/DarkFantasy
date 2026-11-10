@@ -29,10 +29,11 @@ Shader "Hidden/DarkFantasy/ReadableTone"
                 float3 c=LinearToSRGB(linearColor);
                 float l=dot(c,float3(.2126,.7152,.0722));
                 const float3 stops[8] = {
-                    float3(0,0,0),float3(17,9,20),float3(50,40,44),float3(66,65,66),
-                    float3(86,78,81),float3(129,127,129),float3(188,185,178),float3(255,248,232)};
+                    float3(5,6,9),float3(18,21,29),float3(44,45,53),float3(66,67,72),
+                    float3(89,91,89),float3(133,134,126),float3(189,186,169),float3(241,230,204)};
                 const float knots[8]={0,.045,.166,.256,.315,.50,.73,1};
-                float3 ramp=0;
+                // Preserve the nonzero shadow endpoint of the approved Ashen Night palette.
+                float3 ramp=stops[0];
                 [unroll] for(int k=0;k<7;k++){
                     float t=saturate((l-knots[k])/(knots[k+1]-knots[k]));
                     // Keep the palette hues but retain gradients in a light pool.

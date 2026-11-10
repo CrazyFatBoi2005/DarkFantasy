@@ -13,6 +13,147 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class WatcherGaitStyleTests
     {
+        [TestCase(0,1)] [TestCase(1,1)] [TestCase(0,0)]
+        public void CarryMasksReserveArmsWithoutChangingFootCadence(byte left, byte right)
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var baseline=new WatcherStyleMotionSource(rig,WatcherGaitStyle.Default);
+                var carrying=new WatcherStyleMotionSource(rig,WatcherGaitStyle.Default);
+                for(int i=0;i<180;i++)
+                {
+                    var pos=new float3(0,0,i/60f);
+                    var input=new UHPAGaitInput{RootPosition=pos,RootRotation=quaternion.identity,ActualVelocity=new float3(0,0,1),GroundPoint=pos,GroundNormal=new float3(0,1,0),SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,HasGroundedSample=1,Grounded=1};
+                    baseline.SetInput(input);input.LeftHandHeld=left;input.RightHandHeld=right;carrying.SetInput(input);
+                    var a=new UHPAPoseInput();var b=new UHPAPoseInput();baseline.Fill(ref a,1f/60);carrying.Fill(ref b,1f/60);
+                    Assert.That(b.LeftArm.Weight,Is.EqualTo(left==0?1:0));Assert.That(b.RightArm.Weight,Is.EqualTo(right==0?1:0));
+                    Assert.That(math.distance(a.LeftLeg.Position,b.LeftLeg.Position),Is.LessThan(.00001f));
+                    Assert.That(math.distance(a.PelvisOffset,b.PelvisOffset),Is.LessThan(.00001f));
+                    Assert.That(carrying.Phase,Is.EqualTo(baseline.Phase));
+                }
+            }
+            finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
+        }
+
+        [TestCase(60)]
+        [TestCase(1000)]
+        public void KneeSmoothingCannotRatchetTheTorsoIntoACrouch(int hz)
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var source=new WatcherStyleMotionSource(rig,AssetDatabase.LoadAssetAtPath<WatcherGaitProfile>("Assets/Game/Art/Watcher/WatcherGait.asset").Style);
+                for(int i=0;i<hz*8;i++)
+                {
+                    var pos=new float3(0,0,i/(float)hz);
+                    source.SetInput(new UHPAGaitInput {RootPosition=pos,RootRotation=quaternion.identity,ActualVelocity=new float3(0,0,1),
+                        GroundPoint=pos,GroundNormal=new float3(0,1,0),SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,HasGroundedSample=1,Grounded=1});
+                    var pose=new UHPAPoseInput();source.Fill(ref pose,1f/hz);
+                    Assert.That(pose.IsFinite,Is.True);
+                    if(i>hz)Assert.That(pose.PelvisOffset.y,Is.GreaterThan(-.15f),"Knee smoothing must not progressively lower the body");
+                }
+            }
+            finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
+        }
+
+        [Test]
+        public void SupportBlendAndKneeApproachHaveNoHardChangeAtTheLimit()
+        {
+            float center=WatcherStyleMotionSource.SmoothSupportCeiling(0,0,.015f);
+            float left=WatcherStyleMotionSource.SmoothSupportCeiling(-.0001f,0,.015f);
+            float right=WatcherStyleMotionSource.SmoothSupportCeiling(.0001f,0,.015f);
+            Assert.That(center,Is.LessThanOrEqualTo(0));
+            Assert.That(Mathf.Abs((center-left)-(right-center)),Is.LessThan(.000002f));
+            float value=20,previousStep=float.PositiveInfinity;
+            for(int i=0;i<30;i++)
+            {
+                float next=WatcherStyleMotionSource.ExtensionFloor(value,16,300,1f/60);
+                float delta=value-next;
+                Assert.That(next,Is.GreaterThanOrEqualTo(16));
+                Assert.That(delta,Is.GreaterThanOrEqualTo(0));
+                Assert.That(delta,Is.LessThanOrEqualTo(previousStep+.00001f));
+                Assert.That(delta,Is.LessThanOrEqualTo(5));
+                value=next;previousStep=delta;
+            }
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        public void AuthoredWalkTransfersSupportWithoutWaitingForBothFeet(int hz)
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);
+                rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var style=AssetDatabase.LoadAssetAtPath<WatcherGaitProfile>("Assets/Game/Art/Watcher/WatcherGait.asset").Style;
+                var source=new WatcherStyleMotionSource(rig,style);
+                float dt=1f/hz;var pose=new UHPAPoseInput();
+                for(int i=0;i<hz*10;i++)
+                {
+                    bool moving=i<hz*7;float z=Mathf.Min(i*dt,7);
+                    source.SetInput(new UHPAGaitInput {RootPosition=new float3(0,0,z),RootRotation=quaternion.identity,
+                        ActualVelocity=new float3(0,0,moving?1:0),GroundPoint=new float3(0,0,z),GroundNormal=new float3(0,1,0),
+                        SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,HasGroundedSample=1,Grounded=1});
+                    source.Fill(ref pose,dt);
+                    Assert.That(pose.IsFinite,Is.True);
+                    if(i>hz*2 && moving)
+                        Assert.That(source.GaitOutput.LeftFoot.Planted+source.GaitOutput.RightFoot.Planted,Is.EqualTo(1),
+                            "Continuous walking transfers support directly, without a two-foot waiting phase or flight");
+                }
+                Assert.That(source.GaitOutput.LeftFoot.Planted+source.GaitOutput.RightFoot.Planted,Is.EqualTo(2),
+                    "Stopping must still settle onto both feet");
+            }
+            finally {if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
+        }
+
+        [Test]
+        public void ExistingRollSettingsShortenFlatFootPauseWithoutChangingStepTiming()
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);
+                rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var style=AssetDatabase.LoadAssetAtPath<WatcherGaitProfile>("Assets/Game/Art/Watcher/WatcherGait.asset").Style;
+                style.heelRollEnd=.35f;style.toeRollStart=.55f;
+                var old=style;old.heelRollEnd=.15f;old.toeRollStart=.7f;
+                var before=new WatcherStyleMotionSource(rig,old);var after=new WatcherStyleMotionSource(rig,style);
+                int[] longest=new int[2],current=new int[2];var previous=new UHPAFootGaitOutput[2];
+                var sources=new[]{before,after};
+                for(int i=0;i<600;i++)
+                {
+                    var input=new UHPAGaitInput {RootPosition=new float3(0,0,i/60f),RootRotation=quaternion.identity,
+                        ActualVelocity=new float3(0,0,1),GroundPoint=new float3(0,0,i/60f),GroundNormal=new float3(0,1,0),
+                        SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,HasGroundedSample=1,Grounded=1};
+                    for(int j=0;j<2;j++)
+                    {
+                        sources[j].SetInput(input);var pose=new UHPAPoseInput();sources[j].Fill(ref pose,1f/60);
+                        var foot=sources[j].GaitOutput.LeftFoot;
+                        bool still=i>120 && foot.Planted!=0 && previous[j].Planted!=0
+                            && math.distance(foot.Position,previous[j].Position)<.0001f
+                            && Quaternion.Angle(foot.Rotation,previous[j].Rotation)<.05f;
+                        current[j]=still?current[j]+1:0;longest[j]=Mathf.Max(longest[j],current[j]);previous[j]=foot;
+                    }
+                    Assert.That(after.Phase,Is.EqualTo(before.Phase).Within(.00001f));
+                }
+                TestContext.WriteLine("Stationary stance frames, before="+longest[0]+", after="+longest[1]);
+                Assert.That(longest[1],Is.LessThan(longest[0]*.7f));
+            }
+            finally {if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
+        }
+
         [Test]
         public void InvalidControlsBecomeFiniteBoundedSettings()
         {
@@ -46,7 +187,7 @@ namespace DarkFantasy.EditorTests
                 rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
                 var saved=AssetDatabase.LoadAssetAtPath<WatcherGaitProfile>("Assets/Game/Art/Watcher/WatcherGait.asset");
                 var source=new WatcherStyleMotionSource(rig,saved.Style);
-                var pose=new UHPAPoseInput();float bestExtension=0;int armChecks=0;
+                var pose=new UHPAPoseInput();float bestExtension=0;int armChecks=0;float previousFlexion=180;
                 for(int i=0;i<600;i++)
                 {
                     source.SetInput(new UHPAGaitInput {
@@ -58,6 +199,10 @@ namespace DarkFantasy.EditorTests
                     Assert.That(pose.IsFinite,Is.True);
                     if(i<90)continue;
                     var output=source.GaitOutput;
+                    float3 measuredHip=rig.Body.HipsReference+math.rotate(pose.PelvisRotation,rig.Body.LeftLeg.UpperReference-rig.Body.HipsReference)+pose.PelvisOffset;
+                    float flexion=WatcherStyleMotionSource.KneeFlexion(rig.Body.LeftLeg,math.distance(measuredHip,pose.LeftLeg.Position));
+                    if(i>91)Assert.That((previousFlexion-flexion)*60,Is.LessThanOrEqualTo(650),"Swing release must remain softer than the original near-straight IK snap");
+                    previousFlexion=flexion;
                     if(output.LeftFoot.Planted!=0)
                     {
                         float3 hip=rig.Body.HipsReference+math.rotate(pose.PelvisRotation,rig.Body.LeftLeg.UpperReference-rig.Body.HipsReference)+pose.PelvisOffset;

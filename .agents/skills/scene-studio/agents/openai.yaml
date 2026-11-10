@@ -1,0 +1,4 @@
+interface:
+  display_name: "Scene Studio"
+  short_description: "Команда агентов для сцен, объектов и событий Unity"
+  default_prompt: "Используй $scene-studio: собери команду для моей сцены, восстанови контекст и доведи результат до проверки в игре."

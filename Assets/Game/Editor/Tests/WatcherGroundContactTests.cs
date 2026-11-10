@@ -14,6 +14,79 @@ namespace DarkFantasy.EditorTests
     public sealed class WatcherGroundContactTests
     {
         [Test]
+        public void LeavingRaisedSurfaceDoesNotDropTheAnkleInOneFrame()
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);var step=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var leg=rig.Body.LeftLeg;
+                floor.transform.position=new Vector3(100,-.1f,100);floor.transform.localScale=new Vector3(4,.2f,4);
+                step.transform.position=new Vector3(100,.075f,100);step.transform.localScale=new Vector3(3,.15f,3);Physics.SyncTransforms();
+                var input=new UHPAGaitInput{RootPosition=new float3(100,0,100),RootRotation=quaternion.identity};
+                var probe=new WatcherGroundProbe(root.transform,~0);
+                var pose=new UHPALimbTarget{Position=leg.EndReference,Rotation=leg.EndRotationInRoot,Weight=1};
+                probe.Conform(ref pose,leg,input,true,1f/60);float before=pose.Position.y;
+                step.SetActive(false);Physics.SyncTransforms();
+                pose.Position=leg.EndReference;probe.Conform(ref pose,leg,input,false,1f/60);
+                Assert.That(before-pose.Position.y,Is.InRange(0,.03f));
+                Assert.That(FootClearance.MinimumHeight(input.RootPosition+pose.Position,pose.Rotation,leg,.3f,input.RootPosition,new float3(0,1,0)),Is.GreaterThanOrEqualTo(.0035f));
+            }
+            finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);Object.DestroyImmediate(floor);Object.DestroyImmediate(step);}
+        }
+
+        [Test]
+        public void HeelStillClearsLedgeWhenCentreRayHasNoSurface()
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            var ledge=GameObject.CreatePrimitive(PrimitiveType.Cube);UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var leg=rig.Body.LeftLeg;var origin=new float3(100,2,100);
+                var heel=origin+leg.EndReference+FootClearance.SoleOffset(leg,.3f,0);
+                ledge.transform.position=new Vector3(heel.x,2.05f,heel.z-.02f);
+                ledge.transform.localScale=new Vector3(2,.1f,.08f);Physics.SyncTransforms();
+                var probe=new WatcherGroundProbe(root.transform,~0);
+                Assert.That(probe.Sample(origin+leg.ContactReference).Valid,Is.Zero,"Regression requires a missed centre ray");
+                var pose=new UHPALimbTarget{Position=leg.EndReference,Rotation=leg.EndRotationInRoot,Weight=1};
+                var input=new UHPAGaitInput{RootPosition=origin,RootRotation=quaternion.identity};
+                probe.Conform(ref pose,leg,input,false);
+                Assert.That(FootClearance.MinimumHeight(origin+pose.Position,pose.Rotation,leg,.3f,
+                    new float3(100,2.1f,100),new float3(0,1,0)),Is.GreaterThanOrEqualTo(.0035f));
+            }
+            finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);Object.DestroyImmediate(ledge);}
+        }
+
+        [Test]
+        public void StairEdgeUsesWholeSoleClearance()
+        {
+            var root=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);var step=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            UHPARigData rig=null;
+            try
+            {
+                var anatomy=AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                RigBinder.TryBind(root.transform,anatomy,out var binding,out _);rig=UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var leg=rig.Body.LeftLeg;var origin=new float3(100,0,100);
+                floor.transform.position=new Vector3(100,-.1f,100);floor.transform.localScale=new Vector3(4,.2f,4);
+                var toe=origin+leg.EndReference+FootClearance.SoleOffset(leg,.3f,1);
+                step.transform.position=new Vector3(toe.x,.075f,toe.z+.015f);step.transform.localScale=new Vector3(2,.15f,.08f);
+                Physics.SyncTransforms();
+                var pose=new UHPALimbTarget{Position=leg.EndReference,Rotation=leg.EndRotationInRoot,Weight=1};
+                var input=new UHPAGaitInput{RootPosition=origin,RootRotation=quaternion.identity};
+                new WatcherGroundProbe(root.transform,~0).Conform(ref pose,leg,input,false);
+                float min=FootClearance.MinimumHeight(origin+pose.Position,pose.Rotation,leg,.3f,new float3(100,.15f,100),new float3(0,1,0));
+                Assert.That(min,Is.GreaterThanOrEqualTo(.0035f),"A riser under the toe must clear the complete sole");
+            }
+            finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);Object.DestroyImmediate(floor);Object.DestroyImmediate(step);}
+        }
+
+        [Test]
         public void ProbeFindsSeparateSurfacesAndIgnoresOwnCollider()
         {
             var ground=GameObject.CreatePrimitive(PrimitiveType.Cube);

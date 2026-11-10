@@ -49,6 +49,24 @@ namespace DarkFantasy.Tests
             Assert.That(c.transform.position.y - origin.y, Is.LessThan(.1f));
             Assert.That(Mathf.Abs(result.Velocity.z), Is.LessThan(.05f));
         }
+        [TestCase(.15f, true)]
+        [TestCase(.5f, false)]
+        public void WatcherDescentKeepsStairSupportButLeavesLedges(float drop, bool expectContinuous)
+        {
+            Box(new Vector3(0f,-.1f,-1f),new Vector3(4f,.2f,4f));
+            Box(new Vector3(0f,-.1f-drop,3f),new Vector3(4f,.2f,4f));
+            var c=Capsule(new Vector3(0f,.02f,0));bool grounded=true;int unsupported=0;
+            for(int i=0;i<100;i++)
+            {
+                grounded=PlayerControllerMotion.Move(c,new Vector3(0,-.75f,1.5f),1f/60,.37f,.18f,grounded).Grounded;
+                if(!grounded)unsupported++;
+            }
+            if(expectContinuous)Assert.That(unsupported,Is.Zero);
+            else Assert.That(unsupported,Is.GreaterThan(0),"Large drops must remain airborne");
+            var jump=PlayerControllerMotion.Move(c,Vector3.up*4,1f/60,.37f,.18f,true);
+            Assert.That(jump.Grounded,Is.False);
+        }
+
         [Test]
         public void SmallDownwardSeamKeepsSupportButUpwardJumpDoesNotSnap()
         {

@@ -19,13 +19,14 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(.1f)] private float probeHeight = .65f;
         [SerializeField, Min(.2f)] private float probeDistance = 1.8f;
         [Header("First migration slice")]
-        [Tooltip("UHPA owns healthy, grounded locomotion with empty hands. Other states use the legacy rig.")]
+        [Tooltip("UHPA owns healthy grounded locomotion. Carry and throw layers own occupied arms; other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
         private PlayerZombieMover mover;
         private ProceduralRig legacy;
         private ZombieRagdoll ragdoll;
         private StealthTarget stealth;
         private ItemHands hands;
+        private ItemThrowMotion throwing;
         private UHPACharacter character;
         private WatcherStyleMotionSource gait;
         [SerializeField] private WatcherGaitProfile characterStyle;
@@ -33,10 +34,11 @@ namespace DarkFantasy.Locomotion
         public void SetStyleProfile(WatcherGaitProfile profile) { characterStyle=profile; styleRevision=-1; }
         private bool failed;
         public bool UhpaOwnsPose => character != null && character.enabled && character.Graph != null;
+        public float CarryGaitPhase => gait != null ? gait.Phase : 0f;
 
         public void Configure(Animator target, RigDefinition profile) { model = target; anatomy = profile; }
-        public static bool CanUseUhpa(bool grounded, bool crawling, bool carrying, bool physics)
-            => grounded && !crawling && !carrying && !physics;
+        public static bool CanUseUhpa(bool grounded, bool crawling, bool physics)
+            => grounded && !crawling && !physics;
 
         private void Start()
         {
@@ -45,6 +47,7 @@ namespace DarkFantasy.Locomotion
             ragdoll = GetComponent<ZombieRagdoll>();
             stealth = GetComponent<StealthTarget>();
             hands = GetComponent<ItemHands>();
+            throwing = GetComponent<ItemThrowMotion>();
         }
 
         private bool PhysicsOwnsPose => ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
@@ -53,7 +56,7 @@ namespace DarkFantasy.Locomotion
         {
             if (mover == null || legacy == null || model == null || anatomy == null) return;
             bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded,
-                stealth != null && stealth.SneakRequested, hands != null && hands.Held != null, PhysicsOwnsPose);
+                stealth != null && stealth.SneakRequested, PhysicsOwnsPose);
             if (!eligible)
             {
                 Release();
@@ -67,6 +70,9 @@ namespace DarkFantasy.Locomotion
                 if(skull) skull.SetMotion(characterStyle.Style.headLag,characterStyle.Style.headTravel);
                 styleRevision=characterStyle.Revision;
             }
+            var held=hands != null ? hands.Held : null;
+            if (!throwing) throwing=GetComponent<ItemThrowMotion>();
+            bool actionArms=throwing != null && throwing.ControlsArmPose;
             gait.SetInput(new UHPAGaitInput
             {
                 RootPosition = model.transform.position, RootRotation = model.transform.rotation,
@@ -74,6 +80,8 @@ namespace DarkFantasy.Locomotion
                 GroundPoint = mover.GroundPoint, GroundNormal = mover.GroundNormal,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
                 HasGroundedSample = 1, Grounded = 1,
+                RightHandHeld = (byte)(held != null || actionArms ? 1 : 0),
+                LeftHandHeld = (byte)((held != null && held.HandCount == 2) || actionArms ? 1 : 0),
                 Running = (byte)(Vector3.ProjectOnPlane(mover.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             });
             character.Tick(Time.deltaTime);

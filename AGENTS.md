@@ -11,6 +11,13 @@ Skill paths below are relative to the repository root.
 - For new concepts or substantial mechanic changes, also use the installed `brainstorming` skill. Ask focused questions only when the answer materially affects the design; reuse answers already present in project context.
 - Pure implementation, editor setup, or technical debugging only needs game-design review when it changes player-facing behavior or requires a design decision.
 
+## Game-design reference notes — mandatory
+
+- For every game-design question, discussion, proposal, review, or task, consult this repository’s [/notes](notes/README.md) before answering, alongside `game-design-theory` and the accepted project design. Start with [the index](notes/00_оглавление.md), read the relevant sections of [game-design notes](notes/01_геймдизайн.md) and other applicable topics, and check [superseded advice](notes/99_устаревшие_советы.md).
+- Check the proposed design against the relevant ideas and explain how they apply to the current question. Include a link to the specific local note (and section when possible) in the response; if no relevant guidance exists, say so instead of inventing support.
+- These notes contain useful reference ideas, not automatically accepted DarkFantasy decisions. Keep source context and limitations in mind, distinguish proposals from approved design, and verify original citations when needed.
+- Imported from [Dis1re/xk_streamparser](https://github.com/Dis1re/xk_streamparser), revision `33e04eb08444d845d9678e1c0d64995b1ea3e6b2`. Only `notes/` is imported; relative references to upstream `streams/` or `app/` can be followed in that source repository.
+
 ## Automatic review after feature approval
 
 - When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
@@ -41,3 +48,17 @@ All branch creation goes through `herdr worktree create --branch codex/<task> --
 
 ## CodeGraph
 When .codegraph exists at the repository root, use CodeGraph before code searches. Otherwise do not index automatically.
+
+## Approved render palette — PALETTE_C_REFERENCE
+
+Before work on rendering, lighting, environment colours or visual references, read [docs/game-design/color-palette.md](docs/game-design/color-palette.md). The accepted palette is **C / Ashen Night (Пепельная ночь)**, approved 2026-11-07 after a matched Unity capture with Watcher. That document contains exact sRGB values, the palette image, the comparison and implementation paths.
+
+The main checkout already uses C in `Assets/Game/Rendering/Readable/ReadableTone.shader`. Preserve its eight stops and `ramp=stops[0]`; older original/A/B palettes are historical alternatives. This is a tonal ramp, not a fixed eight-colour limit on textures. Preserve warm local light and existing exposure/strength settings. The four suggested local accent colours remain proposals, not approved additions. Palette grading only affects cameras where it is enabled; do not silently enable it globally or modify the separate ASCII renderer. Further colour changes require a concrete in-game comparison and user approval. See the canonical document for validation status and the resolved test-light isolation issue.
+
+## Integration guide: event focus and dialogue steps
+
+Search tag: `EVENT_FOCUS_INTEGRATION`.
+
+When asked to add/connect event focus, forced camera attention, event sound, or dialogue steps ("подключить фокус события", "добавить механику фокуса", "шаги ивента", "диалог с фокусом"), read the existing integration guide before implementing another system. It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, independent input locks and multiplayer boundaries. This is a routing note, not authorization to merge or integrate code.
+
+Implemented in this checkout. Guide: [docs/game-design/event-focus.md](docs/game-design/event-focus.md). The source Herdr branch is `codex/event-focus`; use this local guide for integration.

@@ -35,11 +35,15 @@ namespace DarkFantasy.Tests
                         var hand = animator.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
                         var index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
                         var little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+                        var shoulder = animator.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
                         var middle = animator.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
                         Vector3 normal = model.transform.InverseTransformDirection(Vector3.Cross(
                             index.position - hand.position, little.position - hand.position).normalized);
                         Assert.That(Mathf.Abs(normal.x), Is.GreaterThan(.8f), "Palm plane must face inward/outward, not forward.");
-                        Assert.That(Vector3.Dot((middle.position - hand.position).normalized, model.transform.up), Is.LessThan(-.85f));
+                        // Arm hang is shoulder-to-wrist; authored wrist/finger tilt is independent.
+                        Assert.That(Vector3.Dot((hand.position - shoulder.position).normalized, model.transform.up), Is.LessThan(-.85f));
+                        Assert.That(Vector3.Dot((middle.position - hand.position).normalized, model.transform.up), Is.LessThan(0f),
+                            "Relaxed fingers point down; authored wrist tilt must not turn the hand upside down.");
                         Quaternion standing = hand.rotation;
                         pose.Apply(0f, true, 0f, .7f, 0f, 1f, 3f, true, 1f, 0f, 0f, true);
                         Assert.That(Quaternion.Angle(standing, hand.rotation), Is.LessThan(.1f), "Recovery target must match standing idle.");
@@ -161,7 +165,9 @@ namespace DarkFantasy.Tests
                 var positions = bones.Select(b => b.localPosition).ToArray();
                 var rotations = bones.Select(b => b.localRotation).ToArray();
                 var springs = new[] { new SpringChain.BoneSpring {
-                    Bone = extra, SwingAxis = Vector3.up, RestOffsetDegrees = 15f,
+                    // A valid torque axis keeps this regression about additive accumulation,
+                    // not the separate diagnostic for springs blind to vertical acceleration.
+                    Bone = extra, SwingAxis = Vector3.right, SwingLever = new Vector3(0f, 1f, 1f).normalized, RestOffsetDegrees = 15f,
                     Stiffness = 60f, Damping = 12f, MaxDegrees = 25f } };
                 var chain = new SpringChain();
                 chain.Bind(springs);

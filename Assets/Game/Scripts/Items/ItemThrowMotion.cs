@@ -49,28 +49,39 @@ namespace DarkFantasy.Items
         public bool IsThrowing => throwing;
         public bool ControlsArmPose => throwing || previewAiming || weight > .001f || (hands != null && hands.IsChargingThrow);
         public float OpenFraction { get; private set; }
-        public Vector3 OwnerViewOffset => Vector3.Lerp(ownerAimOffset, ownerReleaseOffset,
-            throwing ? Ease(elapsed / releaseSeconds) : 0f) * Ease(weight);
+        public Vector3 OwnerViewOffset
+        {
+            get
+            {
+                Vector3 offset = Vector3.Lerp(ownerAimOffset, ownerReleaseOffset,
+                    throwing ? Ease(elapsed / releaseSeconds) : 0f) * Ease(weight);
+                if (boundLeft) offset.x = -offset.x;
+                return offset;
+            }
+        }
 
-        private void Awake()
+        private bool boundLeft;
+        private void Awake() => BindRig();
+        private void BindRig()
         {
             hands = GetComponent<ItemHands>();
+            boundLeft = hands != null && hands.UsesLeftHand;
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
-            upper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-            lower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-            hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            upper = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+            lower = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            hand = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
             torso = animator.GetBoneTransform(HumanBodyBones.UpperChest)
                 ?? animator.GetBoneTransform(HumanBodyBones.Chest) ?? animator.GetBoneTransform(HumanBodyBones.Spine);
-            shoulder = animator.GetBoneTransform(HumanBodyBones.RightShoulder);
+            shoulder = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftShoulder : HumanBodyBones.RightShoulder);
             head = animator.GetBoneTransform(HumanBodyBones.Head);
-            leftShoulder = animator.GetBoneTransform(HumanBodyBones.LeftShoulder);
-            leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-            leftLower = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            leftShoulder = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightShoulder : HumanBodyBones.LeftShoulder);
+            leftUpper = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+            leftLower = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
             poseBones = new[] { torso, shoulder, upper, lower, hand, head, leftShoulder, leftUpper, leftLower };
-            var middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
-            var index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
-            var little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
+            var middle = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            var index = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            var little = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
             if (hand != null && middle != null && index != null && little != null)
             {
                 Vector3 fingers = hand.InverseTransformDirection(middle.position - hand.position).normalized;
@@ -95,7 +106,11 @@ namespace DarkFantasy.Items
             throwing = false; released = false; throwItem = null; OpenFraction = 0f;
         }
         private void OnDisable() { Restore(); Cancel(); weight = 0f; }
-        private void Update() { Restore(); }
+        private void Update()
+        {
+            Restore();
+            if (hands != null && boundLeft != hands.UsesLeftHand) { Cancel(); weight = 0f; BindRig(); }
+        }
         private void LateUpdate() { Tick(Time.deltaTime); }
 
         private void Restore()
@@ -131,6 +146,7 @@ namespace DarkFantasy.Items
                 Vector3 forward = view != null ? view.transform.forward : transform.forward;
                 Vector3 right = view != null ? view.transform.right : transform.right;
                 Vector3 up = Vector3.Cross(forward, right).normalized;
+                float side = boundLeft ? -1f : 1f; right *= side;
                 Vector3 offset = aimOffset;
                 if (throwing)
                     offset = elapsed <= releaseSeconds
@@ -140,10 +156,10 @@ namespace DarkFantasy.Items
                 float poseWeight = Ease(weight);
                 Quaternion headWorld = head != null ? head.rotation : Quaternion.identity;
                 if (torso != null)
-                    torso.rotation = Quaternion.AngleAxis(Mathf.Lerp(windupTorsoYaw, releaseTorsoYaw, stroke) * poseWeight, transform.up)
+                    torso.rotation = Quaternion.AngleAxis(Mathf.Lerp(windupTorsoYaw, releaseTorsoYaw, stroke) * poseWeight * side, transform.up)
                         * Quaternion.AngleAxis(Mathf.Lerp(torsoPitch.x, torsoPitch.y, stroke) * poseWeight, transform.right) * torso.rotation;
                 if (shoulder != null)
-                    shoulder.rotation = Quaternion.AngleAxis(Mathf.Lerp(windupShoulderYaw, releaseShoulderYaw, stroke) * poseWeight, transform.up) * shoulder.rotation;
+                    shoulder.rotation = Quaternion.AngleAxis(Mathf.Lerp(windupShoulderYaw, releaseShoulderYaw, stroke) * poseWeight * side, transform.up) * shoulder.rotation;
                 // The shoulder girdle drives the throw; the player's gaze stays independent.
                 if (head != null) head.rotation = headWorld;
                 float length = Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, hand.position);
@@ -161,7 +177,7 @@ namespace DarkFantasy.Items
                 // The free arm reaches forward in the wind-up, then pulls back with the torso.
                 if (leftShoulder != null)
                     leftShoulder.rotation = Quaternion.AngleAxis(
-                        Mathf.Lerp(counterShoulderYaw.x, counterShoulderYaw.y, stroke) * poseWeight,
+                        Mathf.Lerp(counterShoulderYaw.x, counterShoulderYaw.y, stroke) * poseWeight * side,
                         transform.up) * leftShoulder.rotation;
                 if (leftUpper != null)
                     leftUpper.rotation = Quaternion.AngleAxis(

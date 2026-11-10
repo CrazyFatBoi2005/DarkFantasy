@@ -1,0 +1,121 @@
+{
+  "status": "candidate; not visually approved or imported in Unity",
+  "filterMode": "Point",
+  "textureCompression": "Uncompressed",
+  "mipmaps": false,
+  "alphaIsTransparency": true,
+  "sRGB": true,
+  "pixelsPerUnit": 100,
+  "sprites": [
+    {
+      "file": "divider.png",
+      "borderLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "Single",
+      "usage": "Simple Image"
+    },
+    {
+      "file": "keycap.png",
+      "borderLTRB": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    },
+    {
+      "file": "lantern-icon.png",
+      "borderLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "Single",
+      "usage": "Simple Image"
+    },
+    {
+      "file": "panel-grain.png",
+      "borderLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "Single",
+      "usage": "Tiled texture"
+    },
+    {
+      "file": "panel.png",
+      "borderLTRB": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    },
+    {
+      "file": "selection-marker.png",
+      "borderLTRB": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "Single",
+      "usage": "Simple Image"
+    },
+    {
+      "file": "slot-disabled.png",
+      "borderLTRB": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    },
+    {
+      "file": "slot-hover.png",
+      "borderLTRB": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    },
+    {
+      "file": "slot-idle.png",
+      "borderLTRB": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    },
+    {
+      "file": "slot-selected.png",
+      "borderLTRB": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "mode": "Single",
+      "usage": "Sliced Image"
+    }
+  ]
+}

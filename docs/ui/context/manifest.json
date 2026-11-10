@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-09",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 29568,
+      "sha256": "efdd9b29be88017c103de6f707ca40fa7dfd376463ab80648c2525a1d8378078"
+    },
+    {
+      "path": "evidence/equipment-tests.xml",
+      "bytes": 4303,
+      "sha256": "b63436f537e37ebbbb3760dda423bafb45fe9c7f8be6b7ad41a800285d446fa1"
+    },
+    {
+      "path": "evidence/hud-tests.xml",
+      "bytes": 14060,
+      "sha256": "c2c614891d4bb7033da4a4704f619f2a401d26cbbbd9773b0b5ea9237d9595e3"
+    },
+    {
+      "path": "evidence/import-validation.txt",
+      "bytes": 96,
+      "sha256": "0c83d9fd91278564a7b5127aa6509d246f9f13eb4ed2554cc434067189d4f90a"
+    },
+    {
+      "path": "handoff.md",
+      "bytes": 3989,
+      "sha256": "18c8b68fb33476a6fd1b5ec956e1ba1cfccf4a9f1be6a3213f2ac17d39a7c686"
+    },
+    {
+      "path": "media/comparison-ab.png",
+      "bytes": 195841,
+      "sha256": "9b5aa2b1d4f3fe2e8b3c2f0ce573856d3a059500992255d810bcfb2b5293aa21"
+    },
+    {
+      "path": "media/concept-equipment.png",
+      "bytes": 1699271,
+      "sha256": "aa5548c806d71d3b1965f2d618656a895fd3a9484a13803e5e1b55eb0b1bc764"
+    },
+    {
+      "path": "media/concept-hud.png",
+      "bytes": 1735725,
+      "sha256": "b025f39fd26bd816705b583340e782c08ef5128a6d5d3a8c6ac68ed4e3e6d82f"
+    },
+    {
+      "path": "media/concept-inspection.png",
+      "bytes": 2147849,
+      "sha256": "dc355df14a745115f6b68e488136a1b62458572367179db263fdf60209480e2e"
+    },
+    {
+      "path": "media/equipment-a.png",
+      "bytes": 226931,
+      "sha256": "587f4d5cba7304832a84df290ff20472d37f51646d7fa9851ba932088f25c745"
+    },
+    {
+      "path": "media/equipment-b.png",
+      "bytes": 233591,
+      "sha256": "787c394c9a5ab11141242b2fb2af7eb9fa68c8ead63fae8902f41e1c5f3851ad"
+    },
+    {
+      "path": "media/panel-open.gif",
+      "bytes": 149796,
+      "sha256": "882184198fd75ca8fe784829a353a8569d12c241976731e57d78b81d82ec9c73"
+    },
+    {
+      "path": "media/panel-open.mp4",
+      "bytes": 54498,
+      "sha256": "05edc10fc7d2964437d3f17150336ff8b8f01ea0f885aa31cb09abbaf7e45421"
+    },
+    {
+      "path": "media/unity-equipment.png",
+      "bytes": 28450,
+      "sha256": "28635cff2a5169f7ed9e4b084c2def17e53567c488d5707ae0e27e9615cb2941"
+    },
+    {
+      "path": "media/unity-heavy-carry.png",
+      "bytes": 23992,
+      "sha256": "a0641a5d0b84b0a4192a981aaaf6257206f54c13fcba022218d06bbaa1dbcfcf"
+    },
+    {
+      "path": "media/unity-hud.png",
+      "bytes": 24388,
+      "sha256": "221db9d6e7f2b983dec352121472bf9cdf1dda756216c59f5cc72a224f911f3e"
+    },
+    {
+      "path": "source-inventory.json",
+      "bytes": 7504,
+      "sha256": "ef740fce8f9620c90924c5443f645581aa30c363692a4221f2fc002e1ffeda00"
+    }
+  ]
+}

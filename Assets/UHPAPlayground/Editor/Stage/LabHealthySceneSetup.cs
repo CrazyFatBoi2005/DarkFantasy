@@ -9,15 +9,20 @@ namespace UHPA.Playground.Editor
     {
         public const string ScenePath="Assets/UHPAPlayground/Scenes/HealthyLocomotionLab.unity";
         [MenuItem("UHPA/Playground/Open Healthy Locomotion Lab")]
-        public static void Open()
+        public static void Open() => Open(!Application.isBatchMode);
+        public static void OpenWithoutSavePrompt() => Open(false);
+        private static void Open(bool allowSavePrompt)
         {
             if(EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play first.");
-            if(Application.isBatchMode)
+            if(!allowSavePrompt)
             {
-                // A single-scene open unloads inactive additive scenes too; batch mode cannot ask to save them.
+                // Single-scene open also closes inactive additive scenes; batch cannot ask to save them.
                 for(int i=0;i<SceneManager.sceneCount;i++)
-                    if(SceneManager.GetSceneAt(i).isDirty)
-                        throw new InvalidOperationException("Save every modified loaded scene before opening the healthy lab in batch mode.");
+                {
+                    var loaded=SceneManager.GetSceneAt(i);
+                    if(loaded.isLoaded && loaded.isDirty)
+                        throw new InvalidOperationException("Save modified scenes before opening Healthy Locomotion Lab: "+loaded.name);
+                }
             }
             else if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             if(System.IO.File.Exists(ScenePath))

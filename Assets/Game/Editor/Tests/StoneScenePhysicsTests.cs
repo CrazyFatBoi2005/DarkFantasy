@@ -22,6 +22,13 @@ namespace DarkFantasy.EditorTests
                 var scene = EditorSceneManager.OpenScene("Assets/Game/Scenes/Tests/DarkFantasy_Test.unity", OpenSceneMode.Single);
                 foreach (GameObject root in scene.GetRootGameObjects())
                     if (root.name == "VoiceChat") root.SetActive(false);
+                // Showcase props/actors are not part of the head/body-hit contract. Ragdoll
+                // landings need clear floor on every run, independent of their resting direction.
+                GameObject.Find("Stone_Target_Zombie").transform.position = new Vector3(200f, .02f, 200f);
+                var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floor.name = "Stone collision test floor";
+                floor.transform.position = new Vector3(200f, -.1f, 200f);
+                floor.transform.localScale = new Vector3(20f, .2f, 20f);
             }
             yield return new EnterPlayMode();
             if (!Application.isPlaying) yield return new EnterPlayMode();
@@ -120,8 +127,17 @@ namespace DarkFantasy.EditorTests
                     foreach (Vector3 direction in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
                     {
                         Vector3 start = torso - direction * 1.2f;
-                        if (!Physics.SphereCast(start, .09f, direction, out RaycastHit hit, 1.3f,
-                            ~0, QueryTriggerInteraction.Ignore) || !hit.collider.transform.IsChildOf(target.transform)) continue;
+                        // The reused stone will be teleported to the launch point; its old
+                        // resting collider cannot obstruct that future shot.
+                        RaycastHit nearest = default;
+                        bool found = false;
+                        foreach (var hit in Physics.SphereCastAll(start, .09f, direction, 1.3f,
+                            ~0, QueryTriggerInteraction.Ignore))
+                        {
+                            if (hit.collider.transform.IsChildOf(stoneObject.transform)) continue;
+                            if (!found || hit.distance < nearest.distance) { nearest = hit; found = true; }
+                        }
+                        if (!found || !nearest.collider.transform.IsChildOf(target.transform)) continue;
                         bool pushBlocked = false;
                         foreach (RaycastHit obstruction in Physics.SphereCastAll(torso, .36f, direction, .45f,
                             ~0, QueryTriggerInteraction.Ignore))

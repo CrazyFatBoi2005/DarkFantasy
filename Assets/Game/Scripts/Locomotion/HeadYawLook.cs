@@ -35,12 +35,14 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private float maxVisualPitch = 40f;
 
         private Transform head;
+        private DarkFantasy.Skeleton.SkeletonBody skeleton;
         private Quaternion baseLocalRotation;
         private Quaternion lastWritten;
         private bool hasWritten;
 
         private void Awake()
         {
+            skeleton = GetComponentInParent<DarkFantasy.Skeleton.SkeletonBody>();
             if (mover == null)
             {
                 mover = GetComponentInParent<PlayerZombieMover>();
@@ -64,7 +66,7 @@ namespace DarkFantasy.Locomotion
 
         private void LateUpdate()
         {
-            if (mover == null || head == null || !mover.isActiveAndEnabled)
+            if (mover == null || head == null || (!mover.isActiveAndEnabled && !(skeleton && skeleton.Controls)))
             {
                 return;
             }
@@ -79,14 +81,17 @@ namespace DarkFantasy.Locomotion
             if (!hasWritten || Quaternion.Angle(incoming, lastWritten) >= .05f)
                 baseLocalRotation = incoming;
             head.localRotation = baseLocalRotation;
-            float yaw = Mathf.Clamp(mover.LookYaw, -maxVisualYaw, maxVisualYaw);
+            var routed = skeleton && skeleton.Controls ? skeleton.Controls.ReferenceRotation(skeleton) : Quaternion.identity;
+            float lookYaw = skeleton && skeleton.Controls ? Mathf.DeltaAngle(mover.transform.eulerAngles.y, routed.eulerAngles.y) : mover.LookYaw;
+            float lookPitch = skeleton && skeleton.Controls ? Mathf.DeltaAngle(0f, routed.eulerAngles.x) : mover.LookPitch;
+            float yaw = Mathf.Clamp(lookYaw, -maxVisualYaw, maxVisualYaw);
             float pitch = Mathf.Clamp(
-                mover.LookPitch * Mathf.Clamp01(pitchScale), -maxVisualPitch, maxVisualPitch);
+                lookPitch * Mathf.Clamp01(pitchScale), -maxVisualPitch, maxVisualPitch);
 
             // Yaw about the world vertical, then pitch about the right axis of the TURNED gaze —
             // the same order the camera composes, so the skull and the lens agree at every angle.
             Vector3 gazeRight = Quaternion.AngleAxis(
-                mover.transform.eulerAngles.y + mover.LookYaw, Vector3.up) * Vector3.right;
+                mover.transform.eulerAngles.y + lookYaw, Vector3.up) * Vector3.right;
             head.rotation = Quaternion.AngleAxis(pitch, gazeRight)
                             * Quaternion.AngleAxis(yaw, Vector3.up)
                             * head.rotation;

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="380" viewBox="0 0 1280 380">
+<rect width="1280" height="380" fill="#1B1C20"/>
+<g font-family="Arial,sans-serif" fill="#F1E6CC"><text x="32" y="48" font-size="27">C — Пепельная ночь / Ashen Night</text><text x="32" y="80" font-size="17">Утверждённая палитра Readable • 07.11.2026 • sRGB</text>
+<rect x="32" y="110" width="152" height="170" fill="#050609"/>
+<text x="40" y="312" font-size="20">#050609</text>
+<text x="40" y="341" font-size="15">5, 6, 9</text>
+<rect x="184" y="110" width="152" height="170" fill="#12151D"/>
+<text x="192" y="312" font-size="20">#12151D</text>
+<text x="192" y="341" font-size="15">18, 21, 29</text>
+<rect x="336" y="110" width="152" height="170" fill="#2C2D35"/>
+<text x="344" y="312" font-size="20">#2C2D35</text>
+<text x="344" y="341" font-size="15">44, 45, 53</text>
+<rect x="488" y="110" width="152" height="170" fill="#424348"/>
+<text x="496" y="312" font-size="20">#424348</text>
+<text x="496" y="341" font-size="15">66, 67, 72</text>
+<rect x="640" y="110" width="152" height="170" fill="#595B59"/>
+<text x="648" y="312" font-size="20">#595B59</text>
+<text x="648" y="341" font-size="15">89, 91, 89</text>
+<rect x="792" y="110" width="152" height="170" fill="#85867E"/>
+<text x="800" y="312" font-size="20">#85867E</text>
+<text x="800" y="341" font-size="15">133, 134, 126</text>
+<rect x="944" y="110" width="152" height="170" fill="#BDBAA9"/>
+<text x="952" y="312" font-size="20">#BDBAA9</text>
+<text x="952" y="341" font-size="15">189, 186, 169</text>
+<rect x="1096" y="110" width="152" height="170" fill="#F1E6CC"/>
+<text x="1104" y="312" font-size="20">#F1E6CC</text>
+<text x="1104" y="341" font-size="15">241, 230, 204</text>
+</g></svg>

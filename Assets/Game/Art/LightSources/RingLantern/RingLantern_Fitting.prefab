@@ -83,11 +83,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u043E\u043D\u0430\u0440\u044C \u0441 \u043A\u043E\u043B\u044C\u0446\u043E\u043C"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 3875037913499377101}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 11400000, guid: 094eed8d4711a44a78f9fc1c82724275, type: 2}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0.008
   usePalmContact: 1
   palmContactAlong: 0.65
@@ -583,7 +589,7 @@ Light:
   serializedVersion: 13
   m_Type: 2
   m_Color: {r: 1, g: 0.72, b: 0.45, a: 1}
-  m_Intensity: 2.727489
+  m_Intensity: 2.7466416
   m_Range: 6.8
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
