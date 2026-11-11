@@ -98,7 +98,8 @@ namespace UHPA.Tests
             fresh.SetInput(input);
             reused.Fill(ref pose, input.DeltaTime);
             fresh.Fill(ref expected, input.DeltaTime);
-            Assert.That(reused.State, Is.EqualTo(fresh.State));
+            // Keep the large blittable state out of NUnit's generic by-value assertion argument.
+            Assert.That((object)reused.State, Is.EqualTo((object)fresh.State));
             Assert.That(reused.Output, Is.EqualTo(fresh.Output));
             Assert.That(pose, Is.EqualTo(expected));
 

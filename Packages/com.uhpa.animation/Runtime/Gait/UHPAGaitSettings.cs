@@ -79,6 +79,7 @@ namespace UHPA.Gait
         public float StepOverFraction;
         public float ObstacleLookaheadFraction;
         public float ObstacleClearanceFraction;
+        public float ObstacleToeClearanceFraction, ObstacleSetbackFraction, ObstaclePelvisRiseFraction, ObstacleLandingSetbackFraction;
         public float ObstacleToeUpDegrees;
         public float JumpTakeoffSeconds;
         public float JumpCrouchFraction;
@@ -198,6 +199,9 @@ namespace UHPA.Gait
         /// <summary>Mantle duration T = MantleTimeK·√(L/g) + MantleTimeC·Δh/L (terrain §6b; hypotheses, tuned
         /// so Watcher takes about 0.8–1.2 s over the height classes).</summary>
         public float MantleTimeK, MantleTimeC;
+        /// <summary>First palm contact to standing over both feet, seconds. Low/high reference heights;
+        /// approved 1 / 1.5 second defaults, independent of approach and walkout.</summary>
+        public float MantleLowClimbSeconds, MantleHighClimbSeconds;
         /// <summary>Mantle lead leg: largest hip flexion of the thigh against the pelvis (degrees). AAOS normal
         /// range with the knee bent, 120° (Greene and Heckman 1994).</summary>
         public float MantleHipFlexionDegrees;
@@ -276,8 +280,9 @@ namespace UHPA.Gait
             StairStepToRiseFraction = .45f,
             StairGazeTreads = 3f,
             StepOverFraction = 0.5f,
-            ObstacleLookaheadFraction = 1.5f,
+            ObstacleLookaheadFraction = 2.25f,
             ObstacleClearanceFraction = .04f,
+            ObstacleToeClearanceFraction = .14f, ObstacleSetbackFraction = .3f, ObstacleLandingSetbackFraction = .2f, ObstaclePelvisRiseFraction = .08f,
             ObstacleToeUpDegrees = 10f,
             JumpTakeoffSeconds = 0.12f,
             JumpCrouchFraction = 0.25f,
@@ -358,6 +363,7 @@ namespace UHPA.Gait
             RootJumpFraction = 0.5f,
             SoftResetSeconds = 0.15f,
             MantleTimeK = 0.9f, MantleTimeC = 0.6f,
+            MantleLowClimbSeconds = 1f, MantleHighClimbSeconds = 1.5f,
             MantleHipFlexionDegrees = 120f, MantleKneeClearanceFraction = 0.45f,
         };
     }
@@ -453,6 +459,10 @@ namespace UHPA.Gait
             count += Clamp(ref value.StairStepToRiseFraction, .1f, 1f, defaults.StairStepToRiseFraction);
             count += Clamp(ref value.StairGazeTreads, 0f, 8f, defaults.StairGazeTreads);
             count += Clamp(ref value.ObstacleLookaheadFraction, .5f, 3f, defaults.ObstacleLookaheadFraction);
+            count += Clamp(ref value.ObstacleToeClearanceFraction, .005f, .3f, defaults.ObstacleToeClearanceFraction);
+            count += Clamp(ref value.ObstacleLandingSetbackFraction, .04f, .5f, defaults.ObstacleLandingSetbackFraction);
+            count += Clamp(ref value.ObstacleSetbackFraction, .1f, .5f, defaults.ObstacleSetbackFraction);
+            count += Clamp(ref value.ObstaclePelvisRiseFraction, 0f, .2f, defaults.ObstaclePelvisRiseFraction);
             count += Clamp(ref value.ObstacleClearanceFraction, .005f, .2f, defaults.ObstacleClearanceFraction);
             count += Clamp(ref value.ObstacleToeUpDegrees, 0f, 20f, defaults.ObstacleToeUpDegrees);
             count += Clamp(ref value.StepOverFraction, 0.1f, 1f, defaults.StepOverFraction);
@@ -544,6 +554,11 @@ namespace UHPA.Gait
             count += Clamp(ref value.TurnStepDegrees, 1f, 90f, defaults.TurnStepDegrees);
             count += Clamp(ref value.RootJumpFraction, 0.1f, 1f, defaults.RootJumpFraction);
             count += Clamp(ref value.SoftResetSeconds, 0.01f, 1f, defaults.SoftResetSeconds);
+            // Old serialized settings have zero in newly added fields.
+            if (value.MantleLowClimbSeconds == 0f) value.MantleLowClimbSeconds = defaults.MantleLowClimbSeconds;
+            if (value.MantleHighClimbSeconds == 0f) value.MantleHighClimbSeconds = defaults.MantleHighClimbSeconds;
+            count += Clamp(ref value.MantleLowClimbSeconds, .25f, 3f, defaults.MantleLowClimbSeconds);
+            count += Clamp(ref value.MantleHighClimbSeconds, .25f, 3f, defaults.MantleHighClimbSeconds);
             count += Clamp(ref value.MantleTimeK, 0.5f, 6f, defaults.MantleTimeK);
             count += Clamp(ref value.MantleTimeC, 0f, 2f, defaults.MantleTimeC);
             count += Clamp(ref value.MantleHipFlexionDegrees, 90f, 150f, defaults.MantleHipFlexionDegrees);

@@ -55,6 +55,18 @@ namespace UHPA.Tests
             Assert.That(state.ResetCount, Is.Zero);
         }
 
+        [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)] [TestCase(-1f)]
+        public void InvalidControllerObstacleSpeedPreservesTheLastPose(float invalid)
+        {
+            var input = Input(-body.MinimumLegReach); var state = new UHPAGaitState();
+            GaitCycle.Step(ref state, body, settings, input, out var expected);
+            input.ObstacleDesiredSpeed = invalid;
+            GaitCycle.Step(ref state, body, settings, input, out var actual);
+            Assert.That(actual, Is.EqualTo(expected));
+            Assert.That(state.NonFiniteInputCount, Is.EqualTo(1));
+            Assert.That(state.ResetCount, Is.Zero);
+        }
+
         private UHPAObstacleSpan FeedbackSpan(float heightFraction, float widthFraction)
         {
             float L = body.MinimumLegReach;
@@ -306,9 +318,11 @@ namespace UHPA.Tests
                 }
                 Assert.That(state.ResetCount, Is.Zero);
                 Assert.That(state.NonFiniteInputCount, Is.Zero);
-                if (input.RootPosition.z > far + 3f * L) break;
+                // The root is driven at constant speed here, so a pair transfer that waits for the lead landing
+                // finishes after the root has passed; keep stepping until both feet have landed.
+                if (input.RootPosition.z > far + 3f * L && leftCrossed && rightCrossed) break;
             }
-            Assert.That(leftCrossed && rightCrossed, Is.True, "Both feet must land past the obstacle.");
+            Assert.That(leftCrossed && rightCrossed, Is.True, $"Both feet must land past the obstacle: left {leftCrossed}, right {rightCrossed}, root {input.RootPosition}; left planted/u/seconds/contact/goal {state.LeftFoot.Planted}/{state.LeftFoot.SwingProgress}/{state.LeftFoot.SwingSeconds}/{state.LeftFoot.ContactPosition}/{state.LeftFoot.LandingTarget}; right {state.RightFoot.Planted}/{state.RightFoot.SwingProgress}/{state.RightFoot.SwingSeconds}/{state.RightFoot.ContactPosition}/{state.RightFoot.LandingTarget}; clocks {state.LeftObstacleCurve.PairTransfer}/{state.RightObstacleCurve.PairTransfer}.");
             Assert.That(worst, Is.GreaterThanOrEqualTo(-.003f * L), "Evaluated heel/toe/sole edge penetrated the obstacle. " + worstTrace);
         }
 
@@ -381,6 +395,255 @@ namespace UHPA.Tests
             Assert.That(worstClearance, Is.GreaterThanOrEqualTo(-.003f * L), worstTrace + " " + summary);
             if (pausedFrames > 0)
                 Assert.That(pausedPhaseProgress, Is.GreaterThan(0f), "An accepted transfer must continue while the motor waits. " + summary);
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void AcceptedCrossingReleasesOnlyItsOwnPreparatorySupportBlock(bool differentObstacle)
+        {
+            float L = body.MinimumLegReach, near = -.125f * L, far = .125f * L, height = .5f * L;
+            float speed = math.sqrt(.2f * settings.Gravity * L);
+            var input = Input(-3f * L); var state = new UHPAGaitState();
+            FillFeet(ref input, state, near, far, height);
+            GaitCycle.Initialize(ref state, body, settings, input);
+            bool injected = false;
+            for (int frame = 0; frame < 2400; frame++)
+            {
+                float3 previous = input.RootPosition;
+                input.RootPosition = GaitCycle.ConstrainObstacleRoot(previous,
+                    previous + new float3(0f, 0f, speed * input.DeltaTime), input.RootRotation, state, body, settings);
+                input.ActualVelocity = (input.RootPosition - previous) / input.DeltaTime;
+                input.GroundPoint = input.RootPosition;
+                FillFeet(ref input, state, near, far, height);
+                input.LeftObstacle = Span(state.LeftFoot, input.RootPosition.z, near, far, height, L);
+                input.RightObstacle = Span(state.RightFoot, input.RootPosition.z, near, far, height, L);
+                GaitCycle.Step(ref state, body, settings, input, out var before);
+                bool left = state.LeftFoot.Planted == 0 && state.LeftObstacleCurve.PairPlan.Valid != 0;
+                bool right = state.RightFoot.Planted == 0 && state.RightObstacleCurve.PairPlan.Valid != 0;
+                if (!left && !right) continue;
+                ref var moving = ref (left ? ref state.LeftFoot : ref state.RightFoot);
+                ref var support = ref (left ? ref state.RightFoot : ref state.LeftFoot);
+                if (support.Planted == 0) continue;
+                var span = moving.Obstacle;
+                Assert.That(span.Valid, Is.EqualTo(1));
+                support.Obstacle = span;
+                if (differentObstacle)
+                {
+                    support.Obstacle.Near.z += 3f * L;
+                    support.Obstacle.Far.z += 3f * L;
+                }
+                support.ObstacleBlocked = 1;
+                float3 anchor = support.ContactPosition, takeoff = moving.LiftoffPoint;
+                float progress = moving.SwingProgress;
+                // Keep the host fixed for the ownership change: feedback must be released without
+                // moving a material support or restarting the accepted transfer.
+                input.DeltaTime = 1f / 240f; input.ActualVelocity = float3.zero;
+                FillFeet(ref input, state, near, far, height);
+                GaitCycle.Step(ref state, body, settings, input, out var after);
+                var movingAfter = left ? state.LeftFoot : state.RightFoot;
+                var supportAfter = left ? state.RightFoot : state.LeftFoot;
+                Assert.That(supportAfter.ObstacleBlocked, Is.EqualTo(differentObstacle ? 1 : 0),
+                    "Only the matched obstacle's obsolete preparation refusal is superseded by admission.");
+                if (differentObstacle)
+                    Assert.That(state.TerrainFeedback.Reason, Is.EqualTo(UHPATerrainBlockedReason.InsufficientLandingSpace));
+                else
+                    Assert.That(state.TerrainFeedback.Reason, Is.Not.EqualTo(UHPATerrainBlockedReason.InsufficientLandingSpace),
+                        "An already admitted pair must not stop its own controller with a stale support refusal.");
+                Assert.That(math.distance(supportAfter.ContactPosition, anchor), Is.LessThan(1e-6f));
+                Assert.That(math.distance(movingAfter.LiftoffPoint, takeoff), Is.LessThan(1e-6f));
+                Assert.That(movingAfter.SwingProgress, Is.GreaterThanOrEqualTo(progress));
+                Assert.That(math.distance(before.LeftFoot.Position, after.LeftFoot.Position), Is.LessThan(.05f * L));
+                Assert.That(math.distance(before.RightFoot.Position, after.RightFoot.Position), Is.LessThan(.05f * L));
+                Assert.That(state.ResetCount, Is.Zero); Assert.That(state.NonFiniteInputCount, Is.Zero);
+                injected = true; break;
+            }
+            Assert.That(injected, Is.True, "The original crossing must actually admit a valid paired transfer before injecting stale feedback.");
+        }
+
+        private bool ReachOpenAcceptedPair(ref UHPAGaitState state, ref UHPAGaitInput input,
+            out bool left, out UHPAGaitOutput output, bool rightFirst = false)
+        {
+            float L = body.MinimumLegReach, near = -.125f * L, far = .125f * L, height = .5f * L;
+            float speed = math.sqrt(.2f * settings.Gravity * L);
+            input = Input(-3f * L); state = default; output = default; left = false;
+            FillFeet(ref input, state, near, far, height); GaitCycle.Initialize(ref state, body, settings, input);
+            if (rightFirst)
+            {
+                state.Transition = UHPAGaitTransition.Moving;
+                state.Phase = math.frac(state.DutyFactor + .5f);
+            }
+            for (int frame = 0; frame < 2400; frame++)
+            {
+                float3 previous = input.RootPosition;
+                input.RootPosition = GaitCycle.ConstrainObstacleRoot(previous,
+                    previous + new float3(0f, 0f, speed * input.DeltaTime), input.RootRotation, state, body, settings);
+                input.ActualVelocity = (input.RootPosition - previous) / input.DeltaTime;
+                input.GroundPoint = input.RootPosition;
+                FillFeet(ref input, state, near, far, height);
+                input.LeftObstacle = Span(state.LeftFoot, input.RootPosition.z, near, far, height, L);
+                input.RightObstacle = Span(state.RightFoot, input.RootPosition.z, near, far, height, L);
+                GaitCycle.Step(ref state, body, settings, input, out output);
+                bool a = state.LeftFoot.Planted == 0 && state.LeftObstacleCurve.PairPlan.Valid != 0
+                    && state.LeftFoot.SwingProgress > .15f && state.LeftFoot.SwingProgress < .5f;
+                bool b = state.RightFoot.Planted == 0 && state.RightObstacleCurve.PairPlan.Valid != 0
+                    && state.RightFoot.SwingProgress > .15f && state.RightFoot.SwingProgress < .5f;
+                if (a && state.RightFoot.Planted != 0) { left = true; return true; }
+                if (b && state.LeftFoot.Planted != 0) return true;
+            }
+            return false;
+        }
+
+        [Test]
+        public void RisingWalkDutyCannotPlantAnIncompleteAcceptedObstacleSwing()
+        {
+            var state = new UHPAGaitState(); var input = new UHPAGaitInput();
+            Assert.That(ReachOpenAcceptedPair(ref state, ref input, out bool left, out var before), Is.True);
+            var moving = left ? state.LeftFoot : state.RightFoot;
+            int count = moving.StepCount; float progress = moving.SwingProgress;
+            // Reproduce the run-to-walk boundary overtaking an open foot: its physical swing
+            // is incomplete even though the newly larger duty calls this global phase stance.
+            state.DutyFactor = .65f; state.Phase = left ? .5f : 0f;
+            if (left) state.LeftObstacleCurve.PairTransfer = 0; else state.RightObstacleCurve.PairTransfer = 0;
+            input.DeltaTime = 1f / 240f; input.Running = 0;
+            FillFeet(ref input, state, -.125f * body.MinimumLegReach, .125f * body.MinimumLegReach, .5f * body.MinimumLegReach);
+            GaitCycle.Step(ref state, body, settings, input, out var after);
+            moving = left ? state.LeftFoot : state.RightFoot;
+            Assert.That(moving.Planted, Is.Zero, "A stance-phase classification is not proof that the accepted swing has completed.");
+            Assert.That(moving.StepCount, Is.EqualTo(count));
+            Assert.That(moving.SwingProgress, Is.InRange(progress, progress + .02f));
+            Assert.That(math.distance(before.LeftFoot.Position, after.LeftFoot.Position), Is.LessThan(.05f * body.MinimumLegReach));
+            Assert.That(math.distance(before.RightFoot.Position, after.RightFoot.Position), Is.LessThan(.05f * body.MinimumLegReach));
+            Assert.That(state.ResetCount, Is.Zero);
+        }
+
+        [Test]
+        public void ScheduledLiftoffCannotReleaseTheMaterialSupportOfAnAcceptedPair()
+        {
+            var state = new UHPAGaitState(); var input = new UHPAGaitInput();
+            Assert.That(ReachOpenAcceptedPair(ref state, ref input, out bool left, out _), Is.True);
+            var support = left ? state.RightFoot : state.LeftFoot;
+            float3 anchor = support.ContactPosition; int count = support.StepCount;
+            // Put the support in the generic swing interval while its accepted counterpart is
+            // airborne. The pair's material support must outrank the changing global clock.
+            state.DutyFactor = .6f; state.Phase = left ? .4f : .9f;
+            input.DeltaTime = 1f / 240f;
+            FillFeet(ref input, state, -.125f * body.MinimumLegReach, .125f * body.MinimumLegReach, .5f * body.MinimumLegReach);
+            GaitCycle.Step(ref state, body, settings, input, out _);
+            support = left ? state.RightFoot : state.LeftFoot;
+            Assert.That(support.Planted, Is.EqualTo(1));
+            Assert.That(support.StepCount, Is.EqualTo(count));
+            Assert.That(math.distance(support.ContactPosition, anchor), Is.LessThan(1e-6f));
+            Assert.That((left ? state.LeftFoot : state.RightFoot).Planted, Is.Zero);
+            Assert.That(state.ResetCount, Is.Zero);
+        }
+
+        [Test]
+        public void DoubleSupportCadenceDoesNotRememberTheDurationOfAnAlreadyCompletedCrossing()
+        {
+            float L = body.MinimumLegReach;
+            var input = Input(-L); input.DeltaTime = 1f / 240f;
+            var reference = new UHPAGaitState(); GaitCycle.Initialize(ref reference, body, settings, input);
+            reference.Transition = UHPAGaitTransition.Moving; reference.Phase = .1f;
+            reference.DutyFactor = .65f; reference.Frequency = settings.WalkFrequencyMin;
+            reference.LeftFoot.Obstacle = new UHPAObstacleSpan { Valid = 1, Near = float3.zero,
+                Far = new float3(0f, 0f, .25f * L), Height = .2f * L, Normal = new float3(0f, 0f, -1f) };
+            reference.LeftFoot.SwingSeconds = reference.RightFoot.SwingSeconds = .25f;
+            var delayed = reference; delayed.LeftFoot.SwingSeconds = 5f;
+            FillFeet(ref input, reference, 0f, .25f * L, .2f * L);
+            GaitCycle.Step(ref reference, body, settings, input, out _);
+            GaitCycle.Step(ref delayed, body, settings, input, out _);
+            Assert.That(delayed.Phase, Is.EqualTo(reference.Phase).Within(1e-6f),
+                "The next support transfer must use current cadence, not a completed five-second swing.");
+            Assert.That(delayed.Phase - .1f,
+                Is.GreaterThanOrEqualTo(.9f * input.DeltaTime * settings.WalkFrequencyMin));
+            Assert.That(delayed.LeftFoot.Planted, Is.EqualTo(1)); Assert.That(delayed.RightFoot.Planted, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void PairedActorMayAdvanceUnderItsWorldAnchoredHipsButCannotOutrunTheSchedule()
+        {
+            var state = new UHPAGaitState(); var input = new UHPAGaitInput();
+            Assert.That(ReachOpenAcceptedPair(ref state, ref input, out bool left, out var pose), Is.True);
+            var foot = left ? state.LeftFoot : state.RightFoot;
+            var plan = left ? state.LeftObstacleCurve.PairPlan : state.RightObstacleCurve.PairPlan;
+            float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1f, 0f, 1f));
+            float3 scheduled = math.lerp(plan.StartRoot, plan.EndRoot,
+                GaitCycle.ObstacleRootProgress(plan, foot.SwingProgress, settings.SwingPeak));
+            float3 originalRoot = input.RootPosition;
+            float3 originalWorldHips = originalRoot + math.mul(input.RootRotation, body.HipsReference + state.PelvisOffsetInRoot);
+            // Describe the same evaluated world pose with an actor one reachable leg-length behind.
+            // This isolates coordinate ownership: no ankle or hip is physically advanced by this change.
+            float3 current = originalRoot - along * (settings.LegExtensionLimit * body.MinimumLegReach);
+            state.PelvisOffsetInRoot += math.mul(math.inverse(input.RootRotation), originalRoot - current);
+            state.PreviousRootPosition = current;
+            float3 describedHips = current + math.mul(input.RootRotation, body.HipsReference + state.PelvisOffsetInRoot);
+            Assert.That(math.distance(describedHips, originalWorldHips), Is.LessThan(1e-6f));
+            float3 allowed = GaitCycle.ConstrainObstacleRoot(current, originalRoot, input.RootRotation, state, body, settings);
+            Assert.That(math.distance(allowed, originalRoot), Is.LessThan(1e-5f * body.MinimumLegReach),
+                "A paired actor may catch up beneath stationary world hips without the old root-offset reach cap counting that travel twice.");
+            float3 beyondSchedule = scheduled + along * body.MinimumLegReach;
+            float3 clipped = GaitCycle.ConstrainObstacleRoot(current, beyondSchedule, input.RootRotation, state, body, settings);
+            Assert.That(math.dot(clipped - scheduled, along), Is.LessThanOrEqualTo(1e-5f * body.MinimumLegReach),
+                "World anchoring does not permit the actor to outrun the accepted geometric swing schedule.");
+            float3 rootOffset = GaitCycle.ObstaclePairReachHeight(plan, foot.SwingProgress, state.PelvisOffsetInRoot,
+                state.PelvisRotation, pose.LeftFoot.Position, body.LeftLeg, pose.RightFoot.Position, body.RightLeg,
+                allowed, body, settings);
+            float3 otherOffset = GaitCycle.ObstaclePairReachHeight(plan, foot.SwingProgress, state.PelvisOffsetInRoot,
+                state.PelvisRotation, pose.LeftFoot.Position, body.LeftLeg, pose.RightFoot.Position, body.RightLeg,
+                current, body, settings);
+            Assert.That(math.distance(allowed + math.mul(input.RootRotation, body.HipsReference + rootOffset),
+                current + math.mul(input.RootRotation, body.HipsReference + otherOffset)), Is.LessThan(1e-5f * body.MinimumLegReach),
+                "Both actor descriptions must leave the evaluated world hip and material ankle targets unchanged.");
+        }
+
+        [Test]
+        public void LeadPlantKeepsTheWorldSupportPelvisWhenTheCooperatingActorLags()
+        {
+            var state = new UHPAGaitState(); var input = new UHPAGaitInput();
+            Assert.That(ReachOpenAcceptedPair(ref state, ref input, out bool left, out _, true), Is.True);
+            Assert.That(left, Is.False, "Right lead plants after the left support has been evaluated, exposing the actual double-support boundary.");
+            float L = body.MinimumLegReach, near = -.125f * L, far = .125f * L, height = .5f * L;
+            float speed = math.sqrt(.2f * settings.Gravity * L);
+            input.DeltaTime = 1f / 240f;
+            input.ObstacleDesiredSpeed = speed;
+            bool lagging = false, observedPlant = false;
+            for (int frame = 0; frame < 2400; frame++)
+            {
+                var before = left ? state.LeftFoot : state.RightFoot;
+                var planBefore = left ? state.LeftObstacleCurve.PairPlan : state.RightObstacleCurve.PairPlan;
+                if (before.SwingProgress > .8f) lagging = true;
+                float3 previous = input.RootPosition;
+                // A cooperative host can move less than the scheduled upper bound. Hold its final
+                // advance while the accepted transfer finishes, retaining world material contacts.
+                float3 proposed = previous + new float3(0f, 0f, lagging ? 0f : speed * input.DeltaTime);
+                input.RootPosition = GaitCycle.ConstrainObstacleRoot(previous, proposed, input.RootRotation, state, body, settings);
+                input.ActualVelocity = (input.RootPosition - previous) / input.DeltaTime;
+                input.GroundPoint = input.RootPosition;
+                FillFeet(ref input, state, near, far, height);
+                input.LeftObstacle = Span(state.LeftFoot, input.RootPosition.z, near, far, height, L);
+                input.RightObstacle = Span(state.RightFoot, input.RootPosition.z, near, far, height, L);
+                GaitCycle.Step(ref state, body, settings, input, out var pose);
+                var after = left ? state.LeftFoot : state.RightFoot;
+                if (before.Planted != 0 || after.Planted == 0) continue;
+                Assert.That(lagging, Is.True);
+                Assert.That(state.LeftFoot.Planted, Is.EqualTo(1), "The comparison must precede the next trail liftoff.");
+                Assert.That(state.RightFoot.Planted, Is.EqualTo(1));
+                Assert.That(math.distance(input.RootPosition.xz, planBefore.EndRoot.xz), Is.GreaterThan(1e-4f * L),
+                    "The regression must exercise an actor that has not reached the cached endpoint.");
+                bool reachable = ObstaclePairGeometry.TryHighestPelvis(pose.LeftFoot.Position, pose.RightFoot.Position,
+                    math.mul(input.RootRotation, math.mul(state.PelvisRotation, body.LeftLeg.UpperReference - body.HipsReference)),
+                    math.mul(input.RootRotation, math.mul(state.PelvisRotation, body.RightLeg.UpperReference - body.HipsReference)),
+                    (body.LeftLeg.UpperLength + body.LeftLeg.LowerLength) * settings.LegExtensionLimit,
+                    (body.RightLeg.UpperLength + body.RightLeg.LowerLength) * settings.LegExtensionLimit,
+                    out float3 expected);
+                Assert.That(reachable, Is.True);
+                float3 actual = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + state.PelvisOffsetInRoot);
+                Assert.That(math.distance(actual, expected), Is.LessThan(1e-4f * L),
+                    "Plant must retain the common world support pelvis, rather than switching to EndPelvis relative to the lagging actor.");
+                Assert.That(state.ResetCount, Is.Zero);
+                Assert.That(state.NonFiniteInputCount, Is.Zero);
+                observedPlant = true; break;
+            }
+            Assert.That(observedPlant, Is.True, "The admitted lead swing must reach its actual Plant transition.");
         }
 
         private bool SolePastFace(in UHPAFootGaitOutput foot, in UHPALimbData limb, float far)

@@ -5,13 +5,25 @@ namespace UHPA.Gait
 {
     public static partial class GaitCycle
     {
+        internal static float3 ObstacleFootCorner(in UHPALimbData limb, float fallbackLength, int corner)
+        {
+            float3 low = new float3(float.MaxValue), high = new float3(float.MinValue);
+            for (int point = 0; point < 4; point++)
+            {
+                float3 sole = FootClearance.SoleOffset(limb, fallbackLength, point);
+                low = math.min(low, sole); high = math.max(high, sole);
+            }
+            high.y = math.max(0f, high.y);
+            return new float3((corner & 1) == 0 ? low.x : high.x,
+                (corner & 2) == 0 ? low.y : high.y, (corner & 4) == 0 ? low.z : high.z);
+        }
+
         private static float ObstacleSoleRadius(in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s)
         {
             float radius = 0f;
-            float3 contactOffset = limb.ContactReference - limb.EndReference;
-            for (int k = 0; k < 4; k++)
-                radius = math.max(radius, math.length((FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, k)
-                    - contactOffset).xz));
+            float3 contact = limb.ContactReference - limb.EndReference;
+            for (int k = 0; k < 8; k++) radius = math.max(radius,
+                math.length((ObstacleFootCorner(limb, s.FootLengthHeightFraction * body.Height, k) - contact).xz));
             return radius;
         }
 
@@ -20,10 +32,10 @@ namespace UHPA.Gait
         {
             leading = trailing = 0f;
             float3 contactOffset = limb.ContactReference - limb.EndReference;
-            for (int k = 0; k < 4; k++)
+            for (int k = 0; k < 8; k++)
             {
                 float3 point = math.mul(soleFrame,
-                    FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, k) - contactOffset);
+                    ObstacleFootCorner(limb, s.FootLengthHeightFraction * body.Height, k) - contactOffset);
                 float along = math.dot(point, direction);
                 leading = math.max(leading, along);
                 trailing = math.max(trailing, -along);
@@ -44,7 +56,7 @@ namespace UHPA.Gait
         {
             float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, state.PreviousInput.RootRotation, state.PreviousInput.GroundNormal);
             if (foot.ObstacleSweep.Reuse(foot, direction, backward, state.Mode == UHPAGaitMode.Run, s)) return;
-            float leading = 0f, trailing = 0f, previous = 0f, error = 0f;
+            float leading = 0f, trailing = 0f, standingLeading = 0f, standingTrailing = 0f, previous = 0f, error = 0f, standingPrevious = 0f, standingError = 0f;
             // Bound the existing ankle-correction blend as well as the sole. SoleOffset alone is
             // ankle-relative and misses the moving contact-to-ankle correction during toe-off.
             for (int k = 0; k <= UHPASwingProfile.Samples * 2; k++)
@@ -55,23 +67,36 @@ namespace UHPA.Gait
                 sample.ContactRotation = math.slerp(foot.LiftoffRotation, foot.LandingRotation, GaitMath.SmootherStep(u));
                 float nominal = GaitMath.Roll(0f, state.DutyFactor, false, u, state.Mode == UHPAGaitMode.Run, backward, s, out _);
                 nominal = math.lerp(nominal, math.radians(s.ObstacleToeUpDegrees), GaitMath.SwingLift(u, s.SwingPeak));
-                float sampleMaximum = 0f;
-                for (int pose = 0; pose < 2; pose++)
+                float sampleMaximum = 0f, standingMaximum = 0f;
+                for (int pose = 0; pose < 5; pose++)
                 {
-                    sample.RollRadians = pose == 0 ? nominal : foot.ObstacleLiftoffRoll;
+                    sample.Planted = (byte)(pose >= 2 && pose < 4 ? 1 : 0);
+                    sample.RollRadians = pose == 0 ? nominal : pose == 1 ? foot.ObstacleLiftoffRoll
+                        : pose == 4 ? math.lerp(-math.PI, math.PI, u)
+                        : math.lerp(-math.radians(math.max(state.Mode == UHPAGaitMode.Run ? s.RunToeDegrees : s.WalkToeDegrees,
+                            s.AnklePlantarflexionDegrees * math.saturate(foot.Obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f)))),
+                            math.radians(state.Mode == UHPAGaitMode.Run ? s.RunHeelDegrees : s.WalkHeelDegrees), u);
+                    sample.Pivot = GaitMath.RollPivot(sample.RollRadians);
+                    if (pose >= 2 && pose < 4) sample.ContactRotation = pose == 2 ? foot.LiftoffRotation : foot.LandingRotation;
                     var output = FootOutput(sample, limb, body, s);
                     quaternion frame = math.mul(output.Rotation, math.inverse(limb.EndRotationInRoot));
-                    for (int point = 0; point < 4; point++)
+                    for (int point = 0; point < 8; point++)
                     {
                         float along = math.dot(output.Position + math.mul(frame,
-                            FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, point)), direction);
+                            ObstacleFootCorner(limb, s.FootLengthHeightFraction * body.Height, point)), direction);
                         leading = math.max(leading, along); trailing = math.max(trailing, -along);
+                        if (pose >= 2 && pose < 4) { standingLeading = math.max(standingLeading, along); standingTrailing = math.max(standingTrailing, -along); standingMaximum = math.max(standingMaximum, math.abs(along)); }
                         sampleMaximum = math.max(sampleMaximum, math.abs(along));
                     }
                 }
-                if (k > 0) error = math.max(error, math.abs(sampleMaximum - previous));
-                previous = sampleMaximum;
+                if (k > 0)
+                {
+                    error = math.max(error, math.abs(sampleMaximum - previous));
+                    standingError = math.max(standingError, math.abs(standingMaximum - standingPrevious));
+                }
+                previous = sampleMaximum; standingPrevious = standingMaximum;
             }
+            foot.ObstacleSweep.Standing = new float2(standingLeading + standingError, standingTrailing + standingError);
             foot.ObstacleLeading = leading + error;
             foot.ObstacleTrailing = trailing + error;
         }
@@ -127,21 +152,23 @@ namespace UHPA.Gait
 
         internal static float3 PlanObstacleLanding(ref UHPAFootGaitState foot, float3 target, bool left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body,
-            in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral)
+            in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral, out bool pairedAdmission)
         {
+            pairedAdmission = false;
             var seen = left ? input.LeftObstacle : input.RightObstacle;
             if (seen.Valid == 0 && foot.Obstacle.Valid == 0) return target;
             bool executed = false;
             float3 result = target;
-            UHPAObstaclePlanner.TryLanding(ref executed, ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral, ref result);
+            UHPAObstaclePlanner.TryLanding(ref executed, ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral, ref result, ref pairedAdmission);
             if (executed) return result;
-            return PlanObstacleLandingCore(ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral);
+            return PlanObstacleLandingCore(ref foot, target, left, state, limb, body, s, input, ref landingRoot, neutral, out pairedAdmission);
         }
 
         internal static float3 PlanObstacleLandingCore(ref UHPAFootGaitState foot, float3 target, bool left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body,
-            in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral)
+            in UHPAGaitSettings s, in UHPAGaitInput input, ref float3 landingRoot, bool neutral, out bool pairedAdmission)
         {
+            pairedAdmission = false;
             var seen = left ? input.LeftObstacle : input.RightObstacle;
             if (seen.Valid == 0 && foot.Obstacle.Valid == 0) return target;
             if (seen.Valid != 0 && seen.Height <= (s.StepOverFraction + .002f) * body.MinimumLegReach)
@@ -166,23 +193,37 @@ namespace UHPA.Gait
             }
             // Preparation lands with a neutral sole, not the larger airborne toe-off envelope.
             // The arc-length path reserves the swept sole while lifting before carrying.
-            float beforeMargin = neutralLeading + margin;
+            float beforeMargin = math.max(foot.ObstacleSweep.Standing.x + margin, neutralLeading + (s.ObstacleSetbackFraction * body.MinimumLegReach) * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f))
+                + math.max(margin, s.VaultThighRadiusFraction * body.Height * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f))));
+            // A swing accepted as an ordinary landing keeps that decision: the ordinary target drifts
+            // with the root during flight, and letting it cross the preparation threshold mid-swing moved
+            // the landing back and switched the swing curve to a crossing curve (0.29 L foot jump in one
+            // frame). Hold the boundary instead; the next step is planned from where this one lands.
+            if (foot.Planted == 0 && foot.SwingProgress > 0f
+                && math.dot(obstacle.Near - foot.LandingTarget, direction) > leading + margin - .002f * body.MinimumLegReach)
+            {
+                if (near <= leading + margin) target -= direction * (leading + margin - near);
+                return target;
+            }
             if (near > leading + margin) return target;
             float3 originalRoot = landingRoot;
             float tolerance = .002f * body.MinimumLegReach;
-            float3 minimumAcross = target + direction * (far + trailing + margin);
+            float landingMargin = math.max(foot.ObstacleSweep.Standing.y + margin, neutralTrailing + s.ObstacleLandingSetbackFraction * body.MinimumLegReach * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f)));
+            float3 minimumAcross = target + direction * (far + landingMargin);
             minimumAcross.y = obstacle.Far.y;
-            float3 across = target + direction * math.max(0f, far + trailing + margin);
+            float3 across = minimumAcross;
             across.y = obstacle.Far.y;
             float3 reachable = across;
             bool supported = false;
             float crossingSpan = math.distance(obstacle.Near.xz, obstacle.Far.xz) + leading + trailing + 2f * margin;
-            bool prepareFirst = math.dot(minimumAcross - foot.LiftoffPoint, direction)
-                > math.max(state.Stride, crossingSpan) + tolerance;
             var other = left ? state.RightFoot : state.LeftFoot;
+            float supportGap = math.dot(obstacle.Near - other.ContactPosition, direction);
+            bool prepareFirst = supportGap > beforeMargin + margin
+                || obstacle.EdgeResolution > margin;
             var otherLimb = left ? body.RightLeg : body.LeftLeg;
             var supportFoot = other;
-            bool supportAtTouchdown = other.Planted != 0 && state.DutyFactor > .5f;
+            bool supportAtTouchdown = other.Planted != 0;
+            prepareFirst |= !supportAtTouchdown;
             if (supportAtTouchdown)
             {
                 float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal);
@@ -194,6 +235,45 @@ namespace UHPA.Gait
                 supportFoot.Pivot = GaitMath.RollPivot(supportFoot.RollRadians);
             }
             float3 supportAnkle = FootOutput(supportFoot, otherLimb, body, s).Position;
+            if (!prepareFirst && supportAtTouchdown)
+            {
+                // After lead support, preserve the alternating gait instead of gathering both feet
+                // at one back-edge landing. Half a same-foot stride is one alternate-foot step.
+                float trailingSetback = landingMargin;
+                if (math.dot(other.ContactPosition - obstacle.Far, direction) > 0f)
+                {
+                    float desiredSpeed = input.ObstacleDesiredSpeed > 0f ? input.ObstacleDesiredSpeed : math.length(state.SmoothedVelocity);
+                    float legLength = body.MinimumLegReach;
+                    float froude = desiredSpeed * desiredSpeed / (s.Gravity * legLength);
+                    GaitMath.StrideAndFrequency(desiredSpeed, froude, legLength, false,
+                        math.mul(math.inverse(input.RootRotation), direction * desiredSpeed), s, out float stride, out _);
+                    trailingSetback = math.max(trailingSetback,
+                        math.dot(other.ContactPosition - obstacle.Far, direction) + .25f * stride);
+                }
+                for (int candidate = 0; candidate < 2; candidate++)
+                {
+                    float setback = candidate == 0 ? trailingSetback : foot.ObstacleSweep.Standing.y + margin;
+                    float3 candidateTarget = target + direction * (far + setback); candidateTarget.y = obstacle.Far.y;
+                    var accepted = foot; accepted.LandingTarget = candidateTarget;
+                    accepted.LandingRotation = GaitMath.SurfaceRotation(input.RootRotation, limb.EndRotationInRoot, new float3(0, 1, 0));
+                    accepted.LandingNormal = new float3(0, 1, 0);
+                    if (TryObstacleMeeting(accepted, left, state, body, s, input.RootPosition, input.RootRotation,
+                        out float3 meetingRoot, out float3 meetingPelvis)
+                        && meetingPelvis.y >= -s.MaxPelvisDropFraction * body.MinimumLegReach
+                        && ObstacleMeetingClear(accepted, left, state, body, s, input.RootRotation, meetingRoot, meetingPelvis))
+                    {
+                        landingRoot = meetingRoot;
+                        float speed = input.ObstacleDesiredSpeed > 0f ? input.ObstacleDesiredSpeed
+                            : math.max(math.length(state.SmoothedVelocity), s.WalkStrideMinFraction * body.MinimumLegReach * s.WalkFrequencyMin);
+                        foot.SwingSeconds = math.max(foot.SwingSeconds, math.distance(input.RootPosition.xz, landingRoot.xz)
+                            / (speed * math.max(1f - foot.SwingProgress, 1e-5f)));
+                        foot.TargetFrozen = 1;
+                        pairedAdmission = true;
+                        return candidateTarget;
+                    }
+                }
+                prepareFirst = true;
+            }
             // Prefer the ordinary landing if both legs can reach; otherwise try just beyond the back.
             // The overlap of posed reach envelopes determines extra crossing time, without resetting phase.
             for (int candidate = 0; !prepareFirst && candidate < 2; candidate++)
@@ -215,11 +295,11 @@ namespace UHPA.Gait
                 }
                 float3 supportedRoot = RootInsideSupport(landingRoot, direction, supportAnkle, otherLimb, state, body, s, input.RootRotation, input.RootPosition);
                 supported = !supportAtTouchdown || math.distance(supportedRoot.xz, landingRoot.xz) <= tolerance;
-                if (supported && math.dot(reachable - obstacle.Far, direction) >= trailing + margin - tolerance) break;
+                if (supported && math.dot(reachable - obstacle.Far, direction) >= landingMargin - tolerance) break;
             }
             // A preparatory step stops before the obstacle until the far landing is reachable.
             // Never accept a clipped target on the box top or on its vertical face.
-            if (prepareFirst || !supported || math.dot(reachable - obstacle.Far, direction) < trailing + margin - tolerance)
+            if (prepareFirst || !supported || math.dot(reachable - obstacle.Far, direction) < landingMargin - tolerance)
             {
                 landingRoot = originalRoot;
                 target += direction * (near - beforeMargin);
@@ -238,7 +318,7 @@ namespace UHPA.Gait
             }
             else
             {
-                float speed = math.length(state.SmoothedVelocity);
+                float speed = input.ObstacleDesiredSpeed > 0f ? input.ObstacleDesiredSpeed : math.length(state.SmoothedVelocity);
                 float minimumPace = s.WalkStrideMinFraction * body.MinimumLegReach * s.WalkFrequencyMin;
                 float seconds = math.max(0f, math.dot(landingRoot - input.RootPosition, direction)) / math.max(speed, minimumPace);
                 foot.SwingSeconds = math.max(foot.SwingSeconds, seconds / math.max(1f - foot.SwingProgress, 1e-4f));
@@ -306,7 +386,7 @@ namespace UHPA.Gait
             float seconds = 0f;
             if (state.LeftFoot.Planted == 0) seconds = state.LeftFoot.SwingSeconds;
             if (state.RightFoot.Planted == 0) seconds = math.max(seconds, state.RightFoot.SwingSeconds);
-            if (seconds <= 0f) seconds = math.max(state.LeftFoot.SwingSeconds, state.RightFoot.SwingSeconds);
+            if (seconds <= 0f) return dt * math.max(state.Frequency, s.WalkFrequencyMin);
             // Running can have two airborne feet: neither accepted transfer may be shortened by the other.
             return dt * (1f - state.DutyFactor) / math.max(seconds, .01f);
         }
@@ -320,6 +400,12 @@ namespace UHPA.Gait
             float2 travel = (proposed - current).xz;
             float a = math.lengthsq(travel);
             if (a < 1e-12f || !ObstacleTransferActive(state, body, s)) return proposed;
+            // Paired hips are recomputed from world-anchored ankles after actor travel. Their root
+            // offset cancels that travel; applying the old-offset reach cap would count it twice.
+            if (PlannedObstacleRoot(current, ref proposed, state, s)) return proposed;
+            proposed = ConstrainObstacleSupportGeometry(current, proposed, rotation, state, body, s);
+            travel = (proposed - current).xz; a = math.lengthsq(travel);
+            if (a < 1e-12f) return proposed;
             float allowed = 1f;
             for (int side = 0; side < 2; side++)
             {
@@ -357,6 +443,8 @@ namespace UHPA.Gait
             float3 direction = math.normalizesafe((obstacle.Far - obstacle.Near) * new float3(1, 0, 1));
             quaternion frame = math.mul(foot.LandingRotation, math.inverse(limb.EndRotationInRoot));
             ObstacleSoleExtents(limb, body, s, frame, direction, out float leading, out float trailing);
+            leading = math.max(foot.ObstacleSweep.Standing.x, leading + s.ObstacleSetbackFraction * body.MinimumLegReach * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f)) + math.max(0f, s.VaultThighRadiusFraction * body.Height * math.saturate(obstacle.Height / math.max(s.StepOverFraction * body.MinimumLegReach, 1e-6f)) - s.ObstacleClearanceFraction * body.MinimumLegReach));
+            trailing = math.max(trailing, foot.ObstacleSweep.Standing.y);
             float margin = s.ObstacleClearanceFraction * body.MinimumLegReach;
             float near = math.dot(target - obstacle.Near, direction);
             float far = math.dot(target - obstacle.Far, direction);
@@ -372,9 +460,28 @@ namespace UHPA.Gait
             return target;
         }
 
-        private static void CollectObstacleFeedback(ref UHPAGaitState state)
+        internal static void CollectObstacleFeedback(ref UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s)
         {
             if (state.TerrainFeedback.Blocked != 0) return;
+            for (int side = 0; side < 2; side++)
+            {
+                ref var moving = ref (side == 0 ? ref state.LeftFoot : ref state.RightFoot);
+                ref var support = ref (side == 0 ? ref state.RightFoot : ref state.LeftFoot);
+                var plan = side == 0 ? state.LeftObstacleCurve.PairPlan : state.RightObstacleCurve.PairPlan;
+                if (moving.Planted != 0 || plan.Valid == 0 || moving.Obstacle.Valid == 0
+                    || math.any(plan.Takeoff != moving.LiftoffPoint) || math.any(plan.Landing != moving.LandingTarget)
+                    || math.any(plan.SupportPosition != support.ContactPosition)) continue;
+                // Admission now proves this preparation contact can support the accepted transfer.
+                // Its old stop flag must not freeze the controller behind the predicted landing root.
+                moving.ObstacleBlocked = 0;
+                var span = support.Obstacle;
+                float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1, 0, 1));
+                float tolerance = span.EdgeResolution + moving.Obstacle.EdgeResolution + s.ObstacleClearanceFraction * body.MinimumLegReach;
+                if (span.Valid != 0 && math.abs(span.Height - plan.Height) <= .002f * body.MinimumLegReach
+                    && math.abs(math.dot(span.Near - plan.Near, along)) <= tolerance
+                    && math.abs(math.dot(span.Far - plan.Far, along)) <= tolerance)
+                    support.ObstacleBlocked = 0;
+            }
             var foot = state.LeftFoot.ObstacleBlocked != 0 ? state.LeftFoot : state.RightFoot;
             if (foot.ObstacleBlocked == 0 || foot.Obstacle.Valid == 0) return;
             state.TerrainFeedback = new UHPATerrainFeedback { Blocked = 1,
@@ -403,7 +510,10 @@ namespace UHPA.Gait
         internal static void ConstrainObstacleAnkle(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
+            // A swing that began with an obstacle in view (ObstacleLeading is reset at every swing start)
+            // keeps the obstacle ankle bound after its span is passed: the catch-up step that follows a
+            // crossing is long and measured 47 deg actual dorsiflexion on the mannequin without it.
+            if (foot.Planted != 0 || (foot.ObstacleLeading <= 0f && state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
                 && input.TerrainObstacleHit.Valid == 0 && state.TerrainFeedback.Blocked == 0)) return;
             bool executed = false;
             UHPAObstaclePlanner.TryAnkle(ref executed, ref foot, limb, state, body, s, input);
@@ -414,7 +524,10 @@ namespace UHPA.Gait
         internal static void ConstrainObstacleAnkleCore(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted != 0 || (state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
+            // A swing that began with an obstacle in view (ObstacleLeading is reset at every swing start)
+            // keeps the obstacle ankle bound after its span is passed: the catch-up step that follows a
+            // crossing is long and measured 47 deg actual dorsiflexion on the mannequin without it.
+            if (foot.Planted != 0 || (foot.ObstacleLeading <= 0f && state.LeftFoot.Obstacle.Valid == 0 && state.RightFoot.Obstacle.Valid == 0
                 && input.TerrainObstacleHit.Valid == 0 && state.TerrainFeedback.Blocked == 0)) return;
             float reserve = math.radians(s.RollRateDegrees / IntegrationHz);
             float minimum = -math.radians(s.AnklePlantarflexionDegrees) + reserve;
@@ -435,10 +548,10 @@ namespace UHPA.Gait
                 var output = FootOutput(foot, limb, body, s);
                 quaternion frame = math.mul(output.Rotation, math.inverse(limb.EndRotationInRoot));
                 float lift = 0f;
-                for (int k = 0; foot.Obstacle.Valid != 0 && k < 4; k++)
+                for (int k = 0; foot.Obstacle.Valid != 0 && k < 8; k++)
                 {
                     float3 point = output.Position + math.mul(frame,
-                        FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, k));
+                        ObstacleFootCorner(limb, s.FootLengthHeightFraction * body.Height, k));
                     if (math.dot(point - foot.Obstacle.Near, along) < 0f || math.dot(point - foot.Obstacle.Far, along) > 0f) continue;
                     lift = math.max(lift, foot.Obstacle.Near.y + foot.Obstacle.Height
                         + s.ObstacleClearanceFraction * body.MinimumLegReach - point.y);

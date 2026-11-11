@@ -88,6 +88,10 @@ namespace UHPA.Gait
             // A run must see floor beyond its next stride before either target freezes.
             float lookahead = math.max(settings.ObstacleLookaheadFraction * body.MinimumLegReach,
                 state.Stride + settings.FootLengthHeightFraction * body.Height);
+            // Predict a complete support exchange while host velocity and gait respond to a run.
+            // The existing batched samples cover this horizon; no additional casts are scheduled.
+            float responseHorizon = 1f / settings.WalkFrequencyMin + settings.GaitResponseSeconds + settings.SpeedResponseSeconds;
+            if (state.Mode == UHPAGaitMode.Run) lookahead = math.max(lookahead, math.length(travel) * responseHorizon);
             obstacleTolerance = .005f * body.MinimumLegReach;
             obstacleSurfaceDeviation = TerrainFoothold.SoleClearanceFraction * body.MinimumLegReach;
             obstacleStepLimit = settings.StepOverFraction * body.MinimumLegReach;

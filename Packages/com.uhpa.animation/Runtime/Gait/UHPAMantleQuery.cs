@@ -165,7 +165,21 @@ namespace UHPA.Gait
 
         /// <summary>Stand depth inside the edge: at least one foot length and one capsule radius.</summary>
         public static float StandDepth(in UHPABodyData body, in UHPAGaitSettings s, float capsuleRadius)
-            => math.max(s.FootLengthHeightFraction * body.Height, capsuleRadius) + StandMarginFraction * body.MinimumLegReach;
+        {
+            float margin = StandMarginFraction * body.MinimumLegReach;
+            float depth = math.max(s.FootLengthHeightFraction * body.Height, capsuleRadius) + margin;
+            // Imported models may have a torso origin and negative foot depth. Probe the point where
+            // the complete calibrated neutral footprint actually fits, so planning cannot land farther
+            // into the top than the stand/headroom probes validated.
+            for (int side = 0; side < 2; side++)
+            {
+                var leg = side == 0 ? body.LeftLeg : body.RightLeg;
+                for (int point = 0; point < 4; point++)
+                    depth = math.max(depth, -leg.EndReference.z
+                        - FootClearance.SoleOffset(leg, s.FootLengthHeightFraction * body.Height, point).z + margin);
+            }
+            return depth;
+        }
 
         private static float3 Forward(quaternion rotation)
         {
@@ -182,7 +196,7 @@ namespace UHPA.Gait
             return new UHPAMantleRay
             {
                 Origin = origin, Direction = Forward(input.RootRotation),
-                Length = math.max(input.CapsuleRadius, 0f) + FaceReachFraction * body.MinimumLegReach
+                Length = MantleReference.ApproachQueryDistance(body,input.CapsuleRadius)
             };
         }
 

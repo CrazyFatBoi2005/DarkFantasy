@@ -36,10 +36,11 @@ namespace UHPA.Gait
             float3 rest = new float3(0, supportHeight - s.PelvisRestLowerFraction * length, 0);
             if (active)
             {
-                float3 offset = new float3(sway, rest.y + bob, 0);
+                float3 offset = new float3(sway, rest.y + bob + ObstaclePelvisRise(state, body, s), 0);
                 quaternion pelvisRotation = math.mul(quaternion.RotateY(yaw), quaternion.RotateZ(list));
+                bool obstaclePair = ObstaclePairPelvis(ref offset, ref pelvisRotation, state, body, s, dt, input.RootPosition);
                 // Blend walking into spring-mass running as double support vanishes (RunningWeight).
-                if (running > 0f)
+                if (running > 0f && !obstaclePair)
                     offset.y = math.lerp(offset.y,
                         RunningPelvisHeight(state, body, s, input, offset, pelvisRotation, supportHeight), running);
                 float ceiling = offset.y;
@@ -57,7 +58,9 @@ namespace UHPA.Gait
                 // (Holden, "Spring-It-On") follows it; planted-leg reach still caps the smoothed height.
                 // Flat running is continuous by construction, and lagging it let the reach cap kink it
                 // (5.5 g at Froude 3). Terrain reach changes retain this spring until their blend fades.
-                float halfLife = s.PelvisSmoothingHalfLife * math.max(1f - running, state.TerrainPelvisBlend);
+                // Accepted obstacle support already follows a smooth cached profile. A second
+                // spring would delay it behind the pose used to validate limb clearance.
+                float halfLife = obstaclePair ? 0f : s.PelvisSmoothingHalfLife * math.max(1f - running, state.TerrainPelvisBlend);
                 if (halfLife <= 1e-4f)
                     state.PelvisVelocity = (offset - state.PelvisOffsetInRoot) / dt;
                 else
@@ -186,6 +189,12 @@ namespace UHPA.Gait
             in UHPAGaitSettings s, in UHPAGaitInput input)
         {
             if (foot.Planted != 0 || weight <= 0f) return;
+            var obstaclePlan = limb.UpperRole == body.LeftLeg.UpperRole ? state.LeftObstacleCurve.PairPlan : state.RightObstacleCurve.PairPlan;
+            // This complete profile already returns smoothly to a validated common support pose.
+            // Blending its higher mid-flight pelvis toward the endpoint reach cap erases the
+            // anticipatory rise and puts the still-planted thigh through the front/top corner.
+            if (foot.Obstacle.Valid != 0 && obstaclePlan.Valid != 0
+                && math.all(obstaclePlan.Landing == foot.LandingTarget) && math.all(obstaclePlan.Takeoff == foot.LiftoffPoint)) return;
             // The touchdown roll: a heel strike forward, a forefoot contact backward (GaitMath.Roll).
             float roll = GaitMath.TouchdownRoll(state.Mode == UHPAGaitMode.Run,
                 GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal), s);
@@ -224,15 +233,29 @@ namespace UHPA.Gait
             in UHPAFootGaitState foot,
             in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input)
         {
-            if (foot.Planted == 0) return;
-            // Budget against the same rolled ankle and rotated hip that the animation job will solve.
+            ceiling = math.min(ceiling, PlantedPelvisCeiling(foot, limb, body, s, offset,
+                pelvisRotation, input.RootPosition, input.RootRotation));
+        }
+
+        internal static float PlantedPelvisCeiling(in UHPAFootGaitState foot, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, float3 offset, quaternion pelvisRotation,
+            float3 rootPosition, quaternion rootRotation)
+        {
+            if (foot.Planted == 0) return float.MaxValue;
             float3 ankle = FootOutput(foot, limb, body, s).Position;
-            float3 localAnkle = math.mul(math.inverse(input.RootRotation), ankle - input.RootPosition);
+            return PelvisCeilingForAnkle(ankle, limb, body, s, offset, pelvisRotation, rootPosition, rootRotation);
+        }
+
+        internal static float PelvisCeilingForAnkle(float3 ankle, in UHPALimbData limb,
+            in UHPABodyData body, in UHPAGaitSettings s, float3 offset, quaternion pelvisRotation,
+            float3 rootPosition, quaternion rootRotation)
+        {
+            float3 localAnkle = math.mul(math.inverse(rootRotation), ankle - rootPosition);
             float3 hip = body.HipsReference + math.mul(pelvisRotation, limb.UpperReference - body.HipsReference);
             float3 difference = hip + new float3(offset.x, 0, offset.z) - localAnkle;
             float reach = body.MinimumLegReach * s.LegExtensionLimit;
             float height = math.sqrt(math.max(0f, reach * reach - difference.x * difference.x - difference.z * difference.z));
-            ceiling = math.min(ceiling, localAnkle.y + height - hip.y);
+            return localAnkle.y + height - hip.y;
         }
 
         // spec §8: the sole anchor stays fixed; the ankle moves around the heel/metatarsal pivot.
@@ -255,8 +278,17 @@ namespace UHPA.Gait
                 // backward, or toe-first on a steep ascent) turns about the toes. Turning a heel-raised foot
                 // about the heel drove the toes under the landing surface and the ankle jumped at the plant,
                 // where the planted pivot became the toes.
+                var touchdown = foot;
+                if (foot.Obstacle.Valid != 0)
+                {
+                    // An airborne shoe rotates around the ankle. Its positional correction meets
+                    // the accepted heel strike; it must not orbit a ground pivot as ankle IK turns it.
+                    touchdown.RollRadians = foot.ObstacleTouchdownRoll;
+                    touchdown.ContactRotation = foot.LandingRotation;
+                    touchdown.Normal = foot.LandingNormal;
+                }
                 correction = math.lerp(foot.LiftoffAnkleCorrection,
-                    PivotCorrection(foot, limb, body, s, GaitMath.RollPivot(foot.RollRadians)),
+                    PivotCorrection(touchdown, limb, body, s, GaitMath.RollPivot(touchdown.RollRadians)),
                     GaitMath.SmootherStep(foot.SwingProgress));
             }
             quaternion rotation = math.mul(roll, foot.ContactRotation);
@@ -484,8 +516,8 @@ namespace UHPA.Gait
                 HeadRotation = math.mul(math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
                     state.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians)),
-                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
-                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 LeftStepCount = state.LeftFoot.StepCount,
                 RightStepCount = state.RightFoot.StepCount,
                 ResetCount = state.ResetCount,

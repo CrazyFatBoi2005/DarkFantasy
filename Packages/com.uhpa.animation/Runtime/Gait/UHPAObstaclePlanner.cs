@@ -19,7 +19,7 @@ namespace UHPA.Gait
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         private delegate void LandingDelegate(ref UHPAFootGaitState foot, in float3 target, int left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body,
-            in UHPAGaitSettings settings, in UHPAGaitInput input, ref float3 landingRoot, int neutral, out float3 result);
+            in UHPAGaitSettings settings, in UHPAGaitInput input, ref float3 landingRoot, int neutral, out float3 result, out int pairedAdmission);
 
         private static readonly SweepDelegate Sweep;
         private static readonly AnkleDelegate Ankle;
@@ -48,8 +48,13 @@ namespace UHPA.Gait
         [BurstDiscard]
         internal static void TryLanding(ref bool executed, ref UHPAFootGaitState foot, in float3 target, bool left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings settings,
-            in UHPAGaitInput input, ref float3 landingRoot, bool neutral, ref float3 result)
-        { if (!BurstCompiler.IsEnabled) return; Landing(ref foot, target, left ? 1 : 0, state, limb, body, settings, input, ref landingRoot, neutral ? 1 : 0, out result); executed = true; }
+            in UHPAGaitInput input, ref float3 landingRoot, bool neutral, ref float3 result, ref bool pairedAdmission)
+        {
+            pairedAdmission = false;
+            if (!BurstCompiler.IsEnabled) return;
+            Landing(ref foot, target, left ? 1 : 0, state, limb, body, settings, input, ref landingRoot, neutral ? 1 : 0, out result, out int proof);
+            pairedAdmission = proof != 0; executed = true;
+        }
 
         [BurstCompile(DisableDirectCall = true, CompileSynchronously = true, FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
         [MonoPInvokeCallback(typeof(SweepDelegate))]
@@ -67,7 +72,10 @@ namespace UHPA.Gait
         [MonoPInvokeCallback(typeof(LandingDelegate))]
         private static void LandingNative(ref UHPAFootGaitState foot, in float3 target, int left,
             in UHPAGaitState state, in UHPALimbData limb, in UHPABodyData body, in UHPAGaitSettings settings,
-            in UHPAGaitInput input, ref float3 landingRoot, int neutral, out float3 result)
-            => result = GaitCycle.PlanObstacleLandingCore(ref foot, target, left != 0, state, limb, body, settings, input, ref landingRoot, neutral != 0);
+            in UHPAGaitInput input, ref float3 landingRoot, int neutral, out float3 result, out int pairedAdmission)
+        {
+            result = GaitCycle.PlanObstacleLandingCore(ref foot, target, left != 0, state, limb, body, settings, input, ref landingRoot, neutral != 0, out bool proof);
+            pairedAdmission = proof ? 1 : 0;
+        }
     }
 }

@@ -115,7 +115,7 @@ namespace UHPA.Gait
             }
             WallAvoidance.AdvanceBrace(ref state.WallBrace, before, current, body, settings,
                 mantling || state.Crawl.Blend > 0f || state.Jump.Phase != UHPAJumpPhase.None);
-            CollectObstacleFeedback(ref state);
+            CollectObstacleFeedback(ref state, body, settings);
             state.PreviousInput = current;
             BuildOutput(ref state, body, settings, current, out output);
             float recoil = math.radians(settings.WallBraceLeanDegrees) * state.WallBrace.Weight;
@@ -288,8 +288,16 @@ namespace UHPA.Gait
             {
                 StopStep(ref state, body, s, input);
             }
+            // Predict paired hips before bounding the ankle. The prior frame's higher airborne
+            // hips can falsely reject a valid heel strike and lower the support at contact.
+            float3 previousPelvis = state.PelvisOffsetInRoot;
+            quaternion previousPelvisRotation = state.PelvisRotation;
+            var predictedPelvis = previousPelvis; var predictedPelvisRotation = previousPelvisRotation;
+            bool pairedPose = ObstaclePairPelvis(ref predictedPelvis, ref predictedPelvisRotation, state, body, s, dt, input.RootPosition);
+            if (pairedPose) { state.PelvisOffsetInRoot = predictedPelvis; state.PelvisRotation = predictedPelvisRotation; }
             UpdateRoll(ref state.LeftFoot, body.LeftLeg, state, body, s, input, dt);
             UpdateRoll(ref state.RightFoot, body.RightLeg, state, body, s, input, dt);
+            if (pairedPose) { state.PelvisOffsetInRoot = previousPelvis; state.PelvisRotation = previousPelvisRotation; }
             UpdateBody(ref state, body, s, input);
             ConstrainObstacleAnkle(ref state.LeftFoot, body.LeftLeg, state, body, s, input);
             ConstrainObstacleAnkle(ref state.RightFoot, body.RightLeg, state, body, s, input);
@@ -324,10 +332,12 @@ namespace UHPA.Gait
             in UHPABodyData body, in UHPAGaitSettings s, in UHPAGaitInput input, float dt)
         {
             float previousRoll = foot.RollRadians;
+            bool cachedObstacleRoll = false;
             bool running = state.Mode == UHPAGaitMode.Run;
             float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, input.RootRotation, input.GroundNormal);
             float target = GaitMath.Roll(foot.Phase, state.DutyFactor, foot.Planted != 0,
                 foot.SwingProgress, running, backward, s, out var pivot);
+            if (foot.Planted != 0) target = math.min(target, ObstacleSupportToeOff(foot, limb, state, body, s, input));
             if (foot.Planted == 0 && foot.Obstacle.Valid != 0)
             {
                 float envelope = GaitMath.SwingLift(foot.SwingProgress, s.SwingPeak);
@@ -335,6 +345,12 @@ namespace UHPA.Gait
                 if (foot.ObstaclePrelift != 0 && foot.ContactPosition.y < foot.Obstacle.Near.y + foot.Obstacle.Height
                     + s.ObstacleClearanceFraction * body.MinimumLegReach)
                     target = foot.ObstacleLiftoffRoll;
+            }
+            if (foot.Planted == 0 && foot.Obstacle.Valid != 0)
+            {
+                ref readonly var plannedRoll = ref (limb.UpperRole == body.LeftLeg.UpperRole
+                    ? ref state.LeftObstacleCurve.RollCurve : ref state.RightObstacleCurve.RollCurve);
+                if (plannedRoll.IsValid) { target = plannedRoll.Evaluate(foot.SwingProgress); cachedObstacleRoll = true; }
             }
             if (foot.RecoveringSupport != 0)
             {
@@ -352,6 +368,11 @@ namespace UHPA.Gait
             // feet obey it too: the foot then reaches touchdown flat or toe-first on a steep incline instead
             // of heel-first with its toes up (58 deg at heel strike on 30 deg).
             float bound = float.MaxValue;
+            float3 toeLever = foot.Pivots.HasValue != 0
+                ? foot.Pivots.ToeOffsetInRoot - (limb.EndReference - limb.ContactReference)
+                : FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, 1);
+            bool longToeShortShin = limb.UpperLength > limb.LowerLength
+                && math.lengthsq(toeLever) > limb.LowerLength * limb.LowerLength;
             // Not during a soft reset: a root jump changes the hip-to-foot geometry at once, and following
             // it would move the rendered ankle the reset exists to preserve.
             if (state.Transition != UHPAGaitTransition.Resetting)
@@ -359,10 +380,38 @@ namespace UHPA.Gait
                 float limit = math.radians(s.AnkleDorsiflexionDegrees);
                 if (foot.Planted != 0)
                 {
-                    bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
-                    target = math.min(target, bound);
+                    // Reversed roll feedback was measured when the toe lever exceeds the short shin.
+                    // Keep the established heel-rise controller outside that measured geometry.
+                    if (!longToeShortShin)
+                    {
+                        bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
+                        target = math.min(target, bound);
+                    }
+                    else
+                    {
+                        // A long thigh, short shin and long toe lever can make heel rise INCREASE
+                        // dorsiflexion. Prefer the feasible phase pose, or its flat support, before
+                        // applying the usual heel-rise correction; otherwise it feeds its own error.
+                        var phaseFoot = foot;
+                        phaseFoot.RollRadians = target;
+                        phaseFoot.Pivot = GaitMath.RollPivot(target);
+                        float phaseFlexion = Dorsiflexion(phaseFoot, limb, state, body, s, input, input.RootPosition);
+                        var flatFoot = foot;
+                        flatFoot.RollRadians = 0f;
+                        flatFoot.Pivot = UHPAFootPivot.Ankle;
+                        float flatFlexion = Dorsiflexion(flatFoot, limb, state, body, s, input, input.RootPosition);
+                        if (phaseFlexion > limit)
+                        {
+                            if (flatFlexion <= limit && flatFlexion < phaseFlexion) target = 0f;
+                            else
+                            {
+                                bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
+                                target = math.min(target, bound);
+                            }
+                        }
+                    }
                 }
-                else
+                else if (!cachedObstacleRoll)
                 {
                     // A swinging foot is checked in its touchdown pose (landing target, touchdown roll, root
                     // advanced to touchdown), blended in over the swing, so a steep uphill touchdown is flat or
@@ -376,6 +425,8 @@ namespace UHPA.Gait
                         RollRadians = touchdown
                     };
                     float3 root = input.RootPosition + state.SmoothedVelocity * (1f - foot.SwingProgress) * foot.SwingSeconds;
+                    var obstaclePlan = limb.UpperRole == body.LeftLeg.UpperRole ? state.LeftObstacleCurve.PairPlan : state.RightObstacleCurve.PairPlan;
+                    if (foot.Obstacle.Valid != 0 && obstaclePlan.Valid != 0) root = obstaclePlan.EndRoot;
                     float excess = Dorsiflexion(landing, limb, state, body, s, input, root) - limit;
                     if (excess > 0f)
                         target = math.lerp(target, math.min(target, touchdown - excess), GaitMath.SmootherStep(foot.SwingProgress));
@@ -388,14 +439,17 @@ namespace UHPA.Gait
             // and broke the arm/leg antiphase of a short-legged lab body on flat ground.
             float change = math.clamp(target - foot.RollRadians, -maxChange, maxChange);
             // The catch-up applies while the bound is the active target and the roll breaks it, and only goes
-            // as far as the bound. Feed-forward: the heel also follows however far the bound itself moved
-            // since the previous sub-step; only the remaining gap is rate limited, which keeps the
-            // correction from overshooting into chatter. Applying it also when the phase roll asks for even
+            // as far as the bound. The asymmetric leg's complete correction shares this catch-up rate:
+            // an uncapped feed-forward term amplified its ankle error into a 35 degree frame.
+            // Applying it also when the phase roll asks for even
             // more heel rise lowered the trailing ankle down 0.4 L risers (49.8 -> 47 deg) but broke the
             // arm/leg antiphase on flat ground (HealthyGaitPipelineTests), so it stays bound-only.
             if (foot.RollRadians > bound && target >= bound - 1e-6f)
             {
-                float boundDrop = foot.RollBoundValid != 0 ? math.max(0f, foot.RollBound - bound) : 0f;
+                // Preserve the established moving-bound feed-forward on ordinary legs. On the
+                // asymmetric anatomy it amplified reversed feedback, so its complete correction is capped.
+                float boundDrop = !longToeShortShin && foot.RollBoundValid != 0
+                    ? math.max(0f, foot.RollBound - bound) : 0f;
                 change = math.min(change, math.max(bound - foot.RollRadians, -(3f * maxChange + boundDrop)));
             }
             foot.RollRadians += change;
@@ -422,7 +476,7 @@ namespace UHPA.Gait
                     ? math.normalizesafe(MantleCycle.KneeBend(limb, ankle - hip, state.PelvisRotation), new float3(0, 0, 1))
                     : ObstacleKneeBend(limb, ankle - hip, state.PelvisRotation)
                 : limb.BendDirectionInRoot;
-            if (state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
+            if (foot.ObstacleLeading > 0f || state.LeftFoot.Obstacle.Valid != 0 || state.RightFoot.Obstacle.Valid != 0
                 || input.TerrainObstacleHit.Valid != 0 || state.TerrainFeedback.Blocked != 0)
                 return ObstacleAnkleDorsiflexion(limb, hip, ankle, math.mul(toRoot, output.Rotation),
                     foot.Obstacle.Valid != 0 ? bend : new float3(0, 0, 1));
@@ -834,6 +888,7 @@ namespace UHPA.Gait
         {
             return GaitMath.Finite(input.RootPosition) && GaitMath.ValidRotation(input.RootRotation)
                 && GaitMath.Finite(input.ActualVelocity) && math.isfinite(input.YawRate)
+                && math.isfinite(input.ObstacleDesiredSpeed) && input.ObstacleDesiredSpeed >= 0f
                 && GaitMath.Finite(input.GroundPoint) && ValidNormal(input.GroundNormal)
                 && math.isfinite(input.DeltaTime) && input.DeltaTime >= 0f && input.DeltaTime <= 10f
                 && math.isfinite(input.VerticalVelocity) && math.isfinite(input.LandingSeconds)

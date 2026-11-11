@@ -7,6 +7,7 @@ namespace UHPA.Playground.Showcase
     {
         private enum ObstacleRoutePhase : byte { Travel, Settle, Turn }
         private bool obstacleRoute, obstacleStopping, obstacleCautious;
+        private float obstacleDesiredSpeed;
         private bool ObstacleRunning => ObstacleTravelMode == 2 && !obstacleCautious && !obstacleStopping
             && obstaclePhase == ObstacleRoutePhase.Travel;
         private ObstacleRoutePhase obstaclePhase;
@@ -69,6 +70,7 @@ namespace UHPA.Playground.Showcase
                 }
                 float walk = Mathf.Sqrt(.2f * settings.Gravity * LegReach) * terrainSpeedFactor;
                 float speed = walk * (ObstacleTravelMode == 1 ? .6f : ObstacleTravelMode == 2 && !obstacleCautious ? 2f : 1f);
+                obstacleDesiredSpeed = (obstacleStopping ? obstacleSpeed : speed) * RouteSpeedScale;
                 float ramp = Mathf.Max(StandingTurnSeconds, settings.SpeedResponseSeconds);
                 float acceleration = speed / ramp;
                 float oldSpeed = obstacleSpeed;
@@ -95,7 +97,8 @@ namespace UHPA.Playground.Showcase
                 if (obstaclePhase == ObstacleRoutePhase.Settle)
                 {
                     // A full slow cycle finishes the stopping step before turning starts.
-                    if (obstacleClock >= 1f / settings.WalkFrequencyMin)
+                    if (obstacleClock >= 1f / settings.WalkFrequencyMin
+                        && GaitSource.State.LeftFoot.Planted != 0 && GaitSource.State.RightFoot.Planted != 0)
                     { obstaclePhase = ObstacleRoutePhase.Turn; obstacleClock = 0f; }
                 }
                 else

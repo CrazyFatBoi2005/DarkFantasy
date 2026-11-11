@@ -179,12 +179,20 @@ namespace UHPA.Gait
         private float stairStepToRiseFraction = .45f;
         [SerializeField, Range(0.1f, 1f), Tooltip("Highest surface a walking foot steps onto or over, fraction of leg length (terrain spec §3: 0.5, the knee up to the hip). Higher is a wall: the foot stays on its own level in front of it (climbing it is the mantle's job).")]
         private float stepOverFraction = 0.5f;
-        [SerializeField, Range(.5f, 3f), Tooltip("Forward terrain scan / measured leg length; 1.5 L covers a walking step plus both sole margins. Engineering horizon, not a human limit.")]
-        private float obstacleLookaheadFraction = 1.5f;
+        [SerializeField, Range(.5f, 3f), Tooltip("Forward terrain scan / measured leg length; 2.25 L lets a swing see a 0.6 L wide box with its far floor before the swing before take-off starts (a 1.5 L horizon admitted the box mid-swing and popped the foot 0.29 L in one frame). Engineering horizon, not a human limit.")]
+        private float obstacleLookaheadFraction = 2.25f;
         [SerializeField, Range(.005f, .2f), Tooltip("Whole-sole obstacle clearance / L. Terrain spec safety hypothesis; lead and trail are checked independently (Patla 1996, Loverro 2013).")]
         private float obstacleClearanceFraction = .04f;
         [SerializeField, Range(0f, 20f), Tooltip("Toe-up pitch during obstacle crossing, degrees. Terrain spec hypothesis; anatomical ankle limits still apply.")]
         private float obstacleToeUpDegrees = 10f;
+        [SerializeField, Range(.005f, .3f), Tooltip("Toe clearance above the obstacle / L. Proportional fit hypothesis informed by human obstacle trajectories; finite limb volumes are verified independently.")]
+        private float obstacleToeClearanceFraction = .14f;
+        [SerializeField, Range(.1f, .5f), Tooltip("Toe setback before the box / L. .30 L is a project fit hypothesis, not the step-length percentages in Chou & Draganich.")]
+        private float obstacleSetbackFraction = .3f;
+        [SerializeField, Range(.04f, .5f), Tooltip("Preferred heel setback beyond the back face / L. .2 L is a reference-informed fit; a measured whole-foot minimum is the second candidate when full-limb reach rejects it.")]
+        private float obstacleLandingSetbackFraction = .2f;
+        [SerializeField, Range(0f, .2f), Tooltip("Anticipatory pelvis rise / L during crossing; bounded by planted-leg reach. Reference-inspired proportional fit hypothesis.")]
+        private float obstaclePelvisRiseFraction = .08f;
         [Header("Jump (docs/uhpa/specs/jump.md)")]
         [SerializeField, Range(0f, 1f), Tooltip("Seconds the controller waits after the jump press before taking off, so the crouch shows (user decision 2026-11-08: a short delay; 0 = instant). A human countermovement takes 0.5-0.9 s, too slow for play.")]
         private float jumpTakeoffSeconds = 0.12f;
@@ -372,6 +380,10 @@ namespace UHPA.Gait
         private float mantleTimeK = 0.9f;
         [SerializeField, Range(0f, 2f), Tooltip("Mantle time per leg reach of ledge height (c). Hypothesis.")]
         private float mantleTimeC = 0.6f;
+        [SerializeField, Range(.25f, 3f), Tooltip("Seconds from first palm contact to standing over both feet at the low reference height. Approved timing target; approach remains separate.")]
+        private float mantleLowClimbSeconds = 1f;
+        [SerializeField, Range(.25f, 3f), Tooltip("Seconds from first palm contact to standing over both feet at the high reference height; interpolates by ledge height.")]
+        private float mantleHighClimbSeconds = 1.5f;
         [SerializeField, Range(90f, 150f), Tooltip("Mantle lead leg: largest hip flexion against the pelvis (degrees). AAOS normal range, knee bent: 120.")]
         private float mantleHipFlexionDegrees = 120f;
         [SerializeField, Range(0f, 1f), Tooltip("Mantle: smallest knee-to-trunk distance, fraction of the thigh length. Hypothesis.")]
@@ -458,6 +470,9 @@ namespace UHPA.Gait
                 ObstacleLookaheadFraction = obstacleLookaheadFraction,
                 ObstacleClearanceFraction = obstacleClearanceFraction,
                 ObstacleToeUpDegrees = obstacleToeUpDegrees,
+                ObstacleToeClearanceFraction = obstacleToeClearanceFraction, ObstacleSetbackFraction = obstacleSetbackFraction,
+                ObstacleLandingSetbackFraction = obstacleLandingSetbackFraction,
+                ObstaclePelvisRiseFraction = obstaclePelvisRiseFraction,
                 JumpTakeoffSeconds = jumpTakeoffSeconds,
                 JumpCrouchFraction = jumpCrouchFraction,
                 JumpTuckFraction = jumpTuckFraction,
@@ -546,6 +561,7 @@ namespace UHPA.Gait
                 RootJumpFraction = rootJumpFraction,
                 SoftResetSeconds = softResetSeconds,
                 MantleTimeK = mantleTimeK, MantleTimeC = mantleTimeC,
+                MantleLowClimbSeconds = mantleLowClimbSeconds, MantleHighClimbSeconds = mantleHighClimbSeconds,
                 MantleHipFlexionDegrees = mantleHipFlexionDegrees, MantleKneeClearanceFraction = mantleKneeClearanceFraction,
             };
             LastValidationClampCount = UHPAGaitValidation.Validate(ref settings);
