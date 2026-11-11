@@ -179,9 +179,12 @@ namespace UHPA.Tests
             var input = StopInput(math.sqrt(.2f * settings.Gravity * baked.Body.MinimumLegReach), out var before);
             input.GroundNormal = new float3(0, 1, 0);
             input.SupportRotation = input.SupportDeltaRotation = quaternion.identity;
+            // The inputs travel in a native array: two inline UHPAGaitInput copies made the job struct 10,200 bytes,
+            // which Mono cannot pass by value to Schedule (JIT abort).
+            using (var inputs = new NativeArray<UHPAGaitInput>(new[] { before, input }, Allocator.TempJob))
             using (var results = new NativeArray<float4>(1, Allocator.TempJob))
             {
-                new WallSmokeJob { Body = baked.Body, Settings = settings, Before = before, Input = input, Results = results }.Schedule().Complete();
+                new WallSmokeJob { Body = baked.Body, Settings = settings, Inputs = inputs, Results = results }.Schedule().Complete();
                 Assert.That(math.all(math.isfinite(results[0])), Is.True);
                 Assert.That(results[0].z, Is.EqualTo(1f).Within(.0001f));
                 Assert.That(results[0].w, Is.EqualTo(1f));
@@ -219,10 +222,12 @@ namespace UHPA.Tests
     {
         public UHPABodyData Body;
         public UHPAGaitSettings Settings;
-        public UHPAGaitInput Before, Input;
+        [ReadOnly] public NativeArray<UHPAGaitInput> Inputs;
         [WriteOnly] public NativeArray<float4> Results;
         public void Execute()
         {
+            var Before = Inputs[0];
+            var Input = Inputs[1];
             var state = default(UHPAGaitState);
             GaitCycle.Step(ref state, Body, Settings, Input, out var output);
             var brace = default(UHPAWallBraceState);

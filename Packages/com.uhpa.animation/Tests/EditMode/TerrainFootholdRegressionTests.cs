@@ -758,7 +758,7 @@ namespace UHPA.Tests
             state.LeftFoot = foot;
         }
 
-        private UHPAGaitState BodyStep(UHPAGaitState state, UHPAGaitInput input)
+        private UHPAGaitState BodyStep(in UHPAGaitState state, in UHPAGaitInput input)
         {
             var method = typeof(GaitCycle).GetMethod("UpdateBody", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
@@ -767,7 +767,7 @@ namespace UHPA.Tests
             return (UHPAGaitState)args[0];
         }
 
-        private UHPAFootGaitState Refine(UHPAFootGaitState foot, UHPAGaitState state, UHPAGaitInput input)
+        private UHPAFootGaitState Refine(UHPAFootGaitState foot, in UHPAGaitState state, in UHPAGaitInput input)
         {
             var method = typeof(GaitCycle).GetMethod("RefineRecoveryLanding", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
@@ -776,12 +776,13 @@ namespace UHPA.Tests
             return (UHPAFootGaitState)args[0];
         }
 
-        private UHPAGaitState Detect(UHPAGaitState state, UHPASwingProfile profile, UHPAFootGaitState foot, float dt = 1f / 240f)
+        private UHPAGaitState Detect(in UHPAGaitState source, UHPASwingProfile profile, UHPAFootGaitState foot, float dt = 1f / 240f)
         {
             // Isolate the classification consumer: later retarget and pelvis constraints must not mask
             // a corrupted edge grid by changing the synthetic chord during the same frame.
             var method = typeof(GaitCycle).GetMethod("DetectStairs", BindingFlags.Static | BindingFlags.NonPublic);
             Assert.That(method, Is.Not.Null);
+            var state = source; // local copy: the helper must not mutate the caller's state
             state.FreshProbes = 1;
             var hit = new UHPAGroundHit { Point = foot.LandingTarget, Normal = new float3(0, 1, 0), Valid = 1 };
             object[] args = { state, profile, hit, foot, settings, body, dt };
