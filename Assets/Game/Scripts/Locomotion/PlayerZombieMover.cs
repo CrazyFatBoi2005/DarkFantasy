@@ -111,6 +111,44 @@ namespace DarkFantasy.Locomotion
         /// <summary>Upper bound on the sneak/crawl speed in m/s from an animation runtime that sets how fast its
         /// limbs can carry the body (UHPA CrawlSpeedCap). Infinity (the default) leaves the speed alone.</summary>
         public float ExternalSpeedCap { get; set; } = float.PositiveInfinity;
+
+        // ---- Context action (Space): the animation bridge decides between mantle, vault and jump. ----
+        /// <summary>While true Space no longer jumps by itself: each press is counted in <see cref="JumpPressCount"/> and
+        /// whoever routes it (WatcherUhpaLocomotion) calls <see cref="TriggerJump"/> when it wants the jump.</summary>
+        public bool JumpRouted { get; set; }
+        /// <summary>Presses of the jump key that reached the mover (not while crawling, not while locked).</summary>
+        public int JumpPressCount { get; private set; }
+        /// <summary>Seconds between the jump request and the take-off while the animation crouches (UHPA JumpTakeoffSeconds).</summary>
+        public float JumpTakeoffDelay { get; set; }
+        /// <summary>True from <see cref="TriggerJump"/> until the body has left the ground (or the jump was dropped).</summary>
+        public bool JumpPending => jumpDelayLeft >= 0f;
+        public float GravityMagnitude => -gravity;
+        private float jumpDelayLeft = -1f;
+        private bool externalMotion;
+        /// <summary>The traversal bridge moves the body itself (mantle, vault, approach to a ledge): the mover keeps
+        /// reading the look but integrates no motion and does not touch the controller.</summary>
+        public bool ExternalMotion
+        {
+            get => externalMotion;
+            set { if (externalMotion && !value) resetRecoverySensors = true; externalMotion = value; }
+        }
+        /// <summary>Starts the jump: the body leaves the ground after <see cref="JumpTakeoffDelay"/> if it is still grounded.</summary>
+        public void TriggerJump() => jumpDelayLeft = Mathf.Max(0f, JumpTakeoffDelay);
+        public void CancelJump() => jumpDelayLeft = -1f;
+        /// <summary>Hands the body back to the mover after an external move, carrying the given horizontal velocity.</summary>
+        public void ResumeFrom(Vector3 horizontalVelocity)
+        {
+            horizontal = achievedHorizontal = Vector3.ProjectOnPlane(horizontalVelocity, Vector3.up);
+            vertical = TerminalSpeed * Mathf.Clamp01(groundStickFactor);
+            smoothedAcceleration = Vector3.zero;
+            previousVelocity = achievedHorizontal + Vector3.up * vertical;
+            previousYaw = transform.eulerAngles.y;
+            yawRate = 0f;
+            stableGrounded = true;
+            wasGrounded = true;
+            resetRecoverySensors = true;
+            jumpDelayLeft = -1f;
+        }
         /// <summary>Feet-first descent: the body faces uphill while the player still moves where they look (the move
         /// input is read in the gaze frame) and the body does not chase the gaze.</summary>
         public bool FeetFirst { get; set; }
@@ -392,6 +430,17 @@ namespace DarkFantasy.Locomotion
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             bool sneaking = stealthTarget != null && stealthTarget.SneakRequested;
             if (sneaking) { sprinting = false; jumpPressed = false; }
+            if (jumpPressed) JumpPressCount++;
+            if (JumpRouted) jumpPressed = false;
+            if (externalMotion)
+            {
+                // The body belongs to the bridge: the gaze stays free within the head's lead, nothing else moves it.
+                lookYaw = Mathf.Clamp(lookYaw, -headYawLimit, headYawLimit);
+                previousYaw = transform.eulerAngles.y;
+                yawRate = 0f;
+                jumpDelayLeft = -1f;
+                return;
+            }
             float speedScale = DirectionalSpeedFactor(move, backwardSpeedFactor, strafeSpeedFactor)
                 * (sneaking ? stealthTarget.MovementMultiplier : 1f);
             Vector3 wishDirection = crossControl
@@ -435,7 +484,21 @@ namespace DarkFantasy.Locomotion
                 vertical = terminal * Mathf.Clamp01(groundStickFactor);
             }
 
-            if (jumpPressed && groundedBefore)
+            if (jumpDelayLeft >= 0f)
+            {
+                // A routed jump crouches first; the body leaves the ground when the delay is over.
+                jumpDelayLeft -= dt;
+                if (jumpDelayLeft < 0f || jumpDelayLeft < 1e-5f)
+                {
+                    jumpDelayLeft = -1f;
+                    if (groundedBefore)
+                    {
+                        float apex = metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f;
+                        vertical = Mathf.Sqrt(apex * -2f * gravity);
+                    }
+                }
+            }
+            else if (jumpPressed && groundedBefore)
             {
                 float apex = metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f;
                 vertical = Mathf.Sqrt(apex * -2f * gravity);

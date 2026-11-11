@@ -38,11 +38,16 @@ namespace DarkFantasy.Locomotion
         private bool failed;
         private UHPASurfaceQueryBatch batch;
         private UHPATerrainProbes terrainProbes;
+        private WatcherTraversal traversal;
+        private UHPAWallProbes wallProbes;
+        private CharacterController controller;
         private Transform hips;
         private RigBinding rigBinding;
         private float bodyHeight;
         public bool UhpaOwnsPose => character != null && character.enabled && character.Graph != null;
         public float CarryGaitPhase => gait != null ? gait.Phase : 0f;
+        /// <summary>Mantle, vault and jump on the context key (null while UHPA does not own the pose).</summary>
+        public WatcherTraversal Traversal => traversal;
 
         public void Configure(Animator target, RigDefinition profile) { model = target; anatomy = profile; }
         // Read-only views for diagnostics and tests of what the runtime currently produces.
@@ -82,6 +87,7 @@ namespace DarkFantasy.Locomotion
             // Leg loss is part of the Watcher body: every scene that has the adapter gets its API and debug keys.
             legLoss = GetComponent<WatcherLegLoss>();
             if (legLoss == null) legLoss = gameObject.AddComponent<WatcherLegLoss>();
+            controller = GetComponent<CharacterController>();
             CaptureContainers();
         }
 
@@ -121,7 +127,9 @@ namespace DarkFantasy.Locomotion
         private void LateUpdate()
         {
             if (mover == null || legacy == null || model == null || anatomy == null) return;
-            bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded, PhysicsOwnsPose);
+            // A jump, a mantle and a vault keep the pose in the air; every other airborne state is the legacy rig's.
+            bool traversing = traversal != null && traversal.KeepsPose;
+            bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded || traversing, PhysicsOwnsPose);
             if (!eligible)
             {
                 Release();
@@ -153,7 +161,15 @@ namespace DarkFantasy.Locomotion
                 CrawlRequested = CrawlRequest(stealth != null && stealth.SneakRequested, stealth != null && stealth.CrawlIntent),
                 Running = (byte)(Vector3.ProjectOnPlane(mover.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             };
-            UpdateFeetFirst(Time.deltaTime);
+            if (traversal != null)
+            {
+                traversal.SetHands(rightHeld, leftHeld);
+                traversal.PreFrame(Time.deltaTime, CanStartTraversal(input));
+            }
+            if (traversal == null || !traversal.OwnsBody) UpdateFeetFirst(Time.deltaTime);
+            else { feetFirst = false; mover.FeetFirst = false; }
+            // The root may have moved in PreFrame: the input describes the body where it stands now.
+            input.RootPosition = model.transform.position; input.RootRotation = model.transform.rotation;
             FeedTerrain(ref input);
             gait.SetInput(input);
             character.Tick(Time.deltaTime);
@@ -261,6 +277,11 @@ namespace DarkFantasy.Locomotion
                 containers[i].SetLocalPositionAndRotation(containerPositions[i], containerRotations[i]);
         }
 
+        // The context key starts something only for a healthy, grounded, standing body that is not already busy.
+        private bool CanStartTraversal(in UHPAGaitInput input)
+            => mover.IsGrounded && !mover.ExternalMotion && input.CrawlRequested == 0 && !(legLoss != null && legLoss.AnyMissing)
+               && gait.GaitOutput.CrawlBlend <= 0f && !feetFirst && !PoseFading;
+
         // Frame order of the reference host: Clear -> Collect -> Schedule/Complete -> Fill -> SetInput.
         private void FeedTerrain(ref UHPAGaitInput input)
         {
@@ -268,10 +289,19 @@ namespace DarkFantasy.Locomotion
             terrainProbes ??= new UHPATerrainProbes(GetComponentsInChildren<Collider>(true));
             batch.Clear();
             terrainProbes.Collect(batch, gait.GaitState, gait.Body, gait.Settings, hips.position,
-                model.transform.position, model.transform.rotation, bodyHeight);
+                model.transform.position, model.transform.rotation, bodyHeight, in gait.MantlePlan);
+            traversal?.Collect(batch);
+            // Wall avoidance (arms and legs keep clear of a close wall); a mantle or vault owns the wall it climbs.
+            bool wallsAllowed = traversal == null || !traversal.OwnsBody;
+            wallProbes ??= new UHPAWallProbes(GetComponentsInChildren<Collider>(true));
+            if (wallsAllowed)
+                wallProbes.Collect(batch, gait.Body, gait.Settings, model.transform.position, model.transform.rotation, mover.GroundPoint);
             batch.Schedule();
             batch.Complete();
-            terrainProbes.Fill(batch, ref input);
+            // Once a vault owns the wall its top must not become an ordinary gait landing (the showcase does the same).
+            if (traversal == null || !traversal.SuppressTerrainFeet) terrainProbes.Fill(batch, ref input);
+            if (wallsAllowed) wallProbes.Fill(batch, ref input);
+            traversal?.PostFill(batch, Time.deltaTime, ref input);
         }
 
         private bool Acquire()
@@ -318,16 +348,26 @@ namespace DarkFantasy.Locomotion
                 batch ??= WatcherSurfaceBatch.Acquire();
             }
             terrainProbes = null;
+            wallProbes = null;
             styleRevision=-1;
             character.SetMotionSource(gait);
+            if (batch != null && controller != null)
+            {
+                traversal = new WatcherTraversal(mover, controller, model.transform, gait, groundMask);
+                mover.JumpRouted = true;
+            }
             return true;
         }
 
         private void Release()
         {
             if (character && character.enabled) character.enabled = false;
+            traversal?.Abort();
+            traversal = null;
+            if (mover) mover.JumpRouted = false;
             gait = null;
             terrainProbes = null;
+            wallProbes = null;
             if (mover) mover.FeetFirst = false;
             feetFirst = false;
             // The captured lying pose survives a frame without a floor; a new physics pose makes it obsolete.
@@ -354,7 +394,7 @@ namespace DarkFantasy.Locomotion
         public static UHPASurfaceQueryBatch Acquire()
         {
             if (shared == null || shared.IsDisposed)
-                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene, UHPATerrainProbes.MaximumProbes);
+                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene, UHPATerrainProbes.MaximumProbes + UHPAWallProbes.MaximumProbes + WatcherTraversal.MaximumProbes);
             users++;
             return shared;
         }
