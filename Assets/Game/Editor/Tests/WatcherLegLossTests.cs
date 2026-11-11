@@ -208,6 +208,32 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
         }
 
+        // Regression: the legacy K key (or a knock-down) ragdolls the body again while it already crawls one-legged.
+        // The component used to stay in its crawl stage, so nothing handed the settled ragdoll back and R is blocked.
+        [UnityTest]
+        public IEnumerator RagdollAgainWhileCrawlingOneLeggedHandsBackToTheCrawl()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Left);
+            float deadline = Time.time + 12f;
+            while (Time.time < deadline && !(run.LegLoss.Stage == WatcherLegLoss.Phase.Crawling && !run.Ragdoll.Dead
+                && run.Uhpa.UhpaOwnsPose && run.Uhpa.CrawlWeight > .999f)) yield return null;
+            Assert.That(run.Ragdoll.Dead, Is.False, "first fall handed over");
+            run.Ragdoll.Enter();
+            Assert.That(run.Ragdoll.Dead, Is.True);
+            deadline = Time.time + 12f;
+            while (Time.time < deadline && (run.Ragdoll.Dead || !run.Uhpa.UhpaOwnsPose || run.Uhpa.CrawlWeight < .999f)) yield return null;
+            Assert.That(run.Ragdoll.Dead, Is.False, "the second fall is handed over too");
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Crawling));
+            Assert.That(run.Capsule.IsLowered, Is.True);
+            Assert.That(run.Uhpa.CrawlWeight, Is.GreaterThan(.999f));
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
         [UnityTest]
         public IEnumerator StairsDescendFeetFirstWithoutGettingStuck()
         {

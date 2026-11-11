@@ -101,6 +101,13 @@ namespace DarkFantasy.Locomotion
                 else if (keyboard.lKey.wasPressedThisFrame) LoseLeg(LegSide.Right);
                 else if (keyboard.f9Key.wasPressedThisFrame) RestoreLegs();
             }
+            // Another source puts the one-legged body down again while it crawls (the legacy K key, a knock-down): the
+            // fall is run again, otherwise nothing would hand the settled ragdoll back (and R is blocked) - stuck.
+            if (Stage == Phase.Crawling && AnyMissing && ragdoll != null && ragdoll.Dead && !ragdoll.Rising)
+            {
+                lostAt = Time.time; settledFor = 0f;
+                Stage = Phase.Falling;
+            }
             if (Stage == Phase.Falling) TickFall();
             else if (Stage == Phase.Crawling && !crawlTimed && uhpa != null && uhpa.UhpaOwnsPose && uhpa.CrawlWeight > .999f)
             {
