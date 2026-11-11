@@ -29,9 +29,9 @@ namespace DarkFantasy.EditorTests
         public ZombieRagdoll Ragdoll { get; private set; }
 
         // Edit mode: open the scene. The test then yields EnterPlayMode itself (the runner only handles it at the top level).
-        public static void OpenScene()
+        public static void OpenScene(string path = ScenePath)
         {
-            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var scene = EditorSceneManager.OpenScene(path);
             foreach (var root in scene.GetRootGameObjects()) if (root.name == "VoiceChat") root.SetActive(false);
         }
 
@@ -160,6 +160,16 @@ namespace DarkFantasy.EditorTests
                 if (float.IsNaN(best) || hits[i].point.y > best) best = hits[i].point.y;
             }
             return best;
+        }
+
+        /// <summary>Puts the body at a world point facing a yaw (the controller is switched off for the jump) and clears its motion.</summary>
+        public void Teleport(Vector3 position, float yaw)
+        {
+            Body.enabled = false;
+            Player.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            Body.enabled = true;
+            Physics.SyncTransforms();
+            Mover.ResetMotionAfterRecovery();
         }
 
         public void Walk(bool forward) => Mover.AutoMove = forward ? Vector2.up : Vector2.zero;
