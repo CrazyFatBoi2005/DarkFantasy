@@ -88,6 +88,9 @@ namespace UHPA.Animation
                     continue;
                 // Avoid the throwing GetLimb fallback in the baked main-thread API inside Burst.
                 UHPALimbData limb = i == 0 ? Body.LeftLeg : i == 1 ? Body.RightLeg : i == 2 ? Body.LeftArm : Body.RightArm;
+                if (i >= 2 && target.UsesShoulderTarget)
+                    ApplyShoulderTarget(stream, i == 2 ? BoneRole.LeftShoulder : BoneRole.RightShoulder,
+                        limb.UpperRole, target);
                 var upper = Handles[limb.UpperRole];
                 var middle = Handles[limb.MiddleRole];
                 var end = Handles[limb.EndRole];
@@ -106,7 +109,8 @@ namespace UHPA.Animation
                         + math.rotate(Input.RootRotation, target.Position),
                     Rotation = target.RotationRelativeToLower != 0
                         ? quaternion.identity : math.mul(Input.RootRotation, target.Rotation),
-                    BendDirection = math.rotate(Input.RootRotation, target.BendHint)
+                    BendDirection = math.rotate(Input.RootRotation, target.BendHint),
+                    LowerBaseFollowWeight = target.LowerBaseFollowWeight
                 };
                 if (i >= 2 && target.ContactDepth <= 0f)
                 {
@@ -119,7 +123,7 @@ namespace UHPA.Animation
                     if (span > limit && span > 1e-6f) worldTarget.Position = geometry.Root + fromRoot * (limit / span);
                 }
                 var solution = BurstTwoSegmentSolver.Solve(geometry, worldTarget);
-                if (i < 2 && target.MiddleTargetWeight > 0f)
+                if (i < 2 && !target.UsesShoulderTarget && target.MiddleTargetWeight > 0f)
                 {
                     var kneeTarget = worldTarget;
                     kneeTarget.Position = Input.RootPosition + math.rotate(Input.RootRotation, target.MiddlePosition);
@@ -214,6 +218,23 @@ namespace UHPA.Animation
             }
             BlendAndCachePose(stream, weight);
             Diagnostics[0] = diagnostic;
+        }
+
+        private void ApplyShoulderTarget(AnimationStream stream, BoneRole role, int upperRole, in UHPALimbTarget target)
+        {
+            int index = (int)role;
+            if (index >= Present.Length || Present[index] == 0 || target.ShoulderTargetWeight <= 0f)
+                return;
+            var shoulder = Handles[index];
+            float3 pivot = shoulder.GetPosition(stream);
+            float3 from = (float3)Handles[upperRole].GetPosition(stream) - pivot;
+            float3 desired = Input.RootPosition + math.rotate(Input.RootRotation, target.ShoulderPosition) - pivot;
+            quaternion incoming = shoulder.GetRotation(stream);
+            // Only swing is specified by an origin target. Retain the incoming twist and the actual
+            // clavicle length; no translations or measured limb lengths change. Global ownership is
+            // blended once by BlendAndCachePose, just like the existing arm solve.
+            quaternion rotation = math.mul(BurstTwoSegmentSolver.FromToRotation(from, desired), incoming);
+            shoulder.SetRotation(stream, math.slerp(incoming, rotation, math.saturate(target.ShoulderTargetWeight)));
         }
 
         private void ApplyRotationOffset(AnimationStream stream, BoneRole role, quaternion offset)

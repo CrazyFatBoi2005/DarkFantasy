@@ -368,6 +368,11 @@ namespace UHPA.Gait
             // feet obey it too: the foot then reaches touchdown flat or toe-first on a steep incline instead
             // of heel-first with its toes up (58 deg at heel strike on 30 deg).
             float bound = float.MaxValue;
+            float3 toeLever = foot.Pivots.HasValue != 0
+                ? foot.Pivots.ToeOffsetInRoot - (limb.EndReference - limb.ContactReference)
+                : FootClearance.SoleOffset(limb, s.FootLengthHeightFraction * body.Height, 1);
+            bool longToeShortShin = limb.UpperLength > limb.LowerLength
+                && math.lengthsq(toeLever) > limb.LowerLength * limb.LowerLength;
             // Not during a soft reset: a root jump changes the hip-to-foot geometry at once, and following
             // it would move the rendered ankle the reset exists to preserve.
             if (state.Transition != UHPAGaitTransition.Resetting)
@@ -375,8 +380,36 @@ namespace UHPA.Gait
                 float limit = math.radians(s.AnkleDorsiflexionDegrees);
                 if (foot.Planted != 0)
                 {
-                    bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
-                    target = math.min(target, bound);
+                    // Reversed roll feedback was measured when the toe lever exceeds the short shin.
+                    // Keep the established heel-rise controller outside that measured geometry.
+                    if (!longToeShortShin)
+                    {
+                        bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
+                        target = math.min(target, bound);
+                    }
+                    else
+                    {
+                        // A long thigh, short shin and long toe lever can make heel rise INCREASE
+                        // dorsiflexion. Prefer the feasible phase pose, or its flat support, before
+                        // applying the usual heel-rise correction; otherwise it feeds its own error.
+                        var phaseFoot = foot;
+                        phaseFoot.RollRadians = target;
+                        phaseFoot.Pivot = GaitMath.RollPivot(target);
+                        float phaseFlexion = Dorsiflexion(phaseFoot, limb, state, body, s, input, input.RootPosition);
+                        var flatFoot = foot;
+                        flatFoot.RollRadians = 0f;
+                        flatFoot.Pivot = UHPAFootPivot.Ankle;
+                        float flatFlexion = Dorsiflexion(flatFoot, limb, state, body, s, input, input.RootPosition);
+                        if (phaseFlexion > limit)
+                        {
+                            if (flatFlexion <= limit && flatFlexion < phaseFlexion) target = 0f;
+                            else
+                            {
+                                bound = foot.RollRadians - (Dorsiflexion(foot, limb, state, body, s, input, input.RootPosition) - limit);
+                                target = math.min(target, bound);
+                            }
+                        }
+                    }
                 }
                 else if (!cachedObstacleRoll)
                 {
@@ -406,14 +439,17 @@ namespace UHPA.Gait
             // and broke the arm/leg antiphase of a short-legged lab body on flat ground.
             float change = math.clamp(target - foot.RollRadians, -maxChange, maxChange);
             // The catch-up applies while the bound is the active target and the roll breaks it, and only goes
-            // as far as the bound. Feed-forward: the heel also follows however far the bound itself moved
-            // since the previous sub-step; only the remaining gap is rate limited, which keeps the
-            // correction from overshooting into chatter. Applying it also when the phase roll asks for even
+            // as far as the bound. The asymmetric leg's complete correction shares this catch-up rate:
+            // an uncapped feed-forward term amplified its ankle error into a 35 degree frame.
+            // Applying it also when the phase roll asks for even
             // more heel rise lowered the trailing ankle down 0.4 L risers (49.8 -> 47 deg) but broke the
             // arm/leg antiphase on flat ground (HealthyGaitPipelineTests), so it stays bound-only.
             if (foot.RollRadians > bound && target >= bound - 1e-6f)
             {
-                float boundDrop = foot.RollBoundValid != 0 ? math.max(0f, foot.RollBound - bound) : 0f;
+                // Preserve the established moving-bound feed-forward on ordinary legs. On the
+                // asymmetric anatomy it amplified reversed feedback, so its complete correction is capped.
+                float boundDrop = !longToeShortShin && foot.RollBoundValid != 0
+                    ? math.max(0f, foot.RollBound - bound) : 0f;
                 change = math.min(change, math.max(bound - foot.RollRadians, -(3f * maxChange + boundDrop)));
             }
             foot.RollRadians += change;

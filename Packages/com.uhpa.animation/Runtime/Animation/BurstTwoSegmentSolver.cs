@@ -18,6 +18,7 @@ namespace UHPA.Animation
     {
         public float3 Position, BendDirection;
         public quaternion Rotation;
+        public float LowerBaseFollowWeight;
     }
 
     public struct BurstLimbSolution
@@ -40,7 +41,8 @@ namespace UHPA.Animation
                 || !Finite(limb.Root) || !Finite(target.Position) || !Finite(target.BendDirection)
                 || !Finite(limb.UpperAxis) || !Finite(limb.LowerAxis)
                 || !Finite(limb.UpperRotation) || !Finite(limb.LowerRotation)
-                || !Finite(target.Rotation) || !math.all(math.isfinite(limb.FlexionLimitsRadians)))
+                || !Finite(target.Rotation) || !math.isfinite(target.LowerBaseFollowWeight)
+                || !math.all(math.isfinite(limb.FlexionLimitsRadians)))
                 return default;
 
             // Share the managed oracle's pure vector primitives at this cancellation-sensitive boundary.
@@ -62,7 +64,15 @@ namespace UHPA.Animation
             float3 joint = AddUnity(AddUnity(limb.Root, ScaleUnity(forward, projection)), ScaleUnity(bend, altitude));
             float3 end = AddUnity(limb.Root, ScaleUnity(forward, distance));
             quaternion upper = math.mul(FromToRotation(math.rotate(limb.UpperRotation, limb.UpperAxis), joint - limb.Root), limb.UpperRotation);
-            quaternion lower = math.mul(FromToRotation(math.rotate(limb.LowerRotation, limb.LowerAxis), end - joint), limb.LowerRotation);
+            quaternion lowerBase = limb.LowerRotation;
+            if (target.LowerBaseFollowWeight > 0f)
+            {
+                // Matching SolveRollingKnee's carried frame avoids an antipodal minimal-swing roll when
+                // a reference arm crosses its imported lower axis. Joint/end geometry is unchanged.
+                quaternion carried = math.mul(upper, math.mul(math.inverse(limb.UpperRotation), limb.LowerRotation));
+                lowerBase = math.slerp(lowerBase, carried, math.saturate(target.LowerBaseFollowWeight));
+            }
+            quaternion lower = math.mul(FromToRotation(math.rotate(lowerBase, limb.LowerAxis), end - joint), lowerBase);
             float error = MagnitudeUnity(SubtractUnity(end, target.Position));
             return new BurstLimbSolution
             {

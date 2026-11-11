@@ -378,6 +378,10 @@ namespace UHPA.Gait
         private float mantleTimeK = 0.9f;
         [SerializeField, Range(0f, 2f), Tooltip("Mantle time per leg reach of ledge height (c). Hypothesis.")]
         private float mantleTimeC = 0.6f;
+        [SerializeField, Range(.25f, 3f), Tooltip("Seconds from first palm contact to standing over both feet at the low reference height. Approved timing target; approach remains separate.")]
+        private float mantleLowClimbSeconds = 1f;
+        [SerializeField, Range(.25f, 3f), Tooltip("Seconds from first palm contact to standing over both feet at the high reference height; interpolates by ledge height.")]
+        private float mantleHighClimbSeconds = 1.5f;
         [SerializeField, Range(90f, 150f), Tooltip("Mantle lead leg: largest hip flexion against the pelvis (degrees). AAOS normal range, knee bent: 120.")]
         private float mantleHipFlexionDegrees = 120f;
         [SerializeField, Range(0f, 1f), Tooltip("Mantle: smallest knee-to-trunk distance, fraction of the thigh length. Hypothesis.")]
@@ -555,6 +559,7 @@ namespace UHPA.Gait
                 RootJumpFraction = rootJumpFraction,
                 SoftResetSeconds = softResetSeconds,
                 MantleTimeK = mantleTimeK, MantleTimeC = mantleTimeC,
+                MantleLowClimbSeconds = mantleLowClimbSeconds, MantleHighClimbSeconds = mantleHighClimbSeconds,
                 MantleHipFlexionDegrees = mantleHipFlexionDegrees, MantleKneeClearanceFraction = mantleKneeClearanceFraction,
             };
             LastValidationClampCount = UHPAGaitValidation.Validate(ref settings);
