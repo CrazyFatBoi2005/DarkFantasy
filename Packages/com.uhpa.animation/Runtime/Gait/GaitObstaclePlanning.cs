@@ -54,7 +54,7 @@ namespace UHPA.Gait
         internal static void ObstacleSweepExtentsCore(ref UHPAFootGaitState foot, in UHPALimbData limb,
             in UHPAGaitState state, in UHPABodyData body, in UHPAGaitSettings s, float3 direction)
         {
-            float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, state.PreviousInput.RootRotation, state.PreviousInput.GroundNormal);
+            float backward = GaitMath.BackwardWeight(state.SmoothedVelocity, state.Previous.RootRotation, state.Previous.GroundNormal);
             if (foot.ObstacleSweep.Reuse(foot, direction, backward, state.Mode == UHPAGaitMode.Run, s)) return;
             float leading = 0f, trailing = 0f, standingLeading = 0f, standingTrailing = 0f, previous = 0f, error = 0f, standingPrevious = 0f, standingError = 0f;
             // Bound the existing ankle-correction blend as well as the sole. SoleOffset alone is

@@ -1777,7 +1777,7 @@ namespace UHPA.Gait
             state.PelvisRotation = quaternion.identity;
             state.TorsoLeanRadians = state.LastOutput.TorsoLeanRadians;
             state.TorsoCounterYawRadians = state.HeadPitchRadians = 0f;
-            var previous = state.PreviousInput;
+            var previous = state.Previous;
             float3 hip = previous.RootPosition + math.mul(previous.RootRotation, body.HipsReference + state.LastOutput.PelvisOffsetInRoot);
             // The absorption still to come continues in the jump layer's spring; the gait keeps the rest height.
             float absorb = VaultAbsorb(v, v.Seconds);

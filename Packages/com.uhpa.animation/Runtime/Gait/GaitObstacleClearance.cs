@@ -35,7 +35,7 @@ namespace UHPA.Gait
             for (int index = 0; index < 4; index++)
             {
                 var candidate = index == 0 ? state.LeftFoot.Obstacle : index == 1 ? state.RightFoot.Obstacle
-                    : index == 2 ? state.PreviousInput.LeftObstacle : state.PreviousInput.RightObstacle;
+                    : index == 2 ? state.Previous.LeftObstacle : state.Previous.RightObstacle;
                 if (candidate.Valid == 0) continue;
                 float3 along = math.normalizesafe((candidate.Far - candidate.Near) * new float3(1, 0, 1));
                 if (math.dot(ankle - candidate.Far, along) > 0f) continue;

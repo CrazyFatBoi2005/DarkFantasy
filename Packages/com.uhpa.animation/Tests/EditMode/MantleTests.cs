@@ -668,25 +668,25 @@ namespace UHPA.Tests
             Assert.That(native.TrailRiseTime,Is.EqualTo(managed.TrailRiseTime).Within(1e-6f));
         }
 
-        private static float3 LegCaptureOffsetSample(in UHPAMantleState state,float time)
+        private static float3 LegCaptureOffsetSample(in UHPAMantleState state,in UHPAMantlePlan plan,float time)
             => (float3)typeof(GaitCycle).GetMethod("LegCaptureOffset",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static)
-                .Invoke(null,new object[]{state,time});
+                .Invoke(null,new object[]{state,plan,time});
 
         [Test]
         public void CapturedHipCorrectionMatchesItsOnsetAndVanishesWithItsVelocityAtHandPlant()
         {
             var plan=PlanAtReferenceBlend(.5f);
-            var state=new UHPAMantleState{Plan=plan,LegCaptureTime=plan.FootCaptureTime,
+            var state=new UHPAMantleState{LegCaptureTime=plan.FootCaptureTime,
                 LegStartHipOffset=new float3(.01f,.03f,-.02f)*L,LegStartHipVelocity=new float3(.04f,-.02f,.03f)*L};
-            Assert.That(math.distance(LegCaptureOffsetSample(state,state.LegCaptureTime),state.LegStartHipOffset),Is.LessThan(1e-6f*L));
-            Assert.That(math.length(LegCaptureOffsetSample(state,plan.Times.HandPlant)),Is.EqualTo(0f));
+            Assert.That(math.distance(LegCaptureOffsetSample(state,plan,state.LegCaptureTime),state.LegStartHipOffset),Is.LessThan(1e-6f*L));
+            Assert.That(math.length(LegCaptureOffsetSample(state,plan,plan.Times.HandPlant)),Is.EqualTo(0f));
             const float dt=.0001f;float step=dt/plan.Duration;
-            float3 at=LegCaptureOffsetSample(state,state.LegCaptureTime);
-            float3 onset=(-3f*at+4f*LegCaptureOffsetSample(state,state.LegCaptureTime+step)
-                -LegCaptureOffsetSample(state,state.LegCaptureTime+2f*step))/(2f*dt);
+            float3 at=LegCaptureOffsetSample(state,plan,state.LegCaptureTime);
+            float3 onset=(-3f*at+4f*LegCaptureOffsetSample(state,plan,state.LegCaptureTime+step)
+                -LegCaptureOffsetSample(state,plan,state.LegCaptureTime+2f*step))/(2f*dt);
             Assert.That(math.distance(onset,state.LegStartHipVelocity),Is.LessThan(.001f*L));
-            float3 end=(-4f*LegCaptureOffsetSample(state,plan.Times.HandPlant-step)
-                +LegCaptureOffsetSample(state,plan.Times.HandPlant-2f*step))/(2f*dt);
+            float3 end=(-4f*LegCaptureOffsetSample(state,plan,plan.Times.HandPlant-step)
+                +LegCaptureOffsetSample(state,plan,plan.Times.HandPlant-2f*step))/(2f*dt);
             Assert.That(math.length(end),Is.LessThan(.001f*L));
         }
 
@@ -1566,7 +1566,7 @@ namespace UHPA.Tests
             {
                 var method = typeof(GaitCycle).GetMethod("ReferenceMantleFootRaw",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-                var raw = (UHPAFootGaitOutput)method.Invoke(null,new object[] { state.Mantle,body,settings,time,left });
+                var raw = (UHPAFootGaitOutput)method.Invoke(null,new object[] { state.Mantle,plan,body,settings,time,left });
                 var leg = left ? body.LeftLeg : body.RightLeg;
                 float3 hip = input.RootPosition+math.rotate(input.RootRotation,body.HipsReference+output.PelvisOffsetInRoot);
                 float3 joint = hip+math.rotate(math.mul(input.RootRotation,output.PelvisRotation),leg.UpperReference-body.HipsReference);
@@ -2444,6 +2444,7 @@ namespace UHPA.Tests
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = 1f / 60f
             };
             GaitCycle.Initialize(ref state, body, settings, input);
+            var hold = default(UHPAMantlePlan);
             for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, out _);
             Assert.That(MantleCycle.TryPlan(result, body, settings, query, out plan), Is.True);
             var metrics = new RunMetrics { Duration = plan.Duration, MinimumPalmWeight = 1f, SlowestHips = float.MaxValue, TrailKnee = 180f, LeadKneeClearance = float.MaxValue, FeetCrossing = float.MinValue,
@@ -2471,7 +2472,7 @@ namespace UHPA.Tests
                 }
                 metrics.RootStep = math.max(metrics.RootStep, math.distance(previousRoot, input.RootPosition));
                 previousRoot = input.RootPosition;
-                GaitCycle.Step(ref state, body, settings, input, out var output);
+                GaitCycle.Step(ref state, body, settings, input, ref hold, out var output, false);
                 var phase = MantleCycle.PhaseAt(t);
                 float3 hips = input.RootPosition + math.mul(input.RootRotation, body.HipsReference + output.PelvisOffsetInRoot);
                 if (frame > 0 && active)
@@ -2730,19 +2731,20 @@ namespace UHPA.Tests
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity, DeltaTime = 1f / 60f
             };
             GaitCycle.Initialize(ref state, body, settings, input);
+            var hold = default(UHPAMantlePlan);
             float t = 0f;
             for (int i = 0; i < 12; i++)
             {
                 t += input.DeltaTime / plan.Duration;
                 MantleCycle.SampleRoot(plan, t, out input.RootPosition, out input.RootRotation);
                 input.Mantle = new UHPAMantleCommand { Active = 1, Time = t, Plan = plan };
-                GaitCycle.Step(ref state, body, settings, input, out _);
+                GaitCycle.Step(ref state, body, settings, input, ref hold, out _, false);
             }
             // Support lost: the controller drops back to the floor and stops mantling.
             input.Mantle = default;
             input.RootPosition.y = 0f;
             UHPAGaitOutput output = default;
-            for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, out output);
+            for (int i = 0; i < 30; i++) GaitCycle.Step(ref state, body, settings, input, ref hold, out output, false);
             Assert.That(state.ResetCount, Is.Zero);
             Assert.That(output.Mantle.Blend, Is.Zero, "blended back to the gait");
             Assert.That(state.NonFiniteInputCount, Is.Zero);

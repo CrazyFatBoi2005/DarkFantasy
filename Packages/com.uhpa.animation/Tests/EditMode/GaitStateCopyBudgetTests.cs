@@ -10,20 +10,24 @@ namespace UHPA.Tests
 {
     /// <summary>
     /// Mono's JIT aborts the whole editor process (memory-access.c: size &lt; MAX_INLINE_COPY_SIZE) while compiling
-    /// any method that passes a struct of about 10,000 bytes or more BY VALUE. UHPAGaitState is past that line
-    /// (measured 14,056 bytes after merging step-over v2 with the reference mantle: two UHPAMantlePlan copies of
-    /// 2,280 bytes each, one in Mantle and one in PreviousInput.Mantle). It must therefore only travel by ref/in.
-    /// This test fails a merge as an ordinary test failure instead of a process abort.
+    /// any method that passes a struct of about 10,000 bytes or more BY VALUE. UHPAGaitState used to be past that line
+    /// (14,056 bytes: two UHPAMantlePlan copies of 2,280 bytes each, one in Mantle and one in PreviousInput.Mantle).
+    /// The plan now lives with the host (UHPAGaitMotionSource.MantlePlan, GaitCycle.Step's mantle hold) and the previous
+    /// input is stored as UHPAGaitPreviousInput without it, so the state is under the line with headroom; the call-site
+    /// scans below still hold every other struct to it. This test fails a merge as an ordinary test failure instead of a
+    /// process abort.
     /// </summary>
     public class GaitStateCopyBudgetTests
     {
         private const int ByValueBudgetBytes = 10000;
-        private const int GaitStateCeilingBytes = 14056;
+        private const int GaitStateCeilingBytes = 9472;
 
         [Test]
         public void GaitStateSizeDoesNotGrowSilently()
         {
             int size = UnsafeUtility.SizeOf<UHPAGaitState>();
+            Assert.That(size, Is.LessThan(ByValueBudgetBytes),
+                $"UHPAGaitState is {size} bytes: Mono aborts the editor when a struct of {ByValueBudgetBytes} bytes or more is copied by value.");
             Assert.That(size, Is.LessThanOrEqualTo(GaitStateCeilingBytes),
                 $"UHPAGaitState grew to {size} bytes (ceiling {GaitStateCeilingBytes}); it is above the {ByValueBudgetBytes} " +
                 "byte by-value budget, so every method must take it by in/ref. Shrink it or raise the ceiling on purpose.");
