@@ -70,6 +70,11 @@ namespace DarkFantasy.EditorTools
         public static void BuildPlayer()
         {
             Build();
+            BuildExistingPlayer("/tmp/SkeletonAssemblyLab.app");
+        }
+
+        internal static void BuildExistingPlayer(string destination)
+        {
             var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
             var microphone = settings.FindProperty("microphoneUsageDescription");
             if (microphone == null) throw new InvalidOperationException("Missing microphone description setting.");
@@ -79,7 +84,7 @@ namespace DarkFantasy.EditorTools
                 if (string.IsNullOrEmpty(microphoneDescription))
                     { microphone.stringValue = "Optional voice features; skeleton tests do not record audio."; settings.ApplyModifiedPropertiesWithoutUndo(); }
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath },
-                    locationPathName = "/tmp/SkeletonAssemblyLab.app", target = BuildTarget.StandaloneOSX,
+                    locationPathName = destination, target = BuildTarget.StandaloneOSX,
                     options = BuildOptions.Development });
                 if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                     throw new InvalidOperationException("Skeleton lab player build failed: " + report.summary.result);
@@ -95,13 +100,21 @@ namespace DarkFantasy.EditorTools
             sync.AuthorityMode = Unity.Netcode.Components.NetworkTransform.AuthorityModes.Owner;
             // NetPlayer assumes one owning body/view; the isolated lab assigns explicit participants.
             var existingNet = host.GetComponent<DarkFantasy.Net.NetPlayer>(); if (existingNet) Object.DestroyImmediate(existingNet);
+            ConfigureSkeletonRig(host, id, Folder);
+        }
+
+        internal static void ConfigureSkeletonRig(GameObject host, ulong id, string meshFolder)
+        {
+            if (host.GetComponent<SkeletonBody>()) return;
+            System.IO.Directory.CreateDirectory(meshFolder);
+            AssetDatabase.Refresh();
             var model = host.GetComponentInChildren<Animator>();
             var skin = model.GetComponentsInChildren<SkinnedMeshRenderer>().OrderByDescending(r => r.sharedMesh.vertexCount).First();
             var sourceMesh = skin.sharedMesh;
             var armMeshes = Split(sourceMesh, skin.bones, model);
-            skin.sharedMesh = SaveMesh(armMeshes[0], "Torso");
-            var left = CopySkin(skin, SaveMesh(armMeshes[1], "LeftArm"), "Left arm source");
-            var right = CopySkin(skin, SaveMesh(armMeshes[2], "RightArm"), "Right arm source");
+            skin.sharedMesh = SaveMesh(armMeshes[0], "Torso", meshFolder);
+            var left = CopySkin(skin, SaveMesh(armMeshes[1], "LeftArm", meshFolder), "Left arm source");
+            var right = CopySkin(skin, SaveMesh(armMeshes[2], "RightArm", meshFolder), "Right arm source");
             var body = host.AddComponent<SkeletonBody>(); var so = new SerializedObject(body);
             so.FindProperty("offlineId").ulongValue = id; so.FindProperty("model").objectReferenceValue = model;
             var parts = so.FindProperty("parts"); parts.arraySize = 3;
@@ -134,9 +147,9 @@ namespace DarkFantasy.EditorTools
             var result = go.AddComponent<SkinnedMeshRenderer>(); result.sharedMesh = mesh; result.sharedMaterials = source.sharedMaterials;
             result.bones = source.bones; result.rootBone = source.rootBone; result.updateWhenOffscreen = true; return result;
         }
-        private static Mesh SaveMesh(Mesh mesh, string name)
+        private static Mesh SaveMesh(Mesh mesh, string name, string folder)
         {
-            string path = Folder + "/" + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            string path = folder + "/" + name + ".asset"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             mesh.name = name;
             if (old) { EditorUtility.CopySerialized(mesh, old); Object.DestroyImmediate(mesh); return old; }
             AssetDatabase.CreateAsset(mesh, path); return mesh;

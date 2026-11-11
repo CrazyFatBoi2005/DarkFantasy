@@ -249,7 +249,7 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>Use this rig's current idle solver, never a clip's obsolete idle or a walking snapshot.</summary>
-        public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations)
+        public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations, Vector3? standingGround = null)
         {
             // The rig can be disabled during a script reload. Rebuild its interface/probe
             // here as well as LateUpdate; otherwise recovery silently keeps the old snapshot.
@@ -262,7 +262,7 @@ namespace DarkFantasy.Locomotion
                 recoveryRestBones[i].localRotation = recoveryRestRotations[i];
             }
             ILocomotionSource live = source;
-            Vector3 ground = live.GroundPoint;
+            Vector3 ground = standingGround ?? live.GroundPoint;
             source = new StandingSource { Original = live, Ground = ground, Forward = transform.forward };
             // Fresh idle uses the authored standing stance, not the last walking plant bias.
             planner.PlantBias = hasStandingPlants ? standingPlantBias : plantBias;

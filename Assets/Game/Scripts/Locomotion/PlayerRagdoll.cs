@@ -120,7 +120,7 @@ namespace DarkFantasy.Locomotion
         public bool KnockDown(Vector3 velocityChange, float seconds = 3f)
         {
             if (!isActiveAndEnabled || Dead || !CanRagdoll) return false;
-            Enter();
+            EnterRagdoll();
             if (!Dead) return false;
             KnockedDown = true;
             recoverAt = Time.time + Mathf.Max(.05f, seconds);
@@ -144,6 +144,13 @@ namespace DarkFantasy.Locomotion
         private bool rising;
 
         public void Enter()
+        {
+            var body = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (body && body.World) { body.TryDie(); return; }
+            EnterRagdoll();
+        }
+
+        private void EnterRagdoll()
         {
             if (Dead || physicsRoot == null)
             {

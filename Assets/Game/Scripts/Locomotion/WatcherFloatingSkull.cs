@@ -51,12 +51,26 @@ namespace DarkFantasy.Locomotion
             response=Mathf.Clamp(lag,.04f,.4f);
             maxLag=Mathf.Clamp(travel,0,.15f);
         }
+        public bool TryGetLivingPose(out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = Quaternion.identity;
+            if (!anchor || !skull) return false;
+            position = anchor.position + anchor.rotation * restOffset;
+            rotation = anchor.rotation * restRotation;
+            return true;
+        }
+
+        internal void SnapToLivingPose()
+        {
+            seeded = false;
+            EvaluateMotion(0f);
+        }
+
         void LateUpdate() => EvaluateMotion(Time.deltaTime);
         public void EvaluateMotion(float deltaTime)
         {
-            if(!anchor) return;
-            var goal=anchor.position+anchor.rotation*restOffset;
-            var orientation=anchor.rotation*restRotation;
+            if (!TryGetLivingPose(out var goal, out var orientation)) return;
             if(!seeded || (goal-lastTarget).sqrMagnitude>1){
                 worldPosition=goal;worldRotation=orientation;velocity=Vector3.zero;seeded=true;
             }else{

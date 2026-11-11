@@ -35,6 +35,11 @@ namespace DarkFantasy.Skeleton
                 yield return VerifyLab();
                 yield break;
             }
+            if (args.Contains("-ashDeathHost") || args.Contains("-ashDeathClient"))
+            {
+                yield return VerifyAshDeath(args.Contains("-ashDeathHost"));
+                yield break;
+            }
             host = args.Contains("-skeletonHostTest");
             if (!host && !args.Contains("-skeletonClientTest")) yield break;
             running = true; deadline = Time.realtimeSinceStartup + 90f;
@@ -53,6 +58,82 @@ namespace DarkFantasy.Skeleton
             }
             if (host) yield return Host(); else yield return Client();
         }
+        private IEnumerator VerifyAshDeath(bool isHost)
+        {
+            host = isHost;
+            running = true;
+            deadline = Time.realtimeSinceStartup + 45f;
+            var manager = NetworkManager.Singleton;
+            manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", 7796, "0.0.0.0");
+            Require(host ? manager.StartHost() : manager.StartClient(), "start ash death network session");
+            world = GetComponent<SkeletonWorld>();
+            b = GameObject.Find("Skeleton B").GetComponent<SkeletonBody>();
+            a = GameObject.Find("Skeleton A").GetComponent<SkeletonBody>();
+            if (host) Debug.Log("ASH_NETWORK_HOST_READY");
+            yield return Wait(() => world.IsSpawned && b.IsSpawned && world.Part(b.BodyId * 3) &&
+                (host ? manager.ConnectedClientsIds.Count == 2 && b.OwnerClientId != manager.LocalClientId : b.IsOwner));
+            var skull = world.Part(b.BodyId * 3);
+            if (host)
+            {
+                yield return new WaitForSecondsRealtime(.75f);
+                Vector3 velocity = b.transform.forward * 3f;
+                Require(world.TryKill(b.BodyId, velocity), "server kills remote player");
+                Require(!skull.PhysicsBody.isKinematic && (skull.PhysicsBody.linearVelocity - velocity).sqrMagnitude < .001f,
+                    "server skull inherits launch velocity");
+                Require(!world.TryKill(b.BodyId, velocity), "repeat death rejected");
+                Require(!world.Disassemble(b.BodyId) && !world.Detach(b.BodyId, SkeletonSlot.LeftArm),
+                    "ash body cannot produce detachable limbs");
+                yield return Wait(() => skull.DeathLanded && clientVerified);
+                Debug.Log("ASH_NETWORK_HOST_PASS");
+
+                clientVerified = false;
+                a.DropOrdinaryItem();
+                var controller = a.GetComponent<CharacterController>();
+                controller.enabled = false;
+                Vector3 near = skull.transform.position - Vector3.right * 1.05f;
+                near.y = a.transform.position.y;
+                a.transform.SetPositionAndRotation(near, Quaternion.LookRotation(Vector3.forward));
+                controller.enabled = true;
+                Physics.SyncTransforms();
+                world.Request(a.BodyId, skull.Id, skull.Revision, 0, 0);
+                Require(world.Carried(a.BodyId) == skull, "host picks up dead skull: " + world.LastRejection);
+                world.SetReviveHeld(a.BodyId, true);
+                Require(skull.ReviveStart > 0d, "host begins revival");
+                yield return Wait(() => !b.AshDead && clientVerified);
+                Require(a.Health == 50f && b.Health == 50f && skull.Target == b.BodyId, "authoritative revival state");
+                Debug.Log("REVIVE_NETWORK_HOST_PASS");
+            }
+            else
+            {
+                Require(!world.TryKill(b.BodyId, Vector3.zero), "client cannot author death");
+                yield return Wait(() => b.AshDead);
+                Require(skull.DeathFlightPending && skull.PhysicsBody.isKinematic, "remote skull starts airborne and follows server");
+                Require(b.DeathCameraBlend == 0f, "owner camera stays close before contact");
+                Require(!b.Model.GetComponentsInChildren<Renderer>().Any(r => r.enabled), "body hidden on owner");
+                Require(GameObject.Find("Ash Destruction Effect"), "owner rendered local ash");
+                while (!skull.DeathLanded && running)
+                {
+                    Require(b.DeathCameraBlend == 0f, "owner camera pulled back before replicated landing");
+                    yield return null;
+                }
+                yield return Wait(() => b.DeathCameraBlend >= .99f);
+                Require(Vector3.Distance(b.PlayerView.transform.position, skull.transform.position) > .75f,
+                    "owner camera pulls back after replicated contact");
+                VerifiedRpc();
+                Debug.Log("ASH_NETWORK_CLIENT_PASS");
+                yield return Wait(() => skull.ReviveStart > 0d);
+                Require(GameObject.Find("Body rising from ground"), "client rendered the rising body");
+                yield return Wait(() => !b.AshDead && a.Health == 50f && b.Health == 50f);
+                Require(b.HasHead && skull.Target == b.BodyId && b.GetComponent<CharacterController>().enabled,
+                    "client regained its body and controller");
+                VerifiedRpc();
+                Debug.Log("REVIVE_NETWORK_CLIENT_PASS");
+                yield return new WaitForSecondsRealtime(.3f);
+            }
+            running = false;
+            Application.Quit(0);
+        }
+
         private IEnumerator VerifyLab()
         {
             running = true; deadline = Time.realtimeSinceStartup + 45f;

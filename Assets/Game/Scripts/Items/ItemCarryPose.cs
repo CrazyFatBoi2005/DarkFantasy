@@ -79,7 +79,7 @@ namespace DarkFantasy.Items
             restHand = BindRotation(animator, hand);
         }
 
-        private static Quaternion BindRotation(Animator animator, Transform bone)
+        internal static Quaternion BindRotation(Animator animator, Transform bone)
         {
             if (bone == null) return Quaternion.identity;
             foreach (var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())

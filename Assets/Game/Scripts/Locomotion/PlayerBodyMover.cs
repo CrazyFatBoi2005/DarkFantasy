@@ -321,6 +321,12 @@ namespace DarkFantasy.Locomotion
                 AutoJump = false;
                 lookVelocity = lookAcceleration = Vector2.zero;
             }
+            else if (skeleton && skeleton.IsReviving)
+            {
+                // Keep the ritual anchored on the floor. Gaze is independent from body yaw.
+                SetEventFocusLook(crossControl ? crossControl.ReferenceRotation(skeleton) : skeleton.SkullLook);
+                AutoJump = false;
+            }
             else if (crossControl)
             {
                 if (crossControl.InputEnabled(skeleton) && keyboard != null)

@@ -11,6 +11,12 @@ namespace DarkFantasy.Skeleton
         public SkeletonSlot Slot;
         public PartLocation Location;
         public uint Revision;
+        public byte DeathStage; // 0: alive, 1: airborne skull, 2: landed
+        public Vector3 DeathVelocity;
+        public double ReviveStart;
+        public Vector3 RevivePosition;
+        public Quaternion ReviveRotation;
+        public float Health;
         public Vector3 Position;
         public Quaternion Rotation;
         public Vector3 ForearmPosition, HandPosition;
@@ -19,19 +25,25 @@ namespace DarkFantasy.Skeleton
         {
             s.SerializeValue(ref Id); s.SerializeValue(ref OriginalBody); s.SerializeValue(ref Target);
             s.SerializeValue(ref Slot); s.SerializeValue(ref Location); s.SerializeValue(ref Revision);
+            s.SerializeValue(ref DeathStage); s.SerializeValue(ref DeathVelocity);
+            s.SerializeValue(ref ReviveStart); s.SerializeValue(ref RevivePosition);
+            s.SerializeValue(ref ReviveRotation); s.SerializeValue(ref Health);
             s.SerializeValue(ref Position); s.SerializeValue(ref Rotation);
             s.SerializeValue(ref ForearmPosition); s.SerializeValue(ref ForearmRotation);
             s.SerializeValue(ref HandPosition); s.SerializeValue(ref HandRotation);
         }
         public bool Equals(SkeletonPartSnapshot other) => Id == other.Id && OriginalBody == other.OriginalBody
             && Target == other.Target && Slot == other.Slot && Location == other.Location && Revision == other.Revision
+            && DeathStage == other.DeathStage && DeathVelocity == other.DeathVelocity
+            && ReviveStart == other.ReviveStart && RevivePosition.Equals(other.RevivePosition)
+            && ReviveRotation.Equals(other.ReviveRotation) && Health == other.Health
             && Position == other.Position && Rotation.Equals(other.Rotation)
             && ForearmPosition == other.ForearmPosition && ForearmRotation.Equals(other.ForearmRotation)
             && HandPosition == other.HandPosition && HandRotation.Equals(other.HandRotation);
     }
 
     /// <summary>One authority for all parts. Commands reference revisions rather than client ownership transfers.</summary>
-    public sealed class SkeletonWorld : NetworkBehaviour
+    public sealed partial class SkeletonWorld : NetworkBehaviour
     {
         [Header("Assembly")]
         [SerializeField, Min(.1f)] private float interactionDistance = 3f;
@@ -50,6 +62,7 @@ namespace DarkFantasy.Skeleton
         private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
         private readonly Dictionary<ulong, double> hops = new Dictionary<ulong, double>();
         private float nextSnapshot;
+        internal bool IsGroundLayer(int layer) => (groundMask.value & (1 << layer)) != 0;
         public bool Authority => !Online || (IsSpawned && IsServer);
         public bool Online => Unity.Netcode.NetworkManager.Singleton && Unity.Netcode.NetworkManager.Singleton.IsListening;
         public SkeletonAssemblyState State => state;
@@ -76,7 +89,7 @@ namespace DarkFantasy.Skeleton
             if (NetworkManager) NetworkManager.OnClientDisconnectCallback -= Disconnected;
             foreach (var view in views.Values) if (view) { view.Restore(); Destroy(view.gameObject); }
             foreach (var body in bodies.Values) if (body) body.Unbind();
-            views.Clear(); bodies.Clear(); state.Clear(); hops.Clear();
+            views.Clear(); bodies.Clear(); state.Clear(); hops.Clear(); revives.Clear();
         }
         public SkeletonBody Body(ulong id) => bodies.TryGetValue(id, out var body) ? body : null;
         public SkeletonPartView Part(ulong id) => views.TryGetValue(id, out var view) ? view : null;
@@ -84,7 +97,12 @@ namespace DarkFantasy.Skeleton
         {
             if (!body || (Online && (!IsSpawned || !body.IsSpawned))) return;
             ulong id = body.BodyId;
-            if (bodies.ContainsKey(id)) return;
+            if (bodies.TryGetValue(id, out var existing))
+            {
+                if (existing == body || Online) return;
+                while (bodies.ContainsKey(++id)) { }
+                body.AssignOfflineId(id);
+            }
             bodies.Add(id, body); body.Bind(this);
             for (int slot = 0; slot < 3; slot++)
             {
@@ -104,7 +122,21 @@ namespace DarkFantasy.Skeleton
         {
             if (Authority) return;
             for (int i = 0; i < snapshots.Count; i++)
-                if (views.TryGetValue(snapshots[i].Id, out var view)) view.Apply(snapshots[i], false);
+            {
+                var snapshot = snapshots[i];
+                if (!views.TryGetValue(snapshot.Id, out var view)) continue;
+                var body = snapshot.Slot == SkeletonSlot.Skull ? Body(snapshot.OriginalBody) : null;
+                if (body)
+                {
+                    body.Health = snapshot.Health;
+                    if (snapshot.DeathStage == 1) body.CaptureDeathAsh(snapshot.DeathVelocity);
+                    if (snapshot.DeathStage == 0 && body.AshDead)
+                        body.FinishRevive(snapshot.RevivePosition, snapshot.ReviveRotation);
+                }
+                view.Apply(snapshot, false);
+                view.SetRevivePreview(snapshot.ReviveStart, snapshot.RevivePosition, snapshot.ReviveRotation);
+                if (body && snapshot.DeathStage != 0) body.ApplyDeath();
+            }
             foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
         }
         private void Publish()
@@ -118,6 +150,24 @@ namespace DarkFantasy.Skeleton
                 view.Apply(value, true);
                 value.Position = view.transform.position; value.Rotation = view.transform.rotation;
                 view.WriteArticulation(ref value);
+                if (p.Slot == SkeletonSlot.Skull && Body(p.OriginalBody) is SkeletonBody owner && owner)
+                {
+                    value.Health = owner.Health;
+                    value.RevivePosition = owner.LastRevivePosition;
+                    value.ReviveRotation = owner.LastReviveRotation;
+                    if (owner.AshDead)
+                    {
+                        value.DeathStage = view.DeathLanded ? (byte)2 : (byte)1;
+                        value.DeathVelocity = owner.DeathVelocity;
+                        if (p.Location == PartLocation.Carried && revives.TryGetValue(p.Target, out var revive) && revive.Skull == p.Id)
+                        {
+                            value.ReviveStart = revive.Start;
+                            value.RevivePosition = revive.Position;
+                            value.ReviveRotation = revive.Rotation;
+                        }
+                    }
+                    view.SetRevivePreview(value.ReviveStart, value.RevivePosition, value.ReviveRotation);
+                }
                 if (Online && IsSpawned)
                 {
                     int index = -1;
@@ -130,6 +180,7 @@ namespace DarkFantasy.Skeleton
         private void FixedUpdate()
         {
             if (!Authority) return;
+            TickRevives();
             foreach (var view in views.Values)
             {
                 if (!view || view.Location != PartLocation.World) continue;
@@ -181,17 +232,22 @@ namespace DarkFantasy.Skeleton
             if (operation == 0)
             {
                 if (!actor.CanInteract) LastRejection = "actor cannot interact";
+                else if (view.DeathFlightPending) LastRejection = "skull still in flight";
                 else if (!actor.HandsFree) LastRejection = "hands occupied";
                 else if (!Near(actor.InteractionPosition, view.transform.position)) LastRejection = "pickup distance " + Vector3.Distance(actor.InteractionPosition, view.transform.position);
                 else if (!ClearLine(actor.InteractionPosition, view.transform.position, actor, view)) LastRejection = "pickup line of sight";
                 else { accepted = state.Take(partId, revision, actorId); if (!accepted) LastRejection = "pickup state"; }
             }
-            else if (operation == 1) accepted = state.Drop(partId, revision, actorId);
+            else if (operation == 1)
+            {
+                accepted = state.Drop(partId, revision, actorId);
+                if (accepted) revives.Remove(actorId);
+            }
             else if (operation == 2 || operation == 3)
             {
                 var target = Body(targetId);
                 bool self = operation == 3;
-                if (!self && !actor.CanInteract) return;
+                if ((self && actor.AshDead) || (!self && !actor.CanInteract)) return;
                 Vector3 origin = self ? view.transform.position : actor.InteractionPosition;
                 if (!target) LastRejection = "missing target";
                 else if (!Near(origin, target.Socket(view.Slot).position)) LastRejection = "distance " + Vector3.Distance(origin, target.Socket(view.Slot).position);
@@ -218,10 +274,32 @@ namespace DarkFantasy.Skeleton
             }
             return true;
         }
-        /// <summary>Trusted server entry for artifacts and scripted events; never a client disassembly RPC.</summary>
+        /// <summary>Trusted server entry for confirmed lethal events.</summary>
+        public bool TryKill(ulong bodyId, Vector3 velocity)
+        {
+            if (!Authority || !float.IsFinite(velocity.sqrMagnitude)) return false;
+            var body = Body(bodyId);
+            var part = state.Get(bodyId * 3);
+            var skull = Part(bodyId * 3);
+            if (!body || body.AshDead || !skull || part == null ||
+                part.Location != PartLocation.Installed || part.Target != bodyId) return false;
+            if (!state.Detach(part.Id, part.Revision)) return false;
+            body.DropOrdinaryItem();
+            body.CaptureDeathAsh(velocity);
+            var carried = state.Carried(bodyId);
+            if (carried != null) state.Drop(carried.Id, carried.Revision, bodyId);
+            body.Health = 0f;
+            revives.Remove(bodyId);
+            body.ApplyDeath();
+            skull.PrepareDeathFlight(velocity);
+            Publish();
+            return true;
+        }
+
         public bool CanDisassemble(ulong bodyId)
         {
-            if (!Authority || !Body(bodyId)) return false;
+            var body = Body(bodyId);
+            if (!Authority || !body || body.AshDead) return false;
             for (int i = 0; i < 3; i++) if (state.Installed(bodyId, (SkeletonSlot)i) != null) return true;
             return false;
         }
@@ -243,7 +321,7 @@ namespace DarkFantasy.Skeleton
         {
             if (!Authority || !SkeletonAssemblyState.ValidSlot(slot)) return false;
             var part = state.Installed(bodyId, slot); if (part == null) return false;
-            var body = Body(bodyId); if (!body) return false;
+            var body = Body(bodyId); if (!body || body.AshDead) return false;
             body.DropForRemoval(slot);
             var carried = state.Carried(bodyId);
             if (carried != null && (slot == SkeletonSlot.Skull || slot == body.CarrySlot)) state.Drop(carried.Id, carried.Revision, bodyId);
@@ -260,7 +338,7 @@ namespace DarkFantasy.Skeleton
         {
             if (!Authorized(Body(actor), sender) || !float.IsFinite(direction.sqrMagnitude)) return;
             var skull = Part(actor * 3);
-            if (!skull || skull.Location != PartLocation.World || !skull.Grounded(groundMask)) return;
+            if (!skull || skull.DeathFlightPending || skull.Location != PartLocation.World || !skull.Grounded(groundMask)) return;
             double now = Online ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
             if (hops.TryGetValue(actor, out var ready) && now < ready) return;
             hops[actor] = now + hopInterval;

@@ -130,7 +130,8 @@ namespace DarkFantasy.FranksConveyor
             if(phase==ConveyorPhase.Escape&&Time.time>=ignoreChaseUntil&&(NoiseExceeded(micLevel,noiseLimit,loudTime,loudSeconds)||(doorOpen&&player.position.z< -8)))WakeFrank();
             if(phase==ConveyorPhase.Chase)
             {
-                Vector3 target=player.position;
+                var pursuit = ClosestLivingCheckpointMember(frank.transform.position);
+                Vector3 target = pursuit ? pursuit.position : player.position;
                 if(frank.transform.position.z>1)target=new Vector3(0,.5f,frank.transform.position.z>10?9:-2);
                 target.y=frank.transform.position.y;
                 var delta=target-frank.transform.position;if(delta.sqrMagnitude>.01f){frank.transform.rotation=Quaternion.LookRotation(delta);frank.transform.position=Vector3.MoveTowards(frank.transform.position,target,chaseSpeed*Time.deltaTime);}
@@ -143,7 +144,7 @@ namespace DarkFantasy.FranksConveyor
                 foreach(var member in partyCheckpoint.Members)
                 {
                     if(!member || Vector3.Distance(frank.transform.position,member.position)>=1.5f)continue;
-                    if(ResetCaughtParty(member))return;
+                    if(HandleFrankCatch(member))return;
                 }
             }
             if(player.position.y< -38){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
