@@ -18,7 +18,7 @@ namespace UHPA.Tests
     public class GaitStateCopyBudgetTests
     {
         private const int ByValueBudgetBytes = 10000;
-        private const int GaitStateCeilingBytes = 14056;
+        private const int GaitStateCeilingBytes = 14064; // +8 bytes for the missing-leg crawl in the vertical slice
 
         [Test]
         public void GaitStateSizeDoesNotGrowSilently()
