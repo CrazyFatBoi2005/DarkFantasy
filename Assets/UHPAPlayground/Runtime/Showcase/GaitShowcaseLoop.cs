@@ -619,7 +619,7 @@ namespace UHPA.Playground.Showcase
             if (!IsBound) return;
             terrainProbes ??= new UHPATerrainProbes(GetComponentsInChildren<Collider>(true));
             terrainProbes.Collect(batch, GaitSource.State, Character.RigData.Body, settings,
-                rig[BoneRole.Hips].position, rig.Root.position, rig.Root.rotation, rig.Height);
+                rig[BoneRole.Hips].position, rig.Root.position, rig.Root.rotation, rig.Height, GaitSource.MantlePlan);
             if (!mantle && !vaultRoute)
             {
                 wallProbes ??= new UHPAWallProbes(GetComponentsInChildren<Collider>(true));

@@ -444,7 +444,7 @@ namespace UHPA.Gait
             float3 travel = math.normalizesafe((plan.Far - plan.Near) * new float3(1f, 0f, 1f));
             bool trailing = math.dot(plan.SupportPosition - plan.Far, travel) > 0f;
             float supportEnd = ObstaclePairSupportRoll(plan, 1f, body, s);
-            float speed = state.PreviousInput.ObstacleDesiredSpeed > 0f ? state.PreviousInput.ObstacleDesiredSpeed
+            float speed = state.Previous.ObstacleDesiredSpeed > 0f ? state.Previous.ObstacleDesiredSpeed
                 : math.max(math.length(state.SmoothedVelocity), s.WalkStrideMinFraction * body.MinimumLegReach * s.WalkFrequencyMin);
             curve.BuildTiming(foot.SwingSeconds, math.radians(s.RollRateDegrees), plan.StartProgress,
                 plan.SupportRoll, supportEnd, math.distance(plan.StartRoot.xz, plan.EndRoot.xz), speed, trailing, s.SwingPeak);

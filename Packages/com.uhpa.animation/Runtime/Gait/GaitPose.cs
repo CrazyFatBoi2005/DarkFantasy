@@ -498,7 +498,7 @@ namespace UHPA.Gait
             }
         }
 
-        private static void BuildOutput(ref UHPAGaitState state, in UHPABodyData body,
+        private static void BuildOutput(in UHPAMantlePlan held, ref UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings s, in UHPAGaitInput input, out UHPAGaitOutput output)
         {
             float elbow = math.radians(math.lerp(s.WalkElbowDegrees, s.RunElbowDegrees,
@@ -516,8 +516,8 @@ namespace UHPA.Gait
                 HeadRotation = math.mul(math.inverse(math.mul(
                     math.mul(quaternion.RotateY(state.TorsoCounterYawRadians), quaternion.RotateX(state.TorsoLeanRadians)),
                     state.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians)),
-                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
-                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) && (state.Mantle.Plan.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                LeftHand = HandOutput(body.LeftArm, body.LeftLeg, -1f, state.LeftArmRadians, elbow, input.LeftHandHeld, MantleEngaged(state) && (held.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.LeftArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
+                RightHand = HandOutput(body.RightArm, body.RightLeg, 1f, state.RightArmRadians, elbow, input.RightHandHeld, MantleEngaged(state) && (held.ReferenceDriven == 0 || state.Mantle.Active != 0) ? default : body.RightArmClearance, (body.LeftArm.UpperReference.x + body.RightArm.UpperReference.x)*.5f),
                 LeftStepCount = state.LeftFoot.StepCount,
                 RightStepCount = state.RightFoot.StepCount,
                 ResetCount = state.ResetCount,

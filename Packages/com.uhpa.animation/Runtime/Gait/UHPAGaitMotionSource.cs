@@ -17,6 +17,8 @@ namespace UHPA.Gait
         private readonly bool hasChest, hasNeck;
         private UHPAGaitInput input;
         private UHPAGaitState state;
+        // The mantle plan lives here, not in the state (see GaitCycle.Step with a hold).
+        private UHPAMantlePlan mantleHold;
         private UHPAGaitOutput output;
         private float leftWallSwingScale = 1f, rightWallSwingScale = 1f;
         private float3 lastLeftWrist,lastRightWrist,previousLeftWrist,previousRightWrist;
@@ -27,6 +29,9 @@ namespace UHPA.Gait
 
         /// <summary>Live readonly view, valid until the next Fill/Reset. Use a value local only when a snapshot is needed.</summary>
         public ref readonly UHPAGaitState State => ref state;
+        /// <summary>The plan of the current or last mantle (what State.Mantle.Plan used to hold). Pass it to
+        /// UHPATerrainProbes.Collect so the jump-flight preview can replay a mantle command.</summary>
+        public ref readonly UHPAMantlePlan MantlePlan => ref mantleHold;
         public UHPATerrainFeedback TerrainFeedback => state.TerrainFeedback;
         public ref readonly UHPAGaitOutput Output => ref output;
         public UHPAFootPivotOverride LeftPivots { get; }
@@ -55,6 +60,7 @@ namespace UHPA.Gait
         public void Reset()
         {
             state = default;
+            mantleHold = default;
             leftWallSwingScale = rightWallSwingScale = 1f;
             output = default;
             wristHistory=0;previousWristSeconds=0f;
@@ -90,7 +96,7 @@ namespace UHPA.Gait
                 input.DeltaTime = deltaTime;
                 bool wasMantling=state.Mantle.Active!=0;
                 using (StepMarker.Auto())
-                    GaitCycle.Step(ref state, body, settings, input, out output, nativeTraversal);
+                    GaitCycle.Step(ref state, body, settings, input, ref mantleHold, out output, nativeTraversal);
                 if(!wasMantling&&state.Mantle.Active!=0)
                 {
                     entryLeftVelocity=wristHistory>=2&&previousWristSeconds>0f?(lastLeftWrist-previousLeftWrist)/previousWristSeconds:float3.zero;
@@ -105,9 +111,9 @@ namespace UHPA.Gait
                 quaternion halfHead = math.slerp(quaternion.identity, output.HeadRotation, .5f);
                 quaternion spineRotation = hasChest ? halfTorso : torso;
                 quaternion chestRotation = hasChest ? halfTorso : quaternion.identity;
-                if (output.Mantle.ReferenceBendWeight > 0f && state.Mantle.Plan.ReferenceDriven != 0)
+                if (output.Mantle.ReferenceBendWeight > 0f && mantleHold.ReferenceDriven != 0)
                 {
-                    MantleReference.TorsoOffsets(state.Mantle.Plan, state.Mantle.Time, hasChest,
+                    MantleReference.TorsoOffsets(mantleHold, state.Mantle.Time, hasChest,
                         out var referenceSpine, out var referenceChest);
                     spineRotation = math.slerp(spineRotation, referenceSpine, output.Mantle.ReferenceBendWeight);
                     chestRotation = math.slerp(chestRotation, referenceChest, output.Mantle.ReferenceBendWeight);
@@ -294,7 +300,7 @@ namespace UHPA.Gait
             quaternion torso, quaternion spineRotation, quaternion chestRotation, float side, float3 palm, float weight,
             byte planted, in UHPAGaitInput accepted, quaternion inverseRoot)
         {
-            float lowerFollow = state.Mantle.Plan.ReferenceDriven != 0
+            float lowerFollow = mantleHold.ReferenceDriven != 0
                 ? (state.Mantle.Active != 0 ? 1f : MantleCycle.S(state.Mantle.BlendOut)) : 0f;
             baseline.LowerBaseFollowWeight = lowerFollow;
             if (weight <= 0f || baseline.Weight <= 0f)
@@ -302,14 +308,14 @@ namespace UHPA.Gait
                 // Hand goal driving may finish before the reference torso/clavicle fade. Keep its
                 // evaluated shoulder origin so returning a walking hand cannot reset the clavicle.
                 bool has=side<0f?body.HasLeftClavicle:body.HasRightClavicle;
-                if(has&&output.Mantle.ReferenceBendWeight>0f&&state.Mantle.Plan.ReferenceDriven!=0)
+                if(has&&output.Mantle.ReferenceBendWeight>0f&&mantleHold.ReferenceDriven!=0)
                     baseline.SetShoulderTarget(PosedShoulder(arm,spineRotation,chestRotation),1f);
                 return baseline;
             }
             float3 normal = math.rotate(inverseRoot, output.Mantle.PalmNormal);
             float depth = CrawlContact.PalmDepth(arm, body, settings);
             float3 wrist = math.rotate(inverseRoot, palm - accepted.RootPosition) + normal * depth;
-            float3 shoulder = state.Mantle.Plan.ReferenceDriven != 0 && (state.Mantle.Active != 0 || state.Mantle.BlendOut > 0f)
+            float3 shoulder = mantleHold.ReferenceDriven != 0 && (state.Mantle.Active != 0 || state.Mantle.BlendOut > 0f)
                 ? PosedShoulder(arm, spineRotation, chestRotation)
                 : MantleCycle.ShoulderInRoot(body, arm, body.HipsReference + output.PelvisOffsetInRoot,
                     output.PelvisRotation, torso);
@@ -317,8 +323,8 @@ namespace UHPA.Gait
             quaternion walking = PalmOrientation.MedialInRoot(arm, hand.ElbowInRoot - arm.UpperReference,
                 hand.TargetInRoot - arm.UpperReference, carried, side);
             float3 position = math.lerp(shoulder + baseline.Position, wrist, weight);
-            if (state.Mantle.Active != 0 && state.Mantle.Plan.ReferenceDriven != 0
-                && state.Mantle.Time < state.Mantle.Plan.Times.HandPlant)
+            if (state.Mantle.Active != 0 && mantleHold.ReferenceDriven != 0
+                && state.Mantle.Time < mantleHold.Times.HandPlant)
                 position = ReferenceEntryWrist(arm, side < 0f, shoulder, accepted.RootPosition, inverseRoot);
             float3 contactBend = new float3(side * .4f, 0, -1);
             float3 bend = output.Vault.Blend > 0f
@@ -327,7 +333,7 @@ namespace UHPA.Gait
                 : math.lerp(baseline.BendHint, contactBend, weight);
             quaternion palmDown = PalmOrientation.PalmDownInRoot(arm, normal);
             float orientationWeight = weight;
-            if ((state.Mantle.Active != 0 || state.Mantle.BlendOut > 0f) && state.Mantle.Plan.ReferenceDriven != 0)
+            if ((state.Mantle.Active != 0 || state.Mantle.BlendOut > 0f) && mantleHold.ReferenceDriven != 0)
             {
                 // The reference fingers face into the box. Align both calibrated hand axes, rather than
                 // preserving an imported T/A-pose's lateral finger direction after merely turning palm-down.
@@ -338,12 +344,12 @@ namespace UHPA.Gait
                 float angle = math.atan2(math.dot(normal, math.cross(finger, desired)), math.dot(finger, desired));
                 palmDown = math.mul(quaternion.AxisAngle(normal, angle), palmDown);
                 float3 worldReach = math.rotate(accepted.RootRotation, position - shoulder);
-                float3 recorded = MantleReference.ArmBend(state.Mantle.Plan, state.Mantle.Time, arm, side < 0f, worldReach);
+                float3 recorded = MantleReference.ArmBend(mantleHold, state.Mantle.Time, arm, side < 0f, worldReach);
                 // Taller boxes flatten the hand earlier: the recorded reach still hangs the fingers ~45 degrees
                 // down 0.15 s before the plant, which drives them into the corner of the box.
-                float entry = MantleReference.EntryBlend(state.Mantle.Plan,state.Mantle.Time);
-                orientationWeight *= math.saturate(entry * (1f + 3f * MantleReference.ReferenceBlend(state.Mantle.Plan)));
-                float bendWeight = weight * MantleCycle.S(state.Mantle.Time / MantleReference.HandReachApex(state.Mantle.Plan));
+                float entry = MantleReference.EntryBlend(mantleHold,state.Mantle.Time);
+                orientationWeight *= math.saturate(entry * (1f + 3f * MantleReference.ReferenceBlend(mantleHold)));
+                float bendWeight = weight * MantleCycle.S(state.Mantle.Time / MantleReference.HandReachApex(mantleHold));
                 bend = math.normalizesafe(math.lerp(baseline.BendHint, math.rotate(inverseRoot, recorded), bendWeight), baseline.BendHint);
             }
             var target = new UHPALimbTarget
@@ -358,7 +364,7 @@ namespace UHPA.Gait
                 Weight = baseline.Weight
             };
             bool hasShoulder = side < 0f ? body.HasLeftClavicle : body.HasRightClavicle;
-            if (hasShoulder && output.Mantle.ReferenceBendWeight > 0f && state.Mantle.Plan.ReferenceDriven != 0)
+            if (hasShoulder && output.Mantle.ReferenceBendWeight > 0f && mantleHold.ReferenceDriven != 0)
                 target.SetShoulderTarget(shoulder, 1f);
             return target;
         }
@@ -370,14 +376,14 @@ namespace UHPA.Gait
             quaternion pelvis = output.PelvisRotation;
             quaternion spine = math.mul(spineOffset, pelvis);
             quaternion chest = math.mul(chestOffset, spine);
-            return MantleReference.PosedShoulderInRoot(state.Mantle.Plan, state.Mantle.Time, body, arm,
+            return MantleReference.PosedShoulderInRoot(mantleHold, state.Mantle.Time, body, arm,
                 body.HipsReference + output.PelvisOffsetInRoot, pelvis, spine, chest, output.Mantle.ReferenceBendWeight);
         }
 
         private float3 ReferenceEntryWrist(in UHPALimbData arm, bool left, float3 shoulder, float3 rootPosition,
             quaternion inverseRoot)
         {
-            ref readonly var m=ref state.Mantle;ref readonly var p=ref m.Plan;
+            ref readonly var m=ref state.Mantle;ref readonly var p=ref mantleHold;
             float t=m.Time,depth=CrawlContact.PalmDepth(arm,body,settings);
             float3 current=MantleReference.Palm(p,t,left)+p.TopNormal*depth;
             if(t>=p.HandApexTime) return math.rotate(inverseRoot,current-rootPosition);
@@ -411,7 +417,7 @@ namespace UHPA.Gait
 
         private void ApplyLiveEntryHinge(ref UHPAPoseInput pose,in UHPAGaitInput accepted)
         {
-            ref readonly var p=ref state.Mantle.Plan;
+            ref readonly var p=ref mantleHold;
             if(p.ReferenceDriven==0||state.Mantle.Active==0) return;
             bool left=output.Mantle.LeftPalmWeight>0f&&pose.LeftArm.Weight>0f&&p.LeftPalmUsed!=0;
             bool right=output.Mantle.RightPalmWeight>0f&&pose.RightArm.Weight>0f&&p.RightPalmUsed!=0;

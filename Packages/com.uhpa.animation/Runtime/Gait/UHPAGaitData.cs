@@ -332,6 +332,225 @@ namespace UHPA.Gait
         public byte DescendBackward;
     }
 
+    /// <summary>The part of <see cref="UHPAMantleCommand"/> the gait keeps from the previous accepted sample.
+    /// The plan itself is not kept here (see <see cref="UHPAGaitState.PreviousInput"/>).</summary>
+    public struct UHPAPreviousMantle
+    {
+        public float Time;
+        public byte Active;
+        /// <summary>1 when the previous command carried a valid plan.</summary>
+        public byte PlanValid;
+    }
+
+    /// <summary>
+    /// The previous accepted <see cref="UHPAGaitInput"/> as the gait stores it: every field of the input except the
+    /// mantle plan (2,280 bytes, one more copy of it pushed <see cref="UHPAGaitState"/> past Mono's 10,000 byte
+    /// by-value copy limit). Field names and types match <see cref="UHPAGaitInput"/>; fields are ordered to avoid
+    /// padding. <see cref="UHPAGaitInputLayoutTests"/> keeps the two in step. Generated field list; edit with it.
+    /// </summary>
+    public struct UHPAGaitPreviousInput
+    {
+        public ulong SupportId;
+        public UHPAWallSample Walls;
+        public float3 RootPosition;
+        public quaternion RootRotation;
+        public float3 ActualVelocity;
+        public float ObstacleDesiredSpeed;
+        public float YawRate;
+        public float3 GroundPoint;
+        public float3 GroundNormal;
+        public float3 SupportVelocity;
+        public float SupportYawRate;
+        public float3 SupportPosition;
+        public quaternion SupportRotation;
+        public float3 SupportDeltaPosition;
+        public quaternion SupportDeltaRotation;
+        public uint SupportRevision;
+        public UHPAFootPivotOverride LeftPivots;
+        public UHPAFootPivotOverride RightPivots;
+        public float VerticalVelocity;
+        public float LandingSeconds;
+        public UHPAGroundHit LeftPalmGroundHit;
+        public UHPAGroundHit RightPalmGroundHit;
+        public UHPAGroundHit LeftKneeGroundHit;
+        public UHPAGroundHit RightKneeGroundHit;
+        public UHPAShinProfile LeftShinProfile;
+        public UHPAShinProfile RightShinProfile;
+        public UHPAGroundHit LeftKneeFrontHit;
+        public UHPAGroundHit RightKneeFrontHit;
+        public UHPAGroundHit CrawlAheadHit;
+        public float DeltaTime;
+        public UHPAGroundHit LeftGroundHit;
+        public UHPAGroundHit RightGroundHit;
+        public UHPAObstacleSpan LeftObstacle;
+        public UHPAObstacleSpan RightObstacle;
+        public UHPAGroundHit TerrainObstacleHit;
+        public UHPASwingProfile LeftSwingProfile;
+        public UHPASwingProfile RightSwingProfile;
+        public UHPAGroundHit LeftHeelHit;
+        public UHPAGroundHit LeftToeHit;
+        public UHPAGroundHit RightHeelHit;
+        public UHPAGroundHit RightToeHit;
+        public UHPAGroundHit LeftInnerHit;
+        public UHPAGroundHit LeftOuterHit;
+        public UHPAGroundHit RightInnerHit;
+        public UHPAGroundHit RightOuterHit;
+        public UHPATerrainFoothold LeftFoothold;
+        public UHPATerrainFoothold RightFoothold;
+        public UHPAVaultCommand Vault;
+        public UHPAPreviousMantle Mantle;
+        public byte HasSupportTransport;
+        public byte Running;
+        public byte HasGroundedSample;
+        public byte Grounded;
+        public byte CrawlRequested;
+        public byte JumpRequested;
+        public byte LeftHandHeld;
+        public byte RightHandHeld;
+        public byte LeftLegMissing;
+        public byte RightLegMissing;
+        public byte CrawlImmediate;
+        public byte HasTerrainProbeSample;
+
+        public static UHPAGaitPreviousInput From(in UHPAGaitInput input)
+        {
+            var p = new UHPAGaitPreviousInput();
+            p.Walls = input.Walls;
+            p.RootPosition = input.RootPosition;
+            p.RootRotation = input.RootRotation;
+            p.ActualVelocity = input.ActualVelocity;
+            p.ObstacleDesiredSpeed = input.ObstacleDesiredSpeed;
+            p.YawRate = input.YawRate;
+            p.GroundPoint = input.GroundPoint;
+            p.GroundNormal = input.GroundNormal;
+            p.SupportVelocity = input.SupportVelocity;
+            p.SupportYawRate = input.SupportYawRate;
+            p.SupportPosition = input.SupportPosition;
+            p.SupportRotation = input.SupportRotation;
+            p.SupportDeltaPosition = input.SupportDeltaPosition;
+            p.SupportDeltaRotation = input.SupportDeltaRotation;
+            p.SupportId = input.SupportId;
+            p.SupportRevision = input.SupportRevision;
+            p.HasSupportTransport = input.HasSupportTransport;
+            p.Running = input.Running;
+            p.HasGroundedSample = input.HasGroundedSample;
+            p.Grounded = input.Grounded;
+            p.LeftPivots = input.LeftPivots;
+            p.RightPivots = input.RightPivots;
+            p.CrawlRequested = input.CrawlRequested;
+            p.JumpRequested = input.JumpRequested;
+            p.VerticalVelocity = input.VerticalVelocity;
+            p.LandingSeconds = input.LandingSeconds;
+            p.LeftPalmGroundHit = input.LeftPalmGroundHit;
+            p.RightPalmGroundHit = input.RightPalmGroundHit;
+            p.LeftKneeGroundHit = input.LeftKneeGroundHit;
+            p.RightKneeGroundHit = input.RightKneeGroundHit;
+            p.LeftShinProfile = input.LeftShinProfile;
+            p.RightShinProfile = input.RightShinProfile;
+            p.LeftKneeFrontHit = input.LeftKneeFrontHit;
+            p.RightKneeFrontHit = input.RightKneeFrontHit;
+            p.CrawlAheadHit = input.CrawlAheadHit;
+            p.LeftHandHeld = input.LeftHandHeld;
+            p.RightHandHeld = input.RightHandHeld;
+            p.LeftLegMissing = input.LeftLegMissing;
+            p.RightLegMissing = input.RightLegMissing;
+            p.CrawlImmediate = input.CrawlImmediate;
+            p.DeltaTime = input.DeltaTime;
+            p.HasTerrainProbeSample = input.HasTerrainProbeSample;
+            p.LeftGroundHit = input.LeftGroundHit;
+            p.RightGroundHit = input.RightGroundHit;
+            p.LeftObstacle = input.LeftObstacle;
+            p.RightObstacle = input.RightObstacle;
+            p.TerrainObstacleHit = input.TerrainObstacleHit;
+            p.LeftSwingProfile = input.LeftSwingProfile;
+            p.RightSwingProfile = input.RightSwingProfile;
+            p.LeftHeelHit = input.LeftHeelHit;
+            p.LeftToeHit = input.LeftToeHit;
+            p.RightHeelHit = input.RightHeelHit;
+            p.RightToeHit = input.RightToeHit;
+            p.LeftInnerHit = input.LeftInnerHit;
+            p.LeftOuterHit = input.LeftOuterHit;
+            p.RightInnerHit = input.RightInnerHit;
+            p.RightOuterHit = input.RightOuterHit;
+            p.LeftFoothold = input.LeftFoothold;
+            p.RightFoothold = input.RightFoothold;
+            p.Vault = input.Vault;
+            p.Mantle = new UHPAPreviousMantle { Time = input.Mantle.Time, Active = input.Mantle.Active, PlanValid = input.Mantle.Plan.Valid };
+            return p;
+        }
+
+        /// <summary>The stored input with an empty mantle plan whose only content is Valid; the plan itself is
+        /// owned by the host (<see cref="GaitCycle"/> mantle hold).</summary>
+        public readonly UHPAGaitInput ToInput()
+        {
+            var i = new UHPAGaitInput();
+            i.Walls = Walls;
+            i.RootPosition = RootPosition;
+            i.RootRotation = RootRotation;
+            i.ActualVelocity = ActualVelocity;
+            i.ObstacleDesiredSpeed = ObstacleDesiredSpeed;
+            i.YawRate = YawRate;
+            i.GroundPoint = GroundPoint;
+            i.GroundNormal = GroundNormal;
+            i.SupportVelocity = SupportVelocity;
+            i.SupportYawRate = SupportYawRate;
+            i.SupportPosition = SupportPosition;
+            i.SupportRotation = SupportRotation;
+            i.SupportDeltaPosition = SupportDeltaPosition;
+            i.SupportDeltaRotation = SupportDeltaRotation;
+            i.SupportId = SupportId;
+            i.SupportRevision = SupportRevision;
+            i.HasSupportTransport = HasSupportTransport;
+            i.Running = Running;
+            i.HasGroundedSample = HasGroundedSample;
+            i.Grounded = Grounded;
+            i.LeftPivots = LeftPivots;
+            i.RightPivots = RightPivots;
+            i.CrawlRequested = CrawlRequested;
+            i.JumpRequested = JumpRequested;
+            i.VerticalVelocity = VerticalVelocity;
+            i.LandingSeconds = LandingSeconds;
+            i.LeftPalmGroundHit = LeftPalmGroundHit;
+            i.RightPalmGroundHit = RightPalmGroundHit;
+            i.LeftKneeGroundHit = LeftKneeGroundHit;
+            i.RightKneeGroundHit = RightKneeGroundHit;
+            i.LeftShinProfile = LeftShinProfile;
+            i.RightShinProfile = RightShinProfile;
+            i.LeftKneeFrontHit = LeftKneeFrontHit;
+            i.RightKneeFrontHit = RightKneeFrontHit;
+            i.CrawlAheadHit = CrawlAheadHit;
+            i.LeftHandHeld = LeftHandHeld;
+            i.RightHandHeld = RightHandHeld;
+            i.LeftLegMissing = LeftLegMissing;
+            i.RightLegMissing = RightLegMissing;
+            i.CrawlImmediate = CrawlImmediate;
+            i.DeltaTime = DeltaTime;
+            i.HasTerrainProbeSample = HasTerrainProbeSample;
+            i.LeftGroundHit = LeftGroundHit;
+            i.RightGroundHit = RightGroundHit;
+            i.LeftObstacle = LeftObstacle;
+            i.RightObstacle = RightObstacle;
+            i.TerrainObstacleHit = TerrainObstacleHit;
+            i.LeftSwingProfile = LeftSwingProfile;
+            i.RightSwingProfile = RightSwingProfile;
+            i.LeftHeelHit = LeftHeelHit;
+            i.LeftToeHit = LeftToeHit;
+            i.RightHeelHit = RightHeelHit;
+            i.RightToeHit = RightToeHit;
+            i.LeftInnerHit = LeftInnerHit;
+            i.LeftOuterHit = LeftOuterHit;
+            i.RightInnerHit = RightInnerHit;
+            i.RightOuterHit = RightOuterHit;
+            i.LeftFoothold = LeftFoothold;
+            i.RightFoothold = RightFoothold;
+            i.Vault = Vault;
+            i.Mantle.Active = Mantle.Active;
+            i.Mantle.Time = Mantle.Time;
+            i.Mantle.Plan.Valid = Mantle.PlanValid;
+            return i;
+        }
+    }
+
     /// <summary>Instance-owned, blittable state. Initialize before use; Step also initializes a zero state.</summary>
     public struct UHPAGaitState
     {
@@ -393,7 +612,16 @@ namespace UHPA.Gait
         public float TransitionSeconds;
         public float3 PreviousRootPosition;
         public quaternion PreviousRootRotation;
-        public UHPAGaitInput PreviousInput;
+        /// <summary>The previous accepted input without the mantle plan; read it in place (zero-copy) inside the gait.</summary>
+        public UHPAGaitPreviousInput Previous;
+        /// <summary>The previous accepted input as a value (a 3.9 KB copy per read: use <see cref="Previous"/> in hot
+        /// code). Its mantle command has Active, Time and Plan.Valid only: the plan lives with the host (see
+        /// <see cref="GaitCycle.Step(ref UHPAGaitState, in UHPABodyData, in UHPAGaitSettings, in UHPAGaitInput, ref UHPAMantlePlan, out UHPAGaitOutput, bool)"/>).</summary>
+        public UHPAGaitInput PreviousInput
+        {
+            readonly get => Previous.ToInput();
+            set => Previous = UHPAGaitPreviousInput.From(value);
+        }
         public UHPAFootGaitState LeftFoot;
         public UHPAFootGaitState RightFoot;
         public float LeftArmRadians;

@@ -41,16 +41,30 @@ namespace UHPA.Gait
             InitializeFoot(ref state.LeftFoot, body.LeftLeg, body, settings, safe, true);
             InitializeFoot(ref state.RightFoot, body.RightLeg, body, settings, safe, false);
             state.PelvisOffsetInRoot.y += SupportHeight(body, state, safe);
-            BuildOutput(ref state, body, settings, safe, out state.LastOutput);
+            BuildOutput(default(UHPAMantlePlan), ref state, body, settings, safe, out state.LastOutput);
         }
 
         public static void Step(ref UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAGaitInput input, out UHPAGaitOutput output)
             => Step(ref state, body, settings, input, out output, false);
 
-        /// <summary>Hosts that warm the native traversal planner can opt into its cached searches.</summary>
+        /// <summary>Hosts that warm the native traversal planner can opt into its cached searches. The mantle plan is
+        /// not part of <see cref="UHPAGaitState"/> (two copies of it put the state past Mono's 10,000 byte by-value
+        /// limit); without a hold it lives only for this call, so a mantle blend-out after the command goes inactive
+        /// needs the overload that takes a hold.</summary>
         public static void Step(ref UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings settings, in UHPAGaitInput input, out UHPAGaitOutput output, bool nativeTraversal)
+        {
+            var none = default(UHPAMantlePlan);
+            Step(ref state, body, settings, input, ref none, out output, nativeTraversal);
+        }
+
+        /// <summary>Steps with a host-owned mantle hold: the plan the state is mantling or blending out of. The gait
+        /// copies the command's plan into it while a mantle is active and reads it back for the blend-out after the
+        /// command goes inactive. Keep one hold per state and pass it every frame (it may live in a job struct).</summary>
+        public static void Step(ref UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, in UHPAGaitInput input, ref UHPAMantlePlan held,
+            out UHPAGaitOutput output, bool nativeTraversal)
         {
             if (state.Initialized == 0)
             {
@@ -69,13 +83,16 @@ namespace UHPA.Gait
             }
             if (input.DeltaTime == 0f) return;
             var acceptedState = state;
+            // The mantle hold is not part of the state: keep what a rejected frame must restore (only mantle frames change it).
+            bool planAtRisk = input.Mantle.Active != 0 && input.Mantle.Plan.Valid != 0;
+            UHPAMantlePlan acceptedPlan = planAtRisk ? held : default;
             var current = input;
             Normalize(ref current);
             var before = state.PreviousInput;
             state.TerrainFeedback = ObstacleFeedback(current, body, settings);
             state.TerrainFeedback = TerrainFoothold.Feedback(state.TerrainFeedback, current);
             // Terrain §6b: while mantling the cycle is frozen and the mantle pose replaces it.
-            bool mantling = MantleAdvance(ref state, body, settings, current);
+            bool mantling = MantleAdvance(ref held, ref state, body, settings, current);
             // The vault (docs/uhpa/specs/vault.md) freezes the cycle the same way while it poses the body.
             mantling |= VaultAdvance(ref state, body, settings, current);
             float3 carriedRoot = CarryPoint(state.PreviousRootPosition, current);
@@ -117,7 +134,7 @@ namespace UHPA.Gait
                 mantling || state.Crawl.Blend > 0f || state.Jump.Phase != UHPAJumpPhase.None);
             CollectObstacleFeedback(ref state, body, settings);
             state.PreviousInput = current;
-            BuildOutput(ref state, body, settings, current, out output);
+            BuildOutput(held, ref state, body, settings, current, out output);
             float recoil = math.radians(settings.WallBraceLeanDegrees) * state.WallBrace.Weight;
             output.TorsoLeanRadians -= recoil;
             output.HeadRotation = math.mul(math.inverse(math.mul(math.mul(
@@ -125,12 +142,13 @@ namespace UHPA.Gait
                 output.PelvisRotation)), quaternion.RotateX(state.HeadPitchRadians));
             ApplyJump(ref state, body, settings, current, ref output);
             CrawlCycle.Apply(ref state.Crawl, body, settings, current, ref output);
-            MantleApply(ref state, body, settings, current, ref output);
+            MantleApply(held, ref state, body, settings, current, ref output);
             VaultApply(ref state, body, settings, current, ref output, nativeTraversal);
             if (!FiniteOutput(output) || !GaitMath.Finite(state.SmoothedVelocity)
                 || !math.isfinite(state.Froude))
             {
                 state = acceptedState;
+                if (planAtRisk) held = acceptedPlan;
                 state.NonFiniteInputCount++;
                 output = state.LastOutput;
                 return;

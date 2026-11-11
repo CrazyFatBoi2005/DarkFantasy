@@ -31,22 +31,22 @@ namespace UHPA.Gait
             {
                 var foot = side == 0 ? state.LeftFoot : state.RightFoot;
                 var limb = side == 0 ? body.LeftLeg : body.RightLeg;
-                var lastGround = side == 0 ? state.PreviousInput.LeftGroundHit : state.PreviousInput.RightGroundHit;
-                bool stairRamp = state.PreviousInput.GroundNormal.y < .9999f && lastGround.Valid != 0
+                var lastGround = side == 0 ? state.Previous.LeftGroundHit : state.Previous.RightGroundHit;
+                bool stairRamp = state.Previous.GroundNormal.y < .9999f && lastGround.Valid != 0
                     && lastGround.Normal.y > .9999f
                     && math.abs(lastGround.Point.y - foot.LastPlantPosition.y) > s.FootLiftFraction * leg;
-                var priorProfile = side == 0 ? state.PreviousInput.LeftSwingProfile : state.PreviousInput.RightSwingProfile;
+                var priorProfile = side == 0 ? state.Previous.LeftSwingProfile : state.Previous.RightSwingProfile;
                 stairRamp |= TerrainFoothold.IsStairProfile(priorProfile, foot.LiftoffPoint.y,
                     lastGround.Valid != 0 ? lastGround.Point.y : foot.LandingTarget.y, leg, s);
                 // Existing tread placement owns recognized flights. Jumps, crawls and traversal own their contacts.
                 active[side] = s.FootholdSupportFraction > 0f && !flight && foot.Obstacle.Valid == 0 && !stairRamp && state.Initialized != 0 && foot.Planted == 0
-                    && (state.StairTread <= 0f || TerrainFoothold.MixedHeights(side == 0 ? state.PreviousInput.LeftSwingProfile : state.PreviousInput.RightSwingProfile,
+                    && (state.StairTread <= 0f || TerrainFoothold.MixedHeights(side == 0 ? state.Previous.LeftSwingProfile : state.Previous.RightSwingProfile,
                         foot.LiftoffPoint.y, foot.LandingTarget.y, .005f * leg)) && state.Crawl.Blend <= 0f && state.LastOutput.Mantle.Blend <= 0f && state.LastOutput.Vault.Blend <= 0f;
                 targets[side] = foot.LandingTarget; lifts[side] = foot.LiftoffPoint;
                 float speed = math.length(state.SmoothedVelocity);
                 float remaining = (1f - foot.SwingProgress) * (1f - state.DutyFactor) * state.Stride / math.max(speed, .01f);
                 landingRoots[side] = (float3)root + state.SmoothedVelocity * remaining;
-                var prior = side == 0 ? state.PreviousInput.LeftFoothold : state.PreviousInput.RightFoothold;
+                var prior = side == 0 ? state.Previous.LeftFoothold : state.Previous.RightFoothold;
                 searchAlternatives[side] = foot.TerrainRejected != 0 || prior.HasSample != 0 && prior.Supported == 0;
                 if (!active[side]) continue;
                 slots[Index(side, 0, 0)] = centreSlots[side];

@@ -312,7 +312,7 @@ namespace UHPA.Gait
                     CaptureAnchors(ref foot, input);
                 }
                 float height = TerrainFoothold.FilterHeight(foot.LandingTarget.y, measured.Point.y,
-                    body.MinimumLegReach, state.PreviousInput.DeltaTime > 0f ? state.PreviousInput.DeltaTime : input.DeltaTime, settings);
+                    body.MinimumLegReach, state.Previous.DeltaTime > 0f ? state.Previous.DeltaTime : input.DeltaTime, settings);
                 if (math.abs(height - measured.Point.y) < settings.MicroTerrainFraction * body.MinimumLegReach)
                     foot.LandingTarget.y = height;
                 CaptureAnchors(ref foot, input);

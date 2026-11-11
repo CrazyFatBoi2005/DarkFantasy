@@ -56,12 +56,24 @@ namespace UHPA.Gait
         /// </summary>
         public void Collect(UHPASurfaceQueryBatch batch, in UHPAGaitState state, in UHPABodyData body,
             in UHPAGaitSettings settings, Vector3 hips, Vector3 rootPosition, Quaternion rootRotation, float height)
+            => Collect(batch, state, body, settings, hips, rootPosition, rootRotation, height, default(UHPAMantlePlan), false);
+
+        /// <summary>Same, for a host that holds the mantle plan outside the state (the gait source's MantlePlan).
+        /// The jump-flight preview replays the previous input, and a mantle command in it needs its plan.</summary>
+        public void Collect(UHPASurfaceQueryBatch batch, in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, Vector3 hips, Vector3 rootPosition, Quaternion rootRotation, float height,
+            in UHPAMantlePlan mantlePlan)
+            => Collect(batch, state, body, settings, hips, rootPosition, rootRotation, height, mantlePlan, true);
+
+        private void Collect(UHPASurfaceQueryBatch batch, in UHPAGaitState state, in UHPABodyData body,
+            in UHPAGaitSettings settings, Vector3 hips, Vector3 rootPosition, Quaternion rootRotation, float height,
+            in UHPAMantlePlan mantlePlan, bool explicitPlan)
         {
             if (owner == 0) owner = batch.RegisterOwner(selfColliders);
             bool jumpFlight = state.Jump.Phase == UHPAJumpPhase.Air
-                || state.PreviousInput.HasGroundedSample != 0 && state.PreviousInput.Grounded == 0;
+                || state.Previous.HasGroundedSample != 0 && state.Previous.Grounded == 0;
             var flightPose = state.LastOutput;
-            if (jumpFlight && state.PreviousInput.DeltaTime > 0f)
+            if (jumpFlight && state.Previous.DeltaTime > 0f)
             {
                 // The released foot can move opposite to the root (a leading foot gathers back
                 // under the hips). Translating last frame's sole probes with the root missed the
@@ -74,11 +86,15 @@ namespace UHPA.Gait
                 next.ActualVelocity = ((float3)rootPosition - state.PreviousRootPosition) / next.DeltaTime;
                 next.VerticalVelocity = math.dot(next.ActualVelocity, math.mul(next.RootRotation, new float3(0, 1, 0)));
                 next.JumpRequested = 0;
-                GaitCycle.Step(ref preview, body, settings, next, out flightPose);
+                // The preview replays the previous mantle command (its plan is held outside the state) on its own
+                // copy of the hold, so it neither needs nor disturbs the real one.
+                var hold = explicitPlan ? mantlePlan : default(UHPAMantlePlan);
+                if (next.Mantle.Plan.Valid != 0) next.Mantle.Plan = hold;
+                GaitCycle.Step(ref preview, body, settings, next, ref hold, out flightPose, false);
             }
             float3 rootDelta = (float3)rootPosition - state.PreviousRootPosition;
-            float3 travel = state.Initialized != 0 && state.PreviousInput.DeltaTime > 0f
-                ? rootDelta / state.PreviousInput.DeltaTime : state.PreviousInput.ActualVelocity;
+            float3 travel = state.Initialized != 0 && state.Previous.DeltaTime > 0f
+                ? rootDelta / state.Previous.DeltaTime : state.Previous.ActualVelocity;
             travel.y = 0f;
             float idleSpeed = settings.IdleSpeedFraction * math.sqrt(settings.Gravity * body.MinimumLegReach);
             if (math.lengthsq(travel) < idleSpeed * idleSpeed) travel = float3.zero;
@@ -95,8 +111,8 @@ namespace UHPA.Gait
             obstacleTolerance = .005f * body.MinimumLegReach;
             obstacleSurfaceDeviation = TerrainFoothold.SoleClearanceFraction * body.MinimumLegReach;
             obstacleStepLimit = settings.StepOverFraction * body.MinimumLegReach;
-            bool obstacleScan = !jumpFlight && state.PreviousInput.CrawlRequested == 0
-                && state.PreviousInput.Mantle.Active == 0 && state.PreviousInput.Vault.Armed == 0;
+            bool obstacleScan = !jumpFlight && state.Previous.CrawlRequested == 0
+                && state.Previous.Mantle.Active == 0 && state.Previous.Vault.Armed == 0;
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
@@ -213,12 +229,12 @@ namespace UHPA.Gait
             }
             aheadSlot = state.Crawl.Initialized != 0
                 ? batch.Add(owner, Probe(hips, (Vector3)state.Crawl.AheadPoint, rootRotation, height)) : -1;
-            float3 groundNormal = math.normalizesafe(state.PreviousInput.GroundNormal, new float3(0, 1, 0));
-            float3 ground = state.Initialized != 0 ? state.PreviousInput.GroundPoint : (float3)rootPosition;
+            float3 groundNormal = math.normalizesafe(state.Previous.GroundNormal, new float3(0, 1, 0));
+            float3 ground = state.Initialized != 0 ? state.Previous.GroundPoint : (float3)rootPosition;
             ground.x = rootPosition.x;
             ground.z = rootPosition.z;
             if (state.Initialized != 0)
-                ground.y = UHPAObstaclePerception.PlaneHeight(ground, state.PreviousInput.GroundPoint, groundNormal);
+                ground.y = UHPAObstaclePerception.PlaneHeight(ground, state.Previous.GroundPoint, groundNormal);
             float3 faceStart = ground + new float3(0, (settings.StepOverFraction + .002f)
                 * body.MinimumLegReach, 0);
             // Follow the support plane so a continuous uphill slope cannot look like a high wall.

@@ -53,7 +53,7 @@ namespace UHPA.Gait
             { plan.Valid = 0; return; }
             // The source motion owns forward travel; prediction must give it enough time to reach
             // the same common support pose used by the pelvis and both anatomical IK solves.
-            float speed = state.PreviousInput.ObstacleDesiredSpeed > 0f ? state.PreviousInput.ObstacleDesiredSpeed
+            float speed = state.Previous.ObstacleDesiredSpeed > 0f ? state.Previous.ObstacleDesiredSpeed
                 : math.max(math.length(state.SmoothedVelocity), s.WalkStrideMinFraction * body.MinimumLegReach * s.WalkFrequencyMin);
             float remaining = math.max(1f - foot.SwingProgress, 1e-5f);
             foot.SwingSeconds = math.max(foot.SwingSeconds, math.distance(root.xz, endRoot.xz) / (speed * remaining));
