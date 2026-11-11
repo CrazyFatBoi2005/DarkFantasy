@@ -47,8 +47,6 @@ namespace UHPA.Gait
             if (math.dot(foot.ContactPosition - span.Near, along) >= 0f) return float.MaxValue;
             float reach = body.MinimumLegReach;
             float anticipation = GaitMath.SmootherStep(math.saturate(1f + math.dot(input.RootPosition - span.Near, along) / reach));
-            if (ownsPair)
-                anticipation = math.max(anticipation, GaitMath.SmootherStep(pairedFoot.SwingProgress / math.max(settings.SwingPeak, 1e-5f)));
             float height = math.saturate(span.Height / math.max(settings.StepOverFraction * reach, 1e-5f));
             return -math.radians(settings.AnklePlantarflexionDegrees) * anticipation * height;
         }

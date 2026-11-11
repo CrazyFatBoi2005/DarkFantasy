@@ -151,7 +151,6 @@ namespace UHPA.Gait
         internal static float ObstacleRootProgress(in UHPAObstaclePairPlan plan, float progress, float peak)
         {
             float local = math.saturate((progress - plan.StartProgress) / math.max(1f - plan.StartProgress, 1e-5f));
-            float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1, 0, 1));
             // The body keeps travelling at the controller's pace through the whole transfer. A root that
             // finished its travel in the first SwingPeak of the swing stood still while the trail leg
             // folded and carried over the box (~0.6 s with the leg stretched behind).
@@ -170,7 +169,6 @@ namespace UHPA.Gait
                     || math.any(plan.Landing != foot.LandingTarget) || math.any(plan.Takeoff != foot.LiftoffPoint)
                     || math.any(plan.SupportPosition != support.ContactPosition)) continue;
                 float3 along = math.normalizesafe((plan.Far - plan.Near) * new float3(1, 0, 1));
-                float localProgress = math.saturate((foot.SwingProgress - plan.StartProgress) / math.max(1f - plan.StartProgress, 1e-5f));
                 float3 scheduled = math.lerp(plan.StartRoot, plan.EndRoot, ObstacleRootProgress(plan, foot.SwingProgress, settings.SwingPeak));
                 float excess = math.dot(proposed - scheduled, along);
                 if (excess > 0f) proposed -= along * math.min(excess, math.max(0f, math.dot(proposed - current, along)));
