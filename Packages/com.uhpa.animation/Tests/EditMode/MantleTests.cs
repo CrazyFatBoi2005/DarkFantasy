@@ -108,6 +108,35 @@ namespace UHPA.Tests
         private float PullHeight => .5f * (.69f * H + .82f * H);
 
         [Test]
+        public void EveryAllowedHeightFitsTheFixedPoseCacheAndSamplesFinitely()
+        {
+            // The inline key store silently ignores a 33rd key (reads return default), so no height may overflow it.
+            int planned = 0;
+            for (float over = .51f; over <= 1.75f; over += .01f)
+            {
+                float height = over * L;
+                if (height > UHPAMantleQuery.MaximumHeightFraction * H) break;
+                float standoff = MantleReference.ApproachStandoff(body, Capsule, height);
+                var input = Input();
+                var result = Query(new[] { Ledge(height, standoff + .02f * L) }, input);
+                if (result.Allowed == 0) continue;
+                Assert.That(MantleCycle.TryPlan(result, body, settings, input, out var plan), Is.True, over.ToString());
+                planned++;
+                Assert.That(plan.ReferencePoses.Length, Is.LessThanOrEqualTo(32), "height/leg " + over);
+                Assert.That(math.isfinite(plan.Duration) && plan.Duration > 0f, Is.True, "duration at " + over);
+                Assert.That(plan.StandingTime, Is.InRange(plan.FirstHandContactTime, 1f), "standing time at " + over);
+                for (int i = 0; i <= 40; i++)
+                {
+                    var key = MantleReference.Sample(plan, i / 40f);
+                    Assert.That(math.all(math.isfinite(key.Hips)) && math.all(math.isfinite(key.LeftSole))
+                        && math.all(math.isfinite(key.RightSole)) && math.isfinite(key.Pitch) && math.isfinite(key.TorsoHinge),
+                        Is.True, "non-finite sample at height/leg " + over + ", t " + i / 40f);
+                }
+            }
+            Assert.That(planned, Is.GreaterThan(20));
+        }
+
+        [Test]
         public void HeightClassesFollowTheSpecTable()
         {
             float near = Capsule + .05f * L;
