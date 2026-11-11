@@ -82,6 +82,38 @@ namespace DarkFantasy.Locomotion
             // Leg loss is part of the Watcher body: every scene that has the adapter gets its API and debug keys.
             legLoss = GetComponent<WatcherLegLoss>();
             if (legLoss == null) legLoss = gameObject.AddComponent<WatcherLegLoss>();
+            CaptureContainers();
+        }
+
+        // Transforms between the model root and the anatomy bones that the anatomy does not name (the armature node of
+        // the imported model). UHPA writes its pose assuming they sit at their authored pose; the ragdoll hand-over
+        // leaves them wherever the lying body had them, which put the whole crawl a metre away from the capsule (the
+        // body measured from that pose too) until the pose is restored here and faded back in with the other bones.
+        private Transform[] containers;
+        private Vector3[] containerPositions;
+        private Quaternion[] containerRotations;
+
+        private void CaptureContainers()
+        {
+            if (containers != null || anatomy == null || model == null) return;
+            var named = new System.Collections.Generic.HashSet<Transform>();
+            var found = new System.Collections.Generic.List<Transform>();
+            foreach (var bone in anatomy.Bones)
+            {
+                var joint = model.transform.Find(bone.Path);
+                if (joint != null) named.Add(joint);
+            }
+            foreach (var joint in named)
+                for (var parent = joint.parent; parent != null && parent != model.transform; parent = parent.parent)
+                    if (!named.Contains(parent) && !found.Contains(parent)) found.Add(parent);
+            containers = found.ToArray();
+            containerPositions = new Vector3[containers.Length];
+            containerRotations = new Quaternion[containers.Length];
+            for (int i = 0; i < containers.Length; i++)
+            {
+                containerPositions[i] = containers[i].localPosition;
+                containerRotations[i] = containers[i].localRotation;
+            }
         }
 
         private bool PhysicsOwnsPose => ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
@@ -165,11 +197,15 @@ namespace DarkFantasy.Locomotion
         private Vector3[] fadePositions;
         private Quaternion[] fadeRotations;
         private float fadeElapsed, fadeSeconds, immediateUntil;
+        private int fadeContainerCount;
         public bool PoseFading => fadeBones != null;
         public void BeginPoseFade(float seconds)
         {
             immediateUntil = Time.time + .5f;
             var list = new System.Collections.Generic.List<Transform>();
+            CaptureContainers();
+            fadeContainerCount = containers != null ? containers.Length : 0;
+            if (containers != null) list.AddRange(containers);
             if (rigBinding != null)
             {
                 foreach (var pair in rigBinding.Bones) if (pair.Value != null) list.Add(pair.Value);
@@ -196,7 +232,7 @@ namespace DarkFantasy.Locomotion
             fadeSeconds = Mathf.Max(.05f, seconds);
         }
 
-        public void CancelPoseFade() => fadeBones = null;
+        public void CancelPoseFade() { if (fadeBones != null) SnapContainers(); fadeBones = null; }
 
         private void ApplyPoseFade(float dt)
         {
@@ -207,10 +243,22 @@ namespace DarkFantasy.Locomotion
             for (int i = 0; i < fadeBones.Length; i++)
             {
                 var bone = fadeBones[i];
-                bone.localRotation = Quaternion.Slerp(fadeRotations[i], bone.localRotation, w);
-                bone.localPosition = Vector3.Lerp(fadePositions[i], bone.localPosition, w);
+                // The graph rewrites the anatomy bones every frame; a container is only moved here, so it fades to its
+                // authored pose rather than to whatever the previous frame left.
+                Quaternion toRotation = i < fadeContainerCount ? containerRotations[i] : bone.localRotation;
+                Vector3 toPosition = i < fadeContainerCount ? containerPositions[i] : bone.localPosition;
+                bone.localRotation = Quaternion.Slerp(fadeRotations[i], toRotation, w);
+                bone.localPosition = Vector3.Lerp(fadePositions[i], toPosition, w);
             }
             if (t >= 1f) fadeBones = null;
+        }
+
+        // A cancelled or aborted fade must not leave a container at a half-way pose.
+        private void SnapContainers()
+        {
+            if (containers == null) return;
+            for (int i = 0; i < containers.Length; i++)
+                containers[i].SetLocalPositionAndRotation(containerPositions[i], containerRotations[i]);
         }
 
         // Frame order of the reference host: Clear -> Collect -> Schedule/Complete -> Fill -> SetInput.
@@ -230,6 +278,9 @@ namespace DarkFantasy.Locomotion
         {
             legacy.enabled = false;
             // Calibration must not capture the crouch/recovery pose at a handoff.
+            if (containers != null)
+                for (int i = 0; i < containers.Length; i++)
+                    containers[i].SetLocalPositionAndRotation(containerPositions[i], containerRotations[i]);
             foreach (var bone in anatomy.Bones)
             {
                 var joint = model.transform.Find(bone.Path);

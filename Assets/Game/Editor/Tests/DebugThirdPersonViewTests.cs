@@ -28,7 +28,8 @@ namespace DarkFantasy.EditorTests
             DebugThirdPersonView.Pose(focus, Quaternion.identity, view, 2.5f, out Vector3 position, out Quaternion rotation);
 
             Assert.That(Vector3.Distance(position, focus + new Vector3(x, y, z) * 2.5f), Is.LessThan(1e-4f));
-            Assert.That(Vector3.Angle(rotation * Vector3.forward, focus - position), Is.LessThan(.01f));
+            // Vector3.Angle loses precision near zero (acos), so compare the directions themselves.
+            Assert.That(Vector3.Distance(rotation * Vector3.forward, (focus - position).normalized), Is.LessThan(1e-4f));
         }
 
         [Test]

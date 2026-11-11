@@ -380,6 +380,7 @@ namespace DarkFantasy.Locomotion
             {
                 look.BeginRecoveryLook(cameraRotation);
                 look.EndRecoveryLook();
+                look.ConfineGazeAfterHandOver();
             }
             RestoreControl();
             if (eye != null && eyeCamera != null) eye.BeginHandoverBlend(cameraPosition, cameraRotation, cameraBlendSeconds);

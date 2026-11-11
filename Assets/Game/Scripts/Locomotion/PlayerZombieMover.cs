@@ -163,6 +163,17 @@ namespace DarkFantasy.Locomotion
             Cursor.visible = false;
         }
 
+        /// <summary>After a ragdoll hand-over the camera hangs wherever the skull settled (often facing the ceiling or far to
+        /// one side). The gaze is limited to the head's lead of the body, so the body is not hauled round to it while the
+        /// crawl supports stay planted, and to a pitch that still reads as a view of the room; the eye camera's hand-over
+        /// blend eases onto it.</summary>
+        public void ConfineGazeAfterHandOver()
+        {
+            lookYaw = Mathf.Clamp(lookYaw, -headYawLimit, headYawLimit);
+            pitch = Mathf.Clamp(pitch, -HandOverPitchUp, HandOverPitchDown);
+        }
+        private const float HandOverPitchUp = 30f, HandOverPitchDown = 60f;
+
         public void TickRecoveryLook(float deltaTime = -1f)
         {
             float dt = deltaTime >= 0f ? deltaTime : Time.deltaTime;
