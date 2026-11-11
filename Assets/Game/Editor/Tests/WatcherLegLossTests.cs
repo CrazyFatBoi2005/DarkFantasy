@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
@@ -292,6 +293,170 @@ namespace DarkFantasy.EditorTests
             Assert.That(Mathf.Abs(run.Mover.LookYaw), Is.LessThan(20f));
             Time.captureFramerate = 0;
             Object.Destroy(root.gameObject);
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        // ---- Review fixes ----
+
+        private static IEnumerator UntilCrawling(WatcherCrawlRun run)
+        {
+            float deadline = Time.time + 12f;
+            while (Time.time < deadline && !(run.LegLoss.Stage == WatcherLegLoss.Phase.Crawling && !run.Ragdoll.Dead
+                && run.Uhpa.UhpaOwnsPose && run.Uhpa.CrawlWeight > .999f)) yield return null;
+        }
+
+        private static Transform Shin(WatcherCrawlRun run, bool left) => run.Uhpa.RigBone(left ? BoneRole.LeftLowerLeg : BoneRole.RightLowerLeg);
+
+        [Test]
+        public void DebugKeysNeedTheEditorOrADevelopmentBuildAndTheToggle()
+        {
+            Assert.That(WatcherLegLoss.DebugKeysAllowed(true, true, false), Is.True);
+            Assert.That(WatcherLegLoss.DebugKeysAllowed(true, false, true), Is.True);
+            Assert.That(WatcherLegLoss.DebugKeysAllowed(true, false, false), Is.False, "release build");
+            Assert.That(WatcherLegLoss.DebugKeysAllowed(false, true, true), Is.False, "toggle off");
+        }
+
+        [UnityTest]
+        public IEnumerator LosingALegWhileAlreadyCrawlingByChoiceStillFallsAndRecovers()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.Crawl(true);
+            float deadline = Time.time + 6f;
+            while (Time.time < deadline && !(run.Capsule.IsLowered && run.Uhpa.CrawlWeight > .999f)) yield return null;
+            Assert.That(run.Capsule.IsLowered, Is.True, "crawling by choice first");
+            run.LegLoss.LoseLeg(LegSide.Right);
+            yield return UntilCrawling(run);
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Crawling));
+            Assert.That(run.Ragdoll.Dead, Is.False);
+            Assert.That(run.Capsule.IsLowered, Is.True);
+            Assert.That(run.Uhpa.CrawlWeight, Is.GreaterThan(.999f));
+            Assert.That(run.Uhpa.GaitOutput.RightKnee.Weight, Is.Zero);
+            Assert.That(Shin(run, false).localScale.x, Is.LessThan(Shin(run, true).localScale.x * .01f), "lost shin collapsed");
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator RestoreDuringThePoseFadeCancelsTheFadeAndStands()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Left);
+            float deadline = Time.time + 12f;
+            while (Time.time < deadline && !(!run.Ragdoll.Dead && run.Uhpa.PoseFading)) yield return null;
+            Assert.That(run.Uhpa.PoseFading, Is.True, "caught inside the crawl pose fade");
+            run.LegLoss.RestoreLegs();
+            Assert.That(run.Uhpa.PoseFading, Is.False, "the fade is cancelled");
+            run.Walk(true);
+            yield return Frames(2f);
+            Assert.That(run.Ragdoll.Dead, Is.False);
+            Assert.That(run.Capsule.IsLowered, Is.False, "stands");
+            Assert.That(run.Uhpa.CrawlWeight, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Healthy));
+            Assert.That(Shin(run, true).localScale.x, Is.EqualTo(Shin(run, false).localScale.x).Within(1e-4f));
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator PoseFadeStartedBeforeUhpaHadTheRigSurvivesAndASkippedFrame()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            // The state of a loss in the very first frames: UHPA has not bound the rig yet.
+            typeof(WatcherUhpaLocomotion).GetField("rigBinding", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(run.Uhpa, null);
+            run.Uhpa.BeginPoseFade(.7f);
+            Assert.That(run.Uhpa.PoseFading, Is.True, "a fade starts even without a rig binding");
+            // A frame without a floor releases the rig; the captured pose must stay for the frames that follow.
+            typeof(WatcherUhpaLocomotion).GetMethod("Release", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(run.Uhpa, null);
+            Assert.That(run.Uhpa.PoseFading, Is.True, "the fade survives Release");
+            run.LegLoss.RestoreLegs();
+            Assert.That(run.Uhpa.PoseFading, Is.False);
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator DisablingTheComponentMidLossFreesTheBody()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Left);
+            Assert.That(run.Stealth.ForcedCrawl && run.Ragdoll.BlockManualRise, Is.True);
+            yield return UntilCrawling(run);
+            run.LegLoss.enabled = false;
+            Assert.That(run.Stealth.ForcedCrawl, Is.False, "crawl no longer forced");
+            Assert.That(run.Ragdoll.BlockManualRise, Is.False, "get-up no longer blocked");
+            Assert.That(run.LegLoss.AnyMissing, Is.False);
+            yield return Frames(.2f);
+            Assert.That(Shin(run, true).localScale.x, Is.EqualTo(Shin(run, false).localScale.x).Within(1e-4f), "shin shown again");
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator DestroyingTheComponentMidFallFreesTheBody()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Right);
+            yield return Frames(.2f);
+            Object.Destroy(run.LegLoss);
+            yield return null;
+            Assert.That(run.Stealth.ForcedCrawl, Is.False);
+            Assert.That(run.Ragdoll.BlockManualRise, Is.False, "R can stand the body up");
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator CrawlingWithAMissingLegButNoUhpaPoseShowsTheShin()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Left);
+            yield return UntilCrawling(run);
+            Assert.That(Shin(run, true).localScale.x, Is.LessThan(Shin(run, false).localScale.x * .01f), "collapsed while UHPA poses the crawl");
+            run.Uhpa.enabled = false; // UHPA no longer owns the pose (the legacy rig, air)
+            yield return Frames(.1f);
+            Assert.That(run.Uhpa.UhpaOwnsPose, Is.False);
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Crawling));
+            Assert.That(Shin(run, true).localScale.x, Is.EqualTo(Shin(run, false).localScale.x).Within(1e-4f), "shin not left collapsed under another pose owner");
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator RestoreWithADeadRagdollWhileTheStageIsCrawlingStandsTheBodyUp()
+        {
+            WatcherCrawlRun.OpenScene(); yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode();
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+            run.LegLoss.LoseLeg(LegSide.Left);
+            yield return UntilCrawling(run);
+            run.Ragdoll.Enter(); // knocked down again, and F9 in the same frame: the stage still says Crawling
+            Assert.That(run.Ragdoll.Dead, Is.True);
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Crawling));
+            run.LegLoss.RestoreLegs();
+            float deadline = Time.time + 10f;
+            while (Time.time < deadline && (run.Ragdoll.Dead || !run.Uhpa.UhpaOwnsPose)) yield return null;
+            yield return Frames(.8f);
+            Assert.That(run.Ragdoll.Dead, Is.False, "the body got up");
+            Assert.That(run.Capsule.IsLowered, Is.False);
+            Assert.That(run.LegLoss.Stage, Is.EqualTo(WatcherLegLoss.Phase.Healthy));
+            Time.captureFramerate = 0;
             yield return new ExitPlayMode(); WatcherCrawlRun.CloseScene();
         }
     }

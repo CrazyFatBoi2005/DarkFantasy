@@ -59,6 +59,20 @@ namespace DarkFantasy.Locomotion
             uhpa = GetComponent<WatcherUhpaLocomotion>();
         }
 
+        /// <summary>Debug keys exist only in the editor and development builds; the serialized toggle is an extra switch.</summary>
+        public static bool DebugKeysAllowed(bool toggle, bool editor, bool developmentBuild) => toggle && (editor || developmentBuild);
+
+        // Disabling or destroying the component mid-loss must not leave the body forced into the crawl with the get-up
+        // blocked, or a collapsed shin: the loss state is dropped, an active ragdoll stays down and R stands it up.
+        private void OnDisable()
+        {
+            if (stealth != null) stealth.ForcedCrawl = false;
+            if (ragdoll != null) ragdoll.BlockManualRise = false;
+            LeftMissing = RightMissing = false;
+            Stage = Phase.Healthy;
+            ShowLegs();
+        }
+
         public bool IsMissing(bool left) => left ? LeftMissing : RightMissing;
 
         public void LoseLeg(LegSide side)
@@ -83,19 +97,23 @@ namespace DarkFantasy.Locomotion
 
         public void RestoreLegs()
         {
+            bool wasLost = Stage != Phase.Healthy || AnyMissing;
             LeftMissing = RightMissing = false;
             if (stealth != null) stealth.ForcedCrawl = false;
             if (ragdoll != null) ragdoll.BlockManualRise = false;
             ShowLegs();
-            // Still falling or lying: the ordinary get-up. Crawling: the crawl blends out and the capsule stands.
-            if (Stage == Phase.Falling && ragdoll != null && ragdoll.Dead) ragdoll.StandUp();
+            // The lying pose fade belongs to the lost leg: it must not carry on over the healthy body.
+            if (uhpa != null) uhpa.CancelPoseFade();
+            // A dead ragdoll gets up the ordinary way whatever the stage says (a knock-down while crawling can leave
+            // the stage on Crawling for a frame). Crawling with a live body: the crawl blends out and the capsule stands.
+            if (wasLost && ragdoll != null && ragdoll.Dead) ragdoll.StandUp();
             Stage = Phase.Healthy;
         }
 
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (debugKeys && keyboard != null && Cursor.lockState == CursorLockMode.Locked)
+            if (DebugKeysAllowed(debugKeys, Application.isEditor, Debug.isDebugBuild) && keyboard != null && Cursor.lockState == CursorLockMode.Locked)
             {
                 if (keyboard.kKey.wasPressedThisFrame) LoseLeg(LegSide.Left);
                 else if (keyboard.lKey.wasPressedThisFrame) LoseLeg(LegSide.Right);
@@ -145,8 +163,11 @@ namespace DarkFantasy.Locomotion
         // falling body always shows the whole leg.
         private void LateUpdate()
         {
-            if (!(Stage == Phase.Crawling && ragdoll != null && !ragdoll.Dead)) { SetShin(true, false); SetShin(false, false); }
+            if (!(Stage == Phase.Crawling && ragdoll != null && !ragdoll.Dead && uhpa != null && uhpa.UhpaOwnsPose)) ShowLegVisual();
         }
+
+        /// <summary>Both shins at their authored scale: the state whenever UHPA does not pose the body (legacy rig, air, ragdoll).</summary>
+        public void ShowLegVisual() { SetShin(true, false); SetShin(false, false); }
 
         /// <summary>
         /// Called by the pose owner after its graph has written the bones (the graph rewrites every bound bone, scale

@@ -169,9 +169,21 @@ namespace DarkFantasy.Locomotion
         public void BeginPoseFade(float seconds)
         {
             immediateUntil = Time.time + .5f;
-            if (rigBinding == null) return;
             var list = new System.Collections.Generic.List<Transform>();
-            foreach (var pair in rigBinding.Bones) if (pair.Value != null) list.Add(pair.Value);
+            if (rigBinding != null)
+            {
+                foreach (var pair in rigBinding.Bones) if (pair.Value != null) list.Add(pair.Value);
+            }
+            else if (anatomy != null && model != null)
+            {
+                // Lost before UHPA ever took the rig (no binding yet): the same bones, found by their anatomy paths.
+                foreach (var bone in anatomy.Bones)
+                {
+                    var joint = model.transform.Find(bone.Path);
+                    if (joint != null) list.Add(joint);
+                }
+            }
+            if (list.Count == 0) return;
             fadeBones = list.ToArray();
             fadePositions = new Vector3[fadeBones.Length];
             fadeRotations = new Quaternion[fadeBones.Length];
@@ -183,6 +195,8 @@ namespace DarkFantasy.Locomotion
             fadeElapsed = 0f;
             fadeSeconds = Mathf.Max(.05f, seconds);
         }
+
+        public void CancelPoseFade() => fadeBones = null;
 
         private void ApplyPoseFade(float dt)
         {
@@ -265,7 +279,9 @@ namespace DarkFantasy.Locomotion
             terrainProbes = null;
             if (mover) mover.FeetFirst = false;
             feetFirst = false;
-            fadeBones = null;
+            // The captured lying pose survives a frame without a floor; a new physics pose makes it obsolete.
+            if (PhysicsOwnsPose) fadeBones = null;
+            if (legLoss != null) legLoss.ShowLegVisual();
             if (mover) mover.ExternalSpeedCap = float.PositiveInfinity;
             if (batch != null) { WatcherSurfaceBatch.Release(); batch = null; }
             if (legacy && !PhysicsOwnsPose) legacy.enabled = true;
