@@ -9,29 +9,51 @@ namespace DarkFantasy.Locomotion
     ///
     /// The clips run in one Animator Controller on a hidden copy of the skeleton (bones only). After the older
     /// procedural systems have written their pose in LateUpdate, this component blends the clip pose over it with
-    /// <see cref="Weight"/>. The weight is 1 for every action that already has clips and 0 for the actions that do
-    /// not, so those keep working as before until their clips arrive. The hidden copy exists because the procedural
-    /// runtime removes the humanoid Avatar from the visible Animator while it owns the pose; clips cannot play there
-    /// at the same time.
+    /// <see cref="Weight"/>. The weight is 1 for every action that has clips (stand, movement in every direction,
+    /// turn in place, jump, fall, landing) and 0 for the actions that do not (crawl, ledge climb, vault, leg loss,
+    /// ragdoll), so those keep working as before until their clips arrive. The hidden copy exists because the
+    /// procedural runtime removes the humanoid Avatar from the visible Animator while it owns the pose; clips cannot
+    /// play there at the same time.
     ///
-    /// This component never moves the character. The CharacterController does; the movement loops play in place and
-    /// their playback rate follows the real ground speed, so the feet do not slide.
+    /// The Animator Controller has states and no transitions. This component chooses the state from what the body
+    /// really does and cross-fades to it, so the rules of every action are in one place.
+    ///
+    /// This component never moves the character. The CharacterController does. Movement loops play in place and
+    /// their playback rate follows the real ground speed. A jump clip is placed on the real flight: its take-off,
+    /// its highest point and its landing happen when the body's do.
+    ///
+    /// Three thin layers work on top of the clips, each with its own weight that can be set to 0:
+    /// foot planting (<see cref="WatcherFootPlanting"/>), the knee limit, and chest facing, which keeps the chest
+    /// toward the view while the hips turn into a sideways run or wait for a turn in place.
     /// </summary>
     [DefaultExecutionOrder(110), DisallowMultipleComponent]
     public sealed class WatcherClipAnimation : MonoBehaviour
     {
         public const string VelocityXParameter = "VelocityX";
         public const string VelocityZParameter = "VelocityZ";
-        public const string MovingParameter = "Moving";
         public const string CycleRateParameter = "CycleRate";
+        /// <summary>Each one-shot state has its own clock parameter, named with this prefix and the state name. A state
+        /// that fades out keeps its last value, so its pose holds still while the next state fades in.</summary>
+        public const string ActionTimePrefix = "Time";
         public const string IdleState = "Idle";
         public const string LocomotionState = "Locomotion";
+        public const string TurnLeftState = "TurnLeft";
+        public const string TurnRightState = "TurnRight";
+        public const string JumpStandingState = "JumpStanding";
+        public const string JumpRunningState = "JumpRunning";
+        public const string FallState = "Fall";
+        public const string LandState = "Land";
+        public const string LandHardState = "LandHard";
+
+        /// <summary>What the clips show now.</summary>
+        public enum Action : byte { Stand, Move, Turn, JumpStart, JumpFlight, Fall, Land }
 
         private static readonly int VelocityX = Animator.StringToHash(VelocityXParameter);
         private static readonly int VelocityZ = Animator.StringToHash(VelocityZParameter);
-        private static readonly int Moving = Animator.StringToHash(MovingParameter);
         private static readonly int CycleRate = Animator.StringToHash(CycleRateParameter);
+        private static readonly int Idle = Animator.StringToHash(IdleState);
         private static readonly int Locomotion = Animator.StringToHash(LocomotionState);
+        private static readonly int FallHash = Animator.StringToHash(FallState);
 
         [SerializeField] private WatcherMotionSet motionSet;
 
@@ -50,18 +72,48 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(0f)] private float velocityDamping = .1f;
         [Tooltip("Lowest and highest playback rate used to match the feet to the ground speed.")]
         [SerializeField] private Vector2 cycleRateRange = new Vector2(.6f, 1.45f);
+        [Tooltip("Playback rate above which a blend of clips reaches toward faster clips instead of playing faster.")]
+        [SerializeField, Range(1f, 1.5f)] private float calmCycleRate = 1.1f;
+        [Tooltip("Largest factor by which the blend point may reach beyond the real velocity.")]
+        [SerializeField, Range(1f, 2f)] private float maximumBlendReach = 1.6f;
         [Tooltip("Largest angle in degrees between the movement direction and a recorded clip direction that the clips may cover.")]
         [SerializeField, Range(0f, 90f)] private float coveredAngle = 35f;
-        [Tooltip("Body turn rate in degrees per second above which a standing body counts as turning in place.")]
-        [SerializeField, Min(0f)] private float turnInPlaceRate = 25f;
-        [Tooltip("Seconds the turn-in-place state is kept after the body stops turning.")]
-        [SerializeField, Min(0f)] private float turnInPlaceHold = .35f;
+        [Tooltip("Seconds of the blend between the stand and the movement loop.")]
+        [SerializeField, Min(0f)] private float startStopBlend = .2f;
+
+        [Header("Turn in place")]
+        [Tooltip("Angle in degrees the view may turn away from the feet before the body steps round.")]
+        [SerializeField, Range(10f, 120f)] private float turnStartAngle = 55f;
+        [Tooltip("A smaller angle than the one above also starts a turn after the view has rested this many seconds.")]
+        [SerializeField, Min(0f)] private float turnSettleSeconds = .7f;
+        [Tooltip("Smallest angle in degrees that is worth a settling turn.")]
+        [SerializeField, Range(0f, 60f)] private float turnSettleAngle = 25f;
+        [Tooltip("Playback rate of the turn clip.")]
+        [SerializeField, Range(.5f, 3f)] private float turnRate = 1.15f;
+        [Tooltip("Largest angle in degrees the feet may stay behind the view. Past it the body is dragged round.")]
+        [SerializeField, Range(30f, 150f)] private float maximumTurnLag = 95f;
+
+        [Header("Jump and fall")]
+        [Tooltip("Seconds without ground before a walk off an edge becomes a fall.")]
+        [SerializeField, Min(0f)] private float fallDelay = .14f;
+        [Tooltip("Ground speed in metres per second above which the running jump clip is used.")]
+        [SerializeField, Min(0f)] private float runningJumpSpeed = 2f;
+        [Tooltip("Downward speed in metres per second at touch-down above which the hard landing clip is used.")]
+        [SerializeField, Min(0f)] private float hardLandingSpeed = 9f;
+        [Tooltip("Playback rate of the part of a jump or landing clip that follows the touch-down.")]
+        [SerializeField, Range(.5f, 3f)] private float landingRate = 1.25f;
 
         [Header("Ground contact")]
         [Tooltip("Layers that count as ground under the body.")]
         [SerializeField] private LayerMask groundMask = ~0;
         [Tooltip("Weight of the layer that holds a planted foot on its spot. 0 shows the plain clip pose.")]
         [SerializeField, Range(0f, 1f)] private float footPlantingWeight = 1f;
+
+        [Header("Chest facing")]
+        [Tooltip("Weight of the layer that keeps the chest toward the view while the hips are turned. 0 shows the plain clip pose.")]
+        [SerializeField, Range(0f, 1f)] private float chestFacingWeight = 1f;
+        [Tooltip("Largest twist in degrees between hips and chest that the layer may add.")]
+        [SerializeField, Range(0f, 90f)] private float maximumSpineTwist = 60f;
 
         [Header("Joint limits")]
         [Tooltip("Smallest angle in degrees between thigh and shin. A clip that folds the knee further is opened to this angle. 0 switches the limit off.")]
@@ -76,32 +128,63 @@ namespace DarkFantasy.Locomotion
         private Transform clipRoot;
         private Transform[] clipBones, bodyBones;
         private int hipsIndex = -1;
+        private int[] spineIndices;
         private float weight;
-        private float turningUntil;
         private bool moving;
         private float cycleRate = 1f;
+        private float blendReach = 1f;
         private readonly List<AnimatorClipInfo> clipInfo = new List<AnimatorClipInfo>(16);
         private readonly RaycastHit[] groundHits = new RaycastHit[8];
         private WatcherFootPlanting footPlanting;
         private Transform[] kneeChain;
         private CharacterController controller;
-        private Vector3 clipRootRest;
+        private Vector3 clipRootRestPosition;
+        private Quaternion clipRootRestRotation;
         private float groundOffset;
         private bool hasGroundOffset;
         private Vector3 lastPosition;
         private bool hasLastPosition;
         private const float TeleportDistance = 1.5f;
 
+        // The action the clips show, and the clock of the one-shot clip that plays it.
+        private Action action;
+        private int stateHash;
+        private WatcherMotionSet.ActionClip clip;
+        private bool hasClip;
+        private int timeHash;
+        private float actionTime;       // 0..1 on the one-shot clip
+        private float actionSeconds;    // seconds since the action began
+        private float airSeconds;       // seconds without ground
+        private float takeoffSpeed;     // upward speed at take-off, metres per second
+        private float anticipationStart;
+        // How far the clip skeleton is lowered because the clip rises on its own. During a cross-fade the value moves
+        // from the old state's to the new state's together with the pose.
+        private float lift, liftTarget, liftFrom, liftBlendSeconds, liftBlendElapsed;
+        private float impactSpeed;
+        // Turn in place: how far the feet are turned away from the view, in degrees, positive to the right.
+        private float bodyYaw;
+        private float lastRootYaw;
+        private bool hasRootYaw;
+        private float restSeconds;
+        private float turnProgress;
+        private float chestYaw;         // mean chest turn of the clips that play, smoothed
+
         /// <summary>Share of the clip pose on the visible skeleton this frame, 0 to 1.</summary>
         public float Weight => Smooth(weight) * masterWeight;
         /// <summary>Playback rate of the movement loop that matches the feet to the ground speed.</summary>
         public float CurrentCycleRate => cycleRate;
         public bool Ready => clipAnimator != null;
+        /// <summary>Why the clip animation is off, or null while it works or has not started yet.</summary>
+        public string Problem { get; private set; }
         public WatcherMotionSet MotionSet => motionSet;
         public Animator ClipAnimator => clipAnimator;
         public float MasterWeight { get => masterWeight; set => masterWeight = Mathf.Clamp01(value); }
         public float FootPlantingWeight { get => footPlantingWeight; set => footPlantingWeight = Mathf.Clamp01(value); }
+        public float ChestFacingWeight { get => chestFacingWeight; set => chestFacingWeight = Mathf.Clamp01(value); }
         public WatcherFootPlanting FootPlanting => footPlanting;
+        public Action CurrentAction => action;
+        /// <summary>Angle in degrees by which the feet are turned away from the view, positive to the right.</summary>
+        public float BodyYaw => bodyYaw;
         /// <summary>Height of the ground under the body relative to the player's origin, in metres. The
         /// CharacterController rests a few centimetres above the floor; the clip pose is lowered by this much.</summary>
         public float GroundOffset => groundOffset;
@@ -109,13 +192,35 @@ namespace DarkFantasy.Locomotion
         public void Configure(WatcherMotionSet set) => motionSet = set;
 
         /// <summary>
-        /// THE ownership rule: the clips own the pose only for a healthy body that stands or moves on the ground, in a
-        /// direction the clips cover, while no action without clips is under way.
+        /// THE ownership rule: the clips own the pose of a healthy, upright body, on the ground or in the air, unless
+        /// an action without clips is under way or the body moves in a direction no clip covers.
         /// </summary>
-        public static bool ClipsOwnPose(bool grounded, bool physicsPose, bool crawling, bool traversing, bool legMissing,
-            bool poseFading, bool directionCovered, bool turningInPlace)
-            => grounded && !physicsPose && !crawling && !traversing && !legMissing && !poseFading && directionCovered
-               && !turningInPlace;
+        public static bool ClipsOwnPose(bool physicsPose, bool crawling, bool climbing, bool legMissing, bool poseFading,
+            bool directionCovered)
+            => !physicsPose && !crawling && !climbing && !legMissing && !poseFading && directionCovered;
+
+        /// <summary>
+        /// Where a jump clip is during the flight. <paramref name="verticalSpeed"/> falls from the take-off speed to
+        /// minus that speed over a jump that lands at the height it started from, so the share of the flight that is
+        /// done is (take-off speed − speed) / (2 × take-off speed). The clip's own flight runs from its take-off point
+        /// to its landing point.
+        /// </summary>
+        public static float FlightTime(float takeoff, float landing, float takeoffSpeed, float verticalSpeed)
+        {
+            if (takeoffSpeed < 1e-3f) return landing;
+            float done = Mathf.Clamp01((takeoffSpeed - verticalSpeed) / (2f * takeoffSpeed));
+            return Mathf.Lerp(takeoff, landing, done);
+        }
+
+        /// <summary>
+        /// THE turn rule: a standing body steps round when the view has turned further from the feet than
+        /// <paramref name="startAngle"/>, or when a smaller but noticeable angle has rested for a while.
+        /// </summary>
+        public static bool ShouldTurn(float bodyYaw, float restSeconds, float startAngle, float settleAngle, float settleSeconds)
+        {
+            float angle = Mathf.Abs(bodyYaw);
+            return angle >= startAngle || (angle >= settleAngle && restSeconds >= settleSeconds);
+        }
 
         private void Start()
         {
@@ -124,7 +229,11 @@ namespace DarkFantasy.Locomotion
             ragdoll = GetComponent<ZombieRagdoll>();
             stealth = GetComponent<StealthTarget>();
             controller = GetComponent<CharacterController>();
-            if (motionSet == null || motionSet.Controller == null || motionSet.Avatar == null || mover == null) return;
+            Problem = motionSet == null ? "no motion set is assigned"
+                : motionSet.Controller == null ? "the motion set has no Animator Controller"
+                : motionSet.Avatar == null ? "the motion set has no Avatar"
+                : mover == null ? "the object has no PlayerZombieMover" : null;
+            if (Problem != null) return;
             BuildClipSkeleton();
         }
 
@@ -134,20 +243,21 @@ namespace DarkFantasy.Locomotion
             Animator model = null;
             foreach (var candidate in GetComponentsInChildren<Animator>())
                 if (candidate.GetComponentInChildren<SkinnedMeshRenderer>() != null) { model = candidate; break; }
-            if (model == null) return;
+            if (model == null) { Problem = "no Animator with a skinned mesh under the player"; return; }
             var skeleton = new HashSet<Transform>();
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 foreach (var bone in skin.bones)
                     for (var joint = bone; joint != null && joint != model.transform; joint = joint.parent)
                         skeleton.Add(joint);
-            if (skeleton.Count == 0) return;
+            if (skeleton.Count == 0) { Problem = "the skinned mesh has no bones"; return; }
 
             var root = new GameObject("Watcher clip skeleton");
             clipRoot = root.transform;
             clipRoot.SetParent(model.transform.parent, false);
             clipRoot.SetLocalPositionAndRotation(model.transform.localPosition, model.transform.localRotation);
             clipRoot.localScale = model.transform.localScale;
-            clipRootRest = clipRoot.localPosition;
+            clipRootRestPosition = clipRoot.localPosition;
+            clipRootRestRotation = clipRoot.localRotation;
             root.SetActive(false);
             var copies = new List<Transform>();
             var originals = new List<Transform>();
@@ -167,8 +277,17 @@ namespace DarkFantasy.Locomotion
                 Debug.LogError("[DarkFantasy] The Watcher clip skeleton has no humanoid hips; clip animation is off.", this);
                 Destroy(root);
                 clipAnimator = null;
+                Problem = "the clip skeleton has no humanoid hips";
                 return;
             }
+            var spine = new List<int>();
+            foreach (var bone in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest })
+            {
+                var joint = clipAnimator.GetBoneTransform(bone);
+                int index = joint != null ? copies.IndexOf(joint) : -1;
+                if (index >= 0) spine.Add(index);
+            }
+            spineIndices = spine.ToArray();
             footPlanting = root.AddComponent<WatcherFootPlanting>();
             footPlanting.Initialize(clipAnimator);
             kneeChain = new[]
@@ -178,29 +297,8 @@ namespace DarkFantasy.Locomotion
                 clipAnimator.GetBoneTransform(HumanBodyBones.RightUpperLeg), clipAnimator.GetBoneTransform(HumanBodyBones.RightLowerLeg),
                 clipAnimator.GetBoneTransform(HumanBodyBones.RightFoot)
             };
-        }
-
-        // The floor under the body. The CharacterController keeps a small gap above it, and a clip assumes the floor
-        // is exactly at the root, so the clip skeleton is placed on the real floor.
-        private void UpdateGround(float dt)
-        {
-            Vector3 origin = transform.position + Vector3.up * .6f;
-            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 1.4f, groundMask, QueryTriggerInteraction.Ignore);
-            float best = float.NegativeInfinity;
-            for (int i = 0; i < count; i++)
-            {
-                if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
-                if (groundHits[i].point.y > best) best = groundHits[i].point.y;
-            }
-            float target = float.IsNegativeInfinity(best) || !mover.IsGrounded
-                ? -(controller != null ? controller.skinWidth : 0f)
-                : Mathf.Clamp(best - transform.position.y, -.3f, .1f);
-            groundOffset = hasGroundOffset ? Mathf.Lerp(groundOffset, target, 1f - Mathf.Exp(-dt / .05f)) : target;
-            hasGroundOffset = true;
-            clipRoot.localPosition = clipRootRest + Vector3.up * groundOffset;
-            footPlanting.Weight = footPlantingWeight;
-            footPlanting.BodyVelocity = mover.WorldVelocity;
-            footPlanting.GroundHeight = transform.position.y + groundOffset;
+            action = Action.Stand;
+            stateHash = Idle;
         }
 
         private static void Copy(Transform source, Transform target, HashSet<Transform> skeleton, List<Transform> originals,
@@ -220,6 +318,36 @@ namespace DarkFantasy.Locomotion
             }
         }
 
+        // The floor under the body. The CharacterController keeps a small gap above it, and a clip assumes the floor
+        // is exactly at the root, so the clip skeleton is placed on the real floor. In the air the clip skeleton is
+        // also lowered by the height the clip rises on its own, because the CharacterController already carries the body.
+        private void PlaceClipSkeleton(float dt)
+        {
+            Vector3 origin = transform.position + Vector3.up * .6f;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 1.4f, groundMask, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
+                if (groundHits[i].point.y > best) best = groundHits[i].point.y;
+            }
+            bool grounded = mover.IsGrounded;
+            float target = float.IsNegativeInfinity(best) || !grounded
+                ? -(controller != null ? controller.skinWidth : 0f)
+                : Mathf.Clamp(best - transform.position.y, -.3f, .1f);
+            groundOffset = hasGroundOffset ? Mathf.Lerp(groundOffset, target, 1f - Mathf.Exp(-dt / .05f)) : target;
+            hasGroundOffset = true;
+            liftBlendElapsed += dt;
+            lift = Mathf.Lerp(liftFrom, liftTarget, liftBlendSeconds > 1e-4f ? Mathf.Clamp01(liftBlendElapsed / liftBlendSeconds) : 1f);
+            clipRoot.localPosition = clipRootRestPosition + Vector3.up * (groundOffset - lift);
+            clipRoot.localRotation = clipRootRestRotation * Quaternion.AngleAxis(bodyYaw, Vector3.up);
+            bool onGround = action == Action.Stand || action == Action.Move || action == Action.Turn
+                            || (action == Action.Land && grounded) || (action == Action.JumpStart && grounded);
+            footPlanting.Weight = onGround ? footPlantingWeight : 0f;
+            footPlanting.BodyVelocity = mover.WorldVelocity;
+            footPlanting.GroundHeight = transform.position.y + groundOffset;
+        }
+
         // After the mover (order 0) has moved the body, before the Animator evaluates this frame.
         private void Update()
         {
@@ -230,10 +358,18 @@ namespace DarkFantasy.Locomotion
             {
                 footPlanting.Release();
                 hasGroundOffset = false;
+                bodyYaw = 0f;
             }
             lastPosition = transform.position;
             hasLastPosition = true;
-            UpdateGround(dt);
+
+            float rootYaw = transform.eulerAngles.y;
+            float yawStep = hasRootYaw ? Mathf.DeltaAngle(lastRootYaw, rootYaw) : 0f;
+            // No player turns the view this far in one frame: the body was placed, not turned.
+            if (Mathf.Abs(yawStep) > 45f) { yawStep = 0f; bodyYaw = 0f; }
+            lastRootYaw = rootYaw;
+            hasRootYaw = true;
+
             Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
             float speed = planar.magnitude;
@@ -241,34 +377,243 @@ namespace DarkFantasy.Locomotion
             // starts to settle into the stand while the body still brakes, so both end together. Hysteresis keeps the
             // state from flickering around the speed threshold.
             moving = mover.MoveInput.sqrMagnitude > 1e-4f && speed > (moving ? movingSpeed * .6f : movingSpeed);
-            // Without an idle clip the stand state is empty (it would show the bind pose), so the Animator stays in
-            // the movement loop while the clip pose fades out and the older system shows the stand.
-            clipAnimator.SetBool(Moving, moving || motionSet.Idle == null);
-            clipAnimator.SetFloat(VelocityX, planar.x, velocityDamping, dt);
-            clipAnimator.SetFloat(VelocityZ, planar.y, velocityDamping, dt);
-            cycleRate = Mathf.Lerp(cycleRate, MatchedCycleRate(speed), 1f - Mathf.Exp(-dt / .08f));
+            airSeconds = mover.IsGrounded ? 0f : airSeconds + dt;
+            actionSeconds += dt;
+
+            Step(dt, speed, yawStep);
+            PlaceClipSkeleton(dt);
+
+            clipAnimator.SetFloat(VelocityX, planar.x * blendReach, velocityDamping, dt);
+            clipAnimator.SetFloat(VelocityZ, planar.y * blendReach, velocityDamping, dt);
+            cycleRate = Mathf.Lerp(cycleRate, MatchedCycleRate(speed, dt), 1f - Mathf.Exp(-dt / .08f));
             clipAnimator.SetFloat(CycleRate, cycleRate);
+            if (hasClip && timeHash != 0) clipAnimator.SetFloat(timeHash, Mathf.Clamp01(actionTime));
+            float facing = MeanChestYaw();
+            chestYaw = Mathf.Lerp(chestYaw, facing, 1f - Mathf.Exp(-dt / .15f));
+        }
+
+        // Chooses the action from what the body does and advances the clock of a one-shot clip.
+        private void Step(float dt, float speed, float yawStep)
+        {
+            bool grounded = mover.IsGrounded;
+            switch (action)
+            {
+                case Action.Stand:
+                case Action.Move:
+                case Action.Turn:
+                    if (mover.JumpPending && BeginJump(speed)) break;
+                    if (airSeconds > fallDelay && BeginFall()) break;
+                    if (moving)
+                    {
+                        if (action != Action.Move) Enter(Action.Move, Locomotion, startStopBlend);
+                        // The feet catch up with the view within the first steps.
+                        bodyYaw = Mathf.Lerp(bodyYaw, 0f, 1f - Mathf.Exp(-dt / .12f));
+                        break;
+                    }
+                    if (action == Action.Move) Enter(Action.Stand, Idle, startStopBlend * 1.25f);
+                    StepTurn(dt, yawStep);
+                    break;
+
+                case Action.JumpStart:
+                    // The crouch before the take-off takes as long as the mover waits before it lifts the body.
+                    float wait = Mathf.Max(mover.JumpTakeoffDelay, .02f);
+                    actionTime = Mathf.Lerp(anticipationStart, clip.Takeoff, Mathf.Clamp01(actionSeconds / wait));
+                    bodyYaw = Mathf.Lerp(bodyYaw, 0f, 1f - Mathf.Exp(-dt / .08f));
+                    if (!mover.JumpPending)
+                    {
+                        if (!grounded || mover.VerticalSpeed > .5f)
+                        {
+                            action = Action.JumpFlight;
+                            actionSeconds = 0f;
+                            takeoffSpeed = Mathf.Max(mover.VerticalSpeed, 1f);
+                            footPlanting.Release();
+                        }
+                        else if (actionSeconds > wait + .25f) Enter(Action.Stand, Idle, .2f);   // the jump was cancelled
+                    }
+                    break;
+
+                case Action.JumpFlight:
+                    actionTime = FlightTime(clip.Takeoff, clip.Landing, takeoffSpeed, mover.VerticalSpeed);
+                    liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
+                    impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
+                    if (grounded && actionSeconds > .08f) { BeginLanding(true); break; }
+                    // The body falls further than the jump clip covers: a drop behind the take-off point.
+                    float expected = 2f * takeoffSpeed / Mathf.Max(mover.GravityMagnitude, .1f);
+                    if (actionSeconds > expected + .2f) BeginFall();
+                    break;
+
+                case Action.Fall:
+                    impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
+                    if (mover.JumpPending && grounded && BeginJump(speed)) break;
+                    if (grounded) BeginLanding(false);
+                    break;
+
+                case Action.Land:
+                    actionTime += dt * landingRate / Mathf.Max(clip.Length, .1f);
+                    liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
+                    if (mover.JumpPending && BeginJump(speed)) break;
+                    if (!grounded && airSeconds > fallDelay && BeginFall()) break;
+                    // A body that keeps running leaves the landing as soon as the impact is taken.
+                    if (moving && actionSeconds > .12f) { Enter(Action.Move, Locomotion, .22f); break; }
+                    if (actionTime >= .97f) Enter(Action.Stand, Idle, .25f);
+                    break;
+            }
+        }
+
+        // While the body stands, the feet stay where they are and the view turns over them. Past a limit the body
+        // steps round with the turn clip. The clip steps in place; this code turns the clip skeleton by the share of
+        // the turn the clip has done.
+        private void StepTurn(float dt, float yawStep)
+        {
+            if (!motionSet.TryFindAction(TurnLeftState, out _)) { bodyYaw = 0f; return; }
+            // The view turned by yawStep; the feet did not, so they are now further from the view.
+            bodyYaw = Mathf.Clamp(Mathf.DeltaAngle(0f, bodyYaw - yawStep), -maximumTurnLag, maximumTurnLag);
+            restSeconds = Mathf.Abs(yawStep) > 20f * dt ? 0f : restSeconds + dt;
+            if (action == Action.Turn)
+            {
+                actionTime += dt * turnRate / Mathf.Max(clip.Length, .1f);
+                float progress = clip.TurnProgress != null ? clip.TurnProgress.Evaluate(actionTime) : actionTime;
+                // The remaining angle shrinks in step with the clip, also when the view keeps turning meanwhile.
+                float left = 1f - turnProgress, now = 1f - progress;
+                if (left > 1e-4f) bodyYaw *= Mathf.Clamp01(now / left);
+                turnProgress = progress;
+                if (progress >= .995f || actionTime >= 1f)
+                {
+                    bodyYaw = Mathf.Abs(bodyYaw) < 2f ? 0f : bodyYaw;
+                    Enter(Action.Stand, Idle, .25f);
+                    restSeconds = 0f;
+                }
+                return;
+            }
+            if (!ShouldTurn(bodyYaw, restSeconds, turnStartAngle, turnSettleAngle, turnSettleSeconds)) return;
+            // Feet to the right of the view: the body must turn left to face it again.
+            string slot = bodyYaw > 0f ? TurnLeftState : TurnRightState;
+            if (!motionSet.TryFindAction(slot, out var turn)) return;
+            Enter(Action.Turn, Animator.StringToHash(slot), .15f, turn);
+            turnProgress = 0f;
+        }
+
+        private bool BeginJump(float speed)
+        {
+            string slot = speed > runningJumpSpeed ? JumpRunningState : JumpStandingState;
+            if (!motionSet.TryFindAction(slot, out var jump)
+                && !motionSet.TryFindAction(slot == JumpRunningState ? JumpStandingState : JumpRunningState, out jump)) return false;
+            // Only the last part of the clip's crouch fits into the mover's short wait before the take-off.
+            anticipationStart = Mathf.Max(0f, jump.Takeoff - .22f / Mathf.Max(jump.Length, .1f));
+            Enter(Action.JumpStart, Animator.StringToHash(jump.Slot), .08f, jump);
+            actionTime = anticipationStart;
+            impactSpeed = 0f;
+            return true;
+        }
+
+        private bool BeginFall()
+        {
+            if (!motionSet.TryFindAction(FallState, out var fall)) return false;
+            Enter(Action.Fall, FallHash, .25f, fall);
+            // The fall loop hangs in the air on its own; the feet are brought down to the body's real height.
+            liftTarget = fall.Lift != null ? fall.Lift.Evaluate(.5f) : 0f;
+            footPlanting.Release();
+            return true;
+        }
+
+        private void BeginLanding(bool fromJump)
+        {
+            if (fromJump && hasClip && clip.Landing < .98f)
+            {
+                // The jump clip carries its own landing; it continues from its touch-down point.
+                action = Action.Land;
+                actionSeconds = 0f;
+                actionTime = clip.Landing;
+                liftTarget = 0f;
+                return;
+            }
+            string slot = impactSpeed > hardLandingSpeed ? LandHardState : LandState;
+            if (!motionSet.TryFindAction(slot, out var land) && !motionSet.TryFindAction(LandState, out land))
+            {
+                Enter(moving ? Action.Move : Action.Stand, moving ? Locomotion : Idle, .2f);
+                return;
+            }
+            Enter(Action.Land, Animator.StringToHash(land.Slot), .1f, land);
+            // The landing clip starts in the air; it is entered just before its feet reach the ground.
+            actionTime = Mathf.Max(0f, land.Landing - .06f / Mathf.Max(land.Length, .1f));
+            liftTarget = land.Lift != null ? land.Lift.Evaluate(actionTime) : 0f;
+        }
+
+        private void Enter(Action next, int state, float blend, WatcherMotionSet.ActionClip? one = null)
+        {
+            action = next;
+            actionSeconds = 0f;
+            actionTime = 0f;
+            hasClip = one.HasValue;
+            if (one.HasValue)
+            {
+                clip = one.Value;
+                timeHash = clip.Slot == FallState ? 0 : Animator.StringToHash(ActionTimePrefix + clip.Slot);
+            }
+            if (next == Action.Stand || next == Action.Move || next == Action.Turn) liftTarget = 0f;
+            if (state == stateHash && next != Action.Turn) return;
+            stateHash = state;
+            liftFrom = lift;
+            liftBlendSeconds = blend;
+            liftBlendElapsed = 0f;
+            clipAnimator.CrossFadeInFixedTime(state, blend, 0);
         }
 
         // Rate that makes the blended loop cover the real ground speed. One blended loop lasts the weighted mean of
         // the clip lengths and covers the weighted mean of the clip strides.
-        private float MatchedCycleRate(float speed)
+        //
+        // A blend of two clips that move at right angles (a diagonal) covers less ground than either clip, so it would
+        // need a hurried playback rate. Instead the blend point reaches further out, toward faster clips, until the
+        // blend covers the real speed at a calm rate. blendReach is that factor; it is 1 in the recorded directions.
+        private float MatchedCycleRate(float speed, float dt)
         {
-            if (speed < movingSpeed * .6f || clipAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash != Locomotion) return 1f;
-            clipInfo.Clear();
-            clipAnimator.GetCurrentAnimatorClipInfo(0, clipInfo);
+            if (speed < movingSpeed * .6f || !MovementClips())
+            {
+                blendReach = Mathf.MoveTowards(blendReach, 1f, dt * 2f);
+                return 1f;
+            }
             Vector2 stride = Vector2.zero;
             float duration = 0f;
             for (int i = 0; i < clipInfo.Count; i++)
             {
-                if (!motionSet.TryFind(clipInfo[i].clip, out var clip)) continue;
-                stride += clip.Velocity * (clip.Length * clipInfo[i].weight);
-                duration += clip.Length * clipInfo[i].weight;
+                if (!motionSet.TryFind(clipInfo[i].clip, out var found)) continue;
+                stride += found.Velocity * (found.Length * clipInfo[i].weight);
+                duration += found.Length * clipInfo[i].weight;
             }
             if (duration < 1e-4f) return 1f;
             float natural = stride.magnitude / duration;
             if (natural < 1e-3f) return 1f;
-            return Mathf.Clamp(speed / natural, cycleRateRange.x, cycleRateRange.y);
+            float wanted = speed / natural;
+            blendReach = Mathf.Clamp(blendReach + (wanted - calmCycleRate) * dt * 3f, 1f, maximumBlendReach);
+            return Mathf.Clamp(wanted, cycleRateRange.x, cycleRateRange.y);
+        }
+
+        // Fills clipInfo with the clips of the movement loop, also while the Animator is still blending into it.
+        private bool MovementClips()
+        {
+            clipInfo.Clear();
+            if (clipAnimator.IsInTransition(0) && clipAnimator.GetNextAnimatorStateInfo(0).shortNameHash == Locomotion)
+            {
+                clipAnimator.GetNextAnimatorClipInfo(0, clipInfo);
+                return clipInfo.Count > 0;
+            }
+            if (clipAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash != Locomotion) return false;
+            clipAnimator.GetCurrentAnimatorClipInfo(0, clipInfo);
+            return clipInfo.Count > 0;
+        }
+
+        // Mean chest turn of the movement clips that play now, in degrees. Other actions face straight ahead.
+        private float MeanChestYaw()
+        {
+            if (action != Action.Move || !MovementClips()) return 0f;
+            float sum = 0f, total = 0f;
+            for (int i = 0; i < clipInfo.Count; i++)
+            {
+                if (!motionSet.TryFind(clipInfo[i].clip, out var found)) continue;
+                sum += found.ChestYaw * clipInfo[i].weight;
+                total += clipInfo[i].weight;
+            }
+            return total > 1e-4f ? sum / total : 0f;
         }
 
         // After the procedural pose (WatcherUhpaLocomotion 50, ProceduralRig 100), before the head, item and camera
@@ -286,19 +631,42 @@ namespace DarkFantasy.Locomotion
                 LimitKnee(kneeChain[0], kneeChain[1], kneeChain[2], minimumKneeAngle);
                 LimitKnee(kneeChain[3], kneeChain[4], kneeChain[5], minimumKneeAngle);
             }
-            // The clip skeleton stands on the real floor; the visible model does not move, so its hips get the same drop.
             var hips = bodyBones[hipsIndex];
-            Vector3 hipsPosition = clipBones[hipsIndex].localPosition
-                                   + hips.parent.InverseTransformVector(Vector3.up * groundOffset);
+            var clipHips = clipBones[hipsIndex];
             if (w >= 1f)
             {
                 for (int i = 0; i < bodyBones.Length; i++) bodyBones[i].localRotation = clipBones[i].localRotation;
-                hips.localPosition = hipsPosition;
-                return;
+                // The clip skeleton stands on the real floor and is turned with the feet; the visible model is not,
+                // so the hips take their place and turn from the clip skeleton in world space.
+                hips.SetPositionAndRotation(clipHips.position, clipHips.rotation);
             }
-            for (int i = 0; i < bodyBones.Length; i++)
-                bodyBones[i].localRotation = Quaternion.Slerp(bodyBones[i].localRotation, clipBones[i].localRotation, w);
-            hips.localPosition = Vector3.Lerp(hips.localPosition, hipsPosition, w);
+            else
+            {
+                Vector3 hipsPosition = hips.position;
+                Quaternion hipsRotation = hips.rotation;
+                for (int i = 0; i < bodyBones.Length; i++)
+                    bodyBones[i].localRotation = Quaternion.Slerp(bodyBones[i].localRotation, clipBones[i].localRotation, w);
+                hips.SetPositionAndRotation(Vector3.Lerp(hipsPosition, clipHips.position, w),
+                    Quaternion.Slerp(hipsRotation, clipHips.rotation, w));
+            }
+            FaceChest(w);
+        }
+
+        // Chest facing. The hips may be turned away from the view: by a sideways run clip, or because the feet wait
+        // for a turn in place. The spine takes that turn back, in equal shares per spine bone, so the chest, the arms
+        // and what they carry stay toward the view. The natural counter-swing of the shoulders in a step stays,
+        // because only the mean turn of the clip is removed.
+        private void FaceChest(float poseWeight)
+        {
+            if (chestFacingWeight <= 0f || spineIndices == null || spineIndices.Length == 0) return;
+            float twist = Mathf.Clamp(-(bodyYaw + chestYaw), -maximumSpineTwist, maximumSpineTwist) * chestFacingWeight * poseWeight;
+            if (Mathf.Abs(twist) < .05f) return;
+            Quaternion share = Quaternion.AngleAxis(twist / spineIndices.Length, transform.up);
+            for (int i = 0; i < spineIndices.Length; i++)
+            {
+                var bone = bodyBones[spineIndices[i]];
+                bone.rotation = share * bone.rotation;
+            }
         }
 
         /// <summary>
@@ -322,24 +690,18 @@ namespace DarkFantasy.Locomotion
             bool physicsPose = ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
             bool crawling = (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
                             || (procedural != null && procedural.CrawlWeight > 0f);
-            bool traversing = mover.JumpPending
-                              || (procedural != null && procedural.Traversal != null
-                                  && procedural.Traversal.Current != WatcherTraversal.Stage.None);
+            // The ledge climb and the vault have no clips yet; the jump has.
+            var stage = procedural != null && procedural.Traversal != null ? procedural.Traversal.Current : WatcherTraversal.Stage.None;
+            bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun;
             bool fading = procedural != null && procedural.PoseFading;
             Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
-            // Standing is covered only by an idle clip of the Watcher's own; moving, by a clip for that direction.
-            // A direction between two clips, such as a diagonal, is covered by their blend.
-            bool covered = moving
-                ? motionSet.AngleToNearestClip(planar) <= coveredAngle || motionSet.Brackets(planar)
-                : motionSet.Idle != null;
-            // The controller has no turn-in-place states yet (their clips are not in the project), so a standing turn
-            // stays with the procedural turn steps.
-            if (!moving && Mathf.Abs(mover.YawRate) * Mathf.Rad2Deg > turnInPlaceRate)
-                turningUntil = Time.time + turnInPlaceHold;
-            bool turning = !moving && Time.time < turningUntil;
-            return ClipsOwnPose(mover.IsGrounded, physicsPose, crawling, traversing,
-                legLoss != null && legLoss.AnyMissing, fading, covered, turning);
+            // Standing is covered by the Watcher's idle clip; moving, by a clip for that direction or by the blend of
+            // the two clips on either side of it, such as a diagonal. In the air every direction is covered.
+            bool covered = action != Action.Move
+                ? motionSet.Idle != null
+                : motionSet.AngleToNearestClip(planar) <= coveredAngle || motionSet.Brackets(planar);
+            return ClipsOwnPose(physicsPose, crawling, climbing, legLoss != null && legLoss.AnyMissing, fading, covered);
         }
 
         private static float Smooth(float t) => t * t * (3f - 2f * t);

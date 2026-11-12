@@ -40,6 +40,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
             public float LeftGround, RightGround;
             public float LeftKnee, RightKnee, LeftElbow, RightElbow;
             public float ClipWeight, CycleRate;
+            public int Action;
+            public float BodyYaw;
             public bool LeftPlanted, RightPlanted;
             public float LeftCorrection, RightCorrection, LeftLift, RightLift, PelvisDrop;
             public Vector3 Eye;
@@ -78,20 +80,22 @@ namespace DarkFantasy.Locomotion.Diagnostics
         private int savedCaptureFramerate;
         private InputSettings.EditorInputBehaviorInPlayMode savedEditorBehavior;
         private bool settingsSaved;
+        private InputSettings.BackgroundBehavior savedBackgroundBehavior;
+        private bool savedRunInBackground;
         private LayerMask groundMask = ~0;
         private float viewHeight = 2.4f;
 
         /// <summary>Starts a probe on the active player. Images are saved every <paramref name="imageEveryFrames"/>
         /// frames when it is above zero. The frame time is fixed at 1/60 s so that runs are repeatable.</summary>
         public static WatcherMotionProbe Begin(string outputDirectory, string scenario, int imageEveryFrames = 0, int imageSize = 384,
-            bool flatArena = false)
+            bool flatArena = false, float startBlockHeight = 0f)
         {
             if (Active != null) Destroy(Active.gameObject);
             var mover = FindFirstObjectByType<PlayerZombieMover>();
             if (mover == null) throw new InvalidOperationException("No PlayerZombieMover in the scene.");
             var host = new GameObject("WatcherMotionProbe");
             var probe = host.AddComponent<WatcherMotionProbe>();
-            if (flatArena) probe.MoveToFlatArena(mover);
+            if (flatArena) probe.MoveToFlatArena(mover, startBlockHeight);
             probe.Setup(mover.transform, outputDirectory, scenario, imageEveryFrames, imageSize);
             Active = probe;
             return probe;
@@ -100,7 +104,9 @@ namespace DarkFantasy.Locomotion.Diagnostics
         public const float ArenaHeight = 100f;
 
         // A large flat floor high above the scene, so that a long straight run meets no station of the lab.
-        private void MoveToFlatArena(PlayerZombieMover mover)
+        // startBlockHeight above zero puts the player on a block of that height, 3 m deep, so that a walk forward ends
+        // in a drop: the test of the fall and of the landing.
+        private void MoveToFlatArena(PlayerZombieMover mover, float startBlockHeight)
         {
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Probe flat arena";
@@ -110,7 +116,16 @@ namespace DarkFantasy.Locomotion.Diagnostics
             floor.GetComponent<Renderer>().material.color = new Color(.12f, .2f, .22f);
             var controller = mover.GetComponent<CharacterController>();
             controller.enabled = false;
-            mover.transform.SetPositionAndRotation(new Vector3(0f, ArenaHeight + .02f, 0f), Quaternion.identity);
+            if (startBlockHeight > 0f)
+            {
+                var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                block.name = "Probe start block";
+                block.transform.SetParent(transform, false);
+                block.transform.position = new Vector3(0f, ArenaHeight + startBlockHeight * .5f, 0f);
+                block.transform.localScale = new Vector3(6f, startBlockHeight, 3f);
+                block.GetComponent<Renderer>().material.color = new Color(.2f, .28f, .3f);
+            }
+            mover.transform.SetPositionAndRotation(new Vector3(0f, ArenaHeight + startBlockHeight + .02f, 0f), Quaternion.identity);
             controller.enabled = true;
             mover.ResetMotionAfterRecovery();
             Physics.SyncTransforms();
@@ -170,6 +185,14 @@ namespace DarkFantasy.Locomotion.Diagnostics
             savedEditorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            // The run must not depend on which window has the focus, or on the screen being awake.
+            savedBackgroundBehavior = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            savedRunInBackground = Application.runInBackground;
+            Application.runInBackground = true;
+            // A device that was switched off when the editor lost the focus stays off until it is switched on again.
+            if (Keyboard.current != null && !Keyboard.current.enabled) InputSystem.EnableDevice(Keyboard.current);
+            if (Mouse.current != null && !Mouse.current.enabled) InputSystem.EnableDevice(Mouse.current);
             settingsSaved = true;
 
             if (imageEvery > 0)
@@ -308,6 +331,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
                 LeftKnee = Interior(leftUpperLeg, leftLowerLeg, leftFoot), RightKnee = Interior(rightUpperLeg, rightLowerLeg, rightFoot),
                 LeftElbow = Interior(leftUpperArm, leftLowerArm, leftHand), RightElbow = Interior(rightUpperArm, rightLowerArm, rightHand),
                 ClipWeight = clipAnimation != null ? clipAnimation.Weight : 0f,
+                Action = clipAnimation != null ? (int)clipAnimation.CurrentAction : -1,
+                BodyYaw = clipAnimation != null ? clipAnimation.BodyYaw : 0f,
                 CycleRate = clipAnimation != null ? clipAnimation.CurrentCycleRate : 0f,
                 Eye = eye != null ? eye.transform.position : Vector3.zero,
                 LeftPlanted = planting != null && planting.LeftPlanted, RightPlanted = planting != null && planting.RightPlanted,
@@ -376,6 +401,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
             if (!settingsSaved) return;
             Time.captureFramerate = savedCaptureFramerate;
             InputSystem.settings.editorInputBehaviorInPlayMode = savedEditorBehavior;
+            InputSystem.settings.backgroundBehavior = savedBackgroundBehavior;
+            Application.runInBackground = savedRunInBackground;
             settingsSaved = false;
         }
 
@@ -390,7 +417,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
         {
             var text = new StringBuilder();
             text.AppendLine("frame,segment,label,time,rootX,rootY,rootZ,yaw,velX,velY,velZ,hipsX,hipsY,hipsZ,"
-                + "lfX,lfY,lfZ,rfX,rfY,rfZ,ltX,ltY,ltZ,rtX,rtY,rtZ,lGround,rGround,lKnee,rKnee,lElbow,rElbow,headX,headY,headZ,eyeX,eyeY,eyeZ,clipWeight,cycleRate,lPlanted,rPlanted,lCorrection,rCorrection,lLift,rLift,pelvisDrop,finite");
+                + "lfX,lfY,lfZ,rfX,rfY,rfZ,ltX,ltY,ltZ,rtX,rtY,rtZ,lGround,rGround,lKnee,rKnee,lElbow,rElbow,headX,headY,headZ,eyeX,eyeY,eyeZ,clipWeight,cycleRate,lPlanted,rPlanted,lCorrection,rCorrection,lLift,rLift,pelvisDrop,action,bodyYaw,finite");
             var culture = CultureInfo.InvariantCulture;
             foreach (var s in samples)
             {
@@ -407,7 +434,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
                     .Append(s.LeftPlanted ? 1 : 0).Append(',').Append(s.RightPlanted ? 1 : 0).Append(',')
                     .Append(s.LeftCorrection.ToString("F3", culture)).Append(',').Append(s.RightCorrection.ToString("F3", culture)).Append(',')
                     .Append(s.LeftLift.ToString("F3", culture)).Append(',').Append(s.RightLift.ToString("F3", culture)).Append(',')
-                    .Append(s.PelvisDrop.ToString("F3", culture)).Append(',');
+                    .Append(s.PelvisDrop.ToString("F3", culture)).Append(',')
+                    .Append(s.Action).Append(',').Append(s.BodyYaw.ToString("F1", culture)).Append(',');
                 text.Append(s.Finite ? 1 : 0).AppendLine();
             }
             File.WriteAllText(Path.Combine(OutputDirectory, "samples.csv"), text.ToString());

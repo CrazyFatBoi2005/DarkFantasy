@@ -1347,7 +1347,7 @@ Avatar:
         m_X: []
     m_RootMotionSkeletonIndexArray: 
   m_TOS:
-    4106327114: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1
+    2488112565: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm/mixamorig:RightHand/mixamorig:RightHandThumb1
     3039579149: SmartRigArmature/mixamorig:Hips/mixamorig:RightUpLeg/mixamorig:RightLeg/mixamorig:RightFoot/mixamorig:RightToeBase
     2055770529: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm/mixamorig:LeftHand/mixamorig:LeftHandIndex1/mixamorig:LeftHandIndex2
     974103734: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm/mixamorig:LeftForeArm/mixamorig:LeftHand/mixamorig:LeftHandMiddle1
@@ -1417,7 +1417,7 @@ Avatar:
     721433241: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:LeftShoulder/mixamorig:LeftArm
     2238853198: SmartRigArmature/mixamorig:Hips/mixamorig:Spine
     2514132229: SmartRigArmature/mixamorig:Hips/mixamorig:LeftUpLeg
-    2488112565: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1/mixamorig:Spine2/mixamorig:RightShoulder/mixamorig:RightArm/mixamorig:RightForeArm/mixamorig:RightHand/mixamorig:RightHandThumb1
+    4106327114: SmartRigArmature/mixamorig:Hips/mixamorig:Spine/mixamorig:Spine1
   m_HumanDescription:
     serializedVersion: 3
     m_Human:

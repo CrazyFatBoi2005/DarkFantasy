@@ -25,7 +25,7 @@ namespace DarkFantasy.EditorTools
         public const string ModelPath = "Assets/Game/Art/Watcher/WatcherPlayer.fbx";
         public const string AvatarPath = OutputFolder + "/WatcherClipAvatar.asset";
 
-        public enum SlotKind { Idle, Moving, OneShot }
+        public enum SlotKind { Idle, Moving, Turn, Jump, Fall, Land }
 
         public readonly struct Slot
         {
@@ -36,22 +36,28 @@ namespace DarkFantasy.EditorTools
             public Slot(string id, SlotKind kind, params string[] fileNames) { Id = id; Kind = kind; FileNames = fileNames; }
         }
 
-        /// <summary>The clip slots of the base locomotion. Other actions are added here when their clips arrive.</summary>
+        /// <summary>
+        /// The clip slots. File names are the builder's own name first, then the names the clips have in the Mixamo
+        /// library. Sideways clips and the turn are recorded for the left side only; the right side is their mirrored
+        /// copy, so both sides move the same way.
+        /// </summary>
         public static readonly Slot[] Slots =
         {
-            // File names are the builder's own name first, then the names the clips have in the Mixamo library.
             new Slot("Idle", SlotKind.Idle, "Idle", "Breathing Idle", "Standing Idle"),
             new Slot("WalkForward", SlotKind.Moving, "WalkForward", "Walking"),
             new Slot("RunForward", SlotKind.Moving, "RunForward", "Running"),
             new Slot("SprintForward", SlotKind.Moving, "SprintForward", "FastRun", "Fast Run"),
-            new Slot("WalkBackward", SlotKind.Moving, "WalkBackward", "Walking Backwards", "Walking Backward"),
-            new Slot("RunBackward", SlotKind.Moving, "RunBackward", "Running Backward", "Jog Backward"),
-            new Slot("WalkStrafeLeft", SlotKind.Moving, "WalkStrafeLeft", "Left Strafe Walking", "Left Strafe Walk", "Walk Strafe Left"),
-            new Slot("WalkStrafeRight", SlotKind.Moving, "WalkStrafeRight", "Right Strafe Walking", "Right Strafe Walk", "Walk Strafe Right"),
-            new Slot("RunStrafeLeft", SlotKind.Moving, "RunStrafeLeft", "Left Strafe", "Jog Strafe Left"),
-            new Slot("RunStrafeRight", SlotKind.Moving, "RunStrafeRight", "Right Strafe", "Jog Strafe Right"),
-            new Slot("TurnLeft90", SlotKind.OneShot, "TurnLeft90", "Standing Turn Left 90", "Unarmed Turn Left 90", "Left Turn 90"),
-            new Slot("TurnRight90", SlotKind.OneShot, "TurnRight90", "Standing Turn Right 90", "Unarmed Turn Right 90", "Right Turn 90"),
+            new Slot("WalkBackward", SlotKind.Moving, "WalkBackward", "Walking Backwards Plain", "Walking Backward"),
+            new Slot("RunBackward", SlotKind.Moving, "RunBackward", "Jog Backward"),
+            new Slot("SprintBackward", SlotKind.Moving, "SprintBackward", "Running Backward"),
+            new Slot("JogStrafeLeft", SlotKind.Moving, "JogStrafeLeft", "Jog Strafe Left"),
+            new Slot("RunStrafeLeft", SlotKind.Moving, "RunStrafeLeft", "Left Strafe"),
+            new Slot("TurnLeft", SlotKind.Turn, "TurnLeft", "Left Turn 90", "Standing Turn Left 90", "Left Turn"),
+            new Slot("JumpStanding", SlotKind.Jump, "JumpStanding", "Standing Jump"),
+            new Slot("JumpRunning", SlotKind.Jump, "JumpRunning", "Running Jump"),
+            new Slot("Fall", SlotKind.Fall, "Fall", "Falling Idle"),
+            new Slot("Land", SlotKind.Land, "Land", "Falling To Landing"),
+            new Slot("LandHard", SlotKind.Land, "LandHard", "Hard Landing"),
         };
 
         public const string MirroredSuffix = "Mirrored";
@@ -62,7 +68,7 @@ namespace DarkFantasy.EditorTools
         {
             public string Slot, Path, ClipName, Mirror;
             public Vector2 Velocity;
-            public float Length, LeftPhase, RightPhase;
+            public float Length, LeftPhase, RightPhase, ChestYaw;
         }
 
         public sealed class Report
@@ -96,18 +102,23 @@ namespace DarkFantasy.EditorTools
                 report.Found.Add(slot.Id);
             }
             foreach (var slot in Slots)
-                if (chosen.TryGetValue(slot.Id, out var path)) ConfigureImport(path, slot.Kind != SlotKind.OneShot, slot.Id);
+            {
+                if (!chosen.TryGetValue(slot.Id, out var path)) continue;
+                bool loop = slot.Kind == SlotKind.Idle || slot.Kind == SlotKind.Moving || slot.Kind == SlotKind.Fall;
+                // A turn keeps its rotation as root motion: the pose then steps in place and the code turns the body.
+                ConfigureImport(path, loop, slot.Id, slot.Kind == SlotKind.Turn ? true : (bool?)null, slot.Kind != SlotKind.Turn);
+            }
 
             var avatar = BuildClipAvatar();
-
-            // Measure each movement loop on the Watcher body.
             var measured = new List<Measured>();
+            var actions = new List<WatcherMotionSet.ActionClip>();
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             var sampler = UnityEngine.Object.Instantiate(model);
             sampler.hideFlags = HideFlags.HideAndDontSave;
             sampler.GetComponent<Animator>().avatar = avatar;
             try
             {
+                // Measure each movement loop on the Watcher body.
                 foreach (var slot in Slots)
                 {
                     if (slot.Kind != SlotKind.Moving || !chosen.TryGetValue(slot.Id, out var path)) continue;
@@ -115,7 +126,35 @@ namespace DarkFantasy.EditorTools
                     if (clip == null) continue;
                     var entry = new Measured { Slot = slot.Id, Path = path, ClipName = slot.Id, Length = clip.length };
                     entry.Velocity = MeasureGroundVelocity(sampler, clip, out entry.LeftPhase, out entry.RightPhase);
+                    entry.ChestYaw = MeasureChestYaw(sampler, clip);
                     measured.Add(entry);
+                }
+
+                // A clip that plays once must start facing straight ahead, like the stand it starts from.
+                foreach (var slot in Slots)
+                {
+                    if (slot.Kind == SlotKind.Moving || !chosen.TryGetValue(slot.Id, out var path)) continue;
+                    AlignFacing(path, slot.Id, sampler, slot.Kind == SlotKind.Fall);
+                    if (slot.Kind == SlotKind.Turn) AlignFacing(path, slot.Id + MirroredSuffix, sampler, false);
+                }
+
+                // The standing pose gives the floor height the one-shot clips are measured against.
+                AnimationClip stand = chosen.TryGetValue("Idle", out var standPath) ? LoadClip(standPath, "Idle") : null;
+                float floor = stand != null ? LowestFoot(sampler, stand, 0f) : 0f;
+                foreach (var slot in Slots)
+                {
+                    if (slot.Kind == SlotKind.Idle || slot.Kind == SlotKind.Moving || !chosen.TryGetValue(slot.Id, out var path)) continue;
+                    var clip = LoadClip(path, slot.Id);
+                    if (clip == null) continue;
+                    var action = MeasureAction(sampler, clip, slot.Id, floor);
+                    actions.Add(action);
+                    if (slot.Kind != SlotKind.Turn) continue;
+                    var mirrored = LoadClip(path, slot.Id + MirroredSuffix);
+                    if (mirrored == null) continue;
+                    action.Slot = "TurnRight";
+                    action.Clip = mirrored;
+                    action.TurnDegrees = -action.TurnDegrees;
+                    actions.Add(action);
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(sampler); }
@@ -132,12 +171,11 @@ namespace DarkFantasy.EditorTools
                 measured.Add(new Measured
                 {
                     Slot = entry.Slot + MirroredSuffix, Path = entry.Path, ClipName = entry.Slot + MirroredSuffix, Mirror = entry.Slot,
-                    Length = entry.Length, Velocity = mirroredVelocity, LeftPhase = entry.RightPhase, RightPhase = entry.LeftPhase
+                    Length = entry.Length, Velocity = mirroredVelocity, LeftPhase = entry.RightPhase, RightPhase = entry.LeftPhase,
+                    ChestYaw = -entry.ChestYaw
                 });
             }
 
-            // No stand-in from another character: a borrowed zombie idle put the Watcher in a wide stance with raised
-            // arms. Until the Watcher has its own idle clip the stand stays with the older procedural pose.
             // Clips are loaded after the last reimport, so every reference points at the final asset.
             AnimationClip idle = chosen.TryGetValue("Idle", out var idlePath) ? LoadClip(idlePath, "Idle") : null;
             var moving = new List<WatcherMotionSet.MovingClip>();
@@ -148,11 +186,19 @@ namespace DarkFantasy.EditorTools
                 // The loops are aligned on the moment the left foot lands, so blended clips step together.
                 moving.Add(new WatcherMotionSet.MovingClip
                 {
-                    Slot = entry.Slot, Clip = clip, Velocity = entry.Velocity, Length = entry.Length, CycleOffset = entry.LeftPhase
+                    Slot = entry.Slot, Clip = clip, Velocity = entry.Velocity, Length = entry.Length, CycleOffset = entry.LeftPhase,
+                    ChestYaw = entry.ChestYaw
                 });
             }
+            for (int i = 0; i < actions.Count; i++)
+            {
+                var action = actions[i];
+                string source = action.Slot == "TurnRight" ? "TurnLeft" : action.Slot;
+                action.Clip = LoadClip(chosen[source], action.Slot == "TurnRight" ? "TurnLeft" + MirroredSuffix : action.Slot);
+                actions[i] = action;
+            }
 
-            var controller = BuildController(idle, moving);
+            var controller = BuildController(idle, moving, actions);
             var set = AssetDatabase.LoadAssetAtPath<WatcherMotionSet>(MotionSetPath);
             if (set == null)
             {
@@ -164,9 +210,10 @@ namespace DarkFantasy.EditorTools
             set.Idle = idle;
             set.IdleIsPlaceholder = report.IdleIsPlaceholder;
             set.Moving = moving.ToArray();
+            set.Actions = actions.ToArray();
             set.MissingSlots = report.Missing.ToArray();
             EditorUtility.SetDirty(set);
-            // Only these two assets are written; other assets that happen to be dirty in the editor stay untouched.
+            // Only these assets are written; other assets that happen to be dirty in the editor stay untouched.
             AssetDatabase.SaveAssetIfDirty(controller);
             AssetDatabase.SaveAssetIfDirty(set);
             report.MotionSet = set;
@@ -285,7 +332,7 @@ namespace DarkFantasy.EditorTools
         /// Humanoid import with the root motion of loops kept out of the pose: the root does not turn or bob with each
         /// step, and a clip recorded in place stays in place. Returns true when the asset was reimported.
         /// </summary>
-        public static bool ConfigureImport(string path, bool loop, string clipName = null, bool? mirroredCopy = null)
+        public static bool ConfigureImport(string path, bool loop, string clipName = null, bool? mirroredCopy = null, bool bakeRotation = true)
         {
             var importer = AssetImporter.GetAtPath(path) as ModelImporter;
             if (importer == null) return false;
@@ -328,7 +375,7 @@ namespace DarkFantasy.EditorTools
                 if (clipName != null && clip.name != clipName) { clip.name = clipName; changed = true; }
                 Set(ref changed, clip.loopTime, loop, v => clip.loopTime = v);
                 Set(ref changed, clip.loopPose, loop, v => clip.loopPose = v);
-                Set(ref changed, clip.lockRootRotation, true, v => clip.lockRootRotation = v);
+                Set(ref changed, clip.lockRootRotation, bakeRotation, v => clip.lockRootRotation = v);
                 Set(ref changed, clip.keepOriginalOrientation, true, v => clip.keepOriginalOrientation = v);
                 Set(ref changed, clip.lockRootHeightY, true, v => clip.lockRootHeightY = v);
                 Set(ref changed, clip.keepOriginalPositionY, true, v => clip.keepOriginalPositionY = v);
@@ -342,8 +389,10 @@ namespace DarkFantasy.EditorTools
             if (wantMirror)
             {
                 var source = clips[0];
+                var previous = importer.clipAnimations;
                 var copy = new ModelImporterClipAnimation
                 {
+                    rotationOffset = previous != null && previous.Length > 1 ? previous[1].rotationOffset : 0f,
                     name = source.name + MirroredSuffix, takeName = source.takeName, firstFrame = source.firstFrame, lastFrame = source.lastFrame,
                     mirror = true, loopTime = source.loopTime, loopPose = source.loopPose,
                     lockRootRotation = source.lockRootRotation, keepOriginalOrientation = source.keepOriginalOrientation,
@@ -459,7 +508,135 @@ namespace DarkFantasy.EditorTools
             return velocity;
         }
 
-        private static AnimatorController BuildController(AnimationClip idle, List<WatcherMotionSet.MovingClip> moving)
+        /// <summary>Mean turn of the chest away from straight ahead over a loop, in degrees, positive to the right.</summary>
+        public static float MeasureChestYaw(GameObject sampler, AnimationClip clip, int samples = 24)
+        {
+            var animator = sampler.GetComponent<Animator>();
+            Transform left = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), right = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+            float sum = 0f;
+            for (int i = 0; i < samples; i++)
+            {
+                sampler.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                clip.SampleAnimation(sampler, clip.length * i / samples);
+                Vector3 forward = Quaternion.Inverse(sampler.transform.rotation) * Vector3.Cross(right.position - left.position, Vector3.up);
+                sum += Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            }
+            return sum / samples;
+        }
+
+        // Turn of the hips away from the root's forward at one point of a clip, in degrees, positive to the right.
+        private static float HipsYaw(GameObject sampler, AnimationClip clip, float time)
+        {
+            var animator = sampler.GetComponent<Animator>();
+            Transform left = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg), right = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+            sampler.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            clip.SampleAnimation(sampler, time);
+            Vector3 forward = Quaternion.Inverse(sampler.transform.rotation) * Vector3.Cross(right.position - left.position, Vector3.up);
+            return Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>
+        /// Some library clips are recorded with the body turned away from straight ahead by a fixed angle (a standing
+        /// jump by 56 degrees, a fall by 40). This sets the clip's rotation offset in the importer so that the hips
+        /// face straight ahead at the start of the clip, or on average for a loop. Returns true when it reimported.
+        /// </summary>
+        public static bool AlignFacing(string path, string clipName, GameObject sampler, bool loop)
+        {
+            const float tolerance = 1.5f;
+            float Measure()
+            {
+                var clip = LoadClip(path, clipName);
+                if (clip == null || clip.name != clipName) return 0f;
+                if (!loop) return HipsYaw(sampler, clip, 0f);
+                float sum = 0f;
+                for (int i = 0; i < 8; i++) sum += HipsYaw(sampler, clip, clip.length * i / 8f);
+                return sum / 8f;
+            }
+            float yaw = Measure();
+            if (Mathf.Abs(yaw) <= tolerance) return false;
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (importer == null) return false;
+            // The sign of the offset is not documented; the first try is checked and reversed when it made things worse.
+            foreach (float sign in new[] { -1f, 1f })
+            {
+                var clips = importer.clipAnimations;
+                int index = Array.FindIndex(clips, c => c.name == clipName);
+                if (index < 0) return false;
+                float before = clips[index].rotationOffset;
+                clips[index].rotationOffset = before + sign * yaw;
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+                float after = Measure();
+                if (Mathf.Abs(after) < Mathf.Abs(yaw)) { yaw = after; break; }
+                clips = importer.clipAnimations;
+                clips[index].rotationOffset = before;
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+            }
+            return true;
+        }
+
+        // Height of the lower foot (ankle or toe base) above the sampler's origin at one point of a clip.
+        private static float LowestFoot(GameObject sampler, AnimationClip clip, float time)
+        {
+            var animator = sampler.GetComponent<Animator>();
+            sampler.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            clip.SampleAnimation(sampler, time);
+            float lowest = float.PositiveInfinity;
+            foreach (var bone in new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot, HumanBodyBones.LeftToes, HumanBodyBones.RightToes })
+            {
+                var joint = animator.GetBoneTransform(bone);
+                if (joint != null) lowest = Mathf.Min(lowest, joint.position.y - sampler.transform.position.y);
+            }
+            return lowest;
+        }
+
+        /// <summary>
+        /// Reads from a one-shot clip what the code needs to play it: how high the feet are above the floor over the
+        /// clip, when they leave the ground and come back, and for a turn how the rotation progresses.
+        /// </summary>
+        public static WatcherMotionSet.ActionClip MeasureAction(GameObject sampler, AnimationClip clip, string slot, float floor, int samples = 60)
+        {
+            const float airborne = .04f;
+            var lift = new Keyframe[samples + 1];
+            var turn = new Keyframe[samples + 1];
+            float yaw = 0f, previousYaw = 0f;
+            int first = -1, last = -1;
+            for (int i = 0; i <= samples; i++)
+            {
+                float t = i / (float)samples;
+                float height = Mathf.Max(0f, LowestFoot(sampler, clip, clip.length * t) - floor);
+                float current = sampler.transform.eulerAngles.y;
+                if (i > 0) yaw += Mathf.DeltaAngle(previousYaw, current);
+                previousYaw = current;
+                lift[i] = new Keyframe(t, height);
+                turn[i] = new Keyframe(t, yaw);
+                if (height > airborne) { if (first < 0) first = i; last = i; }
+            }
+            for (int i = 0; i <= samples; i++) turn[i].value = Mathf.Abs(yaw) > 1f ? Mathf.Clamp01(turn[i].value / yaw) : 0f;
+            var result = new WatcherMotionSet.ActionClip
+            {
+                Slot = slot, Clip = clip, Length = clip.length,
+                Takeoff = first < 0 ? 0f : Mathf.Max(0, first - 1) / (float)samples,
+                Landing = last < 0 ? 0f : Mathf.Min(samples, last + 1) / (float)samples,
+                Lift = Linear(lift), TurnProgress = Linear(turn), TurnDegrees = yaw
+            };
+            return result;
+        }
+
+        private static AnimationCurve Linear(Keyframe[] keys)
+        {
+            var curve = new AnimationCurve(keys);
+            for (int i = 0; i < keys.Length; i++)
+            {
+                AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Linear);
+                AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Linear);
+            }
+            return curve;
+        }
+
+        private static AnimatorController BuildController(AnimationClip idle, List<WatcherMotionSet.MovingClip> moving,
+            List<WatcherMotionSet.ActionClip> actions)
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -471,7 +648,6 @@ namespace DarkFantasy.EditorTools
 
             controller.AddParameter(WatcherClipAnimation.VelocityXParameter, AnimatorControllerParameterType.Float);
             controller.AddParameter(WatcherClipAnimation.VelocityZParameter, AnimatorControllerParameterType.Float);
-            controller.AddParameter(WatcherClipAnimation.MovingParameter, AnimatorControllerParameterType.Bool);
             controller.AddParameter(new AnimatorControllerParameter
             {
                 name = WatcherClipAnimation.CycleRateParameter, type = AnimatorControllerParameterType.Float, defaultFloat = 1f
@@ -483,6 +659,8 @@ namespace DarkFantasy.EditorTools
             controller.layers = layers;
             var machine = controller.layers[0].stateMachine;
 
+            // The states have no transitions: WatcherClipAnimation chooses the state and cross-fades to it, so the
+            // rules for every action are in one place in code.
             var idleState = machine.AddState(WatcherClipAnimation.IdleState, new Vector3(260f, 60f));
             idleState.motion = idle;
             idleState.iKOnFeet = true;
@@ -518,16 +696,20 @@ namespace DarkFantasy.EditorTools
             moveState.speedParameter = WatcherClipAnimation.CycleRateParameter;
             moveState.speedParameterActive = true;
 
-            var start = idleState.AddTransition(moveState);
-            start.hasExitTime = false;
-            start.hasFixedDuration = true;
-            start.duration = .2f;
-            start.AddCondition(AnimatorConditionMode.If, 0f, WatcherClipAnimation.MovingParameter);
-            var stop = moveState.AddTransition(idleState);
-            stop.hasExitTime = false;
-            stop.hasFixedDuration = true;
-            stop.duration = .25f;
-            stop.AddCondition(AnimatorConditionMode.IfNot, 0f, WatcherClipAnimation.MovingParameter);
+            float row = 160f;
+            foreach (var action in actions)
+            {
+                var state = machine.AddState(action.Slot, new Vector3(260f + 260f * (actions.IndexOf(action) % 3), row + 70f * (actions.IndexOf(action) / 3)));
+                state.motion = action.Clip;
+                state.iKOnFeet = true;
+                // The fall loops on its own clock. Every other action is placed on its clip by the code, which
+                // matches the clip to what the body really does (take-off, flight, landing, turn).
+                if (action.Slot == WatcherClipAnimation.FallState) continue;
+                string clock = WatcherClipAnimation.ActionTimePrefix + action.Slot;
+                controller.AddParameter(clock, AnimatorControllerParameterType.Float);
+                state.timeParameter = clock;
+                state.timeParameterActive = true;
+            }
 
             EditorUtility.SetDirty(controller);
             return controller;

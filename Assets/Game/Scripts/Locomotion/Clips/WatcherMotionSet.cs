@@ -22,9 +22,32 @@ namespace DarkFantasy.Locomotion
             public float Length;
             [Tooltip("Point of the loop (0..1) at which the left foot lands. The blend tree starts every loop there.")]
             public float CycleOffset;
+            [Tooltip("Mean turn of the chest away from straight ahead in this clip, in degrees, positive to the right.")]
+            public float ChestYaw;
         }
 
         [Tooltip("Animator Controller generated from these clips.")]
+        /// <summary>A clip that plays once: a turn in place, a jump, a landing. The fall loop is stored here too.</summary>
+        [Serializable]
+        public struct ActionClip
+        {
+            [Tooltip("Slot name from the builder's list, for example JumpStanding.")]
+            public string Slot;
+            public AnimationClip Clip;
+            [Tooltip("Length in seconds.")]
+            public float Length;
+            [Tooltip("Point of the clip (0..1) at which the feet leave the ground.")]
+            public float Takeoff;
+            [Tooltip("Point of the clip (0..1) at which the feet are back on the ground.")]
+            public float Landing;
+            [Tooltip("Height of the lower foot above the floor over the clip (0..1), in metres. The body is lowered by this much in the air, because the CharacterController already carries it up.")]
+            public AnimationCurve Lift;
+            [Tooltip("Share of the turn that is done at each point of the clip (0..1). Only turn clips.")]
+            public AnimationCurve TurnProgress;
+            [Tooltip("Total turn of the clip in degrees, positive to the right. Only turn clips.")]
+            public float TurnDegrees;
+        }
+
         public RuntimeAnimatorController Controller;
         [Tooltip("Humanoid Avatar of the Watcher model.")]
         public Avatar Avatar;
@@ -34,8 +57,22 @@ namespace DarkFantasy.Locomotion
         public bool IdleIsPlaceholder;
         [Tooltip("Looping movement clips of the blend tree.")]
         public MovingClip[] Moving = Array.Empty<MovingClip>();
+        [Tooltip("Clips that play once, and the fall loop.")]
+        public ActionClip[] Actions = Array.Empty<ActionClip>();
         [Tooltip("Slots of the builder's list that have no clip yet.")]
         public string[] MissingSlots = Array.Empty<string>();
+
+        public bool TryFindAction(string slot, out ActionClip found)
+        {
+            for (int i = 0; i < Actions.Length; i++)
+            {
+                if (Actions[i].Slot != slot || Actions[i].Clip == null) continue;
+                found = Actions[i];
+                return true;
+            }
+            found = default;
+            return false;
+        }
 
         public bool TryFind(AnimationClip clip, out MovingClip found)
         {
