@@ -33,6 +33,20 @@ namespace DarkFantasy.Dialogue
             if (items.ContainsKey(key)) return false;
             items[key] = checkpoint; return true;
         }
+        /// <summary>Forgets one committed node (a stored answer that no longer exists in the graph).</summary>
+        public bool Remove(string playthroughId, string dialogueId, string nodeId)
+            => items.Remove((playthroughId ?? "", dialogueId ?? "", nodeId ?? ""));
+        /// <summary>
+        /// Forgets every committed node of one dialogue. Called when the dialogue ended normally: a finished
+        /// passage must not make the next, fresh passage answer by itself.
+        /// </summary>
+        public int RemoveDialogue(string playthroughId, string dialogueId)
+        {
+            var doomed = new List<(string, string, string)>();
+            foreach (var key in items.Keys) if (key.Item1 == (playthroughId ?? "") && key.Item2 == (dialogueId ?? "")) doomed.Add(key);
+            foreach (var key in doomed) items.Remove(key);
+            return doomed.Count;
+        }
         /// <summary>Explicit story reset of one playthrough.</summary>
         public void Clear(string playthroughId)
         {

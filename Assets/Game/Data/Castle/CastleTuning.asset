@@ -14,24 +14,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Castle.CastleTuning
   currencyName: "\u041D\u0430\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0435
     \u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442\u0430"
+  layoutVersion: 2
   steps:
   - step: 1
-    reward: 20
+    reward: 10
     secret: 0
     afterShop: 0
   - step: 2
-    reward: 20
-    secret: 0
-    afterShop: 0
-  - step: 4
-    reward: 20
+    reward: 10
     secret: 0
     afterShop: 0
   - step: 3
+    reward: 15
+    secret: 0
+    afterShop: 0
+  - step: 4
+    reward: 15
+    secret: 0
+    afterShop: 0
+  - step: 5
     reward: 20
     secret: 0
+    afterShop: 0
+  - step: 6
+    reward: 15
+    secret: 0
     afterShop: 1
-  - step: 5
+  - step: 7
     reward: 80
     secret: 1
     afterShop: 0
@@ -50,4 +59,6 @@ MonoBehaviour:
     price: 50
   - itemId: 7
     price: 90
-  pullSeconds: 0.6
+  pullSeconds: 0.8
+  wipeGraceSeconds: 1.5
+  levelRestoreGraceSeconds: 8

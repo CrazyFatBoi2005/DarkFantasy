@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.Rendering;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,9 +7,11 @@ using UnityEngine.UI;
 namespace DarkFantasy.Dialogue
 {
     /// <summary>
-    /// R3: other players see the line being spoken in a Solo dialogue as a label over its speaker. The label is
-    /// identified by name (not colour), lives for the reading time, is hidden behind walls and beyond a
-    /// configurable distance, and shows only the time that remains for late viewers. Created by the director.
+    /// World-anchored speech labels in the common dialogue look. Two users:
+    /// R3 — other players see the line being spoken in a Solo dialogue over its speaker (name on the label, so the
+    /// speaker is never told by colour alone; hidden behind walls and beyond a distance; late viewers get only the
+    /// remaining time); and the winning line of a Group dialogue, which every participant sees over the player who
+    /// speaks it, with a docked fallback at the bottom of the screen when that player is out of view. Created by the director.
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(DialogueDirector))]
     public sealed class SoloObserverLabels : MonoBehaviour
@@ -16,18 +19,18 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Min(1f), Tooltip("Labels farther than this from the camera are hidden.")] private float maxDistance = 18f;
         [SerializeField, Min(0f), Tooltip("Height above a player's root where their answer appears.")] private float playerHeadHeight = 2.15f;
         [SerializeField, Tooltip("Geometry that hides a label.")] private LayerMask occluders = ~0;
-        [SerializeField, Min(200f)] private float labelWidth = 380f;
+        [SerializeField, Min(200f)] private float labelWidth = 420f;
         [SerializeField] private int sortingOrder = 150;
+        [SerializeField, Min(0f), Tooltip("Distance in canvas pixels from the bottom edge of the screen of a docked label.")] private float dockHeight = 200f;
 
         private sealed class Entry
         {
-            public int RunId;
+            public int Key;
             public string SourceId, Name, Text;
-            public bool PlayerSpeaker;
+            public bool PlayerSpeaker, Dock;
             public ulong PlayerId;
-            public float EndTime;
+            public double EndTime;
             public RectTransform Rect;
-            public Text Label;
         }
 
         private readonly Dictionary<int, Entry> entries = new Dictionary<int, Entry>();
@@ -35,6 +38,13 @@ namespace DarkFantasy.Dialogue
         private readonly RaycastHit[] hits = new RaycastHit[24];
         private DialogueDirector director;
         private Canvas canvas;
+
+        /// <summary>Number of labels currently alive (visible or hidden by distance/occlusion). Test and diagnostics only.</summary>
+        public int ActiveCount => entries.Count;
+        /// <summary>Text of the label with this key, or null. Keys: Solo run id, or the negated Group session id.</summary>
+        public string TextOf(int key) => entries.TryGetValue(key, out var e) ? e.Text : null;
+        public string NameOf(int key) => entries.TryGetValue(key, out var e) ? e.Name : null;
+        public bool IsShown(int key) => entries.TryGetValue(key, out var e) && e.Rect != null && e.Rect.gameObject.activeSelf;
 
         private void Awake() { director = GetComponent<DialogueDirector>(); }
         private void OnEnable()
@@ -49,52 +59,87 @@ namespace DarkFantasy.Dialogue
         }
         private void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
 
+        private ulong LocalId
+        {
+            get { var nm = director != null ? director.NetworkManager : null; return nm != null ? nm.LocalClientId : ulong.MaxValue; }
+        }
+
         private void OnLine(SoloLineMsg msg)
         {
-            var nm = NetworkManager.Singleton;
             if (msg.Clear) { Remove(msg.RunId); return; }
             // A participant has its own panel; showing its own words over its head would duplicate them.
-            if (nm != null && msg.PlayerSpeaker && msg.PlayerClientId == nm.LocalClientId) return;
-            if (nm != null && !msg.PlayerSpeaker && msg.PlayerClientId == nm.LocalClientId) return;
-            // One speaker per run at a time: a new line replaces the previous one.
-            Remove(msg.RunId);
-            EnsureCanvas();
-            var entry = new Entry
+            if (msg.PlayerClientId == LocalId) return;
+            Add(new Entry
             {
-                RunId = msg.RunId, SourceId = msg.SourceId, Name = msg.SpeakerName, Text = msg.Text, PlayerSpeaker = msg.PlayerSpeaker,
-                PlayerId = msg.PlayerClientId, EndTime = Time.unscaledTime + Mathf.Max(0f, msg.RemainingSeconds)
-            };
-            BuildView(entry); entries[msg.RunId] = entry;
+                Key = msg.RunId, SourceId = msg.SourceId, Name = msg.SpeakerName, Text = msg.Text, PlayerSpeaker = msg.PlayerSpeaker,
+                PlayerId = msg.PlayerClientId, EndTime = Time.unscaledTimeAsDouble + Mathf.Max(0f, msg.RemainingSeconds)
+            });
+        }
+
+        /// <summary>
+        /// The winning line of a Group dialogue over the player that speaks it. <paramref name="speakerId"/> may be a
+        /// simulated voter without a body; then the label is docked at the bottom of the screen with the name.
+        /// </summary>
+        internal void ShowGroupLine(int sessionId, ulong speakerId, string name, string text, float remainingSeconds)
+        {
+            Add(new Entry
+            {
+                Key = -sessionId, Name = name, Text = text, PlayerSpeaker = true, PlayerId = speakerId, Dock = true,
+                EndTime = Time.unscaledTimeAsDouble + Mathf.Max(.5f, remainingSeconds)
+            });
+        }
+
+        internal void HideGroupLine(int sessionId) => Remove(-sessionId);
+
+        private void Add(Entry entry)
+        {
+            Remove(entry.Key); // one line per run at a time: a new line replaces the previous one
+            EnsureCanvas();
+            BuildView(entry);
+            entries[entry.Key] = entry;
         }
 
         private void BuildView(Entry entry)
         {
-            var rect = DialogueUi.Rect("Label " + entry.RunId, canvas.transform);
+            var rect = DialogueUi.Rect("Label " + entry.Key, canvas.transform);
             rect.anchorMin = rect.anchorMax = Vector2.zero; rect.pivot = new Vector2(.5f, 0f);
             rect.sizeDelta = new Vector2(labelWidth, 40f);
-            DialogueUi.Box(rect, new Color(.05f, .05f, .06f, .82f));
-            var layout = rect.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(12, 12, 8, 8); layout.childControlWidth = true; layout.childControlHeight = true;
-            layout.childForceExpandWidth = true; layout.childForceExpandHeight = false;
-            rect.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var text = DialogueUi.Label(DialogueUi.Rect("Text", rect), 22, DialogueUi.Ink);
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.text = "<b><color=#ecb860>" + entry.Name + "</color></b>\n" + entry.Text;
-            entry.Rect = rect; entry.Label = text;
+            DialogueUi.Paper(rect, DialogueLook.Paper);
+            DialogueUi.VerticalLayout(rect, new RectOffset(18, 18, 9, 12), 2f, true);
+            var name = DialogueUi.Label(DialogueUi.Rect("Name", rect), 20, DialogueLook.SpeakerInk, TextAnchor.MiddleLeft, true);
+            name.text = (entry.Name ?? "").ToUpperInvariant(); name.verticalOverflow = VerticalWrapMode.Overflow;
+            var text = DialogueUi.Label(DialogueUi.Rect("Text", rect), 24, DialogueLook.Ink, TextAnchor.UpperLeft, true);
+            text.text = entry.Text; text.verticalOverflow = VerticalWrapMode.Overflow;
+            entry.Rect = rect;
+            // Measure while active (layout does not run on inactive objects), then stay hidden until the first placement.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            rect.gameObject.SetActive(false);
         }
 
         private void Update()
         {
             if (entries.Count == 0) return;
-            var cam = Camera.main != null ? Camera.main : Camera.current;
+            var cam = FindCamera();
+            double now = Time.unscaledTimeAsDouble;
             expired.Clear();
             foreach (var pair in entries)
             {
                 var e = pair.Value;
-                if (Time.unscaledTime >= e.EndTime) { expired.Add(pair.Key); continue; }
-                e.Rect.gameObject.SetActive(cam != null && TryPlace(e, cam));
+                if (now >= e.EndTime) { expired.Add(pair.Key); continue; }
+                bool placed = cam != null && TryPlace(e, cam);
+                if (!placed && e.Dock) { PlaceDocked(e); placed = true; }
+                e.Rect.gameObject.SetActive(placed);
             }
             foreach (var id in expired) Remove(id);
+        }
+
+        /// <summary>The gameplay view camera: the main camera when it is one, otherwise the first active gameplay camera.</summary>
+        private static Camera FindCamera()
+        {
+            var main = Camera.main;
+            if (main != null && GameplayView.IsGameplayView(main)) return main;
+            foreach (var cam in Camera.allCameras) if (GameplayView.IsGameplayView(cam)) return cam;
+            return main;
         }
 
         private bool TryPlace(Entry e, Camera cam)
@@ -102,8 +147,8 @@ namespace DarkFantasy.Dialogue
             Vector3 anchor; Transform speakerRoot;
             if (e.PlayerSpeaker)
             {
-                var nm = NetworkManager.Singleton;
-                var body = nm != null ? nm.SpawnManager.GetPlayerNetworkObject(e.PlayerId) : null;
+                var nm = director != null ? director.NetworkManager : null;
+                var body = nm != null && nm.SpawnManager != null ? nm.SpawnManager.GetPlayerNetworkObject(e.PlayerId) : null;
                 if (body == null) return false;
                 speakerRoot = body.transform; anchor = speakerRoot.position + Vector3.up * playerHeadHeight;
             }
@@ -116,11 +161,31 @@ namespace DarkFantasy.Dialogue
             Vector3 origin = cam.transform.position, delta = anchor - origin;
             float distance = delta.magnitude;
             if (distance > maxDistance || distance < .01f) return false;
-            var screen = cam.WorldToScreenPoint(anchor);
-            if (screen.z <= 0f) return false;
+            var viewport = cam.WorldToViewportPoint(anchor);
+            if (viewport.z <= 0f || viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f) return false;
             if (Blocked(origin, delta / distance, distance, speakerRoot, cam.transform)) return false;
-            e.Rect.position = new Vector3(screen.x, screen.y, 0f);
+            Place(e, ScreenFromViewport(cam, viewport));
             return true;
+        }
+
+        /// <summary>Viewport point of a camera to a screen pixel, honouring the readable renderer's letterboxed image.</summary>
+        private static Vector2 ScreenFromViewport(Camera cam, Vector3 viewport)
+        {
+            var display = cam.targetTexture ? new Rect(0, 0, Screen.width, Screen.height) : cam.pixelRect;
+            if (cam.TryGetComponent<ReadablePixelCanvas>(out var pixel) && pixel.TryGetDisplayRect(out var presented)) display = presented;
+            return display.min + new Vector2(viewport.x * display.width, viewport.y * display.height);
+        }
+
+        private void PlaceDocked(Entry e) => Place(e, new Vector2(Screen.width * .5f, dockHeight * canvas.scaleFactor));
+
+        // Keeps the whole label on the screen, whatever the anchor point.
+        private void Place(Entry e, Vector2 screen)
+        {
+            float scale = Mathf.Max(.01f, canvas.scaleFactor);
+            Vector2 size = e.Rect.rect.size * scale;
+            float x = Mathf.Clamp(screen.x, size.x * .5f + 8f, Mathf.Max(size.x * .5f + 8f, Screen.width - size.x * .5f - 8f));
+            float y = Mathf.Clamp(screen.y, 8f, Mathf.Max(8f, Screen.height - size.y - 8f));
+            e.Rect.position = new Vector3(x, y, 0f);
         }
 
         // The speaker's own colliders and the viewer's own body must not hide the label.
@@ -137,11 +202,11 @@ namespace DarkFantasy.Dialogue
             return false;
         }
 
-        private void Remove(int runId)
+        private void Remove(int key)
         {
-            if (!entries.TryGetValue(runId, out var e)) return;
+            if (!entries.TryGetValue(key, out var e)) return;
             if (e.Rect != null) Destroy(e.Rect.gameObject);
-            entries.Remove(runId);
+            entries.Remove(key);
         }
 
         private void Clear()
@@ -150,6 +215,6 @@ namespace DarkFantasy.Dialogue
             entries.Clear();
         }
 
-        private void EnsureCanvas() { if (canvas == null) canvas = DialogueUi.MakeCanvas(null, "Solo observer labels", sortingOrder); }
+        private void EnsureCanvas() { if (canvas == null) canvas = DialogueUi.MakeCanvas(null, "Dialogue world labels", sortingOrder); }
     }
 }

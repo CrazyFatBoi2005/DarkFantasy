@@ -11,6 +11,15 @@ namespace DarkFantasy.Castle
 
         public bool TryGet(ulong player, out int corridor) => assigned.TryGetValue(player, out corridor);
 
+        /// <summary>The player who currently owns a corridor, if any.</summary>
+        public bool TryGetPlayer(int corridor, out ulong player)
+        {
+            foreach (var pair in assigned) if (pair.Value == corridor) { player = pair.Key; return true; }
+            player = default; return false;
+        }
+
+        public int Count => assigned.Count;
+
         public int GetOrAssign(ulong player)
         {
             if (assigned.TryGetValue(player, out int existing)) return existing;

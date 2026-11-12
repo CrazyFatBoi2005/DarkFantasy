@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using System.Linq;
+using DarkFantasy.Hints;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTests
+{
+    /// <summary>Edit-mode checks of the engine-facing parts that need no network: fonts, wrapping, raven body, shield pool, route clearance.</summary>
+    public class NecromancerHintsWorldTests
+    {
+        private readonly List<GameObject> created = new List<GameObject>();
+
+        [SetUp] public void SetUp() { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var go in created) if (go != null) Object.DestroyImmediate(go);
+            created.Clear();
+        }
+
+        private T Track<T>(T component) where T : Component { created.Add(component.gameObject); return component; }
+
+        // ------------------------------------------------------------------ fonts and wrapping
+
+        [Test]
+        public void FontChainCoversRussianLatinDigitsAndPunctuation()
+        {
+            const string phrase = "Подними камень, брось его в цель! Ёё Йй Ъъ Ыы. Pick it up: 0123456789 — «да», (нет)?";
+            var font = HintFontProvider.Resolve(null, phrase, out var missing);
+            Assert.IsNotNull(font, "some font is always chosen");
+            Assert.AreEqual(string.Empty, missing, "no glyph of the phrase is missing: " + missing);
+        }
+
+        [Test]
+        public void MissingGlyphsAreReportedNotHidden()
+        {
+            Assert.IsFalse(HintFontProvider.Covers(null, "abc", out var missing));
+            Assert.AreEqual("abc", missing);
+            var font = HintFontProvider.Resolve(null, "Привет \U00016A40\U00016A41", out var gaps);
+            Assert.IsNotNull(font);
+            Assert.IsTrue(gaps.Length > 0, "characters that no font of the chain has are reported");
+        }
+
+        [Test]
+        public void ShortPhraseIsOneLineAndLongPhraseWrapsInsideTheBlock()
+        {
+            var text = Track(HintWorldText.Create("t.wrap", "", Vector3.zero, Quaternion.identity, HintTextAnchor.Surface, 2.4f));
+            text.Configure("", 2.4f, 1.2f, .22f);
+            var shortReport = text.Measure("Встань на плиту");
+            Assert.AreEqual(1, shortReport.LineCount, "a short phrase stays on one line");
+            Assert.LessOrEqual(shortReport.Width, 2.4f + .01f);
+            var longReport = text.Measure("Встань на плиту, и решётка откроется для всей команды сразу, как только вы все соберётесь рядом");
+            Assert.GreaterOrEqual(longReport.LineCount, 2, "a long phrase wraps");
+            Assert.LessOrEqual(longReport.Width, 2.4f + .01f, "no line is wider than the block");
+            Assert.AreEqual(longReport.Height > 1.2f + .001f, longReport.Overflows, "overflow is reported honestly");
+            Assert.IsFalse(longReport.Overflows, "a normal long phrase fits after wrapping");
+            Assert.AreEqual(string.Empty, longReport.Missing);
+        }
+
+        [Test]
+        public void AnAbsurdlyLongPhraseShrinksThenReportsOverflowInsteadOfSilentlyCutting()
+        {
+            var text = Track(HintWorldText.Create("t.huge", "", Vector3.zero, Quaternion.identity, HintTextAnchor.Floating, 1.5f));
+            text.Configure("", 1.5f, .5f, .22f);
+            var report = text.Measure(string.Concat(Enumerable.Repeat("очень длинная фраза ", 20)));
+            Assert.Less(report.FontScale, 1f, "it tried to shrink");
+            Assert.IsTrue(report.Overflows, "and it says that it still does not fit");
+        }
+
+        // ------------------------------------------------------------------ raven body
+
+        [Test]
+        public void PlaceholderRavenNeverObstructsMovementAndHasOneTriggerForHits()
+        {
+            var view = Track(HintRavenView.CreatePlaceholder(null));
+            var colliders = view.GetComponentsInChildren<Collider>(true);
+            Assert.AreEqual(1, colliders.Count(c => c.enabled), "exactly one live collider");
+            var hit = colliders.Single(c => c.enabled);
+            Assert.IsTrue(hit.isTrigger, "hit detection is a trigger, never a wall");
+            Assert.AreSame(view.HitCollider, hit);
+            var body = view.GetComponent<Rigidbody>();
+            Assert.IsNotNull(body); Assert.IsTrue(body.isKinematic, "a kinematic body cannot push anything");
+            Assert.Greater(view.GetComponentsInChildren<Renderer>().Length, 6, "body, head, beak, wings and tail are separate parts");
+            view.SetVisible(false);
+            Assert.IsFalse(view.HitCollider.enabled, "a hidden raven cannot be hit");
+            view.Tick(.016f, 9f, 1f, Vector3.forward * 3f);
+        }
+
+        // ------------------------------------------------------------------ shield pool
+
+        [Test]
+        public void ShieldPoolNeverCreatesMoreThanItsCapacityAndRecyclesTheOldest()
+        {
+            var root = Track(new GameObject("pool root").transform);
+            var pool = new HintShieldPool(root, null, 4);
+            int played = 0; pool.Played += (p, n) => played++;
+            for (int i = 0; i < 25; i++) pool.Play(new Vector3(i, 0, 0), Vector3.up);
+            Assert.AreEqual(4, pool.Created, "the number of effect objects is capped");
+            Assert.AreEqual(25, played); Assert.AreEqual(25, pool.TotalPlayed);
+            Assert.LessOrEqual(pool.AliveCount, 4);
+            Assert.Greater(pool.RecycledWhileAlive, 0, "when all are alive the oldest is restarted instead of creating more");
+            pool.Dispose();
+        }
+
+        // ------------------------------------------------------------------ routes and hatch
+
+        private static GameObject Wall(Vector3 position, Vector3 size)
+        {
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.transform.position = position; wall.transform.localScale = size; return wall;
+        }
+
+        [Test]
+        public void RouteValidationFindsAWallOnThePathAndPassesAClearPath()
+        {
+            var route = Track(HintRavenRoute.Create("t.route", new[] { new Vector3(-10, 6, 0), new Vector3(-5, 3, 0) }, new Vector3(0, 1.3f, 0), 0f, new[] { new Vector3(0, 5, 0), new Vector3(10, 9, 0) }));
+            Physics.SyncTransforms();
+            Assert.IsTrue(route.Validate(HintArrivalMode.Flight, out var clear), clear);
+            created.Add(Wall(new Vector3(-7.5f, 4.5f, 0), new Vector3(.5f, 4f, 4f)));
+            Physics.SyncTransforms();
+            Assert.IsFalse(route.Validate(HintArrivalMode.Flight, out var blocked), "a wall across the approach is detected");
+            StringAssert.Contains("blocked", blocked);
+        }
+
+        [Test]
+        public void HatchClearanceNeedsTheFlapVolumeToBeFree()
+        {
+            var hatch = Track(HintVentHatch.Create("t.hatch", new Vector3(0, 1.4f, 0), Quaternion.identity));
+            Physics.SyncTransforms();
+            Assert.IsTrue(hatch.ValidateClearance(out var clear), clear);
+            created.Add(Wall(hatch.ClearanceCenterWorld, Vector3.one * .2f));
+            Physics.SyncTransforms();
+            Assert.IsFalse(hatch.ValidateClearance(out var blocked), "an object inside the flap volume is detected");
+        }
+
+        [Test]
+        public void AreaTriggerBoxIsLocalToItsTransform()
+        {
+            var area = Track(HintAreaTrigger.Create("t.area", "x", HintTriggerAction.EventOnly, new Vector3(10, 0, 0), Quaternion.identity, new Vector3(4, 3, 4)));
+            Assert.IsTrue(area.Contains(new Vector3(11, 1, 1)));
+            Assert.IsFalse(area.Contains(new Vector3(13, 1, 0)));
+            Assert.IsFalse(area.Contains(new Vector3(10, 4, 0)));
+        }
+
+        [Test]
+        public void WarningAndWallAreBuiltFromDifferentShapes()
+        {
+            var wall = Track(HintBarrier.Create("t.w", HintBarrierKind.Physical, HintAdmissionMode.Personal, Vector3.zero, Quaternion.identity, new Vector3(3, 3, .3f)));
+            var sign = Track(HintBarrier.Create("t.s", HintBarrierKind.Warning, HintAdmissionMode.Personal, new Vector3(10, 0, 0), Quaternion.identity, new Vector3(3, 1.5f, .3f)));
+            Assert.AreEqual(HintBarrierKind.Physical, wall.Kind); Assert.IsTrue(wall.ServerEnforce);
+            Assert.AreEqual(HintBarrierKind.Warning, sign.Kind); Assert.IsFalse(sign.ServerEnforce, "a warning is never enforced");
+        }
+    }
+}

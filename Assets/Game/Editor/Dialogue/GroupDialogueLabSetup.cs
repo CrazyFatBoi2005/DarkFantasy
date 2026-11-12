@@ -20,12 +20,15 @@ namespace DarkFantasy.EditorTools
             var player = AssetDatabase.LoadAssetAtPath<GameObject>(NetworkEquipmentSetup.PlayerPath);
             if (player == null) { Debug.LogError("[DarkFantasy] Missing " + NetworkEquipmentSetup.PlayerPath + "; run Dark Fantasy/Equipment/Install Network Equipment first."); return; }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!DialogueSpeech.UsesDialogueFont)
+                Debug.LogWarning("[DarkFantasy] Resources/Fonts/DialogueInter is not imported yet; dialogue text falls back to the built-in font until Unity imports Assets/Game/Art/Fonts/Resources/Fonts/DialogueInter.ttf.");
 
             // Rebuilding overwrites the same file, so the command is idempotent.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var netGo = new GameObject("NetworkManager");
             var manager = netGo.AddComponent<NetworkManager>();
+            if (manager.NetworkConfig == null) manager.NetworkConfig = new NetworkConfig(); // not created yet when the editor has not run OnValidate
             manager.NetworkConfig.NetworkTransport = netGo.AddComponent<UnityTransport>();
             manager.NetworkConfig.PlayerPrefab = player;
             manager.NetworkConfig.EnableSceneManagement = true;

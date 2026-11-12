@@ -5,10 +5,13 @@ using UnityEngine;
 
 namespace DarkFantasy.Castle
 {
-    /// <summary>One serialized table for every castle price and reward (hypotheses, not balance).</summary>
+    /// <summary>One serialized table for every castle price, reward and timing (hypotheses, not balance).</summary>
     [CreateAssetMenu(menuName = "Dark Fantasy/Castle/Tuning", fileName = "CastleTuning")]
     public sealed class CastleTuning : ScriptableObject
     {
+        /// <summary>Bump when the step list changes meaning. An asset with an older version falls back to the defaults.</summary>
+        public const int CurrentLayoutVersion = 2;
+
         [Serializable] public struct StepEntry
         {
             public TutorialStep step;
@@ -22,13 +25,17 @@ namespace DarkFantasy.Castle
             [Min(1)] public int price;
         }
 
-        [SerializeField, Tooltip("Working name, not final.")] private string currencyName = "Наставление Некроманта";
+        // 0 = an asset saved before the field existed (old step numbering): treated as stale and replaced by the defaults.
+        [SerializeField, HideInInspector] private int layoutVersion;
+        [SerializeField, Tooltip("Working name, not final.")] private string currencyName = CastleText.DefaultCurrency;
         [SerializeField] private StepEntry[] steps =
         {
-            new StepEntry { step = TutorialStep.MoveJumpCrouch, reward = 20 },
-            new StepEntry { step = TutorialStep.PickupThrow, reward = 20 },
-            new StepEntry { step = TutorialStep.StealthPass, reward = 20 },
-            new StepEntry { step = TutorialStep.InspectEquip, reward = 20, afterShop = true },
+            new StepEntry { step = TutorialStep.Jump, reward = 10 },
+            new StepEntry { step = TutorialStep.Crouch, reward = 10 },
+            new StepEntry { step = TutorialStep.PickupThrow, reward = 15 },
+            new StepEntry { step = TutorialStep.Skeleton, reward = 15 },
+            new StepEntry { step = TutorialStep.Stealth, reward = 20 },
+            new StepEntry { step = TutorialStep.InspectEquip, reward = 15, afterShop = true },
             new StepEntry { step = TutorialStep.Secret, reward = 80, secret = true },
         };
         [SerializeField] private OfferEntry[] offers =
@@ -38,17 +45,36 @@ namespace DarkFantasy.Castle
             new OfferEntry { itemId = 5, price = 50 }, new OfferEntry { itemId = 6, price = 50 },
             new OfferEntry { itemId = CharismaRule.ItemId, price = 90 },
         };
-        [SerializeField, Min(.2f), Tooltip("Seconds the skeleton takes to be pulled into the orb.")] private float pullSeconds = .6f;
+        [SerializeField, Min(.2f), Tooltip("Seconds the skeleton takes to be pulled into the orb.")] private float pullSeconds = .8f;
+        [SerializeField, Min(.5f), Tooltip("Seconds every connected player must be dead before the team counts as wiped.")] private float wipeGraceSeconds = 1.5f;
+        [SerializeField, Min(1f), Tooltip("If the level has its own checkpoints but never restores the world after a wipe, the castle falls back to the hub after this many seconds.")]
+        private float levelRestoreGraceSeconds = 8f;
 
         private CastleRules cached;
-        public string CurrencyName => string.IsNullOrWhiteSpace(currencyName) ? "Наставление Некроманта" : currencyName;
+        public string CurrencyName => string.IsNullOrWhiteSpace(currencyName) ? CastleText.DefaultCurrency : currencyName;
         public float PullSeconds => pullSeconds;
+        public float WipeGraceSeconds => wipeGraceSeconds;
+        public float LevelRestoreGraceSeconds => levelRestoreGraceSeconds;
+        public bool IsCurrentLayout => layoutVersion == CurrentLayoutVersion;
         public CastleRules Rules => cached ?? (cached = Build());
         private void OnEnable() => cached = null;
         private void OnValidate() => cached = null;
+        // Called by the editor for a fresh asset (CreateAssetMenu), which gets the current numbering.
+        private void Reset() { layoutVersion = CurrentLayoutVersion; cached = null; }
+
+        /// <summary>Editor: bring an old asset to the current defaults (step list and prices), keeping the currency name.</summary>
+        public void UpgradeToCurrentLayout()
+        {
+            var fresh = CreateInstance<CastleTuning>();
+            try { steps = fresh.steps; offers = fresh.offers; pullSeconds = fresh.pullSeconds; wipeGraceSeconds = fresh.wipeGraceSeconds; levelRestoreGraceSeconds = fresh.levelRestoreGraceSeconds; }
+            finally { DestroyImmediate(fresh); }
+            layoutVersion = CurrentLayoutVersion; cached = null;
+        }
 
         private CastleRules Build()
         {
+            // An asset saved before the step list changed would map old numbers onto new steps: use the defaults instead.
+            if (layoutVersion != CurrentLayoutVersion) return CastleRules.Default();
             var stepRules = new List<CastleRules.StepRule>();
             foreach (var s in steps) stepRules.Add(new CastleRules.StepRule(s.step, s.reward, s.secret, s.afterShop));
             var shopOffers = new List<CastleRules.Offer>();

@@ -1,29 +1,43 @@
+using System.Collections.Generic;
 using DarkFantasy.Castle;
+using DarkFantasy.Inspection;
+using DarkFantasy.Items;
+using DarkFantasy.Skeleton;
+using DarkFantasy.Stealth;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
 {
     /// <summary>
-    /// Adds the greybox castle tutorial to the OPEN hub scene (PortalFloor): four parallel corridors with step
-    /// triggers, a meeting hall with the GroupDialogueAnchor marker, the necromancer's orb and the gated exit.
-    /// Idempotent (refuses to add twice), undoable, and it never saves the scene.
+    /// Builds the greybox castle tutorial: four parallel corridors (jump, crouch, pick up / put down / throw, skeleton, stealth), a shared
+    /// meeting hall with the group-dialogue anchor, the necromancer's orb room with one inspect-and-equip pedestal per corridor, the
+    /// gated exit lane and the controller. All sizes come from the measured player capabilities (<see cref="CastleDimensions"/>).
+    ///
+    /// One geometry routine serves both targets: <see cref="Add"/> adds it to the OPEN hub scene (idempotent, undoable, never saves) and
+    /// <see cref="BuildLab"/> creates and saves the standalone test scene. <see cref="Remove"/> deletes an existing root.
     /// </summary>
-    public static class CastleTutorialBuilder
+    public static partial class CastleTutorialBuilder
     {
         public const string RootName = "Castle Tutorial";
+        public const string TuningFolder = "Assets/Game/Data/Castle";
+        public const string TuningPath = TuningFolder + "/CastleTuning.asset";
+        public const string StonePrefabPath = TuningFolder + "/TutorialStone.prefab";
         private const string HubSceneName = "PortalFloor";
-        private const string TuningFolder = "Assets/Game/Data/Castle";
-        private const string TuningPath = TuningFolder + "/CastleTuning.asset";
-        private const string StonePrefabPath = "Assets/Game/Prefabs/Item_Stone.prefab";
+        private const string SourceStonePath = "Assets/Game/Prefabs/Item_Stone.prefab";
+        private const string MaterialFolder = TuningFolder + "/Materials";
         // Far from the hall, the lake and the quay of the existing hub.
-        private static readonly Vector3 Origin = new Vector3(0f, 0f, 140f);
+        private static readonly Vector3 HubOrigin = new Vector3(0f, 0f, 140f);
         // Where HubPortal normally places the team (west of the closed gates).
         private static readonly Vector3 HubReturnPoint = new Vector3(-11.5f, 0.15f, 0f);
-        private static readonly float[] CorridorX = { -9f, -3f, 3f, 9f };
+        private const float CorridorPitch = 10f, CorridorWidth = 5f;
+        private static readonly float[] CorridorX = { -15f, -5f, 5f, 15f };
+
+        // ------------------------------------------------------------------ menu entry points
 
         [MenuItem("Dark Fantasy/Castle/Add Tutorial To Hub")]
         public static void Add()
@@ -37,245 +51,678 @@ namespace DarkFantasy.EditorTools
             foreach (var go in scene.GetRootGameObjects())
             {
                 if (go.name != RootName) continue;
-                Debug.LogWarning($"[Castle] '{RootName}' already exists in {HubSceneName}; nothing added. Delete it first to rebuild.");
+                Debug.LogWarning($"[Castle] '{RootName}' already exists in {HubSceneName}; nothing added. Use Dark Fantasy > Castle > Remove Tutorial From Hub first to rebuild.");
                 return;
             }
-
-            var tuning = LoadOrCreateTuning();
-            var stone = AssetDatabase.LoadAssetAtPath<GameObject>(StonePrefabPath);
-            var stoneMat = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
-            var floorMat = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
-            var woodMat = HubSceneBuilder.LoadOrCreateMaterial("M_HubWood", new Color(0.29f, 0.23f, 0.16f));
-            var orbMat = HubSceneBuilder.LoadOrCreatePortalMaterial();
-
             Undo.SetCurrentGroupName("Add castle tutorial");
             int group = Undo.GetCurrentGroup();
-            var root = new GameObject(RootName);
-            root.transform.position = Origin;
-            var t = root.transform;
-            int pieces = 0;
-
-            // Floor under corridors, hall and exit lane.
-            Cube(t, "Floor", new Vector3(0f, -.25f, 42f), new Vector3(34f, .5f, 96f), floorMat, ref pieces);
-
-            // Corridor walls (shared between neighbours) and the hall shell.
-            for (int i = 0; i < 5; i++)
-                Cube(t, "Corridor Wall " + i, new Vector3(-12f + i * 6f, 2f, 18f), new Vector3(.4f, 4f, 36f), stoneMat, ref pieces);
-            Cube(t, "Hall Wall West", new Vector3(-16f, 2.5f, 53f), new Vector3(.4f, 5f, 34f), stoneMat, ref pieces);
-            Cube(t, "Hall Wall East", new Vector3(16f, 2.5f, 53f), new Vector3(.4f, 5f, 34f), stoneMat, ref pieces);
-            Cube(t, "Hall Front West", new Vector3(-14f, 2.5f, 36f), new Vector3(4f, 5f, .4f), stoneMat, ref pieces);
-            Cube(t, "Hall Front East", new Vector3(14f, 2.5f, 36f), new Vector3(4f, 5f, .4f), stoneMat, ref pieces);
-            Cube(t, "Hall Back West", new Vector3(-9f, 2.5f, 70f), new Vector3(14f, 5f, .4f), stoneMat, ref pieces);
-            Cube(t, "Hall Back East", new Vector3(9f, 2.5f, 70f), new Vector3(14f, 5f, .4f), stoneMat, ref pieces);
-            Cube(t, "Exit Lane Wall West", new Vector3(-2f, 2.5f, 77f), new Vector3(.4f, 5f, 14f), stoneMat, ref pieces);
-            Cube(t, "Exit Lane Wall East", new Vector3(2f, 2.5f, 77f), new Vector3(.4f, 5f, 14f), stoneMat, ref pieces);
-            Cube(t, "Exit Lane End", new Vector3(0f, 2.5f, 84f), new Vector3(4.4f, 5f, .4f), stoneMat, ref pieces);
-
-            // Corridors: spawn, jump hurdle, crouch beam, reach zone, stone, throw target, stealth lane, secret ledge.
-            var spawns = new Transform[CorridorX.Length];
-            int stones = 0;
-            for (int i = 0; i < CorridorX.Length; i++)
-            {
-                float x = CorridorX[i];
-                string n = "Corridor " + (i + 1) + " ";
-                var spawn = new GameObject(n + "Spawn").transform;
-                spawn.SetParent(t, false); spawn.localPosition = new Vector3(x, .15f, 2f);
-                spawns[i] = spawn;
-
-                Cube(t, n + "Jump Hurdle", new Vector3(x, .35f, 8f), new Vector3(3.6f, .7f, .4f), woodMat, ref pieces);
-                Cube(t, n + "Crouch Beam", new Vector3(x, 2.4f, 13f), new Vector3(3.6f, 2.6f, .4f), woodMat, ref pieces);
-                Zone<TutorialReachZone>(t, n + "Move Jump Crouch Zone", new Vector3(x, 1.5f, 17f), new Vector3(3.6f, 3f, 1.5f), TutorialStep.MoveJumpCrouch);
-
-                if (stone != null)
-                {
-                    var instance = (GameObject)PrefabUtility.InstantiatePrefab(stone, t);
-                    instance.name = n + "Stone";
-                    instance.transform.localPosition = new Vector3(x, .5f, 20f);
-                    stones++;
-                }
-                else
-                {
-                    var marker = new GameObject(n + "Stone Spawn (prefab missing)").transform;
-                    marker.SetParent(t, false); marker.localPosition = new Vector3(x, .5f, 20f);
-                }
-                BuildThrowTarget(t, n + "Throw Target", new Vector3(x, 1.4f, 24f), i + 1, woodMat);
-
-                Cube(t, n + "Stealth Lintel", new Vector3(x, 2.4f, 30f), new Vector3(3.6f, 2.6f, 6f), stoneMat, ref pieces);
-                Zone<TutorialReachZone>(t, n + "Stealth Zone", new Vector3(x, 1.5f, 34.5f), new Vector3(3.6f, 3f, 1.4f), TutorialStep.StealthPass);
-
-                Cube(t, n + "Secret Ledge Low", new Vector3(x + 1.3f, .3f, 10f), new Vector3(1.2f, .6f, 1.2f), woodMat, ref pieces);
-                Cube(t, n + "Secret Ledge High", new Vector3(x + 1.3f, .6f, 11.6f), new Vector3(1.2f, 1.2f, 1.2f), woodMat, ref pieces);
-                BuildSecret(t, n + "Secret", new Vector3(x + 1.3f, 1.9f, 11.6f), orbMat);
-
-                AddLight(t, n + "Light A", new Vector3(x, 3.4f, 10f), new Color(1f, .62f, .3f), 9f);
-                AddLight(t, n + "Light B", new Vector3(x, 3.4f, 26f), new Color(1f, .62f, .3f), 9f);
-            }
-
-            // Meeting hall: dialogue marker, hall volume, lights.
-            var anchor = new GameObject("GroupDialogueAnchor").transform;
-            anchor.SetParent(t, false); anchor.localPosition = new Vector3(0f, 0f, 50f);
-            var hallObj = new GameObject("Meeting Hall Volume");
-            hallObj.transform.SetParent(t, false); hallObj.transform.localPosition = new Vector3(0f, 1.5f, 53f);
-            var hall = hallObj.AddComponent<TutorialVolume>();
-            SetVolume(hall, Vector3.zero, new Vector3(30f, 3f, 28f));
-            AddLight(t, "Hall Light West", new Vector3(-8f, 4.5f, 50f), new Color(1f, .62f, .3f), 14f);
-            AddLight(t, "Hall Light East", new Vector3(8f, 4.5f, 50f), new Color(1f, .62f, .3f), 14f);
-
-            // Orb with pedestal, and the equip check beside it.
-            Cube(t, "Orb Pedestal", new Vector3(0f, .5f, 60f), new Vector3(1.4f, 1f, 1.4f), stoneMat, ref pieces);
-            var orbObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            orbObj.name = "Necromancer Orb";
-            orbObj.transform.SetParent(t, false);
-            orbObj.transform.localPosition = new Vector3(0f, 1.9f, 60f);
-            orbObj.transform.localScale = Vector3.one * 1.6f;
-            orbObj.GetComponent<Renderer>().sharedMaterial = orbMat;
-            var orb = orbObj.AddComponent<NecromancerOrb>();
-            AddLight(orbObj.transform, "Orb Light", Vector3.zero, new Color(.52f, .24f, .85f), 10f, 3f);
-            Zone<TutorialEquipCheck>(t, "Equip Check Zone", new Vector3(7f, 1.5f, 62f), new Vector3(5f, 3f, 5f), TutorialStep.InspectEquip);
-
-            // Gated exit and the lane back to the hub's portal area.
-            var gateObj = new GameObject("Tutorial Gate");
-            gateObj.transform.SetParent(t, false); gateObj.transform.localPosition = new Vector3(0f, 0f, 70f);
-            var blocker = Cube(gateObj.transform, "Gate Blocker", new Vector3(0f, 1.75f, 0f), new Vector3(4f, 3.5f, .5f), orbMat, ref pieces);
-            var gate = gateObj.AddComponent<TutorialGate>();
-            var gateSo = new SerializedObject(gate);
-            gateSo.FindProperty("blocker").objectReferenceValue = blocker;
-            gateSo.ApplyModifiedPropertiesWithoutUndo();
-
-            var returnPoint = new GameObject("Hub Return Point").transform;
-            returnPoint.SetParent(t, false);
-            returnPoint.position = HubReturnPoint;
-            returnPoint.rotation = Quaternion.Euler(0f, -90f, 0f);
-            var exitObj = new GameObject("Exit Portal Zone");
-            exitObj.transform.SetParent(t, false); exitObj.transform.localPosition = new Vector3(0f, 1.5f, 82f);
-            var exitVolume = exitObj.AddComponent<TutorialVolume>();
-            SetVolume(exitVolume, Vector3.zero, new Vector3(3.6f, 3f, 2f));
-            var exit = exitObj.AddComponent<TutorialExitPortal>();
-            var exitSo = new SerializedObject(exit);
-            exitSo.FindProperty("returnPoint").objectReferenceValue = returnPoint;
-            exitSo.ApplyModifiedPropertiesWithoutUndo();
-
-            // The session-level controller.
-            root.AddComponent<NetworkObject>();
-            var controller = root.AddComponent<CastleTutorialController>();
-            var so = new SerializedObject(controller);
-            so.FindProperty("tuning").objectReferenceValue = tuning;
-            var spawnArray = so.FindProperty("corridorSpawns");
-            spawnArray.arraySize = spawns.Length;
-            for (int i = 0; i < spawns.Length; i++) spawnArray.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
-            so.FindProperty("orbPoint").objectReferenceValue = orbObj.transform;
-            so.FindProperty("meetingHall").objectReferenceValue = hall;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            var orbSo = new SerializedObject(orb);
-            orbSo.FindProperty("pullPoint").objectReferenceValue = orbObj.transform;
-            orbSo.ApplyModifiedPropertiesWithoutUndo();
-
+            var caps = CastleCapabilities.Read(NetPlayerPath);
+            var context = new Ctx(caps, HubOrigin, lab: false) { ReturnPoint = ReturnPointObject(HubReturnPoint, Quaternion.Euler(0f, -90f, 0f)) };
+            var root = Build(context);
+            context.ReturnPoint.SetParent(root.transform, true);
             Undo.RegisterCreatedObjectUndo(root, "Add castle tutorial");
             Undo.CollapseUndoOperations(group);
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = root;
-            Debug.Log($"[DarkFantasy] Castle tutorial added to {HubSceneName} at {Origin}: 4 corridors, {pieces} greybox pieces, " +
-                      $"{stones} stones, orb, gate, GroupDialogueAnchor. Scene NOT saved. Tuning: {TuningPath}");
+            Debug.Log($"[DarkFantasy] Castle tutorial added to {HubSceneName} at {HubOrigin}: 4 corridors, {context.Pieces} greybox pieces, {context.Obstacles.Count} obstacles. Scene NOT saved. Tuning: {TuningPath}");
         }
 
         [MenuItem("Dark Fantasy/Castle/Add Tutorial To Hub", true)]
-        private static bool Validate() => SceneManager.GetActiveScene().name == HubSceneName;
+        private static bool ValidateAdd() => SceneManager.GetActiveScene().name == HubSceneName;
 
-        // ------------------------------------------------------------------ helpers
-
-        private static CastleTuning LoadOrCreateTuning()
+        /// <summary>Builds the whole tutorial into the active scene with the given capabilities, without Undo and without saving. For tests and previews.</summary>
+        public static GameObject BuildForTest(PlayerCapabilities caps)
         {
-            var tuning = AssetDatabase.LoadAssetAtPath<CastleTuning>(TuningPath);
-            if (tuning != null) return tuning;
-            if (!AssetDatabase.IsValidFolder(TuningFolder)) AssetDatabase.Refresh();
-            if (!AssetDatabase.IsValidFolder(TuningFolder)) AssetDatabase.CreateFolder("Assets/Game/Data", "Castle");
-            tuning = ScriptableObject.CreateInstance<CastleTuning>();
-            AssetDatabase.CreateAsset(tuning, TuningPath);
-            AssetDatabase.SaveAssets();
-            return tuning;
+            var context = new Ctx(caps, Vector3.zero, lab: false) { ReturnPoint = ReturnPointObject(Vector3.zero, Quaternion.identity) };
+            var root = Build(context);
+            context.ReturnPoint.SetParent(root.transform, false);
+            return root;
         }
 
-        private static GameObject Cube(Transform parent, string name, Vector3 center, Vector3 size, Material material, ref int counter)
+        /// <summary>Removes the tutorial root from the active scene (undoable, does not save). Returns whether something was removed.</summary>
+        [MenuItem("Dark Fantasy/Castle/Remove Tutorial From Hub")]
+        private static void RemoveMenu() { if (!Remove()) Debug.Log("[Castle] No tutorial root in the open scene."); }
+
+        public static bool Remove()
+        {
+            var scene = SceneManager.GetActiveScene();
+            bool removed = false;
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name != RootName) continue;
+                Undo.DestroyObjectImmediate(go);
+                removed = true;
+            }
+            if (removed) EditorSceneManager.MarkSceneDirty(scene);
+            return removed;
+        }
+
+        /// <summary>True when the open scene has a tutorial root of the current layout version.</summary>
+        public static bool HasCurrentLayout(Scene scene)
+        {
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                if (go.name != RootName) continue;
+                var tag = go.GetComponent<CastleLayoutTag>();
+                return tag != null && tag.Version == CastleLayoutTag.CurrentVersion;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ context and small helpers
+
+        private sealed class Ctx
+        {
+            public readonly PlayerCapabilities Caps;
+            public readonly Vector3 Origin;
+            public readonly bool Lab;
+            public Transform Root, ReturnPoint;
+            public Material Stone, Floor, Wood, Hazard, Mark, Glow, WatcherMat;
+            public readonly Transform[] Spawns = new Transform[CastleLayout.MaxCorridors];
+            public readonly List<TutorialObstacle> Obstacles = new List<TutorialObstacle>();
+            public readonly List<TutorialItemDisplay> Displays = new List<TutorialItemDisplay>();
+            public int Pieces;
+            public float Ceiling;
+            public GameObject StonePrefab;
+            public Ctx(PlayerCapabilities caps, Vector3 origin, bool lab) { Caps = caps; Origin = origin; Lab = lab; Ceiling = Mathf.Max(4.5f, caps.StandingHeight + 2.4f); }
+        }
+
+        private static Transform ReturnPointObject(Vector3 world, Quaternion rotation)
+        {
+            var go = new GameObject("Hub Return Point");
+            go.transform.SetPositionAndRotation(world, rotation);
+            return go.transform;
+        }
+
+        private static GameObject Cube(Ctx c, Transform parent, string name, Vector3 center, Vector3 size, Material material)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = center;
             go.transform.localScale = size;
-            go.GetComponent<Renderer>().sharedMaterial = material;
-            counter++;
+            if (material != null) go.GetComponent<Renderer>().sharedMaterial = material;
+            c.Pieces++;
             return go;
         }
 
-        private static void SetVolume(TutorialVolume volume, Vector3 center, Vector3 size)
+        /// <summary>A plain collider with no renderer: the gates have no visual of their own, the hints system supplies it.</summary>
+        private static GameObject ColliderOnly(Ctx c, Transform parent, string name, Vector3 center, Vector3 size)
         {
+            var go = Cube(c, parent, name, center, size, null);
+            Object.DestroyImmediate(go.GetComponent<MeshRenderer>());
+            Object.DestroyImmediate(go.GetComponent<MeshFilter>());
+            return go;
+        }
+
+        private static GameObject Disc(Ctx c, Transform parent, string name, Vector3 center, float radius, float thickness, Material material, bool collider)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+            go.transform.localScale = new Vector3(radius * 2f, thickness * .5f, radius * 2f);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            c.Pieces++;
+            return go;
+        }
+
+        private static TutorialVolume Vol(Transform parent, string name, Vector3 center, Vector3 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = center;
+            var volume = go.AddComponent<TutorialVolume>();
             var so = new SerializedObject(volume);
-            so.FindProperty("center").vector3Value = center;
+            so.FindProperty("center").vector3Value = Vector3.zero;
             so.FindProperty("size").vector3Value = size;
             so.ApplyModifiedPropertiesWithoutUndo();
+            return volume;
         }
 
-        private static void Zone<T>(Transform parent, string name, Vector3 center, Vector3 size, TutorialStep step) where T : TutorialStepTrigger
+        private static Transform Anchor(Transform parent, string name, Vector3 position, float yaw = 0f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = center;
-            var volume = go.AddComponent<TutorialVolume>();
-            SetVolume(volume, Vector3.zero, size);
-            var trigger = go.AddComponent<T>();
-            var so = new SerializedObject(trigger);
-            so.FindProperty("step").enumValueIndex = (int)step;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            go.transform.localPosition = position;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            return go.transform;
         }
 
-        private static void BuildThrowTarget(Transform parent, string name, Vector3 center, int id, Material material)
+        private static Light AddLight(Transform parent, string name, Vector3 position, Color color, float range, float intensity = 2.5f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = center;
-            var box = go.AddComponent<BoxCollider>();
-            box.isTrigger = true; box.size = new Vector3(1.8f, 1.8f, 1.2f);
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "Target Disc";
-            Object.DestroyImmediate(disc.GetComponent<Collider>());
-            disc.transform.SetParent(go.transform, false);
-            disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            disc.transform.localScale = new Vector3(1.4f, .06f, 1.4f);
-            disc.GetComponent<Renderer>().sharedMaterial = material;
-            var target = go.AddComponent<TutorialThrowTarget>();
-            var so = new SerializedObject(target);
-            so.FindProperty("targetId").intValue = id;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void BuildSecret(Transform parent, string name, Vector3 center, Material glow)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = center;
-            var volume = go.AddComponent<TutorialVolume>();
-            SetVolume(volume, Vector3.zero, new Vector3(1f, 1.2f, 1f));
-            var visual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            visual.name = "Secret Visual";
-            Object.DestroyImmediate(visual.GetComponent<Collider>());
-            visual.transform.SetParent(go.transform, false);
-            visual.transform.localScale = Vector3.one * .3f;
-            visual.GetComponent<Renderer>().sharedMaterial = glow;
-            var pickup = go.AddComponent<TutorialSecretPickup>();
-            var so = new SerializedObject(pickup);
-            so.FindProperty("step").enumValueIndex = (int)TutorialStep.Secret;
-            so.FindProperty("visual").objectReferenceValue = visual;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        private static void AddLight(Transform parent, string name, Vector3 localPosition, Color color, float range, float intensity = 2.5f)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPosition;
+            go.transform.localPosition = position;
             var light = go.AddComponent<Light>();
             light.type = LightType.Point; light.color = color; light.range = range; light.intensity = intensity;
             light.shadows = LightShadows.None;
+            return light;
+        }
+
+        private static readonly Color Warm = new Color(1f, .62f, .3f);
+        private static readonly Color Violet = new Color(.52f, .24f, .85f);
+        private static readonly Color Cold = new Color(.55f, .75f, 1f);
+
+        private static void SetRef(Object target, string property, Object value)
+        {
+            var so = new SerializedObject(target);
+            var p = so.FindProperty(property);
+            if (p == null) throw new System.InvalidOperationException($"{target.GetType().Name} has no serialized field '{property}'.");
+            p.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetRefs(Object target, string property, IReadOnlyList<Object> values)
+        {
+            var so = new SerializedObject(target);
+            var p = so.FindProperty(property);
+            p.arraySize = values.Count;
+            for (int i = 0; i < values.Count; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Material Mat(string name, Color color, Color? emission = null)
+        {
+            if (!AssetDatabase.IsValidFolder(MaterialFolder)) AssetDatabase.CreateFolder(TuningFolder, "Materials");
+            string path = $"{MaterialFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Smoothness", .04f);
+            if (emission.HasValue)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                material.SetColor("_EmissionColor", emission.Value);
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static CastleTuning LoadOrCreateTuning()
+        {
+            if (!AssetDatabase.IsValidFolder(TuningFolder)) AssetDatabase.CreateFolder("Assets/Game/Data", "Castle");
+            var tuning = AssetDatabase.LoadAssetAtPath<CastleTuning>(TuningPath);
+            if (tuning == null)
+            {
+                tuning = ScriptableObject.CreateInstance<CastleTuning>();
+                tuning.UpgradeToCurrentLayout();
+                AssetDatabase.CreateAsset(tuning, TuningPath);
+            }
+            else if (!tuning.IsCurrentLayout)
+            {
+                tuning.UpgradeToCurrentLayout();
+                EditorUtility.SetDirty(tuning);
+                Debug.Log("[Castle] CastleTuning was saved with the old step numbering; upgraded to the current defaults.");
+            }
+            AssetDatabase.SaveAssets();
+            return tuning;
+        }
+
+        /// <summary>The tutorial stone: a variant of the project's stone with the server-authoritative item network layer and the tracker.</summary>
+        private static GameObject LoadOrCreateStonePrefab()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(StonePrefabPath);
+            if (existing != null) return existing;
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(SourceStonePath);
+            if (source == null) { Debug.LogWarning("[Castle] Item_Stone prefab is missing; the pick-up obstacle cannot be built."); return null; }
+            var preview = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, preview);
+                instance.name = "TutorialStone";
+                instance.AddComponent<NetworkObject>();
+                instance.AddComponent<NetworkArtifactCarry>();
+                instance.AddComponent<TutorialStoneTracker>();
+                var prefab = PrefabUtility.SaveAsPrefabAsset(instance, StonePrefabPath);
+                AssetDatabase.SaveAssets();
+                return prefab;
+            }
+            finally { EditorSceneManager.ClosePreviewScene(preview); }
+        }
+
+        // ------------------------------------------------------------------ the build
+
+        private static GameObject Build(Ctx c)
+        {
+            var tuning = LoadOrCreateTuning();
+            c.StonePrefab = LoadOrCreateStonePrefab();
+            c.Stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
+            c.Floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
+            c.Wood = HubSceneBuilder.LoadOrCreateMaterial("M_HubWood", new Color(0.29f, 0.23f, 0.16f));
+            c.Glow = HubSceneBuilder.LoadOrCreatePortalMaterial();
+            c.Hazard = Mat("M_CastleHazard", new Color(.05f, .045f, .045f));
+            c.Mark = Mat("M_CastleMark", new Color(.62f, .58f, .48f), new Color(.35f, .3f, .2f));
+            c.WatcherMat = Mat("M_CastleWatcher", new Color(.12f, .1f, .12f), new Color(.5f, .08f, .06f));
+
+            var rootGo = new GameObject(RootName);
+            rootGo.transform.position = c.Origin;
+            rootGo.AddComponent<CastleLayoutTag>();
+            c.Root = rootGo.transform;
+
+            float corridorEnd = 0f;
+            for (int i = 0; i < CastleLayout.MaxCorridors; i++) corridorEnd = BuildCorridor(c, i, CorridorX[i]);
+
+            float hallZ0 = corridorEnd;   // the hall floor overlaps the corridor floors: no crack behind the last barrier
+            var hall = BuildHall(c, hallZ0, out var anchor, out var hallGate);
+            float roomZ0 = hallZ0 + HallLength;
+            BuildOrbRoom(c, roomZ0, out var orbObject, out var exitGate, out float exitZ1);
+            BuildExit(c, exitZ1);
+            BuildSkeletonAuthority(c);
+
+            // The session-level controller lives on its own child: it is the only NetworkObject under the root besides the items.
+            var controllerGo = new GameObject("Controller");
+            controllerGo.transform.SetParent(c.Root, false);
+            controllerGo.AddComponent<NetworkObject>();
+            var controller = controllerGo.AddComponent<CastleTutorialController>();
+            SetRef(controller, "tuning", tuning);
+            SetRefs(controller, "corridorSpawns", c.Spawns);
+            SetRefs(controller, "obstacles", c.Obstacles.ConvertAll(o => (Object)o));
+            SetRefs(controller, "displays", c.Displays.ConvertAll(d => (Object)d));
+            SetRef(controller, "orbPoint", orbObject);
+            SetRef(controller, "meetingHall", hall);
+            var so = new SerializedObject(controller);
+            so.FindProperty("requireGroupDialogue").boolValue = false;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return rootGo;
+        }
+
+        private const float HallLength = 28f, RoomLength = 30f;
+        private const float HallXMin = -17.9f, HallXMax = 21.2f;
+        private static float HallCenterX => (HallXMin + HallXMax) * .5f;
+        private static float HallWidth => HallXMax - HallXMin;
+
+        // ------------------------------------------------------------------ corridor
+
+        private static float BuildCorridor(Ctx c, int i, float x)
+        {
+            var caps = c.Caps;
+            float W = CorridorWidth, ceil = c.Ceiling;
+            var corr = new GameObject(CastleLayout.CorridorName(i)).transform;
+            corr.SetParent(c.Root, false);
+            c.Spawns[i] = Anchor(corr, "Spawn", new Vector3(x, .15f, 1.5f));
+            float depth = CastleDimensions.PitDepth(caps);
+
+            // ---- 1. Jump: a gap that cannot be walked across
+            float startZ = 2.5f, runUp = CastleDimensions.RunUp(caps), gapW = CastleDimensions.GapWidth(caps);
+            float gap0 = startZ + runUp, gap1 = gap0 + gapW, jumpEnd = gap1 + 4f;
+            var jump = ObstacleRoot(corr, TutorialStep.Jump, x, startZ, jumpEnd, ceil, out var jumpBarrier, out var jumpAnchors, c);
+            Floor(c, jump, x, -1f, gap0); Floor(c, jump, x, gap1, jumpEnd);
+            Cube(c, jump, "Pit Floor", new Vector3(x, -depth - .25f, (gap0 + gap1) * .5f), new Vector3(W + .8f, .5f, gapW + .2f), c.Hazard);
+            Cube(c, jump, "Gap Edge Near", new Vector3(x, .012f, gap0 - .08f), new Vector3(W, .024f, .14f), c.Mark);
+            Cube(c, jump, "Gap Edge Far", new Vector3(x, .012f, gap1 + .08f), new Vector3(W, .024f, .14f), c.Mark);
+            var pit = Vol(jump, "Pit Volume", new Vector3(x, -(depth + .35f) * .5f, (gap0 + gap1) * .5f), new Vector3(W + .6f, depth - .35f, gapW));
+            var landing = Vol(jump, "Landing Volume", new Vector3(x, 1.5f, gap1 + 1.9f), new Vector3(W - .4f, 3f, 3.2f));
+            AddLight(jump, "Light Start", new Vector3(x, ceil - .6f, startZ + 1.5f), Warm, 9f);
+            AddLight(jump, "Light Gap", new Vector3(x, 1.6f, (gap0 + gap1) * .5f), Warm, 8f, 3f);
+            AddLight(jump, "Light Landing", new Vector3(x, ceil - .8f, gap1 + 2f), Warm, 8f);
+            var jumpObstacle = jump.gameObject.AddComponent<JumpObstacle>();
+            ConfigureObstacle(jumpObstacle, TutorialStep.Jump, i, jumpAnchors, jumpBarrier);
+            SetRef(jumpObstacle, "pit", pit); SetRef(jumpObstacle, "landing", landing);
+            c.Obstacles.Add(jumpObstacle);
+
+            // ---- 2. Crouch: a low passage, plus the secret niche beside the entrance
+            float z0 = jumpEnd + .3f;
+            float cStart = z0 + 1f, beamStart = z0 + 4f, passage = CastleDimensions.CrouchPassageLength(caps), beamEnd = beamStart + passage, crouchEnd = beamEnd + 4f;
+            float clearance = CastleDimensions.CrouchClearance(caps);
+            var crouch = ObstacleRoot(corr, TutorialStep.Crouch, x, cStart, crouchEnd, ceil, out var crouchBarrier, out var crouchAnchors, c);
+            Floor(c, crouch, x, z0 - .3f, crouchEnd);
+            Cube(c, crouch, "Low Beam", new Vector3(x, (clearance + ceil) * .5f, (beamStart + beamEnd) * .5f), new Vector3(W, ceil - clearance, passage), c.Wood);
+            Cube(c, crouch, "Beam Edge Mark", new Vector3(x, clearance - .04f, beamStart - .06f), new Vector3(W, .08f, .12f), c.Mark);
+            var crouchLanding = Vol(crouch, "Landing Volume", new Vector3(x, 1.5f, beamEnd + 1.9f), new Vector3(W - .4f, 3f, 3f));
+            AddLight(crouch, "Light Entrance", new Vector3(x, clearance + .5f, beamStart - 1.2f), Warm, 7f, 3f);
+            AddLight(crouch, "Light Passage", new Vector3(x, clearance - .25f, (beamStart + beamEnd) * .5f), Warm, 5f, 2f);
+            AddLight(crouch, "Light Landing", new Vector3(x, ceil - .8f, beamEnd + 2f), Warm, 8f);
+            var crouchObstacle = crouch.gameObject.AddComponent<CrouchObstacle>();
+            ConfigureObstacle(crouchObstacle, TutorialStep.Crouch, i, crouchAnchors, crouchBarrier);
+            SetRef(crouchObstacle, "landing", crouchLanding);
+            c.Obstacles.Add(crouchObstacle);
+            float nicheZ = z0 + .8f;
+            BuildSecret(c, corr, i, x, nicheZ, ceil);
+
+            // ---- 3. Pick up, put down, throw
+            z0 = crouchEnd + .3f;
+            float tStart = z0 + 1f, stoneZ = z0 + 3f, pedDist = CastleDimensions.PedestalDistance(caps), pedZ = stoneZ + pedDist;
+            float throwLine = pedZ + 1.5f, targetDist = CastleDimensions.TargetDistance(caps), targetZ = throwLine + targetDist, throwEnd = targetZ + 5f;
+            var pick = ObstacleRoot(corr, TutorialStep.PickupThrow, x, tStart, throwEnd, ceil, out var pickBarrier, out var pickAnchors, c);
+            Floor(c, pick, x, z0 - .3f, throwEnd);
+            float plinthH = Mathf.Clamp(caps.StandingHeight * .5f, .6f, 1.1f), pedH = plinthH;
+            Cube(c, pick, "Stone Plinth", new Vector3(x - 1.2f, plinthH * .5f, stoneZ), new Vector3(.7f, plinthH, .7f), c.Wood);
+            var pedestalCube = Cube(c, pick, "Marked Pedestal", new Vector3(x + 1.2f, pedH * .5f, pedZ), new Vector3(.9f, pedH, .9f), c.Wood);
+            Disc(c, pedestalCube.transform.parent, "Pedestal Mark", new Vector3(x + 1.2f, pedH + .015f, pedZ), .4f, .03f, c.Mark, false);
+            Cube(c, pick, "Throw Line", new Vector3(x, .012f, throwLine), new Vector3(W, .024f, .14f), c.Mark);
+            var pedestalVolume = Vol(pick, "Pedestal Volume", new Vector3(x + 1.2f, pedH + .22f, pedZ), new Vector3(.8f, .5f, .8f));
+            var arena = Vol(pick, "Arena Volume", new Vector3(x, (ceil - .3f) * .5f, (z0 + throwEnd) * .5f), new Vector3(W, ceil + .3f, throwEnd - z0));
+            GameObject stoneObject = null;
+            if (c.StonePrefab != null)
+            {
+                stoneObject = (GameObject)PrefabUtility.InstantiatePrefab(c.StonePrefab, pick);
+                stoneObject.name = "Tutorial Stone";
+                stoneObject.transform.localPosition = new Vector3(x - 1.2f, plinthH + .15f, stoneZ);
+            }
+            var pickObstacle = pick.gameObject.AddComponent<PickupThrowObstacle>();
+            ConfigureObstacle(pickObstacle, TutorialStep.PickupThrow, i, pickAnchors, pickBarrier);
+            SetRef(pickObstacle, "pedestal", pedestalVolume); SetRef(pickObstacle, "arena", arena);
+            if (stoneObject != null)
+            {
+                SetRef(pickObstacle, "stone", stoneObject.GetComponent<NetworkArtifactCarry>());
+                SetRef(pickObstacle, "tracker", stoneObject.GetComponent<TutorialStoneTracker>());
+            }
+            BuildThrowTarget(c, pick, pickObstacle, x, targetZ);
+            AddLight(pick, "Light Stone", new Vector3(x - 1.2f, 2.6f, stoneZ), Warm, 6f, 3f);
+            AddLight(pick, "Light Pedestal", new Vector3(x + 1.2f, 2.6f, pedZ), Warm, 6f, 3f);
+            AddLight(pick, "Light Target", new Vector3(x, 3f, targetZ - 1.5f), Warm, 9f, 3f);
+            c.Obstacles.Add(pickObstacle);
+
+            // ---- 4. Skeleton: the body is taken apart and has to be put together
+            z0 = throwEnd + .3f;
+            float sStart = z0 + 1f, skelEnd = z0 + 12f;
+            var skel = ObstacleRoot(corr, TutorialStep.Skeleton, x, sStart, skelEnd, ceil, out var skelBarrier, out var skelAnchors, c);
+            Floor(c, skel, x, z0 - .3f, skelEnd);
+            Disc(c, skel, "Device Pad", new Vector3(x, .05f, z0 + 3f), 1.3f, .1f, c.Glow, false);
+            var pad = Vol(skel, "Pad Volume", new Vector3(x, 1.25f, z0 + 3f), new Vector3(2.4f, 2.5f, 2.4f));
+            var skelBounds = Vol(skel, "Bounds Volume", new Vector3(x, 1.75f, (z0 + skelEnd) * .5f), new Vector3(W, 4.5f, skelEnd - z0 + 1f));
+            AddLight(skel, "Light Device", new Vector3(x, 2.4f, z0 + 3f), Violet, 8f, 4f);
+            AddLight(skel, "Light Room", new Vector3(x, ceil - .6f, z0 + 8f), Warm, 9f);
+            var skelObstacle = skel.gameObject.AddComponent<SkeletonObstacle>();
+            ConfigureObstacle(skelObstacle, TutorialStep.Skeleton, i, skelAnchors, skelBarrier);
+            SetRef(skelObstacle, "pad", pad); SetRef(skelObstacle, "bounds", skelBounds);
+            c.Obstacles.Add(skelObstacle);
+
+            // ---- 5. Stealth: a watcher that uses the real vision system
+            z0 = skelEnd + .3f;
+            float wStart = z0 + 1f, wLength = 18f, stealthEnd = z0 + wLength;
+            var stealth = ObstacleRoot(corr, TutorialStep.Stealth, x, wStart, stealthEnd, ceil, out var stealthBarrier, out var stealthAnchors, c);
+            Floor(c, stealth, x, z0 - .3f, stealthEnd);
+            Cube(c, stealth, "Cover West A", new Vector3(x - 1.5f, 1.5f, z0 + 5.5f), new Vector3(1.4f, 3f, 1.4f), c.Stone);
+            Cube(c, stealth, "Cover West B", new Vector3(x - 1.5f, 1.5f, z0 + 12.5f), new Vector3(1.4f, 3f, 1.4f), c.Stone);
+            var watcher = BuildWatcher(c, stealth, x + 1.8f, z0 + 9f);
+            var area = Vol(stealth, "Area Volume", new Vector3(x, 1.75f, (z0 + stealthEnd) * .5f), new Vector3(W, 4.5f, wLength));
+            var finish = Vol(stealth, "Finish Volume", new Vector3(x, 1.5f, stealthEnd - 1.2f), new Vector3(W - .4f, 3f, 2f));
+            AddLight(stealth, "Light Start", new Vector3(x, ceil - .8f, z0 + 2f), Warm, 7f, 2f);
+            AddLight(stealth, "Light Finish", new Vector3(x, ceil - .8f, stealthEnd - 2f), Warm, 7f, 2f);
+            var stealthObstacle = stealth.gameObject.AddComponent<StealthObstacle>();
+            ConfigureObstacle(stealthObstacle, TutorialStep.Stealth, i, stealthAnchors, stealthBarrier);
+            SetRef(stealthObstacle, "vision", watcher.GetComponent<NpcVision>());
+            SetRef(stealthObstacle, "area", area); SetRef(stealthObstacle, "finish", finish);
+            c.Obstacles.Add(stealthObstacle);
+
+            // Walls and ceiling over the whole corridor length.
+            float wallEnd = stealthEnd + .2f, wallMid = (wallEnd - 1.2f) * .5f, wallLength = wallEnd + 1.2f;
+            float wallH = ceil + depth, wallY = (ceil - depth) * .5f;
+            Cube(c, corr, "Wall West", new Vector3(x - W * .5f - .2f, wallY, wallMid), new Vector3(.4f, wallH, wallLength), c.Stone);
+            // East wall in two pieces around the secret niche opening (interior z from nicheZ to nicheZ + NicheLength).
+            float beforeEnd = nicheZ - .4f, afterStart = nicheZ + NicheLength + .4f, endZ = wallEnd;
+            Cube(c, corr, "Wall East Before Niche", new Vector3(x + W * .5f + .2f, wallY, (-1.2f + beforeEnd) * .5f), new Vector3(.4f, wallH, beforeEnd + 1.2f), c.Stone);
+            Cube(c, corr, "Wall East After Niche", new Vector3(x + W * .5f + .2f, wallY, (afterStart + endZ) * .5f), new Vector3(.4f, wallH, endZ - afterStart), c.Stone);
+            Cube(c, corr, "Ceiling", new Vector3(x, ceil + .2f, wallMid), new Vector3(W + .8f, .4f, wallLength), c.Stone);
+            Cube(c, corr, "Back Wall", new Vector3(x, (ceil - depth) * .5f, -1.2f), new Vector3(W + .8f, wallH, .4f), c.Stone);
+            return stealthEnd;
+        }
+
+        private static void Floor(Ctx c, Transform parent, float x, float z0, float z1) =>
+            Cube(c, parent, "Floor", new Vector3(x, -.25f, (z0 + z1) * .5f), new Vector3(CorridorWidth + .8f, .5f, z1 - z0), c.Floor);
+
+        /// <summary>One obstacle group: <c>Corridor N/Obstacle Step/Start|End|HintPerch|HintText|Barrier</c>.</summary>
+        private static Transform ObstacleRoot(Transform corridor, TutorialStep step, float x, float startZ, float endZ, float ceiling,
+            out GameObject barrier, out Transform[] anchors, Ctx c)
+        {
+            var root = new GameObject(CastleLayout.ObstacleName(step)).transform;
+            root.SetParent(corridor, false);
+            var start = Anchor(root, "Start", new Vector3(x, .1f, startZ));
+            var end = Anchor(root, "End", new Vector3(x, .1f, endZ - .6f));
+            var perch = Anchor(root, "HintPerch", new Vector3(x, ceiling - .5f, startZ + 1.5f));
+            var text = Anchor(root, "HintText", new Vector3(x, 2.2f, (startZ + endZ) * .5f));
+            barrier = ColliderOnly(c, root, "Barrier", new Vector3(x, ceiling * .5f, endZ), new Vector3(CorridorWidth + .4f, ceiling, .3f));
+            anchors = new[] { start, end, perch, text };
+            return root;
+        }
+
+        private static void ConfigureObstacle(TutorialObstacle obstacle, TutorialStep step, int corridor, Transform[] anchors, GameObject barrier)
+        {
+            var so = new SerializedObject(obstacle);
+            so.FindProperty("step").enumValueIndex = (int)step;
+            so.FindProperty("corridor").intValue = corridor;
+            so.FindProperty("start").objectReferenceValue = anchors[0];
+            so.FindProperty("end").objectReferenceValue = anchors[1];
+            so.FindProperty("hintPerch").objectReferenceValue = anchors[2];
+            so.FindProperty("hintText").objectReferenceValue = anchors[3];
+            so.FindProperty("barrier").objectReferenceValue = barrier;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildThrowTarget(Ctx c, Transform parent, PickupThrowObstacle obstacle, float x, float z)
+        {
+            float h = CastleDimensions.TargetHeight;
+            var post = Cube(c, parent, "Target Post", new Vector3(x, (h - .6f) * .5f, z + .4f), new Vector3(.22f, h - .6f, .22f), c.Wood);
+            var go = new GameObject("Throw Target");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, h, z);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true; box.size = new Vector3(1.6f, 1.6f, 1.0f);
+            var disc = Disc(c, go.transform, "Target Disc", Vector3.zero, .7f, .1f, c.Mark, false);
+            disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var inner = Disc(c, go.transform, "Target Bullseye", new Vector3(0f, 0f, -.06f), .28f, .1f, c.Glow, false);
+            inner.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var target = go.AddComponent<TutorialThrowTarget>();
+            SetRef(target, "obstacle", obstacle);
+        }
+
+        private static GameObject BuildWatcher(Ctx c, Transform parent, float x, float z)
+        {
+            var root = new GameObject("Watcher");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(x, .4f, z);
+            root.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);      // faces across the lane, towards the west wall
+            var plinth = Cube(c, root.transform, "Plinth", new Vector3(0f, -.2f, 0f), new Vector3(1.4f, .4f, 1.4f), c.Stone);
+            plinth.transform.localRotation = Quaternion.identity;
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body"; Object.DestroyImmediate(body.GetComponent<Collider>());
+            body.transform.SetParent(root.transform, false);
+            body.transform.localPosition = new Vector3(0f, 1f, 0f); body.transform.localScale = new Vector3(.6f, 1f, .6f);
+            body.GetComponent<Renderer>().sharedMaterial = c.WatcherMat;
+            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            head.name = "Head"; Object.DestroyImmediate(head.GetComponent<Collider>());
+            head.transform.SetParent(root.transform, false);
+            head.transform.localPosition = new Vector3(0f, 2.05f, 0f); head.transform.localScale = Vector3.one * .4f;
+            head.GetComponent<Renderer>().sharedMaterial = c.WatcherMat;
+            var lampGo = new GameObject("Gaze Light");
+            lampGo.transform.SetParent(root.transform, false);
+            lampGo.transform.localPosition = new Vector3(0f, 1.6f, .3f);
+            var lamp = lampGo.AddComponent<Light>();
+            lamp.type = LightType.Spot; lamp.spotAngle = 90f; lamp.range = 12f; lamp.intensity = 6f; lamp.color = Cold; lamp.shadows = LightShadows.None;
+            root.AddComponent<TutorialWatcher>();
+            root.AddComponent<NpcVision>();
+            return root;
+        }
+
+        private const float NicheLength = 3f, NicheWidth = 3.2f;
+
+        /// <summary>
+        /// Secret niche on the east side of the corridor, reached by jumping onto a ledge (higher than the automatic step, lower than a
+        /// jump). The corridor's east wall has a gap exactly as long as the niche interior (<c>zA</c> to <c>zA + NicheLength</c>).
+        /// </summary>
+        private static void BuildSecret(Ctx c, Transform corr, int corridor, float x, float zA, float ceil)
+        {
+            float ledge = CastleDimensions.SecretLedgeHeight(c.Caps);
+            float x0 = x + CorridorWidth * .5f, x1 = x0 + .4f + NicheWidth;          // interior from the corridor wall plane to the back wall
+            float cx = (x0 + x1) * .5f, cz = zA + NicheLength * .5f;
+            var root = new GameObject(CastleLayout.ObstacleName(TutorialStep.Secret)).transform;
+            root.SetParent(corr, false);
+            Cube(c, root, "Niche Ledge", new Vector3(cx, ledge * .5f, cz), new Vector3(x1 - x0, ledge, NicheLength), c.Wood);
+            Cube(c, root, "Niche Wall South", new Vector3(cx, 1.75f, zA - .2f), new Vector3(x1 - x0 + .4f, 3.5f, .4f), c.Stone);
+            Cube(c, root, "Niche Wall North", new Vector3(cx, 1.75f, zA + NicheLength + .2f), new Vector3(x1 - x0 + .4f, 3.5f, .4f), c.Stone);
+            Cube(c, root, "Niche Wall Back", new Vector3(x1 + .2f, 1.75f, cz), new Vector3(.4f, 3.5f, NicheLength + .8f), c.Stone);
+            Cube(c, root, "Niche Ceiling", new Vector3(cx, 3.7f, cz), new Vector3(x1 - x0 + .4f, .4f, NicheLength + .8f), c.Stone);
+            Cube(c, root, "Niche Ledge Mark", new Vector3(x0 + .1f, ledge + .012f, cz), new Vector3(.12f, .024f, NicheLength), c.Mark);
+            var rewardVolume = Vol(root, "Reward Volume", new Vector3(cx + .4f, ledge + .9f, cz), new Vector3(1.8f, 2f, 1.8f));
+            var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marker.name = "Secret Marker"; Object.DestroyImmediate(marker.GetComponent<Collider>());
+            marker.transform.SetParent(root, false);
+            marker.transform.localPosition = new Vector3(cx + .4f, ledge + .75f, cz);
+            marker.transform.localScale = Vector3.one * .3f;
+            marker.GetComponent<Renderer>().sharedMaterial = c.Glow;
+            AddLight(root, "Light Niche", new Vector3(cx, ledge + 1.8f, cz), Violet, 5f, 3f);
+            var start = Anchor(root, "Start", new Vector3(x + 1.2f, .1f, cz));
+            var end = Anchor(root, "End", new Vector3(cx + .4f, ledge, cz));
+            var perch = Anchor(root, "HintPerch", new Vector3(cx, 3f, zA + 1f));
+            var text = Anchor(root, "HintText", new Vector3(cx + .4f, ledge + 1.4f, cz));
+            var barrier = ColliderOnly(c, root, "Barrier", new Vector3(x0, 1.5f, cz), new Vector3(.2f, .2f, .2f));
+            barrier.SetActive(false);   // a secret has no gate; the anchor keeps every step's set of authoring points the same
+            var obstacle = root.gameObject.AddComponent<TutorialSecretObstacle>();
+            ConfigureObstacle(obstacle, TutorialStep.Secret, corridor, new[] { start, end, perch, text }, barrier);
+            SetRef(obstacle, "reward", rewardVolume); SetRef(obstacle, "marker", marker);
+            c.Obstacles.Add(obstacle);
+        }
+
+        // ------------------------------------------------------------------ hall, orb room, exit
+
+        private static TutorialVolume BuildHall(Ctx c, float z0, out Transform anchorOut, out TutorialGate gateOut)
+        {
+            var root = new GameObject("Meeting Hall").transform;
+            root.SetParent(c.Root, false);
+            float cx = HallCenterX, z1 = z0 + HallLength, ceil = c.Ceiling + 1f;
+            Cube(c, root, "Hall Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, HallLength + 1f), c.Floor);
+            Cube(c, root, "Hall Wall West", new Vector3(HallXMin - .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, HallLength), c.Stone);
+            Cube(c, root, "Hall Wall East", new Vector3(HallXMax + .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, HallLength), c.Stone);
+            Cube(c, root, "Hall Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, HallLength + .4f), c.Stone);
+            WallWithDoor(c, root, "Hall Back", z1, ceil);
+            var gate = HallGate(c, root, z1, ceil, TutorialGateKind.Hall);
+            var anchor = Anchor(root, "GroupDialogueAnchor", new Vector3(cx, 0f, z0 + HallLength * .5f));
+            var volume = Vol(root, "Meeting Hall Volume", new Vector3(cx, 1.5f, (z0 + z1) * .5f), new Vector3(HallWidth - 1f, 3f, HallLength - 1f));
+            for (int i = 0; i < 6; i++)
+                AddLight(root, "Hall Light " + (i + 1), new Vector3(HallXMin + 4f + i * (HallWidth - 8f) / 5f, ceil - 1f, z0 + HallLength * (i % 2 == 0 ? .3f : .7f)), Warm, 14f, 3f);
+            anchorOut = anchor; gateOut = gate;
+            return volume;
+        }
+
+        private static void WallWithDoor(Ctx c, Transform root, string name, float z, float ceil)
+        {
+            float doorHalf = 3f, cx = HallCenterX;
+            float west0 = HallXMin - .4f, west1 = cx - doorHalf, east0 = cx + doorHalf, east1 = HallXMax + .4f;
+            Cube(c, root, name + " West", new Vector3((west0 + west1) * .5f, ceil * .5f, z), new Vector3(west1 - west0, ceil, .4f), c.Stone);
+            Cube(c, root, name + " East", new Vector3((east0 + east1) * .5f, ceil * .5f, z), new Vector3(east1 - east0, ceil, .4f), c.Stone);
+            Cube(c, root, name + " Lintel", new Vector3(cx, ceil - .6f, z), new Vector3(doorHalf * 2f, 1.2f, .4f), c.Stone);
+        }
+
+        private static TutorialGate HallGate(Ctx c, Transform root, float z, float ceil, TutorialGateKind kind)
+        {
+            var gateRoot = new GameObject(kind == TutorialGateKind.Hall ? "Hall Gate" : "Exit Gate");
+            gateRoot.transform.SetParent(root, false);
+            gateRoot.transform.localPosition = new Vector3(HallCenterX, 0f, z);
+            var blocker = ColliderOnly(c, gateRoot.transform, "Gate Blocker", new Vector3(0f, (ceil - 1.2f) * .5f, 0f), new Vector3(6f, ceil - 1.2f, .5f));
+            var gate = gateRoot.AddComponent<TutorialGate>();
+            SetRef(gate, "blocker", blocker);
+            var so = new SerializedObject(gate);
+            so.FindProperty("kind").enumValueIndex = (int)kind;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return gate;
+        }
+
+        private static void BuildOrbRoom(Ctx c, float z0, out Transform orbObject, out TutorialGate exitGate, out float exitZ1)
+        {
+            var root = new GameObject("Orb Room").transform;
+            root.SetParent(c.Root, false);
+            float cx = HallCenterX, z1 = z0 + RoomLength, ceil = c.Ceiling + 1f;
+            Cube(c, root, "Room Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, RoomLength + 1f), c.Floor);
+            Cube(c, root, "Room Wall West", new Vector3(HallXMin - .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, RoomLength), c.Stone);
+            Cube(c, root, "Room Wall East", new Vector3(HallXMax + .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, RoomLength), c.Stone);
+            Cube(c, root, "Room Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, RoomLength + .4f), c.Stone);
+            WallWithDoor(c, root, "Room Back", z1, ceil);
+            exitGate = HallGate(c, root, z1, ceil, TutorialGateKind.Exit);
+
+            float orbZ = z0 + 9f;
+            Cube(c, root, "Orb Pedestal", new Vector3(cx, .5f, orbZ), new Vector3(1.4f, 1f, 1.4f), c.Stone);
+            var orbObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            orbObj.name = "Necromancer Orb";
+            orbObj.transform.SetParent(root, false);
+            orbObj.transform.localPosition = new Vector3(cx, 1.9f, orbZ);
+            orbObj.transform.localScale = Vector3.one * 1.6f;
+            orbObj.GetComponent<Renderer>().sharedMaterial = c.Glow;
+            var orb = orbObj.AddComponent<NecromancerOrb>();
+            SetRef(orb, "pullPoint", orbObj.transform);
+            AddLight(orbObj.transform, "Orb Light", Vector3.zero, Violet, 12f, 3.5f);
+            for (int i = 0; i < 4; i++) AddLight(root, "Room Light " + (i + 1), new Vector3(HallXMin + 5f + i * (HallWidth - 10f) / 3f, ceil - 1f, z0 + (i % 2 == 0 ? 6f : 20f)), Warm, 14f, 3f);
+
+            // One inspect-and-equip pedestal per corridor, at the corridor's own x. The step belongs to the Corridor N group.
+            for (int i = 0; i < CastleLayout.MaxCorridors; i++)
+            {
+                float x = CorridorX[i], dz = z0 + 24f;
+                var corr = c.Root.Find(CastleLayout.CorridorName(i));
+                var group = new GameObject(CastleLayout.ObstacleName(TutorialStep.InspectEquip)).transform;
+                group.SetParent(corr, false);
+                var pedestal = Cube(c, group, "Equip Pedestal", new Vector3(x, .5f, dz), new Vector3(.9f, 1f, .9f), c.Stone);
+                var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                visual.name = "Item Stand-in"; Object.DestroyImmediate(visual.GetComponent<Collider>());
+                visual.transform.SetParent(group, false);
+                visual.transform.localPosition = new Vector3(x, 1.45f, dz); visual.transform.localRotation = Quaternion.Euler(30f, 45f, 0f);
+                visual.transform.localScale = Vector3.one * .38f;
+                visual.GetComponent<Renderer>().sharedMaterial = c.Glow;
+                var pick = group.gameObject.AddComponent<BoxCollider>();
+                pick.center = new Vector3(x, 1.45f, dz); pick.size = Vector3.one * .8f; pick.isTrigger = true;
+                var inspectable = group.gameObject.AddComponent<InspectableItem>();
+                SetRef(inspectable, "visualRoot", visual.transform);
+                var display = group.gameObject.AddComponent<TutorialItemDisplay>();
+                var dso = new SerializedObject(display);
+                dso.FindProperty("corridor").intValue = i;
+                dso.FindProperty("inspectable").objectReferenceValue = inspectable;
+                dso.FindProperty("visual").objectReferenceValue = visual;
+                dso.FindProperty("pick").objectReferenceValue = pick;
+                dso.ApplyModifiedPropertiesWithoutUndo();
+                AddLight(group, "Light Display", new Vector3(x, 3f, dz - .5f), Warm, 5f, 3f);
+                var start = Anchor(group, "Start", new Vector3(x, .1f, dz - 2f));
+                var end = Anchor(group, "End", new Vector3(x, .1f, dz + 1.5f));
+                var perch = Anchor(group, "HintPerch", new Vector3(x, 3.2f, dz - 1f));
+                var text = Anchor(group, "HintText", new Vector3(x, 2.2f, dz));
+                var barrier = ColliderOnly(c, group, "Barrier", new Vector3(x, 1f, dz + 2.2f), new Vector3(.2f, .2f, .2f));
+                barrier.SetActive(false);   // no gate here; the anchor keeps the authoring set uniform
+                var obstacle = group.gameObject.AddComponent<EquipObstacle>();
+                ConfigureObstacle(obstacle, TutorialStep.InspectEquip, i, new[] { start, end, perch, text }, barrier);
+                c.Obstacles.Add(obstacle); c.Displays.Add(display);
+                // The pedestal collider is solid; the trigger box above it is what the inspection ray hits.
+                pedestal.name = "Equip Pedestal " + (i + 1);
+            }
+            orbObject = orbObj.transform;
+            exitZ1 = z1;
+        }
+
+        private static void BuildExit(Ctx c, float z0)
+        {
+            var root = new GameObject("Exit Lane").transform;
+            root.SetParent(c.Root, false);
+            float cx = HallCenterX, length = 12f, ceil = c.Ceiling;
+            Cube(c, root, "Lane Floor", new Vector3(cx, -.25f, z0 + length * .5f), new Vector3(6.8f, .5f, length), c.Floor);
+            Cube(c, root, "Lane Wall West", new Vector3(cx - 3.4f, ceil * .5f, z0 + length * .5f), new Vector3(.4f, ceil, length), c.Stone);
+            Cube(c, root, "Lane Wall East", new Vector3(cx + 3.4f, ceil * .5f, z0 + length * .5f), new Vector3(.4f, ceil, length), c.Stone);
+            Cube(c, root, "Lane End", new Vector3(cx, ceil * .5f, z0 + length + .2f), new Vector3(7.2f, ceil, .4f), c.Stone);
+            Cube(c, root, "Lane Ceiling", new Vector3(cx, ceil + .2f, z0 + length * .5f), new Vector3(7.2f, .4f, length), c.Stone);
+            AddLight(root, "Lane Light A", new Vector3(cx, ceil - .8f, z0 + 3f), Violet, 10f, 3f);
+            AddLight(root, "Lane Light B", new Vector3(cx, ceil - .8f, z0 + 9f), Violet, 10f, 3f);
+            var zone = new GameObject("Exit Portal Zone");
+            zone.transform.SetParent(root, false);
+            zone.transform.localPosition = new Vector3(cx, 1.5f, z0 + length - 1.5f);
+            var volume = zone.AddComponent<TutorialVolume>();
+            var vso = new SerializedObject(volume);
+            vso.FindProperty("size").vector3Value = new Vector3(5.6f, 3f, 2f);
+            vso.ApplyModifiedPropertiesWithoutUndo();
+            var exit = zone.AddComponent<TutorialExitPortal>();
+            SetRef(exit, "returnPoint", c.ReturnPoint);
+        }
+
+        /// <summary>The skeleton authority the disassembly obstacle needs. Added once per scene; harmless while no player body has a skeleton.</summary>
+        private static void BuildSkeletonAuthority(Ctx c)
+        {
+            if (Object.FindFirstObjectByType<SkeletonWorld>(FindObjectsInactive.Include) != null) return;
+            var go = new GameObject("Castle Skeleton Authority");
+            go.transform.SetParent(c.Root, false);
+            go.AddComponent<NetworkObject>();
+            go.AddComponent<SkeletonWorld>();
         }
     }
 }

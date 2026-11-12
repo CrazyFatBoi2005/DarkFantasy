@@ -19,16 +19,17 @@ namespace DarkFantasy.Dialogue
         private DialoguePresenter presenter;
         private Canvas canvas;
         private Text prompt;
+        private RectTransform box;
 
         private void Awake() { director = GetComponent<DialogueDirector>(); presenter = GetComponent<DialoguePresenter>(); }
         private void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
 
         private void Update()
         {
-            var nm = NetworkManager.Singleton;
+            var nm = director != null ? director.NetworkManager : null;
             DialogueSource target = null;
-            if (nm != null && nm.IsClient && director != null && director.IsSpawned && nm.LocalClient != null && nm.LocalClient.PlayerObject != null
-                && (presenter == null || !presenter.IsBusy))
+            if (nm != null && nm.IsClient && director.IsSpawned && nm.LocalClient != null && nm.LocalClient.PlayerObject != null
+                && (presenter == null || !presenter.IsBusy) && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen)
             {
                 var body = nm.LocalClient.PlayerObject;
                 if (!PlayerActionLocks.Blocks(body)) target = Nearest(body.transform.position);
@@ -52,17 +53,17 @@ namespace DarkFantasy.Dialogue
 
         private void SetPrompt(string text)
         {
-            if (string.IsNullOrEmpty(text)) { if (prompt != null) prompt.transform.parent.gameObject.SetActive(false); return; }
+            if (string.IsNullOrEmpty(text)) { if (box != null) box.gameObject.SetActive(false); return; }
             if (canvas == null)
             {
                 canvas = DialogueUi.MakeCanvas(null, "Dialogue prompt", sortingOrder);
-                var box = DialogueUi.Rect("Prompt box", canvas.transform);
+                box = DialogueUi.Rect("Prompt box", canvas.transform);
                 box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0f);
-                box.sizeDelta = new Vector2(360f, 48f); box.anchoredPosition = new Vector2(0f, 120f);
-                DialogueUi.Box(box, DialogueUi.Backdrop);
-                prompt = DialogueUi.Label(DialogueUi.At("Text", box, 10, 6, 340, 36), 24, DialogueUi.Ink, TextAnchor.MiddleCenter, false);
+                box.sizeDelta = new Vector2(420f, 52f); box.anchoredPosition = new Vector2(0f, 120f);
+                DialogueUi.Paper(box, DialogueLook.Controls);
+                prompt = DialogueUi.Label(DialogueUi.At("Text", box, 12, 7, 396, 38), 26, DialogueLook.ControlsText, TextAnchor.MiddleCenter, false);
             }
-            prompt.text = text; prompt.transform.parent.gameObject.SetActive(true);
+            prompt.text = text; box.gameObject.SetActive(true);
         }
     }
 }

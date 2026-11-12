@@ -77,15 +77,36 @@ namespace DarkFantasy.Castle
             }
         }
 
+        /// <summary>
+        /// Pre-shop main path currency left when the largest single step cannot be done (for example the
+        /// skeleton obstacle is skipped because the player body has no skeleton system). The starter item must
+        /// stay affordable in that case, so a missing real system can never strand a player without funds.
+        /// </summary>
+        public int PreShopMainPathWithoutLargestStep
+        {
+            get
+            {
+                int total = 0, largest = 0;
+                foreach (var s in steps)
+                {
+                    if (s.Secret || s.AfterShop) continue;
+                    total += s.Reward; if (s.Reward > largest) largest = s.Reward;
+                }
+                return total - largest;
+            }
+        }
+
         /// <summary>Default hypothesis values, also used when no tuning asset is assigned.</summary>
         public static CastleRules Default()
         {
             var stepRules = new[]
             {
-                new StepRule(TutorialStep.MoveJumpCrouch, 20, false, false),
-                new StepRule(TutorialStep.PickupThrow, 20, false, false),
-                new StepRule(TutorialStep.StealthPass, 20, false, false),
-                new StepRule(TutorialStep.InspectEquip, 20, false, true),
+                new StepRule(TutorialStep.Jump, 10, false, false),
+                new StepRule(TutorialStep.Crouch, 10, false, false),
+                new StepRule(TutorialStep.PickupThrow, 15, false, false),
+                new StepRule(TutorialStep.Skeleton, 15, false, false),
+                new StepRule(TutorialStep.Stealth, 20, false, false),
+                new StepRule(TutorialStep.InspectEquip, 15, false, true),
                 new StepRule(TutorialStep.Secret, 80, true, false),
             };
             var list = new List<Offer>();

@@ -4,18 +4,24 @@ using System.Collections.Generic;
 namespace DarkFantasy.Castle
 {
     /// <summary>
-    /// "One reward per step per player per attempt". Tutorial-phase claims use <see cref="TutorialAttempt"/>
-    /// and are never dropped; claims made during a sortie use its attempt id and vanish with a rollback.
+    /// "One reward per key per player per scope". Tutorial claims live in <see cref="TutorialScope"/> and are never
+    /// dropped. Claims made during a sortie belong to the checkpoint segment they were made in, so returning to a
+    /// checkpoint drops exactly the claims made after it and the player can earn them again.
     /// </summary>
     public sealed class RewardLedger
     {
-        public const int TutorialAttempt = 0;
-        private readonly HashSet<(int attempt, ulong player, TutorialStep step)> claimed =
-            new HashSet<(int, ulong, TutorialStep)>();
+        public const int TutorialScope = 0;
+        private readonly HashSet<(int scope, ulong player, string key)> claimed = new HashSet<(int, ulong, string)>();
 
-        public bool TryClaim(int attempt, ulong player, TutorialStep step) => claimed.Add((attempt, player, step));
-        public bool Has(int attempt, ulong player, TutorialStep step) => claimed.Contains((attempt, player, step));
-        public void DropAttempt(int attempt) => claimed.RemoveWhere(c => c.attempt == attempt);
+        public static string StepKey(TutorialStep step) => "step:" + step;
+
+        public bool TryClaim(int scope, ulong player, TutorialStep step) => TryClaim(scope, player, StepKey(step));
+        public bool TryClaim(int scope, ulong player, string key) => claimed.Add((scope, player, key ?? string.Empty));
+        public bool Has(int scope, ulong player, TutorialStep step) => claimed.Contains((scope, player, StepKey(step)));
+        public bool Has(int scope, ulong player, string key) => claimed.Contains((scope, player, key ?? string.Empty));
+        public void DropScope(int scope) => claimed.RemoveWhere(c => c.scope == scope);
+        public void DropScopes(Func<int, bool> predicate) => claimed.RemoveWhere(c => c.scope != TutorialScope && predicate(c.scope));
         public void RemovePlayer(ulong player) => claimed.RemoveWhere(c => c.player == player);
+        public int Count => claimed.Count;
     }
 }

@@ -61,6 +61,8 @@ namespace DarkFantasy.Dialogue
         /// <summary>Server time at which the wheel starts to move; 0 when there is no wheel.</summary>
         public double WheelStart;
         public float SpinSeconds, HoldSeconds;
+        /// <summary>Server time at which the current phase ends by itself; 0 while it waits for people (voting).</summary>
+        public double PhaseEnd;
 
         public GroupPhase Kind => (GroupPhase)Phase;
         public bool IsTerminal => Kind == GroupPhase.Ended || Kind == GroupPhase.Cancelled;
@@ -84,6 +86,7 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref TotalWeight); serializer.SerializeValue(ref WinningUnit); serializer.SerializeValue(ref WinnerSector);
             serializer.SerializeValue(ref Sectors);
             serializer.SerializeValue(ref WheelStart); serializer.SerializeValue(ref SpinSeconds); serializer.SerializeValue(ref HoldSeconds);
+            serializer.SerializeValue(ref PhaseEnd);
         }
     }
 

@@ -52,7 +52,8 @@ namespace DarkFantasy.Dialogue
             {
                 var me = roster[initiatorIndex];
                 if (isPlayerBusy != null && isPlayerBusy(initiator)) return StartDecision.Refuse(StartRefusal.ParticipantBusy, DialogueTexts.Busy(me.Name));
-                if (!me.HasBody || !me.Alive) return StartDecision.Refuse(StartRefusal.ParticipantUnavailable, DialogueTexts.Unavailable(me.Name));
+                if (me.HasBody && !me.Alive) return StartDecision.Refuse(StartRefusal.ParticipantUnavailable, DialogueTexts.Dead(me.Name));
+                if (!me.HasBody) return StartDecision.Refuse(StartRefusal.ParticipantUnavailable, DialogueTexts.Unavailable(me.Name));
                 if (!InRange(me, radius)) return StartDecision.Refuse(StartRefusal.TooFar, DialogueTexts.TooFar, new[] { initiator }, 0, 1);
                 return new StartDecision(true, true, StartRefusal.None, null, Array.Empty<ulong>(), 1, 1);
             }
@@ -63,7 +64,7 @@ namespace DarkFantasy.Dialogue
                     return StartDecision.Refuse(StartRefusal.ParticipantBusy, DialogueTexts.Busy(roster[i].Name));
             for (int i = 0; i < roster.Count; i++)
                 if (roster[i].HasBody && !roster[i].Alive)
-                    return StartDecision.Refuse(StartRefusal.ParticipantUnavailable, DialogueTexts.Unavailable(roster[i].Name));
+                    return StartDecision.Refuse(StartRefusal.ParticipantUnavailable, DialogueTexts.Dead(roster[i].Name));
 
             var missing = new List<ulong>(); var names = new List<string>();
             for (int i = 0; i < roster.Count; i++)

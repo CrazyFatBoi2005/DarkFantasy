@@ -11,6 +11,8 @@ namespace DarkFantasy.Castle
         [SerializeField] private Vector3 center;
         [SerializeField] private Vector3 size = new Vector3(3f, 3f, 3f);
 
+        public Vector3 Center => center;
+        public Vector3 Size => size;
         public void Configure(Vector3 localCenter, Vector3 localSize) { center = localCenter; size = localSize; }
 
         public bool Contains(Vector3 world)
@@ -19,6 +21,8 @@ namespace DarkFantasy.Castle
             var half = size * .5f;
             return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.y) <= half.y && Mathf.Abs(local.z) <= half.z;
         }
+
+        public Vector3 WorldCenter => transform.TransformPoint(center);
 
         private void OnDrawGizmos()
         {

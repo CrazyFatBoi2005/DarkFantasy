@@ -11,24 +11,24 @@ using UnityEngine.InputSystem;
 namespace DarkFantasy.Castle
 {
     /// <summary>
-    /// The necromancer's orb. Every peer animates the pull-in of whichever players the server lists as inside
-    /// (the skeleton model shrinks toward the orb and is hidden, then returns on exit); the local player
-    /// additionally gets a personal menu and an input lock lease that only this component releases.
+    /// The necromancer's orb. Every peer shows the pull-in of whichever players the server lists as inside: the body's renderers go
+    /// off and a separate ghost (<see cref="OrbBodyGhost"/>) spirals into the orb, then back out on exit. The body's own transform and rig
+    /// are never driven, so nothing fights the procedural locomotion. The local player additionally gets a personal menu and an input
+    /// lock lease that only this component releases. Several players can be inside at once.
     /// </summary>
     public sealed class NecromancerOrb : MonoBehaviour
     {
         [SerializeField, Tooltip("Where bodies are pulled to. Defaults to this object.")] private Transform pullPoint;
-        [SerializeField, Range(.02f, .5f)] private float shrinkTo = .05f;
+        [SerializeField, Range(.02f, .5f)] private float shrinkTo = .06f;
         [SerializeField, Min(.1f)] private float recheckHiddenSeconds = .5f;
+        [SerializeField, Range(0f, 1080f)] private float spinDegrees = 540f;
 
         private sealed class Occupant
         {
             public NetPlayer Player;
-            public Transform Visual;
-            public Vector3 BaseScale, BaseLocalPosition;
+            public OrbBodyGhost Ghost;
             public float Progress;
             public readonly List<Renderer> Hidden = new List<Renderer>();
-            public bool IsHidden;
             public float NextScan;
         }
 
@@ -41,6 +41,7 @@ namespace DarkFantasy.Castle
         private GUIStyle style;
 
         private Vector3 PullPosition => pullPoint != null ? pullPoint.position : transform.position;
+        public int OccupantCount => occupants.Count;
 
         private void Update()
         {
@@ -110,7 +111,7 @@ namespace DarkFantasy.Castle
 
         private void UpdateOccupants(CastleTutorialController controller)
         {
-            float dt = Time.deltaTime / Mathf.Max(.05f, controller.PullSeconds);
+            float step = Time.deltaTime / Mathf.Max(.05f, controller.PullSeconds);
             for (int i = 0; i < NetPlayer.All.Count; i++)
             {
                 var player = NetPlayer.All[i];
@@ -120,11 +121,13 @@ namespace DarkFantasy.Castle
                 if (!occupants.TryGetValue(id, out var occupant))
                 {
                     if (!inside) continue;
-                    occupant = Capture(player);
+                    occupant = new Occupant { Player = player };
                     occupants[id] = occupant;
                 }
-                if (occupant.Player != player) { Restore(occupant); occupant.Player = player; }
-                occupant.Progress = Mathf.MoveTowards(occupant.Progress, inside ? 1f : 0f, dt);
+                if (occupant.Player != player) { Restore(occupant); occupant.Player = player; occupant.Progress = 0f; }
+                bool first = occupant.Ghost == null && occupant.Progress <= 0f && inside;
+                if (first) occupant.Ghost = new OrbBodyGhost(player.transform);   // bake the pose where the body stands
+                occupant.Progress = Mathf.MoveTowards(occupant.Progress, inside ? 1f : 0f, step);
                 Apply(occupant);
             }
             scratch.Clear();
@@ -133,51 +136,40 @@ namespace DarkFantasy.Castle
             for (int i = 0; i < scratch.Count; i++) { Restore(occupants[scratch[i]]); occupants.Remove(scratch[i]); }
         }
 
-        private static Occupant Capture(NetPlayer player)
-        {
-            var occupant = new Occupant { Player = player };
-            var body = player.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            var animator = body != null ? body.Model : null;
-            if (animator != null && animator.transform != player.transform)
-            {
-                occupant.Visual = animator.transform;
-                occupant.BaseScale = occupant.Visual.localScale;
-                occupant.BaseLocalPosition = occupant.Visual.localPosition;
-            }
-            return occupant;
-        }
-
         private void Apply(Occupant o)
         {
             if (o.Player == null) return;
-            float e = o.Progress * o.Progress * (3f - 2f * o.Progress);
-            if (o.Visual != null && o.Visual.parent != null)
-            {
-                o.Visual.localScale = Vector3.Lerp(o.BaseScale, o.BaseScale * shrinkTo, e);
-                o.Visual.localPosition = Vector3.Lerp(o.BaseLocalPosition, o.Visual.parent.InverseTransformPoint(PullPosition), e);
-            }
-            bool hide = o.Progress >= .98f;
-            if (hide && (!o.IsHidden || Time.time >= o.NextScan))
+            if (o.Progress > 0f)
             {
                 // Equipment art can spawn renderers later, so a hidden body is rescanned now and then.
-                var renderers = o.Player.GetComponentsInChildren<Renderer>(true);
-                for (int i = 0; i < renderers.Length; i++)
-                    if (renderers[i] != null && renderers[i].enabled) { renderers[i].enabled = false; o.Hidden.Add(renderers[i]); }
-                o.IsHidden = true; o.NextScan = Time.time + recheckHiddenSeconds;
+                if (o.Hidden.Count == 0 || Time.time >= o.NextScan)
+                {
+                    var renderers = o.Player.GetComponentsInChildren<Renderer>(true);
+                    for (int i = 0; i < renderers.Length; i++)
+                        if (renderers[i] != null && renderers[i].enabled && !(renderers[i] is ParticleSystemRenderer) && !(renderers[i] is TrailRenderer) && !(renderers[i] is LineRenderer))
+                        { renderers[i].enabled = false; o.Hidden.Add(renderers[i]); }
+                    o.NextScan = Time.time + recheckHiddenSeconds;
+                }
             }
-            else if (!hide && o.IsHidden) ShowRenderers(o);
+            else ShowRenderers(o);
+            if (o.Ghost != null)
+            {
+                bool visible = o.Progress > 0f && o.Progress < 1f;
+                o.Ghost.Active = visible;
+                if (visible) o.Ghost.Pose(PullPosition, o.Progress, shrinkTo, spinDegrees);
+            }
         }
 
         private static void ShowRenderers(Occupant o)
         {
             for (int i = 0; i < o.Hidden.Count; i++) if (o.Hidden[i] != null) o.Hidden[i].enabled = true;
-            o.Hidden.Clear(); o.IsHidden = false;
+            o.Hidden.Clear();
         }
 
         private static void Restore(Occupant o)
         {
             ShowRenderers(o);
-            if (o.Visual != null) { o.Visual.localScale = o.BaseScale; o.Visual.localPosition = o.BaseLocalPosition; }
+            if (o.Ghost != null) { o.Ghost.Dispose(); o.Ghost = null; }
         }
 
         private void RestoreAll()
@@ -193,7 +185,7 @@ namespace DarkFantasy.Castle
         {
             if (!near || menu != null) return;
             if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(Screen.width * .5f - 220f, Screen.height - 110f, 440f, 30f), "F — войти в шар некроманта", style);
+            GUI.Label(new Rect(Screen.width * .5f - 220f, Screen.height - 110f, 440f, 30f), CastleText.OrbPrompt, style);
         }
     }
 }

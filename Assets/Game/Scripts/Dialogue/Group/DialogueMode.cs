@@ -31,11 +31,22 @@ namespace DarkFantasy.Dialogue
         public const string ParticipantLost = "Разговор прерван: участник недоступен";
         public const string SourceLost = "Разговор прерван: собеседник исчез";
         public const string CharismaHint = "Харизма: вес вашего голоса 2 вместо 1";
+        public const string FocusInterrupted = "Разговор прерван другим событием";
+        public const string TimedOut = "Разговор прерван: вышло время события";
+        public static string DiedMidTalk(string name) => "Разговор прерван: " + name + " выбыл(а) из игры";
+        public static string CancelledBy(string name) => "Разговор прерван: " + name + " прервал(а) его для всех";
+        public static string Dead(string name) => name + " выбыл(а) из игры — пока он не вернётся, разговор не начать";
         public static string TeamIncomplete(int near, int total) => "Соберите всю команду: " + near + "/" + total + " рядом";
         public static string Missing(string names) => "Не хватает: " + names;
         public static string Busy(string name) => name + " уже занят(а) другим разговором";
         public static string Unavailable(string name) => name + " не может участвовать в разговоре";
         public static string Voted(int count, int total) => "Проголосовали " + count + "/" + total;
         public static string Chosen(string text) => "Выбран ответ: " + text;
+        /// <summary>Wheel sector label: answer number, short owner name, weight and the Charisma word when the weight is above 1.</summary>
+        public static string SectorLabel(int choiceIndex, string owner, int weight)
+        {
+            string shortName = owner != null && owner.Length > 12 ? owner.Substring(0, 11) + "…" : owner ?? "";
+            return "№" + (choiceIndex + 1) + "\n" + shortName + "\nВес " + weight + (weight > 1 ? "\nХаризма" : "");
+        }
     }
 }

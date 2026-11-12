@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace DarkFantasy.EditorTools
 {
-    /// <summary>One-shot install for batch mode: tutorial + group dialogue into PortalFloor (saved), then the dialogue lab.</summary>
+    /// <summary>
+    /// One-shot install for batch mode: the tutorial plus the group dialogue go into PortalFloor (saved). An older tutorial root (a previous
+    /// layout) is removed and rebuilt; a current one is kept.
+    /// </summary>
     public static class CastleHubInstall
     {
         private const string HubPath = "Assets/Game/Scenes/Game/PortalFloor.unity";
@@ -13,7 +16,14 @@ namespace DarkFantasy.EditorTools
         public static void Run()
         {
             var scene = EditorSceneManager.OpenScene(HubPath, OpenSceneMode.Single);
-            if (GameObject.Find(CastleTutorialBuilder.RootName) == null) CastleTutorialBuilder.Add();
+            bool present = GameObject.Find(CastleTutorialBuilder.RootName) != null;
+            if (present && !CastleTutorialBuilder.HasCurrentLayout(scene))
+            {
+                Debug.Log("[DarkFantasy] Castle tutorial in PortalFloor has an older layout: removing it and rebuilding.");
+                CastleTutorialBuilder.Remove();
+                present = false;
+            }
+            if (!present) CastleTutorialBuilder.Add();
             if (GameObject.Find(CastleTutorialBuilder.RootName) == null) throw new System.InvalidOperationException("Castle tutorial was not added to the hub.");
             CastleDialogueWiring.Wire();
             if (!EditorSceneManager.SaveScene(scene)) throw new System.InvalidOperationException("PortalFloor was not saved.");
@@ -24,6 +34,7 @@ namespace DarkFantasy.EditorTools
         {
             Run();
             GroupDialogueLabSetup.Build();
+            CastleTutorialBuilder.BuildLab();
         }
     }
 }

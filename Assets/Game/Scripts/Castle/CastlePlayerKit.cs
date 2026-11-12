@@ -1,0 +1,102 @@
+using System;
+using DarkFantasy.Equipment;
+using DarkFantasy.Inspection;
+using DarkFantasy.Items;
+using DarkFantasy.Locomotion;
+using DarkFantasy.Net;
+using DarkFantasy.Stealth;
+using UnityEngine;
+
+namespace DarkFantasy.Castle
+{
+    /// <summary>
+    /// Adds the real systems the tutorial teaches to a networked player body that does not carry them yet, on every
+    /// peer, at runtime: <see cref="StealthTarget"/> (which brings the real <see cref="CrawlCapsule"/> crouch and makes the
+    /// body visible to <see cref="NpcVision"/>) and, on the owner, the real item inspection (<see cref="ItemInspectionInput"/>).
+    /// It also reports the owner's sneaking state to the server, because the server copy of a remote body has no input
+    /// (see <see cref="StealthTarget.SetRemoteSneaking"/>). A body that already has these components is left alone.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CastlePlayerKit : MonoBehaviour
+    {
+        private const float SneakResendSeconds = .5f;
+        private const float RemoteSneakExpirySeconds = 1.5f;
+
+        private NetPlayer net;
+        private StealthTarget target;
+        private ItemInspectionInput inspection;
+        private QuestSheetViewer viewer;
+        private bool inspectionReady, lastSent, lastViewerOpen;
+        private float nextSend, remoteUntil;
+
+        /// <summary>Owner side: the inspection screen was opened while looking at this item (or holding it).</summary>
+        public static event Action<InspectableItem> LocalInspected;
+
+        public static CastlePlayerKit Install(NetPlayer player)
+        {
+            if (player == null) return null;
+            var kit = player.GetComponent<CastlePlayerKit>();
+            return kit != null ? kit : player.gameObject.AddComponent<CastlePlayerKit>();
+        }
+
+        private void Awake()
+        {
+            net = GetComponent<NetPlayer>();
+            target = GetComponent<StealthTarget>();
+            if (target == null) target = gameObject.AddComponent<StealthTarget>();
+        }
+
+        /// <summary>Server: the owner's reported sneaking state for this body.</summary>
+        public void ApplyRemoteSneak(bool sneaking)
+        {
+            if (target == null) return;
+            target.SetRemoteSneaking(sneaking);
+            remoteUntil = Time.unscaledTime + RemoteSneakExpirySeconds;
+        }
+
+        private void Update()
+        {
+            if (net == null || !net.IsSpawned || target == null) return;
+            if (net.IsOwner) OwnerTick();
+            else if (remoteUntil > 0f && Time.unscaledTime > remoteUntil)
+            {
+                // No report for a while (owner paused or lagging): assume not sneaking rather than a stale "hidden".
+                target.SetRemoteSneaking(false); remoteUntil = 0f;
+            }
+        }
+
+        private void OwnerTick()
+        {
+            if (!inspectionReady) PrepareInspection();
+            if (viewer != null)
+            {
+                bool open = viewer.IsOpen;
+                if (open && !lastViewerOpen && inspection != null)
+                {
+                    var item = inspection.Target();
+                    if (item != null) LocalInspected?.Invoke(item);
+                }
+                lastViewerOpen = open;
+            }
+            var manager = Unity.Netcode.NetworkManager.Singleton;
+            if (manager == null || !manager.IsListening || manager.IsServer) return;
+            bool sneaking = target.IsSneaking;
+            if (sneaking == lastSent && Time.unscaledTime < nextSend) return;
+            lastSent = sneaking; nextSend = Time.unscaledTime + SneakResendSeconds;
+            CastleSessionRuntime.Find(manager)?.SendSneak(sneaking);
+        }
+
+        private void PrepareInspection()
+        {
+            inspectionReady = true;
+            var hands = GetComponent<ItemHands>();
+            if (hands == null || GetComponent<PlayerCharacteristics>() == null) return;
+            inspection = GetComponent<ItemInspectionInput>();
+            viewer = GetComponent<QuestSheetViewer>();
+            if (inspection != null) { if (viewer == null) viewer = GetComponent<QuestSheetViewer>(); return; } // the body already has it, configured
+            inspection = gameObject.AddComponent<ItemInspectionInput>();   // RequireComponent adds the viewer
+            viewer = GetComponent<QuestSheetViewer>();
+            if (viewer != null) viewer.Configure(GetComponent<PlayerBodyMover>(), hands);
+        }
+    }
+}

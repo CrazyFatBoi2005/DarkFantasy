@@ -15,11 +15,14 @@ namespace DarkFantasy.Dialogue
     [DisallowMultipleComponent, RequireComponent(typeof(NetworkObject))]
     public sealed partial class DialogueDirector : NetworkBehaviour
     {
-        /// <summary>Local instance on this peer (null until the scene object exists).</summary>
+        /// <summary>
+        /// Local instance on this peer (null until the scene object exists). With several NetworkManagers in one
+        /// process (tests) the last spawned director wins; code that knows its manager should use the instance it holds.
+        /// </summary>
         public static DialogueDirector Instance { get; private set; }
         /// <summary>
-        /// Optional hook for a future death/downed system: return false for a client that cannot take part.
-        /// A false answer during a Group run cancels it for everyone.
+        /// Optional extra veto on top of the built-in death check (<see cref="DialogueDeath"/>): return false for a
+        /// client that cannot take part. A false answer during a Group run cancels it for everyone.
         /// </summary>
         public static Func<ulong, bool> AliveCheck;
 
@@ -40,14 +43,17 @@ namespace DarkFantasy.Dialogue
 
         [Header("Requests")]
         [SerializeField, Min(0f), Tooltip("Minimum seconds between start requests from one client.")] private float startCooldown = .3f;
+        [SerializeField, Min(0f), Tooltip("Minimum seconds between snapshot requests from one client.")] private float snapshotCooldown = .25f;
 
         private readonly DialogueSessionRegistry registry = new DialogueSessionRegistry();
         private readonly GroupCheckpointStore checkpoints = new GroupCheckpointStore();
         private readonly Dictionary<int, GroupRun> groups = new Dictionary<int, GroupRun>();
         private readonly Dictionary<string, HashSet<string>> flagSets = new Dictionary<string, HashSet<string>>();
         private readonly Dictionary<ulong, double> lastStart = new Dictionary<ulong, double>();
+        private readonly Dictionary<ulong, double> lastSnapshotRequest = new Dictionary<ulong, double>();
         private readonly List<GroupRun> scratch = new List<GroupRun>();
         private IVoteRandom random = new SystemVoteRandom();
+        private readonly System.Random botRandom = new System.Random(Environment.TickCount);
 
         // Client-facing events (raised on every peer that receives the message, including the host).
         public event Action<GroupSnapshot> GroupSnapshotReceived;
@@ -64,8 +70,20 @@ namespace DarkFantasy.Dialogue
         public int ActiveGroupCount => groups.Count;
         public int ActiveSoloCount => solos.Count;
         public float SpinSeconds => spinSeconds;
+        /// <summary>Laboratory/test seam: fake voters on the server. Empty (and invisible) in production.</summary>
+        public SimulatedParticipants Simulated { get; } = new SimulatedParticipants();
         /// <summary>Test seam: replace the generator with a deterministic one.</summary>
         public void UseRandom(IVoteRandom value) { random = value ?? new SystemVoteRandom(); }
+        /// <summary>
+        /// Tuning/test seam: sets every Group phase duration in server seconds. Values are clamped to sane minimums
+        /// but not to the inspector ranges, so tests can run a whole dialogue in a fraction of a second.
+        /// </summary>
+        public void UseTimings(float line, float unanimous, float wheelLeadInSeconds, float spin, float resultHold, float minReading, float maxReading)
+        {
+            minLineSeconds = Mathf.Max(0f, line); unanimousHold = Mathf.Max(0f, unanimous); wheelLeadIn = Mathf.Max(0f, wheelLeadInSeconds);
+            spinSeconds = Mathf.Max(.05f, spin); resultHoldSeconds = Mathf.Max(0f, resultHold);
+            minReadingSeconds = Mathf.Max(0f, minReading); maxReadingSeconds = Mathf.Max(minReadingSeconds, maxReading);
+        }
 
         private sealed class GroupRun
         {
@@ -76,6 +94,10 @@ namespace DarkFantasy.Dialogue
             public int Version;
             public double Deadline, WheelStart;
             public string Notice;
+            public bool Ended;
+            public int BotArmedRevision = -1;
+            public readonly List<ulong> BotIds = new List<ulong>();
+            public readonly Dictionary<ulong, double> BotVoteAt = new Dictionary<ulong, double>();
             public readonly Dictionary<ulong, string> Names = new Dictionary<ulong, string>();
             public readonly Dictionary<ulong, IDisposable> Leases = new Dictionary<ulong, IDisposable>();
         }
@@ -112,6 +134,8 @@ namespace DarkFantasy.Dialogue
 
         public override void OnDestroy()
         {
+            // A director destroyed without a clean despawn must not leave input locks behind.
+            ReleaseAllLeases();
             if (Instance == this) Instance = null;
             base.OnDestroy();
         }
@@ -123,9 +147,11 @@ namespace DarkFantasy.Dialogue
             scratch.Clear(); foreach (var run in groups.Values) scratch.Add(run);
             foreach (var run in scratch)
             {
-                if (run.Machine.IsFinished) continue;
+                if (run.Ended || run.Machine.IsFinished) continue;
                 string problem = GroupProblem(run);
                 if (problem != null) { CancelGroup(run, problem); continue; }
+                TickBots(run, now);
+                if (run.Ended || run.Machine.IsFinished) continue;
                 if (now >= run.Deadline) AdvanceGroup(run, now);
             }
             TickSolos(now);
@@ -156,22 +182,49 @@ namespace DarkFantasy.Dialogue
 
         /// <summary>
         /// Server only. Atomic start check and creation; on refusal the readable reason is returned. Used by the
-        /// request RPC and callable directly by scenario code (for example the tutorial).
+        /// request RPC and callable directly by scenario code (for example the tutorial or the Event Focus adapter).
         /// </summary>
         public bool TryStart(ulong initiator, DialogueSource source, out string refusal)
         {
             refusal = null;
             if (!IsServer || !IsSpawned) { refusal = DialogueTexts.NoDialogue; return false; }
-            var graph = source != null ? source.Graph : null;
+            if (source == null || !source.isActiveAndEnabled) { refusal = DialogueTexts.NoDialogue; return false; }
+            var graph = source.Graph;
             if (graph == null) { refusal = DialogueTexts.NoDialogue; return false; }
             var roster = BuildPresence(source);
             var decision = GroupStartCheck.Evaluate(graph.Mode, source.AllowSoloFallback, initiator, roster, source.StartRadius,
                 registry.IsPlayerBusy, registry.IsSourceBusy(source.SourceId));
             if (!decision.Allowed) { refusal = decision.Message; return false; }
             bool ok = decision.AsSolo ? StartSolo(initiator, source, graph) : StartGroup(initiator, source, graph, roster);
-            if (!ok) refusal = DialogueTexts.SourceBusy;
+            if (!ok) refusal = registry.IsSourceBusy(source.SourceId) ? DialogueTexts.SourceBusy : DialogueTexts.NoDialogue;
             return ok;
         }
+
+        /// <summary>Server only. Cancels the running dialogue of one source (Group or Solo). Returns true when one was running.</summary>
+        public bool CancelSource(string sourceId, string notice = null)
+        {
+            if (!IsServer || string.IsNullOrEmpty(sourceId)) return false;
+            bool any = false;
+            scratch.Clear(); foreach (var run in groups.Values) scratch.Add(run);
+            foreach (var run in scratch)
+                if (run.SourceId == sourceId && !run.Ended) { CancelGroup(run, notice ?? DialogueTexts.Cancelled); any = true; }
+            soloScratch.Clear(); foreach (var run in solos.Values) soloScratch.Add(run);
+            foreach (var run in soloScratch)
+                if (run.SourceId == sourceId) { EndSolo(run, DialogueEndReason.Cancelled, notice ?? DialogueTexts.Cancelled); any = true; }
+            return any;
+        }
+
+        /// <summary>Server only. Cancels every running dialogue. Returns how many were cancelled.</summary>
+        public int CancelAll(string notice = null)
+        {
+            if (!IsServer) return 0;
+            int before = groups.Count + solos.Count;
+            CancelEverything(notice ?? DialogueTexts.Cancelled);
+            return before;
+        }
+
+        /// <summary>Server only: true while a dialogue of this source runs.</summary>
+        public bool IsSourceRunning(string sourceId) => registry.IsSourceBusy(sourceId);
 
         /// <summary>Explicit story reset: forgets committed answers and dialogue flags of one playthrough.</summary>
         public void ResetPlaythrough(string id)
@@ -189,10 +242,14 @@ namespace DarkFantasy.Dialogue
             var ids = new List<ulong>(roster.Count); foreach (var p in roster) ids.Add(p.ClientId);
             if (!registry.TryReserve(source.SourceId, ids, out int sessionId)) return false;
             var run = new GroupRun { Source = source, SourceId = source.SourceId, SourceSpeaker = source.SpeakerName, Mode = DialogueMode.Group };
-            foreach (var p in roster) run.Names[p.ClientId] = p.Name;
+            foreach (var p in roster)
+            {
+                run.Names[p.ClientId] = p.Name;
+                if (SimulatedParticipants.IsSimulated(p.ClientId)) run.BotIds.Add(p.ClientId);
+            }
             var src = source;
             run.Machine = new GroupDialogueMachine(sessionId, graph, FlagsFor(source), playthroughId, source.DialogueId, initiator, ids,
-                WeightOf, checkpoints, random, effect => { if (src != null) src.RaiseEffect(effect); EffectApplied?.Invoke(run.SourceId, effect); });
+                WeightOf, checkpoints, random, effect => RaiseEffect(src, run.SourceId, effect));
             if (!run.Machine.Begin(source.EntryPhase)) { registry.Release(sessionId); return false; }
             groups[sessionId] = run;
             foreach (var id in ids) { var lease = AcquireLease(id); if (lease != null) run.Leases[id] = lease; }
@@ -235,39 +292,77 @@ namespace DarkFantasy.Dialogue
 
         private void CancelGroup(GroupRun run, string notice)
         {
+            if (run.Ended) return;
             run.Machine.Cancel();
             FinishGroup(run, DialogueEndReason.Cancelled, notice);
         }
 
         private void FinishGroup(GroupRun run, DialogueEndReason reason, string notice)
         {
+            if (run.Ended) return; // exactly one end per session, whatever path got here first
+            run.Ended = true;
             run.Notice = notice ?? "";
             Broadcast(run);
-            foreach (var lease in run.Leases.Values) lease.Dispose(); // only leases this run acquired
-            run.Leases.Clear();
+            ReleaseLeases(run); // only leases this run acquired
             registry.Release(run.Machine.SessionId);
             groups.Remove(run.Machine.SessionId);
-            if (run.Source != null)
-                run.Source.RaiseCompleted(new DialogueCompletion
-                {
-                    SourceId = run.SourceId, DialogueId = run.Source.DialogueId, Mode = DialogueMode.Group, Reason = reason,
-                    Notice = run.Notice, Participants = new List<ulong>(run.Machine.Participants)
-                });
+            // A finished passage forgets its answers; a cancelled one keeps them so nothing is re-rolled.
+            if (reason == DialogueEndReason.Completed && run.Source != null) checkpoints.RemoveDialogue(playthroughId, run.Source.DialogueId);
+            if (run.Source == null) return;
+            var completion = new DialogueCompletion
+            {
+                SourceId = run.SourceId, DialogueId = run.Source.DialogueId, Mode = DialogueMode.Group, Reason = reason,
+                Notice = run.Notice, Participants = HumanParticipants(run.Machine.Participants)
+            };
+            try { run.Source.RaiseCompleted(completion); }
+            catch (Exception e) { Debug.LogException(e, this); }
         }
 
+        private static List<ulong> HumanParticipants(IReadOnlyList<ulong> all)
+        {
+            var list = new List<ulong>(all.Count);
+            foreach (var id in all) if (!SimulatedParticipants.IsSimulated(id)) list.Add(id);
+            return list;
+        }
+
+        private void ReleaseLeases(GroupRun run)
+        {
+            foreach (var lease in run.Leases.Values) lease.Dispose();
+            run.Leases.Clear();
+        }
+
+        private void ReleaseAllLeases()
+        {
+            foreach (var run in groups.Values) ReleaseLeases(run);
+            foreach (var run in solos.Values) { run.Lease?.Dispose(); run.Lease = null; }
+        }
+
+        /// <summary>Why a running Group cannot continue, or null. Checked every server frame.</summary>
         private string GroupProblem(GroupRun run)
         {
-            if (run.Source == null) return DialogueTexts.SourceLost;
-            var parts = run.Machine.Participants;
-            if (NetworkManager.ConnectedClientsIds.Count != parts.Count) return DialogueTexts.RosterChanged;
-            foreach (var p in parts) if (!NetworkManager.ConnectedClients.ContainsKey(p)) return DialogueTexts.RosterChanged;
-            foreach (var p in parts)
+            if (run.Source == null || !run.Source.isActiveAndEnabled) return DialogueTexts.SourceLost;
+            int humans = 0;
+            foreach (var p in run.Machine.Participants) if (!SimulatedParticipants.IsSimulated(p)) humans++;
+            // Nobody may join or leave a running Group: a new member cannot slip into a vote and a missing one cannot be skipped.
+            if (NetworkManager.ConnectedClientsIds.Count != humans) return DialogueTexts.RosterChanged;
+            foreach (var p in run.Machine.Participants)
             {
+                if (SimulatedParticipants.IsSimulated(p)) continue;
+                if (!NetworkManager.ConnectedClients.ContainsKey(p)) return DialogueTexts.RosterChanged;
+            }
+            foreach (var p in run.Machine.Participants)
+            {
+                if (SimulatedParticipants.IsSimulated(p)) continue;
                 var body = NetworkManager.ConnectedClients[p].PlayerObject;
-                if (body == null || !body.IsSpawned || (AliveCheck != null && !AliveCheck(p))) return DialogueTexts.ParticipantLost;
+                if (body == null || !body.IsSpawned) return DialogueTexts.ParticipantLost;
+                if (!IsAlive(p, body)) return DialogueTexts.DiedMidTalk(NameIn(run, p));
             }
             return null;
         }
+
+        /// <summary>Built-in death check plus the optional project hook.</summary>
+        private static bool IsAlive(ulong clientId, NetworkObject body)
+            => DialogueDeath.IsAlive(body) && (AliveCheck == null || AliveCheck(clientId));
 
         private GroupSnapshot Snapshot(GroupRun run)
         {
@@ -277,7 +372,10 @@ namespace DarkFantasy.Dialogue
                 SessionId = m.SessionId, Version = ++run.Version, Revision = m.Revision, Phase = (byte)m.Phase, SourceId = run.SourceId,
                 NodeId = m.Current != null ? m.Current.Id : "", Line = m.Current != null ? m.Current.Text : "", Notice = run.Notice ?? "",
                 NodeSpeaker = m.Current != null && !string.IsNullOrEmpty(m.Current.Speaker) ? m.Current.Speaker : run.SourceSpeaker,
-                InitiatorId = m.Initiator, ChosenIndex = -1, WheelStart = run.WheelStart, SpinSeconds = spinSeconds, HoldSeconds = resultHoldSeconds
+                InitiatorId = m.Initiator, ChosenIndex = -1, WheelStart = run.WheelStart, SpinSeconds = spinSeconds, HoldSeconds = resultHoldSeconds,
+                // Never null, even for a local (host) delivery that skips serialization.
+                Choices = Array.Empty<ChoiceMsg>(), Voters = Array.Empty<VoterMsg>(), Sectors = Array.Empty<SectorMsg>(), ResultSpeakerName = "",
+                PhaseEnd = run.Deadline < double.MaxValue / 2 && !m.IsFinished ? run.Deadline : 0.0
             };
             if (m.Current != null)
             {
@@ -330,8 +428,40 @@ namespace DarkFantasy.Dialogue
         private ulong[] Connected(IReadOnlyList<ulong> ids)
         {
             var list = new List<ulong>(ids.Count);
-            foreach (var id in ids) if (NetworkManager.ConnectedClients.ContainsKey(id)) list.Add(id);
+            foreach (var id in ids) if (!SimulatedParticipants.IsSimulated(id) && NetworkManager.ConnectedClients.ContainsKey(id)) list.Add(id);
             return list.ToArray();
+        }
+
+        // ------------------------------------------------------------------ simulated voters (lab/test seam)
+
+        private void TickBots(GroupRun run, double now)
+        {
+            if (run.BotIds.Count == 0) return;
+            var m = run.Machine;
+            if (m.Phase != GroupPhase.Voting || m.Round == null) { run.BotArmedRevision = -1; return; }
+            var round = m.Round;
+            if (run.BotArmedRevision != round.Revision)
+            {
+                run.BotArmedRevision = round.Revision; run.BotVoteAt.Clear();
+                float low = Mathf.Max(0f, Simulated.MinDelay), high = Mathf.Max(low, Simulated.MaxDelay);
+                foreach (var id in run.BotIds) run.BotVoteAt[id] = now + low + (high - low) * (float)botRandom.NextDouble();
+            }
+            int humanPick = -1;
+            for (int i = 0; i < round.VoterCount && humanPick < 0; i++)
+                if (!SimulatedParticipants.IsSimulated(round.VoterAt(i).ClientId)) humanPick = round.PickOfVoter(i);
+            bool changed = false; var before = m.Phase;
+            for (int b = 0; b < run.BotIds.Count && m.Phase == GroupPhase.Voting; b++)
+            {
+                ulong id = run.BotIds[b];
+                if (!run.BotVoteAt.TryGetValue(id, out var due) || now < due) continue;
+                int voter = round.VoterIndex(id);
+                if (voter < 0 || round.HasVoted(voter)) continue;
+                int pick = Simulated.Pick(SimulatedParticipants.IndexOf(id), round.ChoiceCount, humanPick, botRandom);
+                if (pick < 0) continue; // a "follow the human" bot keeps waiting for a human vote
+                if (m.Vote(id, m.SessionId, m.Current.Id, round.Revision, round.ChoiceId(pick)) == DialogueVoteStatus.Accepted) changed = true;
+            }
+            if (!changed) return;
+            if (m.Phase != before) AfterPhaseChange(run, now); else Broadcast(run);
         }
 
         // ------------------------------------------------------------------ shared helpers
@@ -340,15 +470,15 @@ namespace DarkFantasy.Dialogue
         {
             scratch.Clear(); foreach (var run in groups.Values) scratch.Add(run);
             foreach (var run in scratch)
-                if (run.Machine.IsParticipant(clientId) && !run.Machine.IsFinished) CancelGroup(run, DialogueTexts.RosterChanged);
+                if (!run.Ended && run.Machine.IsParticipant(clientId)) CancelGroup(run, DialogueTexts.RosterChanged);
             DropSoloOf(clientId);
-            lastStart.Remove(clientId);
+            lastStart.Remove(clientId); lastSnapshotRequest.Remove(clientId);
         }
 
         private void CancelEverything(string notice)
         {
             scratch.Clear(); foreach (var run in groups.Values) scratch.Add(run);
-            foreach (var run in scratch) if (!run.Machine.IsFinished) CancelGroup(run, notice);
+            foreach (var run in scratch) if (!run.Ended) CancelGroup(run, notice);
             CancelAllSolos();
         }
 
@@ -361,33 +491,52 @@ namespace DarkFantasy.Dialogue
             return set;
         }
 
+        private void RaiseEffect(DialogueSource source, string sourceId, DialogueEffect effect)
+        {
+            // A failing listener must not stop the state machine: the effect is already marked as applied.
+            try { if (source != null) source.RaiseEffect(effect); }
+            catch (Exception e) { Debug.LogException(e, this); }
+            try { EffectApplied?.Invoke(sourceId, effect); }
+            catch (Exception e) { Debug.LogException(e, this); }
+        }
+
         /// <summary>Read once per participant when a round opens. Only an equipped amulet counts; see CharismaRule.</summary>
         private int WeightOf(ulong clientId)
         {
+            if (SimulatedParticipants.IsSimulated(clientId)) return Simulated.WeightOf(clientId);
             if (!NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) || client.PlayerObject == null) return CharismaRule.NormalWeight;
             var equipment = client.PlayerObject.GetComponent<NetworkEquipment>();
             return equipment != null && equipment.Ready ? CharismaRule.VoteWeight(equipment.Snapshot) : CharismaRule.NormalWeight;
         }
 
+        private static string NameOfClient(ulong id) => SimulatedParticipants.IsSimulated(id) ? SimulatedParticipants.NameOf(id) : DialogueNames.Of(id);
+
         private List<PlayerPresence> BuildPresence(DialogueSource source)
         {
             var ids = new List<ulong>(NetworkManager.ConnectedClientsIds); ids.Sort();
-            var list = new List<PlayerPresence>(ids.Count);
+            var list = new List<PlayerPresence>(ids.Count + Simulated.Count);
             foreach (var id in ids)
             {
                 var body = NetworkManager.ConnectedClients.TryGetValue(id, out var client) ? client.PlayerObject : null;
                 bool has = body != null && body.IsSpawned;
                 list.Add(new PlayerPresence
                 {
-                    ClientId = id, Name = DialogueNames.Of(id), HasBody = has, Alive = AliveCheck == null || AliveCheck(id),
+                    ClientId = id, Name = NameOfClient(id), HasBody = has, Alive = !has || IsAlive(id, body),
                     Distance = has ? Vector3.Distance(source.CenterPosition, body.transform.position) : float.PositiveInfinity
                 });
+            }
+            // Simulated voters are always present, alive and at the center of the dialogue.
+            for (int i = 0; i < Simulated.Count; i++)
+            {
+                ulong id = SimulatedParticipants.IdOf(i);
+                list.Add(new PlayerPresence { ClientId = id, Name = SimulatedParticipants.NameOf(id), HasBody = true, Alive = true, Distance = 0f });
             }
             return list;
         }
 
         private IDisposable AcquireLease(ulong clientId)
         {
+            if (SimulatedParticipants.IsSimulated(clientId)) return null;
             if (!NetworkManager.ConnectedClients.TryGetValue(clientId, out var client) || client.PlayerObject == null) return null;
             var locks = client.PlayerObject.GetComponent<PlayerActionLocks>();
             if (locks == null) locks = client.PlayerObject.gameObject.AddComponent<PlayerActionLocks>();
@@ -413,7 +562,8 @@ namespace DarkFantasy.Dialogue
         {
             ulong sender = rpc.Receive.SenderClientId;
             DialogueVoteStatus status = DialogueVoteStatus.StaleSession;
-            if (groups.TryGetValue(sessionId, out var run) && !run.Machine.IsFinished)
+            // Only the transport-verified sender id is ever passed to the machine, never an id from the payload.
+            if (NetworkManager.ConnectedClients.ContainsKey(sender) && groups.TryGetValue(sessionId, out var run) && !run.Ended && !run.Machine.IsFinished)
             {
                 var before = run.Machine.Phase;
                 status = run.Machine.Vote(sender, sessionId, nodeId, revision, choiceId);
@@ -430,8 +580,8 @@ namespace DarkFantasy.Dialogue
         private void CancelRpc(int sessionId, RpcParams rpc = default)
         {
             ulong sender = rpc.Receive.SenderClientId;
-            if (groups.TryGetValue(sessionId, out var run) && !run.Machine.IsFinished && run.Machine.IsParticipant(sender))
-            { CancelGroup(run, DialogueTexts.Cancelled); return; }
+            if (groups.TryGetValue(sessionId, out var run) && !run.Ended && !run.Machine.IsFinished && run.Machine.IsParticipant(sender))
+            { CancelGroup(run, DialogueTexts.CancelledBy(NameIn(run, sender))); return; }
             if (solos.TryGetValue(sessionId, out var solo) && solo.Player == sender) CancelSolo(solo, DialogueTexts.Cancelled);
         }
 
@@ -439,8 +589,11 @@ namespace DarkFantasy.Dialogue
         private void RequestSnapshotRpc(RpcParams rpc = default)
         {
             ulong sender = rpc.Receive.SenderClientId;
+            double now = Time.unscaledTimeAsDouble;
+            if (lastSnapshotRequest.TryGetValue(sender, out var last) && now - last < snapshotCooldown) return;
+            lastSnapshotRequest[sender] = now;
             foreach (var run in groups.Values)
-                if (run.Machine.IsParticipant(sender)) GroupSnapshotRpc(Snapshot(run), RpcTarget.Single(sender, RpcTargetUse.Temp));
+                if (!run.Ended && run.Machine.IsParticipant(sender)) GroupSnapshotRpc(Snapshot(run), RpcTarget.Single(sender, RpcTargetUse.Temp));
             SendSoloCatchUp(sender);
         }
 

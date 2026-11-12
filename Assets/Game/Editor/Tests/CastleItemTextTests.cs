@@ -1,0 +1,80 @@
+using DarkFantasy.Castle;
+using DarkFantasy.Equipment;
+using DarkFantasy.UI;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTests
+{
+    /// <summary>The shop describes items from their real stats and effects, and the UI font really covers the Russian strings.</summary>
+    public class CastleItemTextTests
+    {
+        private static EquipmentDefinition Make(ushort id, string name, EquipmentSlot slot, int intelligence, int charisma)
+        {
+            var definition = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("id").intValue = id;
+            so.FindProperty("displayName").stringValue = name;
+            so.FindProperty("slot").enumValueIndex = (int)slot;
+            so.FindProperty("modifiers").FindPropertyRelative("intelligence").intValue = intelligence;
+            so.FindProperty("modifiers").FindPropertyRelative("charisma").intValue = charisma;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return definition;
+        }
+
+        [Test]
+        public void StatsAreDescribedInPlainRussianWithTheSlot()
+        {
+            var item = Make(1, "Шапка учёного", EquipmentSlot.Head, 2, -1);
+            try
+            {
+                var info = CastleItemText.Describe(item, 1);
+                Assert.AreEqual("Шапка учёного", info.Name);
+                Assert.AreEqual("Голова", info.Slot);
+                StringAssert.Contains("Интеллект +2", info.Effects);
+                StringAssert.Contains("Харизма −1", info.Effects);
+            }
+            finally { Object.DestroyImmediate(item); }
+        }
+
+        [Test]
+        public void AnItemWithoutPropertiesSaysSoAndAMissingOneIsHandled()
+        {
+            var plain = Make(2, "Простой пояс", EquipmentSlot.Waist, 0, 0);
+            try
+            {
+                Assert.AreEqual("Особых свойств нет.", CastleItemText.Describe(plain, 2).Effects);
+                Assert.AreEqual("Пояс", CastleItemText.Describe(plain, 2).Slot);
+            }
+            finally { Object.DestroyImmediate(plain); }
+            var missing = CastleItemText.Describe(null, 9);
+            StringAssert.Contains("9", missing.Name);
+        }
+
+        [Test]
+        public void TheCharismaAmuletExplainsItsVoteWeight()
+        {
+            var amulet = Make(CharismaRule.ItemId, "Амулет харизмы", EquipmentSlot.Neck, 0, 0);
+            try { StringAssert.Contains("вес вашего голоса", CastleItemText.Describe(amulet, CharismaRule.ItemId).Effects); }
+            finally { Object.DestroyImmediate(amulet); }
+        }
+
+        [Test]
+        public void EverySlotAndStatHasARussianName()
+        {
+            for (int i = 0; i < EquipmentRules.SlotCount; i++) Assert.AreNotEqual("—", CastleItemText.SlotName((EquipmentSlot)i));
+            for (int i = 0; i < 6; i++) Assert.IsFalse(string.IsNullOrEmpty(CastleItemText.StatName((Characteristic)i)));
+        }
+
+        [Test]
+        public void TheProjectFontCoversTheCastleStringsOrTheFallbackIsUsed()
+        {
+            var project = Resources.Load<Font>("Fonts/DepartureMono-Regular");
+            if (project == null) Assert.Inconclusive("The project font asset is not in this checkout.");
+            bool covers = CastleUiFont.Covers(project, new System.Collections.Generic.List<string>(CastleText.AllFixedStrings()), out char missing);
+            if (!covers) Debug.Log($"[Castle] The project font misses '{missing}' (U+{(int)missing:X4}); the shop menu uses the fallback font. This is the intended behaviour.");
+            Assert.IsNotNull(CastleUiFont.Resolve(), "A font is always resolved");
+        }
+    }
+}

@@ -41,6 +41,9 @@ namespace DarkFantasy.Dialogue
         private readonly GroupCheckpointStore store;
         private readonly IVoteRandom random;
         private readonly Action<DialogueEffect> effectSink;
+        // The machine keeps its own reference to the committed answer: an explicit store reset in the middle of a
+        // session must not make the effect disappear or fire twice.
+        private GroupCheckpoint committed;
 
         public int SessionId { get; }
         public ulong Initiator { get; }
@@ -90,13 +93,17 @@ namespace DarkFantasy.Dialogue
                 if (index >= 0)
                 {
                     Revision++;
+                    committed = saved;
+                    // Unanimity is spoken by whoever started THIS session; a drawn sector keeps its owner while that player is still here.
+                    ulong speaker = !saved.Unanimous && participants.Contains(saved.SpeakerClientId) ? saved.SpeakerClientId : Initiator;
                     Result = new GroupChoiceResult
                     {
-                        NodeId = Current.Id, ChoiceId = saved.ChoiceId, ChoiceIndex = index, Unanimous = saved.Unanimous, Replayed = true,
-                        SpeakerClientId = participants.Contains(saved.SpeakerClientId) ? saved.SpeakerClientId : Initiator
+                        NodeId = Current.Id, ChoiceId = saved.ChoiceId, ChoiceIndex = index, Unanimous = saved.Unanimous, Replayed = true, SpeakerClientId = speaker
                     };
                     Phase = GroupPhase.ChosenLine; return true;
                 }
+                // The graph changed and the stored answer no longer exists: vote again instead of being stuck with it.
+                store.Remove(playthroughId, dialogueId, Current.Id);
             }
             Revision++;
             var voters = new List<Voter>(participants.Count);
@@ -134,7 +141,9 @@ namespace DarkFantasy.Dialogue
                 checkpoint.VoterIds[i] = Round.VoterAt(i).ClientId; checkpoint.Weights[i] = Round.VoterAt(i).Weight;
                 checkpoint.VoterChoiceIds[i] = Round.ChoiceId(Round.PickOfVoter(i));
             }
+            // OpenVoting removes any stored answer for this node first, so the commit cannot collide inside one machine.
             store.TryCommit(checkpoint);
+            committed = checkpoint;
             Result = new GroupChoiceResult { NodeId = Current.Id, ChoiceId = checkpoint.ChoiceId, ChoiceIndex = choice, SpeakerClientId = speaker, Unanimous = unanimous, Wheel = wheel };
             Revision++;
             Phase = unanimous ? GroupPhase.Unanimous : GroupPhase.Wheel;
@@ -155,9 +164,9 @@ namespace DarkFantasy.Dialogue
         {
             if (Phase != GroupPhase.ChosenLine || Result == null) return false;
             var choice = Current.Choices[Result.ChoiceIndex];
-            if (store.TryGet(playthroughId, dialogueId, Current.Id, out var saved) && !saved.EffectApplied)
+            if (committed != null && !committed.EffectApplied)
             {
-                saved.EffectApplied = true;
+                committed.EffectApplied = true;
                 if (!string.IsNullOrEmpty(choice.Effect)) effectSink?.Invoke(new DialogueEffect(dialogueId, Current.Id, choice.Id, choice.Effect));
             }
             var next = choice.Next == "END" ? null : graph.Find(choice.Next);
@@ -174,7 +183,7 @@ namespace DarkFantasy.Dialogue
 
         private void Enter(DialogueNode node)
         {
-            Current = node; Round = null; Result = null; Revision++;
+            Current = node; Round = null; Result = null; committed = null; Revision++;
             foreach (var f in node.Flags) flags.Add(f);
             Phase = GroupPhase.Line;
         }

@@ -1,51 +1,27 @@
-using System.Collections.Generic;
-using DarkFantasy.Items;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace DarkFantasy.Castle
 {
     /// <summary>
-    /// Throw-hit target (needs a trigger collider). Thrown stones are client-simulated props, so the hit is
-    /// detected on the thrower's machine and reported by RPC; the server only checks the sender is near this
-    /// target. That is the single non-authoritative step and it stays so until projectiles are networked.
+    /// Server-owned throw target (a trigger collider). The stone is a networked item whose flight is simulated by the server's
+    /// physics after the server accepted the throw, so the hit is a real physics event on the server: the armed stone
+    /// (<c>ThrownStone.Armed</c>) enters this volume. No client reports anything. The obstacle then checks who threw it.
     /// </summary>
     [RequireComponent(typeof(Collider))]
     public sealed class TutorialThrowTarget : MonoBehaviour
     {
-        public static readonly List<TutorialThrowTarget> All = new List<TutorialThrowTarget>();
-        [SerializeField, Tooltip("Unique per target in the scene.")] private int targetId;
-        [SerializeField] private TutorialStep step = TutorialStep.PickupThrow;
-        [SerializeField, Min(2f), Tooltip("Server rejects reports from players farther than this from the target.")] private float acceptRadius = 30f;
-        [SerializeField, Min(.1f)] private float cooldown = 1f;
-        private float readyAt;
+        [SerializeField] private PickupThrowObstacle obstacle;
 
-        public int TargetId => targetId;
-        public TutorialStep Step => step;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => All.Clear();
-
-        public static TutorialThrowTarget Find(int id)
-        {
-            for (int i = 0; i < All.Count; i++) if (All[i] != null && All[i].targetId == id) return All[i];
-            return null;
-        }
-
-        public bool AcceptsReportFrom(Vector3 playerPosition) =>
-            (playerPosition - transform.position).sqrMagnitude <= acceptRadius * acceptRadius;
-
-        private void OnEnable() { if (!All.Contains(this)) All.Add(this); }
-        private void OnDisable() => All.Remove(this);
+        private void Reset() { var c = GetComponent<Collider>(); if (c != null) c.isTrigger = true; }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (Time.time < readyAt) return;
-            var stone = other.GetComponentInParent<ThrownStone>();
-            if (stone == null || !stone.Armed) return;
-            var controller = CastleTutorialController.Instance;
-            if (controller == null || !controller.IsSpawned) return;
-            readyAt = Time.time + cooldown;
-            controller.RequestThrowHit(targetId);
+            var manager = NetworkManager.Singleton;
+            if (manager == null || !manager.IsListening || !manager.IsServer || obstacle == null) return;
+            var tracker = other.GetComponentInParent<TutorialStoneTracker>();
+            if (tracker == null || !tracker.Stone.Armed) return;
+            obstacle.ServerStoneHit(tracker);
         }
     }
 }

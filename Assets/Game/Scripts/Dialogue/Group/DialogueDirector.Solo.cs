@@ -24,6 +24,9 @@ namespace DarkFantasy.Dialogue
             public IDisposable Lease;
             public SoloLineMsg Line;
             public SoloNodeMsg LastNode;
+            // A Group graph running as the one-player fallback keeps its effects: applied once, after the answer was spoken.
+            public bool HasPendingEffect;
+            public DialogueEffect PendingEffect;
         }
 
         private readonly Dictionary<int, SoloRun> solos = new Dictionary<int, SoloRun>();
@@ -82,6 +85,7 @@ namespace DarkFantasy.Dialogue
 
         private void SendSoloNode(SoloRun run, SoloNodeMsg message)
         {
+            if (message.Choices == null) message.Choices = Array.Empty<ChoiceMsg>(); // never null, even without serialization
             run.LastNode = message;
             if (!IsSpawned || !NetworkManager.ConnectedClients.ContainsKey(run.Player)) return;
             try { SoloNodeRpc(message, RpcTarget.Single(run.Player, RpcTargetUse.Temp)); }
@@ -92,9 +96,11 @@ namespace DarkFantasy.Dialogue
         private void SoloChoiceRpc(int runId, int revision, string choiceId, RpcParams rpc = default)
         {
             if (!solos.TryGetValue(runId, out var run) || run.Player != rpc.Receive.SenderClientId || run.Waiting || !run.Session.Active) return;
-            string text = null;
-            foreach (var c in run.Session.Current.Choices) if (c.Id == choiceId) { text = c.Text; break; }
+            string text = null, effectId = null, nodeId = run.Session.Current.Id;
+            foreach (var c in run.Session.Current.Choices) if (c.Id == choiceId) { text = c.Text; effectId = c.Effect; break; }
             if (text == null || !run.Session.Choose(choiceId, revision)) return;
+            if (run.Fallback && !string.IsNullOrEmpty(effectId) && run.Source != null)
+            { run.HasPendingEffect = true; run.PendingEffect = new DialogueEffect(run.Source.DialogueId, nodeId, choiceId, effectId); }
             double now = NetworkManager.ServerTime.Time;
             run.Waiting = true; run.Deadline = now + Reading(text);
             SendSoloNode(run, new SoloNodeMsg { RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId, Speaker = run.PlayerName, Text = text, Waiting = true });
@@ -109,16 +115,22 @@ namespace DarkFantasy.Dialogue
                 string problem = SoloProblem(run);
                 if (problem != null) { EndSolo(run, DialogueEndReason.Cancelled, problem); continue; }
                 if (!run.Waiting || now < run.Deadline) continue;
+                if (run.HasPendingEffect)
+                {
+                    run.HasPendingEffect = false; // marked before the call: a throwing listener cannot make it fire twice
+                    RaiseEffect(run.Source, run.SourceId, run.PendingEffect);
+                }
                 if (run.Session.Active) PublishNode(run, now); else EndSolo(run, DialogueEndReason.Completed, null);
             }
         }
 
         private string SoloProblem(SoloRun run)
         {
-            if (run.Source == null) return DialogueTexts.SourceLost;
+            if (run.Source == null || !run.Source.isActiveAndEnabled) return DialogueTexts.SourceLost;
             if (!NetworkManager.ConnectedClients.TryGetValue(run.Player, out var client)) return DialogueTexts.RosterChanged;
             var body = client.PlayerObject;
-            if (body == null || !body.IsSpawned || (AliveCheck != null && !AliveCheck(run.Player))) return DialogueTexts.ParticipantLost;
+            if (body == null || !body.IsSpawned) return DialogueTexts.ParticipantLost;
+            if (!IsAlive(run.Player, body)) return DialogueTexts.DiedMidTalk(run.PlayerName);
             if (Vector3.Distance(run.Source.CenterPosition, body.transform.position) > run.Source.StartRadius + soloLeaveMargin) return DialogueTexts.Cancelled;
             return null;
         }
@@ -127,17 +139,20 @@ namespace DarkFantasy.Dialogue
 
         private void EndSolo(SoloRun run, DialogueEndReason reason, string notice)
         {
+            if (!solos.Remove(run.Id)) return; // exactly one end per run
             SendSoloNode(run, new SoloNodeMsg { RunId = run.Id, SourceId = run.SourceId, Text = notice ?? "", Ended = true });
             SendToObservers(run, new SoloLineMsg { RunId = run.Id, SourceId = run.SourceId, PlayerClientId = run.Player, Clear = true });
             run.Lease?.Dispose(); run.Lease = null; // only the lease this run acquired
             run.Session.Close();
-            registry.Release(run.Id); solos.Remove(run.Id);
-            if (run.Source != null)
-                run.Source.RaiseCompleted(new DialogueCompletion
-                {
-                    SourceId = run.SourceId, DialogueId = run.Source.DialogueId, Reason = reason, Notice = notice ?? "",
-                    Mode = run.Fallback ? DialogueMode.Group : DialogueMode.Solo, RanAsSoloFallback = run.Fallback, Participants = new List<ulong> { run.Player }
-                });
+            registry.Release(run.Id);
+            if (run.Source == null) return;
+            var completion = new DialogueCompletion
+            {
+                SourceId = run.SourceId, DialogueId = run.Source.DialogueId, Reason = reason, Notice = notice ?? "",
+                Mode = run.Fallback ? DialogueMode.Group : DialogueMode.Solo, RanAsSoloFallback = run.Fallback, Participants = new List<ulong> { run.Player }
+            };
+            try { run.Source.RaiseCompleted(completion); }
+            catch (Exception e) { Debug.LogException(e, this); }
         }
 
         private void DropSoloOf(ulong clientId)
