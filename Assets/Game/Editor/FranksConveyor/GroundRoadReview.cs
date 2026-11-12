@@ -22,7 +22,7 @@ namespace DarkFantasy.EditorTools
    try{
     if(walkCamera==null){
      foreach(var cc in UnityEngine.Object.FindObjectsByType<CharacterController>(FindObjectsSortMode.None))if(cc.name=="Player")controller=cc;
-     if(controller==null)throw new Exception("Player controller absent");var mover=controller.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();if(mover!=null)mover.enabled=false;
+     if(controller==null)throw new Exception("Player controller absent");var mover=controller.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();if(mover!=null)mover.enabled=false;
      controller.enabled=false;controller.transform.position=new Vector3(0,.15f,-99);controller.enabled=true;Physics.SyncTransforms();
      walkCamera=new GameObject("Ground walk evidence camera").AddComponent<Camera>();walkCamera.enabled=false;walkCamera.fieldOfView=65;walkCamera.nearClipPlane=.05f;walkCamera.farClipPlane=250;
      frame=0;started=EditorApplication.timeSinceStartup;next=started;maxError=0;minY=100;maxY=-100;Directory.CreateDirectory(Output+"/walk-frames");

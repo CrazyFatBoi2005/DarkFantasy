@@ -145,7 +145,7 @@ namespace DarkFantasy.EditorTools
             foreach(var listener in player.GetComponentsInChildren<AudioListener>(true))listener.enabled=false;
             foreach(var light in player.GetComponentsInChildren<Light>(true))light.enabled=false;
             var headHide=player.GetComponent<HeadSelfHide>();if(headHide!=null)headHide.enabled=false;
-            var eye=player.GetComponentInChildren<ZombieHeadCamera>(true);if(eye!=null)eye.enabled=false;
+            var eye=player.GetComponentInChildren<PlayerHeadCamera>(true);if(eye!=null)eye.enabled=false;
             var wardrobe=player.GetComponent<CharacterWardrobe>() ?? player.AddComponent<CharacterWardrobe>();
             wardrobe.ModelRoot=player.GetComponentInChildren<Animator>(true).transform;
             var item=AssetDatabase.LoadAssetAtPath<WardrobeItem>(ItemPath);

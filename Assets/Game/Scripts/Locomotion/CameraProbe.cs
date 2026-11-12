@@ -8,7 +8,7 @@ namespace DarkFantasy.Locomotion
     /// <see cref="BenchProbe"/>: attached at runtime by the editor's self-verification pass,
     /// static storage for the same fast-play-mode reasons, <see cref="Begin"/> clears it.
     ///
-    /// Runs at execution order 200 — after <see cref="ZombieHeadCamera"/> (100) has placed the
+    /// Runs at execution order 200 — after <see cref="PlayerHeadCamera"/> (100) has placed the
     /// eye, so a sample is what the player actually saw that frame, not the pre-camera state.
     /// </summary>
     [DefaultExecutionOrder(200)]
@@ -34,7 +34,7 @@ namespace DarkFantasy.Locomotion
 
         private void Awake()
         {
-            var mover = GetComponentInParent<PlayerZombieMover>();
+            var mover = GetComponentInParent<PlayerBodyMover>();
             body = mover != null ? mover.transform : transform.root;
         }
 

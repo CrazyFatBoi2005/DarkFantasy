@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _CaptureTime: -1
+    - _SurfaceDetail: 0.32
     - _WaveSpeed: 0.12
     m_Colors:
     - _DeepColor: {r: 0.11999995, g: 0.16999996, b: 0.18999997, a: 1}

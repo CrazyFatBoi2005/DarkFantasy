@@ -32,7 +32,45 @@ namespace DarkFantasy.Skeleton
         public uint Revision { get; private set; }
         public SkeletonSlot Slot { get; private set; }
         public PartLocation Location { get; private set; }
+        public ulong OriginalBodyId => original ? original.BodyId : 0;
         public Rigidbody PhysicsBody { get; private set; }
+        private DarkFantasy.Items.GripPoseProfile skullGripProfile;
+        private SkeletonReviveVisual reviveVisual;
+        public double ReviveStart { get; private set; }
+        public float ReviveProgress => ReviveStart > 0d
+            ? Mathf.Clamp01((float)((world.ReviveClock - ReviveStart) / SkeletonWorld.ReviveSeconds)) : 0f;
+        internal void ResetDeathFlight() { deathFlight = DeathLanded = false; deathLaunch = null; }
+        internal void SetRevivePreview(double start, Vector3 position, Quaternion rotation)
+        {
+            if (start == ReviveStart) return;
+            bool wasActive = ReviveStart > 0d;
+            ReviveStart = start;
+            if (start > 0d)
+            {
+                if (!reviveVisual) reviveVisual = gameObject.AddComponent<SkeletonReviveVisual>();
+                reviveVisual.Begin(original, position, rotation);
+            }
+            else if (wasActive && reviveVisual)
+                reviveVisual.End(Location == PartLocation.Installed && Target == OriginalBodyId);
+        }
+        private Vector3? deathLaunch;
+        private bool deathFlight;
+        public bool DeathLanded { get; private set; }
+        public bool DeathFlightPending => deathFlight && !DeathLanded;
+        internal Renderer ArmVisual => skin;
+        internal void PrepareDeathFlight(Vector3 velocity) { deathFlight = true; deathLaunch = velocity; }
+        private void OnCollisionEnter(Collision collision) => DetectDeathLanding(collision);
+        private void OnCollisionStay(Collision collision) => DetectDeathLanding(collision);
+        private void DetectDeathLanding(Collision collision)
+        {
+            if (!DeathFlightPending || !world.Authority || Location != PartLocation.World ||
+                !world.IsGroundLayer(collision.collider.gameObject.layer) ||
+                collision.collider.GetComponentInParent<SkeletonPartView>() ||
+                collision.collider.GetComponentInParent<SkeletonBody>()) return;
+            for (int i = 0; i < collision.contactCount; i++)
+                if (collision.GetContact(i).normal.y > .5f) { DeathLanded = true; break; }
+        }
+
         public void Initialize(SkeletonWorld coordinator, SkeletonBody owner, ulong id, SkeletonSlot slot, Renderer visual)
         {
             world = coordinator; original = owner; Id = id; Slot = slot; source = visual;
@@ -46,6 +84,7 @@ namespace DarkFantasy.Skeleton
             PhysicsBody.maxDepenetrationVelocity = separationSpeed;
             if (slot == SkeletonSlot.Skull)
             {
+                skullGripProfile = Resources.Load<DarkFantasy.Items.GripPoseProfile>("Skeleton/PlayerSkullGrip");
                 var collider = gameObject.AddComponent<SphereCollider>(); collider.radius = .16f; shape = collider;
             }
             else shape = gameObject.AddComponent<CapsuleCollider>();
@@ -93,13 +132,19 @@ namespace DarkFantasy.Skeleton
                 bool separating = Location == PartLocation.Installed;
                 var previousBody = world.Body(Target);
                 Location = value.Location; Target = value.Target; Revision = value.Revision;
-                if (Location == PartLocation.Installed) BindSkin(world.Body(Target));
+                if (Location == PartLocation.Installed)
+                {
+                    var installedBody = world.Body(Target);
+                    BindSkin(installedBody);
+                    if (skin && installedBody && installedBody.AshDead) skin.enabled = false;
+                }
                 PhysicsBody.isKinematic = !authority || Location != PartLocation.World;
                 if (!PhysicsBody.isKinematic)
                 {
                     Vector3 direction = previousBody ? Vector3.ProjectOnPlane(transform.position - previousBody.transform.position, Vector3.up) : Vector3.zero;
                     if (direction.sqrMagnitude < .01f && previousBody) direction = previousBody.transform.forward;
-                    PhysicsBody.linearVelocity = separating ? direction.normalized * separationSpeed : Vector3.zero;
+                    PhysicsBody.linearVelocity = deathLaunch ?? (separating ? direction.normalized * separationSpeed : Vector3.zero);
+                    deathLaunch = null;
                     PhysicsBody.angularVelocity = Vector3.zero;
                 }
                 shape.enabled = Location == PartLocation.World;
@@ -123,6 +168,8 @@ namespace DarkFantasy.Skeleton
             }
             if (!authority)
             {
+                deathFlight = value.DeathStage != 0;
+                DeathLanded = value.DeathStage == 2;
                 if (value.Location == PartLocation.World) transform.SetPositionAndRotation(value.Position, value.Rotation);
                 if (arm && value.Location != PartLocation.Installed) arm.ReadPose(value);
             }
@@ -200,13 +247,20 @@ namespace DarkFantasy.Skeleton
         private void RefreshSkullLayer()
         {
             if (!appearance || Slot != SkeletonSlot.Skull) return;
-            int layer = Location == PartLocation.Installed && (Target == original.BodyId || original.Controls) && original.Local
+            bool closeDeathView = original.AshDead && original.DeathCameraBlend < .2f;
+            int layer = original.Local && (closeDeathView ||
+                (Location == PartLocation.Installed && (Target == original.BodyId || original.Controls)))
                 ? source.gameObject.layer : 0;
             if (skullLayer == layer) return;
             skullLayer = layer;
             foreach (var t in appearance.GetComponentsInChildren<Transform>()) t.gameObject.layer = layer;
         }
-        private void LateUpdate() { if (initialized && applied) { UpdatePose(); FollowEquipment(); RefreshSkullLayer(); } }
+        private void LateUpdate()
+        {
+            if (!initialized || !applied) return;
+            UpdatePose(); FollowEquipment(); RefreshSkullLayer();
+            if (reviveVisual) reviveVisual.Evaluate(ReviveProgress, transform.position);
+        }
         private void UpdatePose()
         {
             if (!applied) return;
@@ -232,7 +286,22 @@ namespace DarkFantasy.Skeleton
             }
             else if (Location == PartLocation.Carried)
             {
-                var carrier = world.Body(Target); if (carrier && carrier.Grip) transform.SetPositionAndRotation(carrier.Grip.position, carrier.Grip.rotation);
+                var carrier = world.Body(Target);
+                if (!carrier || !carrier.Grip) return;
+                var grip = carrier.Grip;
+                if (Slot == SkeletonSlot.Skull && skullGripProfile && carrier.CarrySlot == SkeletonSlot.RightArm)
+                    transform.SetPositionAndRotation(grip.TransformPoint(skullGripProfile.ItemPosition),
+                        grip.rotation * skullGripProfile.ItemRotation);
+                else
+                    transform.SetPositionAndRotation(grip.position, grip.rotation);
+                if (ReviveStart > 0d && reviveVisual)
+                {
+                    float progress = ReviveProgress;
+                    float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.76f, .99f, progress));
+                    if (pull > 0f && reviveVisual.TryHeadPose(progress, out var neck, out var neckRotation))
+                        transform.SetPositionAndRotation(Vector3.Lerp(transform.position, neck, pull),
+                            Quaternion.Slerp(transform.rotation, neckRotation, pull));
+                }
             }
         }
         private void FollowEquipment()

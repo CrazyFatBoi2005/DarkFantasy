@@ -42,7 +42,7 @@ namespace DarkFantasy.Skeleton
         private void ApplyLocal(SkeletonBody body, bool local)
         {
             body.SetLocalControl(local);
-            var mover = body.GetComponent<PlayerZombieMover>(); if (mover) mover.enabled = local;
+            var mover = body.GetComponent<PlayerBodyMover>(); if (mover) mover.enabled = local;
             var hands = body.GetComponent<ItemHands>(); if (hands) hands.enabled = local;
             foreach (var camera in body.GetComponentsInChildren<Camera>(true))
                 if (camera.gameObject.name != "Original body action view") camera.gameObject.SetActive(local);

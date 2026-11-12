@@ -11,8 +11,8 @@ namespace DarkFantasy.WardrobeDemo
         public GameObject Player;
         public CharacterWardrobe Wardrobe;
         public WardrobeItem Shirt;
-        private PlayerZombieMover mover;
-        private ZombieRagdoll ragdoll;
+        private PlayerBodyMover mover;
+        private PlayerRagdoll ragdoll;
         private Transform elbow;
         private Quaternion elbowRest;
         private bool walking;
@@ -21,7 +21,7 @@ namespace DarkFantasy.WardrobeDemo
 
         private void Start()
         {
-            mover=Player.GetComponent<PlayerZombieMover>();ragdoll=Player.GetComponent<ZombieRagdoll>();
+            mover=Player.GetComponent<PlayerBodyMover>();ragdoll=Player.GetComponent<PlayerRagdoll>();
             var animator=Wardrobe.ModelRoot.GetComponent<Animator>();elbow=animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);elbowRest=elbow.localRotation;
             mover.Autopilot=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
         }

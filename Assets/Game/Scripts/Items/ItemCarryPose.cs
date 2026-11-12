@@ -33,7 +33,7 @@ namespace DarkFantasy.Items
         private Vector3 swayAngles;
         private Quaternion previousView;
         private HeldItem swayItem;
-        private Locomotion.PlayerZombieMover swayMover;
+        private Locomotion.PlayerBodyMover swayMover;
         private Locomotion.WatcherUhpaLocomotion swayGait;
         public static Vector3 ResolveSwayAngles(float phase, float speed, Vector2 turnRate, Vector3 walkDegrees, float turnDegrees)
         {
@@ -66,7 +66,7 @@ namespace DarkFantasy.Items
             hands = GetComponent<ItemHands>();
             throwing = GetComponent<ItemThrowMotion>();
             posture = GetComponent<Locomotion.ProceduralRig>();
-            swayMover = GetComponent<Locomotion.PlayerZombieMover>();
+            swayMover = GetComponent<Locomotion.PlayerBodyMover>();
             swayGait = GetComponent<Locomotion.WatcherUhpaLocomotion>();
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
@@ -79,7 +79,7 @@ namespace DarkFantasy.Items
             restHand = BindRotation(animator, hand);
         }
 
-        private static Quaternion BindRotation(Animator animator, Transform bone)
+        internal static Quaternion BindRotation(Animator animator, Transform bone)
         {
             if (bone == null) return Quaternion.identity;
             foreach (var skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())

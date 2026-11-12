@@ -8,7 +8,7 @@ The planter owns foot targets and support contacts. IK preserves the authored kn
 
 Idle, backwards movement and sideways movement use the existing procedural pose. Forward-only source clips fade in with forward travel. Airborne behavior retains procedural tuck/reach with authored pose fading out. Actual last-stepped side keeps the clip phase aligned after emergency terrain replants. The animation graph is destroyed on rig disable, leaving knockdown/recovery in control; recovery's standing-pose sampler bypasses the locomotion layer.
 
-Wired on NetPlayer and the three explicit rigs in DarkFantasy_Test. PlayerZombieSetup preserves the clip assignments when rebuilding possession. Existing network source switching remains unchanged; remote bodies use the same local pose rules, but no multiplayer session was run.
+Wired on NetPlayer and the three explicit rigs in DarkFantasy_Test. PlayerBodySetup preserves the clip assignments when rebuilding possession. Existing network source switching remains unchanged; remote bodies use the same local pose rules, but no multiplayer session was run.
 
 ## Validation and manual acceptance
 

@@ -47,7 +47,7 @@ namespace DarkFantasy.Locomotion
         private Vector3 momentumAcceleration;
         private float runningLean, turningLag, armMomentum, shoulderSwing, lateralGaitWeight, lateralLean;
 
-        private PlayerZombieMover authoredMover;
+        private PlayerBodyMover authoredMover;
         [SerializeField, Range(0f, .2f)] private float authoredBodySmoothTime = .09f;
         [SerializeField, Range(0f, 40f)] private float armSpreadDegrees = 18f;
         [Tooltip("Torso skin envelope beyond the shoulder joints, used to keep a carried item out of the body.")]
@@ -249,7 +249,7 @@ namespace DarkFantasy.Locomotion
         }
 
         /// <summary>Use this rig's current idle solver, never a clip's obsolete idle or a walking snapshot.</summary>
-        public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations)
+        public bool SampleRecoveryIdle(Transform[] bones, Vector3[] positions, Quaternion[] rotations, Vector3? standingGround = null)
         {
             // The rig can be disabled during a script reload. Rebuild its interface/probe
             // here as well as LateUpdate; otherwise recovery silently keeps the old snapshot.
@@ -262,7 +262,7 @@ namespace DarkFantasy.Locomotion
                 recoveryRestBones[i].localRotation = recoveryRestRotations[i];
             }
             ILocomotionSource live = source;
-            Vector3 ground = live.GroundPoint;
+            Vector3 ground = standingGround ?? live.GroundPoint;
             source = new StandingSource { Original = live, Ground = ground, Forward = transform.forward };
             // Fresh idle uses the authored standing stance, not the last walking plant bias.
             planner.PlantBias = hasStandingPlants ? standingPlantBias : plantBias;
@@ -473,7 +473,7 @@ namespace DarkFantasy.Locomotion
         /// torch up raises the arm, dropping it lowers the arm to whatever the scene was tuned to.
         ///
         /// Returns the PREVIOUS value rather than taking a "restore" flag because the tuned number
-        /// belongs to the scene, not to this code. <c>PlayerZombieSetup</c> guards these entries
+        /// belongs to the scene, not to this code. <c>PlayerBodySetup</c> guards these entries
         /// against being reset by a model rebuild for exactly that reason — a carry offset a
         /// tester nudged by eye is data, and code that assumes it knows the resting value would
         /// quietly overwrite it the first time an item was dropped.
@@ -579,7 +579,7 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>
         /// Swaps what drives the rig at runtime. Exists for the netcode: a body this machine does
-        /// not own has its <see cref="PlayerZombieMover"/> switched off and a
+        /// not own has its <see cref="PlayerBodyMover"/> switched off and a
         /// <c>RemoteLocomotionSource</c> put in its place — see <c>NetPlayer</c>. Writing the
         /// serialized field alone would not take, because the interface reference is resolved once
         /// in Awake and every frame afterwards reads the cache.
@@ -593,7 +593,7 @@ namespace DarkFantasy.Locomotion
         private void Awake()
         {
             source = sourceBehaviour as ILocomotionSource;
-            authoredMover = GetComponent<PlayerZombieMover>();
+            authoredMover = GetComponent<PlayerBodyMover>();
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (skin == null) skin = GetComponentInChildren<SkinnedMeshRenderer>();
 

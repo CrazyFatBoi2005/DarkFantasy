@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using UnityEditor;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -14,27 +14,23 @@ namespace DarkFantasy.EditorTools
 {
     /// <summary>
     /// Offline review pass over the third-party packs dropped in Assets/AssetReview.
-    /// For every model it writes a plain shot, the same shot through the B1 ASCII
-    /// material, and a row of optimisation metrics. Resumable: an already rendered
+    /// For every model it writes a plain shot and a row of optimisation metrics. Resumable: an already rendered
     /// model is skipped, so the pass can be re-run until <c>done</c> is reported.
     /// </summary>
     public static class AssetReviewRenderer
     {
         private const string Root = "Assets/AssetReview";
-        private const string FallbackMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";
         private const int ShotSize = 512;
         private const float BudgetSeconds = 1500f;
 
         // Parked far from the level so no scene geometry can leak into the frame.
         private static readonly Vector3 Stage = new(10000f, 10000f, 10000f);
-        private static readonly int EffectEnabledId = Shader.PropertyToID("_EffectEnabled");
 
         [MenuItem("Dark Fantasy/Asset Review/Render Pass (resumable)")]
         public static void RenderPass()
         {
             var outputRoot = OutputRoot();
             Directory.CreateDirectory(Path.Combine(outputRoot, "shots"));
-            Directory.CreateDirectory(Path.Combine(outputRoot, "ascii"));
 
             var models = AssetDatabase
                 .FindAssets("t:GameObject", new[] { Root })
@@ -46,13 +42,6 @@ namespace DarkFantasy.EditorTools
             if (models.Count == 0)
             {
                 Debug.LogError($"Asset review: no FBX found under {Root}.");
-                return;
-            }
-
-            var asciiTemplate = ResolveAsciiTemplate();
-            if (asciiTemplate == null)
-            {
-                Debug.LogError("Asset review: no ASCII material available, aborting.");
                 return;
             }
 
@@ -71,9 +60,8 @@ namespace DarkFantasy.EditorTools
                     index++;
                     var key = KeyFor(path);
                     var shotPath = Path.Combine(outputRoot, "shots", key + ".png");
-                    var asciiPath = Path.Combine(outputRoot, "ascii", key + ".png");
 
-                    if (rows.ContainsKey(key) && File.Exists(shotPath) && File.Exists(asciiPath))
+                    if (rows.ContainsKey(key) && File.Exists(shotPath))
                     {
                         skipped++;
                         continue;
@@ -94,7 +82,7 @@ namespace DarkFantasy.EditorTools
 
                     try
                     {
-                        var row = Capture(path, key, rig, asciiTemplate, shotPath, asciiPath);
+                        var row = Capture(path, key, rig, shotPath);
                         if (row != null) { rows[key] = Serialize(row); rendered++; }
                         else failed++;
                     }
@@ -112,10 +100,7 @@ namespace DarkFantasy.EditorTools
                 EditorUtility.ClearProgressBar();
                 UnityEngine.Object.DestroyImmediate(rig.Root);
                 WriteManifest(outputRoot, rows);
-                // Put _EffectEnabled back where the scene settings want it.
-                var controller = UnityEngine.Object.FindFirstObjectByType<AsciiRuntimeController>(
-                    FindObjectsInactive.Include);
-                if (controller != null) controller.Apply();
+
             }
 
             var remaining = models.Count - rows.Count;
@@ -129,7 +114,7 @@ namespace DarkFantasy.EditorTools
         public static void ClearRenders()
         {
             var outputRoot = OutputRoot();
-            foreach (var sub in new[] { "shots", "ascii" })
+            foreach (var sub in new[] { "shots" })
             {
                 var dir = Path.Combine(outputRoot, sub);
                 if (Directory.Exists(dir)) Directory.Delete(dir, true);
@@ -153,19 +138,7 @@ namespace DarkFantasy.EditorTools
             return builder.ToString();
         }
 
-        private static Material ResolveAsciiTemplate()
-        {
-            // The scene controller owns the live settings; its material already carries them.
-            var controller = UnityEngine.Object.FindFirstObjectByType<AsciiRuntimeController>(
-                FindObjectsInactive.Include);
-            if (controller != null)
-            {
-                controller.Apply();
-                if (controller.Material != null) return controller.Material;
-            }
 
-            return AssetDatabase.LoadAssetAtPath<Material>(FallbackMaterialPath);
-        }
 
         private readonly struct Rig
         {
@@ -209,9 +182,7 @@ namespace DarkFantasy.EditorTools
             string assetPath,
             string key,
             Rig rig,
-            Material asciiTemplate,
-            string shotPath,
-            string asciiPath)
+            string shotPath)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
             if (source == null) return null;
@@ -231,15 +202,7 @@ namespace DarkFantasy.EditorTools
                 foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
 
                 FrameCamera(rig.Camera, bounds);
-                if (!File.Exists(shotPath) || !File.Exists(asciiPath))
-                {
-                    // The ASCII pass lives on the URP renderer, so it applies to any camera.
-                    // Toggling _EffectEnabled is the only way to get a clean plate as well.
-                    asciiTemplate.SetFloat(EffectEnabledId, 0f);
-                    Render(rig.Camera, shotPath);
-                    asciiTemplate.SetFloat(EffectEnabledId, 1f);
-                    Render(rig.Camera, asciiPath);
-                }
+                if (!File.Exists(shotPath)) Render(rig.Camera, shotPath);
 
                 // The rig is parked far from the origin, so bounds are only meaningful
                 // relative to the instance itself.

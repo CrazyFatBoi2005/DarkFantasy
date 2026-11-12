@@ -14,7 +14,7 @@ namespace DarkFantasy.EditorTools
     /// 258-289 m/s. Nothing tunes that away — physics does not live on scaled transforms.
     ///
     /// So: <c>Ragdoll_Rig</c>, a scale-1 hierarchy of eleven plain GameObjects mirroring the
-    /// bone tree, rigidbodies and metre-sized colliders THERE, and <see cref="ZombieRagdoll"/>
+    /// bone tree, rigidbodies and metre-sized colliders THERE, and <see cref="PlayerRagdoll"/>
     /// copies the physics pose onto the visual bones world-space every frame after death —
     /// SetPositionAndRotation is scale-agnostic. Inactive until death; costs nothing alive.
     ///
@@ -69,7 +69,7 @@ namespace DarkFantasy.EditorTools
             }
 
             var root = new GameObject(RootName);
-            Undo.RegisterCreatedObjectUndo(root, "Possess Player Zombie");
+            Undo.RegisterCreatedObjectUndo(root, "Labs/Apply Imported Humanoid Body");
             root.transform.SetParent(player.transform, false);
 
             var physBySlot = new Dictionary<HumanBodyBones, Rigidbody>();
@@ -120,10 +120,10 @@ namespace DarkFantasy.EditorTools
 
             root.SetActive(false);
 
-            var ragdoll = player.GetComponent<ZombieRagdoll>();
+            var ragdoll = player.GetComponent<PlayerRagdoll>();
             if (ragdoll == null)
             {
-                ragdoll = Undo.AddComponent<ZombieRagdoll>(player);
+                ragdoll = Undo.AddComponent<PlayerRagdoll>(player);
             }
 
             var so = new SerializedObject(ragdoll);
@@ -136,14 +136,14 @@ namespace DarkFantasy.EditorTools
             }
 
             so.FindProperty("physicsRoot").objectReferenceValue = root;
-            so.FindProperty("mover").objectReferenceValue = player.GetComponent<PlayerZombieMover>();
+            so.FindProperty("mover").objectReferenceValue = player.GetComponent<PlayerBodyMover>();
             so.FindProperty("rig").objectReferenceValue = player.GetComponent<ProceduralRig>();
             so.FindProperty("capsule").objectReferenceValue = player.GetComponent<CharacterController>();
             so.FindProperty("head").objectReferenceValue = head;
             Camera camera = player.GetComponentInChildren<Camera>(true);
             so.FindProperty("eyeCamera").objectReferenceValue = camera;
             so.FindProperty("eye").objectReferenceValue =
-                camera != null ? camera.GetComponent<ZombieHeadCamera>() : null;
+                camera != null ? camera.GetComponent<PlayerHeadCamera>() : null;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

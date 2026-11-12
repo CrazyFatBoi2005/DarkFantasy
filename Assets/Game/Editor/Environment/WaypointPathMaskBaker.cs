@@ -1,0 +1,179 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using DarkFantasy.Paths;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace DarkFantasy.EditorTools
+{
+    public static class WaypointPathMaskBaker
+    {
+        const string ShaderName = "DarkFantasy/Ground Road R1";
+        const string AssetRoot = "Assets/Game/Art/PathMasks";
+
+        sealed class Route
+        {
+            public List<Vector3> Curve;
+            public float HalfWidth, Fade;
+        }
+
+        [MenuItem("Dark Fantasy/Environment/Rebuild Road Surface Masks")]
+        static void BakeActive()
+        {
+            if (!Bake(SceneManager.GetActiveScene(), out var message)) Debug.LogWarning(message);
+        }
+
+        public static bool Bake(Scene scene, out string message)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || string.IsNullOrEmpty(scene.path))
+            { message = "Save the scene and rebuild in Edit Mode."; return false; }
+
+            var roots = scene.GetRootGameObjects();
+            var allPaths = roots.SelectMany(r => r.GetComponentsInChildren<WaypointPath>(true)).ToArray();
+            var receivers = new Dictionary<Renderer, List<Route>>();
+            foreach (var binder in roots.SelectMany(r => r.GetComponentsInChildren<GroundPathMask>(true)))
+                if (binder.TryGetComponent<Renderer>(out var renderer) && Supports(renderer))
+                    receivers[renderer] = new List<Route>();
+
+            foreach (var path in allPaths.Where(p => p.isActiveAndEnabled))
+            {
+                if (path.Points.Any(p => !p || p.parent != path.transform) ||
+                    !float.IsFinite(path.Width) || path.Width <= 0 || !float.IsFinite(path.EdgeSoftness) ||
+                    !float.IsFinite(path.Smoothness))
+                { message = path.name + ": invalid path points, width or smoothing."; return false; }
+                if (!WaypointPathEditor.TrySampleCenterline(path.Points.Select(p => p.position).ToArray(),
+                    float.MaxValue, .5f, out var curve, out var error, path.Smoothness))
+                { message = path.name + ": " + error; return false; }
+                var targets = path.GroundColliders.Where(c => WaypointPathEditor.IsAllowedGround(path,c))
+                    .Select(c => c.GetComponent<Renderer>()).Where(Supports).Distinct().ToArray();
+                if (targets.Length == 0)
+                { message = path.name + ": assign the ground collider on the object using Ground Road R1."; return false; }
+                var route = new Route { Curve = curve, HalfWidth = path.Width * .5f, Fade = Mathf.Max(.01f,path.EdgeSoftness) };
+                foreach(var target in targets)
+                {
+                    if (!receivers.TryGetValue(target, out var list)) receivers[target] = list = new List<Route>();
+                    list.Add(route);
+                }
+            }
+            if(receivers.Count==0){message="No road surfaces to rebuild."; return false;}
+
+            string folder=AssetRoot+"/"+AssetDatabase.AssetPathToGUID(scene.path);
+            var jobs = new List<(Renderer receiver, Texture2D texture, Vector4 bounds, string asset)>();
+            foreach(var pair in receivers)
+            {
+                var b=pair.Key.bounds;
+                if(b.size.x<.01f || b.size.z<.01f)
+                { foreach(var job in jobs) UnityEngine.Object.DestroyImmediate(job.texture); message="Invalid ground bounds: "+pair.Key.name;return false; }
+                var min = new Vector2(b.max.x,b.max.z);
+                var max = new Vector2(b.min.x,b.min.z);
+                foreach(var route in pair.Value)
+                {
+                    var padding=Vector2.one*(route.HalfWidth+route.Fade+.32f);
+                    foreach(var point in route.Curve)
+                    {
+                        var xz=new Vector2(point.x,point.z);
+                        min=Vector2.Min(min,xz-padding);
+                        max=Vector2.Max(max,xz+padding);
+                    }
+                }
+                min=Vector2.Max(min,new Vector2(b.min.x,b.min.z));
+                max=Vector2.Min(max,new Vector2(b.max.x,b.max.z));
+                bool empty=max.x<=min.x || max.y<=min.y;
+                if(empty) { min=new Vector2(b.min.x,b.min.z); max=new Vector2(b.max.x,b.max.z); }
+                var size=max-min;
+                var rect=new Vector4(min.x,min.y,size.x,size.y);
+                int width=empty?16:Mathf.Clamp(Mathf.CeilToInt(size.x/.16f),16,2048);
+                int height=empty?16:Mathf.Clamp(Mathf.CeilToInt(size.y/.16f),16,2048);
+                var data=new Color[width*height];
+                if(!empty) foreach(var route in pair.Value) Rasterize(data,width,height,rect,route.Curve,route.HalfWidth,route.Fade);
+                var tex=new Texture2D(width,height,TextureFormat.RGBAHalf,false,true)
+                { name="Baked road coverage", wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
+                tex.SetPixels(data); tex.Apply(false,false);
+                string asset=folder+"/"+GlobalObjectId.GetGlobalObjectIdSlow(pair.Key).targetObjectId+".asset";
+                jobs.Add((pair.Key,tex,rect,asset));
+            }
+
+            Undo.IncrementCurrentGroup();
+            int undo=Undo.GetCurrentGroup();Undo.SetCurrentGroupName("Rebuild road surface masks");
+            if(!AssetDatabase.IsValidFolder(AssetRoot)) AssetDatabase.CreateFolder("Assets/Game/Art","PathMasks");
+            if(!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder(AssetRoot,AssetDatabase.AssetPathToGUID(scene.path));
+            foreach(var job in jobs)
+            {
+                var texture=AssetDatabase.LoadAssetAtPath<Texture2D>(job.asset);
+                if(texture)
+                {
+                    Undo.RegisterCompleteObjectUndo(texture,"Update road coverage");
+                    EditorUtility.CopySerialized(job.texture,texture);
+                    UnityEngine.Object.DestroyImmediate(job.texture);
+                    EditorUtility.SetDirty(texture);
+                }
+                else { texture=job.texture; AssetDatabase.CreateAsset(texture,job.asset); }
+                var binder=job.receiver.GetComponent<GroundPathMask>();
+                if(!binder) binder=Undo.AddComponent<GroundPathMask>(job.receiver.gameObject);
+                Undo.RecordObject(binder,"Bind road coverage");
+                binder.Configure(texture,job.bounds);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(binder);
+                EditorUtility.SetDirty(binder);
+            }
+            message=$"Painted {allPaths.Count(p=>p.isActiveAndEnabled)} routes on {jobs.Count} ground surfaces. Added road triangles: 0.";
+            foreach(var path in allPaths)
+            {
+                if(path.TryGetComponent<MeshFilter>(out var filter) && path.GeneratedMesh && filter.sharedMesh==path.GeneratedMesh)
+                {
+                    Undo.RecordObject(filter,"Detach obsolete road mesh"); filter.sharedMesh=null;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
+                    if(path.TryGetComponent<MeshRenderer>(out var renderer))
+                    { Undo.RecordObject(renderer,"Disable obsolete road renderer");renderer.enabled=false;PrefabUtility.RecordPrefabInstancePropertyModifications(renderer); }
+                }
+                var so=new SerializedObject(path);
+                so.FindProperty("generatedMesh").objectReferenceValue=null;
+                so.FindProperty("meshOwnerId").stringValue="";
+                so.FindProperty("buildSignature").stringValue="";
+                so.FindProperty("lastBuildMessage").stringValue=message;
+                so.ApplyModifiedProperties();
+            }
+            MeadowRouteExclusionBuilder.Rebuild(scene);
+            Undo.CollapseUndoOperations(undo);
+            EditorSceneManager.MarkSceneDirty(scene);
+            AssetDatabase.SaveAssets();
+            SceneView.RepaintAll();
+            Debug.Log("[DarkFantasy] "+message);
+            return true;
+        }
+
+        static bool Supports(Renderer renderer) => renderer && renderer.sharedMaterials.Any(m=>m && m.shader && m.shader.name==ShaderName && m.GetFloat("_StoneMode")<.5f);
+
+        // Each segment visits only its footprint. Maximum coverage gives clean junctions.
+        public static void Rasterize(Color[] pixels,int width,int height,Vector4 rect,IReadOnlyList<Vector3> curve,float halfWidth,float fade)
+        {
+            float stepX=rect.z/width,stepZ=rect.w/height;
+            float reach=halfWidth+fade;
+            float along=0;
+            for(int i=1;i<curve.Count;i++)
+            {
+                var a=new Vector2(curve[i-1].x,curve[i-1].z);
+                var b=new Vector2(curve[i].x,curve[i].z);
+                var delta=b-a;float length=delta.magnitude;if(length<.0001f)continue;
+                int x0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(a.x,b.x)-reach-rect.x)/stepX));
+                int x1=Mathf.Min(width-1,Mathf.CeilToInt((Mathf.Max(a.x,b.x)+reach-rect.x)/stepX));
+                int z0=Mathf.Max(0,Mathf.FloorToInt((Mathf.Min(a.y,b.y)-reach-rect.y)/stepZ));
+                int z1=Mathf.Min(height-1,Mathf.CeilToInt((Mathf.Max(a.y,b.y)+reach-rect.y)/stepZ));
+                for(int z=z0;z<=z1;z++)
+                for(int x=x0;x<=x1;x++)
+                {
+                    var p=new Vector2(rect.x+(x+.5f)*stepX,rect.y+(z+.5f)*stepZ);
+                    float t=Mathf.Clamp01(Vector2.Dot(p-a,delta)/(length*length));
+                    float distance=(p-(a+delta*t)).magnitude;
+                    float coverage=1-Mathf.SmoothStep(0,1,(distance-halfWidth)/fade);
+                    int index=z*width+x;
+                    if(coverage>0 && (coverage>pixels[index].a || (coverage==pixels[index].a && distance<pixels[index].r)))
+                        pixels[index]=new Color(distance,along+length*t,halfWidth,coverage);
+                }
+                along+=length;
+            }
+        }
+    }
+}

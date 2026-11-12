@@ -3,7 +3,7 @@ using UnityEngine.Rendering;
 
 namespace DarkFantasy.Items
 {
-    /// <summary>Two reused world-space lines, depth-tested before the common ASCII pass.</summary>
+    /// <summary>Two reused world-space lines, depth-tested before world postprocessing.</summary>
     public sealed class ThrowPreview : System.IDisposable
     {
         private readonly GameObject root;

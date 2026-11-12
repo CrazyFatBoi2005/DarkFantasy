@@ -8,13 +8,12 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 
 namespace DarkFantasy.EditorTools
 {
     /// <summary>
-    /// One-shot project bootstrap: builds the greybox test scene, installs the ASCII
-    /// full screen pass into the PC renderer, and strips the Unity Learn tutorial content.
+    /// One-shot project bootstrap: builds the greybox test scene and strips the Unity Learn tutorial content.
     /// Every step is idempotent so it can be re-run after a failed pass.
     /// </summary>
     public static class DarkFantasySetup
@@ -22,16 +21,6 @@ namespace DarkFantasy.EditorTools
         private const string ScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
         private const string RendererPath = "Assets/SourceFiles/Settings/PC_Renderer.asset";
         private const string RenderPipelinePath = "Assets/SourceFiles/Settings/PC_RPAsset.asset";
-        private const string AsciiMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";
-
-        // Deliberately AsciiAtlasBuilder.AtlasPath and not a second copy. This used to be
-        // "Assets/AsciiRenderer/Textures/ascii-glyph-atlas.png" — the package's original 10-tile
-        // sample — while the builder writes the measured 19-tile alphabet to Assets/Game/Art. Both
-        // atlases exist on disk, so wiring the wrong one fails silently: the ramp renders, and the
-        // directional strokes and the '?' tiles simply are not there.
-        private static string AsciiAtlasPath => AsciiAtlasBuilder.AtlasPath;
-        private const string FeatureName = "ASCII Renderer B1";
-        private const string ControllerObjectName = "ASCII Renderer B1";
 
         private static readonly string[] TutorialAssets =
         {
@@ -52,7 +41,6 @@ namespace DarkFantasy.EditorTools
         public static void FullSetup()
         {
             BuildTestScene();
-            InstallAsciiFeature();
             BuildMonolithEmbers();
             BuildMovementTestbed();
             CleanTutorialContent();
@@ -112,7 +100,7 @@ namespace DarkFantasy.EditorTools
                 block.GetComponent<MeshRenderer>().sharedMaterial = stone;
             }
 
-            // A monolith to read silhouettes against while tuning the ASCII pass.
+            // A monolith to read silhouettes against while tuning the world renderer.
             CreateBox("Monolith", new Vector3(0f, 4f, 0f), new Vector3(2f, 8f, 2f), accent);
 
             var sun = new GameObject("Moonlight").AddComponent<Light>();
@@ -168,79 +156,7 @@ namespace DarkFantasy.EditorTools
             Debug.Log($"[DarkFantasy] Test scene written to {ScenePath}");
         }
 
-        [MenuItem("Dark Fantasy/Install ASCII Feature", priority = 21)]
-        public static void InstallAsciiFeature()
-        {
-            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
-            if (rendererData == null)
-            {
-                Debug.LogError($"[DarkFantasy] Renderer data not found at {RendererPath}");
-                return;
-            }
 
-            var material = AssetDatabase.LoadAssetAtPath<Material>(AsciiMaterialPath);
-            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(AsciiAtlasPath);
-            if (material == null || atlas == null)
-            {
-                Debug.LogError("[DarkFantasy] ASCII material or glyph atlas missing.");
-                return;
-            }
-
-            FullScreenPassRendererFeature feature = rendererData.rendererFeatures
-                .OfType<FullScreenPassRendererFeature>()
-                .FirstOrDefault(value => value != null && value.name == FeatureName);
-
-            if (feature == null)
-            {
-                feature = ScriptableObject.CreateInstance<FullScreenPassRendererFeature>();
-                feature.name = FeatureName;
-                AssetDatabase.AddObjectToAsset(feature, rendererData);
-                rendererData.rendererFeatures.Add(feature);
-            }
-
-            feature.injectionPoint = FullScreenPassRendererFeature.InjectionPoint.AfterRenderingPostProcessing;
-            feature.fetchColorBuffer = true;
-            // Design 05 A14/A6: the pass reads scene normals and depth for edge strokes and
-            // distance fade, so both buffers have to be requested.
-            feature.requirements = ScriptableRenderPassInput.Depth | ScriptableRenderPassInput.Normal;
-            feature.passIndex = 0;
-            feature.bindDepthStencilAttachment = false;
-            feature.passMaterial = material;
-            feature.SetActive(true);
-            ColdFogDiffusionSetup.EnsureInstalled();
-
-            EditorUtility.SetDirty(feature);
-            EditorUtility.SetDirty(rendererData);
-            AssetDatabase.SaveAssets();
-
-            Scene scene = EditorSceneManager.GetActiveScene();
-
-            // Through the prefab, never a bare GameObject plus AddComponent. That old path is how
-            // a scene ended up rendering at field defaults — 64 columns, a 10-tile alphabet, no
-            // edge strokes, no depth fade, the wrong atlas — while the committed scene carried the
-            // approved configuration. See AsciiRendererPrefab.
-            GameObject host = AsciiRendererPrefab.EnsureInScene();
-            if (host == null)
-            {
-                return;
-            }
-
-            var runtimeController = host.GetComponent<AsciiRuntimeController>();
-            if (runtimeController == null)
-            {
-                Debug.LogError($"[DarkFantasy] {AsciiRendererPrefab.PrefabPath} has no AsciiRuntimeController.");
-                return;
-            }
-
-            runtimeController.Apply();
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-
-            int featureCount = rendererData.rendererFeatures.Count(value => value != null && value.name == FeatureName);
-            Debug.Log($"[DarkFantasy] ASCII feature installed. Features named '{FeatureName}': {featureCount}. " +
-                      $"Total renderer features: {rendererData.rendererFeatures.Count}");
-        }
 
         /// <summary>
         /// Batch entry point: the active scene in -batchmode is an empty untitled one, so the
@@ -288,35 +204,10 @@ namespace DarkFantasy.EditorTools
                 ColdFogLighting.Apply(false);
             RenderSettings.fogColor = voidBlack;
 
-            AsciiAtlasBuilder.Rebuild(AsciiAtlasBuilder.CharacterSet.Alphanumeric);
-
-            // The render half of design 04+05 is the approved-settings table in
-            // AsciiRendererPrefab, written to the PREFAB and pushed to the instance from there.
-            // It used to be a partial copy right here — columns, edge, fade, gain, black point,
-            // background — which is how the exposure, the local contrast, the '?' pass and the
-            // gutter came to exist only inside one hand-tuned scene, and how a rebuilt scene
-            // silently lost them. One table, one place.
-            AsciiRendererPrefab.Rebuild();
-            GameObject host = AsciiRendererPrefab.EnsureInScene();
-            if (host == null)
-            {
-                return;
-            }
-
-            var controller = host.GetComponent<AsciiRenderer.AsciiRuntimeController>();
-            if (controller == null)
-            {
-                Debug.LogError($"[DarkFantasy] {AsciiRendererPrefab.PrefabPath} has no AsciiRuntimeController.");
-                return;
-            }
-
-            controller.Apply();
-
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("[DarkFantasy] Design 04+05 applied: palette, tinted void, measured atlas, "
-                      + "edge strokes, depth fade, per-cell dither.");
+            Debug.Log("[DarkFantasy] Design 04+05 applied: palette and lighting.");
         }
 
         private static Color ParseColor(string hex)
@@ -500,7 +391,7 @@ namespace DarkFantasy.EditorTools
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
             // One ember must cover at least a glyph cell at play distance, so keep them chunky.
             main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.28f);
-            // Muted on purpose: the ASCII pass multiplies source colour by _ColorGain and would
+            // Muted on purpose: source colour must leave room for local light and would
             // otherwise clip these to flat pure red.
             main.startColor = new ParticleSystem.MinMaxGradient(
                 new Color(0.55f, 0.30f, 0.11f, 1f),
@@ -583,7 +474,7 @@ namespace DarkFantasy.EditorTools
 
             if (AssetDatabase.LoadAssetAtPath<Texture2D>(spritePath) == null)
             {
-                // Default particles are white quads, which the ASCII pass turns into hard blocks.
+                // Default particles are white quads; use the authored sprite for a softer silhouette.
                 const int size = 64;
                 var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
                 for (int y = 0; y < size; y++)
@@ -674,7 +565,7 @@ namespace DarkFantasy.EditorTools
                 return;
             }
 
-            // PS1 look: render at a fraction of the display and let the ASCII pass quantise the rest.
+            // Low-resolution world render; presentation upscaling is handled by ReadablePixelCanvas.
             var serialized = new SerializedObject(pipeline);
             SetFloat(serialized, "m_RenderScale", 0.5f);
             SetInt(serialized, "m_MSAA", 1);          // MsaaQuality.Disabled

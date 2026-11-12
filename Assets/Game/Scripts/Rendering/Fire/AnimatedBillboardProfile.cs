@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DarkFantasy.Rendering
 {
-    public enum BillboardRenderingMode { AsciiIntegrated, AfterAscii }
+    public enum BillboardRenderingMode { WorldIntegrated = 0, AfterPostProcessing = 1 }
 
     [CreateAssetMenu(menuName = "Dark Fantasy/Animated Billboard Profile")]
     public sealed class AnimatedBillboardProfile : ScriptableObject
@@ -16,7 +16,7 @@ namespace DarkFantasy.Rendering
         [SerializeField] private bool loop = true;
         [SerializeField, Tooltip("Blend adjacent photographs, including the final-to-first loop boundary.")] private bool interpolateFrames = true;
         [Header("Experimental A/B rendering")]
-        [SerializeField, Tooltip("A is the current default. B draws after ASCII at world-canvas resolution, preserving world depth.")] private BillboardRenderingMode renderingMode;
+        [SerializeField, Tooltip("WorldIntegrated uses normal world rendering. AfterPostProcessing draws at world-canvas resolution, preserving world depth.")] private BillboardRenderingMode renderingMode;
         [Header("Appearance")]
         [SerializeField] private Vector2 size = new Vector2(.08f, .12f);
         [SerializeField, Range(0f, 1f), Tooltip("Vertical position of the source/wick inside the full sprite cell.")] private float basePivot = .08f;

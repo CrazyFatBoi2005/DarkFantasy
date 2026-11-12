@@ -30,6 +30,7 @@ namespace DarkFantasy.EditorTools
         [MenuItem("Dark Fantasy/Franks Conveyor/Apply Forest Cliff Reveal")]
         public static void Apply()
         {
+            FenceSceneMigration.RequireLegacyScene();
             var scene = SceneManager.GetActiveScene();
             if (scene.path != FranksConveyorBuilder.ScenePath || scene.isDirty || EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
                 throw new InvalidOperationException("Cliff reveal requires saved idle FranksConveyor.");

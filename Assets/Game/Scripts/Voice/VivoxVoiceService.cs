@@ -9,7 +9,7 @@ using UnityEngine;
 namespace DarkFantasy.Voice
 {
     /// Vivox-реализация IVoiceService: анонимный вход в UGS, общий канал,
-    /// на каждого удалённого участника — participant tap с зомби-цепочкой.
+    /// на каждого удалённого участника — participant tap с цепочкой голосовых эффектов.
     public class VivoxVoiceService : MonoBehaviour, IVoiceService
     {
         // ponytail: один общий канал; имена каналов принесёт лобби, когда появится
@@ -93,7 +93,7 @@ namespace DarkFantasy.Voice
 
             var tap = participant.CreateVivoxParticipantTap($"VoiceTap_{participant.DisplayName}");
             tap.transform.SetParent(transform, false);
-            var source = ZombieVoiceChain.Apply(tap.gameObject);
+            var source = PlayerVoiceChain.Apply(tap.gameObject);
 
             _taps[participant.PlayerId] = tap.gameObject;
             PlayerVoiceReady?.Invoke(participant.PlayerId, source);

@@ -24,7 +24,7 @@ namespace DarkFantasy.EditorTests
         static IEnumerator Until(Func<bool> predicate,string message){double until=Time.realtimeSinceStartupAsDouble+12;while(!predicate()&&Time.realtimeSinceStartupAsDouble<until)yield return null;Assert.IsTrue(predicate(),message);}
         [UnityTest] public IEnumerator FormReplicatesToClientAndLateJoinThenExpires()
         {
-            var go=new GameObject("Pig test target");go.AddComponent<NetworkObject>();var cc=go.AddComponent<CharacterController>();cc.height=1.8f;cc.center=Vector3.up*.9f;go.AddComponent<PlayerZombieMover>().enabled=false;go.AddComponent<PigTransformation>();prefab=PrefabUtility.SaveAsPrefabAsset(go,Path);Object.DestroyImmediate(go);
+            var go=new GameObject("Pig test target");go.AddComponent<NetworkObject>();var cc=go.AddComponent<CharacterController>();cc.height=1.8f;cc.center=Vector3.up*.9f;go.AddComponent<PlayerBodyMover>().enabled=false;go.AddComponent<PigTransformation>();prefab=PrefabUtility.SaveAsPrefabAsset(go,Path);Object.DestroyImmediate(go);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);yield return new EnterPlayMode();
             foreach(var flow in Object.FindObjectsByType<DarkFantasy.Net.PortalSessionFlow>(FindObjectsInactive.Include))flow.enabled=false;
             foreach(var lobby in Object.FindObjectsByType<DarkFantasy.Net.LobbyState>(FindObjectsInactive.Include))lobby.enabled=false;

@@ -21,9 +21,9 @@ namespace DarkFantasy.Locomotion
         [Header("First migration slice")]
         [Tooltip("UHPA owns healthy grounded locomotion. Carry and throw layers own occupied arms; other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private ProceduralRig legacy;
-        private ZombieRagdoll ragdoll;
+        private PlayerRagdoll ragdoll;
         private StealthTarget stealth;
         private ItemHands hands;
         private ItemThrowMotion throwing;
@@ -42,9 +42,9 @@ namespace DarkFantasy.Locomotion
 
         private void Start()
         {
-            mover = GetComponent<PlayerZombieMover>();
+            mover = GetComponent<PlayerBodyMover>();
             legacy = GetComponent<ProceduralRig>();
-            ragdoll = GetComponent<ZombieRagdoll>();
+            ragdoll = GetComponent<PlayerRagdoll>();
             stealth = GetComponent<StealthTarget>();
             hands = GetComponent<ItemHands>();
             throwing = GetComponent<ItemThrowMotion>();
@@ -52,8 +52,18 @@ namespace DarkFantasy.Locomotion
 
         private bool PhysicsOwnsPose => ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
 
+        private bool holdingRevivedStance;
+        private float revivedStanceUntil;
+        private Vector3 revivedAt;
+
         private void LateUpdate()
         {
+            if (holdingRevivedStance)
+            {
+                if (!mover.enabled && (transform.position - revivedAt).sqrMagnitude < .04f) return;
+                if (mover.enabled && !mover.IsGrounded && Time.time < revivedStanceUntil) return;
+                holdingRevivedStance = false;
+            }
             if (mover == null || legacy == null || model == null || anatomy == null) return;
             bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded,
                 stealth != null && stealth.SneakRequested, PhysicsOwnsPose);
@@ -131,6 +141,26 @@ namespace DarkFantasy.Locomotion
             if (character && character.enabled) character.enabled = false;
             gait = null;
             if (legacy && !PhysicsOwnsPose) legacy.enabled = true;
+        }
+        internal bool SampleReviveStanding(Vector3 floor, bool holdUntilGrounded)
+        {
+            if (!useUhpa || failed || !mover || !legacy || !model || !anatomy) return false;
+            Release();
+            if (!Acquire()) return false;
+            gait.SetInput(new UHPAGaitInput
+            {
+                RootPosition = model.transform.position, RootRotation = model.transform.rotation,
+                ActualVelocity = Vector3.zero, YawRate = 0f,
+                GroundPoint = floor, GroundNormal = Vector3.up,
+                SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
+                HasGroundedSample = 1, Grounded = 1
+            });
+            character.Tick(Time.deltaTime);
+            character.Graph.Evaluate(Time.deltaTime);
+            holdingRevivedStance = holdUntilGrounded;
+            revivedStanceUntil = Time.time + .4f;
+            revivedAt = transform.position;
+            return true;
         }
         private void OnDisable() => Release();
         private void OnDestroy()

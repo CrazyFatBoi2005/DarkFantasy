@@ -82,6 +82,10 @@ namespace DarkFantasy.Skeleton
             else if (p.Location != PartLocation.Carried || p.Target != actor || !CanWalk(actor) || ArmCount(actor) == 0) return false;
             Move(p, PartLocation.Installed, body); return true;
         }
+        internal void RestoreCheckpointPart(ulong id, PartLocation location, ulong target)
+        {
+            if (Get(id) is Part part) Move(part, location, target);
+        }
         public void DisconnectCarrier(ulong actor)
         {
             var p = Carried(actor);

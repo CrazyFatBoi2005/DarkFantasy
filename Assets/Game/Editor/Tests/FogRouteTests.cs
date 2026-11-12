@@ -89,7 +89,7 @@ namespace DarkFantasy.EditorTests
             Assert.That(Shader.GetGlobalVector("_DFWorldFogParams").x,Is.EqualTo(densityA));
             controller.enabled=false;FogController.ApplyForCamera(a.GetComponent<Camera>(),true);
             Assert.That(Shader.GetGlobalFloat("_DFWorldFogActive"),Is.Zero);
-            Assert.That(AsciiRenderer.AsciiRuntimeController.FogManagedExternally,Is.True);
+            Assert.That(FogController.Managed,Is.True);
             controller.enabled=true;a.GetComponent<Camera>().cullingMask=0;
             FogController.ApplyForCamera(a.GetComponent<Camera>(),true);
             Assert.That(Shader.GetGlobalFloat("_DFWorldFogActive"),Is.Zero,"Presentation/UI cameras bypass fog.");

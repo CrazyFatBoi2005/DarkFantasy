@@ -140,7 +140,7 @@ namespace DarkFantasy.EditorTools
                         if (!AdaptiveMainMenu.IsOpen) return;
                         Require(Find(menu, "Ready") == null && Find(menu, "Start game") == null,
                             "Session page has no manual readiness or start bypass");
-                        Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().enabled,
+                        Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>().enabled,
                             "Session page blocks movement");
                         Click(menu, "Settings");
                         Click(menu, "Back");
@@ -151,13 +151,13 @@ namespace DarkFantasy.EditorTools
                         foreach (var label in menu.MenuCanvas.GetComponentsInChildren<TerminalText>())
                         { label.ReviewStep = -1; label.SetVerticesDirty(); }
                         Click(menu, "Resume");
-                        Require(NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().enabled,
+                        Require(NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>().enabled,
                             "Resume restores movement");
                         CaptureWorld("hub-current.png");
                         LobbyState.Instance.SetLocalReady(true);
                         LobbyState.Instance.StartGame();
                         Require(!LobbyState.Instance.Started, "Legacy ready/start cannot bypass portal");
-                        var walking = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+                        var walking = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
                         walking.Autopilot = true;
                         walking.AutoMove = Vector2.up;
                         SessionState.SetFloat(Key + "walkDeadline", (float)EditorApplication.timeSinceStartup + 20f);
@@ -167,7 +167,7 @@ namespace DarkFantasy.EditorTools
                         Require(EditorApplication.timeSinceStartup < SessionState.GetFloat(Key + "walkDeadline", 0f),
                             "Walking reaches portal without teleport/jump; " + WalkDiagnostics());
                         if (NetPlayer.Local.transform.position.x > -24.3f) return;
-                        var arrived = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+                        var arrived = NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
                         arrived.AutoMove = Vector2.zero;
                         arrived.Autopilot = false;
                         Require(NetPlayer.Local.transform.position.y > 0.3f, "Walked onto raised portal platform");
@@ -189,7 +189,7 @@ namespace DarkFantasy.EditorTools
                         if (SceneManager.GetActiveScene().name != "Maze" || AdaptiveMainMenu.IsOpen ||
                             MazeGame.Instance == null || MazeGame.Instance.Phase != RoundPhase.Running) return;
                         Require(!menu.MenuCanvas.gameObject.activeSelf, "Menu hidden after game starts");
-                        Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>().DebugOverlayVisible,
+                        Require(!NetPlayer.Local.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>().DebugOverlayVisible,
                             "Network gameplay has no movement telemetry window by default");
                         Require(!menu.Portrait.HasVisualResources, "Portrait capture resources released when menu closes");
                         CaptureWorld("expedition-current.png");
@@ -236,7 +236,7 @@ namespace DarkFantasy.EditorTools
         static string WalkDiagnostics()
         {
             var player = NetPlayer.Local;
-            var mover = player.GetComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+            var mover = player.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
             string text = $"pos={player.transform.position} yaw={player.transform.eulerAngles.y} enabled={mover.enabled} auto={mover.Autopilot}/{mover.AutoMove} speed={mover.WalkSpeed} dt={Time.deltaTime} frame={Time.frameCount}";
             foreach (var hit in Physics.SphereCastAll(player.transform.position + Vector3.up, 0.3f, Vector3.left, 2f))
                 if (!hit.collider.transform.IsChildOf(player.transform)) text += $" obstacle={hit.collider.name}@{hit.distance}";

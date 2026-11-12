@@ -17,7 +17,6 @@ namespace DarkFantasy.EditorTools
     public static class PortalFloorBuilder
     {
         private const string ScenePath = "Assets/Game/Scenes/Game/PortalFloor.unity";
-        private const string AsciiPrefabPath = "Assets/Game/Prefabs/AsciiRendererB1.prefab";
         private const string RootName = "PortalFloor";
 
         private const float HallR = 9.0f;      // внутренний радиус зала
@@ -64,7 +63,6 @@ namespace DarkFantasy.EditorTools
             BuildPlaceholders(t);
             BuildLights(t);
             BuildCamera();
-            EnsureAsciiPrefab(scene);
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.085f, 0.10f, 0.13f);
@@ -329,20 +327,7 @@ namespace DarkFantasy.EditorTools
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         }
 
-        private static void EnsureAsciiPrefab(Scene scene)
-        {
-            // Только префаб — никакого AddComponent с дефолтами (правило AGENTS.md).
-            if (scene.GetRootGameObjects().Any(go => go.name.StartsWith("AsciiRendererB1")))
-                return;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AsciiPrefabPath);
-            if (prefab == null)
-            {
-                Debug.LogError($"[DarkFantasy] ASCII prefab missing at {AsciiPrefabPath} — run 'Dark Fantasy/Rebuild ASCII Renderer Prefab'.");
-                return;
-            }
 
-            PrefabUtility.InstantiatePrefab(prefab, scene);
-        }
 
         // --------------------------------------------------------------- helpers
 

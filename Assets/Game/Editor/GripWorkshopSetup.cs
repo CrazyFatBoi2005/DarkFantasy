@@ -25,6 +25,66 @@ namespace DarkFantasy.EditorTools
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)) { EditorSceneManager.OpenScene(ScenePath); return; }
             Build();
         }
+        [MenuItem("Dark Fantasy/Items/Add Player Skull to Grip Workshop")]
+        public static void AddPlayerSkull()
+        {
+            if (EditorApplication.isPlaying) return;
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            AddPlayerSkull(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void AddPlayerSkull(Scene scene)
+        {
+            var lab = Object.FindAnyObjectByType<GripWorkshop>();
+            if (!lab) throw new System.InvalidOperationException("GripWorkshop is missing.");
+            var settings = new SerializedObject(lab);
+            var entries = settings.FindProperty("items");
+            for (int i = 0; i < entries.arraySize; i++)
+                if (entries.GetArrayElementAtIndex(i).objectReferenceValue is HeldItem item &&
+                    item.gameObject.name == "Player Skull Grip Preview") return;
+            var head = Object.FindAnyObjectByType<WatcherFloatingSkull>();
+            if (!head || !head.SkullRenderer) throw new System.InvalidOperationException("Watcher skull is missing.");
+            var skull = head.SkullRenderer;
+            var copy = Object.Instantiate(skull.gameObject);
+            SceneManager.MoveGameObjectToScene(copy, scene);
+            copy.name = "Player Skull Grip Preview";
+            copy.transform.SetPositionAndRotation(new Vector3(6, 1, 8), Quaternion.identity);
+            copy.transform.localScale = skull.transform.lossyScale;
+            foreach (var script in copy.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(script);
+            foreach (var shape in copy.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(shape);
+            foreach (var child in copy.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = 0;
+            foreach (var renderer in copy.GetComponentsInChildren<Renderer>(true)) renderer.enabled = true;
+            var collider = copy.AddComponent<SphereCollider>();
+            collider.center = skull.localBounds.center;
+            var e = skull.localBounds.extents;
+            collider.radius = Mathf.Max(e.x, e.y, e.z);
+            copy.AddComponent<Rigidbody>().isKinematic = true;
+            var held = copy.AddComponent<HeldItem>();
+            var heldData = new SerializedObject(held);
+            heldData.FindProperty("displayName").stringValue = "Череп игрока";
+            heldData.ApplyModifiedPropertiesWithoutUndo();
+            const string folder = "Assets/Game/Resources/Skeleton";
+            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Game/Resources", "Skeleton");
+            var profile = AssetDatabase.LoadAssetAtPath<GripPoseProfile>(folder + "/PlayerSkullGrip.asset");
+            if (!profile)
+            {
+                profile = ScriptableObject.CreateInstance<GripPoseProfile>();
+                var player = head.GetComponentInParent<PlayerBodyMover>();
+                var grip = player ? player.GetComponent<ItemHands>().RightSocket : null;
+                var upright = grip ? Quaternion.Inverse(grip.rotation) * player.transform.rotation : Quaternion.identity;
+                profile.SetItemPose(new Vector3(0, .04f, .02f), GripPoseProfile.SignedEuler(upright.eulerAngles));
+                AssetDatabase.CreateAsset(profile, folder + "/PlayerSkullGrip.asset");
+            }
+            Assign(held, profile);
+            int index = entries.arraySize++;
+            entries.GetArrayElementAtIndex(index).objectReferenceValue = held;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.MarkSceneDirty(scene);
+            Debug.Log("SKULL_GRIP_READY: Watcher skull added with a separate profile.");
+        }
+
         public static void Build()
         {
             if (EditorApplication.isPlaying) return;
@@ -69,9 +129,9 @@ namespace DarkFantasy.EditorTools
             {
                 string n = b.GetType().Name;
                 if (n == "FirstPersonController" || n == "HeadSelfHide" || n == "ItemInspectionInput" || n == "QuestSheetViewer"
-                    || n == "HeadYawLook" || n == "CharacterWardrobe" || n == "ItemHandCursor" || n.Contains("Ascii") || n.Contains("Readable") || n == "FogCamera") b.enabled = false;
+                    || n == "HeadYawLook" || n == "CharacterWardrobe" || n == "ItemHandCursor" || n.Contains("Readable") || n == "FogCamera") b.enabled = false;
             }
-            var mover = clone.GetComponent<PlayerZombieMover>();
+            var mover = clone.GetComponent<PlayerBodyMover>();
             var moveSettings = new SerializedObject(mover); moveSettings.FindProperty("showDebugOverlay").boolValue = false; moveSettings.ApplyModifiedPropertiesWithoutUndo();
             var hands = clone.GetComponent<ItemHands>(); var handSettings = new SerializedObject(hands);
             handSettings.FindProperty("startingItem").objectReferenceValue = null; handSettings.ApplyModifiedPropertiesWithoutUndo();
@@ -113,6 +173,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(.3f,.3f,.3f);
             RenderSettings.fog = false;
             var lab = new GameObject("МАСТЕРСКАЯ ХВАТОВ").AddComponent<GripWorkshop>(); lab.Configure(mover,hands,eye,studio,props,stairs);
+            AddPlayerSkull(scene);
             EditorSceneManager.SaveScene(scene,ScenePath); AssetDatabase.SaveAssets(); Selection.activeGameObject=lab.gameObject;
             Debug.Log("[DarkFantasy] Grip workshop: 3 profiles, 3 props, actual gameplay Watcher and UHPA; saved " + ScenePath);
         }

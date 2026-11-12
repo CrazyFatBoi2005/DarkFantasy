@@ -8,7 +8,7 @@ namespace DarkFantasy.EditorTools
 {
     /// <summary>
     /// Takes the torch out of the skeleton. Until B4 it was a primitive that
-    /// <c>PlayerZombieSetup</c> generated INSIDE <c>ItemSocket_R</c> — not an item, just a shape
+    /// <c>PlayerBodySetup</c> generated INSIDE <c>ItemSocket_R</c> — not an item, just a shape
     /// welded to a bone: it could not be dropped, could not be picked up, and no second prop could
     /// ever follow it. This builds the same torch as a real prefab with a <see cref="HeldItem"/>
     /// on it, gives the Player an <see cref="ItemHands"/>, and starts the scene with the torch
@@ -174,7 +174,7 @@ namespace DarkFantasy.EditorTools
             Transform socket = hand != null ? hand.Find(SocketName) : null;
             if (socket == null)
             {
-                Debug.LogError("Torch item: no ItemSocket_R — run Dark Fantasy/Possess Player Zombie first.");
+                Debug.LogError("Torch item: no ItemSocket_R — run Dark Fantasy/Labs/Apply Imported Humanoid Body first.");
                 return;
             }
 

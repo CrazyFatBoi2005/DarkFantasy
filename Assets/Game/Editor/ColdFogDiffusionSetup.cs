@@ -10,11 +10,11 @@ namespace DarkFantasy.EditorTools
         public const string Name="Cold Fog Diffusion";
         public static FullScreenPassRendererFeature EnsureInstalled()
         {
-            const string path="Assets/AsciiRenderer/Materials/ColdFogDiffusion.mat";
+            const string path="Assets/Game/Materials/ColdFogDiffusion.mat";
             var material=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(material==null)
             {
-                material=new Material(Shader.Find("Hidden/AsciiRenderer/ColdFogDiffusion"));
+                material=new Material(Shader.Find("Hidden/DarkFantasy/ColdFogDiffusion"));
                 AssetDatabase.CreateAsset(material,path);
             }
             var data=AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/SourceFiles/Settings/PC_Renderer.asset");

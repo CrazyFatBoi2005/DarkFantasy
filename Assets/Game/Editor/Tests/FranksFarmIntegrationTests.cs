@@ -57,7 +57,7 @@ namespace DarkFantasy.EditorTests
                     Assert.That(s.GetComponentInChildren<Animator>().runtimeAnimatorController,Is.Not.Null);
                 }
                 Assert.That(all.Any(t=>t.GetComponent<SheepWalkaroundLabControls>()),Is.False);
-                Assert.That(all.Count(t=>t.GetComponent<PlayerZombieMover>()),Is.EqualTo(1));
+                Assert.That(all.Count(t=>t.GetComponent<PlayerBodyMover>()),Is.EqualTo(1));
                 Assert.That(all.Count(t=>t.GetComponent<ReadablePixelCanvas>()),Is.EqualTo(1));
                 Assert.That(all.Count(t=>t.GetComponent<WatcherFloatingSkull>()),Is.EqualTo(1));
                 Assert.That(all.Any(t=>t.GetComponent<FirstPersonController>() && t.GetComponent<FirstPersonController>().enabled),Is.False);

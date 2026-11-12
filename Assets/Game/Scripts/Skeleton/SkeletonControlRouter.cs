@@ -116,7 +116,7 @@ namespace DarkFantasy.Skeleton
         private static void ResetInput(SkeletonBody body)
         {
             if (!body) return;
-            body.GetComponent<PlayerZombieMover>()?.ResetMotionAfterRecovery();
+            body.GetComponent<PlayerBodyMover>()?.ResetMotionAfterRecovery();
             body.GetComponent<ItemHands>()?.CancelForEventFocus();
             body.GetComponent<DarkFantasy.ArtifactInput>()?.CancelForControlRoute();
             body.GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>()?.CloseForMenu();

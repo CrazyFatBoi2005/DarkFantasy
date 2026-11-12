@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using Unity.Netcode;
@@ -30,9 +31,9 @@ namespace DarkFantasy.Skeleton
         private Vector3 skullEyeOffset = new Vector3(0f, .1f, .16f);
         private Camera actionCamera;
         private SkeletonWorld world;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private ItemHands hands;
-        private ZombieHeadCamera headCamera;
+        private PlayerHeadCamera headCamera;
         private bool alternateView;
         private bool savedHeadCamera;
         private int savedCullingMask;
@@ -46,13 +47,98 @@ namespace DarkFantasy.Skeleton
         }
         public void SetCameraFocus(bool value) => cameraFocus = value;
         public SkeletonWorld World => world;
+        public bool AshDead { get; private set; }
+        public float Health { get; internal set; } = 100f;
+        internal Vector3 LastRevivePosition { get; private set; }
+        internal Quaternion LastReviveRotation { get; private set; } = Quaternion.identity;
+        private readonly List<Renderer> hiddenByDeath = new();
+        internal IEnumerable<Renderer> DeathVisuals => hiddenByDeath;
+        private readonly List<Collider> disabledByDeath = new();
+        private SkeletonRevivePose revivePose;
+        private bool reviveInput, previewInput, previewLook;
+        public void AllowPreviewInput() => previewInput = true;
+        public void SetRevivePreviewLook(bool value)
+        {
+            previewLook = value;
+            if (value) { yaw = transform.eulerAngles.y; pitch = 0f; }
+        }
+        public bool IsReviving => revivePose && revivePose.Channeling;
+        public float ReviveProgress => revivePose ? revivePose.Progress : 0f;
+        internal Vector3 DeathVelocity { get; private set; }
+        private bool deathCaptured;
+        private float deathCameraBlend;
+        public float DeathCameraBlend => deathCameraBlend;
+        public bool TryDie() => world && world.TryKill(BodyId, mover ? mover.WorldVelocity : Vector3.zero);
+        internal IEnumerable<Renderer> InstalledArms()
+        {
+            for (int i = 1; i < 3; i++)
+            {
+                var part = world.Installed(BodyId, (SkeletonSlot)i);
+                if (part && part.ArmVisual) yield return part.ArmVisual;
+            }
+        }
+        internal void CaptureDeathAsh(Vector3 velocity)
+        {
+            if (deathCaptured) return;
+            deathCaptured = true; DeathVelocity = velocity;
+            if (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            var ash = GetComponent<AshDestruction>();
+            if (!ash) ash = gameObject.AddComponent<AshDestruction>();
+            ash.TrySpawnEffect(velocity, out _, excludedPart: Socket(SkeletonSlot.Skull), additionalRenderers: InstalledArms());
+        }
+        internal void ApplyDeath()
+        {
+            if (AshDead) return;
+            AshDead = true;
+            if (Model)
+                foreach (var renderer in Model.GetComponentsInChildren<Renderer>()) HideForDeath(renderer);
+            foreach (var renderer in InstalledArms()) HideForDeath(renderer);
+            foreach (var shape in GetComponentsInChildren<Collider>())
+                if (shape.enabled) { disabledByDeath.Add(shape); shape.enabled = false; }
+        }
+
+        private void HideForDeath(Renderer renderer)
+        {
+            if (!renderer || !renderer.enabled) return;
+            hiddenByDeath.Add(renderer);
+            renderer.enabled = false;
+        }
+
+        internal void SampleReviveStanding(Vector3 floor, bool holdUntilGrounded = false)
+        {
+            var uhpa = GetComponent<WatcherUhpaLocomotion>();
+            if (uhpa && uhpa.SampleReviveStanding(floor, holdUntilGrounded)) return;
+            var rig = GetComponent<ProceduralRig>();
+            if (rig) rig.SampleRecoveryIdle(Array.Empty<Transform>(), Array.Empty<Vector3>(),
+                Array.Empty<Quaternion>(), floor);
+        }
+
+        internal void FinishRevive(Vector3 position, Quaternion rotation)
+        {
+            if (!AshDead) return;
+            LastRevivePosition = position; LastReviveRotation = rotation;
+            transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
+            SampleReviveStanding(position - Vector3.up * SkeletonWorld.ReviveFloorClearance, holdUntilGrounded: true);
+            GetComponentInChildren<WatcherFloatingSkull>(true)?.SnapToLivingPose();
+            AshDead = deathCaptured = false;
+            deathCameraBlend = 0f;
+            DeathVelocity = Vector3.zero;
+            foreach (var renderer in hiddenByDeath) if (renderer) renderer.enabled = true;
+            foreach (var renderer in InstalledArms()) if (renderer) renderer.enabled = true;
+            foreach (var collider in disabledByDeath) if (collider) collider.enabled = true;
+            hiddenByDeath.Clear(); disabledByDeath.Clear();
+            if (mover) mover.ResetMotionAfterRecovery();
+        }
         public SkeletonControlRouter Controls => world && world.Controls && world.Controls.isActiveAndEnabled ? world.Controls : null;
         public Quaternion SkullLook => Quaternion.Euler(pitch, yaw, 0f);
         public Camera PlayerView => viewCamera;
         public static bool AllowsBodyInput(Component actor)
         {
             var body = actor.GetComponentInParent<SkeletonBody>();
-            return !body || !body.Controls || body.Controls.InputEnabled(body);
+            return !body || (!body.AshDead && (!body.Controls || body.Controls.InputEnabled(body)));
         }
         public Camera ActionView
         {
@@ -74,6 +160,7 @@ namespace DarkFantasy.Skeleton
             }
         }
         public Animator Model => model;
+        internal void AssignOfflineId(ulong id) => offlineId = id;
         public ulong BodyId => IsSpawned ? NetworkObjectId + 1 : offlineId;
         private bool? localOverride;
         public void SetLocalControl(bool value) => localOverride = value;
@@ -88,8 +175,8 @@ namespace DarkFantasy.Skeleton
         {
             get
             {
-                var ragdoll = GetComponent<ZombieRagdoll>(); var net = GetComponent<DarkFantasy.Net.NetPlayer>();
-                return (ragdoll && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) || (net && (net.Caught || net.Escaped));
+                var ragdoll = GetComponent<PlayerRagdoll>(); var net = GetComponent<DarkFantasy.Net.NetPlayer>();
+                return AshDead || (ragdoll && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) || (net && (net.Caught || net.Escaped));
             }
         }
         public SkeletonSlot CarrySlot => world && world.Installed(BodyId, SkeletonSlot.RightArm) ? SkeletonSlot.RightArm : SkeletonSlot.LeftArm;
@@ -97,9 +184,9 @@ namespace DarkFantasy.Skeleton
         public Transform Socket(SkeletonSlot slot) => parts[(int)slot].Socket;
         private void Awake()
         {
-            mover = GetComponent<PlayerZombieMover>(); hands = GetComponent<ItemHands>();
+            mover = GetComponent<PlayerBodyMover>(); hands = GetComponent<ItemHands>();
             if (!viewCamera) viewCamera = GetComponentInChildren<Camera>(true);
-            if (viewCamera) headCamera = viewCamera.GetComponent<ZombieHeadCamera>();
+            if (viewCamera) headCamera = viewCamera.GetComponent<PlayerHeadCamera>();
         }
         private void Start()
         {
@@ -117,6 +204,7 @@ namespace DarkFantasy.Skeleton
         public void Bind(SkeletonWorld coordinator)
         {
             world = coordinator;
+            if (!revivePose) revivePose = gameObject.GetComponent<SkeletonRevivePose>() ?? gameObject.AddComponent<SkeletonRevivePose>();
             if (viewCamera) { yaw = viewCamera.transform.eulerAngles.y; pitch = Mathf.DeltaAngle(0f, viewCamera.transform.eulerAngles.x); }
         }
         public void Unbind()
@@ -146,7 +234,7 @@ namespace DarkFantasy.Skeleton
         }
         public void ApplyAssembly()
         {
-            var ragdoll = GetComponent<ZombieRagdoll>();
+            var ragdoll = GetComponent<PlayerRagdoll>();
             if (ragdoll) ragdoll.RefreshHeadZone();
             if (hands)
             {
@@ -163,7 +251,7 @@ namespace DarkFantasy.Skeleton
             if (InputBlocked || !world || !Local || !viewCamera || Cursor.lockState != CursorLockMode.Locked) return false;
             var skull = world.Part(BodyId * 3);
             var carried = world.Carried(BodyId);
-            bool self = skull && skull.Location == PartLocation.World;
+            bool self = !AshDead && skull && skull.Location == PartLocation.World;
             if (!self && (!CanInteract || (Controls && !Controls.InputEnabled(this)))) return false;
             var lens = self ? viewCamera : ActionView;
             var ray = new Ray(lens.transform.position, lens.transform.forward);
@@ -200,9 +288,33 @@ namespace DarkFantasy.Skeleton
         }
         private void Update()
         {
-            if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 || Cursor.lockState != CursorLockMode.Locked) return;
+            if (world)
+            {
+                if (Local)
+                {
+                    var pointer = Mouse.current;
+                    bool pressed = !InputBlocked && Time.timeScale > 0f &&
+                        (previewInput || Cursor.lockState == CursorLockMode.Locked) &&
+                        pointer != null && pointer.leftButton.isPressed;
+                    if (pressed != reviveInput)
+                    {
+                        reviveInput = pressed;
+                        world.SetReviveHeld(BodyId, pressed);
+                    }
+                }
+                var carried = world.Carried(BodyId);
+                if (revivePose)
+                {
+                    bool wasReviving = revivePose.Channeling;
+                    revivePose.TickPresentation(carried && carried.ReviveStart > 0d, carried ? carried.ReviveProgress : 0f, Time.deltaTime);
+                    if (Local && !wasReviving && IsReviving && !Controls && viewCamera && !previewInput)
+                        SetEventFocusLook(viewCamera.transform.rotation);
+                }
+            }
+            if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 ||
+                (Cursor.lockState != CursorLockMode.Locked && !previewLook)) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
-            if (Controls || skull.Location != PartLocation.Installed || skull.Target != BodyId)
+            if (Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId)
             {
                 var mouse = Mouse.current;
                 if (mouse != null) { var d = mouse.delta.ReadValue() * mouseSensitivity; yaw += d.x; pitch = Mathf.Clamp(pitch - d.y, -70, 75); }
@@ -223,10 +335,10 @@ namespace DarkFantasy.Skeleton
         {
             if (!world || !Local || !viewCamera) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
-            bool detached = Controls || skull.Location != PartLocation.Installed || skull.Target != BodyId;
+            bool detached = Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId;
             if (detached && !alternateView)
             {
-                if (!Controls) { yaw = viewCamera.transform.eulerAngles.y; pitch = 15; }
+                if (!Controls && !IsReviving) { yaw = viewCamera.transform.eulerAngles.y; pitch = 15; }
                 savedHeadCamera = headCamera && headCamera.enabled; savedCullingMask = viewCamera.cullingMask;
                 if (headCamera) headCamera.enabled = false;
                 viewCamera.cullingMask = ~0; alternateView = true;
@@ -238,7 +350,7 @@ namespace DarkFantasy.Skeleton
             }
             if (!alternateView || cameraFocus) return;
             var rotation = Quaternion.Euler(pitch, yaw, 0);
-            if (Controls && skull.Location == PartLocation.Installed)
+            if ((Controls || IsReviving) && skull.Location == PartLocation.Installed)
             {
                 viewCamera.cullingMask = savedCullingMask;
                 viewCamera.transform.SetPositionAndRotation(skull.transform.position + rotation * skullEyeOffset, rotation);
@@ -246,13 +358,27 @@ namespace DarkFantasy.Skeleton
                 hands?.ProcessRoutedLateUpdate();
                 return;
             }
-            viewCamera.cullingMask = ~0;
+            if (AshDead)
+            {
+                if (skull.DeathLanded)
+                    deathCameraBlend = Mathf.MoveTowards(deathCameraBlend, 1f, Time.deltaTime / .45f);
+                if (deathCameraBlend <= 0f)
+                {
+                    viewCamera.cullingMask = savedCullingMask;
+                    viewCamera.transform.SetPositionAndRotation(skull.transform.position + rotation * skullEyeOffset, rotation);
+                    return;
+                }
+            }
+            viewCamera.cullingMask = AshDead && deathCameraBlend < .2f ? savedCullingMask : ~0;
             var origin = skull.transform.position + Vector3.up * .25f;
             var delta = rotation * Vector3.back * cameraDistance;
             float distance = cameraDistance;
             foreach (var hit in Physics.SphereCastAll(origin, .08f, delta.normalized, cameraDistance, cameraObstacles, QueryTriggerInteraction.Ignore))
                 if (!hit.collider.GetComponentInParent<SkeletonPartView>()) distance = Mathf.Min(distance, Mathf.Max(.05f, hit.distance - .05f));
-            viewCamera.transform.SetPositionAndRotation(origin + delta.normalized * distance, rotation);
+            var far = origin + delta.normalized * distance;
+            var near = skull.transform.position + rotation * skullEyeOffset;
+            var position = AshDead ? Vector3.Lerp(near, far, Mathf.SmoothStep(0, 1, deathCameraBlend)) : far;
+            viewCamera.transform.SetPositionAndRotation(position, rotation);
             GetComponent<DarkFantasy.ArtifactInput>()?.ProcessRoutedLateUpdate();
             hands?.ProcessRoutedLateUpdate();
         }
@@ -263,7 +389,7 @@ namespace DarkFantasy.Skeleton
             if (skull && skull.Location != PartLocation.Installed)
                 GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
                     ? "Вас несут. Можно осматриваться; присоединяет напарник."
-                    : "Череп: WASD + пробел — прыжок; E на тело — присоединиться.");
+                    : AshDead ? "Череп: WASD + пробел — прыжок." : "Череп: WASD + пробел — прыжок; E на тело — присоединиться.");
             else if (skull && skull.Target != BodyId) GUI.Label(new Rect(20, 70, 650, 25), "Чужое тело: R — отсоединить свою голову.");
         }
     }

@@ -1,6 +1,6 @@
 ---
 name: unity-scripting
-description: Write or change C# in this project — gameplay MonoBehaviours, editor tools, tests. Use when adding a mechanic, tuning feel, or refactoring anything under Assets/Game or Assets/AsciiRenderer.
+description: Write or change C# in this project — gameplay MonoBehaviours, editor tools, tests. Use when adding a mechanic, tuning feel, or refactoring anything under Assets/Game.
 ---
 
 # Scripting conventions
@@ -35,9 +35,7 @@ public static float ResolveAirSpeedCap(float walkSpeed, float currentSpeed)
 | `Assets/Game/Scripts` | `DarkFantasy` | `Assembly-CSharp` |
 | `Assets/Game/Editor` | `DarkFantasy.EditorTools` | `Assembly-CSharp-Editor` |
 | `Assets/Game/Editor/Tests` | `DarkFantasy.EditorTests` | `Assembly-CSharp-Editor` (discovered by the test runner as-is — no asmdef needed) |
-| `Assets/AsciiRenderer/*` | `AsciiRenderer[.Editor|.Tests]` | own asmdefs; Tests are `UNITY_INCLUDE_TESTS`-constrained and `autoReferenced: false` |
 
-`Assets/AsciiRenderer/` is a vendored self-contained package. Prefer project-side changes in `Assets/Game/` over editing it — every edit there is a merge conflict with upstream and can break its 40+ tests.
 
 ## Editor tools
 
@@ -45,4 +43,4 @@ Anything that builds scene content or touches `.asset` files goes in `Assets/Gam
 
 ## Loop
 
-Edit → `refresh_unity` → `read_console` → `run_tests` (EditMode). Baseline: 53 tests, 51 pass, 2 known `AsciiRuntimeControllerTests.Apply_*` failures. Details in the `unity-editor-ops` skill.
+Edit → `refresh_unity` → `read_console` → `run_tests` (EditMode). Run the tests relevant to the changed systems and report current results. Historical ASCII test counts are obsolete; do not accept failures based on an old baseline.

@@ -253,7 +253,7 @@ namespace DarkFantasy.Locomotion
             m.LegLength = hips.position.y - soleY;
             m.Thigh = lUpLeg != null && lLoLeg != null ? Vector3.Distance(lUpLeg.position, lLoLeg.position) : 0f;
             m.Shin = lLoLeg != null ? Vector3.Distance(lLoLeg.position, lFoot.position) : 0f;
-            // Along the character's own right vector, not world x: the zombie is spawned yawed
+            // Along the character's own right vector, not world x: the character is spawned yawed
             // in the test scene, and a world-axis reading would shrink with cos(yaw) — zero at
             // 90 degrees, which collapses the stance to a tightrope and stops turn-in-place
             // from ever accumulating stride.

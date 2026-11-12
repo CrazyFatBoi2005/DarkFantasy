@@ -114,7 +114,7 @@ namespace DarkFantasy.EditorTests
         public void LockedRecoveryLookCannotConsumeInjectedMouseDelta()
         {
             actor.SetActive(false);
-            var mover = actor.AddComponent<DarkFantasy.Locomotion.PlayerZombieMover>();
+            var mover = actor.AddComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
             Set(mover, "<RecoveryLookActive>k__BackingField", true);
             Quaternion before = mover.RecoveryViewRotation;
             using (gate.Acquire()) mover.ApplyRecoveryLookDelta(new Vector2(150f, -50f), 1f / 60f);

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Доска задач — DarkFantasy</title>
+  <link rel="stylesheet" href="/board.css">
+  <script type="module" src="/board.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap hero">
+      <div>
+        <p class="eyebrow"><span class="sigil" aria-hidden="true">◇</span> DARKFANTASY / КОМАНДА</p>
+        <h1>Доска задач</h1>
+        <p class="subtitle">Что ждёт работы, кто за что отвечает и что уже закрыто.</p>
+      </div>
+      <button id="refresh" type="button">↻ <span>Обновить доску</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="sync" id="sync" aria-label="Состояние Git">
+      <span class="sync-dot" aria-hidden="true"></span>
+      <div><strong id="sync-title">Проверяем origin/main…</strong><p id="sync-detail"></p></div>
+      <code id="checkout" hidden></code>
+    </section>
+
+    <div class="toolbar">
+      <h2>Прогресс</h2>
+      <label for="person">Исполнитель
+        <select id="person"><option value="">Вся команда</option></select>
+      </label>
+    </div>
+    <section class="overview" aria-label="Прогресс по задачам">
+      <div class="totals" id="totals"></div>
+      <figure class="chart">
+        <figcaption><strong>Выполнено по дням</strong><span>Последние 14 дней</span></figcaption>
+        <div id="chart" class="chart-days"></div>
+      </figure>
+    </section>
+
+    <p class="message" id="notice" role="status"></p>
+    <div class="warnings" id="warnings" hidden></div>
+    <section class="columns" id="columns" aria-label="Задачи по статусам"><p>Читаем задачи…</p></section>
+    <footer>Файлы задач: <code>docs/team/tasks/</code> · Правила передачи: <code>docs/team/tasks/README.md</code></footer>
+  </main>
+  <dialog id="manual-copy" aria-labelledby="copy-title">
+    <h2 id="copy-title">Скопируйте промпт вручную</h2>
+    <textarea id="prompt-text" readonly aria-label="Промпт задачи"></textarea>
+    <button id="close-copy" type="button">Закрыть</button>
+  </dialog>
+</body>
+</html>

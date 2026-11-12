@@ -12,9 +12,9 @@ namespace DarkFantasy.Inspection
     {
         [SerializeField, Min(.1f)] private float inspectReach = 2.5f;
         private readonly Dictionary<InspectableItem, QuestCopy> personalThoughts = new Dictionary<InspectableItem, QuestCopy>();
-        private DarkFantasy.Locomotion.ZombieRagdoll ragdoll;
+        private DarkFantasy.Locomotion.PlayerRagdoll ragdoll;
         private ItemHands hands; private QuestSheetViewer viewer; private PlayerCharacteristics stats;
-        private void Awake() { ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.ZombieRagdoll>(); hands = GetComponent<ItemHands>(); viewer = GetComponent<QuestSheetViewer>(); stats = GetComponent<PlayerCharacteristics>(); }
+        private void Awake() { ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.PlayerRagdoll>(); hands = GetComponent<ItemHands>(); viewer = GetComponent<QuestSheetViewer>(); stats = GetComponent<PlayerCharacteristics>(); }
         public InspectableItem HudTarget => isActiveAndEnabled && viewer != null && !viewer.IsOpen && CanInspect() ? Target() : null;
         public InspectableItem Target()
         {

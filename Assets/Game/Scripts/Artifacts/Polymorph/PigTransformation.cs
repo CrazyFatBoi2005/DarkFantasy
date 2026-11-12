@@ -20,10 +20,10 @@ namespace DarkFantasy
         private double offlineExpires;
         private CharacterController body;
         private SkeletonBody skeleton;
-        private PlayerZombieMover mover;
+        private PlayerBodyMover mover;
         private GameObject visual;
         private Camera view;
-        private ZombieHeadCamera headCamera;
+        private PlayerHeadCamera headCamera;
         private CrawlCapsule crawl;
         private ItemHands hands;
         private ArtifactInput input;
@@ -41,12 +41,12 @@ namespace DarkFantasy
         public int StealthBonus => applied?stealthBonus:0;
         public bool FormActive => applied;
         public float Remaining => applied?(float)Math.Max(0,Until-Now):0;
-        public bool CanBeTargeted => isActiveAndEnabled&&!applied&&Until<=Now&&GetComponent<PlayerZombieMover>()&&(!skeleton||(!skeleton.Blocked&&skeleton.HasHead&&skeleton.ArmCount==2));
+        public bool CanBeTargeted => isActiveAndEnabled&&!applied&&Until<=Now&&GetComponent<PlayerBodyMover>()&&(!skeleton||(!skeleton.Blocked&&skeleton.HasHead&&skeleton.ArmCount==2));
         public bool CanTransform => CanBeTargeted&&(!IsSpawned||IsServer);
         public bool SupportsArtifact(string capability)=>capability=="pig-form";
         public static bool Expired(double now,double end)=>now>=end;
         void Awake(){Cache();}
-        void Cache(){body=GetComponent<CharacterController>();skeleton=GetComponent<SkeletonBody>();mover=GetComponent<PlayerZombieMover>();view=GetComponentInChildren<Camera>(true);headCamera=view?view.GetComponent<ZombieHeadCamera>():null;crawl=GetComponent<CrawlCapsule>();hands=GetComponent<ItemHands>();input=GetComponent<ArtifactInput>();}
+        void Cache(){body=GetComponent<CharacterController>();skeleton=GetComponent<SkeletonBody>();mover=GetComponent<PlayerBodyMover>();view=GetComponentInChildren<Camera>(true);headCamera=view?view.GetComponent<PlayerHeadCamera>():null;crawl=GetComponent<CrawlCapsule>();hands=GetComponent<ItemHands>();input=GetComponent<ArtifactInput>();}
         public override void OnNetworkSpawn(){expires.OnValueChanged+=Changed;Sync(Now);}
         public override void OnNetworkDespawn(){expires.OnValueChanged-=Changed;Restore();}
         void Changed(double previous,double current){Sync(Now);}

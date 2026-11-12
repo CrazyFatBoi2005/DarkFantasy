@@ -63,7 +63,7 @@ namespace DarkFantasy.EditorTools
             if (player == null) { Debug.Log("Cannon prefab ready. Open DarkFantasy_Test to add the test rig."); return; }
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             instance.name = SceneObjectName;
-            var ragdoll = player.GetComponent<ZombieRagdoll>();
+            var ragdoll = player.GetComponent<PlayerRagdoll>();
             Vector3 head = player.transform.position + Vector3.up * 1.6f;
             if (ragdoll != null && ragdoll.GetHeadSphere(out Vector3 centre, out _)) head = centre;
             Vector3 forward = Vector3.ProjectOnPlane(player.transform.forward, Vector3.up).normalized;

@@ -5,7 +5,7 @@ description: Change the live Unity project safely — scene/prefab/component edi
 
 # Unity editor ops
 
-The editor must be open on `C:\unity\darkFantasy\DarkFantasy`. Everything goes through the `unityMCP` server; nothing is applied by writing YAML by hand.
+Verify the active Unity checkout before editing. Use Unity MCP or native editor APIs through the project bridge; never edit scene/prefab YAML by hand. Use ProjectSettings/ProjectVersion.txt for the version.
 
 ## Read before you write
 
@@ -37,7 +37,7 @@ read_console             → zero `error CS`, zero `Shader error`, zero exceptio
 run_tests mode=EditMode  → then get_test_job(job_id, wait_timeout: 60)
 ```
 
-Expected: **53 tests, 51 pass, 2 fail** — both `AsciiRuntimeControllerTests.Apply_*` comparing `Color` exactly (float epsilon). A third, `Apply_AssetBackedTemplateRemainsUnchanged`, fails only when `AsciiB1.mat` has been rewritten by `Apply Design 04+05` — also not yours. Any other failure, or a different total, is yours — fix it before reporting done.
+Report actual current test results. The legacy ASCII renderer and its historical failure baseline have been retired; no known-failure allowance applies automatically.
 
 For visual changes take a screenshot too: `Unity_Camera_Capture` (game view) or `Unity_SceneView_Capture2DScene`.
 

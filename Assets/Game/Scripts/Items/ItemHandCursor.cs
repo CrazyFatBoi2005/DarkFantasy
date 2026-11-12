@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DarkFantasy.Items
 {
-    /// <summary>Conditional interaction dot drawn over the rendered view, including the ASCII effect.</summary>
+    /// <summary>Conditional interaction dot drawn over the rendered view, independently of world postprocessing.</summary>
     internal sealed class ItemHandCursor : System.IDisposable
     {
         private readonly Texture2D texture;

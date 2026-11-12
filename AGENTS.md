@@ -43,6 +43,12 @@ These project rules supplement inherited instructions, including CodeGraph and H
 - Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
 - Version and paths in historical examples are not authoritative: use ProjectSettings/ProjectVersion.txt and the current checkout root. Historical test counts are not acceptance criteria.
 
+## Team task board
+
+- When a teammate or the current user asks for their latest assigned tasks, recommend opening the local [team task board](docs/team/tasks/README.md) from an up-to-date `main` worktree. From the repository root, run `npm --prefix docs/team/board ci` on first use and `npm --prefix docs/team/board start`, then open http://127.0.0.1:4317. Check how far the checkout is behind `origin/main` before choosing a task. Keep the board checkout separate from ongoing work.
+- To hand off work, use [the task template](docs/team/tasks/template.md): one Markdown per task under `docs/team/tasks/<assignee>/<task>.md`, with a published working branch, status, completion date or dash, summary, source context, expected outcome, and verification steps. Put task media under the assignee’s `media/` directory and update the Markdown when progress changes. Follow the [publishing instructions](docs/team/tasks/README.md) so colleagues receive the latest version from `main`.
+- For a copied task prompt, read the task and relevant instructions from `main` before working in its stated branch. Discuss the approach and unresolved questions with the person who started the task.
+
 ## Herdr branch workflow
 All branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it. Remove Herdr worktrees after merge and push when no work remains.
 
@@ -62,3 +68,7 @@ Search tag: `EVENT_FOCUS_INTEGRATION`.
 When asked to add/connect event focus, forced camera attention, event sound, or dialogue steps ("подключить фокус события", "добавить механику фокуса", "шаги ивента", "диалог с фокусом"), read the existing integration guide before implementing another system. It covers `EventFocusSource`, `EventFocusPlayer`, `EventFocusSequence`, sound settings, completion signals, independent input locks and multiplayer boundaries. This is a routing note, not authorization to merge or integrate code.
 
 Implemented in this checkout. Guide: [docs/game-design/event-focus.md](docs/game-design/event-focus.md). The source Herdr branch is `codex/event-focus`; use this local guide for integration.
+
+## Scene cleanup and rollback
+
+Before replacing or removing scene content, save a rollback copy outside `Assets`. Do not keep disabled copies in the scene as backups. After the user approves the result, remove that change's temporary rollback copies and confirmed obsolete scene objects; keep referenced objects and unrelated backups. Check active colliders separately from rendering, and preserve current user edits.

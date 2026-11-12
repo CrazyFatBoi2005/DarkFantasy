@@ -46,7 +46,7 @@ namespace DarkFantasy.Items
             {
                 // The gait wrist is deliberately irregular; use the carrier's locomotion signal
                 // instead of interpreting animated socket jitter as physical acceleration.
-                var carrier = GetComponentInParent<Locomotion.PlayerZombieMover>();
+                var carrier = GetComponentInParent<Locomotion.PlayerBodyMover>();
                 Vector3 force = carrier != null ? carrier.Acceleration : acceleration;
                 Quaternion basis = carrier != null ? carrier.transform.rotation : transform.rotation;
                 Vector3 up = Quaternion.Inverse(basis) * (Vector3.up * Mathf.Max(1f, Physics.gravity.magnitude)

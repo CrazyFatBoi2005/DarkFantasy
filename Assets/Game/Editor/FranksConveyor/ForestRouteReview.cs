@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
         const float TimeoutSeconds = 90f;
         static readonly float[] RouteZ = { -89.36f, -80, -66, -52, -42, -34 };
         static readonly float[] RouteX = { 0, -4, 2, 9, 1, -5.64f };
-        static PlayerZombieMover mover;
+        static PlayerBodyMover mover;
         static bool running, reverse, oldAutopilot, oldSprint, oldJump, bendCaptured;
         static Vector2 oldMove;
         static float oldTurn, gameStart;
@@ -71,7 +71,7 @@ namespace DarkFantasy.EditorTools
             if (SessionState.GetBool("ConveyorReview", false))
                 throw new InvalidOperationException("Another conveyor autopilot review owns the player.");
             var levels = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<ConveyorLevel>()).ToArray();
-            var movers = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<PlayerZombieMover>()).ToArray();
+            var movers = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<PlayerBodyMover>()).ToArray();
             if (levels.Length != 1 || movers.Length != 1) throw new InvalidOperationException("Expected one level and one active player.");
             mover = movers[0];
             if (!mover.isActiveAndEnabled || PlayerActionLocks.Blocks(mover) || Time.timeScale <= 0)
@@ -90,7 +90,7 @@ namespace DarkFantasy.EditorTools
             reverse = false; waypoint = 1; lastFrame = Time.frameCount; bendCaptured = false;
             realStart = Time.realtimeSinceStartupAsDouble; gameStart = Time.time;
             report.Add("ForestRouteReview / source forest-approach-1.1 / " + DateTime.UtcNow.ToString("O"));
-            report.Add("Mode: actual PlayerZombieMover walking, AutoSprint=false, no jump; controller physics and collisions enabled.");
+            report.Add("Mode: actual PlayerBodyMover walking, AutoSprint=false, no jump; controller physics and collisions enabled.");
             report.Add("Forward: portal spawn (0,0.15,-94) -> forest centreline -> house approach (0,ground,-12), endpoint horizontal tolerance 0.55m. Reverse returns to same portal spawn x/z.");
             report.Add("20–30 seconds is a desired forward-route hypothesis, not a guaranteed result. Per-leg timeout90s.");
             report.Add("Configured walk speed=" + mover.WalkSpeed.ToString("F3") + " m/s; initial timeScale=" + Time.timeScale);

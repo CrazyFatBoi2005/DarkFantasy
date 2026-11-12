@@ -51,7 +51,7 @@ namespace DarkFantasy.EditorTests
             settings.ApplyModifiedPropertiesWithoutUndo();
             yield return new EnterPlayMode();
             var player = GameObject.Find("Player");
-            player.GetComponent<PlayerZombieMover>().Autopilot = true;
+            player.GetComponent<PlayerBodyMover>().Autopilot = true;
             float until = Time.time + 2f;
             while (Time.time < until) yield return null;
             var animator = player.GetComponentInChildren<Animator>();
@@ -93,7 +93,7 @@ namespace DarkFantasy.EditorTests
             float oldCaptureDelta = Time.captureDeltaTime;
             Time.captureDeltaTime = 1f / 60f;
             var player = GameObject.Find("Player");
-            var driver = player.GetComponent<PlayerZombieMover>();
+            var driver = player.GetComponent<PlayerBodyMover>();
             driver.Autopilot = true;
             bool emptyHands = player.GetComponent<ItemHands>().Held == null;
             float until = Time.time + 2f;
@@ -110,7 +110,7 @@ namespace DarkFantasy.EditorTests
             var head = animator.GetBoneTransform(HumanBodyBones.Head);
             float standingHeight = head.position.y - player.transform.position.y;
             float standingBend = MaximumKneeBend(animator);
-            var ragdoll = player.GetComponent<ZombieRagdoll>();
+            var ragdoll = player.GetComponent<PlayerRagdoll>();
             bool began = ragdoll.KnockDown(Vector3.forward * 1.5f, .2f);
             until = Time.time + 5f;
             while (ragdoll.Dead && Time.time < until) yield return null;

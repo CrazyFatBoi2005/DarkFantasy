@@ -14,14 +14,14 @@ namespace DarkFantasy.Locomotion
     /// clamped rather than raw: the camera may pitch ±75, and a skull folded 75 degrees against
     /// the spine reads as a broken neck on every silhouette.
     ///
-    /// Order 120: after ProceduralRig (100) has posed the skeleton, before ZombieHeadCamera
+    /// Order 120: after ProceduralRig (100) has posed the skeleton, before PlayerHeadCamera
     /// (150) reads the head's position for the eye. Additive world-rotation on top of the posed
     /// skeleton, same protocol as every writer in this rig: corrective, never absolute.
     /// </summary>
     [DefaultExecutionOrder(120)]
     public class HeadYawLook : MonoBehaviour
     {
-        [SerializeField] private PlayerZombieMover mover;
+        [SerializeField] private PlayerBodyMover mover;
         [SerializeField] private Animator rigAnimator;
 
         [Tooltip("Cap on the VISIBLE head turn, degrees. The gaze itself may lead further; the skull stops here — necks have limits, even dead ones.")]
@@ -45,7 +45,7 @@ namespace DarkFantasy.Locomotion
             skeleton = GetComponentInParent<DarkFantasy.Skeleton.SkeletonBody>();
             if (mover == null)
             {
-                mover = GetComponentInParent<PlayerZombieMover>();
+                mover = GetComponentInParent<PlayerBodyMover>();
             }
 
             if (rigAnimator == null && mover != null)

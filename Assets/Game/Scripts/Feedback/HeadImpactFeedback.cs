@@ -1,4 +1,4 @@
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using DarkFantasy.Net;
 using UnityEngine;
 
@@ -13,7 +13,7 @@ namespace DarkFantasy.Feedback
         [Range(0f, .2f)] [SerializeField] private float ringingVolume = .075f;
         private Camera view;
         private NetPlayer net;
-        private AsciiRuntimeController ascii;
+        private ReadablePixelCanvas presentation;
         private AudioSource ringing;
         private AudioClip ringingClip;
         private float startedAt = -100f;
@@ -31,7 +31,7 @@ namespace DarkFantasy.Feedback
             // Allocate only on accepted impact, never during an effect frame or rendering.
             foreach (Camera candidate in player.GetComponentsInChildren<Camera>(true))
             {
-                if (!AsciiFixedCanvas.IsGameplayView(candidate)) continue;
+                if (!GameplayView.IsGameplayView(candidate)) continue;
                 camera = candidate;
                 return true;
             }
@@ -57,15 +57,15 @@ namespace DarkFantasy.Feedback
         private void Begin(Camera camera)
         {
             if (!enabled) enabled = true;
-            if (view != null && view != camera && ascii != null) ascii.ClearHeadImpact(view);
+            if (view != null && view != camera && presentation != null) presentation.ClearHeadImpact();
             view = camera;
             net = GetComponent<NetPlayer>();
-            if (ascii == null) ascii = FindFirstObjectByType<AsciiRuntimeController>();
+            presentation = view.GetComponent<ReadablePixelCanvas>();
             startedAt = Time.time;
             active = true;
             pausedAudio = false;
             VisualIntensity = 1f;
-            if (ascii != null) ascii.SetHeadImpact(view, 1f, 0f);
+            if (presentation != null) presentation.SetHeadImpact(1f, 0f);
             EnsureRinging();
             ringing.Stop();
             ringing.volume = ringingVolume;
@@ -110,7 +110,7 @@ namespace DarkFantasy.Feedback
             }
             float elapsed = Time.time - startedAt;
             VisualIntensity = Envelope(elapsed, visualSeconds);
-            if (ascii != null) ascii.SetHeadImpact(view, VisualIntensity, elapsed);
+            if (presentation != null) presentation.SetHeadImpact(VisualIntensity, elapsed);
             if (ringing != null)
             {
                 ringing.volume = ringingVolume * Envelope(elapsed, ringingSeconds);
@@ -127,7 +127,7 @@ namespace DarkFantasy.Feedback
             active = false;
             VisualIntensity = 0f;
             pausedAudio = false;
-            if (ascii != null && view != null) ascii.ClearHeadImpact(view);
+            if (presentation != null) presentation.ClearHeadImpact();
             if (ringing != null) { ringing.Stop(); ringing.volume = 0f; }
         }
 

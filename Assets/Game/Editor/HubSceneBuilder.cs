@@ -1,5 +1,5 @@
 using System.Linq;
-using AsciiRenderer;
+using DarkFantasy.Rendering;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,9 +20,6 @@ namespace DarkFantasy.EditorTools
         private const string ScenePath = "Assets/Game/Scenes/Game/HubScene.unity";
         private const string MaterialFolder = "Assets/Game/Art/Hub";
         private const string RendererPath = "Assets/SourceFiles/Settings/PC_Renderer.asset";
-        private const string AsciiMaterialPath = "Assets/AsciiRenderer/Materials/AsciiB1.mat";
-        private const string AsciiAtlasPath = "Assets/AsciiRenderer/Textures/ascii-glyph-atlas.png";
-        private const string FeatureName = "ASCII Renderer B1";
         private const string RootName = "Hub";
 
         // Room: x -8..8, z -6..6, потолок 5. Яма в полу к югу от центра.
@@ -66,7 +63,6 @@ namespace DarkFantasy.EditorTools
             BuildCommons(hub.transform);
             BuildLights(hub.transform);
             BuildCamera();
-            WireAscii(scene);
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.085f, 0.10f, 0.13f);
@@ -272,32 +268,7 @@ namespace DarkFantasy.EditorTools
             data.renderPostProcessing = true;
         }
 
-        private static void WireAscii(Scene scene)
-        {
-            var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
-            var material = AssetDatabase.LoadAssetAtPath<Material>(AsciiMaterialPath);
-            var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(AsciiAtlasPath);
-            var feature = rendererData == null
-                ? null
-                : rendererData.rendererFeatures.OfType<FullScreenPassRendererFeature>()
-                    .FirstOrDefault(f => f != null && f.name == FeatureName);
-            if (feature == null || material == null || atlas == null)
-            {
-                Debug.LogError("[DarkFantasy] ASCII feature/material/atlas missing — run 'Dark Fantasy/Install ASCII Feature' first.");
-                return;
-            }
 
-            var host = scene.GetRootGameObjects().FirstOrDefault(go => go.name == FeatureName)
-                       ?? new GameObject(FeatureName);
-            var controller = host.GetComponent<AsciiRuntimeController>()
-                             ?? host.AddComponent<AsciiRuntimeController>();
-            var serialized = new SerializedObject(controller);
-            serialized.FindProperty("rendererFeature").objectReferenceValue = feature;
-            serialized.FindProperty("materialTemplate").objectReferenceValue = material;
-            serialized.FindProperty("glyphAtlas").objectReferenceValue = atlas;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            controller.Apply();
-        }
 
         // -------------------------------------------------------------- helpers
 

@@ -83,7 +83,7 @@ namespace DarkFantasy.EditorTests
             var item=AssetDatabase.LoadAssetAtPath<WardrobeItem>("Assets/Game/Art/WardrobeDemo/Shirt/TestShirt.asset");
             bool equipped=w.Equip(item);Assert.That(equipped,Is.True,w.LastError);
             var shirt=w.GetEquippedInstance("torso").GetComponentInChildren<SkinnedMeshRenderer>();
-            var driver=player.GetComponent<PlayerZombieMover>();driver.Autopilot=true;driver.AutoMove=Vector2.up;
+            var driver=player.GetComponent<PlayerBodyMover>();driver.Autopilot=true;driver.AutoMove=Vector2.up;
             var start=player.transform.position;float maxError=0;bool finite=true;
             var baked=new Mesh();
             var baseline=new Vector3[shirt.sharedMesh.vertexCount];
@@ -98,7 +98,7 @@ namespace DarkFantasy.EditorTests
             }
             float travel=Vector3.Distance(start,player.transform.position);driver.AutoMove=Vector2.zero;
             Capture(shirt,"walking");
-            var ragdoll=player.GetComponent<ZombieRagdoll>();bool knocked=ragdoll.KnockDown(Vector3.forward*3f,.7f);
+            var ragdoll=player.GetComponent<PlayerRagdoll>();bool knocked=ragdoll.KnockDown(Vector3.forward*3f,.7f);
             until=Time.time+6;bool sawDead=false;bool captured=false;
             while(ragdoll.Dead && Time.time<until)
             {
