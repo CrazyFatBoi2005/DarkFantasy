@@ -121,6 +121,12 @@ namespace DarkFantasy.EditorTools
                     Cube("Divider north",new Vector3(0,h+1.5f,8),new Vector3(.4f,3,14));
                     Cube("Divider south",new Vector3(0,h+1.5f,-8),new Vector3(.4f,3,14));
                 }
+                var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                crate.name = "Ping test crate";
+                crate.transform.position = new Vector3(-6,.65f,-2);
+                crate.transform.localScale = new Vector3(1.15f,1.3f,1.15f);
+                crate.AddComponent<MapPingTarget>();
+                crate.AddComponent<NetworkObject>();
                 var light = new GameObject("Lab light").AddComponent<Light>(); light.type = LightType.Directional;
                 light.transform.rotation = Quaternion.Euler(45,-30,0);
                 EditorSceneManager.MarkSceneDirty(scene);
@@ -141,14 +147,49 @@ namespace DarkFantasy.EditorTools
             var player = new GameObject(name); player.transform.position = new Vector3(-6,1,-6);
             var controller = player.AddComponent<CharacterController>(); controller.height = 1.8f; controller.center = Vector3.up * .9f;
             var cameraObject = new GameObject("Camera"); cameraObject.transform.SetParent(player.transform, false);
-            cameraObject.transform.localPosition = Vector3.up * 1.6f;
+            cameraObject.transform.localPosition = new Vector3(0,1.62f,.32f);
             var camera = cameraObject.AddComponent<Camera>(); camera.tag = "MainCamera"; camera.nearClipPlane = .05f;
             cameraObject.AddComponent<AudioListener>();
             var movement = player.AddComponent<FirstPersonController>();
             var so = new SerializedObject(movement); so.FindProperty("cameraPivot").objectReferenceValue = camera.transform;
             so.FindProperty("showDebugOverlay").boolValue = false; so.ApplyModifiedPropertiesWithoutUndo();
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx");
+            if (!source) throw new System.InvalidOperationException("Watcher player model is missing.");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(source,player.transform);
+            model.name = "Watcher skeleton";
+            var animator = model.GetComponent<Animator>();
+            if (!animator || !animator.isHuman || !animator.avatar || !animator.avatar.isValid)
+                throw new System.InvalidOperationException("The Watcher needs a valid humanoid avatar for the ping gesture.");
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.applyRootMotion = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+            var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/Watcher/Watcher_Matte.mat");
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>())
+            {
+                if (!material) break;
+                var slots = renderer.sharedMaterials;
+                for (int i=0;i<slots.Length;i++) slots[i] = material;
+                renderer.sharedMaterials = slots;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+            }
+            RestArm(animator,HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand,-1);
+            RestArm(animator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand,1);
             return player;
         }
+        private static void RestArm(Animator animator,HumanBodyBones shoulder,HumanBodyBones elbow,HumanBodyBones wrist,float side)
+        {
+            var upper = animator.GetBoneTransform(shoulder);
+            var lower = animator.GetBoneTransform(elbow);
+            var hand = animator.GetBoneTransform(wrist);
+            if (!upper || !lower || !hand) return;
+            upper.rotation = Quaternion.FromToRotation(lower.position-upper.position,
+                animator.transform.TransformDirection(new Vector3(side*.24f,-1,0))) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(hand.position-lower.position,
+                animator.transform.TransformDirection(new Vector3(side*.07f,-1,.2f))) * lower.rotation;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(upper);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(lower);
+        }
+
         private static void Cube(string name, Vector3 position, Vector3 scale)
         {
             var cube = GameObject.CreatePrimitive(PrimitiveType.Cube); cube.name = name;

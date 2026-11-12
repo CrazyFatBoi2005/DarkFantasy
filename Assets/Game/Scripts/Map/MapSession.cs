@@ -18,8 +18,12 @@ namespace DarkFantasy.Map
             public readonly int Floor;
             public readonly Vector2 Point;
             public readonly double Expires;
-            public Ping(ulong author, int floor, Vector2 point, double expires)
-            { Author = author; Floor = floor; Point = point; Expires = expires; }
+            public readonly Vector3 WorldPoint, Normal;
+            public readonly Transform Target;
+            public bool IsWorld => Normal.sqrMagnitude > .5f;
+            public readonly bool IsObject;
+            public Ping(ulong author, int floor, Vector2 point, double expires, Vector3 world, Vector3 normal, Transform target, bool isObject)
+            { Author = author; Floor = floor; Point = point; Expires = expires; WorldPoint = world; Normal = normal; Target = target; IsObject = isObject; }
         }
         [SerializeField] private MapDefinition definition;
         [Tooltip("Campaign save ID supplied by the save/session owner. Never use a joining client's personal save.")]
@@ -40,6 +44,7 @@ namespace DarkFantasy.Map
         private bool circleNetworkDirty;
         private bool saveAuthority;
         public MapDefinition Definition => definition;
+        public float PingLifetime => pingLifetime;
         public MapExploration Exploration { get; private set; }
         public IReadOnlyList<Ping> Pings => pings;
         public Transform LocalPlayer => IsSpawned ? (NetPlayer.Local ? NetPlayer.Local.transform : null) : offlinePlayer;
@@ -174,23 +179,95 @@ namespace DarkFantasy.Map
                 || client.PlayerObject.gameObject.scene != gameObject.scene) return;
             AcceptPing(sender, floor, point);
         }
+        private const float WorldPingDistance = 35f;
+
+        public void RequestWorldPing(Vector3 origin, Vector3 direction)
+        {
+            if (IsSpawned) SubmitWorldPingRpc(origin,direction);
+            else if (LocalPlayer) AcceptWorldPing(0,LocalPlayer,origin,direction);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SubmitWorldPingRpc(Vector3 origin, Vector3 direction, RpcParams rpc = default)
+        {
+            ulong sender = rpc.Receive.SenderClientId;
+            if (NetworkManager.ConnectedClients.TryGetValue(sender,out var client) && client.PlayerObject &&
+                client.PlayerObject.gameObject.scene == gameObject.scene)
+                AcceptWorldPing(sender,client.PlayerObject.transform,origin,direction);
+        }
+
+        private void AcceptWorldPing(ulong sender, Transform player, Vector3 origin, Vector3 direction)
+        {
+            if (!Authority || !Finite3(origin) || !Finite3(direction) ||
+                (origin-player.position).sqrMagnitude > 9f || direction.sqrMagnitude < .9f || direction.sqrMagnitude > 1.1f) return;
+            RaycastHit nearest = default;
+            float distance = WorldPingDistance;
+            foreach (var hit in Physics.RaycastAll(origin,direction.normalized,WorldPingDistance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))
+            {
+                if (hit.distance >= distance || hit.collider.transform.IsChildOf(player) ||
+                    hit.collider.gameObject.scene != gameObject.scene) continue;
+                nearest = hit;
+                distance = hit.distance;
+            }
+            if (!nearest.collider) return;
+            Vector3 world = nearest.point;
+            var point = new Vector2(world.x,world.z);
+            int floor = definition.FloorAt(world.y);
+            var item = nearest.collider.GetComponentInParent<DarkFantasy.Items.HeldItem>();
+            var prop = nearest.collider.GetComponentInParent<MapPingTarget>();
+            Transform target = item ? item.transform : prop ? prop.transform : null;
+            var networkTarget = target ? target.GetComponent<NetworkObject>() : null;
+            if (IsSpawned && (!networkTarget || !networkTarget.IsSpawned)) target = null;
+            if (!TryAcceptPing(sender,floor,point)) return;
+            if (IsSpawned)
+                ReceivePingRpc(sender,floor,point,world,nearest.normal,target != null,target ? new NetworkObjectReference(networkTarget) : default);
+            else AddPing(sender,floor,point,world,nearest.normal,target,target != null);
+        }
+
+        private static bool Finite3(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
+        private bool TryAcceptPing(ulong sender, int floor, Vector2 point)
+        {
+            if (!Authority || !ValidPing(floor,point)) return false;
+            double now = Time.unscaledTimeAsDouble;
+            if (nextPing.TryGetValue(sender,out double next) && now < next) return false;
+            nextPing[sender] = now + pingInterval;
+            return true;
+        }
+
         private void AcceptPing(ulong sender, int floor, Vector2 point)
         {
-            if (!Authority || !ValidPing(floor, point)) return;
-            double now = Time.unscaledTimeAsDouble;
-            if (nextPing.TryGetValue(sender, out double next) && now < next) return;
-            nextPing[sender] = now + pingInterval;
-            if (IsSpawned) ReceivePingRpc(sender, floor, point);
-            else AddPing(sender, floor, point);
+            if (!TryAcceptPing(sender,floor,point)) return;
+            if (IsSpawned) ReceivePingRpc(sender,floor,point,default,default,false,default);
+            else AddPing(sender,floor,point,default,default,null,false);
         }
+
         [Rpc(SendTo.Everyone)]
-        private void ReceivePingRpc(ulong sender, int floor, Vector2 point) => AddPing(sender, floor, point);
-        private void AddPing(ulong sender, int floor, Vector2 point)
+        private void ReceivePingRpc(ulong sender, int floor, Vector2 point, Vector3 world, Vector3 normal,
+            bool isObject, NetworkObjectReference reference)
         {
-            if (!ValidPing(floor, point)) return;
-            while (pings.Count >= Mathf.Max(1, maximumPings)) pings.RemoveAt(0);
-            var ping = new Ping(sender, floor, point, Time.unscaledTimeAsDouble + pingLifetime);
-            pings.Add(ping); PingReceived?.Invoke(ping);
+            Transform target = isObject && reference.TryGet(out var obj,NetworkManager) ? obj.transform : null;
+            AddPing(sender,floor,point,world,normal,target,isObject);
+        }
+
+        private void AddPing(ulong sender, int floor, Vector2 point, Vector3 world, Vector3 normal, Transform target, bool isObject)
+        {
+            if (!ValidPing(floor,point)) return;
+            while (pings.Count >= Mathf.Max(1,maximumPings)) pings.RemoveAt(0);
+            var ping = new Ping(sender,floor,point,Time.unscaledTimeAsDouble+pingLifetime,world,normal,target,isObject);
+            pings.Add(ping);
+            if (ping.IsWorld)
+            {
+                if (!IsSpawned) MapPingGesture.Play(LocalPlayer,world);
+                else
+                    foreach (var player in NetPlayer.All)
+                        if (player && player.IsSpawned && player.OwnerClientId == sender && player.gameObject.scene == gameObject.scene)
+                        {
+                            MapPingGesture.Play(player.transform,world);
+                            break;
+                        }
+            }
+            PingReceived?.Invoke(ping);
         }
         public void SaveNow()
         {
