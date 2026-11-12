@@ -70,6 +70,9 @@ namespace DarkFantasy.EditorTools
             Lights(root2);
             foreach (var (station, text) in labels) Label(station, text, material);
             new GameObject("Terrain lab help").AddComponent<WatcherTerrainLabHelp>();
+            // The lab is where the clip-driven body is developed; ReadablePixelLab keeps the procedural body only.
+            var motionSet = AssetDatabase.LoadAssetAtPath<DarkFantasy.Locomotion.WatcherMotionSet>(WatcherClipAnimationBuilder.MotionSetPath);
+            if (motionSet != null) WatcherClipAnimationBuilder.Install(player, motionSet);
             ReleaseMeasurement();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);

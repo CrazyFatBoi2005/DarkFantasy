@@ -1,0 +1,536 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DarkFantasy.Locomotion;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTools
+{
+    /// <summary>
+    /// Builds the Watcher's Animator Controller from the motion-capture clips in
+    /// Assets/Game/Art/Watcher/Motion. Run it from Dark Fantasy → Watcher → Build Clip Animation after clips are added
+    /// or replaced. It sets the import options of each clip, measures the ground speed each movement loop was
+    /// recorded at, writes the controller and the WatcherMotionSet asset, and logs the slots that still have no clip.
+    /// </summary>
+    public static class WatcherClipAnimationBuilder
+    {
+        public const string MotionFolder = "Assets/Game/Art/Watcher/Motion";
+        public const string OutputFolder = "Assets/Game/Art/Watcher/Animation";
+        public const string ControllerPath = OutputFolder + "/Watcher.controller";
+        public const string MotionSetPath = OutputFolder + "/WatcherMotionSet.asset";
+        public const string ModelPath = "Assets/Game/Art/Watcher/WatcherPlayer.fbx";
+        public const string AvatarPath = OutputFolder + "/WatcherClipAvatar.asset";
+
+        public enum SlotKind { Idle, Moving, OneShot }
+
+        public readonly struct Slot
+        {
+            public readonly string Id;
+            public readonly SlotKind Kind;
+            /// <summary>File names (without extension) that fill this slot. Case, spaces and underscores are ignored.</summary>
+            public readonly string[] FileNames;
+            public Slot(string id, SlotKind kind, params string[] fileNames) { Id = id; Kind = kind; FileNames = fileNames; }
+        }
+
+        /// <summary>The clip slots of the base locomotion. Other actions are added here when their clips arrive.</summary>
+        public static readonly Slot[] Slots =
+        {
+            // File names are the builder's own name first, then the names the clips have in the Mixamo library.
+            new Slot("Idle", SlotKind.Idle, "Idle", "Breathing Idle", "Standing Idle"),
+            new Slot("WalkForward", SlotKind.Moving, "WalkForward", "Walking"),
+            new Slot("RunForward", SlotKind.Moving, "RunForward", "Running"),
+            new Slot("SprintForward", SlotKind.Moving, "SprintForward", "FastRun", "Fast Run"),
+            new Slot("WalkBackward", SlotKind.Moving, "WalkBackward", "Walking Backwards", "Walking Backward"),
+            new Slot("RunBackward", SlotKind.Moving, "RunBackward", "Running Backward", "Jog Backward"),
+            new Slot("WalkStrafeLeft", SlotKind.Moving, "WalkStrafeLeft", "Left Strafe Walking", "Left Strafe Walk", "Walk Strafe Left"),
+            new Slot("WalkStrafeRight", SlotKind.Moving, "WalkStrafeRight", "Right Strafe Walking", "Right Strafe Walk", "Walk Strafe Right"),
+            new Slot("RunStrafeLeft", SlotKind.Moving, "RunStrafeLeft", "Left Strafe", "Jog Strafe Left"),
+            new Slot("RunStrafeRight", SlotKind.Moving, "RunStrafeRight", "Right Strafe", "Jog Strafe Right"),
+            new Slot("TurnLeft90", SlotKind.OneShot, "TurnLeft90", "Standing Turn Left 90", "Unarmed Turn Left 90", "Left Turn 90"),
+            new Slot("TurnRight90", SlotKind.OneShot, "TurnRight90", "Standing Turn Right 90", "Unarmed Turn Right 90", "Right Turn 90"),
+        };
+
+        public const string MirroredSuffix = "Mirrored";
+        /// <summary>Two clips closer than this in ground velocity (m/s) count as the same movement.</summary>
+        public const float MirrorSpeedGap = .4f;
+
+        private sealed class Measured
+        {
+            public string Slot, Path, ClipName, Mirror;
+            public Vector2 Velocity;
+            public float Length, LeftPhase, RightPhase;
+        }
+
+        public sealed class Report
+        {
+            public readonly List<string> Found = new List<string>();
+            public readonly List<string> Missing = new List<string>();
+            public bool IdleIsPlaceholder;
+            public WatcherMotionSet MotionSet;
+        }
+
+        [MenuItem("Dark Fantasy/Watcher/Build Clip Animation")]
+        public static void BuildFromMenu()
+        {
+            var report = Build();
+            Debug.Log("[DarkFantasy] Watcher clip animation built. Clips: " + string.Join(", ", report.Found)
+                      + (report.Missing.Count > 0 ? ". No clip yet for: " + string.Join(", ", report.Missing) : ".")
+                      + (report.IdleIsPlaceholder ? " The idle is a stand-in from another character." : ""));
+        }
+
+        public static Report Build()
+        {
+            var report = new Report();
+            if (!AssetDatabase.IsValidFolder(OutputFolder)) AssetDatabase.CreateFolder(Path.GetDirectoryName(OutputFolder).Replace('\\', '/'), Path.GetFileName(OutputFolder));
+            var files = FindFiles();
+            var chosen = new Dictionary<string, string>();
+            foreach (var slot in Slots)
+            {
+                string path = slot.FileNames.Select(name => files.TryGetValue(Normalize(name), out var p) ? p : null).FirstOrDefault(p => p != null);
+                if (path == null) { report.Missing.Add(slot.Id); continue; }
+                chosen[slot.Id] = path;
+                report.Found.Add(slot.Id);
+            }
+            foreach (var slot in Slots)
+                if (chosen.TryGetValue(slot.Id, out var path)) ConfigureImport(path, slot.Kind != SlotKind.OneShot, slot.Id);
+
+            var avatar = BuildClipAvatar();
+
+            // Measure each movement loop on the Watcher body.
+            var measured = new List<Measured>();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            var sampler = UnityEngine.Object.Instantiate(model);
+            sampler.hideFlags = HideFlags.HideAndDontSave;
+            sampler.GetComponent<Animator>().avatar = avatar;
+            try
+            {
+                foreach (var slot in Slots)
+                {
+                    if (slot.Kind != SlotKind.Moving || !chosen.TryGetValue(slot.Id, out var path)) continue;
+                    var clip = LoadClip(path, slot.Id);
+                    if (clip == null) continue;
+                    var entry = new Measured { Slot = slot.Id, Path = path, ClipName = slot.Id, Length = clip.length };
+                    entry.Velocity = MeasureGroundVelocity(sampler, clip, out entry.LeftPhase, out entry.RightPhase);
+                    measured.Add(entry);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(sampler); }
+
+            // A sideways loop also serves the other side as a mirrored copy, unless a clip recorded for that side
+            // already has that speed. Left and right then move the same way; clips from a library are often not a pair.
+            foreach (var entry in measured.ToArray())
+            {
+                var mirroredVelocity = new Vector2(-entry.Velocity.x, entry.Velocity.y);
+                bool wanted = Mathf.Abs(entry.Velocity.x) > .3f
+                              && !measured.Any(other => other.Mirror == null && (other.Velocity - mirroredVelocity).magnitude < MirrorSpeedGap);
+                ConfigureImport(entry.Path, true, entry.Slot, wanted);
+                if (!wanted) continue;
+                measured.Add(new Measured
+                {
+                    Slot = entry.Slot + MirroredSuffix, Path = entry.Path, ClipName = entry.Slot + MirroredSuffix, Mirror = entry.Slot,
+                    Length = entry.Length, Velocity = mirroredVelocity, LeftPhase = entry.RightPhase, RightPhase = entry.LeftPhase
+                });
+            }
+
+            // No stand-in from another character: a borrowed zombie idle put the Watcher in a wide stance with raised
+            // arms. Until the Watcher has its own idle clip the stand stays with the older procedural pose.
+            // Clips are loaded after the last reimport, so every reference points at the final asset.
+            AnimationClip idle = chosen.TryGetValue("Idle", out var idlePath) ? LoadClip(idlePath, "Idle") : null;
+            var moving = new List<WatcherMotionSet.MovingClip>();
+            foreach (var entry in measured)
+            {
+                var clip = LoadClip(entry.Path, entry.ClipName);
+                if (clip == null) continue;
+                // The loops are aligned on the moment the left foot lands, so blended clips step together.
+                moving.Add(new WatcherMotionSet.MovingClip
+                {
+                    Slot = entry.Slot, Clip = clip, Velocity = entry.Velocity, Length = entry.Length, CycleOffset = entry.LeftPhase
+                });
+            }
+
+            var controller = BuildController(idle, moving);
+            var set = AssetDatabase.LoadAssetAtPath<WatcherMotionSet>(MotionSetPath);
+            if (set == null)
+            {
+                set = ScriptableObject.CreateInstance<WatcherMotionSet>();
+                AssetDatabase.CreateAsset(set, MotionSetPath);
+            }
+            set.Controller = controller;
+            set.Avatar = avatar;
+            set.Idle = idle;
+            set.IdleIsPlaceholder = report.IdleIsPlaceholder;
+            set.Moving = moving.ToArray();
+            set.MissingSlots = report.Missing.ToArray();
+            EditorUtility.SetDirty(set);
+            // Only these two assets are written; other assets that happen to be dirty in the editor stay untouched.
+            AssetDatabase.SaveAssetIfDirty(controller);
+            AssetDatabase.SaveAssetIfDirty(set);
+            report.MotionSet = set;
+            return report;
+        }
+
+        /// <summary>
+        /// Builds the Avatar the clips are played through.
+        ///
+        /// The Avatar inside WatcherPlayer.fbx was created from the bind pose of the model, in which the arms hang
+        /// down, and it takes that pose for the T-pose. A clip from a correct Avatar then arrives with the arms turned
+        /// about 70 degrees inward: crossed behind the back in an idle, raised in other clips. This Avatar is built
+        /// from the same skeleton and the same bone mapping, with the arms and legs first put into a true T-pose.
+        /// The model file and its own Avatar are not changed, so nothing else that uses them is affected.
+        /// </summary>
+        public static Avatar BuildClipAvatar()
+        {
+            var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            var instance = UnityEngine.Object.Instantiate(model);
+            instance.name = model.name;
+            instance.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var animator = instance.GetComponent<Animator>();
+                Transform Bone(HumanBodyBones bone) => animator.GetBoneTransform(bone);
+                Straighten(Bone(HumanBodyBones.LeftUpperArm), Bone(HumanBodyBones.LeftLowerArm), Bone(HumanBodyBones.LeftHand), Bone(HumanBodyBones.LeftMiddleProximal), Vector3.left);
+                Straighten(Bone(HumanBodyBones.RightUpperArm), Bone(HumanBodyBones.RightLowerArm), Bone(HumanBodyBones.RightHand), Bone(HumanBodyBones.RightMiddleProximal), Vector3.right);
+                Straighten(Bone(HumanBodyBones.LeftUpperLeg), Bone(HumanBodyBones.LeftLowerLeg), Bone(HumanBodyBones.LeftFoot), null, Vector3.down);
+                Straighten(Bone(HumanBodyBones.RightUpperLeg), Bone(HumanBodyBones.RightLowerLeg), Bone(HumanBodyBones.RightFoot), null, Vector3.down);
+
+                var description = importer.humanDescription;
+                description.skeleton = instance.GetComponentsInChildren<Transform>(true)
+                    .Select(bone => new SkeletonBone { name = bone.name, position = bone.localPosition, rotation = bone.localRotation, scale = bone.localScale })
+                    .ToArray();
+                var built = AvatarBuilder.BuildHumanAvatar(instance, description);
+                if (built == null || !built.isValid || !built.isHuman)
+                    throw new InvalidOperationException("The Watcher clip Avatar could not be built from " + ModelPath + ".");
+                built.name = Path.GetFileNameWithoutExtension(AvatarPath);
+                var existing = AssetDatabase.LoadAssetAtPath<Avatar>(AvatarPath);
+                if (existing == null)
+                {
+                    AssetDatabase.CreateAsset(built, AvatarPath);
+                    return built;
+                }
+                // Keep the asset and its GUID; only its content is replaced.
+                EditorUtility.CopySerialized(built, existing);
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssetIfDirty(existing);
+                UnityEngine.Object.DestroyImmediate(built);
+                return existing;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(instance); }
+        }
+
+        // Turns a three-bone limb so that every segment points along one world direction.
+        private static void Straighten(Transform upper, Transform middle, Transform end, Transform tip, Vector3 direction)
+        {
+            if (upper == null || middle == null || end == null) return;
+            Point(upper, middle, direction);
+            Point(middle, end, direction);
+            if (tip != null) Point(end, tip, direction);
+        }
+
+        private static void Point(Transform bone, Transform child, Vector3 direction)
+        {
+            Vector3 current = child.position - bone.position;
+            if (current.sqrMagnitude < 1e-10f) return;
+            bone.rotation = Quaternion.FromToRotation(current, direction) * bone.rotation;
+        }
+
+        /// <summary>Adds the clip animation component to the Watcher player of the open scene.</summary>
+        [MenuItem("Dark Fantasy/Watcher/Add Clip Animation To Open Scene")]
+        public static void InstallInOpenScene()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<WatcherMotionSet>(MotionSetPath);
+            if (set == null) set = Build().MotionSet;
+            foreach (var bridge in UnityEngine.Object.FindObjectsByType<WatcherUhpaLocomotion>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                Install(bridge.gameObject, set);
+        }
+
+        public static WatcherClipAnimation Install(GameObject player, WatcherMotionSet set)
+        {
+            var clips = player.GetComponent<WatcherClipAnimation>();
+            if (clips == null) clips = player.AddComponent<WatcherClipAnimation>();
+            clips.Configure(set);
+            EditorUtility.SetDirty(clips);
+            if (!Application.isPlaying) EditorSceneManager.MarkSceneDirty(player.scene);
+            return clips;
+        }
+
+        private static string Normalize(string name)
+            => new string(name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+        private static Dictionary<string, string> FindFiles()
+        {
+            var result = new Dictionary<string, string>();
+            if (!AssetDatabase.IsValidFolder(MotionFolder)) return result;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { MotionFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                result[Normalize(Path.GetFileNameWithoutExtension(path))] = path;
+            }
+            return result;
+        }
+
+        /// <summary>The clip of a model file; with a name, that clip, else the first one.</summary>
+        public static AnimationClip LoadClip(string path, string name = null)
+        {
+            var clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Where(clip => !clip.name.StartsWith("__preview__")).ToArray();
+            return (name != null ? clips.FirstOrDefault(clip => clip.name == name) : null) ?? clips.FirstOrDefault(clip => !clip.name.EndsWith(MirroredSuffix)) ?? clips.FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Humanoid import with the root motion of loops kept out of the pose: the root does not turn or bob with each
+        /// step, and a clip recorded in place stays in place. Returns true when the asset was reimported.
+        /// </summary>
+        public static bool ConfigureImport(string path, bool loop, string clipName = null, bool? mirroredCopy = null)
+        {
+            var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+            if (importer == null) return false;
+            bool changed = false;
+            if (importer.animationType != ModelImporterAnimationType.Human)
+            {
+                importer.animationType = ModelImporterAnimationType.Human;
+                changed = true;
+            }
+            var clips = importer.clipAnimations;
+            if (clips == null || clips.Length == 0) clips = importer.defaultClipAnimations;
+            // The first clip is the recorded one. A second clip, when present, is its mirrored copy.
+            bool hasMirror = clips.Length > 1 && clips[1].mirror;
+            bool wantMirror = mirroredCopy ?? hasMirror;
+            if (clips.Length != (wantMirror ? 2 : 1)) changed = true;
+            clips = new[] { clips[0] };
+
+            // A loop recorded in place has no root travel; one recorded with travel keeps it as root motion, which the
+            // Animator ignores because the CharacterController moves the body. Travel can only be read while it is
+            // not baked into the pose, so a new or replaced file is imported once without the bake and measured.
+            // The answer is kept in the importer's user data together with the file time, so later builds skip this.
+            string stamp = "watcher-clip:" + File.GetLastWriteTimeUtc(path).Ticks + ":";
+            bool inPlace;
+            if (!loop) inPlace = false;
+            else if (importer.userData != null && importer.userData.StartsWith(stamp)) inPlace = importer.userData.EndsWith(":inplace");
+            else
+            {
+                foreach (var clip in clips) clip.lockRootPositionXZ = false;
+                importer.clipAnimations = clips;
+                importer.SaveAndReimport();
+                var measured = LoadClip(path);
+                inPlace = measured == null || measured.averageSpeed.magnitude < .2f;
+                importer.userData = stamp + (inPlace ? "inplace" : "travel");
+                changed = true;
+                clips = new[] { importer.clipAnimations[0] };
+            }
+            foreach (var clip in clips)
+            {
+                // Every Mixamo file calls its clip "mixamo.com"; the slot name tells the clips apart in the editor.
+                if (clipName != null && clip.name != clipName) { clip.name = clipName; changed = true; }
+                Set(ref changed, clip.loopTime, loop, v => clip.loopTime = v);
+                Set(ref changed, clip.loopPose, loop, v => clip.loopPose = v);
+                Set(ref changed, clip.lockRootRotation, true, v => clip.lockRootRotation = v);
+                Set(ref changed, clip.keepOriginalOrientation, true, v => clip.keepOriginalOrientation = v);
+                Set(ref changed, clip.lockRootHeightY, true, v => clip.lockRootHeightY = v);
+                Set(ref changed, clip.keepOriginalPositionY, true, v => clip.keepOriginalPositionY = v);
+                if (loop)
+                {
+                    Set(ref changed, clip.lockRootPositionXZ, inPlace, v => clip.lockRootPositionXZ = v);
+                    Set(ref changed, clip.keepOriginalPositionXZ, true, v => clip.keepOriginalPositionXZ = v);
+                }
+            }
+            if (!changed) return false;
+            if (wantMirror)
+            {
+                var source = clips[0];
+                var copy = new ModelImporterClipAnimation
+                {
+                    name = source.name + MirroredSuffix, takeName = source.takeName, firstFrame = source.firstFrame, lastFrame = source.lastFrame,
+                    mirror = true, loopTime = source.loopTime, loopPose = source.loopPose,
+                    lockRootRotation = source.lockRootRotation, keepOriginalOrientation = source.keepOriginalOrientation,
+                    lockRootHeightY = source.lockRootHeightY, keepOriginalPositionY = source.keepOriginalPositionY,
+                    lockRootPositionXZ = source.lockRootPositionXZ, keepOriginalPositionXZ = source.keepOriginalPositionXZ
+                };
+                clips = new[] { source, copy };
+            }
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
+            return true;
+        }
+
+        private static void Set(ref bool changed, bool current, bool wanted, Action<bool> assign)
+        {
+            if (current == wanted) return;
+            assign(wanted);
+            changed = true;
+        }
+
+        /// <summary>
+        /// Ground velocity of a movement loop on the Watcher body, in metres per second (x right, y forward).
+        ///
+        /// A clip recorded with root travel states its speed directly: the distance the root covers in one loop.
+        /// A clip recorded in place does not, so the speed is read from the feet: while a foot is on the ground it
+        /// moves backward under the body at the speed the body moves forward. The mean velocity of the planted
+        /// ankles, negated, is the estimate. Checked against FastRun, which has root travel: the feet estimate is
+        /// within 3 % of the root travel.
+        /// </summary>
+        public static Vector2 MeasureGroundVelocity(GameObject sampler, AnimationClip clip, int samples = 96)
+            => MeasureGroundVelocity(sampler, clip, out _, out _, samples);
+
+        /// <summary>
+        /// As above, and also the point of the loop (0..1) at which each foot lands: the start of the longest stretch
+        /// in which that foot is low and does not move over the ground.
+        /// </summary>
+        public static Vector2 MeasureGroundVelocity(GameObject sampler, AnimationClip clip, out float leftPhase, out float rightPhase, int samples = 96)
+        {
+            var animator = sampler.GetComponent<Animator>();
+            Transform[] feet = { animator.GetBoneTransform(HumanBodyBones.LeftFoot), animator.GetBoneTransform(HumanBodyBones.RightFoot) };
+            Transform[] toes = { animator.GetBoneTransform(HumanBodyBones.LeftToes), animator.GetBoneTransform(HumanBodyBones.RightToes) };
+            var position = new Vector3[2][];
+            var height = new float[2][];
+            for (int side = 0; side < 2; side++) { position[side] = new Vector3[samples + 1]; height[side] = new float[samples + 1]; }
+            Vector3 rootStart = Vector3.zero, rootEnd = Vector3.zero;
+            for (int i = 0; i <= samples; i++)
+            {
+                sampler.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                clip.SampleAnimation(sampler, clip.length * i / samples);
+                Vector3 root = sampler.transform.position;
+                Quaternion inverse = Quaternion.Inverse(sampler.transform.rotation);
+                if (i == 0) rootStart = root;
+                if (i == samples) rootEnd = root;
+                for (int side = 0; side < 2; side++)
+                {
+                    position[side][i] = inverse * (feet[side].position - root);
+                    float toe = toes[side] != null ? (inverse * (toes[side].position - root)).y : float.PositiveInfinity;
+                    height[side][i] = Mathf.Min(position[side][i].y, toe);
+                }
+            }
+            Vector3 travel = (rootEnd - rootStart) / clip.length;
+            Vector2 velocity;
+            if (new Vector2(travel.x, travel.z).magnitude > .2f) velocity = new Vector2(travel.x, travel.z);
+            else
+            {
+                float dt = clip.length / samples;
+                Vector2 sum = Vector2.zero;
+                int count = 0;
+                for (int side = 0; side < 2; side++)
+                {
+                    float lowest = height[side].Min();
+                    for (int i = 0; i < samples; i++)
+                    {
+                        // Planted: the sole is within 2.5 cm of its lowest point of the loop at both ends of the step.
+                        if (height[side][i] > lowest + .025f || height[side][i + 1] > lowest + .025f) continue;
+                        Vector3 step = (position[side][i + 1] - position[side][i]) / dt;
+                        sum -= new Vector2(step.x, step.z);
+                        count++;
+                    }
+                }
+                velocity = count > 0 ? sum / count : Vector2.zero;
+            }
+            // A forward loop drifts a little sideways in the data; that is noise, not a direction.
+            if (Mathf.Abs(velocity.x) < .25f) velocity.x = 0f;
+            if (Mathf.Abs(velocity.y) < .25f) velocity.y = 0f;
+
+            var phase = new float[2];
+            var ground = new Vector3(velocity.x, 0f, velocity.y);
+            float still = Mathf.Max(.35f * velocity.magnitude, .25f);
+            for (int side = 0; side < 2; side++)
+            {
+                float lowest = height[side].Min();
+                var planted = new bool[samples];
+                for (int i = 0; i < samples; i++)
+                {
+                    // Foot positions are relative to the root, so a planted foot moves at minus the ground velocity.
+                    Vector3 slide = (position[side][i + 1] - position[side][i]) / (clip.length / samples) + ground;
+                    slide.y = 0f;
+                    planted[i] = slide.magnitude < still && height[side][i] < lowest + .08f;
+                }
+                int bestStart = 0, bestLength = 0;
+                for (int start = 0; start < samples; start++)
+                {
+                    if (!planted[start] || planted[(start + samples - 1) % samples]) continue;
+                    int length = 0;
+                    while (length < samples && planted[(start + length) % samples]) length++;
+                    if (length > bestLength) { bestLength = length; bestStart = start; }
+                }
+                phase[side] = bestStart / (float)samples;
+            }
+            leftPhase = phase[0];
+            rightPhase = phase[1];
+            return velocity;
+        }
+
+        private static AnimatorController BuildController(AnimationClip idle, List<WatcherMotionSet.MovingClip> moving)
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            // Rebuild in place so the asset keeps its GUID and every reference to it stays valid.
+            foreach (var parameter in controller.parameters.ToArray()) controller.RemoveParameter(parameter);
+            while (controller.layers.Length > 0) controller.RemoveLayer(0);
+            foreach (var leftover in AssetDatabase.LoadAllAssetsAtPath(ControllerPath))
+                if (leftover != null && leftover != controller) UnityEngine.Object.DestroyImmediate(leftover, true);
+
+            controller.AddParameter(WatcherClipAnimation.VelocityXParameter, AnimatorControllerParameterType.Float);
+            controller.AddParameter(WatcherClipAnimation.VelocityZParameter, AnimatorControllerParameterType.Float);
+            controller.AddParameter(WatcherClipAnimation.MovingParameter, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = WatcherClipAnimation.CycleRateParameter, type = AnimatorControllerParameterType.Float, defaultFloat = 1f
+            });
+            controller.AddLayer("Body");
+            // The IK pass lets the foot planting layer correct a planted foot after the clips are evaluated.
+            var layers = controller.layers;
+            layers[0].iKPass = true;
+            controller.layers = layers;
+            var machine = controller.layers[0].stateMachine;
+
+            var idleState = machine.AddState(WatcherClipAnimation.IdleState, new Vector3(260f, 60f));
+            idleState.motion = idle;
+            idleState.iKOnFeet = true;
+            machine.defaultState = idleState;
+
+            var tree = new BlendTree { name = WatcherClipAnimation.LocomotionState, hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(tree, controller);
+            tree.useAutomaticThresholds = false;
+            bool sideways = moving.Any(clip => Mathf.Abs(clip.Velocity.x) > .3f);
+            if (sideways)
+            {
+                tree.blendType = BlendTreeType.FreeformCartesian2D;
+                tree.blendParameter = WatcherClipAnimation.VelocityXParameter;
+                tree.blendParameterY = WatcherClipAnimation.VelocityZParameter;
+                foreach (var clip in moving) tree.AddChild(clip.Clip, clip.Velocity);
+                var children = tree.children;
+                for (int i = 0; i < children.Length; i++) children[i].cycleOffset = moving[i].CycleOffset;
+                tree.children = children;
+            }
+            else
+            {
+                tree.blendType = BlendTreeType.Simple1D;
+                tree.blendParameter = WatcherClipAnimation.VelocityZParameter;
+                var ordered = moving.OrderBy(clip => clip.Velocity.y).ToArray();
+                foreach (var clip in ordered) tree.AddChild(clip.Clip, clip.Velocity.y);
+                var children = tree.children;
+                for (int i = 0; i < children.Length; i++) children[i].cycleOffset = ordered[i].CycleOffset;
+                tree.children = children;
+            }
+            var moveState = machine.AddState(WatcherClipAnimation.LocomotionState, new Vector3(520f, 60f));
+            moveState.motion = tree;
+            moveState.iKOnFeet = true;
+            moveState.speedParameter = WatcherClipAnimation.CycleRateParameter;
+            moveState.speedParameterActive = true;
+
+            var start = idleState.AddTransition(moveState);
+            start.hasExitTime = false;
+            start.hasFixedDuration = true;
+            start.duration = .2f;
+            start.AddCondition(AnimatorConditionMode.If, 0f, WatcherClipAnimation.MovingParameter);
+            var stop = moveState.AddTransition(idleState);
+            stop.hasExitTime = false;
+            stop.hasFixedDuration = true;
+            stop.duration = .25f;
+            stop.AddCondition(AnimatorConditionMode.IfNot, 0f, WatcherClipAnimation.MovingParameter);
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+    }
+}

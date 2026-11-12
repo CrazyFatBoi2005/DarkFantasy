@@ -18686,6 +18686,7 @@ GameObject:
   - component: {fileID: 1192294885}
   - component: {fileID: 1192294886}
   - component: {fileID: 1192294887}
+  - component: {fileID: 1192294888}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -19347,6 +19348,33 @@ MonoBehaviour:
   probeDistance: 1.8
   useUhpa: 1
   characterStyle: {fileID: 11400000, guid: 77895f9a2081d42bda476108fa5d7ff5, type: 2}
+--- !u!114 &1192294888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1192294866}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11732b787fc75440c960ec5483619bab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherClipAnimation
+  motionSet: {fileID: 11400000, guid: 014444a6b9409432e9a5b3898d9f1d53, type: 2}
+  masterWeight: 1
+  fadeInSeconds: 0.2
+  fadeOutSeconds: 0.15
+  movingSpeed: 0.25
+  velocityDamping: 0.1
+  cycleRateRange: {x: 0.6, y: 1.45}
+  coveredAngle: 35
+  turnInPlaceRate: 25
+  turnInPlaceHold: 0.35
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  footPlantingWeight: 1
+  minimumKneeAngle: 32
 --- !u!1 &1197407405
 GameObject:
   m_ObjectHideFlags: 0

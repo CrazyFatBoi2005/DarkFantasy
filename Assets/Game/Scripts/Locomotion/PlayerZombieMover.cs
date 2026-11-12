@@ -158,6 +158,9 @@ namespace DarkFantasy.Locomotion
             transform.Rotate(0f, degrees, 0f);
             lookYaw = Mathf.DeltaAngle(0f, lookYaw - degrees);
         }
+        /// <summary>The move input of this frame in the body frame (x strafe, y forward), length 0 to 1. Zero while
+        /// the player gives no move input, also while the body still coasts to a stop.</summary>
+        public Vector2 MoveInput { get; private set; }
         public Vector3 WorldVelocity => achievedHorizontal + Vector3.up * vertical;
         public Vector3 Acceleration => smoothedAcceleration;
         public float VerticalSpeed => vertical;
@@ -427,6 +430,7 @@ namespace DarkFantasy.Locomotion
                 CatchUpBody(move, dt);
             }
 
+            MoveInput = move;
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             bool sneaking = stealthTarget != null && stealthTarget.SneakRequested;
             if (sneaking) { sprinting = false; jumpPressed = false; }

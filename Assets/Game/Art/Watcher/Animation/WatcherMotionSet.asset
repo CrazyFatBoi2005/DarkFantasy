@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1b672a16dee04957918af6d6ad8630f, type: 3}
+  m_Name: WatcherMotionSet
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherMotionSet
+  Controller: {fileID: 9100000, guid: 3ef9805e38d544c30b1408c8005596f7, type: 2}
+  Avatar: {fileID: 9000000, guid: 29771375fd46b49abba28d9bbc55c102, type: 2}
+  Idle: {fileID: -203655887218126122, guid: 1823d74bc91f645fca97072eaa756720, type: 3}
+  IdleIsPlaceholder: 0
+  Moving:
+  - Slot: WalkForward
+    Clip: {fileID: -1610863427237328480, guid: c96fa5405c5574f8086bc49e4558123e, type: 3}
+    Velocity: {x: 0, y: 1.1619686}
+    Length: 1.0333334
+    CycleOffset: 0.42708334
+  - Slot: RunForward
+    Clip: {fileID: -9121621101649706817, guid: 0bb135c5fb4b14833a2aa3dc04135423, type: 3}
+    Velocity: {x: 0, y: 4.302581}
+    Length: 0.6333334
+    CycleOffset: 0.39583334
+  - Slot: SprintForward
+    Clip: {fileID: 5931053954050300916, guid: 9d658a8abbf864ef4bcc5fc8cba82a04, type: 3}
+    Velocity: {x: 0, y: 5.4009676}
+    Length: 0.53333336
+    CycleOffset: 0.5
+  - Slot: WalkBackward
+    Clip: {fileID: -203655887218126122, guid: 5ee9c9785280649478a21878bc68fcbc, type: 3}
+    Velocity: {x: 0, y: -0.51807773}
+    Length: 1.5000001
+    CycleOffset: 0.26041666
+  - Slot: RunBackward
+    Clip: {fileID: -203655887218126122, guid: 945d9360a046d49b0b49a6f9bbc41ace, type: 3}
+    Velocity: {x: 0, y: -2.2308218}
+    Length: 0.8000001
+    CycleOffset: 0.48958334
+  - Slot: WalkStrafeLeft
+    Clip: {fileID: -203655887218126122, guid: b469dcb83b5fb4978b4d5088f45a7655, type: 3}
+    Velocity: {x: -1.6295942, y: 0}
+    Length: 1.0333334
+    CycleOffset: 0.32291666
+  - Slot: WalkStrafeRight
+    Clip: {fileID: -203655887218126122, guid: d9db08fb9f6c647f88dc11e0bc8085f4, type: 3}
+    Velocity: {x: 1.6331807, y: 0}
+    Length: 1.0333334
+    CycleOffset: 0.6875
+  - Slot: RunStrafeLeft
+    Clip: {fileID: -203655887218126122, guid: e861c3694eeba4b0fa30fd0aca747988, type: 3}
+    Velocity: {x: -4.3387213, y: 0}
+    Length: 0.6666667
+    CycleOffset: 0.375
+  - Slot: RunStrafeRight
+    Clip: {fileID: -203655887218126122, guid: ffb574683310e44a687a9e643ac017a5, type: 3}
+    Velocity: {x: 3.4718213, y: 0}
+    Length: 0.6666667
+    CycleOffset: 0.38541666
+  - Slot: RunStrafeLeftMirrored
+    Clip: {fileID: 4061839508520268033, guid: e861c3694eeba4b0fa30fd0aca747988, type: 3}
+    Velocity: {x: 4.3387213, y: 0}
+    Length: 0.6666667
+    CycleOffset: 0.9270833
+  - Slot: RunStrafeRightMirrored
+    Clip: {fileID: 4061839508520268033, guid: ffb574683310e44a687a9e643ac017a5, type: 3}
+    Velocity: {x: -3.4718213, y: 0}
+    Length: 0.6666667
+    CycleOffset: 0.8854167
+  MissingSlots: []
