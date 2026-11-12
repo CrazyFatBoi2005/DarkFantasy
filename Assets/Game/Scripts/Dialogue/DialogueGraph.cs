@@ -25,8 +25,10 @@ namespace DarkFantasy.Dialogue
     }
     [Serializable] public sealed class DialogueChoice
     {
-        [SerializeField] private string id, text, next;
+        [SerializeField] private string id, text, next, effect;
         public string Id => id; public string Text => text; public string Next => next;
+        /// <summary>Optional scenario effect id. Group runs apply it exactly once when the choice is committed; Solo ignores it.</summary>
+        public string Effect => effect;
     }
     [Serializable] public sealed class DialogueNode
     {
@@ -41,6 +43,9 @@ namespace DarkFantasy.Dialogue
     {
         [SerializeField] private DialogueEntry[] entry_rules_first_match;
         [SerializeField] private DialogueNode[] nodes;
+        // Optional "mode": "solo" | "group". Missing means Solo, so every existing JSON keeps working.
+        [SerializeField] private string mode;
+        public DialogueMode Mode => DialogueModes.TryParse(mode, out var parsed) ? parsed : DialogueMode.Solo;
         public static DialogueGraph Parse(string json)
         {
             var graph = JsonUtility.FromJson<DialogueGraph>(json);
@@ -57,6 +62,7 @@ namespace DarkFantasy.Dialogue
         public void Validate()
         {
             if (nodes == null || nodes.Length == 0 || entry_rules_first_match == null || entry_rules_first_match.Length == 0) throw new ArgumentException("Missing nodes or entries");
+            if (!DialogueModes.TryParse(mode, out _)) throw new ArgumentException("Unknown dialogue mode: " + mode);
             var ids = new HashSet<string>(); var choices = new HashSet<string>();
             foreach (var n in nodes)
                 if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");

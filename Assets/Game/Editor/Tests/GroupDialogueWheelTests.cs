@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using DarkFantasy.Dialogue;
+using NUnit.Framework;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class GroupDialogueWheelTests
+    {
+        private static VoteRound Round(int[] weights, int[] picks)
+        {
+            var voters = new List<Voter>(); for (int i = 0; i < weights.Length; i++) voters.Add(new Voter((ulong)i, weights[i]));
+            var round = new VoteRound(1, "n", 1, voters, new[] { "a", "b", "c" });
+            for (int i = 0; i < picks.Length; i++) round.TryVote((ulong)i, 1, "n", 1, new[] { "a", "b", "c" }[picks[i]]);
+            return round;
+        }
+
+        [Test] public void IntervalsFollowVoterOrderAndWeights()
+        {
+            var round = Round(new[] { 2, 1, 1 }, new[] { 0, 1, 2 });
+            var layout = new WheelLayout(WeightedPick.BuildSectors(round), 0);
+            Assert.AreEqual(4, layout.TotalWeight);
+            int[] expectedSector = { 0, 0, 1, 2 };
+            for (int unit = 0; unit < 4; unit++) Assert.AreEqual(expectedSector[unit], new WheelLayout(WeightedPick.BuildSectors(round), unit).WinnerSector);
+            Assert.AreEqual(180f, layout.SweepDegrees(0), .001f); Assert.AreEqual(90f, layout.SweepDegrees(1), .001f);
+            Assert.AreEqual(180f, layout.StartDegrees(1), .001f);
+        }
+
+        [Test] public void PickUsesTheInjectedGeneratorAndRejectsOutOfRangeUnits()
+        {
+            var round = Round(new[] { 1, 1, 1 }, new[] { 0, 1, 2 });
+            var fixedRng = new GroupDialogueFixtures.FixedRandom { Unit = 2 };
+            Assert.AreEqual(2, WeightedPick.Pick(round, fixedRng).WinnerSector);
+            fixedRng.Unit = 3; Assert.Throws<System.InvalidOperationException>(() => WeightedPick.Pick(round, fixedRng));
+            var incomplete = Round(new[] { 1, 1 }, new[] { 0 });
+            Assert.Throws<System.InvalidOperationException>(() => WeightedPick.Pick(incomplete, fixedRng));
+        }
+
+        [Test] public void SeededGeneratorOnlyProducesUnitsInsideTheTotalWeight()
+        {
+            var round = Round(new[] { 2, 1, 1 }, new[] { 0, 1, 2 }); var rng = new SystemVoteRandom(12345);
+            for (int i = 0; i < 200; i++) { var layout = WeightedPick.Pick(round, rng); Assert.That(layout.WinningUnit, Is.InRange(0, 3)); Assert.That(layout.WinnerSector, Is.InRange(0, 2)); }
+        }
+
+        [Test] public void Row13_WheelParksTheServerChosenUnitUnderThePointerAtTheSameTimeForEveryFrameRate()
+        {
+            var round = Round(new[] { 2, 1, 1 }, new[] { 0, 1, 2 });
+            for (int unit = 0; unit < 4; unit++)
+            {
+                var layout = new WheelLayout(WeightedPick.BuildSectors(round), unit);
+                double final = WheelMath.FinalRotation(layout.WinningUnitDegrees, 4);
+                Assert.AreEqual(final, WheelMath.RotationAt(1.0, final), 1e-6, "Spin ends exactly on the target.");
+                Assert.AreEqual(final, WheelMath.RotationAt(5.0, final), 1e-6, "A late client evaluates a later time and sees the final pose.");
+                double pointerAngle = ((layout.WinningUnitDegrees + final) % 360.0 + 360.0) % 360.0;
+                Assert.That(pointerAngle < 1e-6 || pointerAngle > 360.0 - 1e-6, "The drawn unit is under the pointer.");
+                int winner = layout.WinnerSector;
+                Assert.That(layout.WinningUnitDegrees, Is.InRange(layout.StartDegrees(winner), layout.StartDegrees(winner) + layout.SweepDegrees(winner)));
+            }
+        }
+
+        [Test] public void RotationIsMonotoneAndStartsAtRest()
+        {
+            double final = WheelMath.FinalRotation(100, 4), previous = -1;
+            Assert.AreEqual(0.0, WheelMath.RotationAt(0.0, final), 1e-9);
+            for (int i = 0; i <= 200; i++) { double r = WheelMath.RotationAt(i / 200.0, final); Assert.GreaterOrEqual(r, previous); previous = r; }
+        }
+
+        [Test] public void NormalizedTimeIsClamped()
+        {
+            Assert.AreEqual(0.0, WheelMath.Normalized(1.0, 2.0, 2.0)); Assert.AreEqual(.5, WheelMath.Normalized(3.0, 2.0, 2.0), 1e-9);
+            Assert.AreEqual(1.0, WheelMath.Normalized(9.0, 2.0, 2.0)); Assert.AreEqual(1.0, WheelMath.Normalized(0.0, 2.0, 0.0));
+        }
+
+        [Test] public void CheckpointStoreKeepsTheFirstCommitAndClearsOnePlaythrough()
+        {
+            var store = new GroupCheckpointStore();
+            Assert.IsTrue(store.TryCommit(new GroupCheckpoint { PlaythroughId = "p", DialogueId = "d", NodeId = "n", ChoiceId = "a" }));
+            Assert.IsFalse(store.TryCommit(new GroupCheckpoint { PlaythroughId = "p", DialogueId = "d", NodeId = "n", ChoiceId = "b" }));
+            store.TryGet("p", "d", "n", out var saved); Assert.AreEqual("a", saved.ChoiceId);
+            store.TryCommit(new GroupCheckpoint { PlaythroughId = "other", DialogueId = "d", NodeId = "n", ChoiceId = "a" });
+            store.Clear("p"); Assert.IsFalse(store.TryGet("p", "d", "n", out _)); Assert.IsTrue(store.TryGet("other", "d", "n", out _));
+        }
+
+        [Test] public void Row18_LongTextReadingTimeIsClampedAndEmptyTextStillWaits()
+        {
+            Assert.AreEqual(2f, DialogueTiming.ReadingSeconds(""), 1e-6);
+            Assert.AreEqual(14f, DialogueTiming.ReadingSeconds(new string('я', 5000)), 1e-6);
+            Assert.AreEqual(5f, DialogueTiming.ReadingSeconds(new string('я', 80)), 1e-6);
+        }
+
+        [Test] public void RoundRejectsNonPositiveWeightsAndDuplicateVoters()
+        {
+            Assert.Throws<System.ArgumentException>(() => new VoteRound(1, "n", 1, new[] { new Voter(0, 0) }, new[] { "a" }));
+            Assert.Throws<System.ArgumentException>(() => new VoteRound(1, "n", 1, new[] { new Voter(0, 1), new Voter(0, 1) }, new[] { "a" }));
+        }
+    }
+}
