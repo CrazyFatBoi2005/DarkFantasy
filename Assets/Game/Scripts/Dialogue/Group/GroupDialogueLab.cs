@@ -26,11 +26,25 @@ namespace DarkFantasy.Dialogue
             "{\"id\":\"thanks\",\"text\":\"Спасибо.\",\"next\":\"END\"}]}]}";
     }
 
+    /// <summary>Makes a world-space label face the camera that renders the game view. Used by the lab's NPC names.</summary>
+    public sealed class GroupDialogueLabBillboard : MonoBehaviour
+    {
+        private void LateUpdate()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) foreach (var c in Camera.allCameras) if (c.cameraType == CameraType.Game) { cam = c; break; }
+            if (cam == null) return;
+            transform.rotation = Quaternion.LookRotation(transform.position - cam.transform.position, Vector3.up);
+        }
+    }
+
     /// <summary>
     /// Debug surface of the GroupDialogueLab scene. One person can see every situation without a second machine:
     /// buttons add simulated voters to the host so the unanimous flow, the wheel, 3:1, 2:1:1 and Charisma 2:1 can all be
     /// produced alone. Everything here goes through the same public API a real scene uses; the simulated voters are the
     /// documented test seam <see cref="SimulatedParticipants"/> and exist only on the host.
+    /// The panels are drawn opaque and dark, scale with the screen height, and disappear while a dialogue is on screen so
+    /// they can never cover it.
     /// </summary>
     public sealed class GroupDialogueLab : MonoBehaviour
     {
@@ -39,10 +53,14 @@ namespace DarkFantasy.Dialogue
         private string address = "127.0.0.1";
         private string log = "";
         private string scenario = "Выберите сценарий справа или просто нажмите «Начать Group».";
-        private Vector2 scroll, helpScroll;
+        private Vector2 scroll, helpScroll, controlScroll;
         private int frameCap;
         private readonly HashSet<ulong> pretendDead = new HashSet<ulong>();
-        private GUIStyle wrap, header;
+        private GUIStyle panel, label, header, button, field;
+        private readonly List<Texture2D> textures = new List<Texture2D>();
+        private int stylesFor = -1;
+
+        private static readonly Color Dark = new Color(.07f, .07f, .08f, 1f), Light = new Color(.93f, .91f, .84f), Accent = new Color(.95f, .74f, .40f);
 
         private void Awake()
         {
@@ -59,7 +77,11 @@ namespace DarkFantasy.Dialogue
             DialogueDirector.AliveCheck = id => !pretendDead.Contains(id);
         }
 
-        private void OnDestroy() { DialogueDirector.AliveCheck = null; if (frameCap != 0) Application.targetFrameRate = -1; }
+        private void OnDestroy()
+        {
+            DialogueDirector.AliveCheck = null; if (frameCap != 0) Application.targetFrameRate = -1;
+            foreach (var t in textures) if (t != null) Destroy(t);
+        }
 
         private void Log(string line) { log = line + "\n" + log; if (log.Length > 1800) log = log.Substring(0, 1800); }
 
@@ -69,47 +91,87 @@ namespace DarkFantasy.Dialogue
             if (previewCamera != null) previewCamera.gameObject.SetActive(manager == null || !manager.IsConnectedClient);
         }
 
+        // ------------------------------------------------------------------ drawing
+
+        private Texture2D Solid(Color color)
+        {
+            var t = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            t.SetPixel(0, 0, color); t.Apply(); textures.Add(t); return t;
+        }
+
+        // Everything scales with the screen height, so the same panels are readable at 1080p and at 3000 pixels.
+        private void EnsureStyles()
+        {
+            int size = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 58f), 15, 40);
+            if (stylesFor == size) return;
+            stylesFor = size;
+            foreach (var t in textures) if (t != null) Destroy(t);
+            textures.Clear();
+            int pad = Mathf.Max(6, size / 2);
+            panel = new GUIStyle { padding = new RectOffset(pad, pad, pad, pad) }; panel.normal.background = Solid(Dark);
+            label = new GUIStyle { fontSize = size, wordWrap = true, richText = false, padding = new RectOffset(2, 2, size / 5, size / 5) };
+            label.normal.textColor = Light;
+            header = new GUIStyle(label) { fontStyle = FontStyle.Bold, padding = new RectOffset(2, 2, size / 2, size / 4) };
+            header.normal.textColor = Accent;
+            button = new GUIStyle { fontSize = size, wordWrap = true, alignment = TextAnchor.MiddleCenter, padding = new RectOffset(pad, pad, pad / 2 + 2, pad / 2 + 2), margin = new RectOffset(0, 0, size / 5, size / 5) };
+            button.normal.background = Solid(new Color(.20f, .21f, .25f)); button.normal.textColor = Light;
+            button.hover.background = Solid(new Color(.32f, .33f, .40f)); button.hover.textColor = Color.white;
+            button.active.background = Solid(new Color(.55f, .45f, .25f)); button.active.textColor = Color.white;
+            field = new GUIStyle(GUI.skin.textField) { fontSize = size, padding = new RectOffset(pad, pad, pad / 2, pad / 2) };
+            field.normal.textColor = Color.black; field.focused.textColor = Color.black;
+        }
+
+        private bool Toggle(string text, bool value)
+            => GUILayout.Button((value ? "[вкл]  " : "[выкл]  ") + text, button) ? !value : value;
+
         private void OnGUI()
         {
             var manager = NetworkManager.Singleton; if (manager == null) return;
-            if (wrap == null)
+            EnsureStyles();
+            var director = DialogueDirector.Instance;
+            var presenter = director != null ? director.GetComponent<DialoguePresenter>() : null;
+            // The dialogue panel is wide and sits at the bottom centre; nothing of the lab may cover it.
+            if (presenter != null && presenter.IsBusy)
             {
-                wrap = new GUIStyle(GUI.skin.label) { wordWrap = true, richText = false };
-                header = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = true };
+                GUILayout.BeginArea(new Rect(10, 10, Mathf.Max(260f, Screen.width * .2f), stylesFor * 3.4f), panel);
+                GUILayout.Label("Лаборатория скрыта, пока идёт разговор", label);
+                GUILayout.EndArea();
+                return;
             }
-            float scale = Mathf.Clamp(Screen.height / 800f, 1f, 2.2f);
-            var saved = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            float width = Screen.width / scale, height = Screen.height / scale;
-            // Help is on the left, controls on the right; the dialogue UI owns the bottom and the middle of the screen.
-            GUILayout.BeginArea(new Rect(10, 10, 360, height - 20), GUI.skin.box);
+            float left = Mathf.Max(320f, Screen.width * .2f), right = Mathf.Max(360f, Screen.width * .22f), margin = 10f;
+            GUILayout.BeginArea(new Rect(margin, margin, left, Screen.height - 2 * margin), panel);
             Help(manager);
             GUILayout.EndArea();
-            GUILayout.BeginArea(new Rect(width - 400, 10, 390, height - 20), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(Screen.width - right - margin, margin, right, Screen.height - 2 * margin), panel);
             GUILayout.Label("Лаборатория диалогов", header);
             if (!manager.IsListening) Connect(manager); else Controls(manager);
             GUILayout.EndArea();
-            GUI.matrix = saved;
         }
 
         private void Help(NetworkManager manager)
         {
             helpScroll = GUILayout.BeginScrollView(helpScroll);
-            GUILayout.Label("Как это попробовать одному", header);
+            GUILayout.Label("Как попробовать", header);
             if (!manager.IsListening)
-                GUILayout.Label("1. Справа нажмите «Хост» (один компьютер) или «Подключиться» (второй игрок).\n2. Подойдите к красной капсуле «Страж ворот» (группа) или синей «Старый привратник» (соло) и нажмите F.", wrap);
+            {
+                GUILayout.Label("1. Справа нажмите «Хост».", label);
+                GUILayout.Label("2. Второй игрок: «Подключиться».", label);
+                GUILayout.Label("3. Подойдите к красной капсуле (группа) или синей (соло).", label);
+                GUILayout.Label("4. Нажмите F.", label);
+            }
             else
             {
-                GUILayout.Label("Group (красная капсула): разговор для всей команды. Если игрок один, нужны боты: кнопки сценариев справа. Все голосуют, потом решает единогласие или колесо.", wrap);
-                GUILayout.Label("Выбор ответа: стрелки ↑↓ или цифры или мышь. Подтвердить: Enter или двойной щелчок. Прервать для всех: удерживать Esc или Backspace, или кнопка на панели. Короткое нажатие Esc открывает системное меню и не голосует.", wrap);
-                GUILayout.Label("Solo (синяя капсула): отвечает один игрок, остальные видят реплики над говорящим.", wrap);
-                GUILayout.Space(6); GUILayout.Label("Сейчас:", header); GUILayout.Label(scenario, wrap);
+                GUILayout.Label("1. Подойдите к красной капсуле (группа) и нажмите F.", label);
+                GUILayout.Label("2. Играете один? Справа включите ботов: выберите сценарий.", label);
+                GUILayout.Label("3. Выберите ответ: ↑↓, цифры или мышь. Enter — голос.", label);
+                GUILayout.Label("4. Прервать: держать Esc. Коротко Esc — меню.", label);
+                GUILayout.Label("5. Синяя капсула — соло: отвечает один игрок.", label);
+                GUILayout.Label("Сейчас", header); GUILayout.Label(scenario, label);
                 var director = DialogueDirector.Instance;
                 if (director != null)
                 {
-                    var presenter = director.GetComponent<DialoguePresenter>();
-                    GUILayout.Label("Групповых сессий на хосте: " + director.ActiveGroupCount + ", соло: " + director.ActiveSoloCount, wrap);
-                    if (presenter != null && presenter.ShownGroupSession != 0) GUILayout.Label("У вас открыт Group, фаза: " + presenter.ShownGroupPhase, wrap);
-                    if (manager.IsServer && director.Simulated.Count > 0) GUILayout.Label("Боты на хосте: " + director.Simulated.Count + ", план: " + director.Simulated.Plan, wrap);
+                    GUILayout.Label("Группа: " + director.ActiveGroupCount + ", соло: " + director.ActiveSoloCount, label);
+                    if (manager.IsServer && director.Simulated.Count > 0) GUILayout.Label("Боты: " + director.Simulated.Count + " (" + director.Simulated.Plan + ")", label);
                 }
             }
             GUILayout.EndScrollView();
@@ -117,59 +179,56 @@ namespace DarkFantasy.Dialogue
 
         private void Connect(NetworkManager manager)
         {
-            GUILayout.Label("Адрес хоста для клиента:");
-            address = GUILayout.TextField(address);
-            if (GUILayout.Button("Хост")) { manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", 7792, "0.0.0.0"); manager.StartHost(); }
-            if (GUILayout.Button("Подключиться")) { manager.GetComponent<UnityTransport>().SetConnectionData(address, 7792); manager.StartClient(); }
+            GUILayout.Label("Адрес хоста (для клиента):", label);
+            address = GUILayout.TextField(address, field);
+            if (GUILayout.Button("Хост", button)) { manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", 7792, "0.0.0.0"); manager.StartHost(); }
+            if (GUILayout.Button("Подключиться", button)) { manager.GetComponent<UnityTransport>().SetConnectionData(address, 7792); manager.StartClient(); }
         }
 
         private void Controls(NetworkManager manager)
         {
             var director = DialogueDirector.Instance;
+            controlScroll = GUILayout.BeginScrollView(controlScroll);
             if (director != null)
             {
                 GUILayout.Label("Начать разговор", header);
-                if (GUILayout.Button("Начать Group (страж)")) director.RequestStart(GroupDialogueLabSamples.GroupSourceId);
-                if (GUILayout.Button("Начать Solo (привратник)")) director.RequestStart(GroupDialogueLabSamples.SoloSourceId);
+                if (GUILayout.Button("Начать Group (страж)", button)) director.RequestStart(GroupDialogueLabSamples.GroupSourceId);
+                if (GUILayout.Button("Начать Solo (привратник)", button)) director.RequestStart(GroupDialogueLabSamples.SoloSourceId);
                 var presenter = director.GetComponent<DialoguePresenter>();
-                if (presenter != null) presenter.ReducedMotion = GUILayout.Toggle(presenter.ReducedMotion, "Уменьшенное движение (колесо без вращения)");
-                if (GUILayout.Button(frameCap == 0 ? "Проверка колеса: ограничить 10 кадров/с" : "Снять ограничение кадров (сейчас 10 кадров/с)"))
+                if (presenter != null) presenter.ReducedMotion = Toggle("Уменьшенное движение", presenter.ReducedMotion);
+                if (GUILayout.Button(frameCap == 0 ? "Колесо при 10 кадрах/с: включить" : "Снять ограничение 10 кадров/с", button))
                 { frameCap = frameCap == 0 ? 10 : 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = frameCap == 0 ? -1 : frameCap; }
             }
             if (manager.IsServer && director != null) HostControls(manager, director);
-            else GUILayout.Label("Боты, амулеты и сбросы доступны только на хосте.", wrap);
+            else GUILayout.Label("Боты, амулеты и сбросы есть только у хоста.", label);
             GUILayout.Label("Журнал", header);
-            scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(140));
-            GUILayout.Label(log, wrap);
+            GUILayout.Label(log, label);
+            if (GUILayout.Button("Отключиться", button)) manager.Shutdown();
             GUILayout.EndScrollView();
-            if (GUILayout.Button("Отключиться")) manager.Shutdown();
         }
 
         private void HostControls(NetworkManager manager, DialogueDirector director)
         {
             var bots = director.Simulated;
-            GUILayout.Space(4); GUILayout.Label("Только хост: боты вместо второго игрока", header);
+            GUILayout.Label("Хост: боты вместо второго игрока", header);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Боты: " + bots.Count, GUILayout.Width(90));
-            if (GUILayout.Button("−")) bots.SetCount(bots.Count - 1);
-            if (GUILayout.Button("+")) bots.SetCount(bots.Count + 1);
+            GUILayout.Label("Боты: " + bots.Count, label);
+            if (GUILayout.Button("−", button)) bots.SetCount(bots.Count - 1);
+            if (GUILayout.Button("+", button)) bots.SetCount(bots.Count + 1);
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Случайно")) { bots.Plan = SimulatedVotePlan.Random; Say("Боты голосуют случайно."); }
-            if (GUILayout.Button("Как я")) { bots.Plan = SimulatedVotePlan.FollowHuman; Say("Боты повторят ваш голос: будет единогласие."); }
-            GUILayout.EndHorizontal();
-            for (int i = 0; i < bots.Count; i++)
-                bots.SetCharisma(i, GUILayout.Toggle(bots.HasCharisma(i), "Бот " + (i + 1) + ": Харизма (вес 2)"));
-            GUILayout.Label("Готовые сценарии (боты начнут голосовать сами):", wrap);
-            if (GUILayout.Button("Единогласие: все как вы")) Preset(director, 3, SimulatedVotePlan.FollowHuman, null, false, "Голосуйте за любой ответ: боты повторят. Колеса не будет.");
-            if (GUILayout.Button("3 : 1")) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 0, 0, 0 }, false, "Боты за ответ 1. Голосуйте за ответ 2: веса 3 и 1, решает колесо.");
-            if (GUILayout.Button("2 : 1 : 1")) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 0, 0, 2 }, false, "Боты за ответы 1, 1, 3. Голосуйте за ответ 2: веса 2, 1, 1.");
-            if (GUILayout.Button("Харизма 2 : 1")) Preset(director, 1, SimulatedVotePlan.Fixed, new[] { 0 }, true, "Вам выдан амулет, вес вашего голоса 2. Бот за ответ 1. Голосуйте за ответ 2: 2 против 1, но бот тоже может победить.");
-            if (GUILayout.Button("Харизма 2 : 3")) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 1, 1, 1 }, true, "Вес вашего голоса 2. Три бота за ответ 2. Голосуйте за ответ 1: 2 против 3.");
-            GUILayout.Space(4); GUILayout.Label("Только хост: прочее", header);
-            if (groupSource != null) groupSource.AllowSoloFallback = GUILayout.Toggle(groupSource.AllowSoloFallback, "Group → Solo, если игрок один");
-            if (GUILayout.Button("Сбросить контрольные точки")) { director.ResetPlaythrough(director.PlaythroughId); Log("контрольные точки сброшены"); }
-            if (GUILayout.Button("Прервать все разговоры")) Log("прервано разговоров: " + director.CancelAll("Разговор прерван из лаборатории"));
+            if (GUILayout.Button("Боты голосуют случайно", button)) { bots.Plan = SimulatedVotePlan.Random; Say("Боты голосуют случайно."); }
+            if (GUILayout.Button("Боты повторяют мой голос", button)) { bots.Plan = SimulatedVotePlan.FollowHuman; Say("Боты повторят ваш голос: будет единогласие."); }
+            for (int i = 0; i < bots.Count; i++) bots.SetCharisma(i, Toggle("Бот " + (i + 1) + ": Харизма (вес 2)", bots.HasCharisma(i)));
+            GUILayout.Label("Готовые сценарии", header);
+            if (GUILayout.Button("Единогласие", button)) Preset(director, 3, SimulatedVotePlan.FollowHuman, null, false, "Голосуйте за любой ответ: боты повторят. Колеса не будет.");
+            if (GUILayout.Button("3 : 1", button)) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 0, 0, 0 }, false, "Боты за ответ 1. Голосуйте за ответ 2: веса 3 и 1, решает колесо.");
+            if (GUILayout.Button("2 : 1 : 1", button)) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 0, 0, 2 }, false, "Боты за ответы 1, 1, 3. Голосуйте за ответ 2: веса 2, 1, 1.");
+            if (GUILayout.Button("Харизма 2 : 1", button)) Preset(director, 1, SimulatedVotePlan.Fixed, new[] { 0 }, true, "Вам выдан амулет: вес 2. Бот за ответ 1. Голосуйте за ответ 2: 2 против 1, бот тоже может победить.");
+            if (GUILayout.Button("Харизма 2 : 3", button)) Preset(director, 3, SimulatedVotePlan.Fixed, new[] { 1, 1, 1 }, true, "Вес вашего голоса 2. Три бота за ответ 2. Голосуйте за ответ 1: 2 против 3.");
+            GUILayout.Label("Хост: прочее", header);
+            if (groupSource != null) groupSource.AllowSoloFallback = Toggle("Group → Solo, если игрок один", groupSource.AllowSoloFallback);
+            if (GUILayout.Button("Сбросить контрольные точки", button)) { director.ResetPlaythrough(director.PlaythroughId); Log("контрольные точки сброшены"); }
+            if (GUILayout.Button("Прервать все разговоры", button)) Log("прервано разговоров: " + director.CancelAll("Разговор прерван из лаборатории"));
             foreach (var id in manager.ConnectedClientsIds)
             {
                 GUILayout.Label("Игрок " + (id + 1) + (id == manager.LocalClientId ? " (вы)" : ""), header);
@@ -178,14 +237,12 @@ namespace DarkFantasy.Dialogue
                 if (equipment != null && equipment.Ready)
                 {
                     bool worn = equipment.Snapshot.Neck == CharismaRule.ItemId;
-                    GUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Выдать амулет")) equipment.ServerGrant(CharismaRule.ItemId);
-                    if (GUILayout.Button(worn ? "Снять" : "Надеть")) SetCharisma(equipment, !worn);
-                    GUILayout.EndHorizontal();
-                    GUILayout.Label("Харизма: " + (worn ? "надета, вес голоса 2" : "не надета, вес голоса 1"), wrap);
+                    if (GUILayout.Button("Выдать амулет харизмы", button)) equipment.ServerGrant(CharismaRule.ItemId);
+                    if (GUILayout.Button(worn ? "Снять амулет" : "Надеть амулет", button)) SetCharisma(equipment, !worn);
+                    GUILayout.Label("Харизма: " + (worn ? "надета, вес голоса 2" : "не надета, вес голоса 1"), label);
                 }
                 bool dead = pretendDead.Contains(id);
-                if (GUILayout.Button(dead ? "Вернуть в игру" : "Имитировать смерть (отменит разговор)")) { if (dead) pretendDead.Remove(id); else pretendDead.Add(id); }
+                if (GUILayout.Button(dead ? "Вернуть в игру" : "Имитировать смерть", button)) { if (dead) pretendDead.Remove(id); else pretendDead.Add(id); }
             }
         }
 

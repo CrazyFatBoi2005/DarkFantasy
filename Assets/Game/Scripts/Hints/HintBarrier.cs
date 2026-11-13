@@ -65,7 +65,7 @@ namespace DarkFantasy.Hints
 
         private BoxCollider block;
         private Transform visualRoot;
-        private Material panelMaterial, barMaterial;
+        private Material edgeMaterial, barMaterial;
         private Renderer[] renderers = Array.Empty<Renderer>();
         private float alpha, flash;
         private double nextContact;
@@ -161,7 +161,7 @@ namespace DarkFantasy.Hints
 
         private void OnDestroy()
         {
-            if (panelMaterial != null) Destroy(panelMaterial);
+            if (edgeMaterial != null) Destroy(edgeMaterial);
             if (barMaterial != null) Destroy(barMaterial);
             if (rippleMaterial != null) Destroy(rippleMaterial);
         }
@@ -280,60 +280,74 @@ namespace DarkFantasy.Hints
 
         // ------------------------------------------------------------------ placeholder visual
 
+        // Palette note: no new colours. The lattice is near-black so it reads against bright and dark rooms alike; the only light it
+        // carries is a thin, dim, warm edge (the same warm family as the torches) kept far below white.
+        private static readonly Color BarColor = new Color(.045f, .04f, .036f);
+        private static readonly Color EdgeColor = new Color(.5f, .37f, .19f);
+
         private void BuildPlaceholder()
         {
             var root = new GameObject("Placeholder visual").transform;
             root.SetParent(transform, false);
             visualRoot = root;
-            var tint = new Color(.82f, .8f, .72f, 1f);
-            barMaterial = visualMaterial != null ? new Material(visualMaterial) : HintMaterials.Translucent(tint);
-            panelMaterial = HintMaterials.Translucent(tint);
+            barMaterial = visualMaterial != null ? new Material(visualMaterial) : HintMaterials.Opaque(BarColor, .2f);
+            edgeMaterial = HintMaterials.Unlit(EdgeColor);
             var list = new List<Renderer>();
             void Add(GameObject g) { var r = g.GetComponent<Renderer>(); if (r != null) list.Add(r); }
+            GameObject Bar(string n, Vector3 pos, Vector3 scale) { var g = HintMaterials.Primitive(PrimitiveType.Cube, n, root, pos, scale, barMaterial); Add(g); return g; }
+            GameObject Edge(string n, Vector3 pos, Vector3 scale) { var g = HintMaterials.Primitive(PrimitiveType.Cube, n, root, pos, scale, edgeMaterial); Add(g); return g; }
             if (kind == HintBarrierKind.Physical)
             {
-                // Silhouette: a full-width wall of vertical bars between two beams, with a toothed top edge.
+                // Silhouette: a CLOSED lattice. Heavy posts, three rails, dense vertical bars, a toothed top. Nothing can be seen through it as a gap.
                 float w = size.x, h = size.y;
-                Add(HintMaterials.Primitive(PrimitiveType.Quad, "veil", root, new Vector3(0, h * .5f, 0), new Vector3(w, h, 1f), panelMaterial));
-                int bars = Mathf.Max(3, Mathf.RoundToInt(w / .28f));
-                for (int i = 0; i <= bars; i++)
+                Bar("post left", new Vector3(-w * .5f + .07f, h * .5f, 0), new Vector3(.14f, h, .14f));
+                Bar("post right", new Vector3(w * .5f - .07f, h * .5f, 0), new Vector3(.14f, h, .14f));
+                int bars = Mathf.Max(4, Mathf.RoundToInt(w / .2f));
+                for (int i = 1; i < bars; i++)
                 {
-                    float x = Mathf.Lerp(-w * .5f + .04f, w * .5f - .04f, (float)i / bars);
-                    Add(HintMaterials.Primitive(PrimitiveType.Cube, "bar", root, new Vector3(x, h * .5f, 0), new Vector3(.06f, h, .06f), barMaterial));
-                    var tooth = HintMaterials.Primitive(PrimitiveType.Cube, "tooth", root, new Vector3(x, h + .05f, 0), new Vector3(.07f, .07f, .05f), barMaterial);
-                    tooth.transform.localRotation = Quaternion.Euler(0, 0, 45f); Add(tooth);
+                    float x = Mathf.Lerp(-w * .5f, w * .5f, (float)i / bars);
+                    Bar("bar", new Vector3(x, h * .5f, 0), new Vector3(.05f, h - .1f, .05f));
+                    var tooth = Bar("tooth", new Vector3(x, h + .04f, 0), new Vector3(.07f, .07f, .05f));
+                    tooth.transform.localRotation = Quaternion.Euler(0, 0, 45f);
                 }
-                Add(HintMaterials.Primitive(PrimitiveType.Cube, "beam top", root, new Vector3(0, h - .04f, 0), new Vector3(w, .08f, .08f), barMaterial));
-                Add(HintMaterials.Primitive(PrimitiveType.Cube, "beam bottom", root, new Vector3(0, .04f, 0), new Vector3(w, .08f, .08f), barMaterial));
+                foreach (float y in new[] { .12f, h * .5f, h - .12f }) Bar("rail", new Vector3(0, y, 0), new Vector3(w, .09f, .09f));
+                // restrained edge light: a thin outline just inside the frame
+                Edge("edge top", new Vector3(0, h - .045f, -.06f), new Vector3(w - .3f, .025f, .02f));
+                Edge("edge bottom", new Vector3(0, .045f, -.06f), new Vector3(w - .3f, .025f, .02f));
+                Edge("edge left", new Vector3(-w * .5f + .15f, h * .5f, -.06f), new Vector3(.025f, h - .1f, .02f));
+                Edge("edge right", new Vector3(w * .5f - .15f, h * .5f, -.06f), new Vector3(.025f, h - .1f, .02f));
             }
             else
             {
-                // Silhouette: a single post with a diamond sign and floor chevrons. Clearly not a wall.
+                // Silhouette: OPEN. One post with a diamond sign and a few floor chevrons. You see the room through it, and you can walk through it.
                 float h = Mathf.Min(size.y, 1.5f);
-                Add(HintMaterials.Primitive(PrimitiveType.Cube, "post", root, new Vector3(-size.x * .5f + .1f, h * .5f, 0), new Vector3(.07f, h, .07f), barMaterial));
-                var sign = HintMaterials.Primitive(PrimitiveType.Cube, "diamond", root, new Vector3(-size.x * .5f + .1f, h + .05f, 0), new Vector3(.42f, .42f, .03f), panelMaterial);
-                sign.transform.localRotation = Quaternion.Euler(0, 0, 45f); Add(sign);
-                var mark = HintMaterials.Primitive(PrimitiveType.Cube, "mark", root, new Vector3(-size.x * .5f + .1f, h + .05f, -.02f), new Vector3(.07f, .26f, .02f), barMaterial); Add(mark);
+                float x0 = -size.x * .5f + .1f;
+                Bar("post", new Vector3(x0, h * .5f, 0), new Vector3(.07f, h, .07f));
+                var diamond = Bar("diamond", new Vector3(x0, h + .05f, 0), new Vector3(.4f, .4f, .03f));
+                diamond.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+                var rim = Edge("diamond rim", new Vector3(x0, h + .05f, .012f), new Vector3(.47f, .47f, .01f));
+                rim.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+                Edge("mark", new Vector3(x0, h + .08f, -.02f), new Vector3(.05f, .2f, .01f));
+                Edge("mark dot", new Vector3(x0, h - .06f, -.02f), new Vector3(.06f, .06f, .01f));
                 int chevrons = Mathf.Max(2, Mathf.RoundToInt(size.x / .5f));
                 for (int i = 0; i < chevrons; i++)
                 {
                     float x = Mathf.Lerp(-size.x * .5f + .35f, size.x * .5f - .1f, (float)i / Mathf.Max(1, chevrons - 1));
-                    var floor = HintMaterials.Primitive(PrimitiveType.Cube, "chevron", root, new Vector3(x, .02f, 0), new Vector3(.28f, .01f, .06f), barMaterial);
-                    floor.transform.localRotation = Quaternion.Euler(0, 35f * ((i & 1) == 0 ? 1 : -1), 0); Add(floor);
+                    var chevron = Edge("chevron", new Vector3(x, .02f, 0), new Vector3(.28f, .012f, .06f));
+                    chevron.transform.localRotation = Quaternion.Euler(0, 35f * ((i & 1) == 0 ? 1 : -1), 0);
                 }
             }
-            var ripple = HintMaterials.Primitive(PrimitiveType.Sphere, "contact ripple", null, Vector3.zero, Vector3.one * .1f, rippleMaterial = HintMaterials.Translucent(tint));
+            var ripple = HintMaterials.Primitive(PrimitiveType.Sphere, "contact ripple", null, Vector3.zero, Vector3.one * .1f, rippleMaterial = HintMaterials.Translucent(EdgeColor));
             ripple.transform.SetParent(transform, true); rippleObject = ripple.transform; ripple.SetActive(false);
             renderers = list.ToArray();
         }
 
         private void AnimateVisual(float dt)
         {
-            // Hold = a slow pulse (alive but calm). Contact = a bright flash and an expanding ripple at the touch point.
-            float pulse = VisualState == HintBarrierVisual.Holding ? .85f + .15f * Mathf.Sin(Time.unscaledTime * 2.2f) : 1f;
+            // Hold = a slow, small pulse of the edge light. Contact = the edge brightens (never past a dull amber) and a dim ripple spreads from the touch point.
+            float pulse = VisualState == HintBarrierVisual.Holding ? .9f + .1f * Mathf.Sin(Time.unscaledTime * 2.2f) : 1f;
             flash = Mathf.MoveTowards(flash, 0f, dt * 2.2f);
-            float a = alpha * pulse;
-            ApplyAlpha(a, flash);
+            ApplyAlpha(alpha, pulse, flash);
             if (rippleObject != null)
             {
                 rippleAge += dt;
@@ -342,19 +356,23 @@ namespace DarkFantasy.Hints
                 if (on)
                 {
                     float u = rippleAge / .5f;
-                    rippleObject.localScale = Vector3.one * Mathf.Lerp(.1f, .9f, u);
-                    HintMaterials.SetColor(rippleMaterial, new Color(.95f, .93f, .85f, .6f * (1f - u)));
+                    rippleObject.localScale = Vector3.one * Mathf.Lerp(.1f, .6f, u);
+                    HintMaterials.SetColor(rippleMaterial, new Color(EdgeColor.r, EdgeColor.g, EdgeColor.b, .3f * (1f - u)));
                 }
             }
         }
 
-        private void ApplyAlpha(float a, float boost = 0f)
+        /// <summary>
+        /// Appear and open are driven by height, not by transparency: the lattice rises from the floor and sinks back, so it never depends on
+        /// blending being right and never turns into a bright pane. Only the edge light changes colour.
+        /// </summary>
+        private void ApplyAlpha(float a, float pulse = 1f, float boost = 0f)
         {
-            if (panelMaterial != null) HintMaterials.SetColor(panelMaterial, new Color(.82f, .8f, .72f, (.1f + boost * .25f) * a));
-            if (barMaterial != null)
+            if (visualRoot != null && visualPrefab == null) visualRoot.localScale = new Vector3(1f, Mathf.Max(.001f, a), 1f);
+            if (edgeMaterial != null)
             {
-                float k = Mathf.Lerp(1f, 1.35f, boost);
-                HintMaterials.SetColor(barMaterial, new Color(Mathf.Min(1f, .82f * k), Mathf.Min(1f, .8f * k), Mathf.Min(1f, .72f * k), a));
+                float k = pulse * Mathf.Lerp(1f, 1.8f, Mathf.Clamp01(boost));
+                HintMaterials.SetColor(edgeMaterial, new Color(Mathf.Min(.92f, EdgeColor.r * k), Mathf.Min(.7f, EdgeColor.g * k), Mathf.Min(.4f, EdgeColor.b * k), 1f));
             }
         }
 

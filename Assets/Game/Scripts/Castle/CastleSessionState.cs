@@ -80,6 +80,9 @@ namespace DarkFantasy.Castle
         public bool TryAward(ulong player, string key, int amount)
         {
             if (!InSortie || amount <= 0 || string.IsNullOrEmpty(key)) return false;
+            int sortie = SortieId;
+            // An award from before a checkpoint stays claimed after a restore; only awards made after it vanish (their scope is dropped).
+            if (Rewards.HasKey(scope => scope / 1000 == sortie, player, key)) return false;
             if (!Rewards.TryClaim(SegmentScope(SortieId, segment), player, key)) return false;
             Wallet.Earn(player, amount, "award:" + key);
             return true;

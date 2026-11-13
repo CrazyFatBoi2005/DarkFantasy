@@ -62,6 +62,9 @@ namespace DarkFantasy.Hints
                 Listeners = run.ListenerCount,
                 Texts = string.Join(HintRunStartMsg.Separator.ToString(), texts), AudioKeys = string.Join(HintRunStartMsg.Separator.ToString(), keys), LineSeconds = seconds,
             };
+            if (HintRavenRoute.Find(def.RouteId) == null)
+                Debug.LogWarning("[Hints] Encounter '" + def.Id + "' has no raven route on the server (route id '" + def.RouteId + "'): timings are guessed and no raven path exists.", this);
+            ServerExpectPresentation(run); // before sending: a host's reply arrives synchronously
             // Only listeners get the message: a personal hint is never even sent to anybody else.
             RunStartRpc(message, RpcTarget.Group(Targets(run.Listeners), RpcTargetUse.Temp));
             var enc = HintEncounter.Find(def.Id);
@@ -104,6 +107,7 @@ namespace DarkFantasy.Hints
 
         private void ServerOnRunFinished(HintRun run)
         {
+            ServerForgetPresentation(run.RunId);
             var targets = ConnectedOnly(run.InitialRecipients);
             if (targets.Length > 0 && IsSpawned)
                 PhaseRpc(run.RunId, (byte)HintRunState.Done, run.HasEnded ? (byte)run.EndReason : (byte)HintEndReason.Cancelled, RpcTarget.Group(targets, RpcTargetUse.Temp));
@@ -293,6 +297,7 @@ namespace DarkFantasy.Hints
         private void ServerUpdate()
         {
             Runs.Tick(Mathf.Min(Time.unscaledDeltaTime, .25f));
+            ServerCheckPresentation();
             if (enforceBarriers) ServerEnforce();
         }
 

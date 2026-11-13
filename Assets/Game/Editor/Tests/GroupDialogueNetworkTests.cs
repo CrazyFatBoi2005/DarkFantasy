@@ -57,7 +57,7 @@ namespace DarkFantasy.EditorTests
         private readonly List<List<SoloLineMsg>> soloLines = new List<List<SoloLineMsg>>();
         private readonly Dictionary<string, int> effects = new Dictionary<string, int>();
         private readonly List<DialogueCompletion> completions = new List<DialogueCompletion>();
-        private GameObject template, sourceObject, soloObject;
+        private GameObject template, templateRoot, sourceObject, soloObject;
         private DialogueSource source, solo;
         private FixedRandom random;
         private uint hashSeed = 0x6D1A0001;
@@ -80,10 +80,17 @@ namespace DarkFantasy.EditorTests
             return manager;
         }
 
-        /// <summary>A runtime network prefab: an inactive template with a hand-assigned prefab hash (the same trick Netcode's own tests use).</summary>
+        /// <summary>
+        /// A runtime network prefab with a hand-assigned prefab hash (the trick Netcode's own tests use). The template itself
+        /// stays ACTIVE and sits under an inactive root: its Awake never runs, yet every clone is active. Making the template
+        /// itself inactive breaks clients: <c>NetworkObject.InitializeChildNetworkBehaviours</c> finds children with
+        /// <c>GetComponentInParent</c>, which skips inactive objects, so the clone registers no behaviours and the first
+        /// RPC fails with "NetworkBehaviour index 0 was out of bounds".
+        /// </summary>
         private GameObject MakeTemplate()
         {
-            var go = new GameObject("Dialogue Director Template"); go.SetActive(false);
+            templateRoot = new GameObject("Dialogue Template Root"); templateRoot.SetActive(false);
+            var go = new GameObject("Dialogue Director Template"); go.transform.SetParent(templateRoot.transform, false);
             var no = go.AddComponent<NetworkObject>();
             typeof(NetworkObject).GetField("GlobalObjectIdHash", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(no, hashSeed++);
             go.AddComponent<DialogueDirector>();
@@ -114,7 +121,7 @@ namespace DarkFantasy.EditorTests
                 yield return Until(() => client.IsConnectedClient && client.LocalClient.PlayerObject != null, "Client " + (i + 1) + " connected");
             }
             yield return Until(() => Host.ConnectedClientsIds.Count == 1 + clientCount, "Host sees every client");
-            var instance = Object.Instantiate(template); instance.SetActive(true);
+            var instance = Object.Instantiate(template); instance.transform.SetParent(null, false); // active: the template is, only its root is not
             var directorObject = instance.GetComponent<NetworkObject>(); directorObject.Spawn();
             ulong directorId = directorObject.NetworkObjectId;
             dirs.Add(instance.GetComponent<DialogueDirector>());
@@ -786,11 +793,11 @@ namespace DarkFantasy.EditorTests
             for (int i = managers.Count - 1; i >= 0; i--) if (managers[i] != null) Object.Destroy(managers[i].gameObject);
             foreach (var extra in extras) if (extra != null) Object.Destroy(extra);
             extras.Clear();
-            if (template != null) Object.Destroy(template);
+            if (templateRoot != null) Object.Destroy(templateRoot);
             if (sourceObject != null) Object.Destroy(sourceObject);
             if (soloObject != null) Object.Destroy(soloObject);
             managers.Clear(); dirs.Clear(); snaps.Clear(); refusals.Clear(); rejections.Clear(); soloNodes.Clear(); soloLines.Clear(); effects.Clear(); completions.Clear();
-            template = sourceObject = soloObject = null; source = solo = null;
+            template = templateRoot = sourceObject = soloObject = null; source = solo = null;
             yield return null;
             if (Application.isPlaying) yield return new ExitPlayMode();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

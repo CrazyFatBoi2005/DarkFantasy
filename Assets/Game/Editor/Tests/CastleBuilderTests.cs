@@ -1,7 +1,9 @@
 using System.Linq;
+using DarkFantasy.Hints;
 using DarkFantasy.Castle;
 using DarkFantasy.EditorTools;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -124,6 +126,73 @@ namespace DarkFantasy.EditorTests
                     if (obstacle is PickupThrowObstacle && (property.name == "stone" || property.name == "tracker") && property.objectReferenceValue == null) continue;   // only when Item_Stone is missing
                     Assert.IsNotNull(property.objectReferenceValue, $"{obstacle.name}.{property.name} is not assigned");
                 }
+            }
+        }
+
+        [Test]
+        public void TheTeachingLayerExistsForEveryObstacleAndCorridor()
+        {
+            Assert.AreEqual(1, root.GetComponentsInChildren<HintDirector>(true).Length, "One director in the scene");
+            Assert.IsNotNull(root.GetComponentInChildren<CastleTutorialHints>(true));
+            var barriers = root.GetComponentsInChildren<HintBarrier>(true).ToDictionary(b => b.Id);
+            var texts = root.GetComponentsInChildren<HintWorldText>(true).Select(t => t.Id).ToList();
+            var signals = root.GetComponentsInChildren<HintSignal>(true).Select(s => s.Id).ToList();
+            var encounters = root.GetComponentsInChildren<HintEncounter>(true).ToDictionary(e => e.Id);
+            for (int k = 0; k < CastleLayout.MaxCorridors; k++)
+            {
+                foreach (var step in CorridorSteps)
+                {
+                    Assert.IsTrue(barriers.ContainsKey(CastleHintIds.Gate(k, step)), "personal barrier " + k + "/" + step);
+                    Assert.AreEqual(HintAdmissionMode.Personal, barriers[CastleHintIds.Gate(k, step)].AdmissionMode);
+                    Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Encounter(k, step)), "raven encounter " + k + "/" + step);
+                    Assert.AreEqual(HintAudience.Personal, encounters[CastleHintIds.Encounter(k, step)].Audience);
+                    CollectionAssert.Contains(encounters[CastleHintIds.Encounter(k, step)].BarriersOpenedOnTaskDone, barriers[CastleHintIds.Gate(k, step)], "completion opens that barrier");
+                    Assert.Contains(CastleHintIds.Text(k, step), texts); Assert.Contains(CastleHintIds.Signal(k, step), signals);
+                    Assert.IsNotNull(encounters[CastleHintIds.Encounter(k, step)].Route, "raven route");
+                    var perch = root.GetComponentsInChildren<TutorialObstacle>(true).First(o => o.Corridor == k && o.Step == step).HintPerch;
+                    Assert.Less(Vector3.Distance(encounters[CastleHintIds.Encounter(k, step)].Route.Perch.position, perch.position), .01f, "the route lands on the HintPerch anchor");
+                }
+                Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Encounter(k, TutorialStep.InspectEquip)));
+                Assert.IsTrue(encounters.ContainsKey(CastleHintIds.OrbEncounter(k)));
+                Assert.Contains(CastleHintIds.Text(k, TutorialStep.InspectEquip), texts);
+                Assert.IsFalse(encounters.ContainsKey(CastleHintIds.Encounter(k, TutorialStep.Secret)), "the secret is never announced");
+            }
+            Assert.AreEqual(HintAdmissionMode.Team, barriers[CastleHintIds.HallGate].AdmissionMode);
+            Assert.AreEqual(HintAdmissionMode.Team, barriers[CastleHintIds.ExitGate].AdmissionMode);
+            Assert.AreEqual(HintAudience.Team, encounters[CastleHintIds.Hall].Audience);
+            foreach (string id in new[] { CastleHintIds.HallCount, CastleHintIds.ExitText, CastleHintIds.OrbText }) Assert.Contains(id, texts);
+            Assert.Contains(CastleHintIds.OrbSignal, signals);
+            foreach (var e in encounters.Values) Assert.IsTrue(HintIds.IsValid(e.Id), e.Id);
+        }
+
+        [Test]
+        public void EveryNetworkObjectOfTheBuiltSceneHasItsOwnNonZeroHash()
+        {
+            // Ids exist only for a saved scene that is in the Build Settings, exactly like the real builders do it.
+            const string path = "Assets/Game/Data/Castle/Tests/CastleBuilderTestScene.unity";
+            var scene = EditorSceneManager.GetActiveScene();
+            var before = EditorBuildSettings.scenes;
+            try
+            {
+                if (!AssetDatabase.IsValidFolder("Assets/Game/Data/Castle/Tests")) AssetDatabase.CreateFolder("Assets/Game/Data/Castle", "Tests");
+                CastleDialogueWiring.Wire();   // adds the DialogueDirector, also a NetworkObject
+                Assert.IsNotNull(Object.FindFirstObjectByType<DarkFantasy.Dialogue.DialogueDirector>(), "dialogue director wired");
+                Assert.IsTrue(EditorSceneManager.SaveScene(scene, path));
+                EditorBuildSettings.scenes = before.Concat(new[] { new EditorBuildSettingsScene(path, true) }).ToArray();
+                string problem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
+                Assert.IsNull(problem, problem);
+                Assert.IsNull(CastleTutorialBuilder.ValidateNetworkIds(scene));
+                var all = root.GetComponentsInChildren<Unity.Netcode.NetworkObject>(true);
+                Assert.GreaterOrEqual(all.Length, 7, "4 stones, controller, skeleton authority, hint director at least");
+                Assert.IsNotNull(root.GetComponentInChildren<CastleTutorialController>(true).GetComponent<Unity.Netcode.NetworkObject>());
+                Assert.IsNotNull(root.GetComponentInChildren<HintDirector>(true).GetComponent<Unity.Netcode.NetworkObject>());
+                Assert.AreEqual(CastleLayout.MaxCorridors, root.GetComponentsInChildren<TutorialStoneTracker>(true).Length);
+                foreach (var no in all) Assert.IsNull(no.transform.parent == null ? null : no.transform.parent.GetComponentInParent<Unity.Netcode.NetworkObject>(), "No NetworkObject is nested under another: " + no.name);
+            }
+            finally
+            {
+                EditorBuildSettings.scenes = before;
+                AssetDatabase.DeleteAsset(path);
             }
         }
 

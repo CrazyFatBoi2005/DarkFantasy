@@ -39,13 +39,13 @@ namespace DarkFantasy.Hints
         [SerializeField, TextArea(1, 4)] private string text = "";
         [SerializeField] private HintTextAnchor anchor = HintTextAnchor.Surface;
         [Tooltip("Width of the text block in metres. Longer phrases wrap to more lines.")]
-        [SerializeField, Min(.2f)] private float widthMeters = 2f;
+        [SerializeField, Min(.2f)] private float widthMeters = 3.4f;
         [Tooltip("Maximum height in metres. A phrase that does not fit is shrunk down to Min Size Factor, then reported as overflowing.")]
-        [SerializeField, Min(.1f)] private float maxHeightMeters = 1f;
-        [Tooltip("Height of one line of text in metres at full size.")]
-        [SerializeField, Min(.03f)] private float lineHeightMeters = .22f;
+        [SerializeField, Min(.1f)] private float maxHeightMeters = 1.6f;
+        [Tooltip("Height of one line of text in metres at full size. 0.4 m reads from 6 to 10 m.")]
+        [SerializeField, Min(.03f)] private float lineHeightMeters = .4f;
         [SerializeField, Range(.3f, 1f)] private float minSizeFactor = .55f;
-        [SerializeField] private Color color = new Color(.86f, .82f, .7f, 1f);
+        [SerializeField] private Color color = new Color(.95f, .9f, .74f, 1f);
         [Tooltip("Floating text only: turn around the vertical axis only, so the text never leans.")]
         [SerializeField] private bool yawOnly = true;
         [SerializeField, Min(.05f)] private float appearSeconds = .8f;
@@ -140,6 +140,25 @@ namespace DarkFantasy.Hints
             BuildAsh();
         }
 
+        /// <summary>
+        /// Legibility that does not depend on what is behind the text: a crisp dark outline and a soft dark underlay (a halo that is part of the
+        /// glyph material, not a window). Skipped when art assigned its own text material. Re-applied whenever the font changes.
+        /// </summary>
+        private void ApplyLegibility()
+        {
+            if (tmp == null || textMaterial != null) return;
+            tmp.outlineWidth = .2f;
+            tmp.outlineColor = new Color32(12, 9, 6, 255);
+            var material = tmp.fontMaterial;
+            if (material == null) return;
+            material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayColor)) material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(.02f, .015f, .01f, .85f));
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetX)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetY)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayDilate)) material.SetFloat(ShaderUtilities.ID_UnderlayDilate, .55f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlaySoftness)) material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .7f);
+        }
+
         private string Current()
         {
             var director = HintDirector.Instance;
@@ -155,6 +174,7 @@ namespace DarkFantasy.Hints
             var font = HintFontProvider.Resolve(fontSlot, phrase, out var missing);
             MissingGlyphs = missing;
             if (font != null) tmp.font = font;
+            ApplyLegibility();
             if (!string.IsNullOrEmpty(missing) && !warned) { warned = true; Debug.LogWarning("[Hints] World text '" + id + "' has no glyphs for: " + missing, this); }
             tmp.text = phrase;
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
@@ -300,7 +320,7 @@ namespace DarkFantasy.Hints
         /// lineHeightMeters, color, fontSlot, textMaterial, smokePrefab.
         /// </summary>
         public static HintWorldText Create(string textId, string phrase, Vector3 position, Quaternion rotation, HintTextAnchor anchorMode = HintTextAnchor.Surface,
-            float width = 2f, Transform parent = null)
+            float width = 3.4f, Transform parent = null)
         {
             var go = new GameObject("World text " + textId);
             go.SetActive(false);
@@ -324,6 +344,35 @@ namespace DarkFantasy.Hints
             HintFontProvider.Resolve(fontSlot, text, out var missing);
             report = string.IsNullOrEmpty(missing) ? "World text '" + id + "': all glyphs covered." : "World text '" + id + "': missing glyphs " + missing;
             return string.IsNullOrEmpty(missing);
+        }
+
+        /// <summary>
+        /// Readability check against barriers: the text block must not lie inside, or in the plane of, a barrier volume (it would be drawn
+        /// across the bars). Samples a grid over the text rectangle. Works in edit mode.
+        /// </summary>
+        public bool ValidateReadability(out string report)
+        {
+            var rotation = transform.rotation;
+            foreach (var barrier in HintBarrier.All)
+            {
+                if (barrier == null || !barrier.isActiveAndEnabled) continue;
+                if (!OverlapsBarrier(barrier, rotation)) continue;
+                report = "World text '" + id + "' lies inside or in the plane of barrier '" + barrier.Id + "': move it beside or above the barrier.";
+                return false;
+            }
+            report = "World text '" + id + "': clear of barriers.";
+            return true;
+        }
+
+        private bool OverlapsBarrier(HintBarrier barrier, Quaternion rotation)
+        {
+            for (int ix = 0; ix <= 4; ix++)
+                for (int iy = 0; iy <= 2; iy++)
+                {
+                    var local = new Vector3((ix / 4f - .5f) * widthMeters, (iy / 2f - .5f) * maxHeightMeters, 0f);
+                    if (HintBarrierMath.Contains(barrier.BoxCenter, barrier.BoxRotation, barrier.HalfExtents, transform.TransformPoint(local), .3f)) return true;
+                }
+            return false;
         }
 
         private void OnDrawGizmosSelected()

@@ -41,7 +41,7 @@ namespace DarkFantasy.Dialogue
                 list.Set(i, (picked ? "› " : "") + (i + 1) + ". " + node.Choices[i].Text, "", picked ? RowState.Selected : RowState.Normal, Color.clear);
             }
             bar.Buttons[0].Set("Уйти из разговора  (Esc)", true, true, false);
-            bar.SetHint(node.Waiting ? "Ваша реплика звучит…" : "↑ ↓ или мышь — выбрать · Enter, цифра или щелчок — ответить");
+            bar.SetHint(node.Waiting ? "Ваша реплика звучит…" : "↑↓ / мышь — выбор · Enter, цифра, щелчок — ответ");
         }
     }
 }

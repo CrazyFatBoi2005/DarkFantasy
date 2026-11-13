@@ -57,7 +57,7 @@ namespace DarkFantasy.EditorTests
                 float distance = CastleDimensions.TargetDistance(body), h = CastleDimensions.TargetHeight;
                 Assert.Greater(CastleDimensions.ThrowRange(body, 1f, h), distance, "A full throw reaches the target");
                 Assert.Less(CastleDimensions.ThrowRange(body, CastleDimensions.MinimumThrowPower, h), distance, "The weakest throw falls short");
-                Assert.Greater(distance, CastleDimensions.PedestalDistance(body) * .8f);
+                Assert.Greater(distance, 1.5f * CastleDimensions.ThrowRange(body, CastleDimensions.MinimumThrowPower, h), "Well beyond a tap: a charge is needed");
                 Assert.IsTrue(float.IsFinite(distance) && distance > 1f);
             }
         }

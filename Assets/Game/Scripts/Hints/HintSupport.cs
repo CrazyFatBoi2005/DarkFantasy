@@ -75,6 +75,14 @@ namespace DarkFantasy.Hints
             return m;
         }
 
+        /// <summary>Opaque, unlit, flat colour. Used for thin edge lights that must never blend into a bright background.</summary>
+        public static Material Unlit(Color color)
+        {
+            var m = new Material(Find(UnlitShaders)) { name = "Hint placeholder (unlit)" };
+            SetColor(m, color);
+            return m;
+        }
+
         /// <summary>Alpha-blended, unlit, depth-tested (so geometry hides it), double sided.</summary>
         public static Material Translucent(Color color)
         {

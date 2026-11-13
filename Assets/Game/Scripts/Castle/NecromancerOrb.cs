@@ -72,7 +72,7 @@ namespace DarkFantasy.Castle
             }
             var player = NetPlayer.Local;
             near = player != null && (player.transform.position - PullPosition).sqrMagnitude <= controller.OrbInteractRadius * controller.OrbInteractRadius;
-            if (near && keyboard != null && keyboard.fKey.wasPressedThisFrame && !AdaptiveMainMenu.IsOpen && !PlayerActionLocks.Blocks(player))
+            if (near && keyboard != null && keyboard[CastleControls.OrbKey].wasPressedThisFrame && !AdaptiveMainMenu.IsOpen && !PlayerActionLocks.Blocks(player))
                 controller.RequestEnterOrb();
         }
 

@@ -132,10 +132,8 @@ namespace DarkFantasy.Dialogue
             bar.Buttons[0].Set(voted ? "Голос принят" : local.Sent ? "Отправляем…" : "Подтвердить  (Enter)", voting, canConfirm, canConfirm);
             bar.Buttons[1].Set("Прервать для всех", true, true, false);
             bar.Buttons[2].Set("Уменьшить движение: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetHint((voting && !voted
-                ? "↑ ↓ или мышь — выбрать ответ · Enter или двойной щелчок — подтвердить"
-                : "Все участники должны выбрать ответ; ждать можно сколько нужно")
-                + " · Esc или Backspace (удерживать) — прервать для всех, коротко Esc — меню" + progress);
+            bar.SetHint((voting && !voted ? "↑↓ / мышь — выбор · Enter — голос" : "Ждём всех участников")
+                + " · держать Esc — прервать · тап Esc — меню" + progress);
         }
 
         private string ChosenHeader(GroupSnapshot s, ulong localId)

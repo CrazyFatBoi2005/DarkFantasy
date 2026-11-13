@@ -40,6 +40,8 @@ namespace DarkFantasy.Hints
         public string Id => id;
         public Transform Perch => perch;
         public HintVentHatch Hatch => hatch;
+        public int ApproachCount { get { int n = 0; foreach (var t in approach) if (t != null) n++; return n; } }
+        public int DepartureCount { get { int n = 0; foreach (var t in departure) if (t != null) n++; return n; } }
         public float FlightSpeed => flightSpeed;
         public float LandSeconds => landSeconds;
         public float TakeOffSeconds => takeOffSeconds;

@@ -104,7 +104,13 @@ namespace DarkFantasy.Castle
         /// Target distance: 55 percent of the full-power range. A tap (30 percent minimum power) falls short, a charged
         /// throw reaches it, a full one passes over the target's catch volume only if it is not aimed.
         /// </summary>
-        public static float TargetDistance(PlayerCapabilities c) => (float)Math.Round(.55f * ThrowRange(c, 1f, TargetHeight) * 2f) / 2f;
+        public static float TargetDistance(PlayerCapabilities c)
+        {
+            float full = ThrowRange(c, 1f, TargetHeight);
+            // At least twice what the weakest throw reaches (a charge is needed), at most 85 percent of the full range (it stays reachable).
+            float wanted = Math.Max(.55f * full, 2f * ThrowRange(c, MinimumThrowPower, TargetHeight));
+            return (float)Math.Round(Math.Min(wanted, .85f * full) * 2f) / 2f;
+        }
 
         public const float MinimumThrowPower = .3f;
         public static float PedestalDistance(PlayerCapabilities c) => Math.Max(2.5f, c.StandingHeight * 1.5f);

@@ -31,6 +31,11 @@ namespace DarkFantasy.EditorTools
             // A rebuild overwrites the same file, so the command is idempotent. The first run creates the scene with a new GUID.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var materials = EnsureMaterials();
+            // A dark neutral environment like the game's: no sky, almost no ambient. Hints are judged against warm local lamps only.
+            // Only this scene's lighting is set here; render pipeline, post-processing and the palette grading are not touched.
+            RenderSettings.skybox = null;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.045f, .045f, .055f);
 
             var netGo = new GameObject("NetworkManager");
             var manager = netGo.AddComponent<NetworkManager>();
@@ -44,8 +49,8 @@ namespace DarkFantasy.EditorTools
             floor.transform.position = new Vector3(0, 0, 15); floor.transform.localScale = new Vector3(10, 1, 8);
             floor.GetComponent<Renderer>().sharedMaterial = materials.floor;
             var light = new GameObject("Light").AddComponent<Light>();
-            light.type = LightType.Directional; light.intensity = 1.3f; light.transform.rotation = Quaternion.Euler(50f, 155f, 0f);
-            var camera = new GameObject("Offline Preview").AddComponent<Camera>();
+            light.type = LightType.Directional; light.intensity = .22f; light.color = new Color(.6f, .65f, .78f); light.transform.rotation = Quaternion.Euler(50f, 155f, 0f); light.shadows = LightShadows.None;
+            var camera = new GameObject("Offline Preview").AddComponent<Camera>(); camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.02f, .02f, .025f);
             camera.transform.position = new Vector3(0f, 6f, -8f); camera.transform.LookAt(new Vector3(0f, 1f, 12f));
 
             var root = new GameObject("Hints").transform;
@@ -79,9 +84,9 @@ namespace DarkFantasy.EditorTools
             AssetDatabase.Refresh();
             return new Mats
             {
-                floor = Material("Floor", new Color(.2f, .2f, .22f)),
-                wall = Material("Wall", new Color(.34f, .32f, .3f)),
-                plate = Material("Plate", new Color(.55f, .5f, .35f)),
+                floor = Material("Floor", new Color(.085f, .085f, .095f)),
+                wall = Material("Wall", new Color(.16f, .15f, .14f)),
+                plate = Material("Plate", new Color(.32f, .27f, .17f)),
             };
         }
 
@@ -89,7 +94,12 @@ namespace DarkFantasy.EditorTools
         {
             string path = DataFolder + "/Materials/" + name + ".mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
+            if (material != null)
+            {
+                // refresh the colour so a rebuild picks up changed lab tuning
+                material.color = color; if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+                EditorUtility.SetDirty(material); return material;
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             material = new Material(shader) { name = name, color = color };
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
@@ -103,6 +113,13 @@ namespace DarkFantasy.EditorTools
             go.transform.position = position; go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = material;
             return go;
+        }
+
+        /// <summary>A warm local light, like a torch. No shadows, a short range, so it only lights the thing it stands for.</summary>
+        private static void Lamp(string name, Vector3 position, Transform parent, float intensity = 3.2f, float range = 8f)
+        {
+            var go = new GameObject("Lamp " + name); go.transform.SetParent(parent, false); go.transform.position = position;
+            var l = go.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, .68f, .38f); l.intensity = intensity; l.range = range; l.shadows = LightShadows.None;
         }
 
         private static void Plate(string name, Vector3 position, Mats m, Transform parent)
@@ -126,8 +143,9 @@ namespace DarkFantasy.EditorTools
             DoorWalls("Personal", 0f, 15f, m, zone);
             Plate("Plate personal", new Vector3(0, 0, 10), m, zone);
 
+            Lamp("perch", new Vector3(-4f, 2.8f, 8f), zone); Lamp("plate", new Vector3(0, 2.4f, 9f), zone); Lamp("barrier", new Vector3(0, 2.8f, 12.8f), zone); Lamp("start", new Vector3(0, 2.6f, 1.5f), zone); Lamp("exit", new Vector3(0, 2.6f, 19f), zone);
             var barrier = HintBarrier.Create(HintsLabIds.PersonalBarrier, HintBarrierKind.Physical, HintAdmissionMode.Personal, new Vector3(0, 0, 15f), Quaternion.identity, new Vector3(3f, 3f, .3f), zone);
-            var text = HintWorldText.Create(HintsLabIds.PlateText, "Встань на плиту — проход откроется для тебя", new Vector3(0f, 1.9f, 10f), Quaternion.identity, HintTextAnchor.Floating, 2.6f, zone);
+            var text = HintWorldText.Create(HintsLabIds.PlateText, "Встань на плиту — проход откроется для тебя", new Vector3(0f, 2.9f, 10f), Quaternion.identity, HintTextAnchor.Floating, 3.4f, zone);
             var signal = HintSignal.Create(HintsLabIds.ExitSignal, "lab.exit.personal", new Vector3(0, 0, 20f), HintSignalCondition.BarrierAdmitted(HintsLabIds.PersonalBarrier), zone);
 
             var hint = HintEncounter.Create(HintsLabIds.PersonalHint, HintAudience.Personal,
@@ -156,9 +174,10 @@ namespace DarkFantasy.EditorTools
             DoorWalls("Team", x, 15f, m, zone);
             Plate("Plate team", new Vector3(x + 3f, 0, 10), m, zone);
 
+            Lamp("perch", new Vector3(x - 4f, 2.8f, 8f), zone); Lamp("plate", new Vector3(x + 3f, 2.4f, 9f), zone); Lamp("barrier", new Vector3(x, 2.8f, 12.8f), zone); Lamp("start", new Vector3(x, 2.6f, 1.5f), zone); Lamp("exit", new Vector3(x, 2.6f, 19f), zone);
             var barrier = HintBarrier.Create(HintsLabIds.TeamBarrier, HintBarrierKind.Physical, HintAdmissionMode.Team, new Vector3(x, 0, 15f), Quaternion.identity, new Vector3(3f, 3f, .3f), zone);
             var warning = HintBarrier.Create(HintsLabIds.Warning, HintBarrierKind.Warning, HintAdmissionMode.Team, new Vector3(x, 0, 12.5f), Quaternion.identity, new Vector3(3f, 1.5f, .3f), zone);
-            var text = HintWorldText.Create(HintsLabIds.TeamText, "Любой из вас может встать на плиту — решётка откроется для всех", new Vector3(x + 3f, 1.9f, 10f), Quaternion.identity, HintTextAnchor.Floating, 2.8f, zone);
+            var text = HintWorldText.Create(HintsLabIds.TeamText, "Любой из вас может встать на плиту — решётка откроется для всех", new Vector3(x + 3f, 2.9f, 10f), Quaternion.identity, HintTextAnchor.Floating, 3.4f, zone);
             var signal = HintSignal.Create(HintsLabIds.TeamSignal, "lab.exit.team", new Vector3(x, 0, 20f), HintSignalCondition.BarrierAdmitted(HintsLabIds.TeamBarrier), zone);
 
             var hint = HintEncounter.Create(HintsLabIds.TeamHint, HintAudience.Team,
@@ -177,7 +196,8 @@ namespace DarkFantasy.EditorTools
         {
             var zone = new GameObject("Vent hatch").transform; zone.SetParent(root, false);
             const float x = -24f;
-            Block("Wall with hatch", new Vector3(x, 1.5f, 12f), new Vector3(7f, 3f, .4f), m.wall, zone);
+            Block("Wall with hatch", new Vector3(x, 1.5f, 12.2f), new Vector3(7f, 3f, .8f), m.wall, zone); // 0.8 m thick: the raven body stays inside it
+            Lamp("hatch", new Vector3(x, 2.4f, 9.6f), zone); Lamp("hatch front", new Vector3(x, 1.2f, 7f), zone, 2f, 6f);
             // The hatch sits on the front face of the wall (z = 11.8) and looks into the room (-Z).
             var hatch = HintVentHatch.Create("lab.hatch", new Vector3(x, 1.4f, 11.8f), Quaternion.Euler(0f, 180f, 0f), zone, 1.2f);
             var route = HintRavenRoute.Create("lab.route.hatch", new Vector3[0], hatch.BirdSpot.position, 0f, new Vector3[0], zone);
@@ -214,6 +234,8 @@ namespace DarkFantasy.EditorTools
             {
                 text.ValidateGlyphs(out var report);
                 Debug.Log("[Hints] " + report);
+                if (!text.ValidateReadability(out var readability)) Debug.LogWarning("[Hints] " + readability);
+                else Debug.Log("[Hints] " + readability);
             }
         }
 

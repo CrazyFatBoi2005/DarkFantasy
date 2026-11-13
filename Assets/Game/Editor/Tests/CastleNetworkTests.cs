@@ -26,8 +26,7 @@ namespace DarkFantasy.EditorTests
     {
         private readonly List<NetworkManager> managers = new List<NetworkManager>();
         private readonly List<GameObject> scratch = new List<GameObject>();
-        private static ushort nextPort = 18010;
-        private ushort port;
+                private ushort port;
 
         private NetworkManager MakeManager(string name)
         {
@@ -45,20 +44,18 @@ namespace DarkFantasy.EditorTests
             return manager;
         }
 
-        private static IEnumerator Until(Func<bool> predicate, string description, float timeout = 10f)
+        private static IEnumerator Until(Func<bool> predicate, string description, float timeout = 25f)
         {
             float end = Time.realtimeSinceStartup + timeout;
             while (!predicate() && Time.realtimeSinceStartup < end) yield return null;
             Assert.IsTrue(predicate(), description);
         }
 
-        private IEnumerator Boot()
+        /// <summary>Everything that must run after Play Mode started. Edit-mode instructions (recompile, enter play) are yielded inline by each test body.</summary>
+        private void InPlay(ushort testPort)
         {
-            port = nextPort++;
-            CastleTestAssets.Ensure();
-            yield return new RecompileScripts(false);
-            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            yield return new EnterPlayMode();
+            port = testPort;
+            Application.runInBackground = true;   // the editor may be unfocused: nothing here may depend on focus
             Assert.IsTrue(Application.isPlaying, "The integration fixture must run in Play Mode.");
             foreach (var voice in Object.FindObjectsByType<DarkFantasy.Voice.VoiceRuntime>(FindObjectsSortMode.None)) voice.enabled = false;
             var scene = SceneManager.CreateScene("CastleTest"); SceneManager.SetActiveScene(scene);
@@ -118,7 +115,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator PurchaseIsServerAuthoritative()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18101);
             yield return ConnectPair();
             var host = hostManager; var client = clientManager;
             var hostController = SpawnController(host);
@@ -172,10 +173,14 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator StepsComeOnlyFromServerObstaclesAndAMistakeCostsNothing()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18102);
             yield return ConnectPair();
             var host = hostManager; var client = clientManager;
-            var spawn0 = Spawn(new Vector3(0f, 0f, 0f)); var spawn1 = Spawn(new Vector3(50f, 0f, 0f));
+            var spawn0 = Spawn(new Vector3(0f, 0f, 10f)); var spawn1 = Spawn(new Vector3(50f, 0f, 0f));
             var pit = CastleTestAssets.Volume("Pit", new Vector3(0f, 0f, 0f), new Vector3(4f, 4f, 4f));
             var landing = CastleTestAssets.Volume("Landing", new Vector3(0f, 0f, 20f), new Vector3(4f, 4f, 4f));
             var crouchLanding = CastleTestAssets.Volume("Crouch landing", new Vector3(0f, 0f, 40f), new Vector3(4f, 4f, 4f));
@@ -193,7 +198,11 @@ namespace DarkFantasy.EditorTests
             hostController.ServerObstacleEntered += (id, step) => entered.Add((id, step));
             var runtime = CastleSessionRuntime.Find(host);
 
-            // The host body is placed in corridor 0, inside the pit volume: the server calls it a mistake, once, and returns it to the start.
+            // The host body is placed in corridor 0 on the start of the jump. Wait for the placement grace of the controller to pass,
+            // then put the server copy into the pit: the server calls it a mistake, once, and returns it to the start.
+            yield return Until(() => entered.Contains((hostId, TutorialStep.Jump)), "Start of the obstacle reached");
+            yield return new WaitForSeconds(1.6f);
+            Place(host, hostId, pit.transform.position);
             yield return Until(() => mistakes.Count == 1, "Pit volume caused one mistake");
             Assert.AreEqual((hostId, TutorialStep.Jump), mistakes[0]);
             Assert.AreEqual(0, hostController.CorridorOf(hostId));
@@ -203,7 +212,6 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(1, hostController.ServerMistakes(hostId, TutorialStep.Jump));
             var hostBody = host.ConnectedClients[hostId].PlayerObject.transform;
             Assert.Less(Vector3.Distance(hostBody.position, jump.Start.position), 1.5f, "Back at the start of the current obstacle");
-            yield return Until(() => entered.Contains((hostId, TutorialStep.Jump)), "Start of the obstacle reached");
             yield return new WaitForSeconds(1.5f);
             Assert.AreEqual(1, mistakes.Count, "No repeated mistake after the return");
             Assert.IsFalse(clientController.ReportMistake(hostId, TutorialStep.Jump), "A client cannot trigger a mistake");
@@ -226,7 +234,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator DisconnectInsideTheOrbCleansUp()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18103);
             yield return ConnectPair();
             var host = hostManager; var client = clientManager;
             var spawn0 = Spawn(Vector3.zero); var spawn1 = Spawn(new Vector3(50f, 0f, 0f));
@@ -236,6 +248,7 @@ namespace DarkFantasy.EditorTests
             ulong clientId = client.LocalClientId;
             var state = CastleSessionRuntime.Find(host).State;
             yield return Until(() => hostController.CorridorOf(clientId) == 1, "Corridor assigned");
+            yield return new WaitForSeconds(1.6f);   // past the placement grace, so the controller does not move the body back
             hostController.ServerReportStep(clientId, TutorialStep.Jump);
             Place(host, clientId, hostController.OrbPosition);
             clientController.RequestEnterOrb();
@@ -254,7 +267,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator LateJoinerSeesTheStateAndGetsItsOwnCorridor()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18104);
             var host = MakeManager("Castle Host"); Assert.IsTrue(host.StartHost());
             var spawn0 = Spawn(Vector3.zero); var spawn1 = Spawn(new Vector3(50f, 0f, 0f));
             var hostController = SpawnController(host, c => Wire(c, new[] { spawn0, spawn1 }, new TutorialObstacle[0]));
@@ -280,7 +297,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator WipeRestoresTheEconomyToTheLastCheckpointOnAllPeers()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18105);
             yield return ConnectPair();
             var host = hostManager; var client = clientManager;
             var hostController = SpawnController(host);
@@ -339,7 +360,11 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator VoluntaryReturnNeedsEveryPlayerAndRestoresTheDeparture()
         {
-            yield return Boot();
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18106);
             yield return ConnectPair();
             var host = hostManager; var client = clientManager;
             var hostController = SpawnController(host);
@@ -365,6 +390,41 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => !state.InSortie, "Unanimous: the team returns");
             Assert.AreEqual(1, state.Stats.Returns);
             Assert.AreEqual(0, state.Stats.Falls, "A voluntary return is not a fall");
+        }
+
+        [UnityTest]
+        public IEnumerator PlainStartHostPlacesTheHostAndALateJoinerInTheirCorridors()
+        {
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18107);
+            // The lab case: no lobby flow drives this scene. The session flow object exists anyway (it bootstraps in every scene) and must not hold placement back.
+            Assert.IsNotNull(PortalSessionFlow.Instance, "the flow object exists, as in the lab");
+            var host = MakeManager("Castle Host"); Assert.IsTrue(host.StartHost());
+            var spawns = new[] { Spawn(new Vector3(30f, 0f, 0f)), Spawn(new Vector3(60f, 0f, 0f)), Spawn(new Vector3(90f, 0f, 0f)), Spawn(new Vector3(120f, 0f, 0f)) };
+            var farJump = CastleTestAssets.Obstacle<JumpObstacle>("Far jump", TutorialStep.Jump, 0, new Vector3(500f, 0f, 500f));
+            scratch.Add(farJump.gameObject);
+            var controller = SpawnController(host, c => Wire(c, spawns, new TutorialObstacle[] { farJump }));
+            ulong hostId = host.LocalClientId;
+            var enteredEvents = new List<(ulong, TutorialStep)>();
+            controller.ServerObstacleEntered += (id, step) => enteredEvents.Add((id, step));
+            Transform Body(NetworkManager m, ulong id) => m.ConnectedClients[id].PlayerObject.transform;
+            yield return Until(() => controller.CorridorOf(hostId) >= 0 && controller.CorridorOf(hostId) <= 3, "The host is given a corridor");
+            int hostCorridor = controller.CorridorOf(hostId);
+            yield return Until(() => enteredEvents.Contains((hostId, TutorialStep.Jump)), "The first obstacle is announced at placement, far from its start anchor");
+            yield return new WaitForSeconds(.5f);
+            Assert.AreEqual(1, enteredEvents.FindAll(e => e.Item1 == hostId && e.Item2 == TutorialStep.Jump).Count, "Announced exactly once");
+            yield return Until(() => Vector3.Distance(Body(host, hostId).position, spawns[hostCorridor].position) < 1f, "The host body is at its corridor spawn", 10f);
+            var late = MakeManager("Late Client"); Assert.IsTrue(late.StartClient());
+            yield return Until(() => late.IsConnectedClient && late.LocalClient != null && late.LocalClient.PlayerObject != null, "Late client connected");
+            ulong lateId = late.LocalClientId;
+            yield return Until(() => controller.CorridorOf(lateId) >= 0, "The late joiner is given a corridor");
+            Assert.AreNotEqual(hostCorridor, controller.CorridorOf(lateId), "Each player has their own corridor");
+            yield return Until(() => Vector3.Distance(Body(host, lateId).position, spawns[controller.CorridorOf(lateId)].position) < 1f, "The late joiner is at its spawn", 10f);
+            Body(host, hostId).position = new Vector3(0f, -200f, 0f);
+            yield return Until(() => Vector3.Distance(Body(host, hostId).position, spawns[hostCorridor].position) < 1f, "A body that fell out of the world is put back");
         }
 
         [UnityTearDown]

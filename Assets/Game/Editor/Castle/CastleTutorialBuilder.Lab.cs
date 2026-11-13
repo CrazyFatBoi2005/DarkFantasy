@@ -45,6 +45,7 @@ namespace DarkFantasy.EditorTools
             context.ReturnPoint = castleAnchor;
             var root = Build(context);
             castleAnchor.SetParent(root.transform, false);
+            CastleDialogueWiring.Wire();   // dialogue source on the hall anchor, dialogue director, exit waits for the dialogue: complete after one command
 
             var lab = new GameObject("Castle Lab");
             var labCtx = context;
@@ -57,21 +58,33 @@ namespace DarkFantasy.EditorTools
 
             var manager = new GameObject("NetworkManager").AddComponent<NetworkManager>();
             var transport = manager.gameObject.AddComponent<UnityTransport>();
+            if (manager.NetworkConfig == null) manager.NetworkConfig = new NetworkConfig();
             manager.NetworkConfig.NetworkTransport = transport;
             manager.NetworkConfig.EnableSceneManagement = true;
             manager.NetworkConfig.PlayerPrefab = player;
             manager.AddNetworkPrefab(player);
+            var stonePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StonePrefabPath);
+            if (stonePrefab != null) manager.AddNetworkPrefab(stonePrefab);   // the stone is placed in the scene; registering it keeps respawn and late join safe
 
             var cameraGo = new GameObject("Offline Preview");
             var camera = cameraGo.AddComponent<Camera>();
             camera.depth = -10f; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.02f, .015f, .03f);
             cameraGo.transform.position = new Vector3(CorridorX[1] + 6f, 8f, -10f);
             cameraGo.transform.rotation = Quaternion.Euler(22f, -12f, 0f);
-            RenderSettings.ambientLight = new Color(.1f, .09f, .12f);
+            // Dark like the game (palette "Ashen Night"): no sky, a very low flat ambient, warm local lights at the action points.
+            RenderSettings.skybox = null; RenderSettings.sun = null;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.045f, .04f, .05f);
+            RenderSettings.fog = false;
 
+            // In-scene NetworkObjects get their own hash only from a SAVED scene that is in the Build Settings (NetworkObject.OnValidate needs
+            // the scene's GlobalObjectId and CheckForInScenePlaced needs a build index): save, register, regenerate, verify, save again.
             EditorSceneManager.SaveScene(scene, LabScenePath);
             AddToBuildSettings(LabScenePath);
+            string idProblem = FinalizeNetworkIds(scene);
+            EditorSceneManager.SaveScene(scene, LabScenePath);
             AssetDatabase.SaveAssets();
+            if (idProblem != null) throw new System.InvalidOperationException("[Castle] Lab scene network ids are not unique: " + idProblem);
             Debug.Log($"[DarkFantasy] Castle tutorial lab saved: {LabScenePath}. Player prefab: {AssetDatabase.GetAssetPath(player)} " +
                       (composite ? "(Watcher body with skeleton system, network layer composed by the builder: UNVERIFIED in Play)" : "(zombie NetPlayer: no skeleton system, so the disassembly obstacle is skipped and deaths are simulated)") +
                       $". Capabilities: height {caps.StandingHeight:F2}, radius {caps.Radius:F2}, walk {caps.WalkSpeed:F2}, jump takeoff {caps.TakeoffSpeed:F2}, gravity {caps.Gravity:F1}. {context.Pieces} pieces, {context.Obstacles.Count} obstacles.");
@@ -92,6 +105,10 @@ namespace DarkFantasy.EditorTools
             var padCheckpoint = Mat("M_CastlePadCheckpoint", new Color(.1f, .2f, .45f), new Color(.15f, .35f, 1f));
             var padDie = Mat("M_CastlePadDie", new Color(.45f, .06f, .05f), new Color(1f, .1f, .08f));
             var padSucceed = Mat("M_CastlePadSucceed", new Color(.1f, .4f, .12f), new Color(.2f, .9f, .25f));
+
+            // Safe spawn: a NetworkManager spawns the player at the world origin before the controller places it. The origin lies between two
+            // corridors (no floor), so a solid pad is there; a missed placement can never drop a player into the void.
+            Cube(c, parent, "Lab Spawn Pad", new Vector3(0f, -.25f, 0f), new Vector3(3.6f, .5f, 3.6f), c.Floor);
 
             // Castle area: where the tutorial's exit leads and where a failed sortie returns.
             var castle = new GameObject("Castle Area").transform;

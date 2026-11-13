@@ -90,6 +90,91 @@ namespace DarkFantasy.EditorTests
             view.Tick(.016f, 9f, 1f, Vector3.forward * 3f);
         }
 
+        [Test]
+        public void WingsAreFoldedBackAlongTheBodyUnlessTheRavenFlies()
+        {
+            var view = Track(HintRavenView.CreatePlaceholder(null));
+            view.SetAnim(HintRavenAnim.Idle);
+            view.Tick(.016f, 0f, 0f, Vector3.forward);
+            foreach (var name in new[] { "wing left", "wing right" })
+            {
+                var wing = view.transform.Find(name);
+                Vector3 along = wing.parent.rotation * (wing.localRotation * Vector3.right * (name == "wing right" ? 1 : -1));
+                Assert.Less(along.z, -.9f, name + " points back along the body, not up");
+                Assert.Less(Mathf.Abs(along.y), .2f, name + " does not stick up");
+            }
+            view.SetAnim(HintRavenAnim.Fly);
+            for (int i = 0; i < 40; i++) view.Tick(.05f, 0f, 0f, Vector3.forward); // glide: wings spread
+            var spread = view.transform.Find("wing right");
+            Assert.Greater((spread.localRotation * Vector3.right).x, .6f, "spread sideways in flight");
+            view.SetAnim(HintRavenAnim.Talk, true);
+            for (int i = 0; i < 40; i++) view.Tick(.05f, 0f, 1f, Vector3.forward);
+            Assert.Less((view.transform.Find("wing right").localRotation * Vector3.right).z, -.9f, "folded again when it speaks");
+        }
+
+        [Test]
+        public void HatchNeckStretchesTheHeadWhileTheBodyStays()
+        {
+            var view = Track(HintRavenView.CreatePlaceholder(null));
+            var head = view.transform.Find("head"); var body = view.transform.Find("body");
+            float headZ = head.localPosition.z, bodyZ = body.localPosition.z;
+            view.SetNeck(.32f);
+            Assert.AreEqual(headZ + .32f, head.localPosition.z, 1e-4f);
+            Assert.AreEqual(bodyZ, body.localPosition.z, 1e-6f);
+            view.SetNeck(0f);
+            Assert.AreEqual(headZ, head.localPosition.z, 1e-4f);
+        }
+
+        [Test]
+        public void WorldTextInsideABarrierIsReportedAndBesideItPasses()
+        {
+            var barrier = Track(HintBarrier.Create("t.rb", HintBarrierKind.Physical, HintAdmissionMode.Personal, new Vector3(0, 0, 15), Quaternion.identity, new Vector3(3, 3, .3f)));
+            HintBarrier.All.Add(barrier);
+            var inside = Track(HintWorldText.Create("t.rt1", "x", new Vector3(0, 1.5f, 15), Quaternion.identity, HintTextAnchor.Surface, 2f));
+            Assert.IsFalse(inside.ValidateReadability(out var bad)); StringAssert.Contains("t.rb", bad);
+            var beside = Track(HintWorldText.Create("t.rt2", "x", new Vector3(0, 2.9f, 10), Quaternion.identity, HintTextAnchor.Floating, 3.4f));
+            Assert.IsTrue(beside.ValidateReadability(out var ok), ok);
+            HintBarrier.All.Remove(barrier);
+        }
+
+        // ------------------------------------------------------------------ scene validator
+
+        private HintEncounter CastleStyleEncounter(string id, string line, int approachPoints)
+        {
+            var perch = new Vector3(0, 4f, 4f);
+            var pts = new List<Vector3>(); for (int i = 0; i < approachPoints; i++) pts.Add(perch + new Vector3(0, -.2f + i * .1f, -3.2f + i * 1.8f));
+            var route = Track(HintRavenRoute.Create(id + ".route", pts.ToArray(), perch, 180f, new[] { perch + new Vector3(0, .3f, -5.5f) }));
+            return Track(HintEncounter.Create(id, HintAudience.Personal, new[] { line }, route));
+        }
+
+        [Test]
+        public void ValidatorAcceptsACastleStyleEncounterAndReportsBrokenOnes()
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.transform.position = new Vector3(0, -.5f, 0); floor.transform.localScale = new Vector3(40, 1, 40); created.Add(floor);
+            CastleStyleEncounter("v.good", "Нажми пробел.", 2);
+            var problems = new List<string>();
+            Assert.IsTrue(HintSceneValidator.Validate(problems), string.Join("\n", problems));
+            CastleStyleEncounter("v.empty", "  ", 2);
+            CastleStyleEncounter("v.noapproach", "Текст", 0);
+            problems.Clear();
+            Assert.IsFalse(HintSceneValidator.Validate(problems));
+            Assert.IsTrue(problems.Any(p => p.Contains("v.empty") && p.Contains("no line of text")), "empty line reported");
+            Assert.IsTrue(problems.Any(p => p.Contains("v.noapproach") && p.Contains("no approach waypoint")), "missing approach reported");
+            Assert.IsFalse(problems.Any(p => p.Contains("v.good")), "the good one stays clean");
+        }
+
+        [Test]
+        public void ValidatorReportsAPerchWithNoGroundAndAPerchInsideGeometry()
+        {
+            CastleStyleEncounter("v.void", "Текст", 2);
+            var problems = new List<string>();
+            Assert.IsFalse(HintSceneValidator.Validate(problems));
+            Assert.IsTrue(problems.Any(p => p.Contains("v.void") && p.Contains("no ground below")));
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube); block.transform.position = new Vector3(0, 4f, 4f); block.transform.localScale = Vector3.one * 2f; created.Add(block);
+            problems.Clear(); HintSceneValidator.Validate(problems);
+            Assert.IsTrue(problems.Any(p => p.Contains("inside geometry")));
+        }
+
         // ------------------------------------------------------------------ shield pool
 
         [Test]

@@ -56,8 +56,20 @@ namespace DarkFantasy.Hints
             if (!clientReady) InitializeClient();
             // A duplicate packet must never create a second raven.
             if (clientRuns.ContainsKey(message.RunId)) return;
-            try { clientRuns[message.RunId] = new HintClientRun(this, message, ravenPrefab, visualsRoot); }
-            catch (Exception e) { Debug.LogException(e, this); }
+            try
+            {
+                var run = new HintClientRun(this, message, ravenPrefab, visualsRoot);
+                clientRuns[message.RunId] = run;
+                if (run.Problem != null)
+                    Debug.LogWarning("[Hints] Run " + message.RunId + " of encounter '" + message.EncounterId + "' cannot be presented properly: " + run.Problem + ".", this);
+                ReportPresentation(message.RunId, run.Problem == null ? PresentationOk : PresentationDegraded, run.Problem);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[Hints] Run " + message.RunId + " of encounter '" + message.EncounterId + "' failed to start on this client: " + e.Message, this);
+                Debug.LogException(e, this);
+                ReportPresentation(message.RunId, PresentationFailed, e.Message);
+            }
         }
 
         private void ClientOnPhase(uint runId, HintRunState phase, HintEndReason? reason)
@@ -143,30 +155,45 @@ namespace DarkFantasy.Hints
             return true;
         }
 
-        // ------------------------------------------------------------------ small, unobtrusive skip line (not a window)
+        // ------------------------------------------------------------------ small skip line (not a window)
 
+        /// <summary>
+        /// A key cap and one word at the bottom of the screen, in the dialogue font, scaled with the screen height. It sits below the subtitle strip
+        /// (the strip starts about 14% above the bottom), so the two never overlap. Team speech adds the vote count N/M.
+        /// </summary>
         private void OnGUI()
         {
             if (!clientReady || clientRuns.Count == 0) return;
             var run = VotableRun();
             if (run == null) return;
             var font = HintSpeechPresenter.Font;
+            int size = Mathf.Max(14, Mathf.RoundToInt(Screen.height * .03f));
             if (skipStyle == null || skipFont != font)
             {
                 skipFont = font;
-                skipStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 13, font = font, richText = false };
-                skipStyle.normal.textColor = new Color(.9f, .9f, .86f, .78f);
+                skipStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, font = font, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             }
-            string key = skipKey.ToString();
-            string text = run.LocalVoted ? "Вы за пропуск" : "[" + key + "] пропустить";
-            if (run.IsTeam) text += "  ·  " + run.Votes + "/" + run.Listeners;
-            const float w = 260f, h = 22f;
-            var rect = new Rect((Screen.width - w) * .5f, Screen.height - 54f, w, h);
-            // One-pixel shadow keeps the line readable on any background without a panel.
-            var shadow = rect; shadow.x += 1f; shadow.y += 1f;
-            var old = skipStyle.normal.textColor;
-            skipStyle.normal.textColor = new Color(0f, 0f, 0f, .7f); GUI.Label(shadow, text, skipStyle);
-            skipStyle.normal.textColor = old; GUI.Label(rect, text, skipStyle);
+            skipStyle.fontSize = size;
+            string label = run.LocalVoted ? "вы за пропуск" : "пропустить";
+            if (run.IsTeam) label += "  " + run.Votes + "/" + run.Listeners;
+            string key = skipKey.ToString().ToUpperInvariant();
+            float cap = size * 1.7f, gap = size * .5f;
+            float labelWidth = skipStyle.CalcSize(new GUIContent(label)).x;
+            float total = cap + gap + labelWidth;
+            float x = (Screen.width - total) * .5f, y = Screen.height - size * 3.1f;
+            var capRect = new Rect(x, y, cap, cap);
+            var old = GUI.color;
+            // dark plate with a thin warm rim: readable on any background, no bright fill
+            GUI.color = new Color(.78f, .62f, .36f, run.LocalVoted ? .5f : .95f); GUI.DrawTexture(capRect, Texture2D.whiteTexture);
+            var inner = new Rect(capRect.x + 2f, capRect.y + 2f, capRect.width - 4f, capRect.height - 4f);
+            GUI.color = new Color(.07f, .06f, .05f, .96f); GUI.DrawTexture(inner, Texture2D.whiteTexture);
+            GUI.color = old;
+            skipStyle.alignment = TextAnchor.MiddleCenter; skipStyle.normal.textColor = new Color(.96f, .92f, .8f, 1f);
+            GUI.Label(capRect, key, skipStyle);
+            var labelRect = new Rect(x + cap + gap, y, labelWidth + 4f, cap);
+            skipStyle.alignment = TextAnchor.MiddleLeft;
+            skipStyle.normal.textColor = new Color(0f, 0f, 0f, .85f); GUI.Label(new Rect(labelRect.x + 2f, labelRect.y + 2f, labelRect.width, labelRect.height), label, skipStyle);
+            skipStyle.normal.textColor = new Color(.96f, .92f, .8f, 1f); GUI.Label(labelRect, label, skipStyle);
         }
     }
 }

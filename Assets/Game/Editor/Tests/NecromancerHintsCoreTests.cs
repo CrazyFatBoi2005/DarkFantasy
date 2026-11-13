@@ -380,6 +380,19 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void CancelAndResetRemoveARunThatIsAlreadyLeavingWithoutEndingItTwice()
+        {
+            Def("a"); var run = Start("a"); ToSpeaking(run); manager.Tick(4.1);
+            Assert.AreEqual(HintRunState.Leaving, run.State);
+            Assert.IsFalse(manager.TriggerFor("a", 1, T()), "the raven is still leaving");
+            manager.ResetAll();
+            Assert.AreEqual(HintRunState.Done, run.State);
+            Assert.AreEqual(1, ended.Count, "the reason was decided once and stays");
+            Assert.AreEqual(1, finished.Count);
+            Assert.IsTrue(manager.TriggerFor("a", 1, T()), "after a restore the encounter is triggerable again");
+        }
+
+        [Test]
         public void ResetAllCancelsRunsAndForgetsProgress()
         {
             Def("a"); Def("b"); Start("a"); manager.ReportTaskDone("b", 1);

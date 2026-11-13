@@ -366,6 +366,53 @@ namespace DarkFantasy.EditorTests
             HostDirector.ServerCancel("t.hit");
         }
 
+        [UnityTest]
+        public IEnumerator EncounterBuiltLikeTheCastleBuilderDoesIsShownOnTheClient()
+        {
+            yield return new RecompileScripts(false); PrepareEditor(); yield return new EnterPlayMode();
+            yield return Setup(0, 18051);
+            // exactly the calls CastleTutorialBuilder.BuildHints makes, with the glue's runtime line override
+            var perch = new Vector3(-15f, 4f, 4f);
+            var group = new GameObject("Castle-like hints"); created.Add(group);
+            var route = HintRavenRoute.Create("castle.test.route", new[] { perch + new Vector3(0f, -.2f, -3.2f), perch + new Vector3(0f, -.1f, -1.4f) }, perch, 180f,
+                new[] { perch + new Vector3(0f, 0f, -2.5f), perch + new Vector3(0f, .3f, -5.5f) }, group.transform);
+            var encounter = HintEncounter.Create("castle.test.jump", HintAudience.Personal, new[] { "Прыгни через препятствие." }, route, HintArrivalMode.Flight, HintFocusMode.Free, group.transform);
+            var def = encounter.ToDef();
+            def.Lines = new[] { new HintLineDef { Text = "Нажми пробел, чтобы прыгнуть." } };
+            def.EndOnTaskDone = true;
+            HostDirector.ServerRegisterDefinition(def);
+            ulong me = host.LocalClientId;
+            Assert.IsTrue(HostDirector.ServerTriggerFor("castle.test.jump", me));
+            var serverRun = HostDirector.Runs.Runs[0];
+            yield return Until(() => HostDirector.ClientRunCount == 1, "the host machine shows the run");
+            var clientRun = HostDirector.ClientRuns.First();
+            Assert.IsNull(clientRun.Problem, "nothing is wrong with a route built this way");
+            Assert.IsTrue(HostDirector.ServerPresentationConfirmed(serverRun.RunId, me), "the client confirmed the presentation");
+            yield return Until(() => clientRun.Phase == HintRunState.Speaking, "speaking");
+            Assert.AreEqual("Нажми пробел, чтобы прыгнуть.", DialogueSpeech.ActiveSubtitleText);
+            var view = Object.FindObjectsByType<HintRavenView>(FindObjectsSortMode.None).Single();
+            Assert.Less(Vector3.Distance(view.transform.position, perch), .3f, "the raven stands on the perch");
+            Assert.IsTrue(view.GetComponentsInChildren<Renderer>().All(r => r.enabled), "and is visible");
+            HostDirector.ServerCancel("castle.test.jump");
+        }
+
+        [UnityTest]
+        public IEnumerator AnEncounterThatCannotBePresentedSaysSoLoudly()
+        {
+            yield return new RecompileScripts(false); PrepareEditor(); yield return new EnterPlayMode();
+            yield return Setup(0, 18052);
+            HostDirector.ServerRegisterDefinition(new HintEncounterDef
+            {
+                Id = "t.noroute", Audience = HintAudience.Personal, RouteId = "route.that.does.not.exist", Lines = new[] { new HintLineDef { Text = "Слышно?", Seconds = 1f } },
+            });
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("no raven route on the server"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("cannot be presented properly.*no raven route with id"));
+            Assert.IsTrue(HostDirector.ServerTriggerFor("t.noroute", host.LocalClientId));
+            yield return Until(() => HostDirector.ClientRunCount == 1, "shown at the director as a fallback");
+            Assert.IsNotNull(HostDirector.ClientRuns.First().Problem);
+            HostDirector.ServerCancel("t.noroute");
+        }
+
         [UnityTearDown]
         public IEnumerator Cleanup()
         {

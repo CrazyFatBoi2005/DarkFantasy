@@ -38,7 +38,7 @@ namespace DarkFantasy.Castle
         [Header("Rules")]
         [Tooltip("Off by default so an unfinished dialogue system can never soft-lock the exit.")]
         [SerializeField] private bool requireGroupDialogue;
-        [SerializeField, Min(0f)] private float spawnGraceSeconds = .4f;
+        [SerializeField, Min(0f)] private float spawnGraceSeconds = 1.2f;
         [SerializeField, Min(.2f)] private float mistakeCooldownSeconds = 1.2f;
         [SerializeField, Min(.5f)] private float unavailableGraceSeconds = 3f;
         [SerializeField, Min(1f)] private float inspectReach = 6f;
@@ -53,6 +53,9 @@ namespace DarkFantasy.Castle
         private CorridorAllocator allocator;
         private readonly Dictionary<ulong, double> placedAt = new Dictionary<ulong, double>();
         private readonly Dictionary<ulong, double> lastMistakeAt = new Dictionary<ulong, double>();
+        private readonly Dictionary<ulong, double> lastRescue = new Dictionary<ulong, double>();
+        /// <summary>A training body this far below its corridor spawn has fallen out of the world and is put back.</summary>
+        public const float FallRescueMetres = 40f;
         private readonly Dictionary<(ulong, TutorialStep), double> unavailableSince = new Dictionary<(ulong, TutorialStep), double>();
         private readonly Dictionary<ulong, byte> skipped = new Dictionary<ulong, byte>();
         private readonly List<ulong> scratchIds = new List<ulong>();
@@ -311,7 +314,9 @@ namespace DarkFantasy.Castle
             CheckHall(ids);
             bool open = state.Progress.Check(ids).Ready && HallGateOpen;
             if (gateOpen.Value != open) gateOpen.Value = open;
-            if (dirty && Time.unscaledTime >= nextPublish) { dirty = false; nextPublish = Time.unscaledTime + .15f; Publish(ids, state); }
+            // Publish on a timer, not only when this controller marked itself dirty: the economy also changes through the session runtime
+            // (checkpoint restores, level awards) and the replicated rows must follow. Unchanged rows are not written.
+            if (Time.unscaledTime >= nextPublish) { dirty = false; nextPublish = Time.unscaledTime + .15f; Publish(ids, state); }
         }
 
         private void CleanupGone(IReadOnlyList<ulong> ids)
@@ -320,7 +325,7 @@ namespace DarkFantasy.Castle
             foreach (var pair in placedAt) if (!Contains(ids, pair.Key)) scratchIds.Add(pair.Key);
             foreach (var pair in lastMistakeAt) if (!Contains(ids, pair.Key) && !scratchIds.Contains(pair.Key)) scratchIds.Add(pair.Key);
             foreach (var pair in skipped) if (!Contains(ids, pair.Key) && !scratchIds.Contains(pair.Key)) scratchIds.Add(pair.Key);
-            for (int i = 0; i < scratchIds.Count; i++) { placedAt.Remove(scratchIds[i]); lastMistakeAt.Remove(scratchIds[i]); skipped.Remove(scratchIds[i]); }
+            for (int i = 0; i < scratchIds.Count; i++) { placedAt.Remove(scratchIds[i]); lastMistakeAt.Remove(scratchIds[i]); lastRescue.Remove(scratchIds[i]); skipped.Remove(scratchIds[i]); }
             if (obstacles == null) return;
             for (int i = 0; i < obstacles.Length; i++)
             {
@@ -335,7 +340,9 @@ namespace DarkFantasy.Castle
         private void PlaceNewcomers(IReadOnlyList<ulong> ids, CastleSessionState state)
         {
             if (corridorSpawns.Length == 0) return;
-            var flow = PortalSessionFlow.Instance;
+            // The session flow bootstraps itself in EVERY scene, but only a hub that it loaded tracks "scene synchronized" per player. In another
+            // scene (the test lab, started with a plain StartHost) waiting for it would wait forever, so it is consulted in the hub only.
+            var flow = gameObject.scene.name == PortalSessionFlow.HubScene ? PortalSessionFlow.Instance : null;
             double now = Time.unscaledTimeAsDouble;
             for (int i = 0; i < ids.Count; i++)
             {
@@ -353,9 +360,17 @@ namespace DarkFantasy.Castle
                 {
                     placedAt[id] = now; dirty = true;
                     player.Teleport(spawn.position, spawn.rotation);
+                    // The player starts AT the first obstacle: announce it now, whatever the distance to its start anchor, so the first lesson
+                    // (the raven greeting) never depends on walking onto a volume.
+                    var first = CurrentLinear(id, allocator.GetOrAssign(id), state);
+                    if (first != null && CastleLayout.IsCorridorObstacle(first.Step) && state.MarkObstacleEntered(id, first.Step)) ServerObstacleEntered?.Invoke(id, first.Step);
                 }
-                else if (now - at < spawnGraceSeconds && (player.transform.position - spawn.position).sqrMagnitude > 9f)
-                    player.Teleport(spawn.position, spawn.rotation); // another system placed it after us
+                else if ((now - at < spawnGraceSeconds && (player.transform.position - spawn.position).sqrMagnitude > 9f)
+                    || player.transform.position.y < spawn.position.y - FallRescueMetres)
+                {
+                    // Another system placed it after us, or the body fell out of the world: put it back (at most four times a second).
+                    if (!lastRescue.TryGetValue(id, out double last) || now - last > .25) { lastRescue[id] = now; player.Teleport(spawn.position, spawn.rotation); }
+                }
             }
         }
 

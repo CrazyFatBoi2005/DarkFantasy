@@ -119,7 +119,7 @@ namespace DarkFantasy.Hints
         public int Cancel(string encounterId)
         {
             int n = 0;
-            foreach (var run in Snapshot()) if (run.EncounterId == encounterId && run.State != HintRunState.Done) { End(run, HintEndReason.Cancelled); n++; }
+            foreach (var run in Snapshot()) if (run.EncounterId == encounterId && run.State != HintRunState.Done) { Abort(run); n++; }
             TryStartQueued();
             return n;
         }
@@ -149,7 +149,7 @@ namespace DarkFantasy.Hints
 
         private void RemoveListenerFrom(HintRun run, ulong clientId)
         {
-            if (run.Audience == HintAudience.Personal || run.ListenerCount <= 1) { End(run, HintEndReason.Cancelled); return; }
+            if (run.Audience == HintAudience.Personal || run.ListenerCount <= 1) { Abort(run); return; }
             run.RemoveListener(clientId);
             if (activeByClient.TryGetValue(clientId, out var held) && held == run) activeByClient.Remove(clientId);
             ListenerRemoved?.Invoke(run, clientId);
@@ -198,7 +198,7 @@ namespace DarkFantasy.Hints
         /// <summary>Cancels every queued or running run but keeps the suppression state (scene unload, shutdown).</summary>
         public void CancelAll()
         {
-            foreach (var run in Snapshot()) if (run.State != HintRunState.Done) End(run, HintEndReason.Cancelled);
+            foreach (var run in Snapshot()) Abort(run);
         }
 
         public IEnumerable<string> EncounterIds => defs.Keys;
@@ -206,7 +206,7 @@ namespace DarkFantasy.Hints
         /// <summary>Forgets all suppression state and cancels all runs. Used when progress is restored.</summary>
         public void ResetAll()
         {
-            foreach (var run in Snapshot()) if (run.State != HintRunState.Done) End(run, HintEndReason.Cancelled);
+            foreach (var run in Snapshot()) Abort(run);
             tasksDone.Clear();
         }
 
@@ -272,6 +272,17 @@ namespace DarkFantasy.Hints
         {
             run.State = state; run.ElapsedInState = leftover;
             PhaseChanged?.Invoke(run);
+        }
+
+        /// <summary>
+        /// Cancels a run no matter where it is. A run whose reason was already decided and whose raven is still leaving cannot end twice
+        /// (the reason stays), but it is removed at once, so it no longer blocks a new trigger or holds the player's speech slot.
+        /// </summary>
+        private void Abort(HintRun run)
+        {
+            if (run.State == HintRunState.Done) return;
+            if (!run.HasEnded) End(run, HintEndReason.Cancelled);
+            else Finish(run);
         }
 
         private void End(HintRun run, HintEndReason reason)

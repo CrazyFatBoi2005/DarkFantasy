@@ -27,6 +27,10 @@ namespace DarkFantasy.EditorTools
             if (GameObject.Find(CastleTutorialBuilder.RootName) == null) throw new System.InvalidOperationException("Castle tutorial was not added to the hub.");
             CastleDialogueWiring.Wire();
             if (!EditorSceneManager.SaveScene(scene)) throw new System.InvalidOperationException("PortalFloor was not saved.");
+            // Unique NetworkObject hashes need the saved scene: regenerate, verify, save once more.
+            string idProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new System.InvalidOperationException("PortalFloor was not saved after regenerating network ids.");
+            if (idProblem != null) throw new System.InvalidOperationException("PortalFloor network ids are not unique: " + idProblem);
             Debug.Log("[DarkFantasy] PortalFloor saved with castle tutorial and group dialogue.");
         }
 

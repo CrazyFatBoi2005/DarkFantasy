@@ -34,9 +34,13 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void AnAssetWithTheOldStepNumberingFallsBackToTheDefaults()
         {
-            var tuning = ScriptableObject.CreateInstance<CastleTuning>();   // layout version 0 = saved before the field existed
+            var tuning = ScriptableObject.CreateInstance<CastleTuning>();
             try
             {
+                // CreateInstance runs Reset(), which stamps the current layout; an asset saved before the field existed has version 0.
+                var so = new UnityEditor.SerializedObject(tuning);
+                so.FindProperty("layoutVersion").intValue = 0;
+                so.ApplyModifiedPropertiesWithoutUndo();
                 Assert.IsFalse(tuning.IsCurrentLayout);
                 var rules = tuning.Rules;
                 Assert.IsTrue(rules.TryStep(TutorialStep.Skeleton, out _), "Old numbering would map step 4 to a different quest");

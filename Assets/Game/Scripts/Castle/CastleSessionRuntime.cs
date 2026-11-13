@@ -46,6 +46,8 @@ namespace DarkFantasy.Castle
         /// </summary>
         public Func<bool> ReturnHandler { get; set; }
         public CastleTuning Tuning { get; private set; }
+        /// <summary>Server. The economy was restored to a checkpoint (level restore, wipe or voluntary return). The hints glue resyncs from it.</summary>
+        public event Action<RestoreCause> EconomyRestored;
 
         // Mirror for the HUD, valid on every peer.
         public bool ViewInSortie { get; private set; }
@@ -161,6 +163,7 @@ namespace DarkFantasy.Castle
             var report = State.TryRestore(RestoreCause.LevelCheckpoint, Now, manager.ConnectedClientsIds, RestoreEquipment);
             if (!report.Applied) return false;
             levelRestoreDeadline = 0; vote.Reset(); dirty = true;
+            EconomyRestored?.Invoke(RestoreCause.LevelCheckpoint);
             Debug.Log($"[Castle] Level restored to '{report.CheckpointId}': {report.RestoredPlayers} players restored, {report.FailedPlayers.Count} not restored.");
             return true;
         }
@@ -174,6 +177,7 @@ namespace DarkFantasy.Castle
             var report = State.TryRestore(cause, Now, manager.ConnectedClientsIds, RestoreEquipment);
             if (!report.Applied) return false;
             vote.Reset(); pendingReturn = true; levelRestoreDeadline = 0; dirty = true;
+            EconomyRestored?.Invoke(cause);
             Debug.Log($"[Castle] Sortie {State.SortieId} returns to the castle ({cause}) from '{report.CheckpointId}': restored {report.RestoredPlayers}, not restored {report.FailedPlayers.Count}.");
             return true;
         }
@@ -430,8 +434,8 @@ namespace DarkFantasy.Castle
             if (Cursor.lockState != CursorLockMode.Locked) return;
             var local = NetPlayer.Local;
             if (local != null && PlayerActionLocks.Blocks(local)) return;
-            if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) RequestVote(true);
-            if (keyboard.backspaceKey.wasPressedThisFrame) RequestVote(false);
+            if (keyboard[CastleControls.VoteYesKey].wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) RequestVote(true);
+            if (keyboard[CastleControls.VoteNoKey].wasPressedThisFrame) RequestVote(false);
         }
     }
 }

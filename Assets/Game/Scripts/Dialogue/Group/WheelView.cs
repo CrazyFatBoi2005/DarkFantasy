@@ -216,7 +216,7 @@ namespace DarkFantasy.Dialogue
             bar.Buttons[0].Set("", false, false, false);
             bar.Buttons[1].Set("Прервать для всех", true, true, false);
             bar.Buttons[2].Set("Уменьшить движение: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetHint("Исход определил сервер до вращения и он одинаков у всех · Esc или Backspace (удерживать) — прервать для всех, коротко Esc — меню" + progress);
+            bar.SetHint("Исход одинаков у всех · держать Esc — прервать · тап Esc — меню" + progress);
         }
 
         private void BuildLegend(GroupSnapshot s)

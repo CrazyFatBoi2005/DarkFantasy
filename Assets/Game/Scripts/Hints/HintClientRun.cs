@@ -45,6 +45,8 @@ namespace DarkFantasy.Hints
         public string CurrentSubtitle => lineIndex >= 0 && lineIndex < texts.Length ? texts[lineIndex] : null;
         public int SubtitleLineIndex => lineIndex;
         public bool Disposed => disposed;
+        /// <summary>Why this run cannot be presented properly on this machine, or null. Set once in the constructor; the director reports it loudly.</summary>
+        public string Problem { get; private set; }
 
         public HintClientRun(HintDirector owner, HintRunStartMsg start, GameObject ravenPrefab, Transform visualsRoot)
         {
@@ -53,15 +55,20 @@ namespace DarkFantasy.Hints
             arrival = (HintArrivalMode)start.Arrival;
             route = HintRavenRoute.Find(start.RouteId.ToString());
             Listeners = start.Listeners;
+            bool anyText = false;
+            foreach (var t in texts) if (!string.IsNullOrWhiteSpace(t)) { anyText = true; break; }
+            if (!anyText) Problem = "the encounter has no line of text";
+            if (route == null) Problem = (Problem != null ? Problem + "; " : "") + "no raven route with id '" + start.RouteId + "' is registered on this machine (the route object is missing, inactive or has another id), so the raven would appear at the director";
             if (route != null)
             {
                 arrivePath = route.ApproachPath(arrival); leavePath = route.DeparturePath(arrival);
                 perchPosition = route.PerchPosition(arrival); perchRotation = route.PerchRotation(arrival);
+                if (arrival == HintArrivalMode.Flight && arrivePath.Length < .05f) Problem = (Problem != null ? Problem + "; " : "") + "route '" + start.RouteId + "' has no approach waypoint (the raven would not fly in)";
+                if (arrival == HintArrivalMode.VentHatch && route.Hatch == null) Problem = (Problem != null ? Problem + "; " : "") + "route '" + start.RouteId + "' has no vent hatch";
             }
             else
             {
-                // No authored route: appear calmly at the director. Reported once, the designer must assign a route.
-                Debug.LogWarning("[Hints] Encounter '" + start.EncounterId + "' has no raven route; the raven is placed at the director.", owner);
+                // No authored route: appear calmly at the director. The director reports the problem (see HintDirector.ClientOnRunStart).
                 perchPosition = owner.transform.position + Vector3.up * .2f; perchRotation = owner.transform.rotation;
                 arrivePath = HintPath.FromWaypoints(new[] { perchPosition + Vector3.up * 3f, perchPosition }, .25f, false);
                 leavePath = HintPath.FromWaypoints(new[] { perchPosition, perchPosition + Vector3.up * 4f }, .25f, false);
@@ -74,7 +81,8 @@ namespace DarkFantasy.Hints
             else view = HintRavenView.CreatePlaceholder(visualsRoot);
             view.name = "Raven run " + start.RunId;
             view.Hit += OnViewHit;
-            view.SetAnim(HintRavenAnim.Fly);
+            // In a hatch the wings stay folded: there is no room to spread them inside the duct.
+            view.SetAnim(arrival == HintArrivalMode.VentHatch ? HintRavenAnim.Idle : HintRavenAnim.Fly);
             Place(0f, Time.unscaledDeltaTime);
             if (start.Focus == (byte)HintFocusMode.Staged) BeginFocus();
         }
@@ -136,7 +144,7 @@ namespace DarkFantasy.Hints
                 case HintRunState.Leaving:
                     // The speech and the staged focus are over; subtitles stop here even if a line is still unfinished (skip).
                     StopSpeech(); ReleaseFocus();
-                    view.SetAnim(HintRavenAnim.TakeOff);
+                    if (arrival != HintArrivalMode.VentHatch) view.SetAnim(HintRavenAnim.TakeOff);
                     takeOffTriggered = true;
                     break;
             }
@@ -205,7 +213,9 @@ namespace DarkFantasy.Hints
                         float m = Smooth(u);
                         position = arrivePath.Sample(arrivePath.Length * m, out var tangent);
                         rotation = hatch.BirdSpot.rotation;
-                        hatch.SetTarget(Smooth((u - .1f) / .5f));
+                        // The body slides up behind the flap, then the neck reaches out through it: the head pushes the flap as it passes.
+                        view.SetNeck(hatch.NeckReach * Smooth((u - .25f) / .5f));
+                        hatch.SetTarget(Smooth((u - .3f) / .35f));
                         if (!pushTriggered && u > .1f) { pushTriggered = true; view.PushFlap(); }
                         view.SetVisible(u > .04f);
                     }
@@ -222,7 +232,7 @@ namespace DarkFantasy.Hints
                 }
                 case HintRunState.Perched:
                 case HintRunState.Speaking:
-                    if (hatch != null) hatch.SetTarget(1f);
+                    if (hatch != null) { hatch.SetTarget(1f); view.SetNeck(hatch.NeckReach); }
                     break;
                 case HintRunState.Leaving:
                 {
@@ -231,7 +241,8 @@ namespace DarkFantasy.Hints
                         float withdraw = Mathf.Clamp01(t / Mathf.Max(.05f, hatch.WithdrawSeconds));
                         position = leavePath.Sample(Vector3.Distance(hatch.BirdSpot.position, hatch.InsidePoint.position) * Smooth(withdraw) + Mathf.Max(0f, (t - hatch.WithdrawSeconds)) * route.FlightSpeed, out _);
                         rotation = hatch.BirdSpot.rotation;
-                        hatch.SetTarget(withdraw > .55f ? 0f : 1f);
+                        view.SetNeck(hatch.NeckReach * (1f - Smooth(withdraw * 2f)));
+                        hatch.SetTarget(withdraw > .5f ? 0f : 1f);
                         view.SetVisible(withdraw < .98f);
                     }
                     else

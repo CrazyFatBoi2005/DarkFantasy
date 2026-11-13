@@ -34,14 +34,23 @@ namespace DarkFantasy.EditorTools
             manager.NetworkConfig.EnableSceneManagement = true;
             manager.AddNetworkPrefab(player);
 
+            // A dark, neutral room close to the game's "Ashen Night" mood: dim floor, dark flat ambient, one warm light.
+            // Only scene-local environment values are set; no render pipeline or grading setting is touched.
+            RenderSettings.skybox = null;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.07f, .07f, .09f);
+            RenderSettings.fog = false;
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane); floor.name = "Floor"; floor.transform.localScale = Vector3.one * 3f;
-            var light = new GameObject("Light").AddComponent<Light>();
-            light.type = LightType.Directional; light.intensity = 1.2f; light.transform.rotation = Quaternion.Euler(40f, 155f, 0f);
+            var floorRenderer = floor.GetComponent<Renderer>(); floorRenderer.sharedMaterial = new Material(floorRenderer.sharedMaterial) { color = new Color(.12f, .115f, .11f) };
+            var light = new GameObject("Warm light").AddComponent<Light>();
+            light.type = LightType.Directional; light.intensity = .9f; light.color = new Color(1f, .78f, .55f); light.transform.rotation = Quaternion.Euler(48f, 155f, 0f);
             var camera = new GameObject("Offline Preview").AddComponent<Camera>();
-            camera.transform.position = new Vector3(0f, 3f, -6f); camera.transform.LookAt(new Vector3(0f, 1f, 3f));
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.04f, .04f, .05f);
+            camera.transform.position = new Vector3(0f, 3f, -4f); camera.transform.LookAt(new Vector3(0f, 1f, 7f));
 
-            var groupNpc = MakeNpc("Страж ворот (Group)", new Vector3(0f, 1f, 3f), new Color(.7f, .35f, .3f));
-            var soloNpc = MakeNpc("Старый привратник (Solo)", new Vector3(-5f, 1f, 3f), new Color(.35f, .5f, .7f));
+            // The players spawn near the origin; the NPCs stand several metres ahead so both are visible from the start.
+            var groupNpc = MakeNpc("Страж ворот (Group)", "Страж ворот\nгруппа", new Vector3(2.5f, 1f, 8f), new Color(.7f, .35f, .3f));
+            var soloNpc = MakeNpc("Старый привратник (Solo)", "Привратник\nсоло", new Vector3(-2.5f, 1f, 8f), new Color(.35f, .5f, .7f));
             var groupSource = groupNpc.AddComponent<DialogueSource>();
             var soloSource = soloNpc.AddComponent<DialogueSource>();
             Set(groupSource, so => { so.FindProperty("sourceId").stringValue = GroupDialogueLabSamples.GroupSourceId; so.FindProperty("speakerName").stringValue = "Страж ворот"; so.FindProperty("startRadius").floatValue = 6f; });
@@ -89,13 +98,16 @@ namespace DarkFantasy.EditorTools
             Debug.Log("[DarkFantasy] Dialogue Director ready in scene '" + scene.name + "' (" + director.name + ").", director);
         }
 
-        private static GameObject MakeNpc(string name, Vector3 position, Color color)
+        private static GameObject MakeNpc(string name, string caption, Vector3 position, Color color)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule); go.name = name; go.transform.position = position;
             var renderer = go.GetComponent<Renderer>(); var material = new Material(renderer.sharedMaterial) { color = color }; renderer.sharedMaterial = material;
+            // About the width of the capsule (1 m), above its head, always facing the camera.
             var label = new GameObject("Name").AddComponent<TextMesh>();
-            label.transform.SetParent(go.transform, false); label.transform.localPosition = new Vector3(0f, 1.6f, 0f);
-            label.text = name; label.characterSize = .12f; label.fontSize = 48; label.anchor = TextAnchor.MiddleCenter;
+            label.transform.SetParent(go.transform, false); label.transform.localPosition = new Vector3(0f, 1.55f, 0f);
+            label.text = caption; label.fontSize = 48; label.characterSize = .028f; label.anchor = TextAnchor.LowerCenter; label.alignment = TextAlignment.Center;
+            label.color = new Color(.95f, .92f, .84f);
+            label.gameObject.AddComponent<GroupDialogueLabBillboard>();
             return go;
         }
 

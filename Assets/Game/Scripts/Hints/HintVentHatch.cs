@@ -12,7 +12,7 @@ namespace DarkFantasy.Hints
     public sealed class HintVentHatch : MonoBehaviour
     {
         [SerializeField] private string id = "hatch";
-        [Tooltip("Where the bird's head and chest stand while it speaks (just outside the flap). Forward = looking into the room.")]
+        [Tooltip("Where the raven's feet stand while it speaks: behind the hatch plane, body hidden in the wall. The head comes out on its neck. Forward = looking into the room.")]
         [SerializeField] private Transform birdSpot;
         [Tooltip("Hidden start point behind the flap, inside the vent duct.")]
         [SerializeField] private Transform insidePoint;
@@ -24,6 +24,8 @@ namespace DarkFantasy.Hints
         [Tooltip("Flap hinge (top edge). Rotates about local X; negative = swings into the room.")]
         [SerializeField] private Transform flapHinge;
         [SerializeField, Range(10f, 80f)] private float openAngle = 55f;
+        [Tooltip("How far the neck stretches so the head clears the flap while the body stays behind the wall (metres).")]
+        [SerializeField, Range(0f, .8f)] private float neckReach = .32f;
         [SerializeField, Min(.2f)] private float emergeSeconds = 1.4f;
         [SerializeField, Min(.2f)] private float withdrawSeconds = 1.1f;
         [Tooltip("Build the black frame and flap from primitives at runtime when no art is assigned.")]
@@ -38,6 +40,7 @@ namespace DarkFantasy.Hints
         public Transform BirdSpot => birdSpot != null ? birdSpot : transform;
         public Transform InsidePoint => insidePoint != null ? insidePoint : transform;
         public Transform[] ExitPath => exitPath;
+        public float NeckReach => neckReach;
         public float EmergeSeconds => emergeSeconds;
         public float WithdrawSeconds => withdrawSeconds;
         public float OpenFraction => openFraction;
@@ -111,9 +114,9 @@ namespace DarkFantasy.Hints
             go.transform.SetPositionAndRotation(position, rotation);
             var hatch = go.AddComponent<HintVentHatch>();
             hatch.id = hatchId;
-            hatch.birdSpot = Child(go.transform, "bird spot", new Vector3(0f, -.04f, .26f));
-            hatch.insidePoint = Child(go.transform, "inside", new Vector3(0f, -.04f, -.55f));
-            hatch.exitPath = new[] { Child(go.transform, "exit 1", new Vector3(0f, -.04f, -.55f - exitLength)) };
+            hatch.birdSpot = Child(go.transform, "bird spot", new Vector3(0f, -.31f, -.34f));
+            hatch.insidePoint = Child(go.transform, "inside", new Vector3(0f, -.31f, -.84f));
+            hatch.exitPath = new[] { Child(go.transform, "exit 1", new Vector3(0f, -.31f, -.84f - exitLength)) };
             return hatch;
         }
 

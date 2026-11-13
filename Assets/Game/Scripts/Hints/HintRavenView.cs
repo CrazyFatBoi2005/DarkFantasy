@@ -30,14 +30,15 @@ namespace DarkFantasy.Hints
         public const float MinimumHitSpeed = 2.5f;
 
         [SerializeField] private Animator animator;
-        [SerializeField] private Transform wingLeft, wingRight, head, beakUpper, beakLower;
+        [SerializeField] private Transform wingLeft, wingRight, head, beakUpper, beakLower, neck;
         [SerializeField] private Collider hitCollider;
         [SerializeField] private Renderer[] renderers = Array.Empty<Renderer>();
 
         private readonly HashSet<string> animatorParameters = new HashSet<string>();
         private bool proceduralMotion = true;
         private float flapPhase;
-        private float wingSpread, talk;
+        private float wingSpread, wingShown, talk, neckExtension;
+        private Vector3 headRest, neckRestScale, neckRestPosition;
         private Vector3 headLook;
 
         /// <summary>A projectile passed through the raven: world point on the hit collider, outward normal, the object that hit.</summary>
@@ -54,26 +55,29 @@ namespace DarkFantasy.Hints
             if (parent != null) root.transform.SetParent(parent, false);
             var view = root.AddComponent<HintRavenView>();
             var dark = HintMaterials.Opaque(new Color(.035f, .035f, .045f), .45f);
-            var beak = HintMaterials.Opaque(new Color(.12f, .11f, .1f), .2f);
+            var beak = HintMaterials.Opaque(new Color(.34f, .29f, .2f), .2f);
             var list = new List<Renderer>();
             Renderer R(GameObject g) { var r = g.GetComponent<Renderer>(); list.Add(r); return r; }
 
             var body = HintMaterials.Primitive(PrimitiveType.Sphere, "body", root.transform, new Vector3(0, .2f, 0), new Vector3(.24f, .2f, .42f), dark); R(body);
             R(HintMaterials.Primitive(PrimitiveType.Cube, "tail", root.transform, new Vector3(0, .2f, -.3f), new Vector3(.14f, .02f, .26f), dark));
+            // The neck is a thin bar between body and head. Normally hidden inside the body; a vent hatch stretches it so only head and neck leave the wall.
+            var neckBar = HintMaterials.Primitive(PrimitiveType.Cube, "neck", root.transform, new Vector3(0, .29f, .14f), new Vector3(.07f, .07f, .1f), dark); R(neckBar);
+            view.neck = neckBar.transform; view.neckRestPosition = neckBar.transform.localPosition; view.neckRestScale = neckBar.transform.localScale;
             var headPivot = new GameObject("head").transform; headPivot.SetParent(root.transform, false); headPivot.localPosition = new Vector3(0, .31f, .18f);
             R(HintMaterials.Primitive(PrimitiveType.Sphere, "skull", headPivot, Vector3.zero, new Vector3(.15f, .14f, .17f), dark));
             var upper = new GameObject("beak upper").transform; upper.SetParent(headPivot, false); upper.localPosition = new Vector3(0, -.005f, .08f);
-            R(HintMaterials.Primitive(PrimitiveType.Cube, "beak", upper, new Vector3(0, 0, .05f), new Vector3(.035f, .028f, .12f), beak));
+            R(HintMaterials.Primitive(PrimitiveType.Cube, "beak", upper, new Vector3(0, 0, .06f), new Vector3(.04f, .03f, .15f), beak));
             var lower = new GameObject("beak lower").transform; lower.SetParent(headPivot, false); lower.localPosition = new Vector3(0, -.03f, .075f);
-            R(HintMaterials.Primitive(PrimitiveType.Cube, "beak", lower, new Vector3(0, 0, .04f), new Vector3(.03f, .02f, .09f), beak));
+            R(HintMaterials.Primitive(PrimitiveType.Cube, "beak", lower, new Vector3(0, 0, .05f), new Vector3(.034f, .022f, .12f), beak));
             Transform Wing(string name, float side)
             {
-                var pivot = new GameObject(name).transform; pivot.SetParent(root.transform, false); pivot.localPosition = new Vector3(side * .1f, .27f, .02f);
+                var pivot = new GameObject(name).transform; pivot.SetParent(root.transform, false); pivot.localPosition = new Vector3(side * .12f, .23f, .02f);
                 R(HintMaterials.Primitive(PrimitiveType.Cube, "feathers", pivot, new Vector3(side * .26f, 0, -.04f), new Vector3(.52f, .025f, .3f), dark));
                 return pivot;
             }
             view.wingLeft = Wing("wing left", -1f); view.wingRight = Wing("wing right", 1f);
-            view.head = headPivot; view.beakUpper = upper; view.beakLower = lower;
+            view.head = headPivot; view.beakUpper = upper; view.beakLower = lower; view.headRest = headPivot.localPosition;
             view.renderers = list.ToArray();
             view.hitCollider = AddHitVolume(root.transform, .38f, new Vector3(0, .24f, 0));
             view.ConfigureRuntime();
@@ -148,6 +152,19 @@ namespace DarkFantasy.Hints
             Bool(ParamTalk, talking || anim == HintRavenAnim.Talk);
         }
 
+        /// <summary>
+        /// Stretches the head forward by <paramref name="metres"/> on a neck. A vent hatch uses it so the body stays behind the wall while only
+        /// the head and neck come out. Has no effect on an artist's prefab that has no neck.
+        /// </summary>
+        public void SetNeck(float metres)
+        {
+            neckExtension = Mathf.Max(0f, metres);
+            if (neck == null || head == null || !proceduralMotion) return;
+            head.localPosition = headRest + new Vector3(0, 0, neckExtension);
+            neck.localScale = new Vector3(neckRestScale.x, neckRestScale.y, neckRestScale.z + neckExtension);
+            neck.localPosition = neckRestPosition + new Vector3(0, 0, neckExtension * .5f);
+        }
+
         public void PushFlap() => Trigger(ParamPush);
         public void SetSpeed(float value) { if (animatorParameters.Contains(ParamSpeed)) animator.SetFloat(ParamSpeed, value); }
 
@@ -160,22 +177,28 @@ namespace DarkFantasy.Hints
             if (!proceduralMotion) return;
             talk = Mathf.MoveTowards(talk, talkAmount, deltaTime * 8f);
             flapPhase += flapRate * deltaTime * Mathf.PI * 2f;
-            float spread = wingSpread;
+            // Wings are folded along the flanks (pointing back and a little down) unless the raven is in flight. They only spread and flap in flight.
+            wingShown = Mathf.MoveTowards(wingShown, wingSpread, deltaTime * 4f);
+            float spread = wingShown;
             float beat = flapRate > .01f ? Mathf.Sin(flapPhase) : .15f;
-            float angle = Mathf.Lerp(78f, beat * 38f, spread);
-            if (wingLeft != null) wingLeft.localRotation = Quaternion.Euler(0, 0, -angle);
-            if (wingRight != null) wingRight.localRotation = Quaternion.Euler(0, 0, angle);
+            float wingYaw = Mathf.Lerp(90f, 0f, spread);
+            float flap = beat * 38f * spread;
+            // Rolling the plate a quarter turn about its own length stands it on edge, flat against the flank like a folded wing.
+            var fold = Quaternion.Euler(90f * (1f - spread), 0, 0);
+            if (wingRight != null) { wingRight.localRotation = Quaternion.Euler(0, wingYaw, 0) * Quaternion.Euler(0, 0, flap) * fold; wingRight.localScale = new Vector3(Mathf.Lerp(.65f, 1f, spread), 1f, 1f); }
+            if (wingLeft != null) { wingLeft.localRotation = Quaternion.Euler(0, -wingYaw, 0) * Quaternion.Euler(0, 0, -flap) * fold; wingLeft.localScale = new Vector3(Mathf.Lerp(.65f, 1f, spread), 1f, 1f); }
             if (head != null)
             {
                 Vector3 local = transform.InverseTransformPoint(lookTarget) - head.localPosition;
                 float yaw = Mathf.Clamp(Mathf.Atan2(local.x, Mathf.Max(.01f, local.z)) * Mathf.Rad2Deg, -65f, 65f);
                 float pitch = Mathf.Clamp(-Mathf.Atan2(local.y, Mathf.Max(.01f, new Vector2(local.x, local.z).magnitude)) * Mathf.Rad2Deg, -25f, 35f);
                 headLook = Vector3.Lerp(headLook, new Vector3(pitch, yaw, 0f), 1f - Mathf.Exp(-6f * deltaTime));
-                float nod = talk > .01f ? Mathf.Sin(Time.unscaledTime * 11f) * 5f * talk : 0f;
+                float nod = talk > .01f ? Mathf.Sin(Time.unscaledTime * 9f) * 7f * talk : 0f;
                 head.localRotation = Quaternion.Euler(headLook.x + nod, headLook.y, 0f);
             }
-            float open = talk * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 13f)) * 22f;
-            if (beakUpper != null) beakUpper.localRotation = Quaternion.Euler(-open * .4f, 0, 0);
+            // A clearly visible beak: it opens wide and closes about six times a second while the raven speaks.
+            float open = talk * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f * Mathf.PI)) * 34f;
+            if (beakUpper != null) beakUpper.localRotation = Quaternion.Euler(-open * .45f, 0, 0);
             if (beakLower != null) beakLower.localRotation = Quaternion.Euler(open, 0, 0);
         }
 

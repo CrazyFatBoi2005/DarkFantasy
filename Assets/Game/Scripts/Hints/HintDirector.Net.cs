@@ -93,6 +93,64 @@ namespace DarkFantasy.Hints
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void ReportBarrierContactRpc(FixedString64Bytes barrierId, RpcParams rpc = default) { ServerAcceptContact(barrierId.ToString(), rpc.Receive.SenderClientId); }
 
+        // ------------------------------------------------------------------ presentation acknowledgement (no silent failures)
+
+        internal const byte PresentationOk = 0, PresentationDegraded = 1, PresentationFailed = 2;
+        private const double AckSeconds = 3.0;
+        private readonly Dictionary<(uint run, ulong client), double> pendingAcks = new Dictionary<(uint, ulong), double>();
+        private readonly HashSet<(uint run, ulong client)> confirmed = new HashSet<(uint, ulong)>();
+        private readonly List<(uint run, ulong client)> ackScratch = new List<(uint, ulong)>();
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void PresentationRpc(uint runId, byte status, FixedString128Bytes reason, RpcParams rpc = default) { ServerAcceptPresentation(runId, status, reason.ToString(), rpc.Receive.SenderClientId); }
+
+        private void ReportPresentation(uint runId, byte status, string reason)
+        {
+            if (!IsSpawned) return;
+            if (reason == null) reason = string.Empty;
+            if (reason.Length > 40) reason = reason.Substring(0, 40);
+            if (IsServer) ServerAcceptPresentation(runId, status, reason, LocalClientId); else PresentationRpc(runId, status, reason);
+        }
+
+        private void ServerAcceptPresentation(uint runId, byte status, string reason, ulong sender)
+        {
+            if (!IsServerActive) return;
+            pendingAcks.Remove((runId, sender));
+            if (status == PresentationOk) confirmed.Add((runId, sender));
+        }
+
+        /// <summary>True once the client confirmed that it shows the raven of the run properly. Server only.</summary>
+        public bool ServerPresentationConfirmed(uint runId, ulong clientId) => confirmed.Contains((runId, clientId));
+
+        private void ServerExpectPresentation(HintRun run)
+        {
+            double deadline = Time.unscaledTimeAsDouble + AckSeconds;
+            foreach (var c in run.Listeners) pendingAcks[(run.RunId, c)] = deadline;
+        }
+
+        private void ServerForgetPresentation(uint runId)
+        {
+            ackScratch.Clear();
+            foreach (var k in pendingAcks.Keys) if (k.run == runId) ackScratch.Add(k);
+            foreach (var k in confirmed) if (k.run == runId) ackScratch.Add(k);
+            foreach (var k in ackScratch) { pendingAcks.Remove(k); confirmed.Remove(k); }
+        }
+
+        private void ServerCheckPresentation()
+        {
+            if (pendingAcks.Count == 0) return;
+            double now = Time.unscaledTimeAsDouble;
+            ackScratch.Clear();
+            foreach (var kv in pendingAcks) if (now > kv.Value) ackScratch.Add(kv.Key);
+            foreach (var k in ackScratch)
+            {
+                pendingAcks.Remove(k);
+                var run = Runs.Find(k.run);
+                Debug.LogWarning("[Hints] Run " + k.run + " of encounter '" + (run != null ? run.EncounterId : "?") + "': client " + k.client
+                    + " did not confirm within " + AckSeconds + " s that it shows the raven. The start message did not arrive or the client failed without an error. Nothing is shown to that player.", this);
+            }
+        }
+
         /// <summary>Votes to skip the speech of the run. The server decides: personal - this vote alone; team - all listeners.</summary>
         public void RequestSkip(uint runId)
         {

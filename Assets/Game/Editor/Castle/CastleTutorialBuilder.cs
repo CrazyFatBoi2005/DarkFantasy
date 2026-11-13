@@ -62,6 +62,8 @@ namespace DarkFantasy.EditorTools
             context.ReturnPoint.SetParent(root.transform, true);
             Undo.RegisterCreatedObjectUndo(root, "Add castle tutorial");
             Undo.CollapseUndoOperations(group);
+            string idProblem = FinalizeNetworkIds(scene);
+            if (idProblem != null) Debug.LogWarning("[Castle] Network ids are not final yet (" + idProblem + "). Save the scene and run Dark Fantasy > Castle > Fix Network Ids (CastleHubInstall.Run does it for you).");
             EditorSceneManager.MarkSceneDirty(scene);
             Selection.activeGameObject = root;
             Debug.Log($"[DarkFantasy] Castle tutorial added to {HubSceneName} at {HubOrigin}: 4 corridors, {context.Pieces} greybox pieces, {context.Obstacles.Count} obstacles. Scene NOT saved. Tuning: {TuningPath}");
@@ -97,6 +99,57 @@ namespace DarkFantasy.EditorTools
             return removed;
         }
 
+        private const System.Reflection.BindingFlags Any = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+
+        /// <summary>
+        /// Gives every in-scene NetworkObject its own GlobalObjectIdHash. Netcode computes it in <c>NetworkObject.OnValidate</c> from the object's
+        /// GlobalObjectId, which exists only for a saved scene; objects created or cloned by a builder in one editor call otherwise keep the
+        /// prefab's hash (or 0) and collide ("tried to registered with ScenePlacedObjects which already contains the same GlobalObjectIdHash").
+        /// Call it after the scene was saved and is in the Build Settings. Returns null when all hashes are non-zero and pairwise different.
+        /// </summary>
+        public static string FinalizeNetworkIds(Scene scene)
+        {
+            var validate = typeof(NetworkObject).GetMethod("OnValidate", Any);
+            if (validate == null) return "NetworkObject.OnValidate was not found in this Netcode version";
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var no in root.GetComponentsInChildren<NetworkObject>(true))
+                {
+                    validate.Invoke(no, null);
+                    EditorUtility.SetDirty(no);
+                }
+            if (scene.IsValid()) EditorSceneManager.MarkSceneDirty(scene);
+            return ValidateNetworkIds(scene);
+        }
+
+        /// <summary>Null when every NetworkObject of the scene has a non-zero hash different from all others; otherwise a description.</summary>
+        public static string ValidateNetworkIds(Scene scene)
+        {
+            var field = typeof(NetworkObject).GetField("GlobalObjectIdHash", Any);
+            if (field == null) return "NetworkObject.GlobalObjectIdHash was not found in this Netcode version";
+            var seen = new Dictionary<uint, string>();
+            var problems = new List<string>();
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var no in root.GetComponentsInChildren<NetworkObject>(true))
+                {
+                    uint hash = (uint)field.GetValue(no);
+                    string path = no.transform.name;
+                    for (var p = no.transform.parent; p != null; p = p.parent) path = p.name + "/" + path;
+                    if (hash == 0) problems.Add(path + " has hash 0");
+                    else if (seen.TryGetValue(hash, out var other)) problems.Add(path + " shares hash " + hash + " with " + other);
+                    else seen[hash] = path;
+                }
+            return problems.Count == 0 ? null : string.Join("; ", problems);
+        }
+
+        [MenuItem("Dark Fantasy/Castle/Fix Network Ids In Open Scene")]
+        private static void FixIdsMenu()
+        {
+            var scene = SceneManager.GetActiveScene();
+            string problem = FinalizeNetworkIds(scene);
+            if (problem == null) Debug.Log("[Castle] All NetworkObjects in '" + scene.name + "' have unique ids. Save the scene.");
+            else Debug.LogError("[Castle] " + problem + " (is the scene saved and in the Build Settings?)");
+        }
+
         /// <summary>True when the open scene has a tutorial root of the current layout version.</summary>
         public static bool HasCurrentLayout(Scene scene)
         {
@@ -123,6 +176,9 @@ namespace DarkFantasy.EditorTools
             public readonly List<TutorialItemDisplay> Displays = new List<TutorialItemDisplay>();
             public int Pieces;
             public float Ceiling;
+            public TutorialVolume OrbRoomVolume;
+            public TutorialGate HallGate, ExitGate;
+            public Transform OrbObject;
             public GameObject StonePrefab;
             public Ctx(PlayerCapabilities caps, Vector3 origin, bool lab) { Caps = caps; Origin = origin; Lab = lab; Ceiling = Mathf.Max(4.5f, caps.StandingHeight + 2.4f); }
         }
@@ -311,8 +367,10 @@ namespace DarkFantasy.EditorTools
 
             float hallZ0 = corridorEnd;   // the hall floor overlaps the corridor floors: no crack behind the last barrier
             var hall = BuildHall(c, hallZ0, out var anchor, out var hallGate);
+            c.HallGate = hallGate;
             float roomZ0 = hallZ0 + HallLength;
             BuildOrbRoom(c, roomZ0, out var orbObject, out var exitGate, out float exitZ1);
+            c.ExitGate = exitGate; c.OrbObject = orbObject;
             BuildExit(c, exitZ1);
             BuildSkeletonAuthority(c);
 
@@ -330,6 +388,7 @@ namespace DarkFantasy.EditorTools
             var so = new SerializedObject(controller);
             so.FindProperty("requireGroupDialogue").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
+            BuildHints(c, hall);
             return rootGo;
         }
 
@@ -636,6 +695,7 @@ namespace DarkFantasy.EditorTools
             Cube(c, root, "Room Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, RoomLength + .4f), c.Stone);
             WallWithDoor(c, root, "Room Back", z1, ceil);
             exitGate = HallGate(c, root, z1, ceil, TutorialGateKind.Exit);
+            c.OrbRoomVolume = Vol(root, "Orb Room Volume", new Vector3(cx, 1.5f, (z0 + z1) * .5f), new Vector3(HallWidth - 1f, 3f, RoomLength - 1f));
 
             float orbZ = z0 + 9f;
             Cube(c, root, "Orb Pedestal", new Vector3(cx, .5f, orbZ), new Vector3(1.4f, 1f, 1.4f), c.Stone);

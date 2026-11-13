@@ -29,7 +29,6 @@ namespace DarkFantasy.Hints
         private HintDirector sinkDirector;
         private readonly List<string> log = new List<string>();
         private readonly StringBuilder text = new StringBuilder();
-        private GUIStyle small;
 
         private void Log(string line) { log.Insert(0, Time.unscaledTime.ToString("0.0") + "  " + line); if (log.Count > 14) log.RemoveAt(log.Count - 1); }
 
@@ -48,48 +47,75 @@ namespace DarkFantasy.Hints
             }
         }
 
+        private bool collapsed;
+        private GUIStyle label, header;
+
         private void OnGUI()
         {
             var manager = NetworkManager.Singleton; if (manager == null) return;
-            if (small == null) small = new GUIStyle(GUI.skin.label) { fontSize = 12, wordWrap = true };
-            GUILayout.BeginArea(new Rect(12, 12, 430, Screen.height - 24), GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("Лаборатория подсказок некроманта");
-            if (!manager.IsListening) Connect(manager); else Controls(manager);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
+            if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.F1) collapsed = !collapsed;
+            // Scale with screen height and keep the panel in the upper right: the subtitle strip (bottom) and the raven's approach (left) stay free.
+            float scale = Mathf.Max(1f, Screen.height / 900f);
+            var old = GUI.matrix; var oldColor = GUI.color;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            float vw = Screen.width / scale, vh = Screen.height / scale;
+            if (label == null)
+            {
+                label = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
+                header = new GUIStyle(label) { fontSize = 16, fontStyle = FontStyle.Bold };
+            }
+            label.normal.textColor = new Color(.92f, .9f, .82f); header.normal.textColor = new Color(1f, .85f, .55f);
+            if (collapsed)
+            {
+                var tab = new Rect(vw - 190f, 8f, 182f, 26f);
+                GUI.color = new Color(.05f, .045f, .04f, 1f); GUI.DrawTexture(tab, Texture2D.whiteTexture); GUI.color = oldColor;
+                if (GUI.Button(tab, "F1 — панель подсказок")) collapsed = false;
+            }
+            else
+            {
+                var panel = new Rect(vw - 458f, 8f, 450f, Mathf.Min(vh * .66f, vh - 280f));
+                GUI.color = new Color(.05f, .045f, .04f, 1f); GUI.DrawTexture(panel, Texture2D.whiteTexture); GUI.color = oldColor;
+                GUILayout.BeginArea(new Rect(panel.x + 8f, panel.y + 6f, panel.width - 16f, panel.height - 12f));
+                scroll = GUILayout.BeginScrollView(scroll);
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Подсказки некроманта", header);
+                if (GUILayout.Button("F1 — скрыть", GUILayout.Width(110f))) collapsed = true;
+                GUILayout.EndHorizontal();
+                if (!manager.IsListening) Connect(manager); else Controls(manager);
+                GUILayout.EndScrollView();
+                GUILayout.EndArea();
+            }
+            GUI.matrix = old; GUI.color = oldColor;
         }
 
         private void Connect(NetworkManager manager)
         {
-            GUILayout.Label("1. Нажмите «Хост». Второй экземпляр игры (или второй редактор) нажмите «Клиент» — проверить личные подсказки и допуск.", small);
+            Instructions();
+            GUILayout.Space(6);
             address = GUILayout.TextField(address);
             if (GUILayout.Button("Хост")) { manager.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", HintsLabIds.Port, "0.0.0.0"); manager.StartHost(); }
-            if (GUILayout.Button("Клиент")) { manager.GetComponent<UnityTransport>().SetConnectionData(address, HintsLabIds.Port); manager.StartClient(); }
-            GUILayout.Space(6);
-            Instructions();
+            if (GUILayout.Button("Клиент (второй экземпляр)")) { manager.GetComponent<UnityTransport>().SetConnectionData(address, HintsLabIds.Port); manager.StartClient(); }
         }
 
         private void Instructions()
         {
-            GUILayout.Label("Что проверить:", small);
-            GUILayout.Label("• Войдите в квадрат перед плитой: прилетит ворон (личная подсказка), субтитры идут без озвучки.", small);
-            GUILayout.Label("• X — голос за пропуск речи. Пропуск не открывает проход и не убирает надпись в мире.", small);
-            GUILayout.Label("• Встаньте на плиту: проход откроется только вам, сигнал цели обновится (см. панель карты ниже).", small);
-            GUILayout.Label("• Подойдите к решётке до плиты: сработает подсказка о закрытом проходе. Знак-предупреждение проходим.", small);
-            GUILayout.Label("• Поднимите камень (E) и бросьте в ворона: вспышка щита, ворон продолжает говорить, урона нет.", small);
-            GUILayout.Label("• Общая подсказка: пропуск только если проголосуют все. Плита справа открывает общую решётку всем.", small);
-            GUILayout.Label("• Люк слева: ворон толкает заслонку головой, говорит из отверстия и уходит.", small);
+            GUILayout.Label("Как проверить:", header);
+            GUILayout.Label("1. Нажмите «Хост» (для проверки на двоих — «Клиент» во втором экземпляре).", label);
+            GUILayout.Label("2. Идите вперёд в квадрат перед плитой: прилетит ворон и заговорит.", label);
+            GUILayout.Label("3. X — голос за пропуск речи. Проход от этого не откроется.", label);
+            GUILayout.Label("4. Встаньте на плиту: решётка пропустит вас. Сигнал цели обновится в панели «карта».", label);
+            GUILayout.Label("5. E — взять камень, бросить в ворона: вспышка щита, речь не прерывается.", label);
+            GUILayout.Label("6. Справа — общая подсказка, слева — люк в стене.", label);
         }
 
         private void Controls(NetworkManager manager)
         {
             var director = HintDirector.Instance;
-            GUILayout.Label((manager.IsHost ? "Хост" : "Клиент") + ", мой id " + manager.LocalClientId + ", игроков: " + (manager.IsServer ? manager.ConnectedClientsIds.Count.ToString() : "?"), small);
-            if (director == null) { GUILayout.Label("Директор подсказок ещё не создан.", small); return; }
+            GUILayout.Label((manager.IsHost ? "Хост" : "Клиент") + ", мой id " + manager.LocalClientId + ", игроков: " + (manager.IsServer ? manager.ConnectedClientsIds.Count.ToString() : "?"), label);
+            if (director == null) { GUILayout.Label("Директор подсказок ещё не создан.", label); return; }
             if (manager.IsServer)
             {
-                GUILayout.Label("— Только хост —", small);
+                GUILayout.Label("— Только хост —", label);
                 if (GUILayout.Button("Личная подсказка: плита (мне)")) Log(director.ServerTriggerFor(HintsLabIds.PersonalHint, manager.LocalClientId) ? "запущено: личная" : "отказ: уже идёт или уже выполнено");
                 if (GUILayout.Button("Общая подсказка (команда, фокус на вороне)")) Log(director.ServerTrigger(HintsLabIds.TeamHint) ? "запущено: общая" : "отказ: уже идёт");
                 if (GUILayout.Button("Подсказка из люка (мне)")) Log(director.ServerTriggerFor(HintsLabIds.HatchHint, manager.LocalClientId) ? "запущено: люк" : "отказ");
@@ -100,37 +126,38 @@ namespace DarkFantasy.Hints
                 if (GUILayout.Button("Вернуть время: считать всё пройденным"))
                 { director.ServerApplyProgress((b, c) => true, (e, c) => true); Log("прогресс восстановлен: всё пройдено"); }
             }
-            else GUILayout.Label("Кнопки запуска доступны хосту. Клиент играет, голосует и проходит.", small);
+            else GUILayout.Label("Кнопки запуска доступны хосту. Клиент играет, голосует и проходит.", label);
             RunsPanel(director);
             BarrierPanel(director);
             SignalPanel(director);
-            GUILayout.Label("Журнал:", small);
-            foreach (var line in log) GUILayout.Label(line, small);
+            GUILayout.Label("Журнал:", label);
+            foreach (var line in log) GUILayout.Label(line, label);
+            GUILayout.Space(6); Instructions();
             if (GUILayout.Button("Отключиться")) manager.Shutdown();
         }
 
         private void RunsPanel(HintDirector director)
         {
-            GUILayout.Space(4); GUILayout.Label("Подсказки на этой машине: " + director.ClientRunCount + "  · щитов показано: " + director.ShieldsShown + "  · ударов: " + director.LocalHitCount, small);
+            GUILayout.Space(4); GUILayout.Label("Подсказки на этой машине: " + director.ClientRunCount + "  · щитов показано: " + director.ShieldsShown + "  · ударов: " + director.LocalHitCount, label);
             foreach (var run in director.ClientRuns)
-                GUILayout.Label("  " + run.EncounterId + " #" + run.RunId + " — " + run.Phase + (run.IsTeam ? "  голоса " + run.Votes + "/" + run.Listeners : "") + (run.HasFocus ? "  [фокус]" : ""), small);
-            if (director.IsServerActive) GUILayout.Label("Сервер: возвратов игрока от барьера: " + director.CorrectionCount, small);
+                GUILayout.Label("  " + run.EncounterId + " #" + run.RunId + " — " + run.Phase + (run.IsTeam ? "  голоса " + run.Votes + "/" + run.Listeners : "") + (run.HasFocus ? "  [фокус]" : ""), label);
+            if (director.IsServerActive) GUILayout.Label("Сервер: возвратов игрока от барьера: " + director.CorrectionCount, label);
         }
 
         private void BarrierPanel(HintDirector director)
         {
-            GUILayout.Space(4); GUILayout.Label("Барьеры (для меня):", small);
+            GUILayout.Space(4); GUILayout.Label("Барьеры (для меня):", label);
             foreach (var b in HintBarrier.All)
-                GUILayout.Label("  " + b.Id + " [" + (b.Kind == HintBarrierKind.Physical ? "стена" : "знак") + "] — " + (b.IsAdmitted(director.LocalClientId) ? "проход открыт" : "держит") + ", вид: " + b.VisualState + (b.ColliderEnabledLocally ? ", коллайдер вкл." : ""), small);
+                GUILayout.Label("  " + b.Id + " [" + (b.Kind == HintBarrierKind.Physical ? "стена" : "знак") + "] — " + (b.IsAdmitted(director.LocalClientId) ? "проход открыт" : "держит") + ", вид: " + b.VisualState + (b.ColliderEnabledLocally ? ", коллайдер вкл." : ""), label);
         }
 
         private void SignalPanel(HintDirector director)
         {
-            GUILayout.Space(4); GUILayout.Label("Панель «карта» (тестовый приёмник данных сигналов):", small);
-            if (sink == null || sink.Latest.Count == 0) { GUILayout.Label("  данных пока нет", small); return; }
+            GUILayout.Space(4); GUILayout.Label("Панель «карта» (тестовый приёмник данных сигналов):", label);
+            if (sink == null || sink.Latest.Count == 0) { GUILayout.Label("  данных пока нет", label); return; }
             foreach (var kv in sink.Latest)
-                GUILayout.Label("  " + kv.Value.Id + " → цель «" + kv.Value.TargetId + "»  " + kv.Value.State + "  ×" + kv.Value.Intensity.ToString("0.0") + "  якорь " + kv.Value.Anchor.ToString("0.0"), small);
-            GUILayout.Label("  получено сообщений: " + sink.History.Count, small);
+                GUILayout.Label("  " + kv.Value.Id + " → цель «" + kv.Value.TargetId + "»  " + kv.Value.State + "  ×" + kv.Value.Intensity.ToString("0.0") + "  якорь " + kv.Value.Anchor.ToString("0.0"), label);
+            GUILayout.Label("  получено сообщений: " + sink.History.Count, label);
         }
     }
 }

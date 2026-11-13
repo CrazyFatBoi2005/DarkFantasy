@@ -19,6 +19,12 @@ namespace DarkFantasy.Castle
         public bool TryClaim(int scope, ulong player, string key) => claimed.Add((scope, player, key ?? string.Empty));
         public bool Has(int scope, ulong player, TutorialStep step) => claimed.Contains((scope, player, StepKey(step)));
         public bool Has(int scope, ulong player, string key) => claimed.Contains((scope, player, key ?? string.Empty));
+        /// <summary>True if the player claimed this key in any scope accepted by the predicate.</summary>
+        public bool HasKey(Func<int, bool> scopePredicate, ulong player, string key)
+        {
+            foreach (var c in claimed) if (c.player == player && c.key == key && scopePredicate(c.scope)) return true;
+            return false;
+        }
         public void DropScope(int scope) => claimed.RemoveWhere(c => c.scope == scope);
         public void DropScopes(Func<int, bool> predicate) => claimed.RemoveWhere(c => c.scope != TutorialScope && predicate(c.scope));
         public void RemovePlayer(ulong player) => claimed.RemoveWhere(c => c.player == player);
