@@ -510,6 +510,91 @@ namespace DarkFantasy.EditorTests
             Assert.That(clips.GetComponent<PlayerZombieMover>(), Is.Not.Null, "on the object that moves the body");
         }
 
+        // The vault over the hip-high wall plays its clip on the phases the game reports, and the body clears the wall.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator TheVaultOverTheHipWallPlaysTheClip()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            WatcherTerrainLabRun.Open(); yield return new EnterPlayMode();
+            for (int i = 0; i < 900 && !Application.isPlaying; i++) yield return null;
+            Assert.That(Application.isPlaying, "Play Mode started");
+            yield return null;
+            var lab = new WatcherTerrainLabRun();
+            WatcherTerrainLabRun.Box("Hip wall", out var center, out var size);
+            float front = center.z - size.z * .5f, back = center.z + size.z * .5f, top = center.y + size.y * .5f;
+            yield return lab.Start("Hip wall", center.x, front - 8f);
+            var clips = lab.Run.Player.GetComponent<WatcherClipAnimation>();
+            Assert.That(clips != null && clips.Ready, "the lab player has the clip animation");
+            var bones = new List<Transform>();
+            foreach (var t in lab.Run.Player.GetComponentsInChildren<Transform>())
+            {
+                if (clips.ClipAnimator != null && t.IsChildOf(clips.ClipAnimator.transform)) continue;
+                if (t.name.EndsWith("LeftToeBase") || t.name.EndsWith("RightToeBase") || t.name.EndsWith("LeftFoot") || t.name.EndsWith("RightFoot")
+                    || t.name.EndsWith("LeftLeg") || t.name.EndsWith("RightLeg") || t.name.EndsWith("Hips")) bones.Add(t);
+            }
+            Assert.That(bones.Count, Is.GreaterThanOrEqualTo(7), "leg bones of the visible model were found");
+            lab.Run.Walk(true);
+            while (lab.Local.z < front - 3.6f) yield return null;
+            lab.Press();
+            float began = Time.time, lowest = float.PositiveInfinity, minWeight = 1f, hipsStep = 0f;
+            int vaultFrames = 0, frame = Time.frameCount;
+            string lowestBone = "";
+            Vector3 previousHips = default; bool hasHips = false;
+            // For a look at the motion: the same editor preference as in the scenario tests saves a side view.
+            int images = EditorPrefs.GetInt("DarkFantasy.WatcherClipTests.ImageEveryFrames", 0);
+            Camera view = null; RenderTexture target = null; Texture2D readback = null;
+            string folder = Path.Combine(Application.temporaryCachePath, "watcher-clip-vault");
+            if (images > 0)
+            {
+                Directory.CreateDirectory(folder);
+                view = new GameObject("Vault view").AddComponent<Camera>();
+                view.enabled = false; view.fieldOfView = 35f; view.clearFlags = CameraClearFlags.SolidColor; view.backgroundColor = new Color(.35f, .4f, .45f);
+                target = new RenderTexture(384, 384, 24); view.targetTexture = target;
+                readback = new Texture2D(384, 384, TextureFormat.RGB24, false);
+            }
+            while (Time.time - began < 6f && lab.Local.z < back + 1.2f)
+            {
+                yield return null;
+                if (Time.frameCount == frame) continue;
+                frame = Time.frameCount;
+                if (view != null && frame % images == 0 && lab.Local.z > front - 1.6f)
+                {
+                    Vector3 focus = lab.Run.Player.transform.position + Vector3.up * .9f;
+                    view.transform.position = focus + lab.Station.right * 5f;
+                    view.transform.rotation = Quaternion.LookRotation(-lab.Station.right, Vector3.up);
+                    view.Render();
+                    var active = RenderTexture.active; RenderTexture.active = target;
+                    readback.ReadPixels(new Rect(0, 0, 384, 384), 0, 0); readback.Apply(); RenderTexture.active = active;
+                    File.WriteAllBytes(Path.Combine(folder, $"side_{frame:D6}.png"), readback.EncodeToPNG());
+                }
+                bool vaulting = clips.CurrentAction == WatcherClipAnimation.Action.Vault;
+                if (vaulting) { vaultFrames++; if (vaultFrames > 12) minWeight = Mathf.Min(minWeight, clips.Weight); }
+                foreach (var bone in bones)
+                {
+                    Vector3 local = lab.Station.InverseTransformPoint(bone.position);
+                    if (bone.name.EndsWith("Hips"))
+                    {
+                        Vector3 relative = local - lab.Local;
+                        if (hasHips && (vaulting || vaultFrames > 0)) hipsStep = Mathf.Max(hipsStep, (relative - previousHips).magnitude);
+                        previousHips = relative; hasHips = true;
+                    }
+                    if (local.z < front || local.z > back) continue;
+                    if (local.y - top < lowest) { lowest = local.y - top; lowestBone = bone.name; }
+                }
+            }
+            lab.Run.Walk(false);
+            if (view != null) { Object.Destroy(view.gameObject); target.Release(); }
+            yield return WatcherTerrainLabRun.Frames(1f);
+            Debug.Log($"Vault clip: frames={vaultFrames} minWeight={minWeight:F2} lowest over the wall={lowest:F3} ({lowestBone}) hips step={hipsStep:F3}");
+            Assert.That(lab.Traversal.LastChoice, Is.EqualTo(WatcherTraversal.Choice.Vault), "the wall is vaulted");
+            Assert.That(vaultFrames, Is.GreaterThan(15), "the vault clip played");
+            Assert.That(minWeight, Is.GreaterThan(.99f), "the clip owns the pose during the vault");
+            Assert.That(lab.Local.z, Is.GreaterThan(back + .3f), "on the far side of the wall");
+            Assert.That(lowest, Is.GreaterThan(-.06f), "no leg joint passes through the wall: lowest was " + lowestBone);
+            Assert.That(hipsStep, Is.LessThan(.12f), "the hips do not jump into or out of the vault");
+            lab.Release(); yield return new ExitPlayMode(); WatcherTerrainLabRun.CloseScene();
+        }
+
         // The body of another player in the network has its mover switched off and is moved from outside. The clips
         // must still own its pose: they read the motion from the source that measures the body.
         [UnityTest, Timeout(900000)]

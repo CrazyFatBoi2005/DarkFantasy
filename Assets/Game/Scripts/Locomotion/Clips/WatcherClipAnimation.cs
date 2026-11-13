@@ -46,7 +46,8 @@ namespace DarkFantasy.Locomotion
         public const string LandHardState = "LandHard";
 
         /// <summary>What the clips show now.</summary>
-        public enum Action : byte { Stand, Move, Turn, JumpStart, JumpFlight, Fall, Land }
+        public enum Action : byte { Stand, Move, Turn, JumpStart, JumpFlight, Fall, Land, Vault }
+        public const string VaultState = "Vault";
 
         private static readonly int VelocityX = Animator.StringToHash(VelocityXParameter);
         private static readonly int VelocityZ = Animator.StringToHash(VelocityZParameter);
@@ -73,6 +74,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(0f)] private float velocityDamping = .1f;
         [Tooltip("Lowest and highest playback rate used to match the feet to the ground speed.")]
         [SerializeField] private Vector2 cycleRateRange = new Vector2(.6f, 1.45f);
+        [Tooltip("1 plays the vault clip over walls of about hip height; 0 leaves every vault to the older system.")]
+        [SerializeField, Range(0f, 1f)] private float vaultClipWeight = 1f;
         [Tooltip("Depth in metres of the short dip of the body when it lands at a run and keeps running. A thin layer over the run clips; 0 switches it off.")]
         [SerializeField, Range(0f, .2f)] private float landingDip = .12f;
         [Tooltip("Playback rate above which a blend of clips reaches toward faster clips instead of playing faster.")]
@@ -410,7 +413,8 @@ namespace DarkFantasy.Locomotion
                 if (!WatcherFootPlanting.IsGround(groundHits[i].collider, transform)) continue;
                 if (groundHits[i].point.y > best) best = groundHits[i].point.y;
             }
-            bool grounded = source.IsGrounded;
+            // Over a wall the ray finds the top of the wall; the body is carried on the floor line there.
+            bool grounded = source.IsGrounded && action != Action.Vault;
             float target = float.IsNegativeInfinity(best) || !grounded
                 ? -(controller != null ? controller.skinWidth : 0f)
                 : Mathf.Clamp(best - transform.position.y, -.3f, .1f);
@@ -484,8 +488,44 @@ namespace DarkFantasy.Locomotion
         }
 
         // Chooses the action from what the body does and advances the clock of a one-shot clip.
+        // The vault over a wall of about hip height has a clip. The game runs the body straight through on the floor
+        // line and reports the phases of the vault; the clip is laid on them: its take-off on the toe-off, its
+        // touch-down on the touch-down. Lower and higher walls have no clip and stay with the older system.
+        private bool VaultOnClip(out UHPA.Gait.UHPAVaultOutput vault, out WatcherMotionSet.ActionClip vaultClip)
+        {
+            vault = default;
+            vaultClip = default;
+            if (remote || vaultClipWeight <= 0f || procedural == null || procedural.Traversal == null || controller == null) return false;
+            if (procedural.Traversal.Current != WatcherTraversal.Stage.VaultRun) return false;
+            if (!motionSet.TryFindAction(VaultState, out vaultClip)) return false;
+            float height = procedural.Traversal.LastVault.Obstacle.Height / Mathf.Max(controller.height, .1f);
+            if (height < .42f || height > .68f) return false;
+            vault = procedural.GaitOutput.Vault;
+            return vault.Phase == UHPA.Gait.UHPAVaultPhase.Takeoff || vault.Phase == UHPA.Gait.UHPAVaultPhase.Flight
+                   || vault.Phase == UHPA.Gait.UHPAVaultPhase.Landing;
+        }
+
         private void Step(float dt, float speed, float yawStep)
         {
+            if (VaultOnClip(out var vault, out var vaultClip))
+            {
+                if (action != Action.Vault)
+                {
+                    Enter(Action.Vault, Animator.StringToHash(vaultClip.Slot), .15f, vaultClip);
+                    footPlanting.LetGo();
+                    bodyYaw = 0f;
+                }
+                float length = Mathf.Max(clip.Length, .1f);
+                float t = vault.Seconds < vault.ToeOff
+                    ? Mathf.Lerp(clip.Takeoff - .25f / length, clip.Takeoff, vault.Seconds / Mathf.Max(vault.ToeOff, .01f))
+                    : vault.Seconds < vault.Touchdown
+                        ? Mathf.Lerp(clip.Takeoff, clip.Landing, Mathf.InverseLerp(vault.ToeOff, vault.Touchdown, vault.Seconds))
+                        : clip.Landing + (vault.Seconds - vault.Touchdown) / length;
+                actionTime = Mathf.Clamp01(t);
+                liftTarget = 0f;
+                return;
+            }
+            if (action == Action.Vault) Enter(Action.Move, Locomotion, .2f);
             bool grounded = source.IsGrounded;
             switch (action)
             {
@@ -985,14 +1025,15 @@ namespace DarkFantasy.Locomotion
 
         private bool OwnsPoseNow()
         {
-            if (!FindSource() || (!remote && mover.ExternalMotion)) return false;
+            bool vaulting = action == Action.Vault && VaultOnClip(out _, out _);
+            if (!FindSource() || (!remote && mover.ExternalMotion && !vaulting)) return false;
             if (legLoss == null) legLoss = GetComponent<WatcherLegLoss>();
             bool physicsPose = ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
             bool crawling = (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
                             || (procedural != null && procedural.CrawlWeight > 0f);
             // The ledge climb and the vault have no clips yet; the jump has.
             var stage = procedural != null && procedural.Traversal != null ? procedural.Traversal.Current : WatcherTraversal.Stage.None;
-            bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun;
+            bool climbing = stage == WatcherTraversal.Stage.MantleClimb || (stage == WatcherTraversal.Stage.VaultRun && !vaulting);
             bool fading = procedural != null && procedural.PoseFading;
             Vector3 local = transform.InverseTransformDirection(source.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
