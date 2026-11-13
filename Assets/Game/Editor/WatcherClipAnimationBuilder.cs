@@ -141,12 +141,14 @@ namespace DarkFantasy.EditorTools
                 // The standing pose gives the floor height the one-shot clips are measured against.
                 AnimationClip stand = chosen.TryGetValue("Idle", out var standPath) ? LoadClip(standPath, "Idle") : null;
                 float floor = stand != null ? LowestFoot(sampler, stand, 0f) : 0f;
+                // LowestFoot has just posed the sampler in the stand.
+                float standingHips = sampler.GetComponent<Animator>().GetBoneTransform(HumanBodyBones.Hips).position.y - sampler.transform.position.y;
                 foreach (var slot in Slots)
                 {
                     if (slot.Kind == SlotKind.Idle || slot.Kind == SlotKind.Moving || !chosen.TryGetValue(slot.Id, out var path)) continue;
                     var clip = LoadClip(path, slot.Id);
                     if (clip == null) continue;
-                    var action = MeasureAction(sampler, clip, slot.Id, floor);
+                    var action = MeasureAction(sampler, clip, slot.Id, slot.Kind, floor, standingHips);
                     actions.Add(action);
                     if (slot.Kind != SlotKind.Turn) continue;
                     var mirrored = LoadClip(path, slot.Id + MirroredSuffix);
@@ -595,10 +597,13 @@ namespace DarkFantasy.EditorTools
         /// Reads from a one-shot clip what the code needs to play it: how high the feet are above the floor over the
         /// clip, when they leave the ground and come back, and for a turn how the rotation progresses.
         /// </summary>
-        public static WatcherMotionSet.ActionClip MeasureAction(GameObject sampler, AnimationClip clip, string slot, float floor, int samples = 60)
+        public static WatcherMotionSet.ActionClip MeasureAction(GameObject sampler, AnimationClip clip, string slot, SlotKind kind,
+            float floor, float standingHips, int samples = 60)
         {
             const float airborne = .04f;
-            var lift = new Keyframe[samples + 1];
+            var animator = sampler.GetComponent<Animator>();
+            var hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var hips = new float[samples + 1];
             var turn = new Keyframe[samples + 1];
             float yaw = 0f, previousYaw = 0f;
             int first = -1, last = -1;
@@ -606,22 +611,35 @@ namespace DarkFantasy.EditorTools
             {
                 float t = i / (float)samples;
                 float height = Mathf.Max(0f, LowestFoot(sampler, clip, clip.length * t) - floor);
+                hips[i] = hipsBone.position.y - sampler.transform.position.y;
                 float current = sampler.transform.eulerAngles.y;
                 if (i > 0) yaw += Mathf.DeltaAngle(previousYaw, current);
                 previousYaw = current;
-                lift[i] = new Keyframe(t, height);
                 turn[i] = new Keyframe(t, yaw);
                 if (height > airborne) { if (first < 0) first = i; last = i; }
             }
             for (int i = 0; i <= samples; i++) turn[i].value = Mathf.Abs(yaw) > 1f ? Mathf.Clamp01(turn[i].value / yaw) : 0f;
-            var result = new WatcherMotionSet.ActionClip
+            int takeoff = first < 0 ? 0 : Mathf.Max(0, first - 1), landing = last < 0 ? 0 : Mathf.Min(samples, last + 1);
+
+            // The rise of the body that the clip has of its own. In the game the CharacterController carries the body,
+            // so the clip skeleton is lowered by this much and the hips follow the real flight. The legs fold and
+            // reach relative to the hips, as in the clip, and the feet are on the ground when the clip says so.
+            var rise = new Keyframe[samples + 1];
+            for (int i = 0; i <= samples; i++)
+            {
+                float value = 0f;
+                if (kind == SlotKind.Jump && landing > takeoff && i > takeoff && i < landing)
+                    value = hips[i] - Mathf.Lerp(hips[takeoff], hips[landing], (i - takeoff) / (float)(landing - takeoff));
+                else if (kind == SlotKind.Fall) value = hips[i] - standingHips;
+                else if (kind == SlotKind.Land && i < landing) value = hips[i] - hips[landing];
+                rise[i] = new Keyframe(i / (float)samples, kind == SlotKind.Fall ? value : Mathf.Max(0f, value));
+            }
+            return new WatcherMotionSet.ActionClip
             {
                 Slot = slot, Clip = clip, Length = clip.length,
-                Takeoff = first < 0 ? 0f : Mathf.Max(0, first - 1) / (float)samples,
-                Landing = last < 0 ? 0f : Mathf.Min(samples, last + 1) / (float)samples,
-                Lift = Linear(lift), TurnProgress = Linear(turn), TurnDegrees = yaw
+                Takeoff = takeoff / (float)samples, Landing = landing / (float)samples,
+                Lift = Linear(rise), TurnProgress = Linear(turn), TurnDegrees = yaw
             };
-            return result;
         }
 
         private static AnimationCurve Linear(Keyframe[] keys)

@@ -51,6 +51,17 @@ namespace DarkFantasy.Locomotion
         [Range(.9f, 1f)] public float LegReach = .975f;
 
         /// <summary>Ground velocity of the body in metres per second, set by the owner every frame.</summary>
+        [Tooltip("Largest height in metres by which the ground under a foot may differ from the ground under the body.")]
+        [Min(0f)] public float TerrainReach = .45f;
+        [Tooltip("Speed in metres per second at which a foot follows a change of the ground height under it.")]
+        [Min(.1f)] public float TerrainSpeed = 2.5f;
+        [Tooltip("Largest tilt in degrees a foot takes from the slope under it.")]
+        [Range(0f, 45f)] public float MaximumFootTilt = 28f;
+        /// <summary>Layers that count as ground under a foot. Nothing set: the feet use the ground height under the body.</summary>
+        public LayerMask GroundMask { get; set; }
+        /// <summary>The player object; its own colliders are not ground.</summary>
+        public Transform Body { get; set; }
+
         public Vector3 BodyVelocity { get; set; }
         /// <summary>World height of the ground under the body, set by the owner every frame.</summary>
         public float GroundHeight { get; set; }
@@ -75,6 +86,9 @@ namespace DarkFantasy.Locomotion
             public float RestHeight;        // ball height above the ground in the standing pose
             public float AnkleRestHeight;   // ankle height above the ground in the standing pose
             public float Lift;              // vertical correction in metres, up is positive
+            public float Terrain;           // ground under this foot relative to the ground under the body, metres
+            public Vector3 Normal;          // slope under this foot
+            public bool HasTerrain;
             public bool Calibrated, HasGoal, HasPrevious, Locked;
             public Vector3 GoalPosition, PreviousBall, LockedBall;
             public Vector2 PreviousOffset;
@@ -119,6 +133,8 @@ namespace DarkFantasy.Locomotion
             left.Lift = right.Lift = 0f;
             left.Stepping = right.Stepping = false;
             left.HasPrevious = right.HasPrevious = false;
+            left.HasTerrain = right.HasTerrain = false;
+            left.Terrain = right.Terrain = 0f;
             pelvisDrop = 0f;
         }
 
@@ -239,7 +255,25 @@ namespace DarkFantasy.Locomotion
             if (foot.Lift < floor) foot.Lift = floor;
             float lift = foot.Lift + (foot.Stepping ? stepLift : 0f);
 
-            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f)
+            // Terrain. The clip walks on a flat floor at the height of the ground under the body. The ground under
+            // each foot is found with its own ray; the foot is moved up or down by the difference and tilted to the
+            // slope while it is near the ground. On a flat floor both are zero and nothing changes.
+            Vector3 normal = Vector3.up;
+            float terrain = SampleTerrain(ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y), ref normal);
+            if (!foot.HasTerrain) { foot.Terrain = terrain; foot.Normal = normal; foot.HasTerrain = true; }
+            foot.Terrain = Mathf.MoveTowards(foot.Terrain, terrain, TerrainSpeed * dt);
+            foot.Normal = Vector3.Slerp(foot.Normal, normal, 1f - Mathf.Exp(-dt / .08f));
+            lift += foot.Terrain;
+            float contact = 1f - Mathf.Clamp01((ballAbove - PlantHeight) / .12f);
+            Quaternion tilt = Quaternion.identity;
+            if (contact > 0f && MaximumFootTilt > 0f)
+            {
+                float angle = Vector3.Angle(Vector3.up, foot.Normal);
+                if (angle > .5f)
+                    tilt = Quaternion.AngleAxis(Mathf.Min(angle, MaximumFootTilt) * contact, Vector3.Cross(Vector3.up, foot.Normal).normalized);
+            }
+
+            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f && tilt == Quaternion.identity)
             {
                 animator.SetIKPositionWeight(foot.Goal, 0f);
                 animator.SetIKRotationWeight(foot.Goal, 0f);
@@ -251,9 +285,29 @@ namespace DarkFantasy.Locomotion
             foot.Corrected = true;
             animator.SetIKPositionWeight(foot.Goal, Weight);
             animator.SetIKPosition(foot.Goal, foot.GoalPosition + correction);
-            // The foot keeps the direction the clip gave it; only its place changes.
+            // The foot keeps the direction the clip gave it, tilted to the slope it stands on.
             animator.SetIKRotationWeight(foot.Goal, Weight);
-            animator.SetIKRotation(foot.Goal, foot.GoalRotation);
+            animator.SetIKRotation(foot.Goal, tilt * foot.GoalRotation);
+        }
+
+        private readonly RaycastHit[] terrainHits = new RaycastHit[8];
+
+        // Height of the ground under a point relative to the ground under the body, and the slope there.
+        private float SampleTerrain(Vector3 point, ref Vector3 normal)
+        {
+            if (GroundMask.value == 0 || TerrainReach <= 0f) return 0f;
+            var origin = new Vector3(point.x, GroundHeight + TerrainReach, point.z);
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, terrainHits, TerrainReach * 2f, GroundMask, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                if (Body != null && terrainHits[i].collider.transform.IsChildOf(Body)) continue;
+                if (terrainHits[i].point.y <= best) continue;
+                best = terrainHits[i].point.y;
+                normal = terrainHits[i].normal;
+            }
+            // No ground in reach under the foot (the edge of a drop): the foot stays on the body's plane.
+            return float.IsNegativeInfinity(best) ? 0f : best - GroundHeight;
         }
 
         // A planted foot is kept while its ball is at most this much above the plant height, so that noise at the
@@ -275,7 +329,9 @@ namespace DarkFantasy.Locomotion
             // The pelvis drops by what the more stretched leg lacks. The hips are read after this frame's pose, so the
             // drop follows one frame later; it changes at a limited speed and never shows as a step.
             float needed = Mathf.Max(Shortfall(in left), Shortfall(in right));
-            float target = Mathf.Clamp(pelvisDrop + needed, 0f, MaximumPelvisDrop);
+            // On a slope or a step the lower foot stands below the body's plane; the pelvis may follow it down.
+            float limit = MaximumPelvisDrop + Mathf.Max(0f, -Mathf.Min(left.Terrain, right.Terrain));
+            float target = Mathf.Clamp(pelvisDrop + needed, 0f, limit);
             pelvisDrop = Mathf.MoveTowards(pelvisDrop, target, PelvisSpeed * Time.deltaTime);
         }
 

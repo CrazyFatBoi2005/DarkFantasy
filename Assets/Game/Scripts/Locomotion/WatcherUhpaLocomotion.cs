@@ -35,6 +35,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private WatcherGaitProfile characterStyle;
         private int styleRevision = -1;
         public void SetStyleProfile(WatcherGaitProfile profile) { characterStyle=profile; styleRevision=-1; }
+        /// <summary>The character profile of this Watcher (posture, arms), shared with the clip animation's character layer.</summary>
+        public WatcherGaitProfile StyleProfile => characterStyle;
         private bool failed;
         private UHPASurfaceQueryBatch batch;
         private UHPATerrainProbes terrainProbes;

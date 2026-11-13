@@ -98,6 +98,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(0f)] private float fallDelay = .14f;
         [Tooltip("Ground speed in metres per second above which the running jump clip is used.")]
         [SerializeField, Min(0f)] private float runningJumpSpeed = 2f;
+        [Tooltip("Downward speed in metres per second at touch-down below which a body that keeps moving does not play a landing: a step down, stairs at a run.")]
+        [SerializeField, Min(0f)] private float softLandingSpeed = 5f;
         [Tooltip("Downward speed in metres per second at touch-down above which the hard landing clip is used.")]
         [SerializeField, Min(0f)] private float hardLandingSpeed = 9f;
         [Tooltip("Playback rate of the part of a jump or landing clip that follows the touch-down.")]
@@ -115,6 +117,16 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Largest twist in degrees between hips and chest that the layer may add.")]
         [SerializeField, Range(0f, 90f)] private float maximumSpineTwist = 60f;
 
+        [Header("Character")]
+        [Tooltip("Weight of the layer that gives the clips the Watcher's own carriage: lean, rounded back, bent arms. 0 shows the plain clip pose.")]
+        [SerializeField, Range(0f, 1f)] private float characterWeight = 1f;
+        [Tooltip("Rounding of the upper back in degrees. The head is turned back up by the same amount, so the view stays level.")]
+        [SerializeField, Range(0f, 20f)] private float hunch = 8f;
+        [Tooltip("Degrees the arms are held away from the ribs.")]
+        [SerializeField, Range(0f, 15f)] private float armSpread = 4f;
+        [Tooltip("Share of the profile's lean that is used while the body stands. Moving uses all of it.")]
+        [SerializeField, Range(0f, 1f)] private float standingLean = .45f;
+
         [Header("Joint limits")]
         [Tooltip("Smallest angle in degrees between thigh and shin. A clip that folds the knee further is opened to this angle. 0 switches the limit off.")]
         [SerializeField, Range(0f, 90f)] private float minimumKneeAngle = 32f;
@@ -129,6 +141,8 @@ namespace DarkFantasy.Locomotion
         private Transform[] clipBones, bodyBones;
         private int hipsIndex = -1;
         private int[] spineIndices;
+        private Transform[] characterBones;
+        private float characterPace;
         private float weight;
         private bool moving;
         private float cycleRate = 1f;
@@ -161,6 +175,7 @@ namespace DarkFantasy.Locomotion
         // from the old state's to the new state's together with the pose.
         private float lift, liftTarget, liftFrom, liftBlendSeconds, liftBlendElapsed;
         private float impactSpeed;
+        private bool landed;
         // Turn in place: how far the feet are turned away from the view, in degrees, positive to the right.
         private float bodyYaw;
         private float lastRootYaw;
@@ -181,8 +196,13 @@ namespace DarkFantasy.Locomotion
         public float MasterWeight { get => masterWeight; set => masterWeight = Mathf.Clamp01(value); }
         public float FootPlantingWeight { get => footPlantingWeight; set => footPlantingWeight = Mathf.Clamp01(value); }
         public float ChestFacingWeight { get => chestFacingWeight; set => chestFacingWeight = Mathf.Clamp01(value); }
+        public float CharacterWeight { get => characterWeight; set => characterWeight = Mathf.Clamp01(value); }
         public WatcherFootPlanting FootPlanting => footPlanting;
         public Action CurrentAction => action;
+        /// <summary>Point (0..1) on the one-shot clip that plays now.</summary>
+        public float CurrentActionTime => actionTime;
+        /// <summary>Metres by which the clip skeleton is lowered because the clip rises on its own.</summary>
+        public float CurrentLift => lift;
         /// <summary>Angle in degrees by which the feet are turned away from the view, positive to the right.</summary>
         public float BodyYaw => bodyYaw;
         /// <summary>Height of the ground under the body relative to the player's origin, in metres. The
@@ -210,6 +230,17 @@ namespace DarkFantasy.Locomotion
             if (takeoffSpeed < 1e-3f) return landing;
             float done = Mathf.Clamp01((takeoffSpeed - verticalSpeed) / (2f * takeoffSpeed));
             return Mathf.Lerp(takeoff, landing, done);
+        }
+
+        /// <summary>
+        /// Seconds until a body that is <paramref name="height"/> metres above the ground and falls at
+        /// <paramref name="downSpeed"/> metres per second reaches it.
+        /// </summary>
+        public static float TimeToGround(float height, float downSpeed, float gravity)
+        {
+            if (height <= 0f) return 0f;
+            if (gravity < 1e-3f) return downSpeed > 1e-3f ? height / downSpeed : float.PositiveInfinity;
+            return (-downSpeed + Mathf.Sqrt(downSpeed * downSpeed + 2f * gravity * height)) / gravity;
         }
 
         /// <summary>
@@ -288,8 +319,26 @@ namespace DarkFantasy.Locomotion
                 if (index >= 0) spine.Add(index);
             }
             spineIndices = spine.ToArray();
+            // Bones of the character layer on the visible skeleton: three spine bones (the hips' spine bone fills in
+            // for a missing chest), neck, head, then upper arm, forearm and hand of each side.
+            Transform Visible(HumanBodyBones bone)
+            {
+                var joint = clipAnimator.GetBoneTransform(bone);
+                int index = joint != null ? copies.IndexOf(joint) : -1;
+                return index >= 0 ? originals[index] : null;
+            }
+            var spineBone = Visible(HumanBodyBones.Spine);
+            var chest = Visible(HumanBodyBones.Chest) ?? spineBone;
+            characterBones = new[]
+            {
+                spineBone, chest, Visible(HumanBodyBones.UpperChest) ?? chest, Visible(HumanBodyBones.Neck), Visible(HumanBodyBones.Head),
+                Visible(HumanBodyBones.LeftUpperArm), Visible(HumanBodyBones.LeftLowerArm), Visible(HumanBodyBones.LeftHand),
+                Visible(HumanBodyBones.RightUpperArm), Visible(HumanBodyBones.RightLowerArm), Visible(HumanBodyBones.RightHand)
+            };
             footPlanting = root.AddComponent<WatcherFootPlanting>();
             footPlanting.Initialize(clipAnimator);
+            footPlanting.GroundMask = groundMask;
+            footPlanting.Body = transform;
             kneeChain = new[]
             {
                 clipAnimator.GetBoneTransform(HumanBodyBones.LeftUpperLeg), clipAnimator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),
@@ -436,7 +485,7 @@ namespace DarkFantasy.Locomotion
                     actionTime = FlightTime(clip.Takeoff, clip.Landing, takeoffSpeed, mover.VerticalSpeed);
                     liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
                     impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
-                    if (grounded && actionSeconds > .08f) { BeginLanding(true); break; }
+                    if (grounded && actionSeconds > .08f) { BeginLanding(true, 0f); break; }
                     // The body falls further than the jump clip covers: a drop behind the take-off point.
                     float expected = 2f * takeoffSpeed / Mathf.Max(mover.GravityMagnitude, .1f);
                     if (actionSeconds > expected + .2f) BeginFall();
@@ -445,17 +494,42 @@ namespace DarkFantasy.Locomotion
                 case Action.Fall:
                     impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
                     if (mover.JumpPending && grounded && BeginJump(speed)) break;
-                    if (grounded) BeginLanding(false);
+                    if (grounded) { BeginLanding(false, 0f); break; }
+                    // The legs reach for the ground before it arrives: the landing clip starts early enough for its
+                    // feet to touch down when the body does.
+                    float untilGround = SecondsToGround();
+                    if (motionSet.TryFindAction(LandState, out var ahead) && untilGround < ahead.Landing * ahead.Length)
+                        BeginLanding(false, untilGround);
                     break;
 
                 case Action.Land:
-                    actionTime += dt * landingRate / Mathf.Max(clip.Length, .1f);
+                    if (!landed)
+                    {
+                        // The mover reports the ground one frame after the body has reached it; the time left to the
+                        // ground tells it in the same frame. The time on the ground counts from the touch-down.
+                        float left = grounded ? 0f : SecondsToGround();
+                        if (grounded || left <= dt) { landed = true; actionSeconds = 0f; airSeconds = 0f; }
+                        else
+                        {
+                            // Still in the air: the clip is held at the point that leaves exactly the remaining time.
+                            impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
+                            if (left > 1f) { BeginFall(); break; }
+                            actionTime = Mathf.Max(actionTime, clip.Landing - left / Mathf.Max(clip.Length, .1f));
+                            liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
+                            break;
+                        }
+                    }
+                    actionTime = Mathf.Max(actionTime, clip.Landing) + dt * landingRate / Mathf.Max(clip.Length, .1f);
                     liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
                     if (mover.JumpPending && BeginJump(speed)) break;
                     if (!grounded && airSeconds > fallDelay && BeginFall()) break;
                     // A body that keeps running leaves the landing as soon as the impact is taken.
                     if (moving && actionSeconds > .12f) { Enter(Action.Move, Locomotion, .22f); break; }
-                    if (actionTime >= .97f) Enter(Action.Stand, Idle, .25f);
+                    if (actionTime >= .97f)
+                    {
+                        if (moving) Enter(Action.Move, Locomotion, .22f);
+                        else Enter(Action.Stand, Idle, .25f);
+                    }
                     break;
             }
         }
@@ -509,6 +583,15 @@ namespace DarkFantasy.Locomotion
         private bool BeginFall()
         {
             if (!motionSet.TryFindAction(FallState, out var fall)) return false;
+            // Stairs or a low step taken at a run: the body keeps running, the feet find the ground again.
+            if (action == Action.Move && moving && ImpactSpeedAhead() < softLandingSpeed) return false;
+            // A short drop has no time for the fall loop: the body goes straight into reaching for the ground.
+            if (action != Action.Land && motionSet.TryFindAction(LandState, out var land)
+                && SecondsToGround() < land.Landing * land.Length + .12f)
+            {
+                BeginLanding(false, Mathf.Max(SecondsToGround(), .02f));
+                return true;
+            }
             Enter(Action.Fall, FallHash, .25f, fall);
             // The fall loop hangs in the air on its own; the feet are brought down to the body's real height.
             liftTarget = fall.Lift != null ? fall.Lift.Evaluate(.5f) : 0f;
@@ -516,15 +599,46 @@ namespace DarkFantasy.Locomotion
             return true;
         }
 
-        private void BeginLanding(bool fromJump)
+        // Seconds until the falling body reaches the ground under it; a large number when there is none in reach.
+        private float SecondsToGround()
         {
-            if (fromJump && hasClip && clip.Landing < .98f)
+            Vector3 origin = transform.position + Vector3.up * .2f;
+            int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundHits, 8f, groundMask, QueryTriggerInteraction.Ignore);
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
             {
-                // The jump clip carries its own landing; it continues from its touch-down point.
+                if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
+                nearest = Mathf.Min(nearest, groundHits[i].distance - .2f);
+            }
+            if (float.IsPositiveInfinity(nearest)) return float.PositiveInfinity;
+            return TimeToGround(nearest, -mover.VerticalSpeed, mover.GravityMagnitude);
+        }
+
+        // Downward speed in metres per second the body will have when it reaches the ground under it.
+        private float ImpactSpeedAhead()
+        {
+            float seconds = SecondsToGround();
+            if (float.IsPositiveInfinity(seconds)) return float.PositiveInfinity;
+            return -mover.VerticalSpeed + mover.GravityMagnitude * seconds;
+        }
+
+        // secondsAhead above zero starts the landing clip before the ground is reached.
+        private void BeginLanding(bool fromJump, float secondsAhead)
+        {
+            // The jump clip carries its own landing. It continues from its touch-down point when the flight ended
+            // near it; a flight that ended early or late (higher or lower ground) takes the landing clip instead.
+            if (fromJump && hasClip && clip.Landing < .98f && clip.Landing - actionTime < .08f)
+            {
                 action = Action.Land;
                 actionSeconds = 0f;
                 actionTime = clip.Landing;
                 liftTarget = 0f;
+                landed = true;
+                return;
+            }
+            if (secondsAhead <= 0f && moving && impactSpeed < softLandingSpeed)
+            {
+                Enter(Action.Move, Locomotion, .15f);
                 return;
             }
             string slot = impactSpeed > hardLandingSpeed ? LandHardState : LandState;
@@ -533,9 +647,10 @@ namespace DarkFantasy.Locomotion
                 Enter(moving ? Action.Move : Action.Stand, moving ? Locomotion : Idle, .2f);
                 return;
             }
-            Enter(Action.Land, Animator.StringToHash(land.Slot), .1f, land);
-            // The landing clip starts in the air; it is entered just before its feet reach the ground.
-            actionTime = Mathf.Max(0f, land.Landing - .06f / Mathf.Max(land.Length, .1f));
+            Enter(Action.Land, Animator.StringToHash(land.Slot), secondsAhead > 0f ? .2f : .1f, land);
+            landed = secondsAhead <= 0f;
+            // The landing clip starts in the air; it is entered where its feet are as far from the ground as the body is.
+            actionTime = Mathf.Max(0f, land.Landing - Mathf.Max(secondsAhead, .02f) / Mathf.Max(land.Length, .1f));
             liftTarget = land.Lift != null ? land.Lift.Evaluate(actionTime) : 0f;
         }
 
@@ -650,6 +765,56 @@ namespace DarkFantasy.Locomotion
                     Quaternion.Slerp(hipsRotation, clipHips.rotation, w));
             }
             FaceChest(w);
+            ApplyCharacter(w, dt);
+        }
+
+        /// <summary>Elbow bend in degrees that the library clips already have in a relaxed stand.</summary>
+        public const float ClipElbowBend = 25f;
+
+        // The character layer. Library clips are recorded on an average upright body; this turns the finished pose
+        // into the Watcher's carriage. The values of lean, elbow bend, shoulder tilt and asymmetry come from the
+        // Watcher's saved character profile (WatcherGait.asset), the same one the gait scene edits. Only the spine,
+        // the neck, the head and the arms turn, each by a few degrees; the pelvis and the legs are not touched, so
+        // the feet stay where the clips and the foot planting put them.
+        private void ApplyCharacter(float poseWeight, float dt)
+        {
+            float k = characterWeight * poseWeight;
+            if (k <= 0f || characterBones == null) return;
+            var style = procedural != null && procedural.StyleProfile != null ? procedural.StyleProfile.Style : WatcherGaitStyle.Default;
+            Vector3 right = transform.right, forward = transform.forward;
+            Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
+            float pace = Mathf.Clamp01(new Vector2(local.x, local.z).magnitude / 4f);
+            characterPace = Mathf.Lerp(characterPace, action == Action.Stand || action == Action.Turn ? 0f : pace, 1f - Mathf.Exp(-dt / .25f));
+            float lean = style.lean * Mathf.Lerp(standingLean, 1f, characterPace) * k;
+            float curl = hunch * k;
+            // Spine: the lean is shared by the three spine bones; the upper back also rounds.
+            Turn(characterBones[0], right, lean / 3f);
+            Turn(characterBones[1], right, lean / 3f);
+            Turn(characterBones[2], right, lean / 3f + curl);
+            Turn(characterBones[2], forward, style.shoulderTilt * k);
+            // Neck and head come back up, so the eyes stay level.
+            Turn(characterBones[3], right, -(lean + curl) * .45f);
+            Turn(characterBones[4], right, -(lean + curl) * .55f);
+            // Arms: a little away from the ribs, and bent as the profile says. One side bends more than the other.
+            float bend = Mathf.Max(0f, style.elbow - ClipElbowBend) * k;
+            for (int side = 0; side < 2; side++)
+            {
+                float sign = side == 0 ? -1f : 1f;
+                Transform upper = characterBones[5 + side * 3], lower = characterBones[6 + side * 3], hand = characterBones[7 + side * 3];
+                if (upper == null || lower == null || hand == null) continue;
+                Turn(upper, forward, sign * armSpread * k);
+                Vector3 axis = Vector3.Cross(lower.position - upper.position, hand.position - lower.position);
+                // A straight arm has no bending plane of its own; it bends forward.
+                if (axis.sqrMagnitude < 1e-6f) axis = Vector3.Cross(lower.position - upper.position, forward);
+                if (axis.sqrMagnitude < 1e-8f) continue;
+                Turn(lower, axis.normalized, bend * (1f + sign * style.asymmetry * 2f));
+            }
+        }
+
+        private static void Turn(Transform bone, Vector3 axis, float degrees)
+        {
+            if (bone == null || Mathf.Abs(degrees) < 1e-3f) return;
+            bone.rotation = Quaternion.AngleAxis(degrees, axis) * bone.rotation;
         }
 
         // Chest facing. The hips may be turned away from the view: by a sideways run clip, or because the feet wait

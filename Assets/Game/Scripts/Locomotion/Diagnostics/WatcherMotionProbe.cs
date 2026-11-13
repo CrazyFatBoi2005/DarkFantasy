@@ -41,7 +41,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
             public float LeftKnee, RightKnee, LeftElbow, RightElbow;
             public float ClipWeight, CycleRate;
             public int Action;
-            public float BodyYaw;
+            public float BodyYaw, ActionTime, ClipLift;
             public bool LeftPlanted, RightPlanted;
             public float LeftCorrection, RightCorrection, LeftLift, RightLift, PelvisDrop;
             public Vector3 Eye;
@@ -88,7 +88,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
         /// <summary>Starts a probe on the active player. Images are saved every <paramref name="imageEveryFrames"/>
         /// frames when it is above zero. The frame time is fixed at 1/60 s so that runs are repeatable.</summary>
         public static WatcherMotionProbe Begin(string outputDirectory, string scenario, int imageEveryFrames = 0, int imageSize = 384,
-            bool flatArena = false, float startBlockHeight = 0f)
+            bool flatArena = false, float startBlockHeight = 0f, bool terrainCourse = false)
         {
             if (Active != null) Destroy(Active.gameObject);
             var mover = FindFirstObjectByType<PlayerZombieMover>();
@@ -96,6 +96,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
             var host = new GameObject("WatcherMotionProbe");
             var probe = host.AddComponent<WatcherMotionProbe>();
             if (flatArena) probe.MoveToFlatArena(mover, startBlockHeight);
+            if (flatArena && terrainCourse) probe.BuildTerrainCourse();
             probe.Setup(mover.transform, outputDirectory, scenario, imageEveryFrames, imageSize);
             Active = probe;
             return probe;
@@ -128,6 +129,38 @@ namespace DarkFantasy.Locomotion.Diagnostics
             mover.transform.SetPositionAndRotation(new Vector3(0f, ArenaHeight + startBlockHeight + .02f, 0f), Quaternion.identity);
             controller.enabled = true;
             mover.ResetMotionAfterRecovery();
+            Physics.SyncTransforms();
+        }
+
+        /// <summary>Slope of the course ramp in degrees, its length along the ground and the height of one stair.</summary>
+        public const float CourseSlope = 12f, CourseRampLength = 4f, CourseStair = .166f;
+
+        // Ahead of the start, along +Z: a ramp up, a short plateau, stairs down. A run forward crosses all three.
+        private void BuildTerrainCourse()
+        {
+            float rise = CourseRampLength * Mathf.Sin(CourseSlope * Mathf.Deg2Rad), run = CourseRampLength * Mathf.Cos(CourseSlope * Mathf.Deg2Rad);
+            var color = new Color(.2f, .28f, .3f);
+            GameObject Block(string name, Vector3 center, Vector3 size, Quaternion rotation)
+            {
+                var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                block.name = name;
+                block.transform.SetParent(transform, false);
+                block.transform.SetPositionAndRotation(center, rotation);
+                block.transform.localScale = size;
+                block.GetComponent<Renderer>().material.color = color;
+                return block;
+            }
+            var tilt = Quaternion.Euler(-CourseSlope, 0f, 0f);
+            Vector3 top = new Vector3(0f, ArenaHeight + rise * .5f, 3f + run * .5f);
+            Block("Probe ramp", top - tilt * Vector3.up * .25f, new Vector3(6f, .5f, CourseRampLength), tilt);
+            float plateau = 3f + run;
+            Block("Probe plateau", new Vector3(0f, ArenaHeight + rise * .5f, plateau + 1f), new Vector3(6f, rise, 2f), Quaternion.identity);
+            int steps = Mathf.Max(1, Mathf.RoundToInt(rise / CourseStair));
+            for (int i = 0; i < steps - 1; i++)
+            {
+                float height = rise - rise / steps * (i + 1);
+                Block("Probe stair " + i, new Vector3(0f, ArenaHeight + height * .5f, plateau + 2f + .3f * i + .15f), new Vector3(6f, height, .3f), Quaternion.identity);
+            }
             Physics.SyncTransforms();
         }
 
@@ -333,6 +366,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
                 ClipWeight = clipAnimation != null ? clipAnimation.Weight : 0f,
                 Action = clipAnimation != null ? (int)clipAnimation.CurrentAction : -1,
                 BodyYaw = clipAnimation != null ? clipAnimation.BodyYaw : 0f,
+                ActionTime = clipAnimation != null ? clipAnimation.CurrentActionTime : 0f,
+                ClipLift = clipAnimation != null ? clipAnimation.CurrentLift : 0f,
                 CycleRate = clipAnimation != null ? clipAnimation.CurrentCycleRate : 0f,
                 Eye = eye != null ? eye.transform.position : Vector3.zero,
                 LeftPlanted = planting != null && planting.LeftPlanted, RightPlanted = planting != null && planting.RightPlanted,
@@ -417,7 +452,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
         {
             var text = new StringBuilder();
             text.AppendLine("frame,segment,label,time,rootX,rootY,rootZ,yaw,velX,velY,velZ,hipsX,hipsY,hipsZ,"
-                + "lfX,lfY,lfZ,rfX,rfY,rfZ,ltX,ltY,ltZ,rtX,rtY,rtZ,lGround,rGround,lKnee,rKnee,lElbow,rElbow,headX,headY,headZ,eyeX,eyeY,eyeZ,clipWeight,cycleRate,lPlanted,rPlanted,lCorrection,rCorrection,lLift,rLift,pelvisDrop,action,bodyYaw,finite");
+                + "lfX,lfY,lfZ,rfX,rfY,rfZ,ltX,ltY,ltZ,rtX,rtY,rtZ,lGround,rGround,lKnee,rKnee,lElbow,rElbow,headX,headY,headZ,eyeX,eyeY,eyeZ,clipWeight,cycleRate,lPlanted,rPlanted,lCorrection,rCorrection,lLift,rLift,pelvisDrop,action,bodyYaw,actionTime,clipLift,finite");
             var culture = CultureInfo.InvariantCulture;
             foreach (var s in samples)
             {
@@ -435,7 +470,8 @@ namespace DarkFantasy.Locomotion.Diagnostics
                     .Append(s.LeftCorrection.ToString("F3", culture)).Append(',').Append(s.RightCorrection.ToString("F3", culture)).Append(',')
                     .Append(s.LeftLift.ToString("F3", culture)).Append(',').Append(s.RightLift.ToString("F3", culture)).Append(',')
                     .Append(s.PelvisDrop.ToString("F3", culture)).Append(',')
-                    .Append(s.Action).Append(',').Append(s.BodyYaw.ToString("F1", culture)).Append(',');
+                    .Append(s.Action).Append(',').Append(s.BodyYaw.ToString("F1", culture)).Append(',')
+                    .Append(s.ActionTime.ToString("F3", culture)).Append(',').Append(s.ClipLift.ToString("F3", culture)).Append(',');
                 text.Append(s.Finite ? 1 : 0).AppendLine();
             }
             File.WriteAllText(Path.Combine(OutputDirectory, "samples.csv"), text.ToString());

@@ -40,7 +40,7 @@ namespace DarkFantasy.Locomotion
             public float Takeoff;
             [Tooltip("Point of the clip (0..1) at which the feet are back on the ground.")]
             public float Landing;
-            [Tooltip("Height of the lower foot above the floor over the clip (0..1), in metres. The body is lowered by this much in the air, because the CharacterController already carries it up.")]
+            [Tooltip("Rise of the body that the clip has of its own over the clip (0..1), in metres. The clip skeleton is lowered by this much, because the CharacterController already carries the body.")]
             public AnimationCurve Lift;
             [Tooltip("Share of the turn that is done at each point of the clip (0..1). Only turn clips.")]
             public AnimationCurve TurnProgress;
