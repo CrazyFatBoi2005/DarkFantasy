@@ -134,6 +134,25 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Range(0f, 90f)] private float minimumKneeAngle = 32f;
 
         private PlayerZombieMover mover;
+        // Where the body's motion is read from: the mover for the local player. The body of another player in the
+        // network is moved by the network and its mover is off; its motion comes from the source that measures it.
+        private ILocomotionSource source, measured;
+        private bool remote;
+        private bool JumpAsked => !remote && mover.JumpPending;
+        // A remote body sends no keys: it moves when it moves.
+        private bool MoveAsked => remote || mover.MoveInput.sqrMagnitude > 1e-4f;
+
+        private bool FindSource()
+        {
+            if (mover.enabled) { source = mover; remote = false; return true; }
+            if (measured == null)
+                foreach (var candidate in GetComponents<ILocomotionSource>())
+                    if (!ReferenceEquals(candidate, mover)) { measured = candidate; break; }
+            if (measured is Behaviour behaviour && behaviour != null && behaviour.enabled) { source = measured; remote = true; return true; }
+            source = mover;
+            remote = false;
+            return false;
+        }
         private WatcherUhpaLocomotion procedural;
         private ZombieRagdoll ragdoll;
         private StealthTarget stealth;
@@ -261,6 +280,7 @@ namespace DarkFantasy.Locomotion
         private void Start()
         {
             mover = GetComponent<PlayerZombieMover>();
+            source = mover;
             procedural = GetComponent<WatcherUhpaLocomotion>();
             ragdoll = GetComponent<ZombieRagdoll>();
             stealth = GetComponent<StealthTarget>();
@@ -385,7 +405,7 @@ namespace DarkFantasy.Locomotion
                 if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
                 if (groundHits[i].point.y > best) best = groundHits[i].point.y;
             }
-            bool grounded = mover.IsGrounded;
+            bool grounded = source.IsGrounded;
             float target = float.IsNegativeInfinity(best) || !grounded
                 ? -(controller != null ? controller.skinWidth : 0f)
                 : Mathf.Clamp(best - transform.position.y, -.3f, .1f);
@@ -401,7 +421,7 @@ namespace DarkFantasy.Locomotion
             // On the ground the layer is on at once, or a landing clip would push the feet through the floor for the
             // length of a fade. Leaving the ground it fades over a tenth of a second.
             footPlanting.Weight = onGround ? footPlantingWeight : Mathf.MoveTowards(footPlanting.Weight, 0f, dt * 10f);
-            footPlanting.BodyVelocity = mover.WorldVelocity;
+            footPlanting.BodyVelocity = source.WorldVelocity;
             footPlanting.PelvisMayDrop = onGround && action != Action.Land;
             footPlanting.Grounded = onGround;
             footPlanting.GroundHeight = transform.position.y + groundOffset;
@@ -411,6 +431,7 @@ namespace DarkFantasy.Locomotion
         private void Update()
         {
             if (clipAnimator == null) return;
+            FindSource();
             float dt = Time.deltaTime;
             // A teleport: the held feet belong to the old place.
             if (hasLastPosition && (transform.position - lastPosition).sqrMagnitude > TeleportDistance * TeleportDistance)
@@ -429,14 +450,14 @@ namespace DarkFantasy.Locomotion
             lastRootYaw = rootYaw;
             hasRootYaw = true;
 
-            Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
+            Vector3 local = transform.InverseTransformDirection(source.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
             float speed = planar.magnitude;
             // The body counts as moving only while the player asks for movement. Once the keys are released the pose
             // starts to settle into the stand while the body still brakes, so both end together. Hysteresis keeps the
             // state from flickering around the speed threshold.
-            moving = mover.MoveInput.sqrMagnitude > 1e-4f && speed > (moving ? movingSpeed * .6f : movingSpeed);
-            airSeconds = mover.IsGrounded ? 0f : airSeconds + dt;
+            moving = MoveAsked && speed > (moving ? movingSpeed * .6f : movingSpeed);
+            airSeconds = source.IsGrounded ? 0f : airSeconds + dt;
             actionSeconds += dt;
 
             Step(dt, speed, yawStep);
@@ -454,13 +475,23 @@ namespace DarkFantasy.Locomotion
         // Chooses the action from what the body does and advances the clock of a one-shot clip.
         private void Step(float dt, float speed, float yawStep)
         {
-            bool grounded = mover.IsGrounded;
+            bool grounded = source.IsGrounded;
             switch (action)
             {
                 case Action.Stand:
                 case Action.Move:
                 case Action.Turn:
-                    if (mover.JumpPending && BeginJump(speed)) break;
+                    if (JumpAsked && BeginJump(speed)) break;
+                    // A remote body sends no jump key. It is in a jump when it leaves the ground upward.
+                    if (remote && !grounded && source.VerticalSpeed > 1.5f && BeginJump(speed))
+                    {
+                        action = Action.JumpFlight;
+                        actionSeconds = 0f;
+                        actionTime = clip.Takeoff;
+                        takeoffSpeed = Mathf.Max(source.VerticalSpeed, 1f);
+                        footPlanting.Release();
+                        break;
+                    }
                     if (airSeconds > fallDelay && BeginFall()) break;
                     if (moving)
                     {
@@ -478,13 +509,13 @@ namespace DarkFantasy.Locomotion
                     float wait = Mathf.Max(mover.JumpTakeoffDelay, .02f);
                     actionTime = Mathf.Lerp(anticipationStart, clip.Takeoff, Mathf.Clamp01(actionSeconds / wait));
                     bodyYaw = Mathf.Lerp(bodyYaw, 0f, 1f - Mathf.Exp(-dt / .08f));
-                    if (!mover.JumpPending)
+                    if (!JumpAsked)
                     {
-                        if (!grounded || mover.VerticalSpeed > .5f)
+                        if (!grounded || source.VerticalSpeed > .5f)
                         {
                             action = Action.JumpFlight;
                             actionSeconds = 0f;
-                            takeoffSpeed = Mathf.Max(mover.VerticalSpeed, 1f);
+                            takeoffSpeed = Mathf.Max(source.VerticalSpeed, 1f);
                             footPlanting.Release();
                         }
                         else if (actionSeconds > wait + .25f) Enter(Action.Stand, Idle, .2f);   // the jump was cancelled
@@ -492,9 +523,9 @@ namespace DarkFantasy.Locomotion
                     break;
 
                 case Action.JumpFlight:
-                    actionTime = FlightTime(clip.Takeoff, clip.Landing, takeoffSpeed, mover.VerticalSpeed);
+                    actionTime = FlightTime(clip.Takeoff, clip.Landing, takeoffSpeed, source.VerticalSpeed);
                     liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
-                    impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
+                    impactSpeed = Mathf.Max(impactSpeed, -source.VerticalSpeed);
                     if (grounded && actionSeconds > .08f) { BeginLanding(true, 0f); break; }
                     // The body falls further than the jump clip covers: a drop behind the take-off point.
                     float expected = 2f * takeoffSpeed / Mathf.Max(mover.GravityMagnitude, .1f);
@@ -502,8 +533,8 @@ namespace DarkFantasy.Locomotion
                     break;
 
                 case Action.Fall:
-                    impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
-                    if (mover.JumpPending && grounded && BeginJump(speed)) break;
+                    impactSpeed = Mathf.Max(impactSpeed, -source.VerticalSpeed);
+                    if (JumpAsked && grounded && BeginJump(speed)) break;
                     if (grounded) { BeginLanding(false, 0f); break; }
                     // The legs reach for the ground before it arrives: the landing clip starts early enough for its
                     // feet to touch down when the body does.
@@ -538,7 +569,7 @@ namespace DarkFantasy.Locomotion
                         else
                         {
                             // Still in the air: the clip is held at the point that leaves exactly the remaining time.
-                            impactSpeed = Mathf.Max(impactSpeed, -mover.VerticalSpeed);
+                            impactSpeed = Mathf.Max(impactSpeed, -source.VerticalSpeed);
                             if (left > 1f) { BeginFall(); break; }
                             actionTime = Mathf.Max(actionTime, clip.Landing - left / Mathf.Max(clip.Length, .1f));
                             liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
@@ -547,7 +578,7 @@ namespace DarkFantasy.Locomotion
                     }
                     actionTime = Mathf.Max(actionTime, clip.Landing) + dt * landingRate / Mathf.Max(clip.Length, .1f);
                     liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
-                    if (mover.JumpPending && BeginJump(speed)) break;
+                    if (JumpAsked && BeginJump(speed)) break;
                     if (!grounded && airSeconds > fallDelay && BeginFall()) break;
                     // A body that keeps running leaves the landing as soon as the impact is taken.
                     if (moving && actionSeconds > .12f) { Enter(Action.Move, Locomotion, .22f); break; }
@@ -637,7 +668,7 @@ namespace DarkFantasy.Locomotion
                 nearest = Mathf.Min(nearest, groundHits[i].distance - .2f);
             }
             if (float.IsPositiveInfinity(nearest)) return float.PositiveInfinity;
-            return TimeToGround(nearest, -mover.VerticalSpeed, mover.GravityMagnitude);
+            return TimeToGround(nearest, -source.VerticalSpeed, mover.GravityMagnitude);
         }
 
         // Downward speed in metres per second the body will have when it reaches the ground under it.
@@ -645,7 +676,7 @@ namespace DarkFantasy.Locomotion
         {
             float seconds = SecondsToGround();
             if (float.IsPositiveInfinity(seconds)) return float.PositiveInfinity;
-            return -mover.VerticalSpeed + mover.GravityMagnitude * seconds;
+            return -source.VerticalSpeed + mover.GravityMagnitude * seconds;
         }
 
         // True when the body will keep running through a landing at this downward speed.
@@ -831,7 +862,7 @@ namespace DarkFantasy.Locomotion
             if (k <= 0f || characterBones == null) return;
             var style = procedural != null && procedural.StyleProfile != null ? procedural.StyleProfile.Style : WatcherGaitStyle.Default;
             Vector3 right = transform.right, forward = transform.forward;
-            Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
+            Vector3 local = transform.InverseTransformDirection(source.WorldVelocity);
             float pace = Mathf.Clamp01(new Vector2(local.x, local.z).magnitude / 4f);
             characterPace = Mathf.Lerp(characterPace, action == Action.Stand || action == Action.Turn ? 0f : pace, 1f - Mathf.Exp(-dt / .25f));
             float lean = style.lean * Mathf.Lerp(standingLean, 1f, characterPace) * k;
@@ -899,7 +930,7 @@ namespace DarkFantasy.Locomotion
 
         private bool OwnsPoseNow()
         {
-            if (!mover.enabled || mover.ExternalMotion) return false;
+            if (!FindSource() || (!remote && mover.ExternalMotion)) return false;
             if (legLoss == null) legLoss = GetComponent<WatcherLegLoss>();
             bool physicsPose = ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
             bool crawling = (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
@@ -908,7 +939,7 @@ namespace DarkFantasy.Locomotion
             var stage = procedural != null && procedural.Traversal != null ? procedural.Traversal.Current : WatcherTraversal.Stage.None;
             bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun;
             bool fading = procedural != null && procedural.PoseFading;
-            Vector3 local = transform.InverseTransformDirection(mover.WorldVelocity);
+            Vector3 local = transform.InverseTransformDirection(source.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
             // Standing is covered by the Watcher's idle clip; moving, by a clip for that direction or by the blend of
             // the two clips on either side of it, such as a diagonal. In the air every direction is covered.

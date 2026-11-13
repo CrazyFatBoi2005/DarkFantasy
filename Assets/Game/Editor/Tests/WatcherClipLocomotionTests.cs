@@ -474,5 +474,66 @@ namespace DarkFantasy.EditorTests
                 Assert.That(samples.Last().Action, Is.EqualTo(Stand));
             });
         }
+
+        // The body of another player in the network has its mover switched off and is moved from outside. The clips
+        // must still own its pose: they read the motion from the source that measures the body.
+        [UnityTest, Timeout(900000)]
+        public IEnumerator ABodyMovedFromOutsideWalksAndStandsOnClips()
+        {
+            EditorSceneManager.OpenScene(WatcherTerrainLabSetup.ScenePath);
+            LogAssert.ignoreFailingMessages = true;
+            yield return new EnterPlayMode();
+            for (int i = 0; i < 900 && !Application.isPlaying; i++) yield return null;
+            if (!Application.isPlaying)
+            {
+                EditorApplication.isPlaying = true;
+                for (int i = 0; i < 900 && !Application.isPlaying; i++) yield return null;
+            }
+            Assert.That(Application.isPlaying, "Play Mode started");
+            try
+            {
+                WatcherClipAnimation clips = null;
+                for (int i = 0; i < 240 && (clips == null || !clips.Ready); i++)
+                {
+                    yield return null;
+                    if (clips == null) clips = Object.FindFirstObjectByType<WatcherClipAnimation>();
+                }
+                Assert.That(clips != null && clips.Ready, "the clip skeleton was built");
+                Time.captureFramerate = 60;
+                var mover = clips.GetComponent<PlayerZombieMover>();
+                var body = clips.GetComponent<CharacterController>();
+                // Let the body settle on the ground under its own mover first.
+                double deadline = EditorApplication.timeSinceStartup + 120.0;
+                int start = Time.frameCount;
+                while (Time.frameCount < start + 60 && EditorApplication.timeSinceStartup < deadline) yield return null;
+                mover.enabled = false;
+                var source = clips.gameObject.AddComponent<DarkFantasy.Net.RemoteLocomotionSource>();
+                source.enabled = true;
+
+                // Three seconds of travel at a walk, moved from outside as the network does, then two seconds of rest.
+                Vector3 forward = clips.transform.forward;
+                const float speed = 3.2f;
+                var actions = new List<WatcherClipAnimation.Action>();
+                var weights = new List<float>();
+                int frame = Time.frameCount, steps = 0;
+                deadline = EditorApplication.timeSinceStartup + 400.0;
+                while (steps < 300 && EditorApplication.timeSinceStartup < deadline)
+                {
+                    yield return null;
+                    if (Time.frameCount == frame) continue;
+                    frame = Time.frameCount;
+                    steps++;
+                    if (steps <= 180) body.Move(forward * (speed / 60f) + Vector3.down * .02f);
+                    actions.Add(clips.CurrentAction);
+                    weights.Add(clips.Weight);
+                }
+                Assert.That(steps, Is.EqualTo(300), "the game advanced through the whole run");
+                Assert.That(actions.Skip(60).Take(110).All(a => a == WatcherClipAnimation.Action.Move), "a body moved from outside walks on the clips");
+                Assert.That(weights.Skip(60).All(w => w > .99f), "the clips own the pose of a body moved from outside");
+                Assert.That(actions.Last(), Is.EqualTo(WatcherClipAnimation.Action.Stand), "it stands when it stops");
+            }
+            finally { Time.captureFramerate = 0; }
+            yield return new ExitPlayMode();
+        }
     }
 }
