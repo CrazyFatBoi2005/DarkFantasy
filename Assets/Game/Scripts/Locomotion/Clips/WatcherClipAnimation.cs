@@ -396,6 +396,7 @@ namespace DarkFantasy.Locomotion
             // length of a fade. Leaving the ground it fades over a tenth of a second.
             footPlanting.Weight = onGround ? footPlantingWeight : Mathf.MoveTowards(footPlanting.Weight, 0f, dt * 10f);
             footPlanting.BodyVelocity = mover.WorldVelocity;
+            footPlanting.PelvisMayDrop = onGround && action != Action.Land;
             footPlanting.GroundHeight = transform.position.y + groundOffset;
         }
 

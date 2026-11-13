@@ -63,6 +63,8 @@ namespace DarkFantasy.Locomotion
         public Transform Body { get; set; }
 
         public Vector3 BodyVelocity { get; set; }
+        /// <summary>False in the air and during a landing, set by the owner every frame. The pelvis then returns to the clip height.</summary>
+        public bool PelvisMayDrop { get; set; } = true;
         /// <summary>World height of the ground under the body, set by the owner every frame.</summary>
         public float GroundHeight { get; set; }
 
@@ -338,7 +340,9 @@ namespace DarkFantasy.Locomotion
             float needed = Mathf.Max(Shortfall(in left), Shortfall(in right));
             // On a slope or a step the lower foot stands below the body's plane; the pelvis may follow it down.
             float limit = MaximumPelvisDrop + Mathf.Max(0f, -Mathf.Min(left.Terrain, right.Terrain));
-            float target = Mathf.Clamp(pelvisDrop + needed, 0f, limit);
+            // In the air the legs reach for nothing, and a landing clip comes down on straight legs that bend within
+            // a few frames. A pelvis drop there pushes the feet through the floor, so it goes back to zero instead.
+            float target = PelvisMayDrop ? Mathf.Clamp(pelvisDrop + needed, 0f, limit) : 0f;
             pelvisDrop = Mathf.MoveTowards(pelvisDrop, target, PelvisSpeed * Time.deltaTime);
         }
 
