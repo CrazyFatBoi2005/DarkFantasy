@@ -38,6 +38,8 @@ namespace DarkFantasy.Dialogue
         public string Id => id; public string Speaker => speaker; public string Text => text;
         public IReadOnlyList<DialogueChoice> Choices => choices ?? Array.Empty<DialogueChoice>();
         public IEnumerable<string> Flags => on_enter_set_flags ?? Array.Empty<string>();
+        /// <summary>A node without choices is a closing line: it is spoken and the dialogue ends, nothing is asked.</summary>
+        public bool IsTerminal => Choices.Count == 0;
     }
     [Serializable] public sealed class DialogueGraph
     {
@@ -68,7 +70,6 @@ namespace DarkFantasy.Dialogue
                 if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");
             foreach (var n in nodes)
             {
-                if (n.Choices.Count == 0) throw new ArgumentException("Node has no exit: " + n.Id);
                 foreach (var c in n.Choices)
                     if (c == null || string.IsNullOrEmpty(c.Id) || !choices.Add(c.Id) || (c.Next != "END" && !ids.Contains(c.Next))) throw new ArgumentException("Invalid choice in " + n.Id);
             }
@@ -79,6 +80,7 @@ namespace DarkFantasy.Dialogue
         {
             if (id == "END") return true;
             if (!visited.Add(id)) return false;
+            if (Find(id).IsTerminal) return true; // a closing line ends the dialogue by itself
             foreach (var c in Find(id).Choices) if (CanReachEnd(c.Next, visited)) return true;
             return false;
         }

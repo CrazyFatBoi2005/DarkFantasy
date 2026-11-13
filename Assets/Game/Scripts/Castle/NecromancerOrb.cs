@@ -89,6 +89,7 @@ namespace DarkFantasy.Castle
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             menu = new OrbShopMenu(controller, equipment, localId);
             menu.ExitRequested += OnExitRequested;
+            CastleHud.SetBalanceHidden(true);           // the menu shows the balance itself
         }
 
         private void OnExitRequested()
@@ -102,6 +103,7 @@ namespace DarkFantasy.Castle
             if (menu == null) return;
             menu.ExitRequested -= OnExitRequested;
             menu.Dispose(); menu = null;
+            CastleHud.SetBalanceHidden(false);
             // Dispose only our own lease; other locks (event focus, dialogue) stay in force.
             lease?.Dispose(); lease = null;
             Cursor.lockState = previousLock; Cursor.visible = previousVisible;

@@ -22,13 +22,13 @@ namespace DarkFantasy.EditorTests
             var d = Group(Roster(1f, 2f, 3f, 20f));
             Assert.IsFalse(d.Allowed); Assert.AreEqual(StartRefusal.TeamIncomplete, d.Refusal);
             CollectionAssert.AreEqual(new ulong[] { 3 }, d.Missing);
-            StringAssert.StartsWith("Соберите всю команду: 3/4 рядом", d.Message); StringAssert.Contains("Игрок 4", d.Message);
+            StringAssert.StartsWith("Соберите всю команду: 3/4 рядом", d.Message); StringAssert.Contains("Ждём: Игрок 4", d.Message);
         }
 
         [Test] public void Row5_PlayerExactlyOnTheBoundaryIsInsideAndFurtherIsNot()
         {
             Assert.IsTrue(Group(Roster(6f, 6f)).Allowed);
-            Assert.IsFalse(Group(Roster(6f, 6.001f)).Allowed);
+            Assert.IsFalse(Group(Roster(6f, 6.01f)).Allowed); // beyond the 1 mm RadiusTolerance
             Assert.IsFalse(GroupStartCheck.InRange(new PlayerPresence { Distance = float.NaN }, 6f));
         }
 
@@ -55,6 +55,12 @@ namespace DarkFantasy.EditorTests
             Assert.IsTrue(registry.TryReserve("orb", team, out int first));
             Assert.IsFalse(registry.TryReserve("orb", team, out int second));
             Assert.AreEqual(0, second); Assert.AreEqual(1, registry.ActiveCount); Assert.IsTrue(registry.IsSourceBusy("orb"));
+        }
+
+        [Test] public void TheBoundaryHasASmallExplicitTolerance()
+        {
+            Assert.IsTrue(GroupStartCheck.Evaluate(DialogueMode.Group, false, 0, Roster(1f, 6f + GroupStartCheck.RadiusTolerance * .5f), 6f, null, false).Allowed);
+            Assert.IsFalse(GroupStartCheck.Evaluate(DialogueMode.Group, false, 0, Roster(1f, 6.01f), 6f, null, false).Allowed);
         }
 
         [Test] public void PlayerCannotBeInTwoDialogues()

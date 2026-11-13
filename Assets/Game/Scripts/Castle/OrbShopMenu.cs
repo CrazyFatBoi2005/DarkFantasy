@@ -17,7 +17,6 @@ namespace DarkFantasy.Castle
     public sealed class OrbShopMenu
     {
         private const float Left = 140f, RightX = 820f, RowStep = 54f, ListTop = -230f, RowWidth = 640f, PriceWidth = 230f;
-        private const int NameChars = 26;
         private readonly CastleTutorialController controller;
         private readonly NetworkEquipmentView view;
         private readonly ulong localId;
@@ -66,6 +65,8 @@ namespace DarkFantasy.Castle
                 float y = ListTop - i * RowStep;
                 var row = CastleUi.Button(canvas.transform, "Offer " + i, new Vector2(RowWidth, 48f), new Vector2(Left, y), () => { Select(index); }, out var label);
                 label.fontSize = 20; label.alignment = TextAnchor.MiddleLeft;
+                // The whole bare name, never cut with an ellipsis: a long name shrinks to fit the row.
+                label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = 20;
                 ((RectTransform)label.transform).sizeDelta = new Vector2(RowWidth - PriceWidth - 24f, 48f);
                 var priceLabel = CastleUi.Label(row.transform, "Price", string.Empty, 20, new Vector2(PriceWidth, 48f), new Vector2(RowWidth - PriceWidth - 12f, 0f), null, TextAnchor.MiddleRight);
                 rows.Add(row); nameLabels.Add(label); priceLabels.Add(priceLabel); rowRects.Add((RectTransform)row.transform);
@@ -171,7 +172,7 @@ namespace DarkFantasy.Castle
                 var info = Describe(offer.ItemId);
                 bool owned = view.Snapshot.Owns(offer.ItemId), afford = have >= offer.Price;
                 bool enabled = !owned && afford;
-                nameLabels[i].text = CastleUi.Ellipsize(info.Name, NameChars);
+                nameLabels[i].text = info.Name;
                 priceLabels[i].text = owned ? CastleText.OwnedMark : afford ? offer.Price.ToString() : $"{offer.Price} · {CastleText.NeedMore(offer.Price - have)}";
                 var color = owned ? MenuUi.Green : enabled ? MenuUi.Ivory : MenuUi.Muted;
                 nameLabels[i].color = priceLabels[i].color = color;

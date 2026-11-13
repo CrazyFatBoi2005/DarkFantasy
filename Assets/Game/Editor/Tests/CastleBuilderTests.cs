@@ -153,6 +153,11 @@ namespace DarkFantasy.EditorTests
                     Assert.Less(Vector3.Distance(encounters[CastleHintIds.Encounter(k, step)].Route.Perch.position, perch.position), .01f, "the route lands on the HintPerch anchor");
                 }
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Encounter(k, TutorialStep.InspectEquip)));
+                Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Stage2(k, TutorialStep.Skeleton)), "second skeleton line");
+                Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Skip(k)), "skipped skeleton lesson line");
+                Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Done(k)), "closing line");
+                Assert.AreSame(encounters[CastleHintIds.Encounter(k, TutorialStep.Skeleton)].Route, encounters[CastleHintIds.Stage2(k, TutorialStep.Skeleton)].Route, "same raven route");
+                Assert.Contains(CastleHintIds.Text2(k, TutorialStep.PickupThrow), texts); Assert.Contains(CastleHintIds.Text3(k, TutorialStep.PickupThrow), texts);
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.OrbEncounter(k)));
                 Assert.Contains(CastleHintIds.Text(k, TutorialStep.InspectEquip), texts);
                 Assert.IsFalse(encounters.ContainsKey(CastleHintIds.Encounter(k, TutorialStep.Secret)), "the secret is never announced");
@@ -162,6 +167,7 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(HintAudience.Team, encounters[CastleHintIds.Hall].Audience);
             foreach (string id in new[] { CastleHintIds.HallCount, CastleHintIds.ExitText, CastleHintIds.OrbText }) Assert.Contains(id, texts);
             Assert.Contains(CastleHintIds.OrbSignal, signals);
+            Assert.Contains(CastleHintIds.HallSignal, signals);
             foreach (var e in encounters.Values) Assert.IsTrue(HintIds.IsValid(e.Id), e.Id);
         }
 
@@ -175,7 +181,7 @@ namespace DarkFantasy.EditorTests
                 float height = o.HintPerch.position.y - o.Start.position.y;
                 Assert.IsTrue(height > 2.0f && height < 2.7f, "Perch height " + height + " at " + o.name);
                 float ahead = o.HintPerch.position.z - o.Start.position.z;
-                Assert.IsTrue(ahead >= 3.5f && ahead <= 7.5f, "Perch is " + ahead + " m ahead at " + o.name);
+                Assert.IsTrue(ahead >= 3.4f && ahead <= 3.8f, "Perch is " + ahead + " m ahead at " + o.name + " (about 3.5 m, so the raven reads big from the start)");
             }
         }
 
@@ -199,6 +205,94 @@ namespace DarkFantasy.EditorTests
             Assert.IsFalse(CastleTutorialBuilder.PointInView(new Vector3(-15f, 1.49f, 1.62f), Vector3.forward, new Vector3(-15f, 4f, 4f)), "The first build's perch (4 m high, 2.4 m ahead) was outside");
             Assert.IsFalse(CastleTutorialBuilder.PointInView(eye, Vector3.forward, new Vector3(0, 1.5f, -3f)), "Behind the camera");
             Assert.IsFalse(CastleTutorialBuilder.PointInView(eye, Vector3.forward, new Vector3(0f, 4.0f, 2.5f)), "46 degrees above the axis is out of a 60 degree frame");
+        }
+
+
+        [Test]
+        public void TheHallHasAVisibleTableAndNecromancerWithABeamAndTheFloorRingAtTheOneDialogueRadius()
+        {
+            var hall = root.transform.Find("Meeting Hall");
+            var anchor = hall.Find("GroupDialogueAnchor");
+            var table = hall.Find("Dialogue Table");
+            Assert.IsNotNull(table, "table group");
+            Assert.IsNotNull(table.Find("Table Top")); Assert.IsNotNull(table.Find("Table Top").GetComponent<Renderer>());
+            var figure = table.Find("Necromancer Figure");
+            Assert.IsNotNull(figure, "the necromancer's figure");
+            Assert.Less(Vector3.Distance(new Vector3(table.position.x, 0f, table.position.z), new Vector3(anchor.position.x, 0f, anchor.position.z)), .01f, "the table stands on the dialogue anchor");
+            Assert.IsTrue(figure.GetComponentsInChildren<Renderer>().Length >= 3, "a body, a head and a hood at least");
+            var ring = table.Find("Dialogue Ring");
+            Assert.AreEqual(CastleTutorialBuilder.RingSegments, ring.childCount);
+            foreach (Transform piece in ring)
+            {
+                var flat = new Vector3(piece.position.x - anchor.position.x, 0f, piece.position.z - anchor.position.z);
+                Assert.AreEqual(CastleLayout.DialogueRadius, flat.magnitude, .01f, "every ring segment lies on the one dialogue radius");
+                Assert.IsNull(piece.GetComponent<Collider>(), "the ring is only drawn");
+            }
+            // The ring has to fit inside the hall, or part of the circle would be behind a wall.
+            var volume = hall.Find("Meeting Hall Volume").GetComponent<TutorialVolume>();
+            foreach (Transform piece in ring) Assert.IsTrue(volume.Contains(new Vector3(piece.position.x, volume.WorldCenter.y, piece.position.z)), "ring segment outside the hall: " + piece.name);
+            var controller = root.GetComponentInChildren<CastleTutorialController>(true);
+            Assert.AreSame(anchor, new SerializedObject(controller).FindProperty("dialogueAnchor").objectReferenceValue, "the hall raven and the gathered count use the anchor");
+            Assert.IsTrue(controller.InDialogueRange(anchor.position + Vector3.right * (CastleLayout.DialogueRadius - .1f)));
+            Assert.IsFalse(controller.InDialogueRange(anchor.position + Vector3.right * (CastleLayout.DialogueRadius + .1f)));
+            var count = root.GetComponentsInChildren<HintWorldText>(true).First(t => t.Id == CastleHintIds.HallCount);
+            Assert.Less(Vector2.Distance(new Vector2(count.transform.position.x, count.transform.position.z), new Vector2(anchor.position.x, anchor.position.z)), .1f, "the count hangs above the table");
+            Assert.Greater(count.transform.position.y, anchor.position.y + 2.5f, "above the figure's head");
+            var signal = root.GetComponentsInChildren<HintSignal>(true).First(s => s.Id == CastleHintIds.HallSignal);
+            Assert.Less(Vector3.Distance(new Vector3(signal.Anchor.x, 0f, signal.Anchor.z), new Vector3(anchor.position.x, 0f, anchor.position.z)), 2.5f, "the beam is at the table");
+        }
+
+        [Test]
+        public void TheHintValidatorFindsNoBlockedRavenRouteInTheBuiltLayout()
+        {
+            // The same sphere sweeps the hint validator does per route (HintRavenRoute.Validate), without its glyph and readability checks.
+            Physics.SyncTransforms();
+            var routeProblems = new System.Collections.Generic.List<string>();
+            foreach (var encounter in root.GetComponentsInChildren<HintEncounter>(true))
+                if (encounter.Route != null && !encounter.Route.Validate(encounter.ToDef().Arrival, out string report)) routeProblems.Add(encounter.Id + ": " + report);
+            Assert.AreEqual(0, routeProblems.Count, string.Join("\n", routeProblems));
+        }
+
+        [Test]
+        public void TheHallRavenIsInViewFromTheEntranceOfEveryCorridor()
+        {
+            var hall = root.transform.Find("Meeting Hall/Meeting Hall Volume").GetComponent<TutorialVolume>();
+            float floor = root.transform.position.y;
+            var perch = CastleTutorialBuilder.HallPerch(hall, floor);
+            for (int i = 0; i < CastleLayout.MaxCorridors; i++)
+            {
+                var eye = root.transform.Find(CastleLayout.CorridorName(i) + "/Spawn").position;
+                eye = new Vector3(eye.x, floor + 1.5f, hall.WorldCenter.z - hall.Size.z * .5f + 1f);
+                Assert.IsTrue(CastleTutorialBuilder.PointInView(eye, Vector3.forward, perch), "hall perch not in view from the entrance of corridor " + (i + 1));
+            }
+            // The old perch (7 m inside, 3 m off the centre line) was invisible from the outer corridors: the validator must be able to catch that.
+            var oldPerch = new Vector3(hall.WorldCenter.x + 3f, floor + 2.3f, hall.WorldCenter.z - hall.Size.z * .5f + 7f);
+            Assert.IsFalse(CastleTutorialBuilder.PointInView(new Vector3(root.transform.position.x - 15f, floor + 1.5f, hall.WorldCenter.z - hall.Size.z * .5f + 1f), Vector3.forward, oldPerch));
+        }
+
+        [Test]
+        public void ALightStripMarksTheJumpEdgeAndTheDeviceHasItsVisualsToHide()
+        {
+            for (int corridor = 0; corridor < CastleLayout.MaxCorridors; corridor++)
+            {
+                var strip = root.transform.Find(CastleLayout.CorridorName(corridor) + "/Obstacle Jump/Gap Edge Near");
+                Assert.IsNotNull(strip, "the mistake line says 'jump at the lightest strip'");
+                Assert.AreEqual("M_CastleMark", strip.GetComponent<Renderer>().sharedMaterial.name);
+                var skeleton = root.GetComponentsInChildren<SkeletonObstacle>(true).First(o => o.Corridor == corridor);
+                var visuals = new SerializedObject(skeleton).FindProperty("padVisuals");
+                Assert.AreEqual(2, visuals.arraySize, "the pad disc and its light");
+                for (int i = 0; i < visuals.arraySize; i++) Assert.IsNotNull(visuals.GetArrayElementAtIndex(i).objectReferenceValue);
+            }
+        }
+
+        [Test]
+        public void WorldTextsStandBesideTheCorridorAxisSoTheSignalBeamDoesNotCutThem()
+        {
+            foreach (var o in root.GetComponentsInChildren<TutorialObstacle>(true).Where(o => CastleLayout.IsCorridorObstacle(o.Step) && o.Step != TutorialStep.PickupThrow))
+            {
+                float axis = root.transform.Find(CastleLayout.CorridorName(o.Corridor) + "/Spawn").position.x;
+                Assert.GreaterOrEqual(Mathf.Abs(o.HintText.position.x - axis), CastleTutorialBuilder.TextSide - .01f, "text of " + o.name + " in corridor " + (o.Corridor + 1));
+            }
         }
 
         [Test]
@@ -227,6 +321,9 @@ namespace DarkFantasy.EditorTests
                 if (!AssetDatabase.IsValidFolder("Assets/Game/Data/Castle/Tests")) AssetDatabase.CreateFolder("Assets/Game/Data/Castle", "Tests");
                 CastleDialogueWiring.Wire();   // adds the DialogueDirector, also a NetworkObject
                 Assert.IsNotNull(Object.FindFirstObjectByType<DarkFantasy.Dialogue.DialogueDirector>(), "dialogue director wired");
+                var figure = root.transform.Find("Meeting Hall/Dialogue Table/Necromancer Figure");
+                var source = GameObject.Find("GroupDialogueAnchor").GetComponent<DarkFantasy.Dialogue.DialogueSource>();
+                Assert.AreSame(figure, source.SpeakerRoot, "the lines come from the necromancer's figure");
                 Assert.IsTrue(EditorSceneManager.SaveScene(scene, path));
                 EditorBuildSettings.scenes = before.Concat(new[] { new EditorBuildSettingsScene(path, true) }).ToArray();
                 string problem = CastleTutorialBuilder.FinalizeNetworkIds(scene);

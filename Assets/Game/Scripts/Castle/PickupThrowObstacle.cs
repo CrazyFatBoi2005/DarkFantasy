@@ -30,6 +30,7 @@ namespace DarkFantasy.Castle
 
         /// <summary>0 pick up, 1 put down, 2 throw. Server only; exposed for tests and diagnostics.</summary>
         public int Stage => stage;
+        public override int ProgressStage => stage;
         public TutorialStoneTracker Tracker => tracker;
 
         public override bool ServerAvailable(NetworkObject player) => stone != null && tracker != null && stone.IsSpawned;

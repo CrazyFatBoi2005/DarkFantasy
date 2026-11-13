@@ -25,6 +25,7 @@ namespace DarkFantasy.Dialogue
             public SoloLineMsg Line;
             public SoloNodeMsg LastNode;
             // A Group graph running as the one-player fallback keeps its effects: applied once, after the answer was spoken.
+            public bool Terminal; // the current node is a closing line: it ends the run after its reading time
             public bool HasPendingEffect;
             public DialogueEffect PendingEffect;
         }
@@ -39,7 +40,8 @@ namespace DarkFantasy.Dialogue
             string key = playthroughId + "|" + source.DialogueId + "|solo|" + initiator;
             if (!flagSets.TryGetValue(key, out var flags)) flagSets[key] = flags = new HashSet<string>();
             var session = new DialogueSession(graph, flags);
-            if (!session.Open(source.EntryPhase)) { registry.Release(id); return false; }
+            // A Group graph that runs as Solo opens with the reserved phase "solo", so its entry rules can pick a Solo start node.
+            if (!session.Open(graph.Mode == DialogueMode.Group ? DialogueSource.SoloFallbackPhase : source.EntryPhase)) { registry.Release(id); return false; }
             var run = new SoloRun
             {
                 Id = id, Source = source, SourceId = source.SourceId, SpeakerName = source.SpeakerName, Player = initiator,
@@ -52,15 +54,17 @@ namespace DarkFantasy.Dialogue
 
         private void PublishNode(SoloRun run, double now)
         {
-            var node = run.Session.Current; run.Waiting = false;
+            var node = run.Session.Current; run.Waiting = false; run.Terminal = node.IsTerminal;
             var choices = new ChoiceMsg[node.Choices.Count];
             for (int i = 0; i < choices.Length; i++) choices[i] = new ChoiceMsg { Id = node.Choices[i].Id, Text = node.Choices[i].Text };
             SendSoloNode(run, new SoloNodeMsg
             {
                 RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId,
-                Speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, Text = node.Text, Choices = choices
+                Speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, Text = node.Text, Choices = choices,
+                Waiting = run.Terminal, Closing = run.Terminal
             });
             SetLine(run, false, string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, node.Text, now);
+            if (run.Terminal) { run.Waiting = true; run.Deadline = now + Reading(node.Text); } // spoken, then the run completes by itself
         }
 
         // Observers get the spoken line only; the participant has its own panel, so it is excluded to avoid a duplicate.
@@ -120,7 +124,7 @@ namespace DarkFantasy.Dialogue
                     run.HasPendingEffect = false; // marked before the call: a throwing listener cannot make it fire twice
                     RaiseEffect(run.Source, run.SourceId, run.PendingEffect);
                 }
-                if (run.Session.Active) PublishNode(run, now); else EndSolo(run, DialogueEndReason.Completed, null);
+                if (run.Session.Active && !run.Terminal) PublishNode(run, now); else EndSolo(run, DialogueEndReason.Completed, null);
             }
         }
 

@@ -10,14 +10,13 @@ namespace DarkFantasy.Dialogue
         public int Selection;        // highlighted choice, -1 none
         public bool Sent;            // confirm pressed, server has not answered yet
         public string Rejection;     // last server refusal, shown until the next press
-        public float CancelProgress; // 0..1 of the Backspace hold
-        public bool CancelAsk;       // mouse cancel: waiting for the second click
+        public float CancelProgress; // 0..1 of the cancel hold (keyboard or mouse)
         public bool ReducedMotion;
         public double Clock;         // unscaled seconds, only for the waiting dots
     }
 
     /// <summary>What a button press on a panel footer means.</summary>
-    internal enum FooterAction { None, Confirm, AskCancel, ConfirmCancel, KeepTalking, ToggleMotion }
+    internal enum FooterAction { None, Confirm, ToggleMotion }
 
     /// <summary>
     /// Group panel: the line, every answer with its voters, the counter, who we are still waiting for and the controls.
@@ -50,7 +49,7 @@ namespace DarkFantasy.Dialogue
             counter = Info("Counter", 24, DialogueLook.ControlsText);
             status = Info("Status", 21, DialogueLook.StripDim);
             charisma = Info("Charisma", 21, DialogueLook.Accent);
-            bar = new ButtonBar(root, 3, 22, 20);
+            bar = new ButtonBar(root, 2, 22, 20, true, new[] { 3f, 1f });
             Hide();
         }
 
@@ -66,13 +65,14 @@ namespace DarkFantasy.Dialogue
         /// <summary>Row under the pointer, or -1.</summary>
         public int RowAt(Vector2 point) => Visible ? list.RowAt(point) : -1;
 
+        public bool CancelHit(Vector2 point) => Visible && bar.CancelHit(point);
+
         public FooterAction ActionAt(Vector2 point, LocalVoteView local)
         {
             if (!Visible) return FooterAction.None;
             int button = bar.ButtonAt(point);
             if (button < 0) return FooterAction.None;
-            if (local.CancelAsk) return button == 0 ? FooterAction.ConfirmCancel : button == 1 ? FooterAction.KeepTalking : FooterAction.None;
-            return button == 0 ? FooterAction.Confirm : button == 1 ? FooterAction.AskCancel : FooterAction.ToggleMotion;
+            return button == 0 ? FooterAction.Confirm : FooterAction.ToggleMotion;
         }
 
         public void Render(GroupSnapshot s, ulong localId, LocalVoteView local)
@@ -119,25 +119,15 @@ namespace DarkFantasy.Dialogue
 
         private void RenderBar(GroupSnapshot s, LocalVoteView local, bool voting, bool voted)
         {
-            if (local.CancelAsk)
-            {
-                bar.Buttons[0].Set("Да, прервать для всех", true, true, false);
-                bar.Buttons[1].Set("Нет, продолжить", true, true, true);
-                bar.Buttons[2].Set("", false, false, false);
-                bar.SetHint("Прервать разговор может любой участник, но он прервётся у всех сразу");
-                return;
-            }
-            string progress = local.CancelProgress > 0f ? "  [" + Mathf.RoundToInt(local.CancelProgress * 100f) + "%]" : "";
             bool canConfirm = voting && !voted && !local.Sent && local.Selection >= 0 && local.Selection < s.Choices.Length;
             bar.Buttons[0].Set(voted ? "Голос принят" : local.Sent ? "Отправляем…" : "Подтвердить  (Enter)", voting, canConfirm, canConfirm);
-            bar.Buttons[1].Set("Прервать для всех", true, true, false);
-            bar.Buttons[2].Set("Уменьшить движение: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetHint((voting && !voted ? "↑↓ / мышь — выбор · Enter — голос" : "Ждём всех участников")
-                + " · держать Esc — прервать · тап Esc — меню" + progress);
+            bar.Buttons[1].Set("Меньше движения: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
+            bar.SetCancel(local.CancelProgress > 0f ? "Прерываем для всех…" : "Прервать для всех — держи", local.CancelProgress);
+            bar.SetHint((voting && !voted ? "↑↓ / мышь — выбор · Enter — голос" : "Ждём всех участников") + " · держи Esc — прервать · коротко Esc — меню");
         }
 
         private string ChosenHeader(GroupSnapshot s, ulong localId)
-            => (s.ResultSpeakerId == localId ? "Вы говорите" : "Говорит " + s.ResultSpeakerName) + (s.Unanimous ? " — единогласное решение" : "");
+            => (s.ResultSpeakerId == localId ? "Ты говоришь" : "Говорит " + s.ResultSpeakerName) + (s.Unanimous ? " — единогласное решение" : "");
 
         private static int PickOf(GroupSnapshot s, ulong id)
         {
@@ -152,8 +142,8 @@ namespace DarkFantasy.Dialogue
             {
                 if (v.Pick != choice) continue;
                 if (builder.Length > 0) builder.Append(", ");
-                builder.Append(v.Name); if (v.ClientId == localId) builder.Append(" (вы)");
-                if (v.Weight > 1) builder.Append(" (Харизма, вес ").Append(v.Weight).Append(')');
+                builder.Append(v.Name); if (v.ClientId == localId) builder.Append(" (ты)");
+                if (v.Weight > 1) builder.Append(" ×").Append(v.Weight); // Charisma: this vote counts twice
             }
             return builder.ToString();
         }
@@ -169,11 +159,11 @@ namespace DarkFantasy.Dialogue
                     if (builder.Length > 0) builder.Append(", ");
                     builder.Append(v.Name);
                 }
-                return "Ваш голос принят сервером. Ждём: " + builder + Dots(local);
+                return "Твой голос принят. Ждём: " + builder + Dots(local);
             }
             if (local.Sent) return "Голос отправлен, ждём подтверждения сервера" + Dots(local);
             if (!string.IsNullOrEmpty(local.Rejection)) return local.Rejection;
-            return local.Selection < 0 ? "Выберите ответ" : "Нажмите Enter, чтобы подтвердить";
+            return local.Selection < 0 ? "Выбери ответ" : "Нажми Enter, чтобы подтвердить";
         }
 
         // A waiting indicator that does not move when reduced motion is on.

@@ -61,7 +61,7 @@ namespace DarkFantasy.Dialogue
 
         /// <summary>
         /// Lays out sectors from the snapshot. Each sector says which answer it votes for, whose it is and its weight
-        /// ("Вес 1" / "Вес 2"); a Charisma sector says so in words as well, so no meaning rests on colour alone.
+        /// (number of votes; "×2" next to the name for a Charisma holder), so no meaning rests on colour alone.
         /// </summary>
         public void Build(GroupSnapshot s)
         {
@@ -134,7 +134,7 @@ namespace DarkFantasy.Dialogue
         {
             root = DialogueUi.Rect("Wheel panel", parent);
             root.anchorMin = root.anchorMax = root.pivot = new Vector2(.5f, .5f);
-            root.sizeDelta = new Vector2(1180f, 640f); root.anchoredPosition = new Vector2(0f, 30f);
+            root.sizeDelta = new Vector2(1180f, 690f); root.anchoredPosition = new Vector2(0f, 30f);
             DialogueUi.Paper(root, DialogueLook.Controls);
             title = DialogueUi.Label(DialogueUi.At("Title", root, 24, 14, 1132, 36), 26, DialogueLook.Accent, TextAnchor.MiddleCenter, false);
             wheel = new WheelView(root, 360f);
@@ -146,22 +146,23 @@ namespace DarkFantasy.Dialogue
             result = DialogueUi.Label(DialogueUi.At("Result", root, 24, 432, 1132, 66), 26, DialogueLook.StripText, TextAnchor.MiddleCenter, true);
             result.resizeTextForBestFit = true; result.resizeTextMinSize = 18; result.resizeTextMaxSize = 26;
             sync = DialogueUi.Label(DialogueUi.At("Sync", root, 24, 500, 1132, 28), 20, DialogueLook.StripDim, TextAnchor.MiddleCenter, false);
-            bar = new ButtonBar(root, 3, 22, 19);
+            bar = new ButtonBar(root, 2, 22, 19, true, new[] { 3f, 1f });
             var barRect = bar.Root;
             barRect.anchorMin = new Vector2(0f, 0f); barRect.anchorMax = new Vector2(1f, 0f); barRect.pivot = new Vector2(.5f, 0f);
-            barRect.offsetMin = new Vector2(24f, 12f); barRect.offsetMax = new Vector2(-24f, 108f);
+            barRect.offsetMin = new Vector2(24f, 12f); barRect.offsetMax = new Vector2(-24f, 146f);
             Hide();
         }
 
         public void Hide() { root.gameObject.SetActive(false); wheel.Hide(); builtSession = builtRevision = -1; }
+
+        public bool CancelHit(Vector2 point) => Visible && bar.CancelHit(point);
 
         public FooterAction ActionAt(Vector2 point, LocalVoteView local)
         {
             if (!Visible) return FooterAction.None;
             int button = bar.ButtonAt(point);
             if (button < 0) return FooterAction.None;
-            if (local.CancelAsk) return button == 0 ? FooterAction.ConfirmCancel : button == 1 ? FooterAction.KeepTalking : FooterAction.None;
-            return button == 1 ? FooterAction.AskCancel : button == 2 ? FooterAction.ToggleMotion : FooterAction.None;
+            return button == 1 ? FooterAction.ToggleMotion : FooterAction.None;
         }
 
         /// <param name="serverNow">Server clock as this client estimates it; the rotation depends on nothing else.</param>
@@ -188,7 +189,7 @@ namespace DarkFantasy.Dialogue
             title.text = "Голоса разошлись — решает колесо";
             string chosen = s.ChosenIndex >= 0 && s.ChosenIndex < s.Choices.Length ? s.Choices[s.ChosenIndex].Text : "";
             result.text = finished ? DialogueTexts.Chosen(chosen) + "\nГоворит: " + s.ResultSpeakerName
-                : "Шанс ответа равен его весу: сумма весов голосов, поданных за него";
+                : "Чем больше голосов за ответ, тем шире его доля.";
             sync.text = SyncText(s, serverNow, started, finished, local);
             RenderBar(local);
         }
@@ -204,19 +205,10 @@ namespace DarkFantasy.Dialogue
 
         private void RenderBar(LocalVoteView local)
         {
-            if (local.CancelAsk)
-            {
-                bar.Buttons[0].Set("Да, прервать для всех", true, true, false);
-                bar.Buttons[1].Set("Нет, продолжить", true, true, true);
-                bar.Buttons[2].Set("", false, false, false);
-                bar.SetHint("Прервать разговор может любой участник, но он прервётся у всех сразу");
-                return;
-            }
-            string progress = local.CancelProgress > 0f ? "  [" + Mathf.RoundToInt(local.CancelProgress * 100f) + "%]" : "";
             bar.Buttons[0].Set("", false, false, false);
-            bar.Buttons[1].Set("Прервать для всех", true, true, false);
-            bar.Buttons[2].Set("Уменьшить движение: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetHint("Исход одинаков у всех · держать Esc — прервать · тап Esc — меню" + progress);
+            bar.Buttons[1].Set("Меньше движения: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
+            bar.SetCancel(local.CancelProgress > 0f ? "Прерываем для всех…" : "Прервать для всех — держи", local.CancelProgress);
+            bar.SetHint("Исход одинаков у всех · держи Esc — прервать · коротко Esc — меню");
         }
 
         private void BuildLegend(GroupSnapshot s)
@@ -239,14 +231,14 @@ namespace DarkFantasy.Dialogue
                 if (sector.ChoiceIndex != choice) continue;
                 total += sector.Weight;
             }
-            builder.Append("Вес ").Append(total).Append(": ");
+            builder.Append("голоса: ").Append(total).Append(" — ");
             bool first = true;
             foreach (var sector in s.Sectors)
             {
                 if (sector.ChoiceIndex != choice) continue;
                 if (!first) builder.Append(", "); first = false;
                 foreach (var v in s.Voters) if (v.ClientId == sector.ClientId) { builder.Append(v.Name); break; }
-                if (sector.Weight > 1) builder.Append(" (Харизма, ").Append(sector.Weight).Append(')');
+                if (sector.Weight > 1) builder.Append(" ×").Append(sector.Weight);
             }
             return builder.ToString();
         }

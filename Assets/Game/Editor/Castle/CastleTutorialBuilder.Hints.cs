@@ -40,14 +40,31 @@ namespace DarkFantasy.EditorTools
                 Vector3 perch = obstacle.HintPerch.position, start = obstacle.Start.position;
                 // The raven comes from ahead of the player (flying towards the player), lands facing back down the corridor, leaves the same way.
                 float fly = FlyIn(step);
-                var route = HintRavenRoute.Create(CastleHintIds.Route(k, step),
-                    new[] { perch + new Vector3(.3f, .7f, fly), perch + new Vector3(.1f, .25f, fly * .4f) }, perch, 180f,
-                    new[] { perch + new Vector3(0f, .6f, fly * .5f), perch + new Vector3(-.2f, 1.1f, fly * 1.3f) }, group);
+                // Crouch and equip: solid geometry (the beam wall 5 m ahead of the start, the room's back wall) is right behind the perch, so the raven
+                // flies in from behind the player, over the head, and leaves the same way. The sphere sweep of the hint validator is 0.3 m.
+                bool fromBehind = step == TutorialStep.Jump || step == TutorialStep.Crouch || step == TutorialStep.InspectEquip; // the path ahead ends in a closed barrier
+                var approach = fromBehind
+                    ? new[] { perch + new Vector3(-.4f, .8f, -2.2f), perch + new Vector3(.1f, .3f, -.7f) }
+                    : new[] { perch + new Vector3(.3f, .7f, fly), perch + new Vector3(.1f, .25f, fly * .4f) };
+                var departure = fromBehind
+                    ? new[] { perch + new Vector3(0f, .6f, -.6f), perch + new Vector3(-.3f, 1.0f, -2.4f) }
+                    : new[] { perch + new Vector3(0f, .6f, fly * .5f), perch + new Vector3(-.2f, 1.1f, fly * 1.3f) };
+                var route = HintRavenRoute.Create(CastleHintIds.Route(k, step), approach, perch, 180f, departure, group);
                 var encounter = HintEncounter.Create(CastleHintIds.Encounter(k, step), HintAudience.Personal,
-                    new[] { CastleHintLines.RavenIntro(step, keys) }, route, HintArrivalMode.Flight, HintFocusMode.Free, group);
+                    CastleHintLines.RavenLinesFor(CastleHintIds.Encounter(k, step), keys), route, HintArrivalMode.Flight, HintFocusMode.Free, group);
                 Text(CastleHintIds.Text(k, step), CastleHintLines.Control(step, keys), obstacle.HintText.position, group);
                 var second = obstacle.transform.Find("HintText2");
                 if (second != null) Text(CastleHintIds.Text2(k, step), CastleHintLines.Control2(step, keys), second.position, group);
+                var third = obstacle.transform.Find("HintText3");
+                if (third != null) Text(CastleHintIds.Text3(k, step), CastleHintLines.Control3(step, keys), third.position, group);
+                // The second raven lines of a lesson share the lesson's route: the skeleton lesson (skull off, and skipped) and the closing line after the equip lesson.
+                if (step == TutorialStep.Skeleton)
+                {
+                    HintEncounter.Create(CastleHintIds.Stage2(k, step), HintAudience.Personal, new[] { CastleHintLines.RavenSkullOff(keys) }, route, HintArrivalMode.Flight, HintFocusMode.Free, group);
+                    HintEncounter.Create(CastleHintIds.Skip(k), HintAudience.Personal, new[] { CastleHintLines.RavenSkipped }, route, HintArrivalMode.Flight, HintFocusMode.Free, group);
+                }
+                if (step == TutorialStep.InspectEquip)
+                    HintEncounter.Create(CastleHintIds.Done(k), HintAudience.Personal, new[] { CastleHintLines.RavenDone }, route, HintArrivalMode.Flight, HintFocusMode.Free, group);
                 Vector3 target = obstacle.End.position;
                 if (step == TutorialStep.Skeleton) { var pad = obstacle.transform.Find("Device Pad"); if (pad != null) target = pad.position; }
                 if (step == TutorialStep.InspectEquip) target = start + new Vector3(0f, 0f, 2f);
@@ -64,19 +81,20 @@ namespace DarkFantasy.EditorTools
                 encounter.Link(new HintTextLink[0], barrier != null ? new[] { barrier } : new HintBarrier[0], new HintSignalLink[0]);
             }
 
-            // Meeting hall: team raven, gathered text, team barrier.
+            // Meeting hall: team raven, the gathered count above the table, a beam at the table, team barrier.
             var hallRoot = new GameObject("Hall Hints").transform;
             hallRoot.SetParent(root, false);
-            Vector3 hc = hall.WorldCenter, hs = hall.Size;
             float floorY = c.Root.position.y;
+            Vector3 table = c.Root.TransformPoint(c.HallAnchor.localPosition);
             Vector3 hallPerch = HallPerch(hall, floorY);
             var hallRoute = HintRavenRoute.Create(CastleHintIds.HallRoute,
                 new[] { hallPerch + new Vector3(1f, .8f, 6f), hallPerch + new Vector3(.3f, .25f, 2.2f) }, hallPerch, 180f,
                 new[] { hallPerch + new Vector3(0f, .6f, 3f), hallPerch + new Vector3(-1f, 1.2f, 7f) }, hallRoot);
-            var hallEncounter = HintEncounter.Create(CastleHintIds.Hall, HintAudience.Team, new[] { CastleHintLines.RavenHall(keys) }, hallRoute,
+            var hallEncounter = HintEncounter.Create(CastleHintIds.Hall, HintAudience.Team, CastleHintLines.RavenLinesFor(CastleHintIds.Hall, keys), hallRoute,
                 HintArrivalMode.Flight, HintFocusMode.Free, hallRoot);
             hallEncounter.Configure(false, 0, HintRecipientRule.AllConnected);
-            Text(CastleHintIds.HallCount, CastleHintLines.HallCount(0, 0), hc + new Vector3(0f, 1.7f, -hs.z * .5f + 1.2f), hallRoot);
+            Text(CastleHintIds.HallCount, CastleHintLines.HallCount(0, 0), table + new Vector3(0f, 3.5f, 0f), hallRoot);          // above the table and the figure
+            HintSignal.Create(CastleHintIds.HallSignal, "castle.target.hall", new Vector3(table.x, floorY, table.z - 1.8f), default, hallRoot);   // on the floor in front of the table
             TeamBarrier(c, hallRoot, CastleHintIds.HallGate, c.HallGate);
 
             // Orb: a personal lesson per corridor sharing one route and one text, and the exit.
@@ -111,11 +129,15 @@ namespace DarkFantasy.EditorTools
             text.Configure(phrase, 3.6f, 1.1f, .3f);   // larger letters than the default: readable from the obstacle start
         }
 
-        /// <summary>The hall raven sits 7 m inside the hall, 3 m to the side of the axis, head high.</summary>
+        /// <summary>
+        /// The hall raven sits far enough inside the hall and near its centre line that it is in view from the entrance of EVERY corridor (the four
+        /// corridors enter along the south wall, 10 m apart; the outer ones look at it from 17 m to the side, so it has to be about 18 m ahead of
+        /// the entrance line). Behind the table, head high.
+        /// </summary>
         public static Vector3 HallPerch(TutorialVolume hall, float floorY)
         {
             Vector3 c = hall.WorldCenter; var s = hall.Size;
-            return new Vector3(c.x + 3f, floorY + PerchHeight, c.z - s.z * .5f + 7f);
+            return new Vector3(c.x + .3f, floorY + PerchHeight, c.z - s.z * .5f + 19f);
         }
 
         public static Vector3 OrbPerch(Vector3 orb, float floorY) => new Vector3(orb.x + 3f, floorY + PerchHeight, orb.z - 2f);
@@ -154,8 +176,10 @@ namespace DarkFantasy.EditorTools
                 if (!CastleLayout.IsCorridorObstacle(o.Step) && o.Step != TutorialStep.InspectEquip) continue;
                 Check($"corridor {o.Corridor + 1} {o.Step}", o.Start.position + Vector3.up * 1.4f, o.HintPerch.position);
             }
+            // The hall is entered from each corridor's end: look at the perch from there, straight ahead like the corridor.
             Vector3 hc = hall.WorldCenter; var hs = hall.Size;
-            Check("hall", new Vector3(hc.x, floorY + 1.5f, hc.z - hs.z * .5f + 1.5f), HallPerch(hall, floorY));
+            for (int corridor = 0; corridor < CorridorX.Length; corridor++)
+                Check($"hall, from the entrance of corridor {corridor + 1}", new Vector3(hall.transform.parent.position.x + CorridorX[corridor], floorY + 1.5f, hc.z - hs.z * .5f + 1f), HallPerch(hall, floorY));
             Vector3 rc = orbRoom.WorldCenter; var rs = orbRoom.Size;
             Check("orb room", new Vector3(rc.x, floorY + 1.5f, rc.z - rs.z * .5f + 1.5f), OrbPerch(orb.position, floorY));
             return problems;

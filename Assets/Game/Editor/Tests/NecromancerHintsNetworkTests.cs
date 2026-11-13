@@ -371,11 +371,12 @@ namespace DarkFantasy.EditorTests
         {
             yield return new RecompileScripts(false); PrepareEditor(); yield return new EnterPlayMode();
             yield return Setup(0, 18051);
-            // exactly the calls CastleTutorialBuilder.BuildHints makes, with the glue's runtime line override
-            var perch = new Vector3(-15f, 4f, 4f);
+            // exactly the calls CastleTutorialBuilder.BuildHints makes: perch about 2.3 m up and 5 m ahead, the raven comes from ahead and leaves the same way
+            var perch = new Vector3(-15f, 2.3f, 7.9f); float fly = 5f;
             var group = new GameObject("Castle-like hints"); created.Add(group);
-            var route = HintRavenRoute.Create("castle.test.route", new[] { perch + new Vector3(0f, -.2f, -3.2f), perch + new Vector3(0f, -.1f, -1.4f) }, perch, 180f,
-                new[] { perch + new Vector3(0f, 0f, -2.5f), perch + new Vector3(0f, .3f, -5.5f) }, group.transform);
+            var route = HintRavenRoute.Create("castle.test.route", new[] { perch + new Vector3(.3f, .7f, fly), perch + new Vector3(.1f, .25f, fly * .4f) }, perch, 180f,
+                new[] { perch + new Vector3(0f, .6f, fly * .5f), perch + new Vector3(-.2f, 1.1f, fly * 1.3f) }, group.transform);
+            Assert.AreSame(route, HintRavenRoute.Find("castle.test.route"), "a route made by Create is registered under its own id at once");
             var encounter = HintEncounter.Create("castle.test.jump", HintAudience.Personal, new[] { "Прыгни через препятствие." }, route, HintArrivalMode.Flight, HintFocusMode.Free, group.transform);
             var def = encounter.ToDef();
             def.Lines = new[] { new HintLineDef { Text = "Нажми пробел, чтобы прыгнуть." } };

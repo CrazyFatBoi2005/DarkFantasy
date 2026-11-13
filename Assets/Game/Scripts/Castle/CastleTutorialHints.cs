@@ -46,10 +46,12 @@ namespace DarkFantasy.Castle
             controller = c;
             runtime = CastleSessionRuntime.Find(c.NetworkManager);
             var progress = new ControllerProgress(c, runtime, meetingHall, orbRoom);
-            bridge = new CastleHintBridge(new DirectorPort(director), progress);
+            bridge = new CastleHintBridge(new DirectorPort(director), progress, () => Time.unscaledTimeAsDouble);
             c.ServerObstacleEntered += bridge.OnObstacleEntered;
             c.ServerStepCompleted += bridge.OnStepCompleted;
             c.ServerMistake += OnMistake;
+            c.ServerStageChanged += bridge.OnStageChanged;
+            c.ServerStepSkipped += bridge.OnStepSkipped;
             c.GroupDialogueStageReached += bridge.OnHallGathered;
             if (runtime != null) runtime.EconomyRestored += OnRestored;
             wiredDirector = director;
@@ -72,6 +74,8 @@ namespace DarkFantasy.Castle
                 controller.ServerObstacleEntered -= bridge.OnObstacleEntered;
                 controller.ServerStepCompleted -= bridge.OnStepCompleted;
                 controller.ServerMistake -= OnMistake;
+                controller.ServerStageChanged -= bridge.OnStageChanged;
+                controller.ServerStepSkipped -= bridge.OnStepSkipped;
                 controller.GroupDialogueStageReached -= bridge.OnHallGathered;
             }
             if (runtime != null) runtime.EconomyRestored -= OnRestored;
@@ -123,14 +127,23 @@ namespace DarkFantasy.Castle
             public void ResetBarrier(string id) => HintBarrier.Find(id)?.ServerResetAll();
             public void ApplyProgress(Func<string, ulong, bool> admitted, Func<string, ulong, bool> done) => d.ServerApplyProgress(admitted, done);
 
+            private readonly HashSet<string> spoken = new HashSet<string>();
+
             /// <summary>The scene encounter carries route, barrier link and audience; the lines always come from the lines table, with today's key names.</summary>
             private void Register(string id)
             {
                 var component = HintEncounter.Find(id);
                 if (component == null) return;
                 var def = component.ToDef();
-                string line = CastleHintLines.RavenFor(id, CastleControls.Current());
-                if (!string.IsNullOrEmpty(line)) def.Lines = new[] { new HintLineDef { Text = line } };
+                var manager = NetworkManager.Singleton;
+                bool solo = manager != null && manager.ConnectedClientsIds.Count <= 1;   // a one-player session: the dialogue runs as Solo
+                bool first = spoken.Add(id);                                           // the opening line of the tutorial is said once, not again when a lesson repeats
+                var lines = CastleHintLines.RavenLinesFor(id, CastleControls.Current(), solo, first);
+                if (lines.Length > 0)
+                {
+                    def.Lines = new HintLineDef[lines.Length];
+                    for (int i = 0; i < lines.Length; i++) def.Lines[i] = new HintLineDef { Text = lines[i] };
+                }
                 if (def.Audience == HintAudience.Personal) def.EndOnTaskDone = true;
                 d.ServerRegisterDefinition(def);
             }
@@ -171,15 +184,21 @@ namespace DarkFantasy.Castle
             public bool HallGateOpen => c.HallGateOpen;
             public bool GateOpen => c.GateOpen;
             public bool InOrbRoom(ulong client) => Inside(orb, client);
-            public void HallCount(out int gathered, out int total)
+            public bool InOrb(ulong client) => c.OrbContains(client);
+            public int Stage(ulong client, TutorialStep step) => c.ServerStage(client, step);
+            public bool MistakeTimedOut(ulong client, TutorialStep step) => c.ServerMistakeTimedOut(client, step);
+            /// <summary>Training players within the meeting circle (the same radius the dialogue needs to start), and who is still awaited.</summary>
+            public void HallCount(out int gathered, out int total, List<ulong> awaited)
             {
                 gathered = total = 0;
+                awaited.Clear();
                 var ids = c.NetworkManager.ConnectedClientsIds;
                 for (int i = 0; i < ids.Count; i++)
                 {
                     if (c.CorridorOf(ids[i]) < 0) continue;
                     total++;
-                    if (Inside(hall, ids[i])) gathered++;
+                    var player = CastleBody.PlayerOf(c.NetworkManager, ids[i]);
+                    if (player != null && c.InDialogueRange(player.transform.position)) gathered++; else awaited.Add(ids[i]);
                 }
             }
             public string PlayerLabel(ulong client) => CastleText.PlayerLabel(client);

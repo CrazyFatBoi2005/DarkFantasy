@@ -40,6 +40,10 @@ namespace DarkFantasy.Castle
         public Transform HintText => hintText != null ? hintText : Start;
         public GameObject Barrier => barrier;
         public virtual ObstacleFlow Flow => ObstacleFlow.Linear;
+        /// <summary>Server. Stage of the lesson inside this obstacle, for the teaching layer: pick-up 0 take / 1 put down / 2 throw; skeleton 0 before the pad / 1 skull off. 0 for obstacles without stages.</summary>
+        public virtual int ProgressStage => 0;
+        /// <summary>Server. The latest mistake was a timeout and not a real failure (only the skeleton lesson has such a mistake).</summary>
+        public bool LastMistakeTimedOut { get; protected set; }
         /// <summary>Server. The client this corridor is assigned to right now.</summary>
         public ulong BoundClient { get; private set; } = Unbound;
         /// <summary>True when an external system owns this barrier; the plain collider stays off.</summary>

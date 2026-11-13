@@ -12,8 +12,8 @@ namespace DarkFantasy.Dialogue
     /// </summary>
     public static class DialogueSpeech
     {
-        /// <summary>Reading time used when a line has no audio: at least 2 s, 16 characters per second, at most 14 s.</summary>
-        public const float MinReadingSeconds = 2f, CharsPerSecond = 16f, MaxReadingSeconds = 14f;
+        /// <summary>Reading time used when a line has no audio: at least 3 s, 12 characters per second, at most 14 s.</summary>
+        public const float MinReadingSeconds = 3f, CharsPerSecond = 12f, MaxReadingSeconds = 14f;
 
         private static Font font;
         private static DialogueSpeechOverlay overlay;

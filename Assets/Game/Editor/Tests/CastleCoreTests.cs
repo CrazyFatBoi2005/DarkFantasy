@@ -103,6 +103,20 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ShopAndPlayerLinesSpeakInTyNameTheRealKeysAndUseLobbyNames()
+        {
+            foreach (string text in CastleText.AllFixedStrings())
+                foreach (string formal in new[] { "вы ", "вам", "ваш", "выберите", "вас " })
+                    StringAssert.DoesNotContain(formal, text.ToLowerInvariant() + " ", "Informal \"ты\" everywhere: " + text);
+            Assert.AreEqual("Возьми одну вещь. Без неё не выпущу.", CastleText.ShopMandatory);
+            StringAssert.Contains("(Esc)", CastleText.ShopDone, "The orb menu closes with Esc");
+            StringAssert.Contains(CastleControls.Name(CastleControls.EquipmentKey), CastleText.ShopDone, "The equipment panel opens with Tab");
+            Assert.AreEqual("Tab", CastleControls.Name(CastleControls.EquipmentKey));
+            Assert.AreEqual("Игрок 2", CastleText.PlayerLabel(1), "Without a lobby name the label is Игрок N, like the dialogue's");
+            Assert.AreEqual(DarkFantasy.Dialogue.DialogueNames.Of(3), CastleText.PlayerLabel(3), "The one source of player names");
+        }
+
+        [Test]
         public void NoPublicTextApiNamesAStepOrBuildsAChecklist()
         {
             foreach (var method in typeof(CastleText).GetMethods(BindingFlags.Public | BindingFlags.Static))

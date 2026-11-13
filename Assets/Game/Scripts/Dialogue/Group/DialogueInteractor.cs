@@ -47,7 +47,7 @@ namespace DarkFantasy.Dialogue
             {
                 // With an item in hand the same key would put or throw it, so it must not be offered for talking.
                 if (hands != null && hands.Held != null)
-                { prompt = "Руки заняты: положите предмет (" + hands.InteractionKey + "), чтобы говорить"; target = null; }
+                { prompt = "Руки заняты: положи предмет (" + hands.InteractionKey + "), чтобы говорить"; target = null; }
                 else prompt = target.Prompt;
             }
             SetPrompt(prompt);

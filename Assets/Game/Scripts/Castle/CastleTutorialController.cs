@@ -33,8 +33,10 @@ namespace DarkFantasy.Castle
         [SerializeField] private TutorialItemDisplay[] displays = Array.Empty<TutorialItemDisplay>();
         [SerializeField] private Transform orbPoint;
         [SerializeField, Min(.5f)] private float orbInteractRadius = 2.5f;
-        [Tooltip("Meeting hall volume: when every training player is inside, GroupDialogueStageReached fires once.")]
+        [Tooltip("Meeting hall volume. Used only when no dialogue anchor is set.")]
         [SerializeField] private TutorialVolume meetingHall;
+        [Tooltip("The table the group conversation is held at: when every training player is within CastleLayout.DialogueRadius of it, GroupDialogueStageReached fires once.")]
+        [SerializeField] private Transform dialogueAnchor;
         [Header("Rules")]
         [Tooltip("Off by default so an unfinished dialogue system can never soft-lock the exit.")]
         [SerializeField] private bool requireGroupDialogue;
@@ -58,6 +60,7 @@ namespace DarkFantasy.Castle
         public const float FallRescueMetres = 40f;
         private readonly Dictionary<(ulong, TutorialStep), double> unavailableSince = new Dictionary<(ulong, TutorialStep), double>();
         private readonly Dictionary<ulong, byte> skipped = new Dictionary<ulong, byte>();
+        private readonly Dictionary<(ulong, TutorialStep), int> stageSeen = new Dictionary<(ulong, TutorialStep), int>();
         private readonly List<ulong> scratchIds = new List<ulong>();
         private bool dirty = true, hallReached, exitExternal, hallExternal;
         private float nextPublish;
@@ -70,8 +73,12 @@ namespace DarkFantasy.Castle
         public event Action<ulong, TutorialStep> ServerMistake;
         /// <summary>Server. A player reached the start of an obstacle for the first time.</summary>
         public event Action<ulong, TutorialStep> ServerObstacleEntered;
-        /// <summary>Server. Every training player is in the meeting hall; the dialogue system starts from here (not fired once the dialogue is done).</summary>
+        /// <summary>Server. Every training player is within the meeting circle; the dialogue system starts from here (not fired once the dialogue is done).</summary>
         public event Action GroupDialogueStageReached;
+        /// <summary>Server. A player's obstacle moved to another stage (the pick-up lesson: 0 take, 1 put down, 2 throw; the skeleton lesson: 1 = skull off). Also raised when a mistake sets it back.</summary>
+        public event Action<ulong, TutorialStep, int> ServerStageChanged;
+        /// <summary>Server. An obstacle was skipped for a player because the body lacks the real system it teaches. No reward is paid.</summary>
+        public event Action<ulong, TutorialStep> ServerStepSkipped;
         /// <summary>Server. Client id, step, amount (kept from the first build).</summary>
         public event Action<ulong, TutorialStep, int> StepRewarded;
         /// <summary>Every peer. Orb occupancy or economy rows changed.</summary>
@@ -89,6 +96,11 @@ namespace DarkFantasy.Castle
         public bool RequireGroupDialogue => requireGroupDialogue;
         /// <summary>The hall exit is open: no dialogue is required, or it is done.</summary>
         public bool HallGateOpen => !requireGroupDialogue || dialogueDone.Value;
+        /// <summary>Centre of the meeting circle: the dialogue anchor, else the hall volume, else this object.</summary>
+        public Vector3 DialogueCenter => dialogueAnchor != null ? dialogueAnchor.position : meetingHall != null ? meetingHall.WorldCenter : transform.position;
+        /// <summary>Whether a position is inside the meeting circle (the one radius the dialogue, the floor ring and the hall raven all use).</summary>
+        public bool InDialogueRange(Vector3 world) =>
+            dialogueAnchor == null && meetingHall != null ? meetingHall.Contains(world) : CastleLayout.InDialogueRange(DialogueCenter, world);
         public int StateVersion { get; private set; }
         public int OrbCount => orbInside.Count;
         public ulong OrbAt(int index) => orbInside[index];
@@ -247,6 +259,22 @@ namespace DarkFantasy.Castle
         public bool ServerHasInspected(ulong clientId) => runtime != null && runtime.State != null && runtime.State.Progress.HasInspected(clientId);
         public int ServerMistakes(ulong clientId, TutorialStep step) => runtime != null && runtime.State != null ? runtime.State.Mistakes(clientId, step) : 0;
 
+        /// <summary>Server. Stage of the obstacle this player is working on (0 when the obstacle is not bound to the player).</summary>
+        public int ServerStage(ulong clientId, TutorialStep step)
+        {
+            if (allocator == null || !allocator.TryGet(clientId, out int corridor)) return 0;
+            var obstacle = FindObstacle(corridor, step);
+            return obstacle != null && obstacle.BoundClient == clientId ? obstacle.ProgressStage : 0;
+        }
+
+        /// <summary>Server. The latest mistake of this player at this obstacle was a timeout and not a real failure.</summary>
+        public bool ServerMistakeTimedOut(ulong clientId, TutorialStep step)
+        {
+            if (allocator == null || !allocator.TryGet(clientId, out int corridor)) return false;
+            var obstacle = FindObstacle(corridor, step);
+            return obstacle != null && obstacle.LastMistakeTimedOut;
+        }
+
         /// <summary>
         /// Server. A mistake: the player returns to the start of the obstacle. Currency, completed steps and rewards stay untouched
         /// (the state only counts the mistake). A repeat inside the cooldown is ignored while the owner applies the teleport.
@@ -326,6 +354,12 @@ namespace DarkFantasy.Castle
             foreach (var pair in lastMistakeAt) if (!Contains(ids, pair.Key) && !scratchIds.Contains(pair.Key)) scratchIds.Add(pair.Key);
             foreach (var pair in skipped) if (!Contains(ids, pair.Key) && !scratchIds.Contains(pair.Key)) scratchIds.Add(pair.Key);
             for (int i = 0; i < scratchIds.Count; i++) { placedAt.Remove(scratchIds[i]); lastMistakeAt.Remove(scratchIds[i]); lastRescue.Remove(scratchIds[i]); skipped.Remove(scratchIds[i]); }
+            if (stageSeen.Count > 0)
+            {
+                var gone = new List<(ulong, TutorialStep)>();
+                foreach (var pair in stageSeen) if (!Contains(ids, pair.Key.Item1)) gone.Add(pair.Key);
+                for (int i = 0; i < gone.Count; i++) stageSeen.Remove(gone[i]);
+            }
             if (obstacles == null) return;
             for (int i = 0; i < obstacles.Length; i++)
             {
@@ -417,6 +451,13 @@ namespace DarkFantasy.Castle
                 case ObstacleResult.Completed: ServerReportStep(id, step); break;
                 case ObstacleResult.Mistake: ReportMistake(id, step); break;
             }
+            int stage = obstacle.ProgressStage;
+            stageSeen.TryGetValue(key, out int seen);
+            if (stage != seen)
+            {
+                stageSeen[key] = stage;
+                if (!state.Progress.HasStep(id, step)) ServerStageChanged?.Invoke(id, step, stage);
+            }
         }
 
         private void MarkSkipped(ulong id, TutorialStep step)
@@ -427,18 +468,19 @@ namespace DarkFantasy.Castle
             skipped[id] = (byte)(mask | bit);
             dirty = true;
             Debug.LogWarning($"[Castle] Obstacle {step} skipped for client {id}: the real system it teaches is not present on this player body (no skeleton system / item). No reward is paid for it.");
+            ServerStepSkipped?.Invoke(id, step);
         }
 
         private void CheckHall(IReadOnlyList<ulong> ids)
         {
-            if (hallReached || meetingHall == null || ids.Count == 0 || runtime.State == null) return;
+            if (hallReached || (dialogueAnchor == null && meetingHall == null) || ids.Count == 0 || runtime.State == null) return;
             int training = 0;
             for (int i = 0; i < ids.Count; i++)
             {
                 if (!allocator.TryGet(ids[i], out _)) continue;     // trained players stay free in the hub
                 training++;
                 var player = CastleBody.PlayerOf(NetworkManager, ids[i]);
-                if (player == null || !meetingHall.Contains(player.transform.position)) return;
+                if (player == null || !InDialogueRange(player.transform.position)) return;
             }
             if (training == 0) return;
             hallReached = true;

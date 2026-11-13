@@ -103,14 +103,20 @@ namespace DarkFantasy.Dialogue
         public bool Hit(Vector2 screenPoint) => DialogueUi.Hit(Rect, screenPoint);
     }
 
-    /// <summary>A row of buttons plus a line of keyboard hints, shown on the panel itself so nobody needs outside explanation.</summary>
+    /// <summary>
+    /// A row of buttons, a line of keyboard hints and, optionally, a small dim "hold to cancel" control placed apart from
+    /// the buttons. The cancel control is deliberately weaker than the main buttons and needs a held press: a fill shows
+    /// how far the hold is. Everything is on the panel itself so nobody needs outside explanation.
+    /// </summary>
     internal sealed class ButtonBar
     {
         public RectTransform Root { get; }
         public BarButton[] Buttons { get; }
         private readonly Text hint;
+        private readonly RectTransform cancelRoot, cancelFill;
+        private readonly Text cancelLabel;
 
-        public ButtonBar(Transform parent, int buttons, int labelSize, int hintSize)
+        public ButtonBar(Transform parent, int buttons, int labelSize, int hintSize, bool withCancel = false, float[] weights = null)
         {
             Root = DialogueUi.Rect("Controls", parent);
             DialogueUi.VerticalLayout(Root, new RectOffset(0, 0, 0, 0), 6f, false);
@@ -126,7 +132,7 @@ namespace DarkFantasy.Dialogue
                 button.Label = DialogueUi.Label(labelRect, labelSize, DialogueLook.StripText, TextAnchor.MiddleCenter, true);
                 button.Label.verticalOverflow = VerticalWrapMode.Overflow;
                 DialogueUi.VerticalLayout(rect, new RectOffset(10, 10, 8, 8), 0f, false);
-                DialogueUi.Element(rect, 44f, -1f, 1f);
+                DialogueUi.Element(rect, 44f, -1f, weights != null && i < weights.Length ? weights[i] : 1f);
                 Buttons[i] = button;
             }
             var hintRect = DialogueUi.Rect("Hint", Root);
@@ -135,9 +141,36 @@ namespace DarkFantasy.Dialogue
             var hintText = DialogueUi.Rect("Text", hintRect);
             hint = DialogueUi.Label(hintText, hintSize, DialogueLook.ControlsText, TextAnchor.MiddleCenter, true);
             hint.verticalOverflow = VerticalWrapMode.Overflow;
+            if (!withCancel) return;
+            var cancelRow = DialogueUi.Rect("Cancel row", Root);
+            var cancelLayout = DialogueUi.HorizontalLayout(cancelRow, new RectOffset(0, 0, 4, 0), 0f);
+            cancelLayout.childAlignment = TextAnchor.MiddleRight; cancelLayout.childForceExpandWidth = false; cancelLayout.childForceExpandHeight = false;
+            cancelRoot = DialogueUi.Rect("Cancel", cancelRow);
+            DialogueUi.Paper(cancelRoot, new Color(DialogueLook.Strip.r, DialogueLook.Strip.g, DialogueLook.Strip.b, .5f));
+            var fillRect = DialogueUi.Rect("Fill", cancelRoot);
+            fillRect.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            fillRect.anchorMin = Vector2.zero; fillRect.anchorMax = new Vector2(0f, 1f); fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+            DialogueUi.Box(fillRect, new Color(DialogueLook.Warning.r, DialogueLook.Warning.g, DialogueLook.Warning.b, .55f));
+            cancelFill = fillRect;
+            var cancelText = DialogueUi.Rect("Text", cancelRoot);
+            cancelLabel = DialogueUi.Label(cancelText, Mathf.Max(14, labelSize - 5), DialogueLook.StripDim, TextAnchor.MiddleCenter, true);
+            cancelLabel.verticalOverflow = VerticalWrapMode.Overflow;
+            DialogueUi.VerticalLayout(cancelRoot, new RectOffset(12, 12, 5, 5), 0f, false);
+            DialogueUi.Element(cancelRoot, 30f, 380f, -1f);
         }
 
         public void SetHint(string text) { hint.text = text; }
+
+        /// <summary>Shows the dim cancel control with its hold progress (0..1).</summary>
+        public void SetCancel(string text, float progress)
+        {
+            if (cancelRoot == null) return;
+            cancelLabel.text = text;
+            cancelFill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
+            cancelFill.offsetMin = cancelFill.offsetMax = Vector2.zero;
+        }
+
+        public bool CancelHit(Vector2 screenPoint) => cancelRoot != null && DialogueUi.Hit(cancelRoot, screenPoint);
 
         /// <summary>Index of the visible button under a screen point, or -1.</summary>
         public int ButtonAt(Vector2 screenPoint)

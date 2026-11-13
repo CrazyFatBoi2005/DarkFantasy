@@ -101,6 +101,46 @@ namespace DarkFantasy.EditorTests
             bots.SetCount(-4); Assert.AreEqual(0, bots.Count);
         }
 
+        // ------------------------------------------------------------------ closing lines and the Solo start node
+
+        private const string ClosingJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"when\":{\"phase\":\"solo\"},\"node\":\"greet_solo\"},{\"node\":\"greet\"}],\"nodes\":[" +
+            "{\"id\":\"greet\",\"text\":\"Привет\",\"choices\":[{\"id\":\"a\",\"text\":\"Да\",\"next\":\"bye\"}]}," +
+            "{\"id\":\"greet_solo\",\"text\":\"Один?\",\"choices\":[{\"id\":\"b\",\"text\":\"Да\",\"next\":\"bye\"}]}," +
+            "{\"id\":\"bye\",\"text\":\"Идите.\"}]}";
+
+        [Test] public void ANodeWithoutChoicesIsAValidClosingLineAndMalformedChoicesAreStillRejected()
+        {
+            var graph = DialogueGraph.Parse(ClosingJson);
+            Assert.IsTrue(graph.Find("bye").IsTerminal); Assert.IsFalse(graph.Find("greet").IsTerminal);
+            Assert.DoesNotThrow(() => DialogueGraph.Parse("{\"entry_rules_first_match\":[{\"node\":\"only\"}],\"nodes\":[{\"id\":\"only\",\"text\":\"Всё.\"}]}"), "A graph that is one closing line");
+            string head = "{\"entry_rules_first_match\":[{\"node\":\"a\"}],\"nodes\":[";
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(head + "{\"id\":\"a\",\"text\":\"x\",\"choices\":[{\"id\":\"c\",\"text\":\"t\",\"next\":\"nowhere\"}]}]}"), "Unknown target");
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(head + "{\"id\":\"a\",\"text\":\"x\",\"choices\":[{\"id\":\"\",\"text\":\"t\",\"next\":\"END\"}]}]}"), "Empty choice id");
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(head + "{\"id\":\"a\",\"text\":\"x\",\"choices\":[{\"id\":\"c\",\"text\":\"t\",\"next\":\"END\"},{\"id\":\"c\",\"text\":\"u\",\"next\":\"END\"}]}]}"), "Duplicate choice id");
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(head + "{\"id\":\"a\",\"text\":\"x\",\"choices\":[{\"id\":\"c\",\"text\":\"t\",\"next\":\"a\"}]}]}"), "A loop with no way out is still invalid");
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(head + "{\"id\":\"a\",\"text\":\"x\"},{\"id\":\"a\",\"text\":\"y\"}]}"), "Duplicate node ids");
+        }
+
+        [Test] public void AClosingLineEndsTheGroupMachineWithoutARound()
+        {
+            var m = new GroupDialogueMachine(1, DialogueGraph.Parse(ClosingJson), new HashSet<string>(), "p", "d", 0, new List<ulong> { 0, 1, 2, 3 }, _ => 1, new GroupCheckpointStore(), new GroupDialogueFixtures.FixedRandom());
+            Assert.IsTrue(m.Begin()); Assert.AreEqual("greet", m.Current.Id);
+            Assert.IsTrue(m.OpenVoting());
+            for (ulong i = 0; i < 4; i++) Assert.AreEqual(DialogueVoteStatus.Accepted, m.Vote(i, 1, "greet", m.Round.Revision, "a"));
+            Assert.AreEqual(GroupPhase.Unanimous, m.Phase); m.FinishResult(); Assert.IsTrue(m.FinishChosenLine());
+            Assert.AreEqual(GroupPhase.Line, m.Phase); Assert.IsTrue(m.Current.IsTerminal);
+            Assert.IsTrue(m.OpenVoting(), "There is nothing to vote on");
+            Assert.AreEqual(GroupPhase.Ended, m.Phase); Assert.IsNull(m.Round); Assert.IsTrue(m.IsFinished);
+        }
+
+        [Test] public void TheReservedSoloPhaseSelectsTheSoloStartNode()
+        {
+            var graph = DialogueGraph.Parse(ClosingJson);
+            Assert.AreEqual("solo", DialogueSource.SoloFallbackPhase);
+            Assert.AreEqual("greet_solo", graph.Entry(DialogueSource.SoloFallbackPhase, new HashSet<string>()).Id);
+            Assert.AreEqual("greet", graph.Entry("", new HashSet<string>()).Id, "A real group does not use it");
+        }
+
         // ------------------------------------------------------------------ death bridge
 
         [Test] public void DeathBridgeTreatsMissingBodiesAndMissingSkeletonSystemAsAlive()
@@ -145,6 +185,27 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(DialogueSpeech.MinReadingSeconds, DialogueSpeech.ReadingSeconds("Да."), .001f);
             Assert.AreEqual(DialogueSpeech.MaxReadingSeconds, DialogueSpeech.ReadingSeconds(new string('я', 5000)), .001f);
             Assert.AreEqual(160f / DialogueSpeech.CharsPerSecond, DialogueSpeech.ReadingSeconds(new string('я', 160)), .001f);
+        }
+
+        [Test] public void ReadingSpeedIsTwelveCharactersPerSecondWithAThreeSecondMinimum()
+        {
+            Assert.AreEqual(3f, DialogueSpeech.MinReadingSeconds); Assert.AreEqual(12f, DialogueSpeech.CharsPerSecond);
+            Assert.AreEqual(3f, DialogueSpeech.ReadingSeconds(new string('я', 36)), .001f, "36 characters is exactly the minimum");
+            Assert.AreEqual(5f, DialogueSpeech.ReadingSeconds(new string('я', 60)), .001f);
+        }
+
+        [Test] public void PlayerFacingTextsAddressThePlayerInformallyAndNeverSayWeight()
+        {
+            var formal = new System.Text.RegularExpressions.Regex(@"(?i)\bвы\b|\bвам\b|\bваш\w*|\bвас\b|\bвес\b|\bвеса\b");
+            var texts = new List<string>();
+            foreach (var field in typeof(DialogueTexts).GetFields(BindingFlags.Public | BindingFlags.Static))
+                if (field.FieldType == typeof(string)) texts.Add((string)field.GetValue(null));
+            texts.Add(DialogueTexts.TeamIncomplete(3, 4)); texts.Add(DialogueTexts.Missing("Аня")); texts.Add(DialogueTexts.Busy("Аня"));
+            texts.Add(DialogueTexts.Unavailable("Аня")); texts.Add(DialogueTexts.Dead("Аня")); texts.Add(DialogueTexts.DiedMidTalk("Аня"));
+            texts.Add(DialogueTexts.CancelledBy("Аня")); texts.Add(DialogueTexts.Voted(1, 3)); texts.Add(DialogueTexts.Chosen("Да"));
+            texts.Add(DialogueTexts.SectorLabel(0, "Аня", 2));
+            foreach (var text in texts) Assert.IsFalse(formal.IsMatch(text), "Formal address or the word 'вес' in: " + text);
+            StringAssert.Contains("Ждём: Аня", DialogueTexts.Missing("Аня"));
         }
 
         [Test] public void SubtitlesQueueInOrderExpireAndCanBeRemovedEarly()
@@ -204,8 +265,8 @@ namespace DarkFantasy.EditorTests
         [Test] public void SectorLabelsNameTheAnswerOwnerWeightAndCharismaInWords()
         {
             string plain = DialogueTexts.SectorLabel(0, "Аня", 1), boosted = DialogueTexts.SectorLabel(2, "Борис", 2);
-            StringAssert.Contains("№1", plain); StringAssert.Contains("Аня", plain); StringAssert.Contains("Вес 1", plain); StringAssert.DoesNotContain("Харизма", plain);
-            StringAssert.Contains("№3", boosted); StringAssert.Contains("Вес 2", boosted); StringAssert.Contains("Харизма", boosted);
+            StringAssert.Contains("№1", plain); StringAssert.Contains("Аня", plain); StringAssert.Contains("голоса: 1", plain); StringAssert.DoesNotContain("×", plain); StringAssert.DoesNotContain("Вес", plain);
+            StringAssert.Contains("№3", boosted); StringAssert.Contains("голоса: 2", boosted); StringAssert.Contains("Борис ×2", boosted); StringAssert.DoesNotContain("Вес", boosted);
             StringAssert.Contains("…", DialogueTexts.SectorLabel(0, "Очень длинное имя игрока", 1), "A long name is shortened to fit a sector");
         }
     }

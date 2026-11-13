@@ -118,12 +118,14 @@ namespace DarkFantasy.Dialogue
         /// <summary>True while the chosen answer is being spoken; choices are not offered.</summary>
         public bool Waiting;
         public bool Ended;
+        /// <summary>True for a closing line (a node without choices): shown as a subtitle, nothing to answer, the run ends by itself.</summary>
+        public bool Closing;
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsWriter) { SourceId = SourceId ?? ""; Speaker = Speaker ?? ""; Text = Text ?? ""; Choices = Choices ?? Array.Empty<ChoiceMsg>(); }
             serializer.SerializeValue(ref RunId); serializer.SerializeValue(ref Revision);
             serializer.SerializeValue(ref SourceId); serializer.SerializeValue(ref Speaker); serializer.SerializeValue(ref Text);
-            serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Waiting); serializer.SerializeValue(ref Ended);
+            serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Waiting); serializer.SerializeValue(ref Ended); serializer.SerializeValue(ref Closing);
         }
     }
 }

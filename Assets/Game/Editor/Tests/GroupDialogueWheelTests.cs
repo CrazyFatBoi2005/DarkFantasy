@@ -82,9 +82,9 @@ namespace DarkFantasy.EditorTests
 
         [Test] public void Row18_LongTextReadingTimeIsClampedAndEmptyTextStillWaits()
         {
-            Assert.AreEqual(2f, DialogueTiming.ReadingSeconds(""), 1e-6);
+            Assert.AreEqual(3f, DialogueTiming.ReadingSeconds(""), 1e-6);
             Assert.AreEqual(14f, DialogueTiming.ReadingSeconds(new string('я', 5000)), 1e-6);
-            Assert.AreEqual(5f, DialogueTiming.ReadingSeconds(new string('я', 80)), 1e-6);
+            Assert.AreEqual(80f / 12f, DialogueTiming.ReadingSeconds(new string('я', 80)), 1e-5);
         }
 
         [Test] public void RoundRejectsNonPositiveWeightsAndDuplicateVoters()

@@ -146,7 +146,8 @@ namespace DarkFantasy.Hints
         /// </summary>
         private void ApplyLegibility()
         {
-            if (tmp == null || textMaterial != null) return;
+            // These setters make a per-text material instance. In edit mode that leaks materials into the scene, so only at runtime.
+            if (tmp == null || textMaterial != null || !Application.isPlaying) return;
             tmp.outlineWidth = .2f;
             tmp.outlineColor = new Color32(12, 9, 6, 255);
             var material = tmp.fontMaterial;

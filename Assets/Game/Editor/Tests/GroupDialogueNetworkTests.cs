@@ -148,11 +148,16 @@ namespace DarkFantasy.EditorTests
         {
             snaps.Add(new List<GroupSnapshot>()); refusals.Add(new List<string>()); rejections.Add(new List<DialogueVoteStatus>()); soloNodes.Add(new List<SoloNodeMsg>()); soloLines.Add(new List<SoloLineMsg>());
             var dir = dirs[peer];
-            dir.GroupSnapshotReceived += s => snaps[peer].Add(s);
-            dir.StartRefused += r => refusals[peer].Add(r);
-            dir.VoteRejected += (_, status) => rejections[peer].Add(status);
-            dir.SoloNodeReceived += n => soloNodes[peer].Add(n);
-            dir.SoloLineReceived += l => soloLines[peer].Add(l);
+            // The handlers capture the lists themselves, never an index into the fixture's outer lists: Netcode finishes a
+            // shutdown a few frames after Shutdown() and then still delivers the final cancel snapshot, long after Cleanup
+            // cleared the outer lists (that was the "Index was out of range" exception in teardown).
+            var snapList = snaps[peer]; var refusalList = refusals[peer]; var rejectionList = rejections[peer];
+            var nodeList = soloNodes[peer]; var lineList = soloLines[peer];
+            dir.GroupSnapshotReceived += snapList.Add;
+            dir.StartRefused += refusalList.Add;
+            dir.VoteRejected += (_, status) => rejectionList.Add(status);
+            dir.SoloNodeReceived += nodeList.Add;
+            dir.SoloLineReceived += lineList.Add;
         }
 
         /// <summary>Connects one more client after the fixture started and wires its director.</summary>
@@ -208,16 +213,28 @@ namespace DarkFantasy.EditorTests
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The host gets a refusal");
             StringAssert.Contains("2/3 рядом", refusals[0][0]);
-            StringAssert.Contains("Не хватает: Игрок " + (far + 1), refusals[0][0], "The missing player is named");
+            StringAssert.Contains("Ждём: Игрок " + (far + 1), refusals[0][0], "The missing player is named");
+            // The banner stays in the upper centre and never reaches the right quarter of the screen (currency HUD).
+            var notice = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.name == "Dialogue UI")
+                .Select(c => c.transform.Find("Notice") as RectTransform).FirstOrDefault(r => r != null);
+            Assert.IsNotNull(notice, "The refusal is shown on a banner");
+            Assert.AreEqual(.5f, notice.anchorMin.x); Assert.AreEqual(0f, notice.anchoredPosition.x); Assert.LessOrEqual(notice.sizeDelta.x, 800f);
             yield return new WaitForSeconds(.3f);
             Assert.AreEqual(0, HostDir.ActiveGroupCount, "No session exists after a refusal");
             Assert.IsTrue(Everyone.All(p => snaps[p].Count == 0), "Nobody receives a dialogue");
             Assert.IsFalse(Everyone.Any(Blocked), "A refusal locks nobody");
 
             BodyOnServer(2).transform.position = new Vector3(6f, 0f, 0f); // distance equals the radius: inside
-            yield return new WaitForSeconds(.4f); // start request cooldown
+            // The start cooldown runs on unscaled time; scaled WaitForSeconds can finish earlier than that clock in an unfocused editor.
+            double cooldownEnd = Time.unscaledTimeAsDouble + .5;
+            while (Time.unscaledTimeAsDouble < cooldownEnd) yield return null;
+            // The decision is made on the server's copy of the body: prove that copy sits exactly where the test put it.
+            Assert.AreEqual(6f, Vector3.Distance(source.CenterPosition, BodyOnServer(2).transform.position), 1e-4f, "Server-side position");
+            int refusalsBefore = refusals[0].Count;
             HostDir.RequestStart(SourceId);
-            yield return Until(AllLast(s => s.Kind == GroupPhase.Line, 0, 1, 2), "Everybody gets one common session");
+            yield return Until(() => snaps.Any(l => l.Count > 0) || refusals[0].Count > refusalsBefore, "The second request is answered at all");
+            Assert.AreEqual(refusalsBefore, refusals[0].Count, "The boundary position was refused: " + string.Join(" | ", refusals[0]));
+            yield return Until(AllSaw(s => s.Kind == GroupPhase.Line, 0, 1, 2), "Everybody gets one common session"); // history: the line lasts only a fraction of a second
             Assert.AreEqual(1, HostDir.ActiveGroupCount);
             Assert.AreEqual(1, Everyone.SelectMany(p => snaps[p]).Select(s => s.SessionId).Distinct().Count());
         }
@@ -651,6 +668,98 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(0, HostDir.ActiveGroupCount, "No vote and no wheel for one player");
         }
 
+        // ------------------------------------------------------------------ closing lines and the Solo start node
+
+        private const string ClosingGroupJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"node\":\"ask\"}],\"nodes\":[" +
+            "{\"id\":\"ask\",\"speaker\":\"Страж\",\"text\":\"Готовы?\",\"choices\":[{\"id\":\"go\",\"text\":\"Да\",\"next\":\"bye\"}]}," +
+            "{\"id\":\"bye\",\"speaker\":\"Страж\",\"text\":\"Тогда идите.\"}]}";
+        private const string ClosingSoloJson = "{\"entry_rules_first_match\":[{\"node\":\"hello\"}],\"nodes\":[" +
+            "{\"id\":\"hello\",\"speaker\":\"Привратник\",\"text\":\"Что нужно?\",\"choices\":[{\"id\":\"ok\",\"text\":\"Ничего\",\"next\":\"bye\"}]}," +
+            "{\"id\":\"bye\",\"speaker\":\"Привратник\",\"text\":\"Тогда прощай.\"}]}";
+        private const string SoloStartJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"when\":{\"phase\":\"solo\"},\"node\":\"greet_solo\"},{\"node\":\"greet\"}],\"nodes\":[" +
+            "{\"id\":\"greet\",\"speaker\":\"Страж\",\"text\":\"Спорьте и крутите колесо.\",\"choices\":[{\"id\":\"a\",\"text\":\"Ладно\",\"next\":\"END\"}]}," +
+            "{\"id\":\"greet_solo\",\"speaker\":\"Страж\",\"text\":\"Ты один. Что скажешь?\",\"choices\":[{\"id\":\"b\",\"text\":\"Ладно\",\"next\":\"END\"}]}]}";
+
+        [UnityTest]
+        public IEnumerator AClosingLineEndsAGroupOfFourCompletedWithoutAnyVoteWheelOrConfirmation()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(3);
+            source.Configure(SourceId, ClosingGroupJson, "Страж", 6f, false);
+            HostDir.UseTimings(.15f, .15f, .1f, .3f, .2f, 1.5f, 2f); // the closing line stays 1.5 s so the subtitle can be observed
+            HostDir.RequestStart(SourceId);
+            yield return WaitVoting("ask", 0, 1, 2, 3);
+            foreach (int p in Everyone) Vote(p, "go");
+            yield return Until(() => DialogueSpeech.ActiveSubtitleText == "Тогда идите.", "The closing line is spoken as a subtitle");
+            Assert.IsFalse(snaps[0].Any(x => x.NodeId == "bye" && x.Kind == GroupPhase.Voting), "...and no vote panel opens for it");
+            yield return Until(() => completions.Count == 1, "The session completes by itself after the closing line");
+            Assert.AreEqual(DialogueEndReason.Completed, completions[0].Reason);
+            foreach (int p in Everyone)
+            {
+                var closing = snaps[p].FirstOrDefault(x => x.NodeId == "bye" && x.Kind == GroupPhase.Line);
+                Assert.AreEqual("Тогда идите.", closing.Line, "Peer " + p + " received the closing line");
+                Assert.AreEqual(0, closing.Choices.Length);
+                Assert.IsFalse(snaps[p].Any(x => x.NodeId == "bye" && (x.Kind == GroupPhase.Voting || x.Kind == GroupPhase.Wheel || x.Kind == GroupPhase.Unanimous)),
+                    "No vote, no wheel and no confirmation on a closing line");
+            }
+            yield return WaitTerminal("Everybody sees the end", 0, 1, 2, 3);
+            Assert.AreEqual(GroupPhase.Ended, Last(1).Kind);
+            yield return Until(() => Everyone.All(p => !Blocked(p)), "Every lease is released");
+        }
+
+        [UnityTest]
+        public IEnumerator AClosingLineEndsASoloRunCompletedAndSoDoesAClosingEntryNode()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(0);
+            solo.Configure(SoloId, ClosingSoloJson, "Привратник", 6f, false);
+            HostDir.RequestStart(SoloId);
+            yield return Answer(0, "ok");
+            yield return Until(() => completions.Count == 1, "The Solo run completes after the closing line", 15f);
+            Assert.AreEqual(DialogueEndReason.Completed, completions[0].Reason); Assert.AreEqual(0, HostDir.ActiveSoloCount);
+            var closing = soloNodes[0].First(n => n.Closing);
+            Assert.AreEqual("Тогда прощай.", closing.Text); Assert.AreEqual(0, closing.Choices.Length);
+
+            // A graph that is nothing but a closing line is one spoken line and a normal completion.
+            solo.Configure(SoloId, "{\"entry_rules_first_match\":[{\"node\":\"only\"}],\"nodes\":[{\"id\":\"only\",\"speaker\":\"Привратник\",\"text\":\"Ворота закрыты.\"}]}", "Привратник", 6f, false);
+            yield return new WaitForSeconds(.4f);
+            HostDir.RequestStart(SoloId);
+            yield return Until(() => completions.Count == 2, "A one-line graph completes", 15f);
+            Assert.AreEqual(DialogueEndReason.Completed, completions[1].Reason);
+        }
+
+        [UnityTest]
+        public IEnumerator ASoloFallbackOpensAtTheSoloStartNodeAndAGroupOpensAtTheGeneralOne()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(0);
+            source.Configure(SourceId, SoloStartJson, "Страж", 6f, true);
+            HostDir.RequestStart(SourceId);
+            yield return Until(() => soloNodes[0].Count > 0, "The fallback run starts");
+            Assert.AreEqual("Ты один. Что скажешь?", soloNodes[0][0].Text, "Phase \"solo\" selects greet_solo");
+            HostDir.CancelAll();
+        }
+
+        [UnityTest]
+        public IEnumerator TwoPlayersOpenTheGeneralGreetingNotTheSoloOne()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(1);
+            source.Configure(SourceId, SoloStartJson, "Страж", 6f, true);
+            HostDir.RequestStart(SourceId);
+            yield return Until(AllSaw(s => s.NodeId == "greet", 0, 1), "A real group starts at the general greeting");
+            Assert.IsFalse(snaps[0].Any(s => s.NodeId == "greet_solo"));
+            HostDir.CancelAll();
+        }
+
         // ------------------------------------------------------------------ readability
 
         private const string LongGroupJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"node\":\"ask\"}],\"nodes\":[" +
@@ -668,8 +777,12 @@ namespace DarkFantasy.EditorTests
             yield return new EnterPlayMode();
             yield return Boot(1);
             source.Configure(SourceId, LongGroupJson, "Страж ворот", 6f, false);
+            var nameLabel = new GameObject("NPC name").AddComponent<TextMesh>(); nameLabel.transform.SetParent(sourceObject.transform, false);
+            var nameRenderer = nameLabel.GetComponent<Renderer>();
+            Assert.IsTrue(nameRenderer.enabled);
             HostDir.RequestStart(SourceId);
             yield return WaitVoting("ask", 0, 1);
+            yield return Until(() => !nameRenderer.enabled, "The NPC's world text is hidden while a dialogue panel is on screen");
             yield return null; yield return null; yield return null;
             Canvas.ForceUpdateCanvases();
             var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.name == "Dialogue UI").ToArray();
@@ -694,6 +807,7 @@ namespace DarkFantasy.EditorTests
                 Assert.Greater(longest.preferredHeight, longest.fontSize * 2f, "A long answer wraps over several lines");
             }
             HostDir.CancelAll();
+            yield return Until(() => nameRenderer.enabled, "The NPC's world text comes back when the dialogue ends");
         }
 
         // ------------------------------------------------------------------ Event Focus adapter
@@ -789,6 +903,9 @@ namespace DarkFantasy.EditorTests
         {
             DialogueDirector.AliveCheck = null;
             foreach (var manager in managers) if (manager != null) manager.Shutdown();
+            // Shutdown() only requests; Netcode completes it on later frames. Wait for it before destroying anything.
+            float until = Time.realtimeSinceStartup + 5f;
+            while (managers.Any(m => m != null && (m.ShutdownInProgress || m.IsListening)) && Time.realtimeSinceStartup < until) yield return null;
             yield return null; yield return null;
             for (int i = managers.Count - 1; i >= 0; i--) if (managers[i] != null) Object.Destroy(managers[i].gameObject);
             foreach (var extra in extras) if (extra != null) Object.Destroy(extra);

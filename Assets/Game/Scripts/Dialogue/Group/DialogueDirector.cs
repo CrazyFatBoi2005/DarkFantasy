@@ -37,8 +37,8 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Range(.3f, 2f), Tooltip("How long the winner stays highlighted; the design target is 0.6-1 second.")] private float resultHoldSeconds = .9f;
 
         [Header("Reading time (no audio)")]
-        [SerializeField, Min(.5f)] private float minReadingSeconds = 2f;
-        [SerializeField, Min(1f)] private float charsPerSecond = 16f;
+        [SerializeField, Min(.5f)] private float minReadingSeconds = 3f;
+        [SerializeField, Min(1f)] private float charsPerSecond = 12f;
         [SerializeField, Min(1f)] private float maxReadingSeconds = 14f;
 
         [Header("Requests")]

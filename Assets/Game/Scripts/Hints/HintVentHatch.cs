@@ -110,6 +110,7 @@ namespace DarkFantasy.Hints
         public static HintVentHatch Create(string hatchId, Vector3 position, Quaternion rotation, Transform parent = null, float exitLength = 1.5f)
         {
             var go = new GameObject("Vent hatch " + hatchId);
+            go.SetActive(false);
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(position, rotation);
             var hatch = go.AddComponent<HintVentHatch>();
@@ -117,6 +118,7 @@ namespace DarkFantasy.Hints
             hatch.birdSpot = Child(go.transform, "bird spot", new Vector3(0f, -.31f, -.34f));
             hatch.insidePoint = Child(go.transform, "inside", new Vector3(0f, -.31f, -.84f));
             hatch.exitPath = new[] { Child(go.transform, "exit 1", new Vector3(0f, -.31f, -.84f - exitLength)) };
+            go.SetActive(true);
             return hatch;
         }
 

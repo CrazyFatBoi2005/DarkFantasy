@@ -27,6 +27,12 @@ namespace DarkFantasy.Dialogue
     {
         private static readonly Dictionary<string, DialogueSource> registry = new Dictionary<string, DialogueSource>();
 
+        /// <summary>
+        /// Entry-rule phase used when a Group graph runs as the one-player Solo fallback (<see cref="AllowSoloFallback"/>). A rule
+        /// <c>{"when":{"phase":"solo"},"node":"..."}</c> placed before the general rules picks the Solo start node.
+        /// </summary>
+        public const string SoloFallbackPhase = "solo";
+
         [Header("Identity")]
         [SerializeField, Tooltip("Scene-unique id. Peers refer to the source by this string.")] private string sourceId = "";
         [SerializeField, Tooltip("Key of the dialogue for checkpoints. Defaults to the source id.")] private string dialogueId = "";
@@ -94,6 +100,32 @@ namespace DarkFantasy.Dialogue
 
         /// <summary>Client convenience: asks the director to start this dialogue for the local player.</summary>
         public bool RequestStart() => DialogueDirector.Instance != null && DialogueDirector.Instance.RequestStart(sourceId);
+
+        private readonly List<Renderer> hiddenLabels = new List<Renderer>();
+
+        /// <summary>
+        /// Hides (or restores) the world text of this source (TextMesh and TextMeshPro children, for example the name over an
+        /// NPC) while the local player has a dialogue panel open, so it cannot show through the panel. Only renderers that were
+        /// on are touched and only those are restored.
+        /// </summary>
+        internal void SetWorldLabelsHidden(bool hidden)
+        {
+            if (hidden)
+            {
+                if (hiddenLabels.Count > 0) return;
+                foreach (var text in GetComponentsInChildren<TextMesh>(true)) HideRenderer(text.GetComponent<Renderer>());
+                foreach (var text in GetComponentsInChildren<TMPro.TMP_Text>(true)) HideRenderer(text.GetComponent<Renderer>());
+                return;
+            }
+            foreach (var renderer in hiddenLabels) if (renderer != null) renderer.enabled = true;
+            hiddenLabels.Clear();
+        }
+
+        private void HideRenderer(Renderer renderer)
+        {
+            if (renderer == null || !renderer.enabled) return;
+            renderer.enabled = false; hiddenLabels.Add(renderer);
+        }
 
         internal void RaiseCompleted(DialogueCompletion completion) => Completed?.Invoke(completion);
         internal void RaiseEffect(DialogueEffect effect) => EffectApplied?.Invoke(effect);

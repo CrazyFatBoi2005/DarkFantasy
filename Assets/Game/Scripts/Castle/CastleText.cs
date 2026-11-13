@@ -18,9 +18,9 @@ namespace DarkFantasy.Castle
         {
             switch (status)
             {
-                case PurchaseStatus.Ok: return "Предмет получен.";
+                case PurchaseStatus.Ok: return "Куплено.";
                 case PurchaseStatus.UnknownOffer: return "Такого предложения нет.";
-                case PurchaseStatus.AlreadyOwned: return "Этот предмет у вас уже есть.";
+                case PurchaseStatus.AlreadyOwned: return "Этот предмет у тебя уже есть.";
                 case PurchaseStatus.Insufficient: return "Не хватает валюты.";
                 case PurchaseStatus.GrantFailed: return "Не удалось выдать предмет, валюта возвращена.";
                 default: return "Покупка сейчас недоступна.";
@@ -30,8 +30,9 @@ namespace DarkFantasy.Castle
         // ------------------------------------------------------------------ shop
 
         public const string ShopTitle = "ШАР НЕКРОМАНТА";
-        public const string ShopMandatory = "Прежде чем идти дальше, выберите хотя бы один предмет. Просто открыть шар недостаточно.";
-        public const string ShopDone = "Предмет у вас. Можно выйти из шара.";
+        public const string ShopMandatory = "Возьми одну вещь. Без неё не выпущу.";
+        /// <summary>After the purchase: how to leave and what comes next. The keys are the real ones (orb menu: Esc; equipment panel: Tab).</summary>
+        public static string ShopDone => $"Вещь твоя. Выйди (Esc) и надень её: {CastleControls.Name(CastleControls.EquipmentKey)}.";
         public const string ShopHowToLeave = "Выход из шара: Esc или кнопка внизу. Выбор: стрелки вверх/вниз и Enter, либо мышь.";
         public const string ShopLeaveButton = "Выйти из шара  [Esc]";
         public const string ShopEmpty = "В шаре пока нечего предложить.";
@@ -44,7 +45,7 @@ namespace DarkFantasy.Castle
         public static string ShortBy(int missing) => $"не хватает {missing}";
         public static string BuyHint(bool owned, bool affordable, int missing)
         {
-            if (owned) return "У вас уже есть этот предмет.";
+            if (owned) return "У тебя уже есть этот предмет.";
             if (!affordable) return $"Не хватает {missing}. Валюту дают за дела на тропе и найденные тайники.";
             return "Enter или клик — купить.";
         }
@@ -68,14 +69,15 @@ namespace DarkFantasy.Castle
             return dialogueMissing ? "Выход закрыт: команда должна завершить разговор." : string.Empty;
         }
 
-        public static string PlayerLabel(ulong clientId) => "Игрок " + (clientId + 1);
+        /// <summary>The lobby name of a player, "Игрок N" when no name is known (the same source the dialogue uses).</summary>
+        public static string PlayerLabel(ulong clientId) => DarkFantasy.Dialogue.DialogueNames.Of(clientId);
 
         // ------------------------------------------------------------------ return vote
 
         public const string VoteHint = "Enter — предложить команде вернуться в замок";
         public const string VoteTitle = "ВОЗВРАТ В ЗАМОК";
         public const string VoteAnswer = "Enter — согласен · Backspace — против";
-        public const string VoteVoted = "Ваш голос принят. Ждём остальных.";
+        public const string VoteVoted = "Твой голос принят. Ждём остальных.";
         public const string VoteRejected = "Кто-то против. Вылазка продолжается.";
         public const string VoteExpired = "Голосование закончилось без решения. Вылазка продолжается.";
         public static string VoteProgress(int yes, int total) => $"Согласны: {yes} из {total}";

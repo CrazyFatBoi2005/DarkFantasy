@@ -44,6 +44,13 @@ namespace DarkFantasy.EditorTests
             return manager;
         }
 
+        /// <summary>Waits on the UNSCALED clock, the one every castle timer uses (grace, duplicate window, cooldowns); scaled time can run at another speed.</summary>
+        private static IEnumerator Pause(float seconds)
+        {
+            double end = Time.unscaledTimeAsDouble + seconds;
+            while (Time.unscaledTimeAsDouble < end) yield return null;
+        }
+
         private static IEnumerator Until(Func<bool> predicate, string description, float timeout = 25f)
         {
             float end = Time.realtimeSinceStartup + timeout;
@@ -189,19 +196,20 @@ namespace DarkFantasy.EditorTests
             scratch.AddRange(new[] { pit.gameObject, landing.gameObject, crouchLanding.gameObject, jump.gameObject, crouch.gameObject });
 
             var hostController = SpawnController(host, c => Wire(c, new[] { spawn0, spawn1 }, new TutorialObstacle[] { jump, crouch }));
-            yield return Until(() => ControllerOf(client) != null && ControllerOf(client).IsSpawned, "Controller replicated");
-            var clientController = ControllerOf(client);
+            // Subscribe BEFORE the first yield: the controller places the host and announces the first obstacle on its very next Update.
             ulong hostId = host.LocalClientId, clientId = client.LocalClientId;
             var completed = new List<(ulong, TutorialStep)>(); var mistakes = new List<(ulong, TutorialStep)>(); var entered = new List<(ulong, TutorialStep)>();
             hostController.ServerStepCompleted += (id, step) => completed.Add((id, step));
             hostController.ServerMistake += (id, step) => mistakes.Add((id, step));
             hostController.ServerObstacleEntered += (id, step) => entered.Add((id, step));
+            yield return Until(() => ControllerOf(client) != null && ControllerOf(client).IsSpawned, "Controller replicated");
+            var clientController = ControllerOf(client);
             var runtime = CastleSessionRuntime.Find(host);
 
             // The host body is placed in corridor 0 on the start of the jump. Wait for the placement grace of the controller to pass,
             // then put the server copy into the pit: the server calls it a mistake, once, and returns it to the start.
             yield return Until(() => entered.Contains((hostId, TutorialStep.Jump)), "Start of the obstacle reached");
-            yield return new WaitForSeconds(1.6f);
+            yield return Pause(1.6f);
             Place(host, hostId, pit.transform.position);
             yield return Until(() => mistakes.Count == 1, "Pit volume caused one mistake");
             Assert.AreEqual((hostId, TutorialStep.Jump), mistakes[0]);
@@ -212,15 +220,15 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(1, hostController.ServerMistakes(hostId, TutorialStep.Jump));
             var hostBody = host.ConnectedClients[hostId].PlayerObject.transform;
             Assert.Less(Vector3.Distance(hostBody.position, jump.Start.position), 1.5f, "Back at the start of the current obstacle");
-            yield return new WaitForSeconds(1.5f);
+            yield return Pause(1.5f);
             Assert.AreEqual(1, mistakes.Count, "No repeated mistake after the return");
             Assert.IsFalse(clientController.ReportMistake(hostId, TutorialStep.Jump), "A client cannot trigger a mistake");
 
             Place(host, hostId, landing.transform.position);
             yield return Until(() => completed.Contains((hostId, TutorialStep.Jump)), "Landing completes the jump step");
             yield return Until(() => clientController.StepDone(hostId, TutorialStep.Jump) && clientController.Balance(hostId) == 10, "Reward replicated to the client");
-            Place(host, hostId, pit.transform.position); yield return new WaitForSeconds(.4f);
-            Place(host, hostId, landing.transform.position); yield return new WaitForSeconds(.4f);
+            Place(host, hostId, pit.transform.position); yield return Pause(.4f);
+            Place(host, hostId, landing.transform.position); yield return Pause(.4f);
             Assert.AreEqual(1, completed.FindAll(e => e.Item1 == hostId && e.Item2 == TutorialStep.Jump).Count, "Reward once per quest per player");
             Assert.AreEqual(10, runtime.State.Wallet.Balance(hostId));
             Assert.AreEqual(1, mistakes.Count, "A finished obstacle cannot be failed any more");
@@ -248,7 +256,7 @@ namespace DarkFantasy.EditorTests
             ulong clientId = client.LocalClientId;
             var state = CastleSessionRuntime.Find(host).State;
             yield return Until(() => hostController.CorridorOf(clientId) == 1, "Corridor assigned");
-            yield return new WaitForSeconds(1.6f);   // past the placement grace, so the controller does not move the body back
+            yield return Pause(1.6f);   // past the placement grace, so the controller does not move the body back
             hostController.ServerReportStep(clientId, TutorialStep.Jump);
             Place(host, clientId, hostController.OrbPosition);
             clientController.RequestEnterOrb();
@@ -344,7 +352,7 @@ namespace DarkFantasy.EditorTests
             Assert.AreEqual(1, state.Stats.CheckpointsSaved, "Statistics are not rolled back");
 
             Assert.IsFalse(CastleHooks.ReportTeamDown(), "A wipe signal right after the same restore is a duplicate");
-            yield return new WaitForSeconds((float)CastleSessionState.DuplicateWindowSeconds + .3f);
+            yield return Pause((float)CastleSessionState.DuplicateWindowSeconds + .3f);
             Assert.IsTrue(CastleHooks.ReportTeamDown(), "A later wipe is a new event; the level has checkpoints, so the last one is restored");
             Assert.AreEqual(2, state.Stats.Falls);
             yield return Until(() => !state.InSortie, "The team returned to the castle");
@@ -414,7 +422,7 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => controller.CorridorOf(hostId) >= 0 && controller.CorridorOf(hostId) <= 3, "The host is given a corridor");
             int hostCorridor = controller.CorridorOf(hostId);
             yield return Until(() => enteredEvents.Contains((hostId, TutorialStep.Jump)), "The first obstacle is announced at placement, far from its start anchor");
-            yield return new WaitForSeconds(.5f);
+            yield return Pause(.5f);
             Assert.AreEqual(1, enteredEvents.FindAll(e => e.Item1 == hostId && e.Item2 == TutorialStep.Jump).Count, "Announced exactly once");
             yield return Until(() => Vector3.Distance(Body(host, hostId).position, spawns[hostCorridor].position) < 1f, "The host body is at its corridor spawn", 10f);
             var late = MakeManager("Late Client"); Assert.IsTrue(late.StartClient());
@@ -441,7 +449,7 @@ namespace DarkFantasy.EditorTests
             ulong hostId = host.LocalClientId;
             var body = host.ConnectedClients[hostId].PlayerObject.transform;
             yield return Until(() => controller.CorridorOf(hostId) == 0, "Placed");
-            yield return new WaitForSeconds(1.6f);
+            yield return Pause(1.6f);
             foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton }) controller.ServerReportStep(hostId, step);
             var results = new List<PurchaseStatus>();
             controller.PurchaseResultReceived += (s, i, b) => results.Add(s);
@@ -456,7 +464,7 @@ namespace DarkFantasy.EditorTests
             {
                 var target = new Vector3(60f + attempt * 5f, 0f, 20f);
                 Place(host, hostId, target);
-                yield return new WaitForSeconds(.7f);
+                yield return Pause(.7f);
                 Assert.Less(Vector3.Distance(body.position, target), .5f, "Nothing of the castle puts the body back after leaving the orb (attempt " + attempt + ")");
             }
             Assert.IsFalse(controller.OrbContains(hostId));

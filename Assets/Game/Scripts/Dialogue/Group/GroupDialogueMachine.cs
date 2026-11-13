@@ -82,11 +82,13 @@ namespace DarkFantasy.Dialogue
 
         /// <summary>
         /// Line -> Voting. Weights are read here, once, so equipment changes during the round cannot matter. If this
-        /// node was already committed in an earlier attempt it goes straight to the stored answer.
+        /// node was already committed in an earlier attempt it goes straight to the stored answer. A closing line (a node
+        /// without choices) has nothing to vote on: the dialogue simply ends, completed, with no round and no wheel.
         /// </summary>
         public bool OpenVoting()
         {
             if (Phase != GroupPhase.Line) return false;
+            if (Current.IsTerminal) { Revision++; Phase = GroupPhase.Ended; return true; }
             if (store.TryGet(playthroughId, dialogueId, Current.Id, out var saved))
             {
                 int index = IndexOfChoice(saved.ChoiceId);

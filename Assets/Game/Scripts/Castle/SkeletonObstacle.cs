@@ -24,12 +24,26 @@ namespace DarkFantasy.Castle
         [SerializeField, Tooltip("Where the loose skull may legitimately roam.")] private TutorialVolume bounds;
         [SerializeField, Min(.2f)] private float padSeconds = 1f;
         [SerializeField, Min(10f)] private float maxLooseSeconds = 120f;
+        [SerializeField, Tooltip("The device's visuals (the glowing disc and its light). They go off when this lesson is skipped for the corridor's player, so a pad that does nothing is not left lit.")] private GameObject[] padVisuals = new GameObject[0];
+        private bool padHidden;
 
         private int stage;
         private float dwell;
         private double detachedAt;
 
         public int Stage => stage;
+        public override int ProgressStage => stage;
+
+        protected override void Update()
+        {
+            base.Update();
+            // The step is skipped for the owner of this corridor (replicated on every peer): hide the pad. A new owner with a working body shows it again.
+            var controller = CastleTutorialController.Instance;
+            bool skipped = controller != null && controller.IsSpawned && controller.TryOwnerEntry(Corridor, out var entry) && entry.IsSkipped(Step);
+            if (skipped == padHidden) return;
+            padHidden = skipped;
+            for (int i = 0; padVisuals != null && i < padVisuals.Length; i++) if (padVisuals[i] != null) padVisuals[i].SetActive(!skipped);
+        }
 
         public override bool ServerAvailable(NetworkObject player) => CastleBody.TrySkeleton(player, out _, out _);
 
@@ -52,7 +66,8 @@ namespace DarkFantasy.Castle
             if (skullOn) { stage = 0; dwell = 0f; return ObstacleResult.Completed; }
             var skull = world.Part(body.BodyId * 3);
             bool lost = skull != null && skull.Location == PartLocation.World && bounds != null && !bounds.Contains(skull.transform.position);
-            if (lost || Time.unscaledTimeAsDouble - detachedAt > maxLooseSeconds) return ObstacleResult.Mistake;
+            bool timedOut = Time.unscaledTimeAsDouble - detachedAt > maxLooseSeconds;
+            if (lost || timedOut) { LastMistakeTimedOut = !lost && timedOut; return ObstacleResult.Mistake; }
             return ObstacleResult.None;
         }
 

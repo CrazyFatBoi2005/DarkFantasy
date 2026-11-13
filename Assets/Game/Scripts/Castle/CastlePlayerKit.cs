@@ -26,6 +26,7 @@ namespace DarkFantasy.Castle
         private StealthTarget target;
         private ItemInspectionInput inspection;
         private QuestSheetViewer viewer;
+        private PlayerEquipmentPanel panel;
         private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked;
         private float nextSend, remoteUntil;
 
@@ -70,6 +71,8 @@ namespace DarkFantasy.Castle
             if (!inspectionReady) PrepareInspection();
             EnsureListener();
             NameHeldItem();
+            UpdateEquipStrip();
+            UpdateHandHint();
             if (viewer != null)
             {
                 bool open = viewer.IsOpen;
@@ -110,6 +113,49 @@ namespace DarkFantasy.Castle
             if (!string.IsNullOrEmpty(identity.ItemId)) DarkFantasy.Knowledge.KnowledgeRegistry.Instance.MarkKnown(identity.ItemId);
             if (!identity.IsKnown) identity.SetKnown(true);
         }
+
+        /// <summary>
+        /// The hub's equipment panel draws its own key strip ("TAB - ... · F - ...", or "choose a class before leaving: TAB") in the bottom left
+        /// corner. In the corridors it would contradict the lessons (F is the dialogue key there, the class is taught inside the equip lesson), so it
+        /// is hidden while the player owns a corridor, until the equip lesson starts (the first item is bought and the player has left the orb).
+        /// </summary>
+        private void UpdateEquipStrip()
+        {
+            if (panel == null) panel = GetComponent<PlayerEquipmentPanel>();
+            if (panel == null) return;
+            var manager = Unity.Netcode.NetworkManager.Singleton;
+            var controller = CastleTutorialController.Instance;
+            bool live = manager != null && manager.IsListening && controller != null && controller.IsSpawned;
+            if (!live) { panel.HintStripSuppressed = false; return; }
+            ulong id = manager.LocalClientId;
+            bool lessonStarted = controller.HasFirstPick(id) && !controller.OrbContains(id);
+            panel.HintStripSuppressed = controller.CorridorOf(id) >= 0 && !lessonStarted;
+        }
+
+        /// <summary>
+        /// Near the stone, with the hand holding something else (the starting torch), says how to free the hand. Shown only while the hand really is
+        /// occupied: the server cannot see a remote hand, so this is the owner's own check against its own <see cref="ItemHands"/>.
+        /// </summary>
+        private void UpdateHandHint()
+        {
+            var controller = CastleTutorialController.Instance;
+            var manager = Unity.Netcode.NetworkManager.Singleton;
+            if (controller == null || !controller.IsSpawned || manager == null || !manager.IsListening) return;
+            ulong id = manager.LocalClientId;
+            int corridor = controller.CorridorOf(id);
+            if (corridor < 0 || controller.StepDone(id, TutorialStep.PickupThrow)) return;
+            var hands = GetComponent<ItemHands>();
+            var held = hands != null ? hands.Held : null;
+            if (held == null || held.GetComponentInParent<TutorialStoneTracker>() != null) return;       // empty hand, or it already holds the stone
+            var obstacle = controller.FindObstacle(corridor, TutorialStep.PickupThrow) as PickupThrowObstacle;
+            var stone = obstacle != null && obstacle.Tracker != null ? obstacle.Tracker.transform : null;
+            if (stone == null) return;
+            Vector3 d = transform.position - stone.position;
+            if (new Vector2(d.x, d.z).sqrMagnitude > HandHintRadius * HandHintRadius) return;
+            CastleHud.ShowContext(CastleHintLines.HandBusy(CastleControls.Current()));
+        }
+
+        private const float HandHintRadius = 4.5f;
 
         private void PrepareInspection()
         {

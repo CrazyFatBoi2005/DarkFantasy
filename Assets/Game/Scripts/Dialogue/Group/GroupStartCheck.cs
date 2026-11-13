@@ -76,9 +76,12 @@ namespace DarkFantasy.Dialogue
             return new StartDecision(true, false, StartRefusal.None, null, Array.Empty<ulong>(), near, roster.Count);
         }
 
-        /// <summary>The boundary belongs to the radius: distance equal to the radius still counts as near.</summary>
+        /// <summary>Tolerance of the radius check in metres: float noise from transforms must not decide between "on the boundary" and "just outside".</summary>
+        public const float RadiusTolerance = .001f;
+
+        /// <summary>The boundary belongs to the radius: distance equal to the radius (within <see cref="RadiusTolerance"/>) still counts as near.</summary>
         public static bool InRange(PlayerPresence presence, float radius)
-            => !float.IsNaN(presence.Distance) && presence.Distance <= radius;
+            => !float.IsNaN(presence.Distance) && presence.Distance <= radius + RadiusTolerance;
 
         private static int IndexOf(IReadOnlyList<PlayerPresence> roster, ulong id)
         { for (int i = 0; i < roster.Count; i++) if (roster[i].ClientId == id) return i; return -1; }

@@ -16,17 +16,26 @@ namespace DarkFantasy.Castle
         private const float ToastSeconds = 3.2f, HintSeconds = 25f;
         private static string toast;
         private static float toastAt = -100f;
+        private static string context;
+        private static float contextAt = -100f;
+        private static bool balanceHidden;
 
         private GameObject root;
-        private Text balance, toastText, hint, voteTitle, voteProgress, voteVoters, voteAnswer, stats;
+        private Text balance, toastText, contextText, hint, voteTitle, voteProgress, voteVoters, voteAnswer, stats;
         private Image votePanel;
         private readonly StringBuilder builder = new StringBuilder();
 
         // Fast play mode keeps statics alive between sessions.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { toast = null; toastAt = -100f; }
+        private static void ResetStatics() { toast = null; toastAt = -100f; context = null; contextAt = -100f; balanceHidden = false; }
 
         public static void Show(string text) { toast = text; toastAt = Time.unscaledTime; }
+
+        /// <summary>A one-line hint of the local player that is on screen only while it is renewed every frame (it vanishes by itself a moment after the caller stops).</summary>
+        public static void ShowContext(string text) { context = text; contextAt = Time.unscaledTime; }
+
+        /// <summary>The balance in the top right corner is hidden while the shop menu shows its own.</summary>
+        public static void SetBalanceHidden(bool hidden) => balanceHidden = hidden;
 
         private void Build()
         {
@@ -36,6 +45,8 @@ namespace DarkFantasy.Castle
             balance.alignment = TextAnchor.UpperRight;
             toastText = CastleUi.Label(canvas.transform, "Toast", string.Empty, 28, new Vector2(900f, 44f), new Vector2(350f, -150f), MenuUi.Gold);
             toastText.alignment = TextAnchor.UpperCenter;
+            contextText = CastleUi.Label(canvas.transform, "Context", string.Empty, 26, new Vector2(900f, 40f), new Vector2(350f, -730f));
+            contextText.alignment = TextAnchor.UpperCenter;
             hint = CastleUi.Label(canvas.transform, "Hint", string.Empty, 18, new Vector2(900f, 28f), new Vector2(24f, -850f), MenuUi.Muted);
             stats = CastleUi.Label(canvas.transform, "Stats", string.Empty, 18, new Vector2(700f, 28f), new Vector2(24f, -18f), MenuUi.Muted);
             votePanel = MenuUi.Panel(canvas.transform, "Vote panel", new Vector2(560f, 212f), new Vector2(520f, -610f), new Color(.04f, .03f, .03f, .88f));
@@ -64,7 +75,8 @@ namespace DarkFantasy.Castle
             if (!root.activeSelf) root.SetActive(true);
 
             var controller = CastleTutorialController.Instance;
-            Set(balance, controller != null && controller.IsSpawned ? CastleText.ShopBalance(controller.CurrencyName, controller.Balance(manager.LocalClientId)) : string.Empty);
+            Set(contextText, context != null && Time.unscaledTime - contextAt < .3f ? context : string.Empty);
+            Set(balance, controller != null && controller.IsSpawned && !balanceHidden ? CastleText.ShopBalance(controller.CurrencyName, controller.Balance(manager.LocalClientId)) : string.Empty);
 
             bool showToast = toast != null && Time.unscaledTime - toastAt < ToastSeconds;
             Set(toastText, showToast ? toast : string.Empty);
@@ -89,7 +101,7 @@ namespace DarkFantasy.Castle
             for (int i = 0; i < runtime.ViewVoters.Count; i++)
             {
                 var pair = runtime.ViewVoters[i];
-                string label = CastleText.PlayerLabel(pair.Key) + (pair.Key == manager.LocalClientId ? " (вы)" : string.Empty);
+                string label = CastleText.PlayerLabel(pair.Key) + (pair.Key == manager.LocalClientId ? " (ты)" : string.Empty);
                 builder.AppendLine(CastleText.VoteMark(label, pair.Value));
             }
             Set(voteVoters, builder.ToString());

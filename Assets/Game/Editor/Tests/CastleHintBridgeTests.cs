@@ -36,7 +36,9 @@ namespace DarkFantasy.EditorTests
             public List<ulong> Ids = new List<ulong> { 10, 11 };
             public Dictionary<ulong, int> Corridors = new Dictionary<ulong, int> { { 10, 0 }, { 11, 1 } };
             public HashSet<(ulong, TutorialStep)> Done = new HashSet<(ulong, TutorialStep)>(), Entered = new HashSet<(ulong, TutorialStep)>();
-            public HashSet<ulong> Picks = new HashSet<ulong>(), InOrb = new HashSet<ulong>();
+            public HashSet<ulong> Picks = new HashSet<ulong>(), InOrbRoomSet = new HashSet<ulong>(), InsideOrb = new HashSet<ulong>(), Awaited = new HashSet<ulong>();
+            public Dictionary<(ulong, TutorialStep), int> Stages = new Dictionary<(ulong, TutorialStep), int>();
+            public HashSet<(ulong, TutorialStep)> TimedOut = new HashSet<(ulong, TutorialStep)>();
             public Dictionary<(ulong, TutorialStep), int> MistakeCount = new Dictionary<(ulong, TutorialStep), int>();
             public bool Dialogue, Hall = true, Exit;
             public int Gathered, Total = 2;
@@ -51,15 +53,19 @@ namespace DarkFantasy.EditorTests
             public bool GroupDialogueDone => Dialogue;
             public bool HallGateOpen => Hall;
             public bool GateOpen => Exit;
-            public bool InOrbRoom(ulong c) => InOrb.Contains(c);
-            public void HallCount(out int g, out int t) { g = Gathered; t = Total; }
+            public bool InOrbRoom(ulong c) => InOrbRoomSet.Contains(c);
+            public bool InOrb(ulong c) => InsideOrb.Contains(c);
+            public int Stage(ulong c, TutorialStep s) => Stages.TryGetValue((c, s), out int n) ? n : 0;
+            public bool MistakeTimedOut(ulong c, TutorialStep s) => TimedOut.Contains((c, s));
+            public void HallCount(out int g, out int t, List<ulong> awaited) { g = Gathered; t = Total; awaited.Clear(); awaited.AddRange(Awaited); }
             public string PlayerLabel(ulong c) => "Игрок " + (c + 1);
             public CastleKeyNames Keys => CastleKeyNames.Default;
         }
 
         private Port port; private Progress progress; private CastleHintBridge bridge;
+        private double clock;
 
-        [SetUp] public void SetUp() { port = new Port(); progress = new Progress(); bridge = new CastleHintBridge(port, progress); }
+        [SetUp] public void SetUp() { port = new Port(); progress = new Progress(); clock = 100; bridge = new CastleHintBridge(port, progress, () => clock); }
 
         [Test]
         public void AHostSpawnedAtTheFirstObstacleGetsItsEncounterExactlyOnceNoMatterHowTheEventArrives()
@@ -94,22 +100,56 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void ThePickUpLessonAccountsForAHandHoldingATorch()
+        public void ThePickUpRavenIsShortAndTheTorchHintIsOnlyForAnOccupiedHand()
         {
             var k = CastleKeyNames.Default;
-            StringAssert.Contains("факел", CastleHintLines.RavenIntro(TutorialStep.PickupThrow, k));
-            StringAssert.Contains("поставь", CastleHintLines.Control(TutorialStep.PickupThrow, k));
+            Assert.AreEqual("Камень. Возьми его и положи на круг. Дальше поймёшь сам.", CastleHintLines.RavenIntro(TutorialStep.PickupThrow, k));
+            StringAssert.DoesNotContain("факел", CastleHintLines.RavenIntro(TutorialStep.PickupThrow, k), "The torch is mentioned only by the hint that is shown when the hand really holds something");
+            StringAssert.Contains("факел", CastleHintLines.HandBusy(k));
+            StringAssert.DoesNotContain("факел", CastleHintLines.Control(TutorialStep.PickupThrow, k));
         }
 
         [Test]
-        public void ThePickUpLessonShowsItsSecondTextAtTheThrowLineAndHidesBothWhenDone()
+        public void ThePickUpLessonShowsOneStationAtATimeAndAcknowledgesEveryStage()
         {
             bridge.OnObstacleEntered(10, TutorialStep.PickupThrow);
             CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text 10");
+            StringAssert.Contains("Взять", port.Texts["castle.c1.throw.text"]);
+            Assert.IsFalse(port.Calls.Any(c => c.StartsWith("show castle.c1.throw.text2") || c.StartsWith("show castle.c1.throw.text3")), "Only the stone station at the start");
+
+            port.Calls.Clear();
+            bridge.OnStageChanged(10, TutorialStep.PickupThrow, 1);          // the stone was taken
             CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text2 10");
-            StringAssert.Contains("Бросок", port.Texts["castle.c1.throw.text2"]);
+            StringAssert.Contains("Положи на круг", port.Texts["castle.c1.throw.text2"]);
+            Assert.AreEqual("Взял.", port.Texts["castle.c1.throw.text"], "The finished station says so");
+            Assert.IsFalse(port.Calls.Contains("hide castle.c1.throw.text 10"), "...and stays for a moment");
+            clock += CastleHintLines.StageAckSeconds + .1;
+            bridge.Tick(clock);
+            CollectionAssert.Contains(port.Calls, "hide castle.c1.throw.text 10");
+
+            port.Calls.Clear();
+            bridge.OnStageChanged(10, TutorialStep.PickupThrow, 2);          // the stone was put down
+            CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text3 10");
+            StringAssert.Contains("Бросок", port.Texts["castle.c1.throw.text3"]);
+            StringAssert.Contains("дуга", port.Texts["castle.c1.throw.text3"], "Worded after the real feedback: an arc, not a bar");
+            Assert.AreEqual("Положил.", port.Texts["castle.c1.throw.text2"]);
+
+            port.Calls.Clear();
             bridge.OnStepCompleted(10, TutorialStep.PickupThrow);
+            foreach (string id in new[] { "text", "text2", "text3" }) CollectionAssert.Contains(port.Calls, $"hide castle.c1.throw.{id} 10");
+        }
+
+        [Test]
+        public void AMistakeInThePickUpLessonBringsTheFirstStationBackWithItsCorrection()
+        {
+            bridge.OnObstacleEntered(10, TutorialStep.PickupThrow);
+            bridge.OnStageChanged(10, TutorialStep.PickupThrow, 1);
+            port.Calls.Clear();
+            bridge.OnMistake(10, TutorialStep.PickupThrow, 100);
+            bridge.OnStageChanged(10, TutorialStep.PickupThrow, 0);          // the obstacle reset itself
+            CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text 10");
             CollectionAssert.Contains(port.Calls, "hide castle.c1.throw.text2 10");
+            StringAssert.Contains("Начни заново", port.Texts["castle.c1.throw.text"], "The correction is not overwritten by the control text");
         }
 
         [Test]
@@ -120,8 +160,7 @@ namespace DarkFantasy.EditorTests
             CollectionAssert.Contains(port.Calls, "show castle.c1.jump.text 10");
             CollectionAssert.Contains(port.Calls, "signal castle.c1.jump.sig 10 True");
             Assert.IsFalse(port.Calls.Any(c => c.Contains(" 11") || c.Contains("c2")), "The other player's corridor is untouched");
-            StringAssert.Contains("Shift", port.Texts["castle.c1.jump.text"]);
-            StringAssert.Contains("Пробел", port.Texts["castle.c1.jump.text"]);
+            Assert.AreEqual("Прыжок: Пробел", port.Texts["castle.c1.jump.text"], "The gap needs no sprint: only the jump is named");
         }
 
         [Test]
@@ -152,7 +191,7 @@ namespace DarkFantasy.EditorTests
         public void AMistakeCorrectsWithTextAndTheRavenReturnsOnlyOnTheSecondOne()
         {
             bridge.OnMistake(10, TutorialStep.Jump, 100);
-            StringAssert.Contains("Разбег", port.Texts["castle.c1.jump.text"]);
+            Assert.AreEqual("Рано. Прыгай у самой светлой полосы.", port.Texts["castle.c1.jump.text"]);
             Assert.IsFalse(port.Calls.Any(c => c.StartsWith("trigger")), "The first mistake does not call the raven");
             progress.MistakeCount[(10, TutorialStep.Jump)] = 2;
             bridge.OnMistake(10, TutorialStep.Jump, 101);
@@ -176,7 +215,7 @@ namespace DarkFantasy.EditorTests
             StringAssert.Contains("разговор", port.Texts[CastleHintIds.ExitText]);
             progress.Hall = true; progress.Exit = true;
             bridge.Tick(3);
-            Assert.AreEqual("Выход открыт.", port.Texts[CastleHintIds.ExitText]);
+            Assert.AreEqual("Выход открыт. Портал — за дверью.", port.Texts[CastleHintIds.ExitText]);
             Assert.AreEqual("Ещё не взяли вещь в шаре: Игрок 2, Игрок 3.", CastleHintLines.ExitText(new[] { "Игрок 2", "Игрок 3" }, false));
             Assert.AreEqual("Ещё не взяли вещь в шаре: Игрок 2.\nСначала общий разговор в зале.", CastleHintLines.ExitText(new[] { "Игрок 2" }, true));
         }
@@ -184,11 +223,12 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void HallCountAndTeamBarriersFollowTheServerState()
         {
-            progress.Gathered = 1; progress.Hall = false;
+            progress.Gathered = 1; progress.Hall = false; progress.Awaited.Add(11);
             bridge.Tick(1);
-            Assert.AreEqual("Собрались: 1/2", port.Texts[CastleHintIds.HallCount]);
+            Assert.AreEqual("Собрались: 1/2\nЖдём: Игрок 12", port.Texts[CastleHintIds.HallCount], "Names who is awaited");
+            CollectionAssert.Contains(port.Calls, "signalall " + CastleHintIds.HallSignal + " True");
             CollectionAssert.Contains(port.Calls, "reset " + CastleHintIds.HallGate);
-            progress.Gathered = 2; progress.Hall = true;
+            progress.Gathered = 2; progress.Hall = true; progress.Awaited.Clear();
             bridge.Tick(2);
             Assert.AreEqual("Собрались: 2/2", port.Texts[CastleHintIds.HallCount]);
             CollectionAssert.Contains(port.Calls, "admitteam " + CastleHintIds.HallGate);
@@ -211,24 +251,139 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void OrbThenEquipLessonsFollowPlayerProgressOncePerPlayer()
+        public void OrbThenEquipLessonsFollowPlayerProgressOncePerPlayerAndTheEquipLessonWaitsUntilTheOrbIsLeft()
         {
-            progress.InOrb.Add(10);
+            progress.InOrbRoomSet.Add(10);
             bridge.Tick(1); bridge.Tick(2);
             Assert.AreEqual(1, port.Calls.Count(c => c == "trigger " + CastleHintIds.OrbEncounter(0) + " 10"), "Orb lesson once");
             Assert.IsFalse(port.Calls.Any(c => c.Contains(CastleHintIds.OrbEncounter(1))), "Only the player in the orb room");
-            progress.Picks.Add(10);
+            progress.Picks.Add(10); progress.InsideOrb.Add(10);               // bought; the menu is still open
             bridge.Tick(3); bridge.Tick(4);
-            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.equip 10"), "Equip lesson after the first item, once");
             CollectionAssert.Contains(port.Calls, "hide " + CastleHintIds.OrbText + " 10");
-            StringAssert.Contains("R", port.Texts["castle.c1.equip.text"]);
+            Assert.IsFalse(port.Calls.Any(c => c.Contains("castle.c1.equip")), "No equip lesson while the shop menu is open");
+            progress.InsideOrb.Remove(10);                                    // left the orb
+            bridge.Tick(5); bridge.Tick(6);
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.equip 10"), "Equip lesson once, when the orb is left");
             StringAssert.Contains("Tab", port.Texts["castle.c1.equip.text"]);
+            StringAssert.Contains("класс", port.Texts["castle.c1.equip.text"], "The class is taught inside the equip lesson");
+            StringAssert.Contains("R", port.Texts["castle.c1.equip.text"]);
+        }
+
+        [Test]
+        public void TheEquipLessonEndsWithTheClosingLineAfterTheRewardToastHasHadItsMoment()
+        {
+            progress.Picks.Add(10);
+            bridge.Tick(1);
+            port.Calls.Clear();
+            bridge.OnStepCompleted(10, TutorialStep.InspectEquip);
+            Assert.IsFalse(port.Calls.Any(c => c.StartsWith("trigger")), "The raven waits for the toast");
+            clock += CastleHintLines.RavenAfterToastSeconds + .1;
+            bridge.Tick(clock);
+            CollectionAssert.Contains(port.Calls, "trigger castle.c1.done 10");
+            Assert.AreEqual("Учёба кончена. Дальше — работа.", CastleHintLines.RavenLinesFor("castle.c1.done", CastleKeyNames.Default)[0]);
+        }
+
+        [Test]
+        public void TheNextRavenWaitsAboutASecondAfterAnyRewardToast()
+        {
+            bridge.OnObstacleEntered(10, TutorialStep.Jump); bridge.OnObstacleEntered(11, TutorialStep.Jump);
+            port.Calls.Clear();
+            bridge.OnStepCompleted(10, TutorialStep.Jump);                     // toast for player 10 at t=100
+            bridge.OnObstacleEntered(10, TutorialStep.Crouch);
+            CollectionAssert.Contains(port.Calls, "show castle.c1.crouch.text 10", "The control text does not wait");
+            Assert.IsFalse(port.Calls.Any(c => c == "trigger castle.c1.crouch 10"), "The raven does");
+            clock = 100.5; bridge.Tick(clock);
+            Assert.IsFalse(port.Calls.Any(c => c == "trigger castle.c1.crouch 10"));
+            clock = 101.2; bridge.Tick(clock);
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.crouch 10"));
+            clock = 102; bridge.Tick(clock);
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.crouch 10"), "Once");
+            bridge.OnStepCompleted(11, TutorialStep.Jump);
+            port.Calls.Clear();
+            bridge.OnObstacleEntered(10, TutorialStep.Skeleton);
+            Assert.IsTrue(port.Calls.Any(c => c == "trigger castle.c1.skeleton 10"), "Another player's toast does not delay player 10");
+        }
+
+        [Test]
+        public void TheSkeletonLessonSplitsItsRavenLineAndWorldTextAtTheMomentTheSkullComesOff()
+        {
+            var k = CastleKeyNames.Default;
+            bridge.OnObstacleEntered(10, TutorialStep.Skeleton);
+            Assert.AreEqual("Встань на круг. Голову я сниму сам.", CastleHintLines.RavenLinesFor("castle.c1.skeleton", k)[0]);
+            Assert.AreEqual("Встань на круг", port.Texts["castle.c1.skeleton.text"]);
+            Assert.IsFalse(port.Calls.Any(c => c == "trigger castle.c1.skeleton.s2 10"));
+            bridge.OnStageChanged(10, TutorialStep.Skeleton, 1);
+            CollectionAssert.Contains(port.Calls, "trigger castle.c1.skeleton.s2 10");
+            Assert.AreEqual("Катись к телу: W A S D, прыжок — Пробел. У тела нажми E.", CastleHintLines.RavenLinesFor("castle.c1.skeleton.s2", k)[0]);
+            StringAssert.Contains("W A S D", port.Texts["castle.c1.skeleton.text"]);
+            bridge.OnStageChanged(10, TutorialStep.Skeleton, 0);
+            bridge.OnStageChanged(10, TutorialStep.Skeleton, 1);
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.skeleton.s2 10"), "The second line is spoken once");
+        }
+
+        [Test]
+        public void TheSkeletonMistakeSaysTooLongOnlyForATimeoutAndRollAwayOnlyForARealRollAway()
+        {
+            bridge.OnObstacleEntered(10, TutorialStep.Skeleton);
+            bridge.OnStageChanged(10, TutorialStep.Skeleton, 1);
+            bridge.OnMistake(10, TutorialStep.Skeleton, 100);
+            StringAssert.Contains("укатился", port.Texts["castle.c1.skeleton.text"]);
+            progress.TimedOut.Add((10, TutorialStep.Skeleton));
+            bridge.OnMistake(10, TutorialStep.Skeleton, 200);
+            Assert.AreEqual("Долго. Череп снова у тела. Собери себя.", port.Texts["castle.c1.skeleton.text"]);
+            bridge.Tick(200 + CastleHintLines.MistakeTextSeconds + 1);
+            StringAssert.Contains("W A S D", port.Texts["castle.c1.skeleton.text"], "The text comes back as the skull-off text, not the circle text");
+            progress.MistakeCount[(10, TutorialStep.Skeleton)] = 2;
+            port.Calls.Clear();
+            bridge.OnMistake(10, TutorialStep.Skeleton, 300);
+            CollectionAssert.Contains(port.Calls, "trigger castle.c1.skeleton.s2 10");
+            Assert.IsFalse(port.Calls.Contains("trigger castle.c1.skeleton 10"), "A second mistake with the skull loose never repeats 'stand on the circle'");
+        }
+
+        [Test]
+        public void ASkippedSkeletonLessonHidesItsStuffOpensTheBarrierAndSaysOneLine()
+        {
+            bridge.OnStepSkipped(10, TutorialStep.Skeleton);
+            CollectionAssert.Contains(port.Calls, "admit castle.c1.skeleton.gate 10");
+            CollectionAssert.Contains(port.Calls, "hide castle.c1.skeleton.text 10");
+            CollectionAssert.Contains(port.Calls, "signal castle.c1.skeleton.sig 10 False");
+            Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.skip 10"));
+            bridge.OnObstacleEntered(10, TutorialStep.Skeleton);
+            Assert.AreEqual(1, port.Calls.Count(c => c.StartsWith("trigger")), "The lesson itself never starts");
+        }
+
+        [Test]
+        public void TheFirstRavenOpensTheTutorialBeforeTheJumpLineAndTheHallLineHasASoloVariant()
+        {
+            var k = CastleKeyNames.Default;
+            var first = CastleHintLines.RavenLinesFor("castle.c1.jump", k);
+            Assert.AreEqual(2, first.Length);
+            Assert.AreEqual("Очнулся. Хорошо. Я говорю через ворона — слушай и иди вперёд.", first[0]);
+            Assert.AreEqual("Ров. Прыгай с края на Пробел — падать, к слову, умеют все.", first[1]);
+            Assert.AreEqual(1, CastleHintLines.RavenLinesFor("castle.c1.jump", k, false, false).Length, "A repeated lesson does not greet again");
+            Assert.AreEqual("Все в сборе, как трогательно. К столу в центре. Говорить — F.", CastleHintLines.RavenHall(k));
+            Assert.AreEqual("К столу в центре. Говорить — F.", CastleHintLines.RavenHall(k, true));
+            StringAssert.DoesNotContain("в сборе", CastleHintLines.RavenHall(k, true));
+        }
+
+        [Test]
+        public void TheStealthWorldTextNamesTheKeyAndTheWaitingRule()
+        {
+            Assert.AreEqual("Красться: держи Ctrl\nЖди, пока отвернётся.", CastleHintLines.Control(TutorialStep.Stealth, CastleKeyNames.Default));
+        }
+
+        [Test]
+        public void OneWordPerActionInEveryLine()
+        {
+            foreach (var row in CastleHintLines.All(CastleKeyNames.Default))
+                foreach (string banned in new[] { "тап", "удерж", "зажм", "постав", "рассмотр", "TAB", "вы ", "вам", "ваш" })
+                    StringAssert.DoesNotContain(banned.ToLowerInvariant(), row.Text.ToLowerInvariant().Replace("tab", "~"), row.Where + ": " + row.Text);
         }
 
         [Test]
         public void ATrainedPlayerWithoutACorridorIsNeverTaughtAgain()
         {
-            progress.Corridors.Remove(10); progress.Picks.Add(10); progress.InOrb.Add(10);
+            progress.Corridors.Remove(10); progress.Picks.Add(10); progress.InOrbRoomSet.Add(10);
             bridge.Tick(1);
             Assert.IsFalse(port.Calls.Any(c => c.Contains(" 10")), "Veterans stay free");
         }
@@ -277,7 +432,7 @@ namespace DarkFantasy.EditorTests
                 if (row.Where.StartsWith("raven"))
                 {
                     int sentences = row.Text.Split(new[] { ". ", "! ", "? " }, StringSplitOptions.RemoveEmptyEntries).Length;
-                    Assert.LessOrEqual(sentences, 2, "At most two short sentences: " + row.Text);
+                    Assert.LessOrEqual(sentences, 3, "At most three short sentences: " + row.Text);
                     Assert.IsTrue(row.Text.Any(ch => ch >= 'А' && ch <= 'я'), "Russian: " + row.Text);
                 }
                 foreach (string banned in new[] { "задани", "квест", "цель", "миссия", "выполн" })
@@ -288,7 +443,7 @@ namespace DarkFantasy.EditorTests
                 Assert.LessOrEqual(CastleHintLines.Control(step, keys).Split('\n').Length, 2, "At most two lines per station: " + step);
                 Assert.LessOrEqual(CastleHintLines.Control2(step, keys).Split('\n').Length, 2);
             }
-            StringAssert.Contains("E", CastleHintLines.Control(TutorialStep.Skeleton, keys), "The skeleton station names the keys");
+            StringAssert.Contains("E", CastleHintLines.ControlStage(TutorialStep.Skeleton, keys, 1), "The skeleton station names the key once the skull is off");
             StringAssert.Contains("круг", CastleHintLines.Control(TutorialStep.Skeleton, keys), "...and how the body is taken apart: stand on the circle");
             foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth, TutorialStep.InspectEquip })
                 Assert.IsTrue(CastleHintLines.Control(step, keys).Length > 0 && CastleHintLines.RavenIntro(step, keys).Length > 0, step.ToString());
@@ -302,6 +457,8 @@ namespace DarkFantasy.EditorTests
             StringAssert.Contains("C2", CastleHintLines.Control(TutorialStep.Crouch, k));
             StringAssert.Contains("O", CastleHintLines.OrbControl(k));
             StringAssert.Contains("D2", CastleHintLines.RavenHall(k));
+            StringAssert.Contains("K", CastleHintLines.RavenSkullOff(k));
+            StringAssert.Contains("Q", CastleHintLines.RavenIntro(TutorialStep.InspectEquip, k));
             Assert.AreEqual("Пробел", CastleControls.Name(UnityEngine.InputSystem.Key.Space));
             Assert.AreEqual("Ctrl", CastleControls.Name(UnityEngine.InputSystem.Key.LeftCtrl));
             Assert.AreEqual("E", CastleControls.Name(UnityEngine.InputSystem.Key.E));

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace DarkFantasy.Castle
 {
     /// <summary>
@@ -47,6 +49,8 @@ namespace DarkFantasy.Castle
     public static class CastleLayout
     {
         public const int MaxCorridors = 4;
+        /// <summary>The ONE radius of the meeting: the dialogue starts within it, the floor ring is drawn at it, the gathered count and the hall raven use it.</summary>
+        public const float DialogueRadius = 12f;
         /// <summary>Corridor obstacles in walking order. Meeting hall, orb and equip area follow, shared by everyone.</summary>
         public static readonly TutorialStep[] CorridorOrder =
             { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth };
@@ -62,6 +66,9 @@ namespace DarkFantasy.Castle
             for (int i = 0; i < CorridorOrder.Length; i++) if (CorridorOrder[i] == step) return i;
             return -1;
         }
+
+        /// <summary>Whether a body stands inside the meeting circle (same rule the dialogue uses: 3D distance to the centre, the boundary counts as inside).</summary>
+        public static bool InDialogueRange(Vector3 center, Vector3 position) => Vector3.Distance(center, position) <= DialogueRadius;
 
         public static string CorridorName(int corridor) => "Corridor " + (corridor + 1);
         public static string ObstacleName(TutorialStep step) => "Obstacle " + step;

@@ -130,6 +130,8 @@ namespace DarkFantasy.Hints
         public static HintRavenRoute Create(string routeId, Vector3[] approachPoints, Vector3 perchPosition, float perchYaw, Vector3[] departurePoints, Transform parent = null)
         {
             var go = new GameObject("Raven route " + routeId);
+            // Inactive while it is filled in: OnEnable registers the route under its id, so it must run only after the id is set.
+            go.SetActive(false);
             if (parent != null) go.transform.SetParent(parent, false);
             var route = go.AddComponent<HintRavenRoute>();
             route.id = routeId;
@@ -138,6 +140,7 @@ namespace DarkFantasy.Hints
             p.position = perchPosition; p.rotation = Quaternion.Euler(0f, perchYaw, 0f);
             route.perch = p;
             route.departure = MakePoints(go.transform, "departure", departurePoints);
+            go.SetActive(true);
             return route;
         }
 
