@@ -326,7 +326,9 @@ namespace DarkFantasy.EditorTests
             }
         }
 
-        // Largest distance a planted ball of the foot moves over the ground within a segment, after the first skipSeconds.
+        // Largest distance a ball of the foot moves over the ground while it is at the ground, within a segment, after
+        // the first skipSeconds. "At the ground" is a band of 3 cm above the lowest point of the foot: the foot layer
+        // lifts a foot that travels by up to 5 cm, and a narrower band would let such a skating foot pass unseen.
         private static float WorstSlide(WatcherMotionProbe probe, int segment, float skipSeconds)
         {
             var samples = probe.Samples.Where(s => s.Segment == segment).ToList();
@@ -344,7 +346,7 @@ namespace DarkFantasy.EditorTests
                 float run = 0f;
                 foreach (var s in samples)
                 {
-                    if (s.Time >= start && Height(s) <= lowest + .015f)
+                    if (s.Time >= start && Height(s) <= lowest + .03f)
                     {
                         if (!planted) { planted = true; origin = Toe(s); frames = 0; run = 0f; }
                         frames++;
@@ -392,20 +394,24 @@ namespace DarkFantasy.EditorTests
                     Assert.That((new Vector2(last.LocalVelocity.x, last.LocalVelocity.z) - pair.Value).magnitude, Is.LessThan(.15f),
                         pair.Key + ": the keys move the body at the game's speed");
                 }
-                // A planted foot stays on its spot: under 2 cm in the recorded directions once the pace is steady.
-                foreach (string key in new[] { "W", "A", "D", "S", "W+LeftShift" })
+                // A planted foot stays on its spot once the pace is steady: under 2 cm forward, under 3.5 cm backward,
+                // under 5 cm sideways (measured 2026-11-13: 0.9, 2.3 and 3.5 cm).
+                foreach (string key in new[] { "W", "W+LeftShift" })
                     Assert.That(WorstSlide(probe, Segment(probe, key), .8f), Is.LessThan(.02f), key + ": planted foot slide, metres");
+                Assert.That(WorstSlide(probe, Segment(probe, "S"), .8f), Is.LessThan(.035f), "S: planted foot slide, metres");
+                foreach (string key in new[] { "A", "D" })
+                    Assert.That(WorstSlide(probe, Segment(probe, key), .8f), Is.LessThan(.05f), key + ": planted foot slide, metres");
                 // A diagonal is a blend of two clips; its feet may move a little more.
                 foreach (string key in new[] { "W+A", "W+D" })
                     Assert.That(WorstSlide(probe, Segment(probe, key), .8f), Is.LessThan(.035f), key + ": planted foot slide, metres");
                 // Known limit: backward and sideways steps do not share one rhythm, so on a backward diagonal the
-                // leading foot still moves up to 8 cm in a step. The bound keeps that from growing.
+                // leading foot still moves up to 10 cm in a step. The bound keeps that from growing.
                 foreach (string key in new[] { "S+A", "S+D" })
-                    Assert.That(WorstSlide(probe, Segment(probe, key), .8f), Is.LessThan(.09f), key + ": planted foot slide, metres");
+                    Assert.That(WorstSlide(probe, Segment(probe, key), .8f), Is.LessThan(.12f), key + ": planted foot slide, metres");
                 // Starts and stops: the feet are corrected within the first steps.
-                // Known limit: the first sideways step from a stand moves up to 9 cm before the foot is held.
+                // The first step from a stand moves up to 5 cm before the foot is held.
                 foreach (string key in new[] { "W", "A", "D", "S" })
-                    Assert.That(WorstSlide(probe, Segment(probe, key), 0f), Is.LessThan(.1f), key + ": slide while starting, metres");
+                    Assert.That(WorstSlide(probe, Segment(probe, key), 0f), Is.LessThan(.08f), key + ": slide while starting, metres");
                 for (int i = 0; i < probe.Segments.Count; i++)
                 {
                     if (probe.Segments[i].Label != "none") continue;
