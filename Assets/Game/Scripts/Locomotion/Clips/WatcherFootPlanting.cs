@@ -87,6 +87,7 @@ namespace DarkFantasy.Locomotion
             public bool Corrected;
             public Vector3 BallOffset;      // ball of the foot in the frame of the IK goal
             public Vector3 AnkleOffset;     // ankle joint in the frame of the IK goal
+            public Vector3 SideAxis;        // level axis across the foot, to its right, in the frame of the IK goal
             public float RestHeight;        // ball height above the ground in the standing pose
             public float AnkleRestHeight;   // ankle height above the ground in the standing pose
             public float Lift;              // vertical correction in metres, up is positive
@@ -101,6 +102,8 @@ namespace DarkFantasy.Locomotion
             public Quaternion GoalRotation;
             public Vector2 Offset, StepFrom;
             public float LockedYaw, StepTime, StepDuration;
+            public float LockedFootYaw;     // world direction of the foot when it was planted, degrees
+            public float YawOffset;         // turn that keeps a planted foot from pivoting on the ground, degrees
             public bool Stepping;
         }
 
@@ -138,6 +141,7 @@ namespace DarkFantasy.Locomotion
             left.Offset = right.Offset = Vector2.zero;
             left.Lift = right.Lift = 0f;
             left.Stepping = right.Stepping = false;
+            left.YawOffset = right.YawOffset = 0f;
             left.HasPrevious = right.HasPrevious = false;
             left.HasTerrain = right.HasTerrain = false;
             left.Terrain = right.Terrain = 0f;
@@ -169,6 +173,7 @@ namespace DarkFantasy.Locomotion
                 foot.Locked = foot.Stepping = false;
                 foot.Offset = Vector2.zero;
                 foot.Lift = 0f;
+                foot.YawOffset = 0f;
                 foot.HasPrevious = false;
                 foot.HasTerrain = false;
                 foot.Terrain = foot.TerrainOffset = 0f;
@@ -252,11 +257,24 @@ namespace DarkFantasy.Locomotion
                     // Take over from wherever the fading correction left the foot, so the hold starts without a jump.
                     foot.LockedBall = ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y);
                     foot.LockedYaw = yaw;
+                    foot.LockedFootYaw = FootYaw(in foot) + foot.YawOffset;
                     foot.Locked = true;
                 }
             }
 
             foot.PreviousOffset = foot.Offset;
+
+            // Direction. A planted foot does not pivot on the ground when the body turns over it: it keeps the
+            // direction it landed with, up to the turn at which the foot steps anyway. In the air the foot goes back
+            // to the direction of the clip.
+            if (foot.Locked)
+                foot.YawOffset = Mathf.Clamp(Mathf.DeltaAngle(FootYaw(in foot), foot.LockedFootYaw), -MaximumTurn, MaximumTurn);
+            else
+                foot.YawOffset = Mathf.MoveTowards(foot.YawOffset, 0f, MaximumTurn * dt / Mathf.Max(ReleaseSeconds * 2f, .01f));
+            Quaternion hold = Quaternion.AngleAxis(foot.YawOffset, Vector3.up);
+            // The foot turns about its ball, not about the ankle, so the ball stays where it is held.
+            Vector3 toBall = foot.GoalRotation * foot.BallOffset;
+            Vector3 pivot = toBall - hold * toBall;
 
             // Height. A planted foot that hovers is pressed down at a limited speed; a foot that would go into the
             // ground is raised at once, planted or not, by the deeper of its ball and its heel.
@@ -302,21 +320,31 @@ namespace DarkFantasy.Locomotion
             }
 
             // While the pelvis is lowered the IK must stay on, or the foot would sink with the pelvis.
-            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f && tilt == Quaternion.identity && pelvisDrop < 1e-4f)
+            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f && tilt == Quaternion.identity && pelvisDrop < 1e-4f
+                && Mathf.Abs(foot.YawOffset) < .01f)
             {
                 animator.SetIKPositionWeight(foot.Goal, 0f);
                 animator.SetIKRotationWeight(foot.Goal, 0f);
                 foot.Corrected = false;
                 return;
             }
-            var correction = new Vector3(foot.Offset.x, lift, foot.Offset.y);
+            var correction = new Vector3(foot.Offset.x, lift, foot.Offset.y) + pivot;
             foot.Target = foot.GoalPosition + foot.GoalRotation * foot.AnkleOffset + correction;
             foot.Corrected = true;
             animator.SetIKPositionWeight(foot.Goal, Weight);
             animator.SetIKPosition(foot.Goal, foot.GoalPosition + correction);
             // The foot keeps the direction the clip gave it, tilted to the slope it stands on.
             animator.SetIKRotationWeight(foot.Goal, Weight);
-            animator.SetIKRotation(foot.Goal, tilt * foot.GoalRotation);
+            animator.SetIKRotation(foot.Goal, tilt * hold * foot.GoalRotation);
+        }
+
+        // World direction of the foot in the clip pose, in degrees about the vertical. It is read from the foot's
+        // side axis, which stays level when the heel lifts; the line from the ankle to the ball stands almost upright
+        // at toe-off and would give a random direction there.
+        private static float FootYaw(in Foot foot)
+        {
+            Vector3 side = foot.GoalRotation * foot.SideAxis;
+            return Mathf.Atan2(-side.z, side.x) * Mathf.Rad2Deg;
         }
 
         private readonly RaycastHit[] terrainHits = new RaycastHit[8];
@@ -402,6 +430,10 @@ namespace DarkFantasy.Locomotion
             if (foot.Calibrated || !foot.HasGoal || foot.Toe == null) return;
             foot.BallOffset = Quaternion.Inverse(foot.GoalRotation) * (foot.Toe.position - foot.GoalPosition);
             foot.AnkleOffset = Quaternion.Inverse(foot.GoalRotation) * (foot.Ankle.position - foot.GoalPosition);
+            Vector3 along = foot.Toe.position - foot.Ankle.position;
+            along.y = 0f;
+            Vector3 side = along.sqrMagnitude > 1e-8f ? Vector3.Cross(Vector3.up, along.normalized) : Vector3.right;
+            foot.SideAxis = Quaternion.Inverse(foot.GoalRotation) * side;
             foot.Calibrated = true;
         }
     }

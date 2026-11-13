@@ -433,6 +433,22 @@ namespace DarkFantasy.EditorTests
                 Assert.That(turning.Max(s => Mathf.Abs(s.BodyYaw)), Is.GreaterThan(20f), "the feet wait before the step");
                 Assert.That(Mathf.Abs(turning.Last().BodyYaw), Is.LessThan(1f), "the feet end under the view");
                 Assert.That(turning.Last().Action, Is.EqualTo(Stand));
+                // A foot that stands on the ground does not pivot on it while the body turns over it.
+                for (int side = 0; side < 2; side++)
+                {
+                    float reference = float.NaN, worst = 0f;
+                    foreach (var s in turning)
+                    {
+                        bool planted = side == 0 ? s.LeftPlanted : s.RightPlanted;
+                        Vector3 along = side == 0 ? s.LeftToe - s.LeftFoot : s.RightToe - s.RightFoot;
+                        along.y = 0f;
+                        if (!planted || along.magnitude < .09f) { if (!planted) reference = float.NaN; continue; }
+                        float yaw = Mathf.Atan2(along.x, along.z) * Mathf.Rad2Deg;
+                        if (float.IsNaN(reference)) reference = yaw;
+                        worst = Mathf.Max(worst, Mathf.Abs(Mathf.DeltaAngle(reference, yaw)));
+                    }
+                    Assert.That(worst, Is.LessThan(8f), (side == 0 ? "left" : "right") + " foot pivots on the ground during a turn in place, degrees");
+                }
 
                 // Run off the block: the body falls and lands at a run. A landing clip stands in place and the feet
                 // would skate under a body that moves on, so the run loop takes over at once and the body dips.

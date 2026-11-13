@@ -356,8 +356,10 @@ namespace DarkFantasy.EditorTools
             // A loop recorded in place has no root travel; one recorded with travel keeps it as root motion, which the
             // Animator ignores because the CharacterController moves the body. Travel can only be read while it is
             // not baked into the pose, so a new or replaced file is imported once without the bake and measured.
-            // The answer is kept in the importer's user data together with the file time, so later builds skip this.
-            string stamp = "watcher-clip:" + File.GetLastWriteTimeUtc(path).Ticks + ":";
+            // The answer is kept in the importer's user data together with the file size, so later builds skip this.
+            // The size, not the file time: the time differs in every checkout and would rewrite the .meta files of
+            // every teammate who builds.
+            string stamp = "watcher-clip:size" + new FileInfo(path).Length + ":";
             bool inPlace;
             if (!loop) inPlace = false;
             else if (importer.userData != null && importer.userData.StartsWith(stamp)) inPlace = importer.userData.EndsWith(":inplace");
