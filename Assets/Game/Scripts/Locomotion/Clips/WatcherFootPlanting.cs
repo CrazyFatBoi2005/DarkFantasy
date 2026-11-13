@@ -89,6 +89,7 @@ namespace DarkFantasy.Locomotion
             public float Terrain;           // ground under this foot relative to the ground under the body, metres
             public Vector3 Normal;          // slope under this foot
             public bool HasTerrain;
+            public float SinceStep;         // seconds since the last corrective step
             public bool Calibrated, HasGoal, HasPrevious, Locked;
             public Vector3 GoalPosition, PreviousBall, LockedBall;
             public Vector2 PreviousOffset;
@@ -186,6 +187,7 @@ namespace DarkFantasy.Locomotion
                 bool legTooShort = false;
                 if (!lifted && foot.Hip != null)
                 {
+                    // The hip is read from the last frame's pose, which already has the pelvis drop in it.
                     Vector3 hip = foot.Hip.position + BodyVelocity * dt;
                     Vector3 ankle = foot.GoalPosition + foot.GoalRotation * foot.AnkleOffset + new Vector3(error.x, foot.Lift, error.y);
                     legTooShort = Vector3.Distance(hip, ankle) > foot.LegLength * StraightLeg;
@@ -198,8 +200,9 @@ namespace DarkFantasy.Locomotion
                     foot.Locked = false;
                     foot.Offset = error;
                 }
-                else if (legTooShort || (outOfReach && !otherFootSteps))
+                else if ((legTooShort && error.magnitude > MinimumStep && foot.SinceStep > StepCooldown) || (outOfReach && !otherFootSteps))
                 {
+                    foot.SinceStep = 0f;
                     foot.Locked = false;
                     foot.Stepping = true;
                     foot.StepFrom = error;
@@ -210,6 +213,7 @@ namespace DarkFantasy.Locomotion
                 else foot.Offset = error;
             }
 
+            foot.SinceStep += dt;
             float stepLift = 0f;
             if (!foot.Locked)
             {
@@ -273,7 +277,8 @@ namespace DarkFantasy.Locomotion
                     tilt = Quaternion.AngleAxis(Mathf.Min(angle, MaximumFootTilt) * contact, Vector3.Cross(Vector3.up, foot.Normal).normalized);
             }
 
-            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f && tilt == Quaternion.identity)
+            // While the pelvis is lowered the IK must stay on, or the foot would sink with the pelvis.
+            if (foot.Offset.sqrMagnitude < 1e-10f && Mathf.Abs(lift) < 1e-5f && tilt == Quaternion.identity && pelvisDrop < 1e-4f)
             {
                 animator.SetIKPositionWeight(foot.Goal, 0f);
                 animator.SetIKRotationWeight(foot.Goal, 0f);
@@ -313,6 +318,8 @@ namespace DarkFantasy.Locomotion
         // A planted foot is kept while its ball is at most this much above the plant height, so that noise at the
         // edge of the band does not drop it.
         private const float KeepMargin = .03f;
+        // A corrective step is worth taking only when the foot is really out of place, and not twice in a row.
+        private const float MinimumStep = .03f, StepCooldown = .3f;
         // Share of the leg length past which a held foot is let go (a knee angle of about 170 degrees).
         private const float StraightLeg = .996f;
 

@@ -392,7 +392,9 @@ namespace DarkFantasy.Locomotion
             clipRoot.localRotation = clipRootRestRotation * Quaternion.AngleAxis(bodyYaw, Vector3.up);
             bool onGround = action == Action.Stand || action == Action.Move || action == Action.Turn
                             || (action == Action.Land && grounded) || (action == Action.JumpStart && grounded);
-            footPlanting.Weight = onGround ? footPlantingWeight : 0f;
+            // On the ground the layer is on at once, or a landing clip would push the feet through the floor for the
+            // length of a fade. Leaving the ground it fades over a tenth of a second.
+            footPlanting.Weight = onGround ? footPlantingWeight : Mathf.MoveTowards(footPlanting.Weight, 0f, dt * 10f);
             footPlanting.BodyVelocity = mover.WorldVelocity;
             footPlanting.GroundHeight = transform.position.y + groundOffset;
         }
