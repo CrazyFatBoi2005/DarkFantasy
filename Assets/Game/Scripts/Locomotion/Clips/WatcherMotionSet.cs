@@ -46,6 +46,8 @@ namespace DarkFantasy.Locomotion
             public AnimationCurve TurnProgress;
             [Tooltip("Total turn of the clip in degrees, positive to the right. Only turn clips.")]
             public float TurnDegrees;
+            /// <summary>Ground speed in metres per second of a clip that ends in a run (a landing into a run); zero for clips in place.</summary>
+            public float Speed;
         }
 
         public RuntimeAnimatorController Controller;

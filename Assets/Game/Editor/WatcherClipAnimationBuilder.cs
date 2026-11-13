@@ -58,6 +58,7 @@ namespace DarkFantasy.EditorTools
             new Slot("Fall", SlotKind.Fall, "Fall", "Falling Idle"),
             new Slot("Land", SlotKind.Land, "Land", "Falling To Landing"),
             new Slot("LandHard", SlotKind.Land, "LandHard", "Hard Landing"),
+            new Slot("LandRunning", SlotKind.Land, "LandRunning", "Running Jump Landing", "Standing Jump Running Landing"),
         };
 
         public const string MirroredSuffix = "Mirrored";
@@ -608,8 +609,9 @@ namespace DarkFantasy.EditorTools
             var hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
             var hips = new float[samples + 1];
             var turn = new Keyframe[samples + 1];
+            var travel = new Vector3[samples + 1];
             float yaw = 0f, previousYaw = 0f;
-            int first = -1, last = -1;
+            int first = -1, last = -1, firstContact = -1;
             for (int i = 0; i <= samples; i++)
             {
                 float t = i / (float)samples;
@@ -619,10 +621,23 @@ namespace DarkFantasy.EditorTools
                 if (i > 0) yaw += Mathf.DeltaAngle(previousYaw, current);
                 previousYaw = current;
                 turn[i] = new Keyframe(t, yaw);
+                travel[i] = sampler.transform.position;
                 if (height > airborne) { if (first < 0) first = i; last = i; }
+                else if (first >= 0 && firstContact < 0) firstContact = i;
             }
             for (int i = 0; i <= samples; i++) turn[i].value = Mathf.Abs(yaw) > 1f ? Mathf.Clamp01(turn[i].value / yaw) : 0f;
             int takeoff = first < 0 ? 0 : Mathf.Max(0, first - 1), landing = last < 0 ? 0 : Mathf.Min(samples, last + 1);
+            // A landing into a run goes on with running steps, and both feet are off the ground in each of them. Its
+            // landing is the first touch-down, and the ground speed is that of the run after it.
+            float speed = 0f;
+            bool intoRun = kind == SlotKind.Land && slot == WatcherClipAnimation.LandRunningState;
+            if (intoRun && firstContact > 0 && firstContact < samples)
+            {
+                landing = firstContact;
+                Vector3 run = travel[samples] - travel[landing];
+                run.y = 0f;
+                speed = run.magnitude / Mathf.Max(clip.length * (samples - landing) / samples, .01f);
+            }
 
             // The rise of the body that the clip has of its own. In the game the CharacterController carries the body,
             // so the clip skeleton is lowered by this much and the hips follow the real flight. The legs fold and
@@ -641,7 +656,7 @@ namespace DarkFantasy.EditorTools
             {
                 Slot = slot, Clip = clip, Length = clip.length,
                 Takeoff = takeoff / (float)samples, Landing = landing / (float)samples,
-                Lift = Linear(rise), TurnProgress = Linear(turn), TurnDegrees = yaw
+                Lift = Linear(rise), TurnProgress = Linear(turn), TurnDegrees = yaw, Speed = speed
             };
         }
 

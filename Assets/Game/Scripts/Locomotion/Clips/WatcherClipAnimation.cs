@@ -53,6 +53,7 @@ namespace DarkFantasy.Locomotion
         private static readonly int CycleRate = Animator.StringToHash(CycleRateParameter);
         private static readonly int Idle = Animator.StringToHash(IdleState);
         private static readonly int Locomotion = Animator.StringToHash(LocomotionState);
+        public const string LandRunningState = "LandRunning";
         private static readonly int FallHash = Animator.StringToHash(FallState);
 
         [SerializeField] private WatcherMotionSet motionSet;
@@ -551,6 +552,11 @@ namespace DarkFantasy.Locomotion
                     float untilGround = SecondsToGround();
                     // A body that will keep running reaches for the ground with the legs of the run loop: the loop
                     // fades in over the last moment of the fall, so a foot is down when the body is.
+                    if (RunsThroughLanding(ImpactSpeedAhead()) && motionSet.TryFindAction(LandRunningState, out var runAhead))
+                    {
+                        if (untilGround < runAhead.Landing * runAhead.Length) BeginLanding(false, untilGround);
+                        break;
+                    }
                     if (RunsThroughLanding(ImpactSpeedAhead()))
                     {
                         if (untilGround < runReachSeconds && stateHash != Locomotion)
@@ -596,11 +602,20 @@ namespace DarkFantasy.Locomotion
                             break;
                         }
                     }
-                    actionTime = Mathf.Max(actionTime, clip.Landing) + dt * landingRate / Mathf.Max(clip.Length, .1f);
+                    // A landing into a run plays at the rate that matches its steps to the ground speed.
+                    bool intoRunClip = clip.Speed > .1f;
+                    float rate = intoRunClip ? Mathf.Clamp(speed / clip.Speed, .8f, 1.5f) : landingRate;
+                    actionTime = Mathf.Max(actionTime, clip.Landing) + dt * rate / Mathf.Max(clip.Length, .1f);
                     liftTarget = clip.Lift != null ? clip.Lift.Evaluate(actionTime) : 0f;
                     if (JumpAsked && BeginJump(speed)) break;
                     if (!grounded && airSeconds > fallDelay && BeginFall()) break;
                     // A body that keeps running leaves the landing as soon as the impact is taken.
+                    if (intoRunClip && moving)
+                    {
+                        // The clip takes the impact and runs on; the run loop takes over within its first steps.
+                        if (actionSeconds > .32f || actionTime >= .9f) Enter(Action.Move, Locomotion, .22f);
+                        break;
+                    }
                     if (moving && actionSeconds > .12f) { Enter(Action.Move, Locomotion, .22f); break; }
                     // A light landing does not go through the whole deep crouch of the clip: the stand takes over
                     // early, and the sooner the lighter the impact was.
@@ -727,6 +742,16 @@ namespace DarkFantasy.Locomotion
             // A body that lands at a run and keeps running has no clip of its own for that. A landing clip stands in
             // place, and the feet would skate under a body that moves on. The run loop takes over at once and the body
             // dips for a moment instead.
+            // The clip of a landing into a run takes it when there is one.
+            if (RunsThroughLanding(Mathf.Max(impactSpeed, secondsAhead > 0f ? ImpactSpeedAhead() : 0f))
+                && motionSet.TryFindAction(LandRunningState, out var intoRun))
+            {
+                Enter(Action.Land, Animator.StringToHash(intoRun.Slot), secondsAhead > 0f ? .16f : .1f, intoRun);
+                landed = secondsAhead <= 0f;
+                actionTime = Mathf.Max(0f, intoRun.Landing - Mathf.Max(secondsAhead, .02f) / Mathf.Max(intoRun.Length, .1f));
+                liftTarget = intoRun.Lift != null ? intoRun.Lift.Evaluate(actionTime) : 0f;
+                return;
+            }
             if (secondsAhead <= 0f && RunsThroughLanding(impactSpeed))
             {
                 Enter(Action.Move, Locomotion, .18f);

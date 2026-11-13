@@ -460,15 +460,17 @@ namespace DarkFantasy.EditorTests
                 // would skate under a body that moves on, so the run loop takes over at once and the body dips.
                 var drop = Actions(3, 3);
                 Assert.That(drop, Has.Member(Fall), "a drop of 1.6 m goes through the fall loop");
-                Assert.That(drop, Has.No.Member(Land), "a body that keeps running does not stop in a landing clip");
+                Assert.That(drop, Has.Member(Land), "the landing into a run takes the impact");
+                Assert.That(samples.Where(s => s.Segment == 3 && s.Action == Land).All(s => new Vector2(s.LocalVelocity.x, s.LocalVelocity.z).magnitude > 2f),
+                    "the body keeps running through the landing");
                 Assert.That(drop.Last(), Is.EqualTo(Move), "the run continues after the drop");
                 var air = samples.Where(s => s.Segment == 3 && s.Root.y - Mathf.Min(s.LeftGround, s.RightGround) > .15f
                                              && s.Root.y - Mathf.Min(s.LeftGround, s.RightGround) < 1.5f).ToList();
                 Assert.That(air.Count, Is.GreaterThan(8), "the drop of 1.6 m takes some frames");
-                Assert.That(air.All(s => s.Action == Fall || s.Action == Move), "in the air the body runs off or falls");
-                Assert.That(air.Skip(air.Count / 2).All(s => s.Action == Fall), "the second half of the drop is a fall");
+                Assert.That(air.All(s => s.Action == Fall || s.Action == Move || s.Action == Land), "in the air the body runs off, falls or reaches for the ground");
+                Assert.That(air.Skip(air.Count / 2).All(s => s.Action == Fall || s.Action == Land), "the second half of the drop is a fall or a reach for the ground");
                 // The landing meets the ground: a foot is there when the body is, and the body gives way under the impact.
-                var touch = samples.First(s => s.Segment == 3 && s.Action == Move && s.Time > air[air.Count - 1].Time);
+                var touch = samples.First(s => s.Segment == 3 && s.Time > air[air.Count - 1].Time);
                 Assert.That(Mathf.Min(touch.LeftToe.y - touch.LeftGround, touch.RightToe.y - touch.RightGround), Is.LessThan(.2f),
                     "a foot is at the ground when the body lands");
                 var after = samples.Where(s => s.Segment == 3 && s.Time >= touch.Time && s.Time < touch.Time + .3f).ToList();
@@ -482,7 +484,7 @@ namespace DarkFantasy.EditorTests
                 var running = Actions(8, 9);
                 int start = running.IndexOf(JumpStart);
                 Assert.That(start, Is.GreaterThanOrEqualTo(0), "jump on the run");
-                Assert.That(running.Skip(start).Take(3), Is.EqualTo(new[] { JumpStart, JumpFlight, Move }), "jump on the run lands into the run");
+                Assert.That(running.Skip(start).Take(4), Is.EqualTo(new[] { JumpStart, JumpFlight, Land, Move }), "jump on the run lands into the run");
                 foreach (int segment in new[] { 6, 9 })
                 {
                     var flight = samples.Where(s => s.Segment == segment && s.Action == JumpFlight).ToList();
