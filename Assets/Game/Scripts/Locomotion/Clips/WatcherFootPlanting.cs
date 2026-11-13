@@ -321,6 +321,18 @@ namespace DarkFantasy.Locomotion
 
         private readonly RaycastHit[] terrainHits = new RaycastHit[8];
 
+        /// <summary>
+        /// True when a collider is something to stand on. The body's own colliders, other characters and loose
+        /// physics objects (a thrown item, a ragdoll) are not ground: a foot must not step up onto another player.
+        /// </summary>
+        public static bool IsGround(Collider collider, Transform body)
+        {
+            if (body != null && collider.transform.IsChildOf(body)) return false;
+            var rigid = collider.attachedRigidbody;
+            if (rigid != null && !rigid.isKinematic) return false;
+            return collider.GetComponentInParent<CharacterController>() == null;
+        }
+
         // World height of the ground under a point, and the slope there.
         private float SampleTerrain(Vector3 point, ref Vector3 normal)
         {
@@ -330,7 +342,7 @@ namespace DarkFantasy.Locomotion
             float best = float.NegativeInfinity;
             for (int i = 0; i < count; i++)
             {
-                if (Body != null && terrainHits[i].collider.transform.IsChildOf(Body)) continue;
+                if (!IsGround(terrainHits[i].collider, Body)) continue;
                 if (terrainHits[i].point.y <= best) continue;
                 best = terrainHits[i].point.y;
                 normal = terrainHits[i].normal;

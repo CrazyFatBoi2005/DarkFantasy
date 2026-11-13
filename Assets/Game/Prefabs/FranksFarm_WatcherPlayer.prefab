@@ -4105,11 +4105,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
   displayName: "\u0424\u0430\u043A\u0435\u043B"
   itemCategory: 3
+  carrySway: 0
   grip: {fileID: 1921158296107095015}
   handCount: 1
   shoulderShiftDegrees: 0
   forearmShiftDegrees: 0
+  gripProfile: {fileID: 0}
   carryEulerAngles: {x: 0, y: 0, z: 0}
+  overrideCarryWristOffset: 0
+  carryWristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  stabilizeCarryEyeHeight: 0
+  carryEyeHeightOffset: -0.3
   gripContactRadius: 0
   usePalmContact: 0
   palmContactAlong: 0.65
@@ -4455,6 +4461,7 @@ MonoBehaviour:
   obstructionMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  groundedHeightResponse: 0.18
   hideHead: 0
 --- !u!114 &8343992871325332411
 MonoBehaviour:
@@ -5938,6 +5945,7 @@ GameObject:
   - component: {fileID: 4891080631453615208}
   - component: {fileID: 6958267983577793767}
   - component: {fileID: 1321861926712033548}
+  - component: {fileID: 6069690743505303587}
   m_Layer: 0
   m_Name: FranksFarm_WatcherPlayer
   m_TagString: Untagged
@@ -6557,6 +6565,10 @@ MonoBehaviour:
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
   forearmTwistShare: 0.5
+  displayViewport: {x: 0.79, y: 0.5, z: 0.3}
+  walkSwayDegrees: {x: 1.2, y: 0.6, z: 1}
+  swayResponse: 0.16
+  turnSwayDegrees: 1.5
 --- !u!114 &6958267983577793767
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6595,6 +6607,51 @@ MonoBehaviour:
   probeDistance: 1.8
   useUhpa: 1
   characterStyle: {fileID: 11400000, guid: 77895f9a2081d42bda476108fa5d7ff5, type: 2}
+--- !u!114 &6069690743505303587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8417721732430800210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11732b787fc75440c960ec5483619bab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Locomotion.WatcherClipAnimation
+  motionSet: {fileID: 11400000, guid: 014444a6b9409432e9a5b3898d9f1d53, type: 2}
+  masterWeight: 1
+  fadeInSeconds: 0.2
+  fadeOutSeconds: 0.15
+  movingSpeed: 0.25
+  velocityDamping: 0.1
+  cycleRateRange: {x: 0.6, y: 1.45}
+  landingDip: 0.12
+  calmCycleRate: 1.1
+  maximumBlendReach: 1.6
+  coveredAngle: 35
+  startStopBlend: 0.2
+  turnStartAngle: 55
+  turnSettleSeconds: 0.7
+  turnSettleAngle: 25
+  turnRate: 1.15
+  maximumTurnLag: 95
+  fallDelay: 0.14
+  runningJumpSpeed: 2
+  softLandingSpeed: 5
+  hardLandingSpeed: 9
+  landingRate: 1.25
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  footPlantingWeight: 1
+  chestFacingWeight: 1
+  maximumSpineTwist: 60
+  characterWeight: 1
+  hunch: 8
+  armSpread: 4
+  standingLean: 0.45
+  minimumKneeAngle: 32
 --- !u!1 &8572382987224211026
 GameObject:
   m_ObjectHideFlags: 0

@@ -475,6 +475,17 @@ namespace DarkFantasy.EditorTests
             });
         }
 
+        [Test]
+        public void ThePlayerPrefabOfTheGameUsesTheClips()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            Assert.That(prefab, Is.Not.Null);
+            var clips = prefab.GetComponentInChildren<WatcherClipAnimation>(true);
+            Assert.That(clips, Is.Not.Null, "the player of the game has the clip animation, not only the lab scene");
+            Assert.That(clips.MotionSet, Is.Not.Null, "with the motion set assigned");
+            Assert.That(clips.GetComponent<PlayerZombieMover>(), Is.Not.Null, "on the object that moves the body");
+        }
+
         // The body of another player in the network has its mover switched off and is moved from outside. The clips
         // must still own its pose: they read the motion from the source that measures the body.
         [UnityTest, Timeout(900000)]

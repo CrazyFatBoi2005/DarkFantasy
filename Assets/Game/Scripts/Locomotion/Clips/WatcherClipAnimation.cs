@@ -402,7 +402,7 @@ namespace DarkFantasy.Locomotion
             float best = float.NegativeInfinity;
             for (int i = 0; i < count; i++)
             {
-                if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
+                if (!WatcherFootPlanting.IsGround(groundHits[i].collider, transform)) continue;
                 if (groundHits[i].point.y > best) best = groundHits[i].point.y;
             }
             bool grounded = source.IsGrounded;
@@ -664,7 +664,7 @@ namespace DarkFantasy.Locomotion
             float nearest = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
-                if (groundHits[i].collider.transform.IsChildOf(transform)) continue;
+                if (!WatcherFootPlanting.IsGround(groundHits[i].collider, transform)) continue;
                 nearest = Mathf.Min(nearest, groundHits[i].distance - .2f);
             }
             if (float.IsPositiveInfinity(nearest)) return float.PositiveInfinity;
