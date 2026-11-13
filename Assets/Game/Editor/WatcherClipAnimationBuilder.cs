@@ -58,7 +58,6 @@ namespace DarkFantasy.EditorTools
             new Slot("Fall", SlotKind.Fall, "Fall", "Falling Idle"),
             new Slot("Land", SlotKind.Land, "Land", "Falling To Landing"),
             new Slot("LandHard", SlotKind.Land, "LandHard", "Hard Landing"),
-            new Slot("Vault", SlotKind.Jump, "Vault", "Vault Over Box"),
             new Slot("LandRunning", SlotKind.Land, "LandRunning", "Running Jump Landing", "Standing Jump Running Landing"),
         };
 
