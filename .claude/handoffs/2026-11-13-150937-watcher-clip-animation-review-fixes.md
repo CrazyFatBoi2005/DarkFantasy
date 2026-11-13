@@ -27,6 +27,16 @@
 
 The Watcher stands, moves in eight directions, turns in place, jumps, falls and lands on Mixamo motion-capture clips. One Animator Controller owns the states. Code only chooses, blends and adjusts. On 2026-11-13 the defects found by an independent review were worked through: the landing, the start from rest, the landing at a run, the planted foot pivot, the ground rays and the test metric. The clip component is now on the player prefab of the game and works for the bodies of remote players. All 105 Watcher tests pass and everything is pushed. Crawling, the ledge climb, the vault, carried items and leg loss still use the older procedural system, on purpose (see Decisions Made).
 
+## Update at the end of 2026-11-13
+
+After this handoff was first written, three more things happened. They are recorded in full in `docs/game-design/watcher-clip-animation.md`.
+
+- A second independent review scored the work: code 6 of 10, correctness 5, test honesty 4. Nine findings were fixed (feet let go without a pop, no planting in the air, the body stays in the movement blend while it brakes, a light landing leaves the landing clip early, and others). Eight findings are open; the document lists them.
+- Six more clips were downloaded from Mixamo. One is connected: `Running Jump Landing.fbx` as `LandRunning`, the landing into a run. The two 180° turns are not needed (the body lags the view by 95° at most). `Climb Onto Box.fbx` and `Pull Up To Ledge.fbx` do not fit the paths of the game.
+- `Vault Over Box.fbx` was connected for the hip-high wall, the owner looked at it and chose the older vault. The change was reverted (commits e4b8af65 and 533ae328). Do not connect it again without asking.
+
+The last full test run (105 of 105 Watcher tests) was on commit c92cfd40. The code after the revert is the same as on that commit; the tests were not run again after the revert.
+
 ## Codebase Understanding
 
 ## Architecture Overview
