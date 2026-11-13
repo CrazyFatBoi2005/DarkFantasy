@@ -266,7 +266,9 @@ namespace DarkFantasy.EditorTests
                 Assert.That(clips, Is.Not.Null, "the lab player has the clip animation component");
                 Assert.That(clips.Ready, "the clip skeleton was built; problem: " + (clips.Problem ?? "none reported, enabled=" + clips.isActiveAndEnabled
                     + " playing=" + Application.isPlaying + " frame=" + Time.frameCount + " log: " + string.Join(" | ", log)));
-                probe = WatcherMotionProbe.Begin(Path.Combine(Application.temporaryCachePath, name), scenario, 0, 384, true, startBlock);
+                // For a look at the motion: set this editor preference to N to save three views of every N-th frame.
+                int images = EditorPrefs.GetInt("DarkFantasy.WatcherClipTests.ImageEveryFrames", 0);
+                probe = WatcherMotionProbe.Begin(Path.Combine(Application.temporaryCachePath, name), scenario, images, 384, true, startBlock);
                 // With the editor in the background the game advances much less often than the test is polled, so the
                 // limit is in seconds, not in polls.
                 double deadline = EditorApplication.timeSinceStartup + 600.0;
