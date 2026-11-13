@@ -134,6 +134,25 @@ namespace DarkFantasy.Locomotion
             };
         }
 
+        /// <summary>
+        /// Lets go of both feet without a jump in the pose, for a take-off or the start of a fall: the holds end and
+        /// what is left of the corrections fades out as it does when a foot lifts.
+        /// </summary>
+        public void LetGo()
+        {
+            LetGo(ref left);
+            LetGo(ref right);
+        }
+
+        private static void LetGo(ref Foot foot)
+        {
+            if (foot.Stepping) { foot.Stepping = false; foot.Offset = Vector2.zero; }
+            foot.Locked = false;
+        }
+
+        /// <summary>True while the owner wants planted feet kept through a fast change of pose, such as the crouch before a jump.</summary>
+        public bool KeepPlanted { get; set; }
+
         /// <summary>Drops both holds at once, for a teleport or when another system takes the pose.</summary>
         public void Release()
         {
@@ -193,7 +212,9 @@ namespace DarkFantasy.Locomotion
             if (foot.Locked)
             {
                 var error = new Vector2(foot.LockedBall.x - ball.x, foot.LockedBall.z - ball.z);
-                bool lifted = ballAbove > PlantHeight + KeepMargin || ballSpeed > KeepSpeed + KeepSpeedShare * bodySpeed;
+                // In the air nothing is planted: "low" is measured from the body's plane, which rises with the body.
+                bool lifted = !Grounded || ballAbove > PlantHeight + KeepMargin
+                              || (!KeepPlanted && ballSpeed > KeepSpeed + KeepSpeedShare * bodySpeed);
                 // A hold that the leg cannot reach would lock the knee straight and then drag the foot. It happens when
                 // the body speeds up hard while the foot is held. The foot leaves the ground a moment early instead.
                 // The hip is the one of the last frame, moved on by the body's travel.
@@ -252,7 +273,7 @@ namespace DarkFantasy.Locomotion
                     float travel = (new Vector2(velocity.x, velocity.z) + fade).magnitude;
                     stepLift = Mathf.Max(0f, StepHeight * Mathf.Clamp01(Mathf.Max(travel, ballSpeed) - plantSpeed) - Mathf.Max(ballAbove, 0f));
                 }
-                if (low && still && measured && !foot.Stepping)
+                if (low && still && measured && !foot.Stepping && Grounded)
                 {
                     // Take over from wherever the fading correction left the foot, so the hold starts without a jump.
                     foot.LockedBall = ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y);

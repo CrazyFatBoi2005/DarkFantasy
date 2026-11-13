@@ -138,6 +138,7 @@ namespace DarkFantasy.Locomotion
         // network is moved by the network and its mover is off; its motion comes from the source that measures it.
         private ILocomotionSource source, measured;
         private bool remote;
+        private float nextSourceSearch;
         private bool JumpAsked => !remote && mover.JumpPending;
         // A remote body sends no keys: it moves when it moves.
         private bool MoveAsked => remote || mover.MoveInput.sqrMagnitude > 1e-4f;
@@ -145,9 +146,12 @@ namespace DarkFantasy.Locomotion
         private bool FindSource()
         {
             if (mover.enabled) { source = mover; remote = false; return true; }
-            if (measured == null)
+            if (measured == null && Time.unscaledTime >= nextSourceSearch)
+            {
+                nextSourceSearch = Time.unscaledTime + 1f;
                 foreach (var candidate in GetComponents<ILocomotionSource>())
                     if (!ReferenceEquals(candidate, mover)) { measured = candidate; break; }
+            }
             if (measured is Behaviour behaviour && behaviour != null && behaviour.enabled) { source = measured; remote = true; return true; }
             source = mover;
             remote = false;
@@ -423,7 +427,8 @@ namespace DarkFantasy.Locomotion
             footPlanting.Weight = onGround ? footPlantingWeight : Mathf.MoveTowards(footPlanting.Weight, 0f, dt * 10f);
             footPlanting.BodyVelocity = source.WorldVelocity;
             footPlanting.PelvisMayDrop = onGround && action != Action.Land;
-            footPlanting.Grounded = onGround;
+            footPlanting.Grounded = onGround && airSeconds < .08f;
+            footPlanting.KeepPlanted = action == Action.JumpStart;
             footPlanting.GroundHeight = transform.position.y + groundOffset;
         }
 
@@ -434,7 +439,9 @@ namespace DarkFantasy.Locomotion
             FindSource();
             float dt = Time.deltaTime;
             // A teleport: the held feet belong to the old place.
-            if (hasLastPosition && (transform.position - lastPosition).sqrMagnitude > TeleportDistance * TeleportDistance)
+            // A long frame at a sprint also covers a distance; that is travel, not a teleport.
+            float reach = TeleportDistance + source.WorldVelocity.magnitude * dt * 2f;
+            if (hasLastPosition && (transform.position - lastPosition).sqrMagnitude > reach * reach)
             {
                 footPlanting.Release();
                 hasGroundOffset = false;
@@ -446,7 +453,8 @@ namespace DarkFantasy.Locomotion
             float rootYaw = transform.eulerAngles.y;
             float yawStep = hasRootYaw ? Mathf.DeltaAngle(lastRootYaw, rootYaw) : 0f;
             // No player turns the view this far in one frame: the body was placed, not turned.
-            if (Mathf.Abs(yawStep) > 45f) { yawStep = 0f; bodyYaw = 0f; }
+            // The limit is a rate, so a quick look round at a low frame rate is still a turn.
+            if (Mathf.Abs(yawStep) > Mathf.Max(45f, 2400f * dt)) { yawStep = 0f; bodyYaw = 0f; }
             lastRootYaw = rootYaw;
             hasRootYaw = true;
 
@@ -456,7 +464,9 @@ namespace DarkFantasy.Locomotion
             // The body counts as moving only while the player asks for movement. Once the keys are released the pose
             // starts to settle into the stand while the body still brakes, so both end together. Hysteresis keeps the
             // state from flickering around the speed threshold.
-            moving = MoveAsked && speed > (moving ? movingSpeed * .6f : movingSpeed);
+            // Once the keys are released the body still brakes for a moment. It stays in the movement blend, which
+            // goes to the stand by the real speed, so the feet keep stepping until the body rests.
+            moving = MoveAsked ? speed > (moving ? movingSpeed * .6f : movingSpeed) : moving && speed > movingSpeed * 2f;
             airSeconds = source.IsGrounded ? 0f : airSeconds + dt;
             actionSeconds += dt;
 
@@ -489,7 +499,7 @@ namespace DarkFantasy.Locomotion
                         actionSeconds = 0f;
                         actionTime = clip.Takeoff;
                         takeoffSpeed = Mathf.Max(source.VerticalSpeed, 1f);
-                        footPlanting.Release();
+                        footPlanting.LetGo();
                         break;
                     }
                     if (airSeconds > fallDelay && BeginFall()) break;
@@ -516,7 +526,7 @@ namespace DarkFantasy.Locomotion
                             action = Action.JumpFlight;
                             actionSeconds = 0f;
                             takeoffSpeed = Mathf.Max(source.VerticalSpeed, 1f);
-                            footPlanting.Release();
+                            footPlanting.LetGo();
                         }
                         else if (actionSeconds > wait + .25f) Enter(Action.Stand, Idle, .2f);   // the jump was cancelled
                     }
@@ -552,6 +562,16 @@ namespace DarkFantasy.Locomotion
                             liftBlendElapsed = 0f;
                             clipAnimator.CrossFadeInFixedTime(Locomotion, runReachSeconds, 0);
                         }
+                        else if (stateHash == Locomotion && untilGround > runReachSeconds * 2.5f)
+                        {
+                            // The ground it reached for is gone (the body passed over a ledge): back to the fall.
+                            stateHash = FallHash;
+                            liftFrom = lift;
+                            liftTarget = clip.Lift != null ? clip.Lift.Evaluate(.5f) : 0f;
+                            liftBlendSeconds = .2f;
+                            liftBlendElapsed = 0f;
+                            clipAnimator.CrossFadeInFixedTime(FallHash, .2f, 0);
+                        }
                         break;
                     }
                     if (motionSet.TryFindAction(LandState, out var ahead)
@@ -582,6 +602,10 @@ namespace DarkFantasy.Locomotion
                     if (!grounded && airSeconds > fallDelay && BeginFall()) break;
                     // A body that keeps running leaves the landing as soon as the impact is taken.
                     if (moving && actionSeconds > .12f) { Enter(Action.Move, Locomotion, .22f); break; }
+                    // A light landing does not go through the whole deep crouch of the clip: the stand takes over
+                    // early, and the sooner the lighter the impact was.
+                    float hold = Mathf.Lerp(.1f, 1.5f, Mathf.InverseLerp(softLandingSpeed, hardLandingSpeed, impactSpeed));
+                    if (!moving && actionSeconds > hold) { Enter(Action.Stand, Idle, .4f); break; }
                     if (actionTime >= .97f)
                     {
                         if (moving) Enter(Action.Move, Locomotion, .22f);
@@ -630,8 +654,12 @@ namespace DarkFantasy.Locomotion
             if (!motionSet.TryFindAction(slot, out var jump)
                 && !motionSet.TryFindAction(slot == JumpRunningState ? JumpStandingState : JumpRunningState, out jump)) return false;
             // Only the last part of the clip's crouch fits into the mover's short wait before the take-off.
+            // A jump straight out of the landing of the same clip cannot cross-fade into itself: the clip would
+            // jump back in time. The other jump clip takes it.
+            if (Animator.StringToHash(jump.Slot) == stateHash
+                && motionSet.TryFindAction(jump.Slot == JumpRunningState ? JumpStandingState : JumpRunningState, out var other)) jump = other;
             anticipationStart = Mathf.Max(0f, jump.Takeoff - .22f / Mathf.Max(jump.Length, .1f));
-            Enter(Action.JumpStart, Animator.StringToHash(jump.Slot), .08f, jump);
+            Enter(Action.JumpStart, Animator.StringToHash(jump.Slot), .12f, jump);
             actionTime = anticipationStart;
             impactSpeed = 0f;
             return true;
@@ -652,7 +680,7 @@ namespace DarkFantasy.Locomotion
             Enter(Action.Fall, FallHash, .25f, fall);
             // The fall loop hangs in the air on its own; the feet are brought down to the body's real height.
             liftTarget = fall.Lift != null ? fall.Lift.Evaluate(.5f) : 0f;
-            footPlanting.Release();
+            footPlanting.LetGo();
             return true;
         }
 
@@ -841,6 +869,8 @@ namespace DarkFantasy.Locomotion
                 Quaternion hipsRotation = hips.rotation;
                 for (int i = 0; i < bodyBones.Length; i++)
                     bodyBones[i].localRotation = Quaternion.Slerp(bodyBones[i].localRotation, clipBones[i].localRotation, w);
+                // A visible pose far from the body (the first frames after a spawn or a teleport) is not blended from.
+                if ((hipsPosition - clipHips.position).sqrMagnitude > 2.25f) hipsPosition = clipHips.position;
                 hips.SetPositionAndRotation(Vector3.Lerp(hipsPosition, clipHips.position, w),
                     Quaternion.Slerp(hipsRotation, clipHips.rotation, w));
             }

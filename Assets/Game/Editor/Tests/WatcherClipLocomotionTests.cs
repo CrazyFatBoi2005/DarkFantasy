@@ -327,8 +327,8 @@ namespace DarkFantasy.EditorTests
         }
 
         // Largest distance a ball of the foot moves over the ground while it is at the ground, within a segment, after
-        // the first skipSeconds. "At the ground" is a band of 3 cm above the lowest point of the foot: the foot layer
-        // lifts a foot that travels by up to 5 cm, and a narrower band would let such a skating foot pass unseen.
+        // the first skipSeconds. "At the ground" is a band of 3 cm above the lowest point of the foot. Known gap: the
+        // foot layer lifts a foot that travels by up to 5 cm, and such a foot is above this band and is not measured.
         private static float WorstSlide(WatcherMotionProbe probe, int segment, float skipSeconds)
         {
             var samples = probe.Samples.Where(s => s.Segment == segment).ToList();
