@@ -307,6 +307,9 @@ namespace DarkFantasy.Locomotion.Diagnostics
             var segment = segments[segmentIndex];
             var keyboard = Keyboard.current;
             if (keyboard == null) { Finish("No keyboard device."); return; }
+            // An editor in the background can switch the device off again in the middle of a run.
+            if (!keyboard.enabled) InputSystem.EnableDevice(keyboard);
+            if (Mouse.current != null && !Mouse.current.enabled) InputSystem.EnableDevice(Mouse.current);
             // The event is read by the Input System at the start of the next frame, like a real key press.
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(segment.Keys));
             var mouse = Mouse.current;
