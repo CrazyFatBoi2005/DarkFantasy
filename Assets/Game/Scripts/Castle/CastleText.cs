@@ -40,6 +40,7 @@ namespace DarkFantasy.Castle
         public static string PriceLine(int price, string currency) => $"Цена: {price} · {currency}";
         public static string SlotLine(string slot) => "Слот: " + slot;
         public static string OwnedMark => "уже есть";
+        public static string NeedMore(int missing) => $"нужно ещё {missing}";
         public static string ShortBy(int missing) => $"не хватает {missing}";
         public static string BuyHint(bool owned, bool affordable, int missing)
         {

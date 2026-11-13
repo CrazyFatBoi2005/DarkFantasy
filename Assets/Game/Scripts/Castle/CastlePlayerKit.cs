@@ -26,7 +26,7 @@ namespace DarkFantasy.Castle
         private StealthTarget target;
         private ItemInspectionInput inspection;
         private QuestSheetViewer viewer;
-        private bool inspectionReady, lastSent, lastViewerOpen;
+        private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked;
         private float nextSend, remoteUntil;
 
         /// <summary>Owner side: the inspection screen was opened while looking at this item (or holding it).</summary>
@@ -68,6 +68,8 @@ namespace DarkFantasy.Castle
         private void OwnerTick()
         {
             if (!inspectionReady) PrepareInspection();
+            EnsureListener();
+            NameHeldItem();
             if (viewer != null)
             {
                 bool open = viewer.IsOpen;
@@ -84,6 +86,29 @@ namespace DarkFantasy.Castle
             if (sneaking == lastSent && Time.unscaledTime < nextSend) return;
             lastSent = sneaking; nextSend = Time.unscaledTime + SneakResendSeconds;
             CastleSessionRuntime.Find(manager)?.SendSneak(sneaking);
+        }
+
+        /// <summary>A body whose camera has no AudioListener (the composed lab player) would leave the scene deaf and spam a warning every frame.</summary>
+        private void EnsureListener()
+        {
+            if (listenerChecked) return;
+            listenerChecked = true;
+            var cameraInBody = GetComponentInChildren<Camera>(true);
+            if (cameraInBody != null && GetComponentInChildren<AudioListener>(true) == null) cameraInBody.gameObject.AddComponent<AudioListener>();
+        }
+
+        /// <summary>
+        /// In the castle the necromancer names what the player holds: the knowledge system would show the starting torch as "Неизвестный предмет"
+        /// (an unidentified item), which would only confuse the first lesson.
+        /// </summary>
+        private void NameHeldItem()
+        {
+            var hands = GetComponent<ItemHands>();
+            var held = hands != null ? hands.Held : null;
+            var identity = held != null ? held.GetComponent<DarkFantasy.Knowledge.ItemIdentity>() : null;
+            if (identity == null || identity.IsKnown) return;
+            if (!string.IsNullOrEmpty(identity.ItemId)) DarkFantasy.Knowledge.KnowledgeRegistry.Instance.MarkKnown(identity.ItemId);
+            if (!identity.IsKnown) identity.SetKnown(true);
         }
 
         private void PrepareInspection()

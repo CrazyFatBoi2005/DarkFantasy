@@ -22,6 +22,7 @@ namespace DarkFantasy.Castle
         private CastleTutorialController controller;
         private CastleHintBridge bridge;
         private CastleSessionRuntime runtime;
+        private HintDirector wiredDirector;
         private bool wired;
         private float nextTick, nextHandover;
         private int resyncFrames = -1;
@@ -51,9 +52,14 @@ namespace DarkFantasy.Castle
             c.ServerMistake += OnMistake;
             c.GroupDialogueStageReached += bridge.OnHallGathered;
             if (runtime != null) runtime.EconomyRestored += OnRestored;
+            wiredDirector = director;
+            director.BarrierCorrected += OnBarrierCorrected;
             wired = true;
             resyncFrames = 3;   // from real progress: a hub reloaded after a sortie must not replay anything
         }
+
+        private static void OnBarrierCorrected(string barrierId, ulong client) =>
+            Debug.LogWarning($"[CastleHints] The director put client {client} back at barrier '{barrierId}': the body crossed a closed barrier (walking cannot do that; a server teleport across it can).");
 
         private void OnMistake(ulong client, TutorialStep step) => bridge.OnMistake(client, step, Time.unscaledTimeAsDouble);
         private void OnRestored(RestoreCause cause) => bridge?.Resync();
@@ -69,6 +75,7 @@ namespace DarkFantasy.Castle
                 controller.GroupDialogueStageReached -= bridge.OnHallGathered;
             }
             if (runtime != null) runtime.EconomyRestored -= OnRestored;
+            if (wiredDirector != null) wiredDirector.BarrierCorrected -= OnBarrierCorrected;
         }
 
         /// <summary>Every peer: once a hint barrier exists, the plain collider of that gate stays off (no double gating).</summary>

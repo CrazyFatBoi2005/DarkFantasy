@@ -3,6 +3,7 @@ using DarkFantasy.Castle;
 using DarkFantasy.Inspection;
 using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
+using DarkFantasy.Wardrobe;
 using DarkFantasy.Stealth;
 using Unity.Netcode;
 using UnityEditor;
@@ -164,7 +165,7 @@ namespace DarkFantasy.EditorTools
 
         // ------------------------------------------------------------------ context and small helpers
 
-        private sealed class Ctx
+        public sealed class Ctx
         {
             public readonly PlayerCapabilities Caps;
             public readonly Vector3 Origin;
@@ -179,6 +180,7 @@ namespace DarkFantasy.EditorTools
             public TutorialVolume OrbRoomVolume;
             public TutorialGate HallGate, ExitGate;
             public Transform OrbObject;
+            public WardrobeItem[] Appearances = new WardrobeItem[0];
             public GameObject StonePrefab;
             public Ctx(PlayerCapabilities caps, Vector3 origin, bool lab) { Caps = caps; Origin = origin; Lab = lab; Ceiling = Mathf.Max(4.5f, caps.StandingHeight + 2.4f); }
         }
@@ -348,6 +350,8 @@ namespace DarkFantasy.EditorTools
         private static GameObject Build(Ctx c)
         {
             var tuning = LoadOrCreateTuning();
+            var zombie = AssetDatabase.LoadAssetAtPath<GameObject>(NetPlayerPath);
+            if (zombie != null) c.Appearances = ReadVisuals(zombie);
             c.StonePrefab = LoadOrCreateStonePrefab();
             c.Stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
             c.Floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
@@ -421,6 +425,7 @@ namespace DarkFantasy.EditorTools
             AddLight(jump, "Light Start", new Vector3(x, ceil - .6f, startZ + 1.5f), Warm, 9f);
             AddLight(jump, "Light Gap", new Vector3(x, 1.6f, (gap0 + gap1) * .5f), Warm, 8f, 3f);
             AddLight(jump, "Light Landing", new Vector3(x, ceil - .8f, gap1 + 2f), Warm, 8f);
+            jumpAnchors[3].localPosition = new Vector3(x, 2.0f, gap0 - .6f);          // world text at the edge it teaches
             var jumpObstacle = jump.gameObject.AddComponent<JumpObstacle>();
             ConfigureObstacle(jumpObstacle, TutorialStep.Jump, i, jumpAnchors, jumpBarrier);
             SetRef(jumpObstacle, "pit", pit); SetRef(jumpObstacle, "landing", landing);
@@ -428,7 +433,7 @@ namespace DarkFantasy.EditorTools
 
             // ---- 2. Crouch: a low passage, plus the secret niche beside the entrance
             float z0 = jumpEnd + .3f;
-            float cStart = z0 + 1f, beamStart = z0 + 4f, passage = CastleDimensions.CrouchPassageLength(caps), beamEnd = beamStart + passage, crouchEnd = beamEnd + 4f;
+            float cStart = z0 + 1f, beamStart = z0 + 6f, passage = CastleDimensions.CrouchPassageLength(caps), beamEnd = beamStart + passage, crouchEnd = beamEnd + 4f;
             float clearance = CastleDimensions.CrouchClearance(caps);
             var crouch = ObstacleRoot(corr, TutorialStep.Crouch, x, cStart, crouchEnd, ceil, out var crouchBarrier, out var crouchAnchors, c);
             Floor(c, crouch, x, z0 - .3f, crouchEnd);
@@ -438,6 +443,7 @@ namespace DarkFantasy.EditorTools
             AddLight(crouch, "Light Entrance", new Vector3(x, clearance + .5f, beamStart - 1.2f), Warm, 7f, 3f);
             AddLight(crouch, "Light Passage", new Vector3(x, clearance - .25f, (beamStart + beamEnd) * .5f), Warm, 5f, 2f);
             AddLight(crouch, "Light Landing", new Vector3(x, ceil - .8f, beamEnd + 2f), Warm, 8f);
+            crouchAnchors[3].localPosition = new Vector3(x, clearance + .9f, beamStart - .6f);
             var crouchObstacle = crouch.gameObject.AddComponent<CrouchObstacle>();
             ConfigureObstacle(crouchObstacle, TutorialStep.Crouch, i, crouchAnchors, crouchBarrier);
             SetRef(crouchObstacle, "landing", crouchLanding);
@@ -447,7 +453,7 @@ namespace DarkFantasy.EditorTools
 
             // ---- 3. Pick up, put down, throw
             z0 = crouchEnd + .3f;
-            float tStart = z0 + 1f, stoneZ = z0 + 3f, pedDist = CastleDimensions.PedestalDistance(caps), pedZ = stoneZ + pedDist;
+            float tStart = z0 + 1f, stoneZ = z0 + 5f, pedDist = CastleDimensions.PedestalDistance(caps), pedZ = stoneZ + pedDist;
             float throwLine = pedZ + 1.5f, targetDist = CastleDimensions.TargetDistance(caps), targetZ = throwLine + targetDist, throwEnd = targetZ + 5f;
             var pick = ObstacleRoot(corr, TutorialStep.PickupThrow, x, tStart, throwEnd, ceil, out var pickBarrier, out var pickAnchors, c);
             Floor(c, pick, x, z0 - .3f, throwEnd);
@@ -465,6 +471,8 @@ namespace DarkFantasy.EditorTools
                 stoneObject.name = "Tutorial Stone";
                 stoneObject.transform.localPosition = new Vector3(x - 1.2f, plinthH + .15f, stoneZ);
             }
+            pickAnchors[3].localPosition = new Vector3(x - 1.2f, plinthH + 1.0f, stoneZ);   // at the stone
+            Anchor(pick, "HintText2", new Vector3(x, 1.7f, throwLine));                    // at the throw line
             var pickObstacle = pick.gameObject.AddComponent<PickupThrowObstacle>();
             ConfigureObstacle(pickObstacle, TutorialStep.PickupThrow, i, pickAnchors, pickBarrier);
             SetRef(pickObstacle, "pedestal", pedestalVolume); SetRef(pickObstacle, "arena", arena);
@@ -484,11 +492,13 @@ namespace DarkFantasy.EditorTools
             float sStart = z0 + 1f, skelEnd = z0 + 12f;
             var skel = ObstacleRoot(corr, TutorialStep.Skeleton, x, sStart, skelEnd, ceil, out var skelBarrier, out var skelAnchors, c);
             Floor(c, skel, x, z0 - .3f, skelEnd);
-            Disc(c, skel, "Device Pad", new Vector3(x, .05f, z0 + 3f), 1.3f, .1f, c.Glow, false);
-            var pad = Vol(skel, "Pad Volume", new Vector3(x, 1.25f, z0 + 3f), new Vector3(2.4f, 2.5f, 2.4f));
+            float padZ = z0 + 5f;
+            Disc(c, skel, "Device Pad", new Vector3(x, .05f, padZ), 1.3f, .1f, c.Glow, false);
+            var pad = Vol(skel, "Pad Volume", new Vector3(x, 1.25f, padZ), new Vector3(2.4f, 2.5f, 2.4f));
             var skelBounds = Vol(skel, "Bounds Volume", new Vector3(x, 1.75f, (z0 + skelEnd) * .5f), new Vector3(W, 4.5f, skelEnd - z0 + 1f));
-            AddLight(skel, "Light Device", new Vector3(x, 2.4f, z0 + 3f), Violet, 8f, 4f);
+            AddLight(skel, "Light Device", new Vector3(x, 2.4f, padZ), Violet, 8f, 4f);
             AddLight(skel, "Light Room", new Vector3(x, ceil - .6f, z0 + 8f), Warm, 9f);
+            skelAnchors[3].localPosition = new Vector3(x, 2.1f, padZ - 1.0f);
             var skelObstacle = skel.gameObject.AddComponent<SkeletonObstacle>();
             ConfigureObstacle(skelObstacle, TutorialStep.Skeleton, i, skelAnchors, skelBarrier);
             SetRef(skelObstacle, "pad", pad); SetRef(skelObstacle, "bounds", skelBounds);
@@ -506,6 +516,7 @@ namespace DarkFantasy.EditorTools
             var finish = Vol(stealth, "Finish Volume", new Vector3(x, 1.5f, stealthEnd - 1.2f), new Vector3(W - .4f, 3f, 2f));
             AddLight(stealth, "Light Start", new Vector3(x, ceil - .8f, z0 + 2f), Warm, 7f, 2f);
             AddLight(stealth, "Light Finish", new Vector3(x, ceil - .8f, stealthEnd - 2f), Warm, 7f, 2f);
+            stealthAnchors[3].localPosition = new Vector3(x + .5f, 1.9f, z0 + 3f);       // clear of the cover pillars from the start pose
             var stealthObstacle = stealth.gameObject.AddComponent<StealthObstacle>();
             ConfigureObstacle(stealthObstacle, TutorialStep.Stealth, i, stealthAnchors, stealthBarrier);
             SetRef(stealthObstacle, "vision", watcher.GetComponent<NpcVision>());
@@ -525,6 +536,21 @@ namespace DarkFantasy.EditorTools
             return stealthEnd;
         }
 
+        /// <summary>The raven perches where a player walking in naturally looks: ahead of the obstacle start, at head height, beside the corridor axis.</summary>
+        public const float PerchSide = 1.4f, PerchHeight = 2.3f;
+        public static float PerchAhead(TutorialStep step)
+        {
+            switch (step)
+            {
+                case TutorialStep.Crouch: return 3.6f;      // the beam wall is 5 m ahead; the raven sits in front of it
+                case TutorialStep.Stealth: return 6.5f;
+                case TutorialStep.Jump: return 6.5f;
+                default: return 6f;
+            }
+        }
+        /// <summary>How far in front of the perch the raven's approach begins (and its departure ends).</summary>
+        public static float FlyIn(TutorialStep step) => step == TutorialStep.Crouch ? 1.2f : 4f;
+
         private static void Floor(Ctx c, Transform parent, float x, float z0, float z1) =>
             Cube(c, parent, "Floor", new Vector3(x, -.25f, (z0 + z1) * .5f), new Vector3(CorridorWidth + .8f, .5f, z1 - z0), c.Floor);
 
@@ -536,7 +562,7 @@ namespace DarkFantasy.EditorTools
             root.SetParent(corridor, false);
             var start = Anchor(root, "Start", new Vector3(x, .1f, startZ));
             var end = Anchor(root, "End", new Vector3(x, .1f, endZ - .6f));
-            var perch = Anchor(root, "HintPerch", new Vector3(x, ceiling - .5f, startZ + 1.5f));
+            var perch = Anchor(root, "HintPerch", new Vector3(x + PerchSide, .1f + PerchHeight, startZ + PerchAhead(step)));
             var text = Anchor(root, "HintText", new Vector3(x, 2.2f, (startZ + endZ) * .5f));
             barrier = ColliderOnly(c, root, "Barrier", new Vector3(x, ceiling * .5f, endZ), new Vector3(CorridorWidth + .4f, ceiling, .3f));
             anchors = new[] { start, end, perch, text };
@@ -734,12 +760,14 @@ namespace DarkFantasy.EditorTools
                 dso.FindProperty("inspectable").objectReferenceValue = inspectable;
                 dso.FindProperty("visual").objectReferenceValue = visual;
                 dso.FindProperty("pick").objectReferenceValue = pick;
+                var apps = dso.FindProperty("appearances"); apps.arraySize = c.Appearances.Length;
+                for (int a = 0; a < c.Appearances.Length; a++) apps.GetArrayElementAtIndex(a).objectReferenceValue = c.Appearances[a];
                 dso.ApplyModifiedPropertiesWithoutUndo();
                 AddLight(group, "Light Display", new Vector3(x, 3f, dz - .5f), Warm, 5f, 3f);
-                var start = Anchor(group, "Start", new Vector3(x, .1f, dz - 2f));
+                var start = Anchor(group, "Start", new Vector3(x, .1f, dz - 4f));
                 var end = Anchor(group, "End", new Vector3(x, .1f, dz + 1.5f));
-                var perch = Anchor(group, "HintPerch", new Vector3(x, 3.2f, dz - 1f));
-                var text = Anchor(group, "HintText", new Vector3(x, 2.2f, dz));
+                var perch = Anchor(group, "HintPerch", new Vector3(x + PerchSide, .1f + PerchHeight, dz + 2f));
+                var text = Anchor(group, "HintText", new Vector3(x, 2.3f, dz - .8f));
                 var barrier = ColliderOnly(c, group, "Barrier", new Vector3(x, 1f, dz + 2.2f), new Vector3(.2f, .2f, .2f));
                 barrier.SetActive(false);   // no gate here; the anchor keeps the authoring set uniform
                 var obstacle = group.gameObject.AddComponent<EquipObstacle>();

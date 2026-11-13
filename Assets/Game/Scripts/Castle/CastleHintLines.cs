@@ -27,6 +27,8 @@ namespace DarkFantasy.Castle
         public static string Encounter(int corridor, TutorialStep step) => Base(corridor, step);
         public static string Gate(int corridor, TutorialStep step) => Base(corridor, step) + ".gate";
         public static string Text(int corridor, TutorialStep step) => Base(corridor, step) + ".text";
+        /// <summary>Second world text of a station (the throw line of the pick-up lesson).</summary>
+        public static string Text2(int corridor, TutorialStep step) => Base(corridor, step) + ".text2";
         public static string Signal(int corridor, TutorialStep step) => Base(corridor, step) + ".sig";
         public static string Route(int corridor, TutorialStep step) => Base(corridor, step) + ".route";
         public static string OrbEncounter(int corridor) => "castle.c" + (corridor + 1) + ".orb";
@@ -100,19 +102,24 @@ namespace DarkFantasy.Castle
 
         // ---------------------------------------------------------------- world texts: the control being taught
 
+        /// <summary>The control being taught, at most two short lines. For the pick-up lesson this is the line at the stone; the throw has its own, see <see cref="Control2"/>.</summary>
         public static string Control(TutorialStep step, CastleKeyNames k)
         {
             switch (step)
             {
                 case TutorialStep.Jump: return $"Бег: {k.Sprint}\nПрыжок: {k.Jump}";
                 case TutorialStep.Crouch: return $"Пригнуться: держи {k.Crouch}";
-                case TutorialStep.PickupThrow: return $"Рука занята — поставь: {k.Take}\nКамень: взять и поставить — {k.Take}\nБросок: зажми {k.Take}, сила качается, отпусти на пике";
-                case TutorialStep.Skeleton: return $"Череп: {k.Move}, прыжок {k.Jump}\nНа тело: {k.Skeleton}";
+                case TutorialStep.PickupThrow: return $"Рука занята — поставь: {k.Take}\nКамень: взять / поставить — {k.Take}";
+                case TutorialStep.Skeleton: return $"Встань на круг — тело разберётся\nЧереп: {k.Move}, {k.Jump} · на тело: {k.Skeleton}";
                 case TutorialStep.Stealth: return $"Красться: держи {k.Crouch}";
-                case TutorialStep.InspectEquip: return $"Осмотреть: {k.Inspect}\nНадеть: {k.Equipment}, затем кнопка предмета";
+                case TutorialStep.InspectEquip: return $"Осмотреть: {k.Inspect}\nНадеть: {k.Equipment}, затем кнопка";
                 default: return string.Empty;
             }
         }
+
+        /// <summary>A second world text of a station, placed at the second object it refers to (the throw line). Empty for the others.</summary>
+        public static string Control2(TutorialStep step, CastleKeyNames k) =>
+            step == TutorialStep.PickupThrow ? $"Бросок: зажми {k.Take}\nСила качается — отпусти на пике" : string.Empty;
 
         public static string OrbControl(CastleKeyNames k) => $"Шар: {k.Orb}\nВ шаре: стрелки и Enter, выход Esc";
 
@@ -152,6 +159,7 @@ namespace DarkFantasy.Castle
             foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth })
             {
                 string name = step.ToString();
+                if (Control2(step, k).Length > 0) yield return new Row("world text " + name + " (second, at the throw line)", "the corridor's player", "first arrival at the start of the obstacle (hidden when done)", Control2(step, k));
                 yield return new Row("raven " + name, "the corridor's player", "first arrival at the start of the obstacle", RavenIntro(step, k));
                 yield return new Row("world text " + name, "the corridor's player", "first arrival at the start of the obstacle (hidden when done)", Control(step, k));
                 yield return new Row("world text " + name + " (after a mistake)", "the corridor's player", "a mistake; replaced by the control text after " + MistakeTextSeconds + " s", Mistake(step, k));

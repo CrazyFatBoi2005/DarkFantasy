@@ -68,6 +68,8 @@ namespace DarkFantasy.EditorTools
 
             var cameraGo = new GameObject("Offline Preview");
             var camera = cameraGo.AddComponent<Camera>();
+            cameraGo.AddComponent<AudioListener>();   // the scene is never deaf before a body spawns; the lab HUD retires this camera when one does
+            SetRef(lab.GetComponent<CastleLabHud>(), "previewCamera", camera);
             camera.depth = -10f; camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.02f, .015f, .03f);
             cameraGo.transform.position = new Vector3(CorridorX[1] + 6f, 8f, -10f);
             cameraGo.transform.rotation = Quaternion.Euler(22f, -12f, 0f);

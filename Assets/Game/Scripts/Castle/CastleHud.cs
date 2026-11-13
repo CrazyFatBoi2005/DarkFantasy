@@ -32,17 +32,17 @@ namespace DarkFantasy.Castle
         {
             var canvas = MenuUi.Canvas("Castle HUD", transform, 150);
             root = canvas.gameObject;
-            balance = MenuUi.Label(canvas.transform, "Balance", string.Empty, 22, new Vector2(520f, 30f), new Vector2(1060f, -16f), MenuUi.Gold);
+            balance = CastleUi.Label(canvas.transform, "Balance", string.Empty, 22, new Vector2(520f, 30f), new Vector2(1060f, -16f), MenuUi.Gold);
             balance.alignment = TextAnchor.UpperRight;
-            toastText = MenuUi.Label(canvas.transform, "Toast", string.Empty, 28, new Vector2(900f, 44f), new Vector2(350f, -150f), MenuUi.Gold);
+            toastText = CastleUi.Label(canvas.transform, "Toast", string.Empty, 28, new Vector2(900f, 44f), new Vector2(350f, -150f), MenuUi.Gold);
             toastText.alignment = TextAnchor.UpperCenter;
-            hint = MenuUi.Label(canvas.transform, "Hint", string.Empty, 18, new Vector2(900f, 28f), new Vector2(24f, -850f), MenuUi.Muted);
-            stats = MenuUi.Label(canvas.transform, "Stats", string.Empty, 18, new Vector2(700f, 28f), new Vector2(24f, -18f), MenuUi.Muted);
+            hint = CastleUi.Label(canvas.transform, "Hint", string.Empty, 18, new Vector2(900f, 28f), new Vector2(24f, -850f), MenuUi.Muted);
+            stats = CastleUi.Label(canvas.transform, "Stats", string.Empty, 18, new Vector2(700f, 28f), new Vector2(24f, -18f), MenuUi.Muted);
             votePanel = MenuUi.Panel(canvas.transform, "Vote panel", new Vector2(560f, 212f), new Vector2(520f, -610f), new Color(.04f, .03f, .03f, .88f));
-            voteTitle = MenuUi.Label(canvas.transform, "Vote title", CastleText.VoteTitle, 24, new Vector2(520f, 30f), new Vector2(540f, -622f), MenuUi.Gold);
-            voteProgress = MenuUi.Label(canvas.transform, "Vote progress", string.Empty, 22, new Vector2(520f, 28f), new Vector2(540f, -658f));
-            voteVoters = MenuUi.Label(canvas.transform, "Vote voters", string.Empty, 20, new Vector2(520f, 92f), new Vector2(540f, -692f));
-            voteAnswer = MenuUi.Label(canvas.transform, "Vote answer", string.Empty, 20, new Vector2(520f, 44f), new Vector2(540f, -790f), MenuUi.Muted);
+            voteTitle = CastleUi.Label(canvas.transform, "Vote title", CastleText.VoteTitle, 24, new Vector2(520f, 30f), new Vector2(540f, -622f), MenuUi.Gold);
+            voteProgress = CastleUi.Label(canvas.transform, "Vote progress", string.Empty, 22, new Vector2(520f, 28f), new Vector2(540f, -658f));
+            voteVoters = CastleUi.Label(canvas.transform, "Vote voters", string.Empty, 20, new Vector2(520f, 92f), new Vector2(540f, -692f));
+            voteAnswer = CastleUi.Label(canvas.transform, "Vote answer", string.Empty, 20, new Vector2(520f, 44f), new Vector2(540f, -790f), MenuUi.Muted);
             CastleUiFont.Apply(root);
             votePanel.gameObject.SetActive(false);
             SetVoteVisible(false);

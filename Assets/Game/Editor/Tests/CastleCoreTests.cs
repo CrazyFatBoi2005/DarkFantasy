@@ -115,6 +115,17 @@ namespace DarkFantasy.EditorTests
             Assert.IsNull(typeof(CastleText).GetMethod("StepName"), "The first build's step names are gone");
         }
 
+        [Test]
+        public void ShopNamesAreEllipsizedToFitTheirColumn()
+        {
+            Assert.AreEqual("Левый ботинок", CastleUi.Ellipsize("Левый ботинок", 26));
+            string cut = CastleUi.Ellipsize("Амулет харизмы: вес голоса 2 в групповом диалоге", 26);
+            Assert.AreEqual(26, cut.Length);
+            Assert.IsTrue(cut.EndsWith("…"));
+            Assert.AreEqual("н…", CastleUi.Ellipsize("нет", 2));
+            StringAssert.Contains("нужно ещё 30", CastleText.NeedMore(30));
+        }
+
         // ------------------------------------------------------------------ order and rules
 
         [Test]

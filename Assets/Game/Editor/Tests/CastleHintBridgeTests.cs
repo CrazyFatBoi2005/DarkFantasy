@@ -102,6 +102,17 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ThePickUpLessonShowsItsSecondTextAtTheThrowLineAndHidesBothWhenDone()
+        {
+            bridge.OnObstacleEntered(10, TutorialStep.PickupThrow);
+            CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text 10");
+            CollectionAssert.Contains(port.Calls, "show castle.c1.throw.text2 10");
+            StringAssert.Contains("Бросок", port.Texts["castle.c1.throw.text2"]);
+            bridge.OnStepCompleted(10, TutorialStep.PickupThrow);
+            CollectionAssert.Contains(port.Calls, "hide castle.c1.throw.text2 10");
+        }
+
+        [Test]
         public void ArrivalTriggersOnlyThatPlayersEncounterTextAndSignal()
         {
             bridge.OnObstacleEntered(10, TutorialStep.Jump);
@@ -272,6 +283,13 @@ namespace DarkFantasy.EditorTests
                 foreach (string banned in new[] { "задани", "квест", "цель", "миссия", "выполн" })
                     StringAssert.DoesNotContain(banned, row.Text.ToLowerInvariant(), row.Where);
             }
+            foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth, TutorialStep.InspectEquip })
+            {
+                Assert.LessOrEqual(CastleHintLines.Control(step, keys).Split('\n').Length, 2, "At most two lines per station: " + step);
+                Assert.LessOrEqual(CastleHintLines.Control2(step, keys).Split('\n').Length, 2);
+            }
+            StringAssert.Contains("E", CastleHintLines.Control(TutorialStep.Skeleton, keys), "The skeleton station names the keys");
+            StringAssert.Contains("круг", CastleHintLines.Control(TutorialStep.Skeleton, keys), "...and how the body is taken apart: stand on the circle");
             foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth, TutorialStep.InspectEquip })
                 Assert.IsTrue(CastleHintLines.Control(step, keys).Length > 0 && CastleHintLines.RavenIntro(step, keys).Length > 0, step.ToString());
         }

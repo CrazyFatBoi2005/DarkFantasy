@@ -106,6 +106,7 @@ namespace DarkFantasy.Castle
             if (corridor < 0 || !IsTaught(step)) return;
             port.ReportTaskDone(CastleHintIds.Encounter(corridor, step), client);
             port.HideText(CastleHintIds.Text(corridor, step), client);
+            if (CastleHintLines.Control2(step, progress.Keys).Length > 0) port.HideText(CastleHintIds.Text2(corridor, step), client);
             port.SetSignal(CastleHintIds.Signal(corridor, step), client, false);
             revertAt.Remove((corridor, step));
             if (CastleLayout.IsCorridorObstacle(step)) AdmitOwner(corridor, step, client);   // only this player's barrier
@@ -128,6 +129,12 @@ namespace DarkFantasy.Castle
             string text = CastleHintIds.Text(corridor, step);
             port.SetText(text, CastleHintLines.Control(step, progress.Keys));
             port.ShowText(text, client);
+            string second = CastleHintLines.Control2(step, progress.Keys);
+            if (second.Length > 0)
+            {
+                port.SetText(CastleHintIds.Text2(corridor, step), second);
+                port.ShowText(CastleHintIds.Text2(corridor, step), client);
+            }
             port.SetSignal(CastleHintIds.Signal(corridor, step), client, true);
         }
 
@@ -228,6 +235,7 @@ namespace DarkFantasy.Castle
                 foreach (var step in LinearSteps)
                 {
                     port.HideTextAll(CastleHintIds.Text(corridor, step));
+                    if (step == TutorialStep.PickupThrow) port.HideTextAll(CastleHintIds.Text2(corridor, step));
                     port.SetSignalAll(CastleHintIds.Signal(corridor, step), false);
                     if (progress.TryOwner(corridor, out ulong owner) && progress.PassOpen(corridor, step)) admitted[CastleHintIds.Gate(corridor, step)] = owner;
                 }

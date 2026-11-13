@@ -46,10 +46,29 @@ namespace DarkFantasy.Castle
             var controller = CastleTutorialController.Instance;
             if (runtime == null || controller == null || !controller.IsSpawned) return;
             if (!subscribed) { subscribed = true; controller.ServerStepCompleted += (id, step) => Log($"client {id} completed {step}"); controller.ServerMistake += (id, step) => Log($"client {id} made a mistake at {step}, back to its start"); controller.ServerObstacleEntered += (id, step) => Log($"client {id} reached the start of {step}"); }
+            GiveClasses();
             if (!departed) { TryDepart(); return; }
             if (runtime.State == null || !runtime.State.InSortie) { departed = false; return; }
             TickPads();
             TickRestore();
+        }
+
+        /// <summary>
+        /// The lab has no hub class choice (the equipment rules allow it only in the hub). A body without a class is given the first one, so the hub's
+        /// "choose a class before leaving" prompt does not hang over the tutorial. In the hub this prompt is real behaviour.
+        /// </summary>
+        private void GiveClasses()
+        {
+            var ids = manager.ConnectedClientsIds;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var player = CastleBody.PlayerOf(manager, ids[i]);
+                var equipment = player != null ? player.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
+                if (equipment == null || !equipment.Ready || equipment.HasClass || equipment.Catalog == null || equipment.Catalog.ClassCount == 0) continue;
+                var snapshot = equipment.Snapshot;
+                snapshot.ClassId = equipment.Catalog.ClassAt(0).Id;
+                if (equipment.ServerRestore(snapshot)) Log($"client {ids[i]} was given class {snapshot.ClassId} (the lab has no class choice)");
+            }
         }
 
         private void Log(string text) { LastEvent = text; Debug.Log("[CastleLab] " + text); }

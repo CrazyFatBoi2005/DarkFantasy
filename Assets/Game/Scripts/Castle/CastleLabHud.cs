@@ -21,6 +21,7 @@ namespace DarkFantasy.Castle
         private GameObject helpRoot, collapsed, open;
         private Text collapsedText;
         private Texture2D whitePanel;
+        [SerializeField] private Camera previewCamera;
 
         private static string HelpText() =>
             "ЛАБОРАТОРИЯ ЗАМКА\n" +
@@ -45,15 +46,17 @@ namespace DarkFantasy.Castle
             var canvas = MenuUi.Canvas("Castle Lab Help", transform, 160);
             helpRoot = canvas.gameObject;
             collapsed = MenuUi.Panel(canvas.transform, "Collapsed panel", new Vector2(330f, 30f), new Vector2(12f, -12f), Solid).gameObject;
-            collapsedText = MenuUi.Label(collapsed.transform, "Collapsed text", $"{CastleControls.Name(CastleControls.LabHelpKey)} — справка лаборатории", 18, new Vector2(318f, 28f), new Vector2(8f, -3f));
+            collapsedText = CastleUi.Label(collapsed.transform, "Collapsed text", $"{CastleControls.Name(CastleControls.LabHelpKey)} — справка лаборатории", 18, new Vector2(318f, 28f), new Vector2(8f, -3f));
             open = MenuUi.Panel(canvas.transform, "Help panel", new Vector2(560f, 300f), new Vector2(12f, -12f), Solid).gameObject;
-            MenuUi.Label(open.transform, "Help text", HelpText(), 18, new Vector2(536f, 280f), new Vector2(12f, -10f));
+            CastleUi.Label(open.transform, "Help text", HelpText(), 18, new Vector2(536f, 280f), new Vector2(12f, -10f));
             CastleUiFont.Apply(helpRoot);
         }
 
         private void Update()
         {
             var manager = NetworkManager.Singleton;
+            // The offline preview camera (and its listener) steps aside as soon as the local body brings its own camera.
+            if (previewCamera != null) { bool want = DarkFantasy.Net.NetPlayer.Local == null; if (previewCamera.gameObject.activeSelf != want) previewCamera.gameObject.SetActive(want); }
             if (manager == null || !manager.IsListening) { if (helpRoot != null) helpRoot.SetActive(false); return; }
             if (helpRoot == null) BuildHelp();
             if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current[CastleControls.LabHelpKey].wasPressedThisFrame) expanded = !expanded;

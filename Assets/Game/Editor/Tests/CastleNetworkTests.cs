@@ -427,6 +427,42 @@ namespace DarkFantasy.EditorTests
             yield return Until(() => Vector3.Distance(Body(host, hostId).position, spawns[hostCorridor].position) < 1f, "A body that fell out of the world is put back");
         }
 
+        [UnityTest]
+        public IEnumerator LeavingTheOrbRestoresOnceAndNeverMovesTheBodyAfterwards()
+        {
+            CastleTestAssets.Ensure(); AssetDatabase.Refresh();
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            InPlay(18108);
+            var host = MakeManager("Castle Host"); Assert.IsTrue(host.StartHost());
+            var spawn = Spawn(new Vector3(30f, 0f, 0f));
+            var controller = SpawnController(host, c => Wire(c, new[] { spawn }, new TutorialObstacle[0]));
+            ulong hostId = host.LocalClientId;
+            var body = host.ConnectedClients[hostId].PlayerObject.transform;
+            yield return Until(() => controller.CorridorOf(hostId) == 0, "Placed");
+            yield return new WaitForSeconds(1.6f);
+            foreach (var step in new[] { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton }) controller.ServerReportStep(hostId, step);
+            var results = new List<PurchaseStatus>();
+            controller.PurchaseResultReceived += (s, i, b) => results.Add(s);
+            Place(host, hostId, controller.OrbPosition + new Vector3(.2f, 0f, 0f));
+            controller.RequestEnterOrb();
+            yield return Until(() => controller.OrbContains(hostId), "Inside");
+            controller.RequestPurchase(1);
+            yield return Until(() => results.Count == 1 && results[0] == PurchaseStatus.Ok, "Bought");
+            controller.RequestExitOrb();       // in the same frame the result is read
+            yield return Until(() => !controller.OrbContains(hostId), "Out of the orb");
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                var target = new Vector3(60f + attempt * 5f, 0f, 20f);
+                Place(host, hostId, target);
+                yield return new WaitForSeconds(.7f);
+                Assert.Less(Vector3.Distance(body.position, target), .5f, "Nothing of the castle puts the body back after leaving the orb (attempt " + attempt + ")");
+            }
+            Assert.IsFalse(controller.OrbContains(hostId));
+            Assert.AreEqual(0, controller.OrbCount);
+        }
+
         [UnityTearDown]
         public IEnumerator Cleanup()
         {

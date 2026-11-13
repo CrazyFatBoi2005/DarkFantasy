@@ -166,6 +166,56 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void EveryRavenPerchIsInViewFromTheStartPoseAndNotHiddenBehindGeometry()
+        {
+            var problems = CastleTutorialBuilder.ValidateBuiltPerchViews(root);
+            Assert.AreEqual(0, problems.Count, string.Join("\n", problems));
+            foreach (var o in root.GetComponentsInChildren<TutorialObstacle>(true).Where(o => CastleLayout.IsCorridorObstacle(o.Step)))
+            {
+                float height = o.HintPerch.position.y - o.Start.position.y;
+                Assert.IsTrue(height > 2.0f && height < 2.7f, "Perch height " + height + " at " + o.name);
+                float ahead = o.HintPerch.position.z - o.Start.position.z;
+                Assert.IsTrue(ahead >= 3.5f && ahead <= 7.5f, "Perch is " + ahead + " m ahead at " + o.name);
+            }
+        }
+
+        [Test]
+        public void EveryObstacleStartHasAtLeastThreeMetresOfClearView()
+        {
+            Physics.SyncTransforms();
+            foreach (var o in root.GetComponentsInChildren<TutorialObstacle>(true).Where(o => o.Step != TutorialStep.Secret))
+            {
+                var eye = o.Start.position + Vector3.up * 1.4f;
+                if (Physics.Raycast(eye, Vector3.forward, out var hit, 60f, ~0, QueryTriggerInteraction.Ignore))
+                    Assert.GreaterOrEqual(hit.distance, 3f, $"{o.name} of corridor {o.Corridor + 1}: blank {hit.collider.name} only {hit.distance:F1} m ahead of the start");
+            }
+        }
+
+        [Test]
+        public void ThePointInViewMathAgreesWithAHandCheckedFrustum()
+        {
+            var eye = new Vector3(0, 1.5f, 0);
+            Assert.IsTrue(CastleTutorialBuilder.PointInView(eye, Vector3.forward, new Vector3(1.4f, 2.4f, 6.5f)));
+            Assert.IsFalse(CastleTutorialBuilder.PointInView(new Vector3(-15f, 1.49f, 1.62f), Vector3.forward, new Vector3(-15f, 4f, 4f)), "The first build's perch (4 m high, 2.4 m ahead) was outside");
+            Assert.IsFalse(CastleTutorialBuilder.PointInView(eye, Vector3.forward, new Vector3(0, 1.5f, -3f)), "Behind the camera");
+            Assert.IsFalse(CastleTutorialBuilder.PointInView(eye, Vector3.forward, new Vector3(0f, 4.0f, 2.5f)), "46 degrees above the axis is out of a 60 degree frame");
+        }
+
+        [Test]
+        public void EveryStationHasAtMostTwoShortWorldTextLines()
+        {
+            foreach (var text in root.GetComponentsInChildren<HintWorldText>(true))
+                Assert.LessOrEqual(new SerializedObject(text).FindProperty("text").stringValue.Split('\n').Length, 2, text.Id);
+        }
+
+        [Test]
+        public void TheEquipPedestalsCarryTheItemArtOfTheShop()
+        {
+            foreach (var display in root.GetComponentsInChildren<TutorialItemDisplay>(true))
+                Assert.IsNotNull(new SerializedObject(display).FindProperty("appearances"), "appearances field");
+        }
+
+        [Test]
         public void EveryNetworkObjectOfTheBuiltSceneHasItsOwnNonZeroHash()
         {
             // Ids exist only for a saved scene that is in the Build Settings, exactly like the real builders do it.

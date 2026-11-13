@@ -14,7 +14,7 @@ namespace DarkFantasy.Castle
         private static Font resolved;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => resolved = null;
+        private static void ResetStatics() { resolved = null; prewarmedScale = -1f; }
 
         public static bool Covers(Font font, IEnumerable<string> samples, out char missing)
         {
@@ -52,10 +52,35 @@ namespace DarkFantasy.Castle
             return resolved = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
 
+        private const string PrewarmSet = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?+−-—–·/()[]<>«»\"'_=*%#…→↑↓";
+        private static readonly int[] PrewarmSizes = { 16, 18, 20, 22, 24, 26, 28, 30, 32, 38 };
+        private static float prewarmedScale = -1f;
+
+        /// <summary>
+        /// Requests every glyph the castle UI can show at every font size it uses, for the current canvas scale, once, so the dynamic atlas is
+        /// already built when the first text appears. Call it before creating texts (it is cheap to call again).
+        /// </summary>
+        public static void Prewarm(float canvasScale)
+        {
+            var font = Resolve();
+            if (font == null || Mathf.Approximately(prewarmedScale, canvasScale)) return;
+            prewarmedScale = canvasScale;
+            foreach (int size in PrewarmSizes)
+            {
+                int scaled = Mathf.Max(1, Mathf.RoundToInt(size * canvasScale));
+                font.RequestCharactersInTexture(PrewarmSet, scaled, FontStyle.Normal);
+                font.RequestCharactersInTexture(PrewarmSet, size, FontStyle.Normal);
+            }
+        }
+
+        /// <summary>Canvas scale of the project's menu canvas (reference 1600x900, Expand).</summary>
+        public static float CurrentCanvasScale() => Mathf.Max(.1f, Mathf.Min(Screen.width / 1600f, Screen.height / 900f));
+
         /// <summary>Applies the resolved font to every Text under a root (the project's label helper always assigns its own font).</summary>
         public static void Apply(GameObject root, IEnumerable<string> extraSamples = null)
         {
             var font = Resolve(extraSamples);
+            Prewarm(CurrentCanvasScale());
             foreach (var text in root.GetComponentsInChildren<UnityEngine.UI.Text>(true)) if (text.font != font) text.font = font;
         }
     }
