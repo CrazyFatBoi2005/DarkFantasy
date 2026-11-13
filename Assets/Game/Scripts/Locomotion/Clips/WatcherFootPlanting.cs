@@ -90,7 +90,8 @@ namespace DarkFantasy.Locomotion
             public float RestHeight;        // ball height above the ground in the standing pose
             public float AnkleRestHeight;   // ankle height above the ground in the standing pose
             public float Lift;              // vertical correction in metres, up is positive
-            public float Terrain;           // ground under this foot relative to the ground under the body, metres
+            public float Terrain;           // world height of the ground under this foot, metres
+            public float TerrainOffset;     // the same relative to the ground under the body; this is what moves the foot
             public Vector3 Normal;          // slope under this foot
             public bool HasTerrain;
             public float SinceStep;         // seconds since the last corrective step
@@ -140,6 +141,7 @@ namespace DarkFantasy.Locomotion
             left.HasPrevious = right.HasPrevious = false;
             left.HasTerrain = right.HasTerrain = false;
             left.Terrain = right.Terrain = 0f;
+            left.TerrainOffset = right.TerrainOffset = 0f;
             pelvisDrop = 0f;
         }
 
@@ -169,7 +171,7 @@ namespace DarkFantasy.Locomotion
                 foot.Lift = 0f;
                 foot.HasPrevious = false;
                 foot.HasTerrain = false;
-                foot.Terrain = 0f;
+                foot.Terrain = foot.TerrainOffset = 0f;
                 return;
             }
             float dt = Time.deltaTime;
@@ -268,14 +270,28 @@ namespace DarkFantasy.Locomotion
             // Terrain. The clip walks on a flat floor at the height of the ground under the body. The ground under
             // each foot is found with its own ray; the foot is moved up or down by the difference and tilted to the
             // slope while it is near the ground. On a flat floor both are zero and nothing changes.
+            //
+            // The height under the foot is kept in world space. A foot that stands on a step keeps its height when the
+            // body moves on to the next step; kept relative to the body, it would lag behind every change of the
+            // body's own ground and sink into the step for a moment.
             Vector3 normal = Vector3.up;
-            // In the air the ground falls away under the body. A foot that followed it would start the landing below
-            // the floor, so in the air the foot stays on the body's plane.
-            float terrain = Grounded ? SampleTerrain(ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y), ref normal) : 0f;
-            if (!foot.HasTerrain) { foot.Terrain = terrain; foot.Normal = normal; foot.HasTerrain = true; }
-            foot.Terrain = Mathf.MoveTowards(foot.Terrain, terrain, TerrainSpeed * dt);
+            if (Grounded)
+            {
+                float ground = SampleTerrain(ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y), ref normal);
+                if (!foot.HasTerrain) { foot.Terrain = ground; foot.Normal = normal; foot.HasTerrain = true; }
+                foot.Terrain = Mathf.MoveTowards(foot.Terrain, ground, TerrainSpeed * dt);
+                foot.TerrainOffset = Mathf.Clamp(foot.Terrain - GroundHeight, -TerrainReach, TerrainReach);
+            }
+            else
+            {
+                // In the air the ground falls away under the body. A foot that followed it would start the landing
+                // below the floor, so in the air the foot returns to the body's plane.
+                foot.TerrainOffset = Mathf.MoveTowards(foot.TerrainOffset, 0f, TerrainSpeed * dt);
+                foot.Terrain = GroundHeight + foot.TerrainOffset;
+                foot.HasTerrain = true;
+            }
             foot.Normal = Vector3.Slerp(foot.Normal, normal, 1f - Mathf.Exp(-dt / .08f));
-            lift += foot.Terrain;
+            lift += foot.TerrainOffset;
             float contact = 1f - Mathf.Clamp01((ballAbove - PlantHeight) / .12f);
             Quaternion tilt = Quaternion.identity;
             if (contact > 0f && MaximumFootTilt > 0f)
@@ -305,10 +321,10 @@ namespace DarkFantasy.Locomotion
 
         private readonly RaycastHit[] terrainHits = new RaycastHit[8];
 
-        // Height of the ground under a point relative to the ground under the body, and the slope there.
+        // World height of the ground under a point, and the slope there.
         private float SampleTerrain(Vector3 point, ref Vector3 normal)
         {
-            if (GroundMask.value == 0 || TerrainReach <= 0f) return 0f;
+            if (GroundMask.value == 0 || TerrainReach <= 0f) return GroundHeight;
             var origin = new Vector3(point.x, GroundHeight + TerrainReach, point.z);
             int count = Physics.RaycastNonAlloc(origin, Vector3.down, terrainHits, TerrainReach * 2f, GroundMask, QueryTriggerInteraction.Ignore);
             float best = float.NegativeInfinity;
@@ -320,7 +336,7 @@ namespace DarkFantasy.Locomotion
                 normal = terrainHits[i].normal;
             }
             // No ground in reach under the foot (the edge of a drop): the foot stays on the body's plane.
-            return float.IsNegativeInfinity(best) ? 0f : best - GroundHeight;
+            return float.IsNegativeInfinity(best) ? GroundHeight : best;
         }
 
         // A planted foot is kept while its ball is at most this much above the plant height, so that noise at the
@@ -345,7 +361,7 @@ namespace DarkFantasy.Locomotion
             // drop follows one frame later; it changes at a limited speed and never shows as a step.
             float needed = Mathf.Max(Shortfall(in left), Shortfall(in right));
             // On a slope or a step the lower foot stands below the body's plane; the pelvis may follow it down.
-            float limit = MaximumPelvisDrop + Mathf.Max(0f, -Mathf.Min(left.Terrain, right.Terrain));
+            float limit = MaximumPelvisDrop + Mathf.Max(0f, -Mathf.Min(left.TerrainOffset, right.TerrainOffset));
             // In the air the legs reach for nothing, and a landing clip comes down on straight legs that bend within
             // a few frames. A pelvis drop there pushes the feet through the floor, so it goes back to zero instead.
             float target = PelvisMayDrop ? Mathf.Clamp(pelvisDrop + needed, 0f, limit) : 0f;

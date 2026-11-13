@@ -432,36 +432,40 @@ namespace DarkFantasy.EditorTests
                 Assert.That(Mathf.Abs(turning.Last().BodyYaw), Is.LessThan(1f), "the feet end under the view");
                 Assert.That(turning.Last().Action, Is.EqualTo(Stand));
 
-                // Run off the block: the body reaches for the ground (a longer drop goes through the fall loop first),
-                // lands, and the run continues.
+                // Run off the block: the body falls and lands at a run. A landing clip stands in place and the feet
+                // would skate under a body that moves on, so the run loop takes over at once and the body dips.
                 var drop = Actions(3, 3);
-                int reach = drop.IndexOf(Land);
-                Assert.That(reach, Is.GreaterThan(0), "the drop ends in a landing");
-                Assert.That(drop[reach - 1], Is.EqualTo(Move).Or.EqualTo(Fall), "the landing follows the run or the fall loop");
-                Assert.That(drop.Skip(reach + 1), Is.EqualTo(new[] { Move }), "the run continues after the landing");
+                Assert.That(drop, Has.Member(Fall), "a drop of 1.6 m goes through the fall loop");
+                Assert.That(drop, Has.No.Member(Land), "a body that keeps running does not stop in a landing clip");
+                Assert.That(drop.Last(), Is.EqualTo(Move), "the run continues after the drop");
                 var air = samples.Where(s => s.Segment == 3 && s.Root.y - Mathf.Min(s.LeftGround, s.RightGround) > .15f
                                              && s.Root.y - Mathf.Min(s.LeftGround, s.RightGround) < 1.5f).ToList();
                 Assert.That(air.Count, Is.GreaterThan(8), "the drop of 1.6 m takes some frames");
-                Assert.That(air.All(s => s.Action == Fall || s.Action == Land || s.Action == Move), "in the air the body runs off, falls or reaches for the ground");
-                Assert.That(air.Skip(air.Count / 2).All(s => s.Action == Fall || s.Action == Land), "the second half of the drop is a fall or a reach for the ground");
-                // The landing meets the ground: the feet are there when the body is.
-                var touch = samples.First(s => s.Segment == 3 && s.Action != Move && s.Time > air[0].Time && s.Root.y - Mathf.Min(s.LeftGround, s.RightGround) < .08f);
-                Assert.That(Mathf.Min(touch.LeftToe.y - touch.LeftGround, touch.RightToe.y - touch.RightGround), Is.LessThan(.12f),
-                    "the feet are at the ground when the body lands");
+                Assert.That(air.All(s => s.Action == Fall || s.Action == Move), "in the air the body runs off or falls");
+                Assert.That(air.Skip(air.Count / 2).All(s => s.Action == Fall), "the second half of the drop is a fall");
+                // The landing meets the ground: a foot is there when the body is, and the body gives way under the impact.
+                var touch = samples.First(s => s.Segment == 3 && s.Action == Move && s.Time > air[air.Count - 1].Time);
+                Assert.That(Mathf.Min(touch.LeftToe.y - touch.LeftGround, touch.RightToe.y - touch.RightGround), Is.LessThan(.2f),
+                    "a foot is at the ground when the body lands");
+                var after = samples.Where(s => s.Segment == 3 && s.Time >= touch.Time && s.Time < touch.Time + .3f).ToList();
+                var steady = samples.Where(s => s.Segment == 3 && s.Time >= touch.Time + .6f).ToList();
+                Assert.That(steady.Count, Is.GreaterThan(10), "the run goes on long enough after the drop to compare");
+                Assert.That(steady.Min(s => s.Hips.y - s.Root.y) - after.Min(s => s.Hips.y - s.Root.y), Is.GreaterThan(.02f),
+                    "the body dips when it lands at a run");
 
                 // Standing jump, then a jump on the run.
                 Assert.That(Actions(5, 6), Is.EqualTo(new List<int> { Stand, JumpStart, JumpFlight, Land, Stand }), "standing jump");
                 var running = Actions(8, 9);
                 int start = running.IndexOf(JumpStart);
                 Assert.That(start, Is.GreaterThanOrEqualTo(0), "jump on the run");
-                Assert.That(running.Skip(start).Take(4), Is.EqualTo(new[] { JumpStart, JumpFlight, Land, Move }), "jump on the run lands into the run");
+                Assert.That(running.Skip(start).Take(3), Is.EqualTo(new[] { JumpStart, JumpFlight, Move }), "jump on the run lands into the run");
                 foreach (int segment in new[] { 6, 9 })
                 {
                     var flight = samples.Where(s => s.Segment == segment && s.Action == JumpFlight).ToList();
                     Assert.That(flight.Max(s => s.Root.y) - flight.Min(s => s.Root.y), Is.GreaterThan(.5f), "the body really leaves the ground");
                     Assert.That(flight.Max(s => Mathf.Min(s.LeftToe.y - s.LeftGround, s.RightToe.y - s.RightGround)), Is.GreaterThan(.4f),
                         "the feet leave the ground with the body");
-                    var land = samples.First(s => s.Segment == segment && s.Action == Land);
+                    var land = samples.First(s => s.Segment == segment && s.Time > flight[flight.Count - 1].Time);
                     Assert.That(Mathf.Min(land.LeftToe.y - land.LeftGround, land.RightToe.y - land.RightGround), Is.LessThan(.2f),
                         "the feet are at the ground when the landing starts");
                 }

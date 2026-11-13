@@ -72,6 +72,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Min(0f)] private float velocityDamping = .1f;
         [Tooltip("Lowest and highest playback rate used to match the feet to the ground speed.")]
         [SerializeField] private Vector2 cycleRateRange = new Vector2(.6f, 1.45f);
+        [Tooltip("Depth in metres of the short dip of the body when it lands at a run and keeps running. A thin layer over the run clips; 0 switches it off.")]
+        [SerializeField, Range(0f, .2f)] private float landingDip = .12f;
         [Tooltip("Playback rate above which a blend of clips reaches toward faster clips instead of playing faster.")]
         [SerializeField, Range(1f, 1.5f)] private float calmCycleRate = 1.1f;
         [Tooltip("Largest factor by which the blend point may reach beyond the real velocity.")]
@@ -147,6 +149,9 @@ namespace DarkFantasy.Locomotion
         private bool moving;
         private float cycleRate = 1f;
         private float blendReach = 1f;
+        private float dipDepth, dipSeconds = 10f;
+        // Seconds before the ground at which a fall at a run starts to blend into the run loop.
+        private const float runReachSeconds = .16f;
         private readonly List<AnimatorClipInfo> clipInfo = new List<AnimatorClipInfo>(16);
         private readonly RaycastHit[] groundHits = new RaycastHit[8];
         private WatcherFootPlanting footPlanting;
@@ -388,7 +393,8 @@ namespace DarkFantasy.Locomotion
             hasGroundOffset = true;
             liftBlendElapsed += dt;
             lift = Mathf.Lerp(liftFrom, liftTarget, liftBlendSeconds > 1e-4f ? Mathf.Clamp01(liftBlendElapsed / liftBlendSeconds) : 1f);
-            clipRoot.localPosition = clipRootRestPosition + Vector3.up * (groundOffset - lift);
+            dipSeconds += dt;
+            clipRoot.localPosition = clipRootRestPosition + Vector3.up * (groundOffset - lift - LandingDipNow());
             clipRoot.localRotation = clipRootRestRotation * Quaternion.AngleAxis(bodyYaw, Vector3.up);
             bool onGround = action == Action.Stand || action == Action.Move || action == Action.Turn
                             || (action == Action.Land && grounded) || (action == Action.JumpStart && grounded);
@@ -502,7 +508,23 @@ namespace DarkFantasy.Locomotion
                     // The legs reach for the ground before it arrives: the landing clip starts early enough for its
                     // feet to touch down when the body does.
                     float untilGround = SecondsToGround();
-                    if (motionSet.TryFindAction(LandState, out var ahead) && untilGround < ahead.Landing * ahead.Length)
+                    // A body that will keep running reaches for the ground with the legs of the run loop: the loop
+                    // fades in over the last moment of the fall, so a foot is down when the body is.
+                    if (RunsThroughLanding(ImpactSpeedAhead()))
+                    {
+                        if (untilGround < runReachSeconds && stateHash != Locomotion)
+                        {
+                            stateHash = Locomotion;
+                            liftFrom = lift;
+                            liftTarget = 0f;
+                            liftBlendSeconds = runReachSeconds;
+                            liftBlendElapsed = 0f;
+                            clipAnimator.CrossFadeInFixedTime(Locomotion, runReachSeconds, 0);
+                        }
+                        break;
+                    }
+                    if (motionSet.TryFindAction(LandState, out var ahead)
+                        && untilGround < ahead.Landing * ahead.Length)
                         BeginLanding(false, untilGround);
                     break;
 
@@ -590,7 +612,7 @@ namespace DarkFantasy.Locomotion
             // Stairs or a low step taken at a run: the body keeps running, the feet find the ground again.
             if (action == Action.Move && moving && ImpactSpeedAhead() < softLandingSpeed) return false;
             // A short drop has no time for the fall loop: the body goes straight into reaching for the ground.
-            if (action != Action.Land && motionSet.TryFindAction(LandState, out var land)
+            if (action != Action.Land && !RunsThroughLanding(ImpactSpeedAhead()) && motionSet.TryFindAction(LandState, out var land)
                 && SecondsToGround() < land.Landing * land.Length + .12f)
             {
                 BeginLanding(false, Mathf.Max(SecondsToGround(), .02f));
@@ -626,11 +648,33 @@ namespace DarkFantasy.Locomotion
             return -mover.VerticalSpeed + mover.GravityMagnitude * seconds;
         }
 
+        // True when the body will keep running through a landing at this downward speed.
+        private bool RunsThroughLanding(float impact) => moving && impact < hardLandingSpeed;
+
+        // Depth of the landing dip now, in metres: down within 0.09 s, back up within the next 0.3 s.
+        private float LandingDipNow()
+        {
+            const float down = .09f, up = .3f;
+            if (dipSeconds >= down + up || dipDepth <= 0f) return 0f;
+            float t = dipSeconds < down ? dipSeconds / down : 1f - (dipSeconds - down) / up;
+            return dipDepth * t * t * (3f - 2f * t);
+        }
+
         // secondsAhead above zero starts the landing clip before the ground is reached.
         private void BeginLanding(bool fromJump, float secondsAhead)
         {
             // The jump clip carries its own landing. It continues from its touch-down point when the flight ended
             // near it; a flight that ended early or late (higher or lower ground) takes the landing clip instead.
+            // A body that lands at a run and keeps running has no clip of its own for that. A landing clip stands in
+            // place, and the feet would skate under a body that moves on. The run loop takes over at once and the body
+            // dips for a moment instead.
+            if (secondsAhead <= 0f && RunsThroughLanding(impactSpeed))
+            {
+                Enter(Action.Move, Locomotion, .18f);
+                dipDepth = landingDip * Mathf.Clamp01(impactSpeed / Mathf.Max(hardLandingSpeed, .1f));
+                dipSeconds = 0f;
+                return;
+            }
             if (fromJump && hasClip && clip.Landing < .98f && clip.Landing - actionTime < .08f)
             {
                 action = Action.Land;
@@ -638,11 +682,6 @@ namespace DarkFantasy.Locomotion
                 actionTime = clip.Landing;
                 liftTarget = 0f;
                 landed = true;
-                return;
-            }
-            if (secondsAhead <= 0f && moving && impactSpeed < softLandingSpeed)
-            {
-                Enter(Action.Move, Locomotion, .15f);
                 return;
             }
             string slot = impactSpeed > hardLandingSpeed ? LandHardState : LandState;
