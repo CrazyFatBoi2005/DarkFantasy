@@ -212,6 +212,7 @@ namespace DarkFantasy.EditorTools
             set.Idle = idle;
             set.IdleIsPlaceholder = report.IdleIsPlaceholder;
             set.Moving = moving.ToArray();
+            set.StandLength = moving.Any(clip => Mathf.Abs(clip.Velocity.x) > .3f) ? StandLengthInTree(idle, moving) : 0f;
             set.Actions = actions.ToArray();
             set.MissingSlots = report.Missing.ToArray();
             EditorUtility.SetDirty(set);
@@ -653,6 +654,13 @@ namespace DarkFantasy.EditorTools
             return curve;
         }
 
+        // Loop length the stand has inside the movement blend: that of the slowest gait. Zero: no stand in the blend.
+        private static float StandLengthInTree(AnimationClip idle, List<WatcherMotionSet.MovingClip> moving)
+        {
+            if (idle == null || idle.length < 1e-3f || moving.Count == 0) return 0f;
+            return moving.OrderBy(clip => clip.Velocity.magnitude).First().Length;
+        }
+
         private static AnimatorController BuildController(AnimationClip idle, List<WatcherMotionSet.MovingClip> moving,
             List<WatcherMotionSet.ActionClip> actions)
         {
@@ -694,8 +702,14 @@ namespace DarkFantasy.EditorTools
                 tree.blendParameter = WatcherClipAnimation.VelocityXParameter;
                 tree.blendParameterY = WatcherClipAnimation.VelocityZParameter;
                 foreach (var clip in moving) tree.AddChild(clip.Clip, clip.Velocity);
+                // The stand is the sample at zero speed. Without it a start from rest is a mix of clips that walk in
+                // opposite directions, and the feet skate. It is played at a rate that makes its loop as long as the
+                // slowest gait loop, so it does not stretch the blended step.
+                float standLength = StandLengthInTree(idle, moving);
+                if (standLength > 0f) tree.AddChild(idle, Vector2.zero);
                 var children = tree.children;
-                for (int i = 0; i < children.Length; i++) children[i].cycleOffset = moving[i].CycleOffset;
+                for (int i = 0; i < moving.Count; i++) children[i].cycleOffset = moving[i].CycleOffset;
+                if (standLength > 0f) children[moving.Count].timeScale = idle.length / standLength;
                 tree.children = children;
             }
             else

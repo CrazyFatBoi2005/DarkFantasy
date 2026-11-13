@@ -695,6 +695,8 @@ namespace DarkFantasy.Locomotion
             float duration = 0f;
             for (int i = 0; i < clipInfo.Count; i++)
             {
+                // The stand in the blend covers no ground and lasts as long as one slow step.
+                if (clipInfo[i].clip == motionSet.Idle) { duration += motionSet.StandLength * clipInfo[i].weight; continue; }
                 if (!motionSet.TryFind(clipInfo[i].clip, out var found)) continue;
                 stride += found.Velocity * (found.Length * clipInfo[i].weight);
                 duration += found.Length * clipInfo[i].weight;
@@ -703,7 +705,11 @@ namespace DarkFantasy.Locomotion
             float natural = stride.magnitude / duration;
             if (natural < 1e-3f) return 1f;
             float wanted = speed / natural;
-            blendReach = Mathf.Clamp(blendReach + (wanted - calmCycleRate) * dt * 3f, 1f, maximumBlendReach);
+            // The blend point follows the body speed with a short delay. While it still catches up, as in a start
+            // from rest, the rate is high for that reason alone, and reaching further out would overshoot.
+            var point = new Vector2(clipAnimator.GetFloat(VelocityX), clipAnimator.GetFloat(VelocityZ));
+            bool settled = Mathf.Abs(point.magnitude - speed * blendReach) < .15f * Mathf.Max(speed, 1f);
+            if (settled) blendReach = Mathf.Clamp(blendReach + (wanted - calmCycleRate) * dt * 3f, 1f, maximumBlendReach);
             return Mathf.Clamp(wanted, cycleRateRange.x, cycleRateRange.y);
         }
 

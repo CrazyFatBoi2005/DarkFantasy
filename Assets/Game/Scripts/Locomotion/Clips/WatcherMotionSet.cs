@@ -56,6 +56,8 @@ namespace DarkFantasy.Locomotion
         [Tooltip("True when the idle clip is a stand-in borrowed from another character.")]
         public bool IdleIsPlaceholder;
         [Tooltip("Looping movement clips of the blend tree.")]
+        /// <summary>Loop length in seconds of the stand inside the movement blend, where it is the sample at zero speed. Zero: the blend has no stand.</summary>
+        public float StandLength;
         public MovingClip[] Moving = Array.Empty<MovingClip>();
         [Tooltip("Clips that play once, and the fall loop.")]
         public ActionClip[] Actions = Array.Empty<ActionClip>();

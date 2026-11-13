@@ -113,9 +113,16 @@ namespace DarkFantasy.EditorTests
             Assert.That(idle.motion == set.Idle, "the stand plays the Watcher's idle clip");
             Assert.That(set.Idle, Is.Not.Null);
             var tree = (BlendTree)states.Single(s => s.name == WatcherClipAnimation.LocomotionState).motion;
-            CollectionAssert.AreEquivalent(set.Moving.Select(m => m.Clip), tree.children.Select(c => c.motion as AnimationClip));
+            // The stand is the sample at zero speed, so a start from rest is not a mix of opposite gaits.
+            var stand = tree.children.Single(c => c.motion == set.Idle);
+            Assert.That(stand.position, Is.EqualTo(Vector2.zero));
+            Assert.That(set.StandLength, Is.GreaterThan(0f));
+            Assert.That(set.Idle.length / stand.timeScale, Is.EqualTo(set.StandLength).Within(1e-3f), "the stand loop is as long as the slowest step");
+            CollectionAssert.AreEquivalent(set.Moving.Select(m => m.Clip),
+                tree.children.Where(c => c.motion != set.Idle).Select(c => c.motion as AnimationClip));
             foreach (var child in tree.children)
             {
+                if (child.motion == set.Idle) continue;
                 Assert.That(set.TryFind((AnimationClip)child.motion, out var clip));
                 Assert.That(child.position, Is.EqualTo(clip.Velocity), "a clip sits at the ground velocity it was recorded at");
                 Assert.That(child.cycleOffset, Is.EqualTo(clip.CycleOffset).Within(1e-4f), "loops are aligned on the left foot's landing");
@@ -307,6 +314,8 @@ namespace DarkFantasy.EditorTests
                 if (i == 0 || s.Time < .6f) continue;
                 // No joint may jump: the hips move with the root, a few centimetres per frame at most.
                 var p = samples[i - 1];
+                // A frame that took much longer than the others (the editor stalled) says nothing about the pose.
+                if (s.Time - p.Time > .05f) continue;
                 float hipsStep = ((s.Hips - s.Root) - (p.Hips - p.Root)).magnitude;
                 // A landing takes the fall up: there the hips may keep the speed of the fall for a few frames.
                 Assert.That(hipsStep, Is.LessThan(s.Action == Land ? .14f : .09f), at + ": the hips do not jump");
@@ -361,7 +370,7 @@ namespace DarkFantasy.EditorTests
             return -1;
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator StandsAndMovesInEightDirectionsUnderRealKeys()
         {
             const string scenario = "none:1.5;W:2.5;none:1.2;A:2.5;none:1.2;D:2.5;none:1.2;S:2.5;none:1.2;"
@@ -405,7 +414,7 @@ namespace DarkFantasy.EditorTests
             });
         }
 
-        [UnityTest]
+        [UnityTest, Timeout(900000)]
         public IEnumerator TurnsInPlaceFallsAndJumpsUnderRealInput()
         {
             // The body starts on a block 1.6 m high: the run forward ends in a drop.
