@@ -260,7 +260,10 @@ namespace DarkFantasy.EditorTests
                 Assert.That(clips.Ready, "the clip skeleton was built; problem: " + (clips.Problem ?? "none reported, enabled=" + clips.isActiveAndEnabled
                     + " playing=" + Application.isPlaying + " frame=" + Time.frameCount + " log: " + string.Join(" | ", log)));
                 probe = WatcherMotionProbe.Begin(Path.Combine(Application.temporaryCachePath, name), scenario, 0, 384, true, startBlock);
-                for (int guard = 0; guard < 6000 && !probe.Done; guard++) yield return null;
+                // With the editor in the background the game advances much less often than the test is polled, so the
+                // limit is in seconds, not in polls.
+                double deadline = EditorApplication.timeSinceStartup + 600.0;
+                while (!probe.Done && EditorApplication.timeSinceStartup < deadline) yield return null;
                 Assert.That(probe.Done, "the scenario finished");
                 Assert.That(probe.Error, Is.Null);
                 CheckEveryFrame(probe);

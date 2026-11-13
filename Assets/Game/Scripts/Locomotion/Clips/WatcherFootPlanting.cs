@@ -65,6 +65,8 @@ namespace DarkFantasy.Locomotion
         public Vector3 BodyVelocity { get; set; }
         /// <summary>False in the air and during a landing, set by the owner every frame. The pelvis then returns to the clip height.</summary>
         public bool PelvisMayDrop { get; set; } = true;
+        /// <summary>False while the body is in the air, set by the owner every frame. The feet then do not follow the ground.</summary>
+        public bool Grounded { get; set; } = true;
         /// <summary>World height of the ground under the body, set by the owner every frame.</summary>
         public float GroundHeight { get; set; }
 
@@ -166,6 +168,8 @@ namespace DarkFantasy.Locomotion
                 foot.Offset = Vector2.zero;
                 foot.Lift = 0f;
                 foot.HasPrevious = false;
+                foot.HasTerrain = false;
+                foot.Terrain = 0f;
                 return;
             }
             float dt = Time.deltaTime;
@@ -265,7 +269,9 @@ namespace DarkFantasy.Locomotion
             // each foot is found with its own ray; the foot is moved up or down by the difference and tilted to the
             // slope while it is near the ground. On a flat floor both are zero and nothing changes.
             Vector3 normal = Vector3.up;
-            float terrain = SampleTerrain(ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y), ref normal);
+            // In the air the ground falls away under the body. A foot that followed it would start the landing below
+            // the floor, so in the air the foot stays on the body's plane.
+            float terrain = Grounded ? SampleTerrain(ball + new Vector3(foot.Offset.x, 0f, foot.Offset.y), ref normal) : 0f;
             if (!foot.HasTerrain) { foot.Terrain = terrain; foot.Normal = normal; foot.HasTerrain = true; }
             foot.Terrain = Mathf.MoveTowards(foot.Terrain, terrain, TerrainSpeed * dt);
             foot.Normal = Vector3.Slerp(foot.Normal, normal, 1f - Mathf.Exp(-dt / .08f));
