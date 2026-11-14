@@ -1,0 +1,459 @@
+using System;
+using System.Collections.Generic;
+using DarkFantasy.EventFocus;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace DarkFantasy.Dialogue
+{
+    /// <summary>
+    /// Client-side presentation and input for Group and Solo dialogues. It keeps only what the local player did
+    /// (selection, "sent" flag, cancel hold) and renders the latest server snapshot; it never decides a result.
+    /// Created automatically by <see cref="DialogueDirector"/>.
+    /// Input: keyboard (arrows or digits to select, Enter to confirm, hold Esc or Backspace to cancel for everybody, M for reduced
+    /// motion) and mouse (click an answer, double click or button to confirm, two-step cancel button). A short Esc tap opens the system
+    /// menu, which stays available and never votes for anybody; in Solo, Esc leaves at once.
+    /// </summary>
+    [DisallowMultipleComponent, RequireComponent(typeof(DialogueDirector))]
+    public sealed class DialoguePresenter : MonoBehaviour
+    {
+        private const string ReducedMotionKey = "DarkFantasy.Dialogue.ReducedMotion";
+
+        [Header("Wheel")]
+        [SerializeField, Range(2, 8), Tooltip("Extra full turns before settling; purely visual.")] private int wheelFullTurns = 4;
+        [SerializeField, Range(.05f, .6f), Tooltip("Fraction of the spin spent accelerating.")] private float accelFraction = .25f;
+        [Header("Input")]
+        [SerializeField, Min(.3f), Tooltip("Hold Esc or Backspace this long to cancel a Group dialogue for everybody. A tap does nothing, so it cannot be done by accident.")] private float cancelHoldSeconds = 1f;
+        [SerializeField, Min(.05f), Tooltip("An Esc press shorter than this opens the system menu instead of counting towards cancel.")] private float tapSeconds = .3f;
+        [SerializeField, Min(.1f), Tooltip("Two clicks on the same answer within this time confirm it.")] private float doubleClickSeconds = .45f;
+        [Header("Presentation")]
+        [SerializeField] private int sortingOrder = 220;
+        [SerializeField, Min(.5f)] private float noticeSeconds = 3.5f;
+
+        private DialogueDirector director;
+        private SoloObserverLabels labels;
+        private Canvas canvas;
+        private GroupVotePanel votePanel;
+        private WheelPanel wheelPanel;
+        private SoloPanel soloPanel;
+        private RectTransform noticeBox;
+        private Text notice;
+        private GroupSnapshot group; private bool hasGroup;
+        private LocalVoteView local;
+        private SoloNodeMsg solo; private bool hasSolo; private int soloSelection; private int soloAnsweredRevision = -1;
+        private readonly HashSet<int> endedSessions = new HashSet<int>();
+        private int chosenShownSession = -1, chosenShownRevision = -1;
+        private float cancelHeld, mouseCancelHeld;
+        private double noticeUntil, lastClickAt;
+        private int lastClickRow = -1;
+        private bool reducedMotion, reducedMotionLoaded;
+        private IDisposable clientLease;
+        private NetworkObject leaseBody;
+        private string labelHiddenSource;
+        private IDisposable closingSubtitle; private int closingSession = -1, closingRevision = -1;
+        private bool cursorHeld;
+        private CursorLockMode savedLock;
+
+        private static int busyFrame = -10;
+        private float escHeld;
+        /// <summary>
+        /// True while a dialogue panel is up and the system menu is closed: the main menu then leaves Esc to the dialogue
+        /// (same mechanism as <c>WorkerDialogueInteractor.ReservesEscape</c>). A short tap of Esc in a Group dialogue still
+        /// opens the system menu, from here.
+        /// </summary>
+        public static bool ReservesEscape => busyFrame >= Time.frameCount - 1 && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() { busyFrame = -10; }
+
+        public bool IsBusy => hasGroup || hasSolo;
+        /// <summary>True while this client holds its own input lease on its own body.</summary>
+        public bool HoldsInputLease => clientLease != null;
+        /// <summary>Session id of the Group dialogue shown now, or 0.</summary>
+        public int ShownGroupSession => hasGroup ? group.SessionId : 0;
+        public GroupPhase ShownGroupPhase => hasGroup ? group.Kind : GroupPhase.Ended;
+        /// <summary>Wheel and waiting animation off: the wheel jumps to its final pose, the moment of the result stays the same for everybody. Remembered between runs.</summary>
+        public bool ReducedMotion
+        {
+            get { LoadReducedMotion(); return reducedMotion; }
+            set
+            {
+                LoadReducedMotion(); reducedMotion = value;
+                try { PlayerPrefs.SetInt(ReducedMotionKey, value ? 1 : 0); } catch (Exception) { /* preference storage is optional */ }
+            }
+        }
+
+        private void LoadReducedMotion()
+        {
+            if (reducedMotionLoaded) return;
+            reducedMotionLoaded = true;
+            try { reducedMotion = PlayerPrefs.GetInt(ReducedMotionKey, 0) != 0; } catch (Exception) { reducedMotion = false; }
+        }
+
+        private void Awake() { director = GetComponent<DialogueDirector>(); labels = GetComponent<SoloObserverLabels>(); }
+
+        private void OnEnable()
+        {
+            if (director == null) director = GetComponent<DialogueDirector>();
+            if (labels == null) labels = GetComponent<SoloObserverLabels>();
+            director.GroupSnapshotReceived += OnGroup; director.StartRefused += OnRefused; director.VoteRejected += OnVoteRejected;
+            director.SoloNodeReceived += OnSolo; director.ClientReset += OnReset;
+        }
+
+        private void OnDisable()
+        {
+            if (director != null)
+            {
+                director.GroupSnapshotReceived -= OnGroup; director.StartRefused -= OnRefused; director.VoteRejected -= OnVoteRejected;
+                director.SoloNodeReceived -= OnSolo; director.ClientReset -= OnReset;
+            }
+            ReleaseLease(); ReleaseCursor(); SetSourceLabels(null);
+        }
+
+        private void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
+
+        // ------------------------------------------------------------------ server messages
+
+        private ulong LocalId => director.NetworkManager != null ? director.NetworkManager.LocalClientId : ulong.MaxValue;
+
+        private void OnGroup(GroupSnapshot s)
+        {
+            var nm = director.NetworkManager; if (nm == null) return;
+            if (!s.IsTerminal && endedSessions.Contains(s.SessionId)) return; // a late packet of a session that already ended
+            if (hasGroup && s.SessionId == group.SessionId && s.Version <= group.Version) return; // duplicate or reordered
+            if (s.IsTerminal)
+            {
+                endedSessions.Add(s.SessionId);
+                if (hasGroup && s.SessionId != group.SessionId) return; // the end of some other session does not close this one
+                ShowNotice(s.Notice);
+                StopClosing();
+                if (labels != null) labels.HideGroupLine(s.SessionId);
+                hasGroup = false; chosenShownSession = -1;
+                return;
+            }
+            bool newSession = !hasGroup || s.SessionId != group.SessionId;
+            if (newSession) { local = new LocalVoteView { Selection = -1 }; lastClickRow = -1; }
+            bool revisionChanged = !newSession && s.Revision != group.Revision;
+            group = s; hasGroup = true;
+            if (revisionChanged) { local.Selection = -1; local.Sent = false; local.Rejection = null; lastClickRow = -1; }
+            // The server counted this vote, so the local "sent" state is over.
+            foreach (var v in s.Voters) if (v.ClientId == nm.LocalClientId && v.Pick >= 0) local.Sent = false;
+            UpdateChosenLabel(nm, s);
+            UpdateClosingLine(nm, s);
+        }
+
+        // A closing line (a node without choices) has no vote and no panel: it is spoken as a subtitle for its reading time.
+        private bool GroupClosing => hasGroup && group.Kind == GroupPhase.Line && group.Choices.Length == 0;
+
+        private void UpdateClosingLine(NetworkManager nm, GroupSnapshot s)
+        {
+            if (s.Kind != GroupPhase.Line || s.Choices.Length != 0) { StopClosing(); return; }
+            if (closingSession == s.SessionId && closingRevision == s.Revision) return;
+            StopClosing(); closingSession = s.SessionId; closingRevision = s.Revision;
+            float remaining = s.PhaseEnd > 0.0 ? (float)(s.PhaseEnd - nm.ServerTime.Time) : DialogueSpeech.ReadingSeconds(s.Line);
+            closingSubtitle = DialogueSpeech.ShowSubtitle(s.NodeSpeaker, s.Line, Mathf.Max(.5f, remaining));
+        }
+
+        private void StopClosing() { closingSubtitle?.Dispose(); closingSubtitle = null; closingSession = closingRevision = -1; }
+
+        // The winning line is shown over the player who speaks it, for everybody, once per result.
+        private void UpdateChosenLabel(NetworkManager nm, GroupSnapshot s)
+        {
+            if (labels == null) return;
+            if (s.Kind != GroupPhase.ChosenLine || s.ChosenIndex < 0 || s.ChosenIndex >= s.Choices.Length)
+            { labels.HideGroupLine(s.SessionId); chosenShownSession = -1; return; }
+            if (chosenShownSession == s.SessionId && chosenShownRevision == s.Revision) return;
+            chosenShownSession = s.SessionId; chosenShownRevision = s.Revision;
+            string text = s.Choices[s.ChosenIndex].Text;
+            float remaining = s.PhaseEnd > 0.0 ? (float)(s.PhaseEnd - nm.ServerTime.Time) : DialogueSpeech.ReadingSeconds(text);
+            labels.ShowGroupLine(s.SessionId, s.ResultSpeakerId, s.ResultSpeakerName, text, remaining);
+        }
+
+        private void OnSolo(SoloNodeMsg node)
+        {
+            if (node.Choices == null) node.Choices = Array.Empty<ChoiceMsg>();
+            if (node.Ended) { hasSolo = false; StopClosing(); ShowNotice(node.Text); return; }
+            if (node.Closing)
+            {
+                StopClosing(); closingSession = node.RunId; closingRevision = node.Revision;
+                closingSubtitle = DialogueSpeech.ShowSubtitle(node.Speaker, node.Text, DialogueSpeech.ReadingSeconds(node.Text));
+            }
+            else if (closingSession == node.RunId) StopClosing();
+            if (!hasSolo || node.RunId != solo.RunId || node.Revision != solo.Revision) soloSelection = 0;
+            solo = node; hasSolo = true;
+        }
+
+        private void OnRefused(string reason) => ShowNotice(reason);
+
+        private void OnVoteRejected(int sessionId, DialogueVoteStatus status)
+        {
+            if (!hasGroup || sessionId != group.SessionId) return;
+            local.Sent = false;
+            if (MyVoteAccepted(group, LocalId)) return; // our vote is already counted; the refusal was about a second packet
+            switch (status)
+            {
+                case DialogueVoteStatus.Duplicate: local.Rejection = null; break;
+                case DialogueVoteStatus.Closed: local.Rejection = "Голосование уже закрыто"; break;
+                default: local.Rejection = "Голос не принят: ситуация изменилась, выбери ещё раз"; break;
+            }
+        }
+
+        private void OnReset()
+        {
+            hasGroup = false; hasSolo = false; chosenShownSession = -1; endedSessions.Clear(); StopClosing();
+            ReleaseLease(); ReleaseCursor(); HideAll(); SetSourceLabels(null);
+        }
+
+        private void ShowNotice(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            EnsureUi(); notice.text = text; noticeUntil = Time.unscaledTimeAsDouble + noticeSeconds;
+        }
+
+        // ------------------------------------------------------------------ per-frame
+
+        private void Update()
+        {
+            var nm = director != null ? director.NetworkManager : null;
+            if (nm == null || !nm.IsClient || !director.IsSpawned)
+            {
+                if (canvas != null) HideAll();
+                ReleaseLease(); ReleaseCursor(); SetSourceLabels(null);
+                return;
+            }
+            EnsureUi();
+            bool menu = DarkFantasy.UI.AdaptiveMainMenu.IsOpen; // the system menu stays available and takes the input while open
+            UpdateLease(nm);
+            UpdateCursor(menu);
+            if (noticeBox != null) noticeBox.gameObject.SetActive(Time.unscaledTimeAsDouble < noticeUntil);
+            if ((hasGroup || hasSolo) && !menu) busyFrame = Time.frameCount;
+            // World text of the NPC would shine through the panel: hide it while a panel of that source is on screen.
+            SetSourceLabels(hasGroup ? (group.Kind == GroupPhase.ChosenLine || GroupClosing ? null : group.SourceId) : hasSolo && !solo.Closing ? solo.SourceId : null);
+            if (menu) escHeld = 0f;
+            if (hasGroup) { soloPanel.Hide(); UpdateGroup(nm, menu); }
+            else
+            {
+                votePanel.Hide(); wheelPanel.Hide(); cancelHeld = 0f; mouseCancelHeld = 0f;
+                if (hasSolo) UpdateSolo(menu); else soloPanel.Hide();
+            }
+        }
+
+        private void UpdateGroup(NetworkManager nm, bool menu)
+        {
+            var s = group;
+            local.ReducedMotion = ReducedMotion; local.Clock = Time.unscaledTimeAsDouble;
+            bool wheelPhase = s.Kind == GroupPhase.Wheel;
+            if (!menu) HandleGroupInput(s, wheelPhase);
+            else { cancelHeld = 0f; mouseCancelHeld = 0f; }
+            local.CancelProgress = Mathf.Max(cancelHeld, mouseCancelHeld) / cancelHoldSeconds;
+            if (GroupClosing) { votePanel.Hide(); wheelPanel.Hide(); return; }
+            if (wheelPhase) { votePanel.Hide(); wheelPanel.Render(s, nm.LocalClientId, nm.ServerTime.Time, local, wheelFullTurns, accelFraction); }
+            else { wheelPanel.Hide(); votePanel.Render(s, nm.LocalClientId, local); }
+        }
+
+        private void HandleGroupInput(GroupSnapshot s, bool wheelPhase)
+        {
+            var kb = Keyboard.current; var mouse = Mouse.current;
+            ulong me = LocalId;
+            bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, me);
+            int count = Mathf.Min(s.Choices.Length, GroupVotePanel.MaxRows);
+
+            if (kb != null)
+            {
+                if (kb.mKey.wasPressedThisFrame) ReducedMotion = !ReducedMotion;
+                if (voting && count > 0 && !local.Sent)
+                {
+                    if (kb.downArrowKey.wasPressedThisFrame) local.Selection = (local.Selection + 1 + count) % count;
+                    if (kb.upArrowKey.wasPressedThisFrame) local.Selection = local.Selection < 0 ? count - 1 : (local.Selection - 1 + count) % count;
+                    int digit = DigitPressed(kb);
+                    if (digit >= 0 && digit < count) local.Selection = digit;
+                    // Confirm is explicit; the selection stays changeable until then.
+                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) ConfirmVote(s, count);
+                }
+                // Esc or Backspace, held: cancel for everybody. A short Esc tap opens the system menu instead (nothing is voted).
+                if (kb.escapeKey.isPressed || kb.backspaceKey.isPressed)
+                {
+                    cancelHeld += Time.unscaledDeltaTime;
+                    if (kb.escapeKey.isPressed) escHeld += Time.unscaledDeltaTime;
+                    if (cancelHeld >= cancelHoldSeconds) { cancelHeld = 0f; escHeld = -1000f; director.RequestCancel(s.SessionId); }
+                }
+                else cancelHeld = 0f;
+                if (kb.escapeKey.wasReleasedThisFrame)
+                {
+                    if (escHeld > 0f && escHeld < tapSeconds) OpenSystemMenu();
+                    escHeld = 0f;
+                }
+            }
+
+            if (mouse == null || Cursor.lockState == CursorLockMode.Locked) { mouseCancelHeld = 0f; return; }
+            HandleGroupPointer(s, wheelPhase, mouse.position.ReadValue(), mouse.leftButton.isPressed, mouse.leftButton.wasPressedThisFrame);
+        }
+
+        private void HandleGroupPointer(GroupSnapshot s, bool wheelPhase, Vector2 point, bool held, bool pressed)
+        {
+            bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, LocalId);
+            int count = Mathf.Min(s.Choices.Length, GroupVotePanel.MaxRows);
+            // The mouse cancel control also needs a held press (a fill shows the progress), so a stray click cannot end it for everybody.
+            bool overCancel = wheelPhase ? wheelPanel.CancelHit(point) : votePanel.CancelHit(point);
+            if (held && overCancel && (mouseCancelHeld > 0f || pressed))
+            {
+                mouseCancelHeld += Mathf.Max(Time.unscaledDeltaTime, .0001f);
+                if (mouseCancelHeld >= cancelHoldSeconds) { mouseCancelHeld = 0f; director.RequestCancel(s.SessionId); return; }
+            }
+            else mouseCancelHeld = 0f;
+            int row = wheelPhase ? -1 : votePanel.RowAt(point);
+            if (!pressed) return;
+            if (voting && !local.Sent && row >= 0 && row < count)
+            {
+                bool second = row == lastClickRow && Time.unscaledTimeAsDouble - lastClickAt <= doubleClickSeconds;
+                local.Selection = row; lastClickRow = row; lastClickAt = Time.unscaledTimeAsDouble;
+                if (second) ConfirmVote(s, count);
+                return;
+            }
+            var action = wheelPhase ? wheelPanel.ActionAt(point, local) : votePanel.ActionAt(point, local);
+            switch (action)
+            {
+                case FooterAction.Confirm: if (voting) ConfirmVote(s, count); break;
+                case FooterAction.ToggleMotion: ReducedMotion = !ReducedMotion; break;
+            }
+        }
+
+        private void OpenSystemMenu()
+        {
+            var menu = FindFirstObjectByType<DarkFantasy.UI.AdaptiveMainMenu>();
+            if (menu != null) menu.SetSessionMenu(true);
+        }
+
+        private void ConfirmVote(GroupSnapshot s, int count)
+        {
+            if (local.Selection < 0 || local.Selection >= count || local.Sent) return;
+            local.Sent = director.SendVote(s.SessionId, s.NodeId, s.Revision, s.Choices[local.Selection].Id);
+            local.Rejection = null;
+        }
+
+        private static bool MyVoteAccepted(GroupSnapshot s, ulong id)
+        {
+            foreach (var v in s.Voters) if (v.ClientId == id) return v.Pick >= 0;
+            return false;
+        }
+
+        private static int DigitPressed(Keyboard kb)
+        {
+            if (kb.digit1Key.wasPressedThisFrame) return 0; if (kb.digit2Key.wasPressedThisFrame) return 1;
+            if (kb.digit3Key.wasPressedThisFrame) return 2; if (kb.digit4Key.wasPressedThisFrame) return 3;
+            if (kb.digit5Key.wasPressedThisFrame) return 4; if (kb.digit6Key.wasPressedThisFrame) return 5;
+            if (kb.digit7Key.wasPressedThisFrame) return 6; if (kb.digit8Key.wasPressedThisFrame) return 7;
+            return -1;
+        }
+
+        private void UpdateSolo(bool menu)
+        {
+            if (solo.Closing) { soloPanel.Hide(); return; } // spoken as a subtitle; the run ends by itself
+            soloPanel.Render(solo, soloSelection);
+            if (menu) return;
+            var kb = Keyboard.current; var mouse = Mouse.current;
+            int count = Mathf.Min(solo.Choices.Length, SoloPanel.MaxRows);
+            bool canAnswer = !solo.Waiting && count > 0 && soloAnsweredRevision != solo.Revision;
+            int choice = -1;
+            if (kb != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { director.RequestCancel(solo.RunId); return; }
+                if (canAnswer)
+                {
+                    if (kb.downArrowKey.wasPressedThisFrame) soloSelection = (soloSelection + 1) % count;
+                    if (kb.upArrowKey.wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
+                    choice = DigitPressed(kb); if (choice >= count) choice = -1;
+                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) choice = soloSelection;
+                }
+            }
+            if (mouse != null && Cursor.lockState != CursorLockMode.Locked)
+            {
+                Vector2 point = mouse.position.ReadValue();
+                int row = soloPanel.RowAt(point);
+                if (canAnswer && row >= 0 && row < count && mouse.delta.ReadValue().sqrMagnitude > .01f) soloSelection = row;
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    if (soloPanel.LeaveHit(point)) { director.RequestCancel(solo.RunId); return; }
+                    if (canAnswer && row >= 0 && row < count) { soloSelection = row; choice = row; }
+                }
+            }
+            if (choice < 0 || !canAnswer) return;
+            // Guard against double submission until the server sends the next state.
+            if (director.SendSoloChoice(solo.RunId, solo.Revision, solo.Choices[choice].Id)) soloAnsweredRevision = solo.Revision;
+        }
+
+        // ------------------------------------------------------------------ locks and cursor
+
+        /// <summary>
+        /// A remote client holds its own lease on its own body so local input stops at once; the server holds its
+        /// own lease for server-side validation. Each side disposes only the lease it acquired.
+        /// </summary>
+        private void UpdateLease(NetworkManager nm)
+        {
+            bool want = (hasGroup || hasSolo) && !nm.IsServer;
+            if (!want) { ReleaseLease(); return; }
+            if (nm.LocalClient == null || nm.LocalClient.PlayerObject == null) return;
+            var body = nm.LocalClient.PlayerObject;
+            if (clientLease != null && leaseBody == body) return;
+            ReleaseLease(); // the body was replaced (respawn): move the lease to the new one
+            var locks = body.GetComponent<PlayerActionLocks>();
+            if (locks == null) locks = body.gameObject.AddComponent<PlayerActionLocks>();
+            clientLease = locks.Acquire(); leaseBody = body;
+        }
+
+        private void SetSourceLabels(string sourceId)
+        {
+            if (sourceId == labelHiddenSource) return;
+            if (labelHiddenSource != null) { var old = DialogueSource.Find(labelHiddenSource); if (old != null) old.SetWorldLabelsHidden(false); }
+            labelHiddenSource = sourceId;
+            if (sourceId != null) { var next = DialogueSource.Find(sourceId); if (next != null) next.SetWorldLabelsHidden(true); }
+        }
+
+        private void ReleaseLease() { clientLease?.Dispose(); clientLease = null; leaseBody = null; }
+
+        // Mouse choosing needs a free pointer: unlock it while a dialogue panel is up and give it back afterwards.
+        private void UpdateCursor(bool menu)
+        {
+            bool need = (hasGroup && !GroupClosing) || (hasSolo && !solo.Closing);
+            if (need && !cursorHeld) { savedLock = Cursor.lockState; cursorHeld = true; }
+            if (need) { if (!menu) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; } }
+            else ReleaseCursor();
+        }
+
+        private void ReleaseCursor()
+        {
+            if (!cursorHeld) return;
+            cursorHeld = false;
+            if (!DarkFantasy.UI.AdaptiveMainMenu.IsOpen && savedLock == CursorLockMode.Locked)
+            { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+        }
+
+        // ------------------------------------------------------------------ ui
+
+        private void HideAll()
+        {
+            votePanel?.Hide(); soloPanel?.Hide(); wheelPanel?.Hide();
+            if (noticeBox != null) noticeBox.gameObject.SetActive(false);
+        }
+
+        private void EnsureUi()
+        {
+            if (canvas != null) return;
+            canvas = DialogueUi.MakeCanvas(null, "Dialogue UI", sortingOrder);
+            votePanel = new GroupVotePanel(canvas.transform);
+            soloPanel = new SoloPanel(canvas.transform);
+            wheelPanel = new WheelPanel(canvas.transform);
+            noticeBox = DialogueUi.Rect("Notice", canvas.transform);
+            noticeBox.anchorMin = noticeBox.anchorMax = noticeBox.pivot = new Vector2(.5f, 1f);
+            // Upper centre and at most 760 of the 1600 reference pixels wide: it never reaches the right quarter (currency HUD).
+            noticeBox.sizeDelta = new Vector2(760f, 110f); noticeBox.anchoredPosition = new Vector2(0f, -36f);
+            DialogueUi.Paper(noticeBox, DialogueLook.Paper);
+            DialogueUi.VerticalLayout(noticeBox, new RectOffset(28, 28, 14, 16), 0f, false);
+            notice = DialogueUi.Label(DialogueUi.Rect("Text", noticeBox), 28, DialogueLook.Ink, TextAnchor.MiddleCenter, true);
+            notice.resizeTextForBestFit = true; notice.resizeTextMinSize = 16; notice.resizeTextMaxSize = 26;
+            noticeBox.gameObject.SetActive(false);
+        }
+    }
+}

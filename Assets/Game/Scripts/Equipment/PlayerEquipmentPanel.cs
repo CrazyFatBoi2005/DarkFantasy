@@ -18,6 +18,8 @@ namespace DarkFantasy.Equipment
         private bool previousVisible;
         private Vector2 scroll;
         private string result;
+        /// <summary>Hides only the key-hint strip in the bottom left corner while true (a tutorial that teaches the keys itself sets it). Tab keeps working.</summary>
+        public bool HintStripSuppressed { get; set; }
         private static readonly string[] Names = { "Сила", "Ловкость", "Телосложение", "Интеллект", "Мудрость", "Харизма" };
         private void Awake()
         {
@@ -77,7 +79,7 @@ namespace DarkFantasy.Equipment
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton && skeleton.Controls && !skeleton.Local) return;
             if (!open)
-            { GUI.Label(new Rect(18, Screen.height-45, 650, 30), network.HasClass ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Выберите класс перед выходом: TAB"); return; }
+            { if (!HintStripSuppressed) GUI.Label(new Rect(18, Screen.height-45, 650, 30), network.HasClass ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Выберите класс перед выходом: TAB"); return; }
             GUILayout.BeginArea(new Rect(20,20,Mathf.Min(620,Screen.width-40),Screen.height-40), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("ПЕРСОНАЖ И ЭКИПИРОВКА · TAB — закрыть");

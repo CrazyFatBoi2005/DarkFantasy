@@ -25,22 +25,33 @@ namespace DarkFantasy.Dialogue
     }
     [Serializable] public sealed class DialogueChoice
     {
-        [SerializeField] private string id, text, next;
+        [SerializeField] private string id, text, next, effect;
         public string Id => id; public string Text => text; public string Next => next;
+        /// <summary>Optional scenario effect id. Group runs apply it exactly once when the choice is committed; Solo ignores it.</summary>
+        public string Effect => effect;
     }
     [Serializable] public sealed class DialogueNode
     {
         [SerializeField] private string id, speaker, text;
-        [SerializeField] private string[] on_enter_set_flags;
+        [SerializeField] private string[] on_enter_set_flags, intellect_lines;
         [SerializeField] private DialogueChoice[] choices;
         public string Id => id; public string Speaker => speaker; public string Text => text;
+        public bool HasIntellectLines => intellect_lines != null && intellect_lines.Length != 0;
+        public string LineForIntellect(int tier) => HasIntellectLines ? intellect_lines[tier] : Text;
+        internal bool HasCompleteIntellectLines => !HasIntellectLines ||
+            (intellect_lines.Length == 3 && Array.TrueForAll(intellect_lines, line => !string.IsNullOrWhiteSpace(line)));
         public IReadOnlyList<DialogueChoice> Choices => choices ?? Array.Empty<DialogueChoice>();
         public IEnumerable<string> Flags => on_enter_set_flags ?? Array.Empty<string>();
+        /// <summary>A node without choices is a closing line: it is spoken and the dialogue ends, nothing is asked.</summary>
+        public bool IsTerminal => Choices.Count == 0;
     }
     [Serializable] public sealed class DialogueGraph
     {
         [SerializeField] private DialogueEntry[] entry_rules_first_match;
         [SerializeField] private DialogueNode[] nodes;
+        // Optional "mode": "solo" | "group". Missing means Solo, so every existing JSON keeps working.
+        [SerializeField] private string mode;
+        public DialogueMode Mode => DialogueModes.TryParse(mode, out var parsed) ? parsed : DialogueMode.Solo;
         public static DialogueGraph Parse(string json)
         {
             var graph = JsonUtility.FromJson<DialogueGraph>(json);
@@ -57,12 +68,14 @@ namespace DarkFantasy.Dialogue
         public void Validate()
         {
             if (nodes == null || nodes.Length == 0 || entry_rules_first_match == null || entry_rules_first_match.Length == 0) throw new ArgumentException("Missing nodes or entries");
+            if (!DialogueModes.TryParse(mode, out _)) throw new ArgumentException("Unknown dialogue mode: " + mode);
             var ids = new HashSet<string>(); var choices = new HashSet<string>();
             foreach (var n in nodes)
                 if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");
             foreach (var n in nodes)
             {
-                if (n.Choices.Count == 0) throw new ArgumentException("Node has no exit: " + n.Id);
+                if (!n.HasCompleteIntellectLines || (n.HasIntellectLines && Mode != DialogueMode.Group))
+                    throw new ArgumentException("Expected three non-empty intellect lines on group node " + n.Id);
                 foreach (var c in n.Choices)
                     if (c == null || string.IsNullOrEmpty(c.Id) || !choices.Add(c.Id) || (c.Next != "END" && !ids.Contains(c.Next))) throw new ArgumentException("Invalid choice in " + n.Id);
             }
@@ -73,6 +86,7 @@ namespace DarkFantasy.Dialogue
         {
             if (id == "END") return true;
             if (!visited.Add(id)) return false;
+            if (Find(id).IsTerminal) return true; // a closing line ends the dialogue by itself
             foreach (var c in Find(id).Choices) if (CanReachEnd(c.Next, visited)) return true;
             return false;
         }

@@ -113,7 +113,7 @@ namespace DarkFantasy.FranksConveyor
                         (!controller.enabled || !controller.isGrounded))) return;
                 }
             }
-            partyCheckpoint.Capture(id, CaptureCheckpointWorld);
+            if (partyCheckpoint.Capture(id, CaptureCheckpointWorld)) DarkFantasy.Castle.CastleHooks.CheckpointSaved(id.ToString());
         }
 
         CheckpointWorld CaptureCheckpointWorld()
@@ -187,6 +187,7 @@ namespace DarkFantasy.FranksConveyor
             }
             Physics.SyncTransforms();
             Say("Команда вернулась к последней контрольной точке.");
+            DarkFantasy.Castle.CastleHooks.CheckpointRestored();
             return true;
         }
 
