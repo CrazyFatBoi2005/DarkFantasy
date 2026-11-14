@@ -308,7 +308,7 @@ namespace DarkFantasy.Locomotion
             bool jumpPressed = false;
 
             if (!Autopilot && keyboard != null && keyboard.escapeKey.wasPressedThisFrame
-                && DarkFantasy.Net.NetPlayer.Local == null)
+                && DarkFantasy.Net.NetPlayer.Local == null && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None : CursorLockMode.Locked;

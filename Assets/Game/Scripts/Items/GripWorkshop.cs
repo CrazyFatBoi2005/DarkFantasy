@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Map;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,6 +15,23 @@ namespace DarkFantasy.Items
         [SerializeField] private Camera studio;
         [SerializeField] private HeldItem[] items;
         [SerializeField] private GameObject stairs;
+        [SerializeField] private WatcherMapPose mapPose;
+        private bool mapMode;
+        public bool MapMode => mapMode;
+        public WatcherMapPose MapPose => mapPose;
+        public void SetMapMode(bool value)
+        {
+            if (!mapPose || mapMode == value) return;
+            mapMode = value;
+            if (value)
+            {
+                if (hands.Held) { var item = hands.Held; hands.Place(); item.gameObject.SetActive(false); }
+                SetMovement(0);
+                view = 0; distance = .85f; elevation = -18f; orbit = -20f;
+                mapPose.SetOpen(true);
+            }
+            else { mapPose.Cancel(); SelectItem(selected); }
+        }
         [SerializeField, Range(.2f, 2f)] private float walkSpeed = 1.2f;
         private GripPoseProfile[] originals, drafts;
         private Stack<string>[] undo;
@@ -139,7 +157,7 @@ namespace DarkFantasy.Items
         {
             if (!Draft) return;
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-            CurrentItem.RefreshAuthoredGrip();
+            if (!mapMode) CurrentItem.RefreshAuthoredGrip();
             float speed = walkSpeed / Mathf.Max(.1f, player.WalkSpeed);
             player.SetEventFocusLook(player.transform.rotation * Quaternion.Euler(lookPitch, 0, 0));
             player.AutoMove = movement == 0 ? Vector2.zero : Vector2.up * speed;
@@ -165,7 +183,7 @@ namespace DarkFantasy.Items
         private void LateUpdate()
         {
             if (!Draft) return;
-            if (captureAt > 0 && Time.time >= captureAt)
+            if (!mapMode && captureAt > 0 && Time.time >= captureAt)
             {
                 captureAt = 0;
                 if (!Draft.AuthoredFingers) hands.GetComponent<HeldItemGrasp>().CaptureTo(Draft);
@@ -174,7 +192,9 @@ namespace DarkFantasy.Items
             studio.rect = new Rect(.36f, 0, .64f, 1);
             // Letterbox preserves the gameplay aspect ratio instead of cropping the held item.
             eye.rect = new Rect(.36f, .18f, .64f, .64f);
-            var focus = view == 0 ? hands.RightSocket.position : player.transform.position + Vector3.up * .9f;
+            var focus = view == 0
+                ? (mapMode && mapPose.Sheet && mapPose.Sheet.gameObject.activeSelf ? mapPose.Sheet.position : hands.RightSocket.position)
+                : player.transform.position + Vector3.up * .9f;
             studio.fieldOfView = view == 0 ? 36 : 42;
             studio.transform.position = focus + player.transform.rotation * Quaternion.Euler(elevation, orbit, 0) * Vector3.forward * (view == 0 ? distance : 3.5f);
             studio.transform.LookAt(focus);
@@ -188,12 +208,11 @@ namespace DarkFantasy.Items
             if (!Draft) return;
             // IMGUI supplies Game View coordinates even when its controls consume InputSystem clicks.
             var click = Event.current;
-            if (pickContact && click.type == EventType.MouseDown && click.button == 0 && click.mousePosition.x > Screen.width * .36f)
+            if (!mapMode && pickContact && click.type == EventType.MouseDown && click.button == 0 && click.mousePosition.x > Screen.width * .36f)
             { PickContactAt(click.mousePosition); click.Use(); }
-            if (pickDisplay && click.type == EventType.MouseDown && click.button == 0 && click.mousePosition.x > Screen.width * .36f)
+            if (!mapMode && pickDisplay && click.type == EventType.MouseDown && click.button == 0 && click.mousePosition.x > Screen.width * .36f)
             { PickDisplayAt(click.mousePosition); click.Use(); }
-            DrawContactMarkers();
-            DrawDisplayGuides();
+            if (!mapMode) { DrawContactMarkers(); DrawDisplayGuides(); }
             float scale = Mathf.Clamp(Screen.height / 900f, .65f, 1.6f);
             var old = GUI.matrix; GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = Screen.width * .36f / scale;
@@ -209,6 +228,18 @@ namespace DarkFantasy.Items
             GUI.DrawTexture(new Rect(0, 0, width, Screen.height / scale), Texture2D.whiteTexture); GUI.color = color;
             GUILayout.BeginArea(new Rect(12, 10, width - 24, Screen.height / scale - 20));
             GUILayout.Label("МАСТЕРСКАЯ ХВАТОВ · WATCHER", GUI.skin.box);
+            if (mapPose && GUILayout.Button(mapMode ? "К хватам предметов" : "Карта · хват двумя руками"))
+                SetMapMode(!mapMode);
+            if (mapMode)
+            {
+                view = GUILayout.Toolbar(view, new[] { "Кисти", "Персонаж", "Первое лицо" });
+                if (GUILayout.Button("Достать карту")) mapPose.SetOpen(true);
+                if (GUILayout.Button("Убрать карту")) mapPose.SetOpen(false);
+                GUILayout.Label("Точки контакта, поворот и сжатие каждой кисти — в Inspector мастерской.");
+                GUILayout.EndArea();
+                GUI.matrix = old;
+                return;
+            }
             string[] names = new string[items.Length]; for (int i = 0; i < names.Length; i++) names[i] = items[i].DisplayName;
             int next = GUILayout.SelectionGrid(selected, names, 3); if (next != selected) SelectItem(next);
             view = GUILayout.Toolbar(view, new[] { "Кисть", "Персонаж", "Первое лицо" });

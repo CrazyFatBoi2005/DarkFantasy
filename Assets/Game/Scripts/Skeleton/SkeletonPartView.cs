@@ -39,6 +39,8 @@ namespace DarkFantasy.Skeleton
         public double ReviveStart { get; private set; }
         public float ReviveProgress => ReviveStart > 0d
             ? Mathf.Clamp01((float)((world.ReviveClock - ReviveStart) / SkeletonWorld.ReviveSeconds)) : 0f;
+        internal float SampledReviveProgress => ReviveStart > 0d
+            ? Mathf.Clamp01(SkeletonRevivePose.SamplePoseSeconds(world.ReviveClock - ReviveStart) / SkeletonWorld.ReviveSeconds) : 0f;
         internal void ResetDeathFlight() { deathFlight = DeathLanded = false; deathLaunch = null; }
         internal void SetRevivePreview(double start, Vector3 position, Quaternion rotation)
         {
@@ -259,7 +261,7 @@ namespace DarkFantasy.Skeleton
         {
             if (!initialized || !applied) return;
             UpdatePose(); FollowEquipment(); RefreshSkullLayer();
-            if (reviveVisual) reviveVisual.Evaluate(ReviveProgress, transform.position);
+            if (reviveVisual) reviveVisual.Evaluate(SampledReviveProgress, transform.position);
         }
         private void UpdatePose()
         {
@@ -296,7 +298,8 @@ namespace DarkFantasy.Skeleton
                     transform.SetPositionAndRotation(grip.position, grip.rotation);
                 if (ReviveStart > 0d && reviveVisual)
                 {
-                    float progress = ReviveProgress;
+                    // The skull and the reconstructed body must use the same pose frame when docking.
+                    float progress = SampledReviveProgress;
                     float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.76f, .99f, progress));
                     if (pull > 0f && reviveVisual.TryHeadPose(progress, out var neck, out var neckRotation))
                         transform.SetPositionAndRotation(Vector3.Lerp(transform.position, neck, pull),

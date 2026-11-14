@@ -1,3 +1,4 @@
+using System;
 using DarkFantasy.Items;
 using UnityEngine;
 
@@ -7,6 +8,8 @@ namespace DarkFantasy.Skeleton
     [DefaultExecutionOrder(275), DisallowMultipleComponent]
     public sealed class SkeletonRevivePose : MonoBehaviour
     {
+        private const int PoseFramesPerSecond = 8;
+        [Header("Revive gesture")]
         [SerializeField, Min(.05f)] private float raiseSeconds = .42f;
         [SerializeField, Min(.05f)] private float lowerSeconds = .28f;
         [SerializeField, Min(.05f)] private float finishLowerSeconds = .68f;
@@ -18,12 +21,19 @@ namespace DarkFantasy.Skeleton
         private Quaternion upperBase, forearmBase, handBase, heldWrist;
         private Transform restArm;
         private Quaternion restUpper, restForearm, restHand;
+        private Quaternion sampledUpper, sampledForearm, sampledHand;
+        private float sampledWeight = -1f, sampledGesture = -1f;
         private GripPoseProfile skullGrip;
-        private float weight, gestureTime;
+        private float weight, gestureTime, raiseFrom, lowerFrom;
+        private double lowerElapsed;
         private bool finishing;
         public bool Channeling { get; private set; }
         public float Progress { get; private set; }
         public float PoseWeight => weight;
+
+        // Only the visible pose follows this clock. The actual channel and control locks use server time.
+        public static float SamplePoseSeconds(double elapsedSeconds) =>
+            (float)(Math.Floor(Math.Max(0d, elapsedSeconds) * PoseFramesPerSecond) / PoseFramesPerSecond);
 
         private void Awake()
         {
@@ -38,7 +48,9 @@ namespace DarkFantasy.Skeleton
             RestoreBasePose();
             held = null;
             Channeling = finishing = false;
-            weight = Progress = gestureTime = 0f;
+            weight = Progress = gestureTime = raiseFrom = lowerFrom = 0f;
+            lowerElapsed = 0d;
+            sampledWeight = sampledGesture = -1f;
         }
 
         public void TickPresentation(bool pressed, float progress, float dt)
@@ -47,13 +59,14 @@ namespace DarkFantasy.Skeleton
             bool valid = part && part.Slot == SkeletonSlot.Skull && part.OriginalBodyId != body.BodyId &&
                 body.World.Body(part.OriginalBodyId) is SkeletonBody other && other && other.AshDead && body.CanInteract;
             bool channeling = pressed && valid;
-            if (channeling && held != part)
+            if (channeling && (!Channeling || held != part))
             {
+                raiseFrom = held == part ? weight : 0f;
+                if (held != part && body.Grip)
+                    heldWrist = Quaternion.Inverse(body.transform.rotation) * body.Grip.parent.rotation;
                 held = part;
-                Progress = weight = gestureTime = 0f;
                 finishing = false;
-                if (!body.Grip) return;
-                heldWrist = Quaternion.Inverse(body.transform.rotation) * body.Grip.parent.rotation;
+                sampledWeight = sampledGesture = -1f;
             }
 
             if (!channeling && Channeling)
@@ -62,14 +75,25 @@ namespace DarkFantasy.Skeleton
                 // finish its follow-through after the server clears the hand slot.
                 finishing = held && held.Location == PartLocation.Installed && held.Target == held.OriginalBodyId;
                 if (finishing) gestureTime = 1f;
+                lowerFrom = weight;
+                lowerElapsed = 0d;
             }
-            Channeling = channeling;
-            if (channeling) gestureTime = progress;
-            Progress = channeling ? progress : 0f;
+            else if (!channeling && weight > 0f)
+                lowerElapsed += dt;
 
-            float duration = channeling ? raiseSeconds : finishing ? finishLowerSeconds : lowerSeconds;
-            weight = Mathf.MoveTowards(weight, channeling ? 1f : 0f, dt / duration);
+            if (channeling)
+            {
+                gestureTime = part.SampledReviveProgress;
+                weight = Mathf.Lerp(raiseFrom, 1f, gestureTime * SkeletonWorld.ReviveSeconds / raiseSeconds);
+            }
+            else if (weight > 0f)
+            {
+                float duration = finishing ? finishLowerSeconds : lowerSeconds;
+                weight = Mathf.Max(0f, lowerFrom - SamplePoseSeconds(lowerElapsed) / duration);
+            }
             if (!channeling && weight <= 0f) held = null;
+            Channeling = channeling;
+            Progress = channeling ? progress : 0f;
         }
 
         private void LateUpdate()
@@ -87,10 +111,31 @@ namespace DarkFantasy.Skeleton
                 restUpper = ItemCarryPose.BindRotation(body.Model, u);
                 restForearm = ItemCarryPose.BindRotation(body.Model, f);
                 restHand = ItemCarryPose.BindRotation(body.Model, h);
+                sampledWeight = sampledGesture = -1f;
             }
 
             upper = u; forearm = f; hand = h;
             upperBase = u.localRotation; forearmBase = f.localRotation; handBase = h.localRotation;
+            if (sampledWeight != weight || sampledGesture != gestureTime)
+            {
+                SampleArm(u, f, h, left);
+                sampledWeight = weight;
+                sampledGesture = gestureTime;
+                sampledUpper = u.localRotation;
+                sampledForearm = f.localRotation;
+                sampledHand = h.localRotation;
+            }
+            else
+            {
+                // Parent and camera can keep moving while the authored arm pose holds its frame.
+                u.localRotation = sampledUpper;
+                f.localRotation = sampledForearm;
+                h.localRotation = sampledHand;
+            }
+        }
+
+        private void SampleArm(Transform u, Transform f, Transform h, bool left)
+        {
             var space = body.transform;
             float side = left ? -1f : 1f;
             float phase = Mathf.SmoothStep(0f, 1f, weight);

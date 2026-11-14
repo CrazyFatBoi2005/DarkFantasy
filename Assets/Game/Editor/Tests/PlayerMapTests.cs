@@ -1,0 +1,138 @@
+using DarkFantasy.Map;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class PlayerMapTests
+    {
+        private MapDefinition definition;
+        [SetUp] public void SetUp()
+        {
+            definition = ScriptableObject.CreateInstance<MapDefinition>();
+            var so = new SerializedObject(definition);
+            so.FindProperty("worldBounds").rectValue = new Rect(-8,-8,16,16);
+            var floors = so.FindProperty("floors"); floors.arraySize = 2;
+            for (int i = 0; i < 2; i++)
+            {
+                var f = floors.GetArrayElementAtIndex(i);
+                f.FindPropertyRelative("id").stringValue = "f" + i;
+                f.FindPropertyRelative("minHeight").floatValue = i * 4;
+                f.FindPropertyRelative("maxHeight").floatValue = (i+1)*4;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        [TearDown] public void TearDown() => Object.DestroyImmediate(definition);
+        [Test] public void TwoPlayersRevealUnionOnSameFloor()
+        {
+            var map = new MapExploration(definition);
+            map.Reveal(0,new Vector2(-4,-4),2); map.Reveal(0,new Vector2(4,4),2);
+            Assert.IsTrue(map.IsRevealed(0,new Vector2(-4,-4)));
+            Assert.IsTrue(map.IsRevealed(0,new Vector2(4,4)));
+            Assert.IsFalse(map.IsRevealed(0,Vector2.zero));
+        }
+        [Test] public void RevealDoesNotLeakToOtherFloor()
+        {
+            var map = new MapExploration(definition); map.Reveal(0,Vector2.zero,4);
+            Assert.IsTrue(map.IsRevealed(0,Vector2.zero)); Assert.IsFalse(map.IsRevealed(1,Vector2.zero));
+        }
+        [Test] public void RepeatedRevealIsIdempotent()
+        {
+            var map = new MapExploration(definition);
+            Assert.IsTrue(map.Reveal(0,Vector2.zero,4)); int revision = map.Revision;
+            Assert.IsFalse(map.Reveal(0,Vector2.zero,4)); Assert.AreEqual(revision,map.Revision);
+        }
+        [Test] public void RadiusIsCircularRatherThanSquare()
+        {
+            Assert.IsTrue(MapExploration.InCircle(new Vector2(3,0),Vector2.zero,3));
+            Assert.IsFalse(MapExploration.InCircle(new Vector2(3,3),Vector2.zero,3));
+        }
+        [Test] public void InvalidInputsCannotRevealMap()
+        {
+            var map = new MapExploration(definition);
+            Assert.IsFalse(map.Reveal(-1,Vector2.zero,4));
+            Assert.IsFalse(map.Reveal(0,new Vector2(float.NaN,0),4));
+            Assert.IsFalse(map.Reveal(0,Vector2.zero,float.PositiveInfinity));
+            Assert.AreEqual(0,map.Revision);
+        }
+        [Test] public void FloorHeightBoundaryBelongsToUpperFloor()
+        { Assert.AreEqual(0,definition.FloorAt(3.99f)); Assert.AreEqual(1,definition.FloorAt(4)); Assert.AreEqual(-1,definition.FloorAt(9)); }
+        [Test] public void SaveRestoresSharedExplorationOnAllFloors()
+        {
+            var map = new MapExploration(definition); map.Reveal(0,Vector2.zero,3); map.Reveal(1,new Vector2(5,5),2);
+            var restored = new MapExploration(definition);
+            Assert.IsTrue(restored.TryLoad(map.ToJson())); CollectionAssert.AreEqual(map.Words,restored.Words);
+        }
+        [Test] public void IncompatibleLayoutDoesNotOverwriteCurrentMask()
+        {
+            var map = new MapExploration(definition); string json = map.ToJson();
+            var so = new SerializedObject(definition); so.FindProperty("layoutVersion").intValue = 2; so.ApplyModifiedPropertiesWithoutUndo();
+            map.Reveal(0,Vector2.zero,2);
+            Assert.IsFalse(map.TryLoad(json)); Assert.IsTrue(map.IsRevealed(0,Vector2.zero));
+        }
+        [Test] public void CorruptSaveDoesNotDestroyExploration()
+        {
+            var map = new MapExploration(definition); map.Reveal(0,Vector2.zero,2);
+            Assert.IsFalse(map.TryLoad("{}")); Assert.IsFalse(map.TryLoad("not json"));
+            Assert.IsTrue(map.IsRevealed(0,Vector2.zero));
+        }
+        [Test] public void MapCoordinateRoundTripPreservesWorldPosition()
+        {
+            Vector2 world = new Vector2(-3,5);
+            Assert.That(Vector2.Distance(world,definition.UvToWorld(definition.WorldToUv(world))),Is.LessThan(.0001f));
+        }
+        [Test] public void ScreenConversionKeepsNorthUpAfterZoomAndPan()
+        {
+            var rect = new Rect(-140,80,900,500); var uv = new Vector2(.25f,.8f);
+            Assert.That(Vector2.Distance(uv,PlayerMapView.ScreenToUv(PlayerMapView.UvToScreen(uv,rect),rect)),Is.LessThan(.0001f));
+            Assert.Less(PlayerMapView.UvToScreen(Vector2.up,rect).y,PlayerMapView.UvToScreen(Vector2.zero,rect).y);
+        }
+        [Test] public void CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles()
+        {
+            var centre = new Vector2(.23f, -.17f);
+            for (int i = 0; i < 32; i++)
+            {
+                float angle = i * Mathf.PI / 16;
+                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                Assert.That(MapFogRaster.FogAlpha(centre + direction * 3, centre, 3, .02f), Is.InRange(127,128));
+                Assert.AreEqual(0, MapFogRaster.FogAlpha(centre + direction * 2.98f, centre, 3, .02f));
+                Assert.AreEqual(255, MapFogRaster.FogAlpha(centre + direction * 3.02f, centre, 3, .02f));
+            }
+        }
+        [Test] public void CircleHistorySurvivesSaveAndNetworkBatching()
+        {
+            var map = new MapExploration(definition);
+            for (int i = 0; i < 6; i++) map.Reveal(i % 2,new Vector2(i-3, i-3),1);
+            var restored = new MapExploration(definition);
+            Assert.IsTrue(restored.TryLoad(map.ToJson()));
+            CollectionAssert.AreEqual(map.Circles, restored.Circles);
+            var received = new System.Collections.Generic.List<Vector4>();
+            for (int i = 0; i < map.Circles.Count; i += 4)
+            {
+                var batch = MapRevealBatch.From(map.Circles,i);
+                for (int j = 0; j < batch.Count; j++) received.Add(batch.Get(j));
+            }
+            CollectionAssert.AreEqual(map.Circles, received);
+        }
+        [Test] public void RasterKeepsHistoryAndIsolatesFloors()
+        {
+            var map = new MapExploration(definition); map.Reveal(0,new Vector2(-4,-4),2);
+            var raster = new MapFogRaster(definition.WorldBounds,256); raster.Apply(map,0);
+            Assert.AreEqual(0,raster.Pixels[64 * 256 + 64].a);
+            map.Reveal(0,new Vector2(4,4),2); raster.Apply(map,0);
+            Assert.AreEqual(0,raster.Pixels[64 * 256 + 64].a);
+            Assert.AreEqual(0,raster.Pixels[192 * 256 + 192].a);
+            Assert.AreEqual(255,raster.Pixels[128 * 256 + 128].a);
+            raster.Reset(); raster.Apply(map,1);
+            Assert.AreEqual(255,raster.Pixels[64 * 256 + 64].a);
+        }
+        [Test] public void NetworkWordsReconstructSameMask()
+        {
+            var source = new MapExploration(definition); source.Reveal(1,new Vector2(2,3),3);
+            var remote = new MapExploration(definition);
+            for (int i = 0; i < source.Words.Length; i++) remote.SetWord(i,source.Words[i]);
+            CollectionAssert.AreEqual(source.Words,remote.Words);
+        }
+    }
+}
