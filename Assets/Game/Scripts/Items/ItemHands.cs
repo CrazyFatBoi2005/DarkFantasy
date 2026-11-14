@@ -69,6 +69,7 @@ namespace DarkFantasy.Items
 
         [Header("Verb")]
         [SerializeField] private Key takeKey = Key.E;
+        [SerializeField, Tooltip("Optional separate throw key. None keeps the original shared-key behavior.")] private Key throwKey;
 
         [Tooltip("Held longer than this and letting go throws instead of placing.")]
         [SerializeField] private float throwHoldSeconds = 0.35f;
@@ -143,11 +144,14 @@ namespace DarkFantasy.Items
         // A presenter lease only affects legacy drawing, never gameplay input or physics.
         public Object HudPresentationOwner { get; set; }
         public Key InteractionKey => takeKey;
+        public Key ThrowKey => throwKey;
+        public bool IsRemotePresentation => TryGetComponent<Unity.Netcode.NetworkObject>(out var network) && network.IsSpawned && !network.IsOwner;
         public HeldItem HudPickupTarget => isActiveAndEnabled && CanShowCursor() && Time.timeScale > 0f
             && held == null && reachingFor == null && focusedItem != null && !focusedItem.IsHeld ? focusedItem : null;
         public string HudMessage => Time.time < messageUntil ? interactionMessage : string.Empty;
         public HeldItem Held => held;
-        private bool applyingNetworkCarry;
+        private bool applyingNetworkCarry, interactionPressConsumed;
+        public void ConsumeInteractionPress() => interactionPressConsumed = true;
         public void ApplyNetworkHeldItem(HeldItem item, bool carrying)
         {
             applyingNetworkCarry = true;
@@ -161,7 +165,8 @@ namespace DarkFantasy.Items
 
         public bool ArtifactCarryInputPending => IsChargingThrow || releasePending || reachingFor != null
             || (throwMotion != null && throwMotion.IsThrowing)
-            || (Keyboard.current != null && (Keyboard.current[takeKey].isPressed || Keyboard.current[takeKey].wasReleasedThisFrame));
+            || (Keyboard.current != null && (Keyboard.current[takeKey].isPressed || Keyboard.current[takeKey].wasReleasedThisFrame
+                || throwKey != Key.None && (Keyboard.current[throwKey].isPressed || Keyboard.current[throwKey].wasReleasedThisFrame)));
         public void SuppressCarryForArtifact() { CancelCharge(); throwMotion?.Cancel(); }
 
         public Transform RightSocket => UsesLeftHand && skeletonGrip != null ? skeletonGrip : (held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket);
@@ -308,10 +313,24 @@ namespace DarkFantasy.Items
                 visiblePlacementAngles = snap ? HeavyPlacement.ResolveAngles(placementAngles, true)
                     : HeavyPlacement.ApproachAngles(visiblePlacementAngles, placementAngles, Time.deltaTime, placementRotationResponse);
             }
-            var key = keyboard[takeKey];
+            if (!keyboard[takeKey].isPressed && interactionPressConsumed)
+            {
+                interactionPressConsumed = false;
+                if (throwKey == Key.None) { CancelCharge(); return; }
+            }
+            else if (throwKey != Key.None && keyboard[takeKey].wasReleasedThisFrame)
+            {
+                var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+                if (!skeleton || !skeleton.ConsumeInteraction())
+                {
+                    if (!held) TryTake();
+                    else if (held.HandCount == 2) Place();
+                }
+            }
+            var key = keyboard[throwKey == Key.None ? takeKey : throwKey];
             if (key == null) { CancelCharge(); return; }
             if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
-            if (key.wasPressedThisFrame) BeginPress();
+            if (key.wasPressedThisFrame && (throwKey == Key.None ? !interactionPressConsumed : held && held.HandCount == 1)) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
                 // Resolve after the rig and head camera have updated, using this frame's pose.
@@ -338,7 +357,7 @@ namespace DarkFantasy.Items
             bool sameItem = itemAtPress != null && itemAtPress == held;
             CancelCharge();
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (skeleton != null && skeleton.ConsumeInteraction()) return;
+            if (throwKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
             if (itemAtPress == null)
             {
                 if (held == null) TryTake();
@@ -346,9 +365,9 @@ namespace DarkFantasy.Items
             }
             if (!sameItem) return;
             if (held.HandCount == 2) { Place(); return; }
-            if (HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
+            if (throwKey != Key.None || HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
             {
-                float power = ThrowMath.PowerFraction(seconds, throwPeriod);
+                float power = Mathf.Max(throwKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
                 if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
             }
             else Place();
@@ -693,6 +712,8 @@ namespace DarkFantasy.Items
             if (held != null && held.HandCount == 2 && CanShowCursor())
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");
+            if (held && held.HandCount == 1 && throwKey != Key.None && CanShowCursor())
+                GUI.Label(new Rect(16f, Screen.height - 42f, 290f, 30f), throwKey + " — бросить · Ctrl — ползать");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null
@@ -763,7 +784,8 @@ namespace DarkFantasy.Items
         /// scene starts with and by <see cref="TryTake"/> once it has chosen a target.</summary>
         private void Adopt(HeldItem item)
         {
-            if (!CanCarryItem(item)) return;
+            // Authority already accepted the pickup; a dialogue/input lease may have started while it was in flight.
+            if (applyingNetworkCarry ? item == null || item.HandCount > skeletonArms : !CanCarryItem(item)) return;
             var networkCarry = item.GetComponent<NetworkArtifactCarry>();
             if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
             { networkCarry.RequestTake(this); return; }
