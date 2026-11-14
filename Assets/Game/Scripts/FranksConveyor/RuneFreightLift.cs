@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Netcode;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -30,11 +31,21 @@ namespace DarkFantasy.FranksConveyor
         public bool IsMoving => moving;
         public bool AtUpper => cabin!=null && Vector3.Distance(cabin.position,upper)<.05f;
         public Transform Cabin => cabin;
+        public bool ContainsPlayer(Vector3 feet) => cabin && InsideRoom(feet);
+        public Vector3 Landing(bool up) => up ? upper : lower;
+        public float TravelSeconds(bool up) => Vector3.Distance(cabin.position,Landing(up)) / speed;
+        internal bool NetworkDriven { get; set; }
         public void Configure(Transform room,Vector3 top,Vector3 bottom,GameObject topGate,GameObject bottomGate,GameObject roomGate)
         { cabin=room;upper=top;lower=bottom;upperGate=topGate;lowerGate=bottomGate;cabinGate=roomGate;target=upper;RefreshGates(); }
         public static bool ContainsPassenger(Vector3 local,Vector3 half)
         {return Mathf.Abs(local.x)<half.x && Mathf.Abs(local.z)<half.z && local.y>-.3f && local.y<half.y*2;}
         public bool Request(bool goUp)
+        {
+            if (NetworkDriven) return false;
+            return BeginTrip(goUp);
+        }
+
+        internal bool BeginTrip(bool goUp)
         {
             if(moving||cabin==null)return false;
             target=goUp?upper:lower;
@@ -44,12 +55,14 @@ namespace DarkFantasy.FranksConveyor
             foreach(var cc in FindObjectsByType<CharacterController>(FindObjectsSortMode.None))
             {
                 if(cc.gameObject.scene != gameObject.scene || !InsideRoom(cc.transform.position))continue;
+                if (NetworkDriven && cc.TryGetComponent<NetworkObject>(out var owner) && owner.IsSpawned && !owner.IsOwner) continue;
                 passengers.Add(cc.transform);
                 transported.Add(cc.transform);
             }
             foreach (var body in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
             {
                 if (body.gameObject.scene != gameObject.scene || body.transform.IsChildOf(cabin)) continue;
+                if (NetworkDriven && body.TryGetComponent<NetworkObject>(out var worldItem) && worldItem.IsSpawned && !worldItem.IsOwner) continue;
                 // Carried items and the player rig already follow their parent. Leave their physics ownership alone.
                 if (body.GetComponentInParent<CharacterController>() != null) continue;
                 if (!InsideRoom(body.worldCenterOfMass)) continue;
@@ -64,21 +77,38 @@ namespace DarkFantasy.FranksConveyor
             Physics.SyncTransforms();
             return true;
         }
-        void Update(){Tick(Time.deltaTime);}
+        void Update(){if (!NetworkDriven) Tick(Time.deltaTime);}
         public void Tick(float dt)
         {
             if(!moving||dt<=0)return;
-            RemoveSeparatedPassengers();
-            var old=cabin.position;cabin.position=Vector3.MoveTowards(old,target,speed*dt);
-            var delta=cabin.position-old;
+            MoveCabin(Vector3.MoveTowards(cabin.position,target,speed*dt));
+        }
+
+        internal void MoveCabin(Vector3 position)
+        {
+            if (!cabin) return;
+            if (moving) RemoveSeparatedPassengers();
+            var delta=position-cabin.position;
+            cabin.position=position;
             TranslatePassengers(delta);
             // Publish the cabin and passenger displacement before their normal controller updates.
             // Translate from their current positions so walking and turning remain independent.
             Physics.SyncTransforms();
-            if(Vector3.Distance(cabin.position,target)>.001f)return;
+            if(!moving || Vector3.Distance(cabin.position,target)>.001f)return;
             moving=false;
             RestorePassengers();RefreshGates();
             Physics.SyncTransforms();
+        }
+
+        internal void SetLanding(bool up)
+        {
+            if (moving) MoveCabin(Landing(up));
+            else
+            {
+                cabin.position = Landing(up);
+                RefreshGates();
+                Physics.SyncTransforms();
+            }
         }
 
         private bool InsideRoom(Vector3 world, float separationTolerance = 0)

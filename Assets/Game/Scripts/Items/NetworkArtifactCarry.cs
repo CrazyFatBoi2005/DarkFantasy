@@ -133,6 +133,12 @@ namespace DarkFantasy.Items
             if (!Registry.Release(NetworkObjectId, state.Carrier, state.Revision)) return false;
             Publish(velocity); return true;
         }
+        public bool ServerGive(NetworkObject recipient)
+        {
+            if (!IsServer || !Eligible(recipient, true) || !Registry.Take(NetworkObjectId,recipient.NetworkObjectId,snapshot.Value.Revision)) return false;
+            Publish();
+            return true;
+        }
         public bool ServerTransfer(NetworkObject recipient)
         {
             var holder = Holder();
@@ -152,8 +158,9 @@ namespace DarkFantasy.Items
             var player = actor.GetComponent<DarkFantasy.Net.NetPlayer>();
             if (player && player.ArtifactActionsBlocked) return false;
             var hands = actor.GetComponent<ItemHands>(); var skeleton = actor.GetComponent<SkeletonBody>();
-            if (!hands || skeleton && (!skeleton.CanInteract || skeleton.World && skeleton.World.Carried(skeleton.BodyId))) return false;
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(hands)) return false;
+            if (!hands || skeleton && (skeleton.Blocked || !skeleton.HasHead || skeleton.ArmCount == 0
+                || skeleton.World && skeleton.World.Carried(skeleton.BodyId))) return false;
+            if (requireFree && (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(hands) || skeleton && !skeleton.CanInteract)) return false;
             return !requireFree || !Registry.HasItem(actor.NetworkObjectId) && hands.HasFreeHand && hands.CanCarryItem(Item);
         }
         private bool Occluded(Vector3 start, Transform actor)
