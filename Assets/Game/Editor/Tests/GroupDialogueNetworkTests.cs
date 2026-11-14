@@ -39,6 +39,13 @@ namespace DarkFantasy.EditorTests
             "{\"id\":\"threat\",\"text\":\"Враги\",\"next\":\"deal\"}," +
             "{\"id\":\"silence\",\"text\":\"Не скажу\",\"next\":\"END\"}]}," +
             "{\"id\":\"deal\",\"speaker\":\"Страж\",\"text\":\"Проходите.\",\"choices\":[{\"id\":\"go\",\"text\":\"Идём\",\"next\":\"END\",\"effect\":\"gate\"}]}]}";
+        private const string IntellectJson = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"node\":\"seal\"}],\"nodes\":[" +
+            "{\"id\":\"seal\",\"speaker\":\"Страж ворот\",\"intellect_lines\":[" +
+            "\"Не трогайте печать: она держит дверь закрытой. Что будем делать?\"," +
+            "\"Печать держит дверь закрытой. На ней свежие царапины. Что будем делать?\"," +
+            "\"Печать держит дверь закрытой. Царапины идут изнутри: кто-то уже пытался её сорвать. Что будем делать?\"],\"choices\":[" +
+            "{\"id\":\"inspect\",\"text\":\"Осмотрим печать.\",\"next\":\"END\"}," +
+            "{\"id\":\"leave\",\"text\":\"Оставим дверь закрытой.\",\"next\":\"END\"}]}]}";
         private const string SoloJson = "{\"entry_rules_first_match\":[{\"node\":\"hello\"}],\"nodes\":[" +
             "{\"id\":\"hello\",\"speaker\":\"Привратник\",\"text\":\"Что нужно?\",\"choices\":[{\"id\":\"bye\",\"text\":\"Ничего\",\"next\":\"END\"}]}]}";
 
@@ -199,6 +206,66 @@ namespace DarkFantasy.EditorTests
         }
 
         // ------------------------------------------------------------------ tests
+
+        [Test]
+        public void IntellectLinesRequireThreeCompleteVersionsAndLeaveLegacyTextAlone()
+        {
+            var legacy = DialogueGraph.Parse(GroupJson).Find("ask");
+            Assert.AreEqual(legacy.Text, legacy.LineForIntellect(2));
+            const string invalid = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"node\":\"n\"}],\"nodes\":[{\"id\":\"n\",\"intellect_lines\":[\"low\",\"\",\"high\"]}]}";
+            Assert.Throws<ArgumentException>(() => DialogueGraph.Parse(invalid));
+        }
+
+        [UnityTest]
+        public IEnumerator IntellectSubtitlesDifferButVotesAndResultAreShared()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(2);
+            source.Configure(SourceId, IntellectJson, "Страж", 6f, false);
+            HostDir.RequestStart(SourceId);
+            yield return WaitVoting("seal", Everyone);
+            var node = DialogueGraph.Parse(IntellectJson).Find("seal");
+            foreach (int peer in Everyone)
+            {
+                Assert.AreEqual(node.LineForIntellect(peer), Last(peer).Line);
+                Assert.AreEqual(Last(0).SessionId, Last(peer).SessionId);
+                CollectionAssert.AreEqual(node.Choices.Select(c => (c.Id, c.Text)), Last(peer).Choices.Select(c => (c.Id, c.Text)));
+            }
+            foreach (int peer in Everyone) Vote(peer, "inspect");
+            yield return Until(AllSaw(s => s.Kind == GroupPhase.ChosenLine && s.ChosenIndex == 0, Everyone), "All peers receive the same result");
+        }
+
+        [UnityTest]
+        public IEnumerator MouseSelectAndConfirmKeepsTheClickedAnswer()
+        {
+            yield return new RecompileScripts(false);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            yield return Boot(1);
+            HostDir.RequestStart(SourceId);
+            yield return WaitVoting("ask", Everyone);
+            var presenter = HostDir.GetComponent<DialoguePresenter>();
+            var canvas = (Canvas)typeof(DialoguePresenter).GetField("canvas", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(presenter);
+            var pointer = typeof(DialoguePresenter).GetMethod("HandleGroupPointer", BindingFlags.NonPublic | BindingFlags.Instance);
+            Canvas.ForceUpdateCanvases();
+            Vector2 Center(string path)
+            {
+                var rect = (RectTransform)canvas.transform.Find("Group vote panel/" + path);
+                Assert.IsTrue(rect.gameObject.activeInHierarchy, path);
+                return RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
+            }
+            void MoveOrClick(string path, bool clicked) =>
+                pointer.Invoke(presenter, new object[] { Last(0), false, Center(path), clicked, clicked });
+
+            MoveOrClick("Choices/Answer 1", true);
+            Assert.IsTrue(Last(0).Voters.All(v => v.Pick < 0), "Selecting an answer does not submit it.");
+            MoveOrClick("Choices/Answer 2", false);
+            MoveOrClick("Controls/Buttons/Button 1", true);
+            yield return Until(AllLast(snapshot => snapshot.Voters.Any(v => v.ClientId == Host.LocalClientId && v.Pick == 0), Everyone),
+                "Both peers see the mouse vote for the clicked answer.");
+        }
 
         [UnityTest]
         public IEnumerator StartRefusedWhenAMemberIsOutOfRadiusThenAllowedExactlyOnTheBoundary()

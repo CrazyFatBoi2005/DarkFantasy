@@ -33,9 +33,13 @@ namespace DarkFantasy.Dialogue
     [Serializable] public sealed class DialogueNode
     {
         [SerializeField] private string id, speaker, text;
-        [SerializeField] private string[] on_enter_set_flags;
+        [SerializeField] private string[] on_enter_set_flags, intellect_lines;
         [SerializeField] private DialogueChoice[] choices;
         public string Id => id; public string Speaker => speaker; public string Text => text;
+        public bool HasIntellectLines => intellect_lines != null && intellect_lines.Length != 0;
+        public string LineForIntellect(int tier) => HasIntellectLines ? intellect_lines[tier] : Text;
+        internal bool HasCompleteIntellectLines => !HasIntellectLines ||
+            (intellect_lines.Length == 3 && Array.TrueForAll(intellect_lines, line => !string.IsNullOrWhiteSpace(line)));
         public IReadOnlyList<DialogueChoice> Choices => choices ?? Array.Empty<DialogueChoice>();
         public IEnumerable<string> Flags => on_enter_set_flags ?? Array.Empty<string>();
         /// <summary>A node without choices is a closing line: it is spoken and the dialogue ends, nothing is asked.</summary>
@@ -70,6 +74,8 @@ namespace DarkFantasy.Dialogue
                 if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");
             foreach (var n in nodes)
             {
+                if (!n.HasCompleteIntellectLines || (n.HasIntellectLines && Mode != DialogueMode.Group))
+                    throw new ArgumentException("Expected three non-empty intellect lines on group node " + n.Id);
                 foreach (var c in n.Choices)
                     if (c == null || string.IsNullOrEmpty(c.Id) || !choices.Add(c.Id) || (c.Next != "END" && !ids.Contains(c.Next))) throw new ArgumentException("Invalid choice in " + n.Id);
             }

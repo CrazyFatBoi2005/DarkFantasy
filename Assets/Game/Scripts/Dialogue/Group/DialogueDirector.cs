@@ -87,6 +87,7 @@ namespace DarkFantasy.Dialogue
 
         private sealed class GroupRun
         {
+            public readonly Dictionary<ulong, int> TestIntellectTiers = new Dictionary<ulong, int>();
             public GroupDialogueMachine Machine;
             public string SourceId, SourceSpeaker;
             public DialogueSource Source;
@@ -247,6 +248,10 @@ namespace DarkFantasy.Dialogue
                 run.Names[p.ClientId] = p.Name;
                 if (SimulatedParticipants.IsSimulated(p.ClientId)) run.BotIds.Add(p.ClientId);
             }
+            // shortcut: use connection order as test profiles, replace with player stats once tiers are defined.
+            var profileOrder = new List<ulong>(ids);
+            profileOrder.Sort();
+            for (int i = 0; i < profileOrder.Count; i++) run.TestIntellectTiers[profileOrder[i]] = Math.Min(i, 2);
             var src = source;
             run.Machine = new GroupDialogueMachine(sessionId, graph, FlagsFor(source), playthroughId, source.DialogueId, initiator, ids,
                 WeightOf, checkpoints, random, effect => RaiseEffect(src, run.SourceId, effect));
@@ -282,7 +287,7 @@ namespace DarkFantasy.Dialogue
             var m = run.Machine; run.WheelStart = 0;
             switch (m.Phase)
             {
-                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, Reading(m.Current.Text)); break;
+                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current)); break;
                 case GroupPhase.Voting: run.Deadline = double.MaxValue; break;
                 case GroupPhase.Unanimous: run.Deadline = now + unanimousHold; break;
                 case GroupPhase.Wheel: run.WheelStart = now + wheelLeadIn; run.Deadline = run.WheelStart + spinSeconds + resultHoldSeconds; break;
@@ -364,6 +369,20 @@ namespace DarkFantasy.Dialogue
         private static bool IsAlive(ulong clientId, NetworkObject body)
             => DialogueDeath.IsAlive(body) && (AliveCheck == null || AliveCheck(clientId));
 
+        private double ReadingGroupLine(DialogueNode node)
+        {
+            if (!node.HasIntellectLines) return Reading(node.Text);
+            return Math.Max(Reading(node.LineForIntellect(0)),
+                Math.Max(Reading(node.LineForIntellect(1)), Reading(node.LineForIntellect(2))));
+        }
+
+        private static GroupSnapshot LineForParticipant(GroupRun run, GroupSnapshot snapshot, ulong clientId)
+        {
+            if (run.Machine.Current?.HasIntellectLines == true)
+                snapshot.Line = run.Machine.Current.LineForIntellect(run.TestIntellectTiers[clientId]);
+            return snapshot;
+        }
+
         private GroupSnapshot Snapshot(GroupRun run)
         {
             var m = run.Machine;
@@ -421,7 +440,16 @@ namespace DarkFantasy.Dialogue
             if (!IsSpawned) return;
             var targets = Connected(run.Machine.Participants);
             if (targets.Length == 0) return;
-            try { GroupSnapshotRpc(Snapshot(run), RpcTarget.Group(targets, RpcTargetUse.Temp)); }
+            try
+            {
+                var snapshot = Snapshot(run);
+                if (run.Machine.Current?.HasIntellectLines == true)
+                {
+                    foreach (var id in targets)
+                        GroupSnapshotRpc(LineForParticipant(run, snapshot, id), RpcTarget.Single(id, RpcTargetUse.Temp));
+                }
+                else GroupSnapshotRpc(snapshot, RpcTarget.Group(targets, RpcTargetUse.Temp));
+            }
             catch (Exception e) { Debug.LogWarning("[DarkFantasy] Dialogue snapshot not delivered: " + e.Message, this); }
         }
 
@@ -593,7 +621,7 @@ namespace DarkFantasy.Dialogue
             if (lastSnapshotRequest.TryGetValue(sender, out var last) && now - last < snapshotCooldown) return;
             lastSnapshotRequest[sender] = now;
             foreach (var run in groups.Values)
-                if (!run.Ended && run.Machine.IsParticipant(sender)) GroupSnapshotRpc(Snapshot(run), RpcTarget.Single(sender, RpcTargetUse.Temp));
+                if (!run.Ended && run.Machine.IsParticipant(sender)) GroupSnapshotRpc(LineForParticipant(run, Snapshot(run), sender), RpcTarget.Single(sender, RpcTargetUse.Temp));
             SendSoloCatchUp(sender);
         }
 

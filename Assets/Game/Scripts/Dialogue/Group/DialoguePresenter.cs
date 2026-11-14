@@ -13,7 +13,7 @@ namespace DarkFantasy.Dialogue
     /// (selection, "sent" flag, cancel hold) and renders the latest server snapshot; it never decides a result.
     /// Created automatically by <see cref="DialogueDirector"/>.
     /// Input: keyboard (arrows or digits to select, Enter to confirm, hold Esc or Backspace to cancel for everybody, M for reduced
-    /// motion) and mouse (hover or click an answer, double click or button to confirm, two-step cancel button). A short Esc tap opens the system
+    /// motion) and mouse (click an answer, double click or button to confirm, two-step cancel button). A short Esc tap opens the system
     /// menu, which stays available and never votes for anybody; in Solo, Esc leaves at once.
     /// </summary>
     [DisallowMultipleComponent, RequireComponent(typeof(DialogueDirector))]
@@ -137,7 +137,7 @@ namespace DarkFantasy.Dialogue
             if (newSession) { local = new LocalVoteView { Selection = -1 }; lastClickRow = -1; }
             bool revisionChanged = !newSession && s.Revision != group.Revision;
             group = s; hasGroup = true;
-            if (revisionChanged) { local.Selection = -1; local.Sent = false; local.Rejection = null; }
+            if (revisionChanged) { local.Selection = -1; local.Sent = false; local.Rejection = null; lastClickRow = -1; }
             // The server counted this vote, so the local "sent" state is over.
             foreach (var v in s.Voters) if (v.ClientId == nm.LocalClientId && v.Pick >= 0) local.Sent = false;
             UpdateChosenLabel(nm, s);
@@ -288,18 +288,23 @@ namespace DarkFantasy.Dialogue
             }
 
             if (mouse == null || Cursor.lockState == CursorLockMode.Locked) { mouseCancelHeld = 0f; return; }
-            Vector2 point = mouse.position.ReadValue();
+            HandleGroupPointer(s, wheelPhase, mouse.position.ReadValue(), mouse.leftButton.isPressed, mouse.leftButton.wasPressedThisFrame);
+        }
+
+        private void HandleGroupPointer(GroupSnapshot s, bool wheelPhase, Vector2 point, bool held, bool pressed)
+        {
+            bool voting = s.Kind == GroupPhase.Voting && !MyVoteAccepted(s, LocalId);
+            int count = Mathf.Min(s.Choices.Length, GroupVotePanel.MaxRows);
             // The mouse cancel control also needs a held press (a fill shows the progress), so a stray click cannot end it for everybody.
             bool overCancel = wheelPhase ? wheelPanel.CancelHit(point) : votePanel.CancelHit(point);
-            if (mouse.leftButton.isPressed && overCancel && (mouseCancelHeld > 0f || mouse.leftButton.wasPressedThisFrame))
+            if (held && overCancel && (mouseCancelHeld > 0f || pressed))
             {
                 mouseCancelHeld += Mathf.Max(Time.unscaledDeltaTime, .0001f);
                 if (mouseCancelHeld >= cancelHoldSeconds) { mouseCancelHeld = 0f; director.RequestCancel(s.SessionId); return; }
             }
             else mouseCancelHeld = 0f;
             int row = wheelPhase ? -1 : votePanel.RowAt(point);
-            if (voting && !local.Sent && row >= 0 && row < count && mouse.delta.ReadValue().sqrMagnitude > .01f) local.Selection = row;
-            if (!mouse.leftButton.wasPressedThisFrame) return;
+            if (!pressed) return;
             if (voting && !local.Sent && row >= 0 && row < count)
             {
                 bool second = row == lastClickRow && Time.unscaledTimeAsDouble - lastClickAt <= doubleClickSeconds;

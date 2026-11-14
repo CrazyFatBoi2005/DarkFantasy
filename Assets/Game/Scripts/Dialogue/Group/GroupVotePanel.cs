@@ -123,7 +123,7 @@ namespace DarkFantasy.Dialogue
             bar.Buttons[0].Set(voted ? "Голос принят" : local.Sent ? "Отправляем…" : "Подтвердить  (Enter)", voting, canConfirm, canConfirm);
             bar.Buttons[1].Set("Меньше движения: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
             bar.SetCancel(local.CancelProgress > 0f ? "Прерываем для всех…" : "Прервать для всех — держи", local.CancelProgress);
-            bar.SetHint((voting && !voted ? "↑↓ / мышь — выбор · Enter — голос" : "Ждём всех участников") + " · держи Esc — прервать · коротко Esc — меню");
+            bar.SetHint((voting && !voted ? "↑↓ / щелчок — выбор · «Подтвердить» / Enter — голос" : "Ждём всех участников") + " · держи Esc — прервать · коротко Esc — меню");
         }
 
         private string ChosenHeader(GroupSnapshot s, ulong localId)
@@ -163,7 +163,7 @@ namespace DarkFantasy.Dialogue
             }
             if (local.Sent) return "Голос отправлен, ждём подтверждения сервера" + Dots(local);
             if (!string.IsNullOrEmpty(local.Rejection)) return local.Rejection;
-            return local.Selection < 0 ? "Выбери ответ" : "Нажми Enter, чтобы подтвердить";
+            return local.Selection < 0 ? "Выбери ответ" : "Нажми «Подтвердить» или Enter";
         }
 
         // A waiting indicator that does not move when reduced motion is on.
