@@ -189,16 +189,16 @@ namespace DarkFantasy.Locomotion
                 return m;
             }
 
-            Transform hips = animator.GetBoneTransform(HumanBodyBones.Hips);
-            Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
-            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
-            Transform lUpLeg = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
-            Transform lLoLeg = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
-            Transform lFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            Transform rFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
-            Transform lUpArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-            Transform lLoArm = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-            Transform lHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            Transform hips = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Hips);
+            Transform head = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Head);
+            Transform chest = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Chest);
+            Transform lUpLeg = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperLeg);
+            Transform lLoLeg = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerLeg);
+            Transform lFoot = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftFoot);
+            Transform rFoot = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightFoot);
+            Transform lUpArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+            Transform lLoArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerArm);
+            Transform lHand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand);
             if (hips == null || head == null || lFoot == null || rFoot == null)
             {
                 return m;

@@ -12,6 +12,19 @@ namespace DarkFantasy.Equipment
         private readonly WardrobeItem[] rendered = new WardrobeItem[EquipmentRules.SlotCount];
         public string LastError { get; private set; }
         public CharacterWardrobe Wardrobe => wardrobe;
+        public GameObject PreviewFor(EquipmentDefinition definition)
+        {
+            if (definition == null) return null;
+            if (equipment != null && equipment.State.GetItem(definition.Slot) == definition && wardrobe != null)
+            {
+                var instance = wardrobe.GetEquippedInstance(EquipmentRules.SlotName(definition.Slot));
+                if (instance != null) return instance;
+            }
+            if (appearances == null) return null;
+            foreach (var visual in appearances)
+                if (visual != null && visual.Definition == definition) return visual.Prefab;
+            return null;
+        }
         private void OnEnable()
         {
             equipment = GetComponent<PlayerEquipment>();

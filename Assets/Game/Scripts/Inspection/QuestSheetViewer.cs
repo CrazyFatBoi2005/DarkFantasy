@@ -1,16 +1,16 @@
 using System.Collections.Generic;
+using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy.Inspection
 {
-    [DefaultExecutionOrder(-200)]
-    public sealed class QuestSheetViewer : MonoBehaviour
+    [DefaultExecutionOrder(-8000)]
+    public sealed class QuestSheetViewer : MonoBehaviour, IUiWindow
     {
         [SerializeField] private Behaviour movement;
         [SerializeField] private Behaviour itemInput;
-        private bool itemInputWasEnabled;
         private InspectableItem inspected;
         private string itemTitle;
         private readonly List<Mesh> bakedMeshes = new List<Mesh>();
@@ -20,8 +20,7 @@ namespace DarkFantasy.Inspection
         private Transform sheet;
         private Camera previewCamera;
         private RenderTexture target;
-        private bool movementWasEnabled, ownsInput, oldVisible, pendingClose, dragging;
-        private CursorLockMode oldLock;
+        private bool pendingClose, dragging, focused;
         private string thoughts;
         private int openedFrame;
         private GUIStyle title, body, hint;
@@ -29,14 +28,11 @@ namespace DarkFantasy.Inspection
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
         {
-            if (IsOpen || !isActiveAndEnabled || text == null || item == null) return false;
+            if (IsOpen || !isActiveAndEnabled || text == null || item == null || WindowRouter.HasOpenWindows) return false;
             EnsurePreview(item.VisualRoot); inspected = item; itemTitle = item.Title; thoughts = text; pendingClose = false;
-            oldLock = Cursor.lockState; oldVisible = Cursor.visible; movementWasEnabled = movement != null && movement.enabled; itemInputWasEnabled = itemInput != null && itemInput.enabled;
-            ownsInput = true; IsOpen = true; openedFrame = Time.frameCount;
-            if (movement != null) movement.enabled = false;
-            if (itemInput != null) itemInput.enabled = false;
-            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-            ResetView(); previewRoot.SetActive(true);
+            IsOpen = true; openedFrame = Time.frameCount;
+            ResetView();
+            WindowRouter.Open(this, this);
             return true;
         }
         public void RequestClose() { if (IsOpen) pendingClose = true; }
@@ -45,20 +41,15 @@ namespace DarkFantasy.Inspection
             IsOpen = false; pendingClose = dragging = false;
             if (previewRoot != null) previewRoot.SetActive(false);
             ReleaseSnapshotResources();
-            if (!ownsInput) return;
-            ownsInput = false;
-            var ragdoll = GetComponentInChildren<DarkFantasy.Locomotion.ZombieRagdoll>();
-            bool activeBody = ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising);
-            if (movement != null) movement.enabled = movementWasEnabled && activeBody;
-            if (itemInput != null) itemInput.enabled = itemInputWasEnabled && activeBody;
-            Cursor.lockState = oldLock; Cursor.visible = oldVisible;
+            WindowRouter.Close(this);
         }
         private void Update()
         {
             if (!IsOpen) return;
             if (inspected == null || !inspected.gameObject.activeInHierarchy) { RequestClose(); return; }
             var keyboard = Keyboard.current; var mouse = Mouse.current;
-            if (Time.frameCount != openedFrame && keyboard != null && (keyboard.escapeKey.wasPressedThisFrame || keyboard.tabKey.wasPressedThisFrame)) RequestClose();
+            if (!focused) return;
+            if (Time.frameCount != openedFrame && keyboard != null && keyboard.tabKey.wasPressedThisFrame) RequestClose();
             if (mouse != null)
             {
                 var p = mouse.position.ReadValue(); p.y = Screen.height - p.y;
@@ -75,9 +66,8 @@ namespace DarkFantasy.Inspection
         }
         private void LateUpdate()
         {
-            // Restore after the controller's Update so Esc cannot also unlock its cursor this frame.
             if (pendingClose) CloseNow();
-            if (IsOpen && previewCamera != null) previewCamera.Render();
+            if (IsOpen && focused && previewCamera != null) previewCamera.Render();
         }
         public void ResetView() { if (sheet != null) sheet.localRotation = Quaternion.identity; if (previewCamera != null) previewCamera.orthographicSize = .64f; }
         private void EnsurePreview(Transform visual)
@@ -146,7 +136,7 @@ namespace DarkFantasy.Inspection
         private Rect PreviewRect() => new Rect(20, 95, Screen.width * .60f - 30, Mathf.Max(140, Screen.height - 190));
         private void OnGUI()
         {
-            if (!IsOpen) return;
+            if (!IsOpen || !focused) return;
             if (title == null)
             {
                 title = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, wordWrap = true };
@@ -170,6 +160,13 @@ namespace DarkFantasy.Inspection
             }
             finally { GUI.color = old; GUI.depth = depth; }
         }
+        public void SetWindowFocus(bool value)
+        {
+            focused = value;
+            if (previewRoot != null) previewRoot.SetActive(IsOpen && value);
+        }
+        public void HandleBack() => RequestClose();
+        public void CloseWindow() => CloseNow();
         private void OnDisable() => CloseNow();
         private void OnApplicationFocus(bool focus) { if (!focus) CloseNow(); }
         private void ReleaseSnapshotResources()

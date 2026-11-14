@@ -46,9 +46,9 @@ namespace DarkFantasy.Locomotion
             mover = GetComponent<DebugMover>();
             if (animator != null)
             {
-                hips = animator.GetBoneTransform(HumanBodyBones.Hips);
-                leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-                rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                hips = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Hips);
+                leftFoot = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftFoot);
+                rightFoot = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightFoot);
             }
         }
 

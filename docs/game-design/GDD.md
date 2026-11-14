@@ -167,3 +167,7 @@ Necromancer door is a large METAL door with a compartment for issuing and receiv
 Для визуала фермы актуальны [пакет уровня](farm/README.md) и [отчёт интеграции](../integration/2026-11-08.md). Старые формулировки выше не заменяют поздние решения в канонических документах. Серый вариант атмосферы требует отдельного согласования; наличие превью не меняет палитру C.
 
 UI развивается на варианте B и общей AshenPanel: [контекст](../ui/context/README.md), [HUD](../ui/gameplay-hud.md). Перенос исходников и префабов не равен завершению всех экранов или установке HUD во все уровни.
+
+## 2026-11-11 — Equipment UI
+
+Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).

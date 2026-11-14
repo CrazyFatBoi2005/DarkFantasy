@@ -13,10 +13,10 @@ using UnityEngine.UI;
 namespace DarkFantasy.UI
 {
     /// <summary>PC entry menu. Networking remains owned by the existing lobby services.</summary>
-    [DisallowMultipleComponent]
-    public sealed class AdaptiveMainMenu : MonoBehaviour
+    [DefaultExecutionOrder(-9000), DisallowMultipleComponent]
+    public sealed class AdaptiveMainMenu : MonoBehaviour, IUiWindow
     {
-        public enum Page { Main, Play, Room, Settings, Controls, Quit }
+        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass }
         public static bool IsOpen { get; private set; }
         Canvas canvas;
         RectTransform frame;
@@ -69,12 +69,9 @@ namespace DarkFantasy.UI
         string joinCode = "";
         bool wasVisible;
         bool preview;
-        NetPlayer inputOwner;
-        PlayerZombieMover blockedMover;
-        ItemHands blockedHands;
-        bool restoreMover, restoreHands;
         bool wasConnected;
         bool connecting;
+        bool pendingHost;
         float connectionDeadline;
         string connectionMessage = "";
         public Canvas MenuCanvas => canvas;
@@ -92,11 +89,9 @@ namespace DarkFantasy.UI
             bool inLobby = activeScene == "Lobby";
             var keyboard = Keyboard.current;
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
-                keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                if (sessionMenu && page == Page.Settings) Show(Page.Room);
-                else SetSessionMenu(!sessionMenu);
-            }
+                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
+                && !WindowRouter.HasOpenWindows)
+                SetSessionMenu(true);
             if (inLobby) sessionMenu = false;
             bool visible = NetworkManager.Singleton != null && (inLobby || sessionMenu);
             if (canvas == null && visible) Build();
@@ -141,11 +136,6 @@ namespace DarkFantasy.UI
                 connecting = false;
                 connectionMessage = "Connection timed out. Check the address and try again.";
             }
-            if (inLobby && keyboard != null && keyboard.escapeKey.wasPressedThisFrame && page != Page.Main && page != Page.Room)
-            {
-                if (page == Page.Play) CancelConnection();
-                else Show(Page.Main);
-            }
             UpdateSession(lobby);
             UpdateChrome();
         }
@@ -161,17 +151,41 @@ namespace DarkFantasy.UI
 
         void BlockGameplayInput(bool blocked)
         {
-            var owner = blocked ? NetPlayer.Local : null;
-            if (owner == inputOwner) return;
-            if (blockedMover != null) blockedMover.enabled = restoreMover;
-            if (blockedHands != null) blockedHands.enabled = restoreHands;
-            inputOwner = owner;
-            blockedMover = owner != null ? owner.GetComponent<PlayerZombieMover>() : null;
-            blockedHands = owner != null ? owner.GetComponent<ItemHands>() : null;
-            restoreMover = blockedMover != null && blockedMover.enabled;
-            restoreHands = blockedHands != null && blockedHands.enabled;
-            if (blockedMover != null) blockedMover.enabled = false;
-            if (blockedHands != null) blockedHands.enabled = false;
+            if (blocked) WindowRouter.Open(this, this);
+            else WindowRouter.Close(this);
+        }
+
+        public void SetWindowFocus(bool focused)
+        {
+            if (canvas == null) return;
+            var group = canvas.GetComponent<CanvasGroup>();
+            if (group == null) group = canvas.gameObject.AddComponent<CanvasGroup>();
+            group.interactable = group.blocksRaycasts = focused;
+            if (focused) SelectFirst();
+        }
+
+        public void HandleBack()
+        {
+            if (sessionMenu)
+            {
+                if (page == Page.Settings) Show(Page.Room);
+                else SetSessionMenu(false);
+            }
+            else if (page != Page.Main && page != Page.Room)
+            {
+                if (page == Page.Play) CancelConnection();
+                else if (page == Page.EntryClass) Show(Page.Play);
+                else Show(Page.Main);
+            }
+        }
+
+        public void CloseWindow() => SetSessionMenu(false);
+        void OnDisable()
+        {
+            if (preview) return;
+            IsOpen = false;
+            WindowRouter.Close(this);
+            if (canvas != null) canvas.gameObject.SetActive(false);
         }
 
         public void Build(bool forPreview = false)
@@ -241,6 +255,7 @@ namespace DarkFantasy.UI
                 case Page.Settings: SettingsPage(); break;
                 case Page.Controls: ControlsPage(); break;
                 case Page.Quit: QuitPage(); break;
+                case Page.EntryClass: EntryClassPage(); break;
             }
             if (page == Page.Main)
             {
@@ -377,6 +392,40 @@ namespace DarkFantasy.UI
         void Connect(bool host)
         {
             if (RelayLauncher.Busy || connecting) return;
+            pendingHost = host;
+            Show(Page.EntryClass);
+        }
+
+        void EntryClassPage()
+        {
+            Heading("> character", T("ПЕРСОНАЖ", "CHARACTER"),
+                T("Выберите класс перед входом в хаб.", "Choose your class before entering the hub."));
+            var manager = NetworkManager.Singleton;
+            var prefab = manager != null ? manager.NetworkConfig.PlayerPrefab : null;
+            var equipment = prefab != null ? prefab.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
+            var catalog = equipment != null ? equipment.Catalog : null;
+            if (catalog == null || !catalog.EnsureReady())
+                MenuUi.Label(body, "Class unavailable", T("Не удалось загрузить классы.", "Classes could not be loaded."),
+                    22, new Vector2(1320, 60), new Vector2(0, -160), MenuUi.Muted);
+            else
+                for (int i = 0; i < catalog.ClassCount; i++)
+                {
+                    var definition = catalog.ClassAt(i);
+                    ushort id = definition.Id;
+                    MenuUi.Button(body, "Entry class " + id, definition.DisplayName, -160f - i * 60f, () =>
+                    {
+                        if (RelayLauncher.Busy || connecting || manager == null || manager.IsListening) return;
+                        manager.NetworkConfig.ConnectionData = EntryClassPayload.Encode(id);
+                        Show(Page.Play);
+                        BeginConnection(pendingHost);
+                    });
+                }
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560, () => Show(Page.Play));
+        }
+
+        void BeginConnection(bool host)
+        {
+            if (RelayLauncher.Busy || connecting) return;
             if (LobbyState.Instance != null) LobbyState.Instance.localName = playerName;
             connectionMessage = "";
             if (relay)
@@ -423,14 +472,12 @@ namespace DarkFantasy.UI
         {
             if (open && NetPlayer.Local != null) NetPlayer.Local.GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>()?.CloseForMenu();
             sessionMenu = open;
-            if (open) { if (canvas == null) Build(); Show(Page.Room); }
+            if (open) { if (canvas == null) Build(); Show(Page.Room); BlockGameplayInput(true); }
             else
             {
                 IsOpen = false;
                 BlockGameplayInput(false);
                 if (canvas != null) canvas.gameObject.SetActive(false);
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
             }
         }
 

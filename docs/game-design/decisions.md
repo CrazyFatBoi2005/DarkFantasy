@@ -250,3 +250,7 @@ User requests wind-driven bending trees and foliage; existing sea/wind sound pra
 ## 2026-11-09 — объединение работ за 8 ноября и ночного продолжения
 
 Пользователь поручил собрать работы в main и отправить их в репозиторий. Интеграция ведётся в отдельном Herdr checkout, с сохранением исходных рабочих копий. Переносятся актуальные снимки main, фермы, UI, свиного облика и согласованного управления чужим телом; старые тестовые ветки не переигрываются поверх более поздних исправлений. [Состав, исключения и статус проверки](../integration/2026-11-08.md). Это решение о сохранении и объединении работы, а не новое художественное одобрение или заявление об успешном текущем прогоне тестов.
+
+## 2026-11-11 — Equipment UI
+
+Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).

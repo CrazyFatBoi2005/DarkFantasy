@@ -56,7 +56,7 @@ namespace DarkFantasy.Locomotion
             shownRotations = (Quaternion[])rotations.Clone();
             for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
             {
-                Transform bone = animator.GetBoneTransform((HumanBodyBones)i);
+                Transform bone = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, (HumanBodyBones)i);
                 int index = Array.IndexOf(bones, bone);
                 if (bone != null && index >= 0)
                 {
@@ -125,8 +125,8 @@ namespace DarkFantasy.Locomotion
         // Align the two different source cycles by their left-foot lift, once per graph lifetime.
         private float FindLeftSwingPeak(int input, float length)
         {
-            var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
-            var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            var left = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftFoot);
+            var right = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightFoot);
             float best = float.MinValue, phase = 0f;
             mixer.SetInputWeight(0, input == 0 ? 1f : 0f);
             mixer.SetInputWeight(1, input == 1 ? 1f : 0f);
@@ -151,12 +151,12 @@ namespace DarkFantasy.Locomotion
             mixer.SetInputWeight(0, input == 0 ? 1f : 0f);
             mixer.SetInputWeight(1, input == 1 ? 1f : 0f);
             float leftScore = float.PositiveInfinity, rightScore = float.PositiveInfinity;
-            var leftUpper = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-            var leftLower = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
-            var leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-            var rightUpper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-            var rightLower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-            var rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            var leftUpper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+            var leftLower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerArm);
+            var leftHand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand);
+            var rightUpper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
+            var rightLower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm);
+            var rightHand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand);
             for (int frame = 0; frame < frames; frame++)
             {
                 double time = (double)frame / frames * length;
@@ -186,9 +186,9 @@ namespace DarkFantasy.Locomotion
             float bend = Vector3.Angle(lower.position - upper.position, hand.position - lower.position);
             // Select an existing native pose near a hanging hand with a soft elbow. Taking the
             // whole arm chain from the same frame preserves the source's natural palm twist.
-            bool left = upper == animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-            var index = animator.GetBoneTransform(left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
-            var little = animator.GetBoneTransform(left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+            bool left = upper == DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+            var index = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            var little = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
             float palmForward = index != null && little != null
                 ? (inverseModel * Vector3.Cross(index.position - hand.position, little.position - hand.position).normalized).z : 0f;
             // Hand position alone cannot distinguish a relaxed elbow from one bent backward.

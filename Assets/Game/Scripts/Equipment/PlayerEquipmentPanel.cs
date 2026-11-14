@@ -6,108 +6,169 @@ using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Equipment
 {
-    [DisallowMultipleComponent]
-    public sealed class PlayerEquipmentPanel : MonoBehaviour
+    [DefaultExecutionOrder(-7000), DisallowMultipleComponent]
+    public sealed class PlayerEquipmentPanel : MonoBehaviour, IUiWindow
     {
+        [Header("Window updates")]
+        [SerializeField, Min(.02f)] private float refreshInterval = .1f;
+        [Tooltip("UI wait only; timeout never changes authoritative equipment.")]
+        [SerializeField, Min(.1f)] private float confirmationTimeout = 5f;
+        [Header("Existing world interaction")]
+        [SerializeField, Min(.1f)] private float interactionReach = 3f;
         private NetworkEquipment network;
-        private PlayerCharacteristics stats;
-        private PlayerZombieMover mover;
-        private ItemHands hands;
-        private bool open, restoreMover, restoreHands;
-        private CursorLockMode previousLock;
-        private bool previousVisible;
-        private Vector2 scroll;
-        private string result;
-        private static readonly string[] Names = { "Сила", "Ловкость", "Телосложение", "Интеллект", "Мудрость", "Харизма" };
+        private EquipmentWindowBinding binding;
+        private EquipmentWindowView view;
+        private EquipmentWorldView worldView;
+        private HandItemLoadout handLoadout;
+        private bool open, dirty;
+        private double nextRefresh;
+        private EquipmentWindowData last;
+        public bool IsOpen => open;
+
         private void Awake()
         {
-            network = GetComponent<NetworkEquipment>(); stats = GetComponent<PlayerCharacteristics>();
-            mover = GetComponent<PlayerZombieMover>(); hands = GetComponent<ItemHands>();
-            network.CheckCompleted += CheckCompleted;
+            network = GetComponent<NetworkEquipment>();
+            if (GetComponent<ItemHands>() != null)
+            {
+                handLoadout = GetComponent<HandItemLoadout>();
+                if (handLoadout == null) handLoadout = gameObject.AddComponent<HandItemLoadout>();
+                handLoadout.Changed += HandChanged;
+            }
+            binding = new EquipmentWindowBinding(network, GetComponent<PlayerCharacteristics>(), handLoadout);
+            if (network != null) network.CheckCompleted += CheckCompleted;
         }
-        private void CheckCompleted(DiceCheckResult value) => result = $"d20 {value.Natural} + {value.Modifier} = {value.Total}: {(value.Success ? "успех" : "провал")}";
+
+        private void HandChanged() { dirty = true; }
+
+        private void CheckCompleted(DiceCheckResult value) { binding.SetCheckResult(value); dirty = true; }
+
+        public bool OpenWindow()
+        {
+            if (open || !isActiveAndEnabled || !CanUseWindow() || WindowRouter.HasOpenWindows || GameplayInputGate.IsBlocked)
+                return false;
+            if (view == null)
+            {
+                var root = new GameObject("Equipment Presentation");
+                root.transform.SetParent(transform, false);
+                view = root.AddComponent<EquipmentWindowView>();
+                view.Build(CloseWindow);
+            }
+            if (worldView == null) worldView = gameObject.AddComponent<EquipmentWorldView>();
+            view.Show(true);
+            open = true;
+            dirty = true;
+            WindowRouter.Open(this, this);
+            Refresh();
+            return true;
+        }
+
+        private bool CanUseWindow()
+        {
+            if (binding == null || !binding.IsLocal || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
+            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            if (skeleton && skeleton.Controls && (!skeleton.Local || !skeleton.Controls.CanAct(skeleton))) return false;
+            var player = GetComponent<DarkFantasy.Net.NetPlayer>();
+            var body = GetComponentInChildren<ZombieRagdoll>();
+            return (player == null || (!player.Caught && !player.Escaped))
+                && (body == null || (!body.Dead && !body.KnockedDown && !body.Rising));
+        }
+
         private void Update()
         {
-            if (!network.IsSpawned || !network.IsOwner) { Close(false); return; }
-            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (skeleton && skeleton.Controls && (!skeleton.Local || !skeleton.Controls.CanAct(skeleton))) { Close(true); return; }
-            if (AdaptiveMainMenu.IsOpen) { Close(false); return; }
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { Close(true); return; }
+            if (!CanUseWindow()) { CloseWindow(); return; }
             var keyboard = Keyboard.current;
-            if (keyboard == null) return;
-            if (keyboard.tabKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
             {
-                if (open) Close(true);
-                else
-                {
-                    open = true; previousLock = Cursor.lockState; previousVisible = Cursor.visible;
-                    restoreMover = mover != null && mover.enabled; restoreHands = hands != null && hands.enabled;
-                    if (mover != null) mover.enabled = false;
-                    if (hands != null) hands.enabled = false;
-                    Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-                }
+                if (open && WindowRouter.IsTop(this)) CloseWindow();
+                else if (!open) OpenWindow();
             }
-            if (!open && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && keyboard.fKey.wasPressedThisFrame)
+            if (open)
             {
-                var camera = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
-                if (camera != null && Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f,.5f,0)), out var hit, 3f))
-                {
-                    var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();
-                    var target = hit.collider.GetComponentInParent<NetworkCheckTarget>();
-                    if (pickup != null) network.RequestPickup(pickup);
-                    else if (target != null) network.RequestCheck(target);
-                }
+                if (worldView != null && view != null) worldView.SetSubjectViewport(view.SubjectViewportX);
+                if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
+                return;
+            }
+            if (!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) || GameplayInputGate.Blocks(this) || keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
+            var camera = GetComponentInChildren<Camera>();
+            if (camera != null && camera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked &&
+                Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f)), out var hit, interactionReach))
+            {
+                var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();
+                var target = hit.collider.GetComponentInParent<NetworkCheckTarget>();
+                if (pickup != null) network.RequestPickup(pickup);
+                else if (target != null) network.RequestCheck(target);
             }
         }
-        public void CloseForMenu() => Close(true);
-        private void Close(bool cursor)
+
+        private void Refresh()
         {
-            if (!open) return; open = false;
-            var player = GetComponent<DarkFantasy.Net.NetPlayer>();
-            var ragdoll = GetComponent<ZombieRagdoll>();
-            if (mover != null && restoreMover && (player == null || !player.Caught) && (ragdoll == null || !ragdoll.Dead)) mover.enabled = true;
-            if (hands != null && restoreHands) hands.enabled = true;
-            if (cursor) { Cursor.lockState = previousLock; Cursor.visible = previousVisible; }
+            nextRefresh = Time.unscaledTimeAsDouble + refreshInterval;
+            var data = binding.Read(Time.unscaledTimeAsDouble);
+            if (dirty || last == null || data.Revision != last.Revision || data.Ready != last.Ready ||
+                data.Pending != last.Pending || EquipmentHudLayout.HandsChanged(last, data) ||
+                data.Error != last.Error || data.Result != last.Result)
+            {
+                view.Render(data, id => Equip(id), slot => Unequip(slot), index => ActivateHand(index), binding.Icon, binding.HandIcon);
+                if (worldView != null) worldView.Reframe();
+                last = data;
+                dirty = false;
+            }
         }
-        private void OnDisable() => Close(true);
-        private void OnDestroy() { if (network != null) network.CheckCompleted -= CheckCompleted; }
+        public bool ActivateHand(int index)
+        {
+            if (!open || !WindowRouter.IsTop(this)) return false;
+            bool changed = binding.ActivateHand(index);
+            dirty = true;
+            return changed;
+        }
+        public bool Equip(ushort id)
+        {
+            if (!open || !WindowRouter.IsTop(this)) return false;
+            bool sent = binding.Equip(id, Time.unscaledTimeAsDouble, confirmationTimeout);
+            dirty = true; return sent;
+        }
+        public bool Unequip(EquipmentSlot slot)
+        {
+            if (!open || !WindowRouter.IsTop(this)) return false;
+            bool sent = binding.Unequip(slot, Time.unscaledTimeAsDouble, confirmationTimeout);
+            dirty = true; return sent;
+        }
+        public void SetWindowFocus(bool focused)
+        {
+            if (view != null) view.SetFocused(focused);
+            if (worldView == null) return;
+            if (!focused || !open) { worldView.Close(); return; }
+            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if (scene != DarkFantasy.Net.PortalSessionFlow.HubScene && scene != "NetworkEquipmentLab" && scene != "FranksFarm") return;
+            var hands = GetComponent<ItemHands>();
+            var eye = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
+            worldView.SetSubjectViewport(view.SubjectViewportX);
+            worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow);
+        }
+        public void HandleBack() { if (view == null || !view.Back()) CloseWindow(); }
+        public void CloseForMenu() => CloseWindow();
+        public void CloseWindow()
+        {
+            if (!open) return;
+            open = false;
+            if (worldView != null) worldView.Close();
+            if (view != null) view.Show(false);
+            binding?.ReleasePreviews();
+            WindowRouter.Close(this);
+        }
+        private void OnDisable() => CloseWindow();
+        private void OnDestroy()
+        {
+            CloseWindow();
+            binding?.Dispose();
+            if (network != null) network.CheckCompleted -= CheckCompleted;
+            if (handLoadout != null) handLoadout.Changed -= HandChanged;
+        }
         private void OnGUI()
         {
-            if (network == null || !network.IsSpawned || !network.IsOwner || AdaptiveMainMenu.IsOpen) return;
-            var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (skeleton && skeleton.Controls && !skeleton.Local) return;
-            if (!open)
-            { GUI.Label(new Rect(18, Screen.height-45, 650, 30), network.HasClass ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Выберите класс перед выходом: TAB"); return; }
-            GUILayout.BeginArea(new Rect(20,20,Mathf.Min(620,Screen.width-40),Screen.height-40), GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
-            GUILayout.Label("ПЕРСОНАЖ И ЭКИПИРОВКА · TAB — закрыть");
-            if (!network.Ready) GUILayout.Label(network.LastError ?? "Получаем состояние от хоста…");
-            else
-            {
-                GUILayout.Label("Класс: " + (stats.CharacterClass != null ? stats.CharacterClass.DisplayName : "не выбран"));
-                if (network.CanChooseClass)
-                {
-                    GUILayout.BeginHorizontal();
-                    for (int i = 0; i < network.Catalog.ClassCount; i++)
-                    { var c = network.Catalog.ClassAt(i); if (GUILayout.Button(c.DisplayName)) network.RequestClass(c.Id); }
-                    GUILayout.EndHorizontal();
-                }
-                for (int i = 0; i < 6; i++) GUILayout.Label($"{Names[i]}: {stats.Get((Characteristic)i):+0;-0;0}");
-                GUILayout.Label("Доступные предметы:");
-                bool any = false;
-                for (int i = 0; i < network.Catalog.ItemCount; i++)
-                {
-                    var item = network.Catalog.ItemAt(i); if (!network.Snapshot.Owns(item.Id)) continue;
-                    any = true;
-                    bool equipped = network.Snapshot.Get(item.Slot) == item.Id;
-                    if (GUILayout.Button((equipped ? "Снять: " : "Надеть: ") + item.DisplayName))
-                    { if (equipped) network.RequestUnequip(item.Slot); else network.RequestEquip(item.Id); }
-                }
-                if (!any) GUILayout.Label("Пока нет найденных предметов.");
-                if (network.LastError != null) GUILayout.Label(network.LastError);
-                if (result != null) GUILayout.Label(result);
-            }
-            GUILayout.EndScrollView(); GUILayout.EndArea();
+            if (open || binding == null || !binding.IsLocal || GameplayInputGate.IsBlocked) return;
+            GUI.Label(new Rect(18, Screen.height - 45, 650, 30), network.HasClass
+                ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Класс назначается до входа в хаб · TAB — экипировка");
         }
     }
 }

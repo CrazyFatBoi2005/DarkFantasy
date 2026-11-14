@@ -109,9 +109,9 @@ namespace DarkFantasy.Items
             throwMotion = GetComponent<ItemThrowMotion>();
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
-            hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-            leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
-            for (int i = 0; i < bones.Length; i++) bones[i] = animator.GetBoneTransform(ids[i]);
+            hand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand);
+            leftHand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand);
+            for (int i = 0; i < bones.Length; i++) bones[i] = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, ids[i]);
             for (int i = 0; i < 15; i++)
             {
                 restFingers[i] = bones[i] ? bones[i].localRotation : Quaternion.identity;

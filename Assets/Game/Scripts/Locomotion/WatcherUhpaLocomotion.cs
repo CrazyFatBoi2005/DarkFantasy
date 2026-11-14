@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using DarkFantasy.Items;
 using DarkFantasy.Stealth;
 using UHPA.Animation;
@@ -36,7 +38,22 @@ namespace DarkFantasy.Locomotion
         public bool UhpaOwnsPose => character != null && character.enabled && character.Graph != null;
         public float CarryGaitPhase => gait != null ? gait.Phase : 0f;
 
-        public void Configure(Animator target, RigDefinition profile) { model = target; anatomy = profile; }
+        private readonly Dictionary<HumanBodyBones, Transform> resolvedBones = new Dictionary<HumanBodyBones, Transform>();
+        public Animator Model => model;
+        public RigDefinition Anatomy => anatomy;
+        public Transform ResolveBone(Animator target, HumanBodyBones bone)
+        {
+            if (target != model || anatomy == null) return null;
+            if (resolvedBones.TryGetValue(bone, out var cached)) return cached;
+            Transform joint = null;
+            if (Enum.TryParse<BoneRole>(bone.ToString(), out var role))
+                foreach (var mapping in anatomy.Bones)
+                    if (mapping != null && mapping.Role == role) { joint = model.transform.Find(mapping.Path); break; }
+            resolvedBones[bone] = joint;
+            return joint;
+        }
+        public void Configure(Animator target, RigDefinition profile)
+        { model = target; anatomy = profile; resolvedBones.Clear(); }
         public static bool CanUseUhpa(bool grounded, bool crawling, bool physics)
             => grounded && !crawling && !physics;
 

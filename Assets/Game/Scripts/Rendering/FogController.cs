@@ -23,6 +23,23 @@ namespace DarkFantasy.Rendering
             public int Frame = -1;
         }
         private readonly Dictionary<Camera,View> views = new();
+        private static readonly Dictionary<Camera, CameraViewLease> cameraViews = new();
+        private sealed class CameraViewLease : System.IDisposable
+        {
+            public readonly Camera Camera, Observer;
+            public CameraViewLease(Camera camera, Camera observer) { Camera=camera;Observer=observer; }
+            public void Dispose()
+            {
+                if(!ReferenceEquals(Camera,null) && cameraViews.TryGetValue(Camera,out var current) && ReferenceEquals(current,this))
+                    cameraViews.Remove(Camera);
+            }
+        }
+        public static System.IDisposable RegisterCameraView(Camera camera,Camera observer)
+        {
+            if(camera==null || observer==null) throw new System.ArgumentNullException();
+            if(cameraViews.ContainsKey(camera)) throw new System.InvalidOperationException("Camera already has a fog observer.");
+            var lease=new CameraViewLease(camera,observer);cameraViews.Add(camera,lease);return lease;
+        }
         private static FogController owner;
         private static readonly List<FogController> controllers = new();
         public FogState Background { get => background; set { background=value; background.Validate(); } }
@@ -61,17 +78,20 @@ namespace DarkFantasy.Rendering
         private void BeginCamera(ScriptableRenderContext context,Camera camera) { if(owner==this) Apply(camera,false); }
         private void Apply(Camera camera,bool allowOffscreen)
         {
+            Camera viewCamera=camera;
+            if(camera!=null && cameraViews.TryGetValue(camera,out var proxy) && proxy.Observer!=null)
+            { viewCamera=proxy.Observer;allowOffscreen=true; }
             bool use=isActiveAndEnabled && camera!=null && camera.cameraType==CameraType.Game &&
-                (allowOffscreen || targetCamera==camera || AsciiFixedCanvas.IsGameplayView(camera)) &&
-                camera.cullingMask!=0 && (targetCamera==null || camera==targetCamera) &&
+                (allowOffscreen || targetCamera==viewCamera || AsciiFixedCanvas.IsGameplayView(camera)) &&
+                camera.cullingMask!=0 && (targetCamera==null || viewCamera==targetCamera) &&
                 camera.GetUniversalAdditionalCameraData().renderType==CameraRenderType.Base;
             FogState state=background;
             if(use)
             {
-                if(!views.TryGetValue(camera,out var view)) { view=new View();views.Add(camera,view); }
+                if(!views.TryGetValue(viewCamera,out var view)) { view=new View();views.Add(viewCamera,view); }
                 if(view.Frame!=Time.frameCount || !Application.isPlaying)
                 {
-                    var desired=view.Observer.Resolve(targetCamera==camera && observer!=null ? observer.position : camera.transform.position,background);
+                    var desired=view.Observer.Resolve(targetCamera==viewCamera && observer!=null ? observer.position : viewCamera.transform.position,background);
                     float t=!view.Initialized || smoothingTime<=0f || !Application.isPlaying ? 1f : 1f-Mathf.Exp(-Time.unscaledDeltaTime/smoothingTime);
                     view.State=FogState.Blend(view.State,desired,t);view.Initialized=true;view.Frame=Time.frameCount;
                 }
@@ -111,7 +131,7 @@ namespace DarkFantasy.Rendering
                 }
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { owner=null;controllers.Clear();AsciiRuntimeController.FogManagedExternally=false;
+        private static void ResetStatics() { owner=null;controllers.Clear();cameraViews.Clear();AsciiRuntimeController.FogManagedExternally=false;
             Shader.SetGlobalFloat("_DFWorldFogActive",0f);Shader.SetGlobalVector("_DFWorldFogParams",Vector4.zero); }
     }
 }

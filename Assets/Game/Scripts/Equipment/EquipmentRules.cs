@@ -1,11 +1,16 @@
 namespace DarkFantasy.Equipment
 {
-    public enum EquipmentSlot : byte { Head, Torso, LeftHand, RightHand, LeftFoot, RightFoot, Waist, Shoulders, Neck, LeftForearm, RightForearm }
-    public enum EquipmentType { Unspecified, Headwear, Garment, Gloves, Footwear, Belt, Shoulderwear, Neckwear, Bracers }
+    public enum EquipmentSlot : byte
+    {
+        Head = 0, Torso = 1, LeftHand = 2, RightHand = 3, LeftFoot = 4, RightFoot = 5, Waist = 6,
+        Shoulders = 7, Neck = 8, LeftForearm = 9, RightForearm = 10, Bracers = 11, Pants = 12, Amulet = 13
+    }
+    public enum EquipmentType { Unspecified, Headwear, Garment, Gloves, Footwear, Belt, Shoulderwear, Neckwear, Bracers, Trousers, Amulet }
 
     public static class EquipmentRules
     {
-        public const int SlotCount = 11;
+        public const byte SnapshotVersion = 3;
+        public const int SlotCount = 14;
         public static string SlotName(EquipmentSlot slot)
         {
             switch (slot)
@@ -21,6 +26,9 @@ namespace DarkFantasy.Equipment
                 case EquipmentSlot.Neck: return "neck";
                 case EquipmentSlot.LeftForearm: return "left-forearm";
                 case EquipmentSlot.RightForearm: return "right-forearm";
+                case EquipmentSlot.Bracers: return "bracers";
+                case EquipmentSlot.Pants: return "pants";
+                case EquipmentSlot.Amulet: return "amulet";
                 default: return null;
             }
         }
@@ -52,7 +60,9 @@ namespace DarkFantasy.Equipment
                 case "waist": return EquipmentType.Belt;
                 case "shoulders": return EquipmentType.Shoulderwear;
                 case "neck": return EquipmentType.Neckwear;
-                case "left-forearm": case "right-forearm": return EquipmentType.Bracers;
+                case "left-forearm": case "right-forearm": case "bracers": return EquipmentType.Bracers;
+                case "pants": return EquipmentType.Trousers;
+                case "amulet": return EquipmentType.Amulet;
                 default: return EquipmentType.Unspecified;
             }
         }

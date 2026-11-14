@@ -6,10 +6,11 @@ namespace DarkFantasy.Equipment
     [Serializable]
     public struct EquipmentSnapshot : INetworkSerializable, IEquatable<EquipmentSnapshot>
     {
-        public const byte CurrentVersion = 2;
+        public const byte CurrentVersion = EquipmentRules.SnapshotVersion;
         public byte Version;
         public uint CatalogHash, Revision;
         public ushort ClassId, Head, Torso, LeftHand, RightHand, LeftFoot, RightFoot, Waist, Shoulders, Neck, LeftForearm, RightForearm;
+        public ushort Bracers, Pants, Amulet;
         public ulong Owned;
         public bool Owns(ushort id) => id > 0 && id <= 64 && (Owned & (1UL << (id - 1))) != 0;
         public ushort Get(EquipmentSlot slot)
@@ -22,6 +23,7 @@ namespace DarkFantasy.Equipment
                 case EquipmentSlot.Waist: return Waist;
                 case EquipmentSlot.Shoulders: return Shoulders; case EquipmentSlot.Neck: return Neck;
                 case EquipmentSlot.LeftForearm: return LeftForearm; case EquipmentSlot.RightForearm: return RightForearm;
+                case EquipmentSlot.Bracers: return Bracers; case EquipmentSlot.Pants: return Pants; case EquipmentSlot.Amulet: return Amulet;
                 default: throw new ArgumentOutOfRangeException(nameof(slot));
             }
         }
@@ -35,14 +37,16 @@ namespace DarkFantasy.Equipment
                 case EquipmentSlot.Waist: Waist = id; break;
                 case EquipmentSlot.Shoulders: Shoulders = id; break; case EquipmentSlot.Neck: Neck = id; break;
                 case EquipmentSlot.LeftForearm: LeftForearm = id; break; case EquipmentSlot.RightForearm: RightForearm = id; break;
+                case EquipmentSlot.Bracers: Bracers = id; break; case EquipmentSlot.Pants: Pants = id; break; case EquipmentSlot.Amulet: Amulet = id; break;
                 default: throw new ArgumentOutOfRangeException(nameof(slot));
             }
         }
         public bool Validate(EquipmentCatalog catalog)
         {
-            if (catalog == null || !catalog.EnsureReady() || (Version != 1 && Version != CurrentVersion) || CatalogHash != catalog.Fingerprint ||
+            if (catalog == null || !catalog.EnsureReady() || Version < 1 || Version > CurrentVersion || CatalogHash != catalog.Fingerprint ||
                 (Owned & ~catalog.KnownMask) != 0 || (ClassId != 0 && catalog.Class(ClassId) == null)) return false;
             if (Version == 1 && (Shoulders != 0 || Neck != 0 || LeftForearm != 0 || RightForearm != 0)) return false;
+            if (Version < 3 && (Bracers != 0 || Pants != 0 || Amulet != 0)) return false;
             for (int i = 0; i < EquipmentRules.SlotCount; i++)
             {
                 ushort id = Get((EquipmentSlot)i);
@@ -59,18 +63,24 @@ namespace DarkFantasy.Equipment
             serializer.SerializeValue(ref Head); serializer.SerializeValue(ref Torso);
             serializer.SerializeValue(ref LeftHand); serializer.SerializeValue(ref RightHand);
             serializer.SerializeValue(ref LeftFoot); serializer.SerializeValue(ref RightFoot); serializer.SerializeValue(ref Waist);
-            if (Version >= CurrentVersion)
+            if (Version >= 2)
             {
                 serializer.SerializeValue(ref Shoulders); serializer.SerializeValue(ref Neck);
                 serializer.SerializeValue(ref LeftForearm); serializer.SerializeValue(ref RightForearm);
             }
             else if (serializer.IsReader)
                 Shoulders = Neck = LeftForearm = RightForearm = 0;
+            if (Version >= 3)
+            {
+                serializer.SerializeValue(ref Bracers); serializer.SerializeValue(ref Pants); serializer.SerializeValue(ref Amulet);
+            }
+            else if (serializer.IsReader)
+                Bracers = Pants = Amulet = 0;
         }
         public bool Equals(EquipmentSnapshot b) => Version == b.Version && CatalogHash == b.CatalogHash && Revision == b.Revision &&
             ClassId == b.ClassId && Owned == b.Owned && Head == b.Head && Torso == b.Torso && LeftHand == b.LeftHand &&
             RightHand == b.RightHand && LeftFoot == b.LeftFoot && RightFoot == b.RightFoot && Waist == b.Waist && Shoulders == b.Shoulders && Neck == b.Neck &&
-            LeftForearm == b.LeftForearm && RightForearm == b.RightForearm;
+            LeftForearm == b.LeftForearm && RightForearm == b.RightForearm && Bracers == b.Bracers && Pants == b.Pants && Amulet == b.Amulet;
         public override bool Equals(object obj) => obj is EquipmentSnapshot other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(CatalogHash, Revision, ClassId, Owned);
     }
