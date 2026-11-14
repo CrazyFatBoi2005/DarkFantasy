@@ -1,5 +1,8 @@
 # DarkFantasy design context
 
+- [Анимации персонажей —8fps](character-animation-cadence.md): вся анимация персонажей, включая перемещение и кат-сцены; частота игры независима.
+- [Фрэнк — проверка ходьбы](frank-walk-review.md): модель, сцена, управление и проверка деформаций.
+
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
 - [Accepted design](GDD.md): item targeting, E controls, oscillating throws, strength and shared rendering.

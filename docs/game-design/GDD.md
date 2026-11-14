@@ -1,5 +1,10 @@
 # DarkFantasy — accepted design excerpt
 
+## Character animation cadence — accepted 2026-11-14
+
+All character animations use **8 fps**, including locomotion and character animation in cutscenes. This is the displayed animation-pose cadence. It does not cap the game frame rate, rendering, camera, input or physics to8fps. This direct user instruction supersedes earlier12fps and continuous character-pose guidance. The current Frank walking test applies8fps; recording this decision does not mean all existing character systems have already been migrated.
+
+
 Scope: confirmed item interaction decisions from November 1 and world/hub direction from November 2, 2026. The restored historical design archive is indexed in design/README.md; newer decisions here supersede conflicting archival proposals.
 
 ## Item interaction

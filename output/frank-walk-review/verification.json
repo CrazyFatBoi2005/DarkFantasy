@@ -1,0 +1,111 @@
+{
+  "native_EditMode": {
+    "passed": 5,
+    "failed": 0
+  },
+  "native_Play_Mode": {
+    "passed": true,
+    "utc": "2026-11-14T16:28:19.9550823Z",
+    "errors": [],
+    "samples": [
+      {
+        "elapsed": 1.0153478384017944,
+        "distance": 0.913813054561615,
+        "minimumY": 0.0,
+        "maximumY": 2.12656307220459,
+        "rendererMinimumY": -0.008375763893127441,
+        "poseChange": 0.0,
+        "position": {
+          "x": 0.901443600654602,
+          "y": 0.0,
+          "z": 3.0704071521759033
+        },
+        "rendererScale": {
+          "x": 1.1593881845474243,
+          "y": 1.1593880653381348,
+          "z": 1.1593881845474243
+        }
+      },
+      {
+        "elapsed": 3.5284557342529297,
+        "distance": 3.175610065460205,
+        "minimumY": 3.9458274841308594e-05,
+        "maximumY": 2.12656307220459,
+        "rendererMinimumY": -0.00863349437713623,
+        "poseChange": 0.24975097179412842,
+        "position": {
+          "x": 2.6794509887695312,
+          "y": 0.0,
+          "z": 1.7494404315948486
+        },
+        "rendererScale": {
+          "x": 1.1593883037567139,
+          "y": 1.1593880653381348,
+          "z": 1.1593883037567139
+        }
+      },
+      {
+        "elapsed": 5.535737991333008,
+        "distance": 4.982163906097412,
+        "minimumY": 0.0,
+        "maximumY": 2.12656307220459,
+        "rendererMinimumY": -0.008375763893127441,
+        "poseChange": 0.24975089728832245,
+        "position": {
+          "x": 3.1996922492980957,
+          "y": 0.0,
+          "z": 0.04438282176852226
+        },
+        "rendererScale": {
+          "x": 1.1593884229660034,
+          "y": 1.1593880653381348,
+          "z": 1.1593884229660034
+        }
+      },
+      {
+        "elapsed": 7.544589996337891,
+        "distance": 6.790130615234375,
+        "minimumY": 0.0,
+        "maximumY": 2.120500087738037,
+        "rendererMinimumY": 0.0,
+        "poseChange": 0.48920658230781555,
+        "position": {
+          "x": 2.7262043952941895,
+          "y": 0.0,
+          "z": -1.6756521463394165
+        },
+        "rendererScale": {
+          "x": 1.1593879461288452,
+          "y": 1.1593880653381348,
+          "z": 1.1593879461288452
+        }
+      },
+      {
+        "elapsed": 10.051091194152832,
+        "distance": 9.045981407165527,
+        "minimumY": 0.0,
+        "maximumY": 2.12656307220459,
+        "rendererMinimumY": -0.008375763893127441,
+        "poseChange": 0.4892065227031708,
+        "position": {
+          "x": 0.990571141242981,
+          "y": 0.0,
+          "z": -3.0428225994110107
+        },
+        "rendererScale": {
+          "x": 1.1593881845474243,
+          "y": 1.1593880653381348,
+          "z": 1.1593881845474243
+        }
+      }
+    ]
+  },
+  "animation_fps": 8,
+  "cycle_seconds": 1.125,
+  "matched_speed": 0.9,
+  "cloth_correctives": 9,
+  "minimum_front_cloth_clearance_metres": 0.027011280944346627,
+  "model_sha256": "42e089e96f2dff09ffce6388dc3075bc52b369df88dc4138b40a6b3aaf588d6f",
+  "source_meshy_geometry_uv_albedo_preserved": true,
+  "paid_requests": 0
+}
