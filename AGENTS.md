@@ -18,12 +18,12 @@ Skill paths below are relative to the repository root.
 - These notes contain useful reference ideas, not automatically accepted DarkFantasy decisions. Keep source context and limitations in mind, distinguish proposals from approved design, and verify original citations when needed.
 - Imported from [Dis1re/xk_streamparser](https://github.com/Dis1re/xk_streamparser), revision `33e04eb08444d845d9678e1c0d64995b1ea3e6b2`. Only `notes/` is imported; relative references to upstream `streams/` or `app/` can be followed in that source repository.
 
-## Automatic review after feature approval
+## Feature completion and pull requests
 
-- When the user approves an implemented feature, automatically read and apply `/Users/1nternetdirector/.codex/skills/feature-review-and-fix/SKILL.md` in the same turn, without requiring a separate review request or renewed approval for routine in-scope fixes. Briefly announce the review, then inspect architecture, correctness, performance, and test coverage; fix confirmed issues and run the relevant checks.
-- Interpret approval in context: acceptance of the finished feature (for example, “одобряю”, “всё работает, принимаю”, or “готово, отлично”) triggers this workflow; approval of a concept, plan, or work in progress does not. Respect an explicit request to skip, defer, or perform review only.
-- Preserve the approved behavior and scope. Ask only for material product decisions or changes beyond that scope. Report fixes, actual verification results, and any remaining limitations. Approval does not authorize commit, push, merge, or deployment. Do not repeat a completed review for the same unchanged feature solely because the user acknowledges the review report.
-- If the skill is unavailable at the specified path, locate the installed `feature-review-and-fix` skill; if it cannot be found, report the blocker rather than claiming the review ran.
+- When a feature is implemented, run the relevant checks, commit only changes in scope in its Herdr worktree, push the feature branch, and open a GitHub pull request against the branch it is intended to merge into. Open the PR as part of completing the task without waiting for separate approval, unless the user explicitly requests otherwise.
+- In the PR, include a list of changes and report which checks passed, failed, or could not be run. Attach before-and-after screenshots for each visible change to existing behavior, using comparable views. For a new mechanic, attach a visualization of how it works (screenshots, a GIF, a short video, or a diagram); no before image is required. For changes with no visible effect, say so. If a required visual cannot be captured, state what is missing and why, and leave the PR as a draft until it is attached.
+- Share the PR link with the user.
+- The team reviews the PR. Run a separate agent review only if requested. Opening the PR does not authorize merging or deploying it.
 
 ## Project context across chats
 
