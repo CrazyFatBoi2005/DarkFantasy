@@ -151,16 +151,37 @@ namespace DarkFantasy.EditorTools
             var leaf = ((GameObject)PrefabUtility.InstantiatePrefab(model, hinge)).transform;
             var parts = leaf.GetComponentsInChildren<Renderer>();
             foreach (var renderer in parts) renderer.sharedMaterial = timber;
-            var mesh = parts[0].bounds;
-            foreach (var part in parts) mesh.Encapsulate(part.bounds);
-            leaf.localScale = Vector3.Scale(leaf.localScale, new Vector3(bounds.size.x / mesh.size.x,
-                bounds.size.y / mesh.size.y, bounds.size.z / Mathf.Max(mesh.size.z, .015f)));
-            mesh = parts[0].bounds;
-            foreach (var part in parts) mesh.Encapsulate(part.bounds);
-            leaf.position += bounds.center - mesh.center;
+            FitImportedDoor(leaf,bounds);
             foreach (var collider in leaf.GetComponentsInChildren<Collider>())
                 collider.enabled = false;
             hinge.gameObject.AddComponent<DoorInteract>().Configure(96, true);
+        }
+
+        internal static void FitImportedDoor(Transform leaf, Bounds opening)
+        {
+            var parts=leaf.GetComponentsInChildren<Renderer>();
+            Bounds Measure()
+            {
+                var bounds=parts[0].bounds;
+                foreach (var part in parts) bounds.Encapsulate(part.bounds);
+                return bounds;
+            }
+            var mesh=Measure();
+            var worldRatio=new Vector3(opening.size.x/Mathf.Max(.015f,mesh.size.x),
+                opening.size.y/Mathf.Max(.015f,mesh.size.y),opening.size.z/Mathf.Max(.015f,mesh.size.z));
+            var scale=leaf.localScale;
+            // The FBX uses local Z as the upright axis, even though the opening uses world Y.
+            for (int local=0;local<3;local++)
+            {
+                Vector3 axis=Vector3.zero;axis[local]=1;
+                var direction=leaf.TransformDirection(axis);
+                var absolute=new Vector3(Mathf.Abs(direction.x),Mathf.Abs(direction.y),Mathf.Abs(direction.z));
+                int world=absolute.x>absolute.y && absolute.x>absolute.z?0:absolute.y>absolute.z?1:2;
+                scale[local]*=worldRatio[world];
+            }
+            leaf.localScale=scale;
+            leaf.position+=opening.center-Measure().center;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(leaf);
         }
 
         private static void Jamb(string name, Transform parent, Vector3 center, Vector3 size, Material material)

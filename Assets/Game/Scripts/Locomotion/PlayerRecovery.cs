@@ -26,6 +26,7 @@ namespace DarkFantasy.Locomotion
         {
             // Try the landing first, then nearby clear floor. Never stand through a low ceiling.
             Physics.SyncTransforms();
+            GetCapsuleShape(capsule, out Vector3 centre, out float half, out float radius);
             for (int candidate = 0; candidate < 9; candidate++)
             {
                 float angle = (candidate - 1) * Mathf.PI / 4f;
@@ -43,10 +44,11 @@ namespace DarkFantasy.Locomotion
                         || floors[i].normal.y < .65f || floors[i].point.y > pelvis.y + .25f
                         || floors[i].distance >= nearest) continue;
                     nearest = floors[i].distance;
-                    Vector3 groundOffset = capsule != null
-                        ? CapsuleGround.Point(Vector3.zero, capsule.center, capsule.height, capsule.radius, capsule.skinWidth)
-                        : Vector3.zero;
-                    found = floors[i].point - groundOffset + Vector3.up * .002f;
+                    Vector3 normal = floors[i].normal;
+                    // The bottom sphere touches the slope uphill of the ray. Clear its
+                    // support plane before asking PhysX whether the body fits.
+                    float lift = half + (radius - Vector3.Dot(centre, normal)) / normal.y;
+                    found = floors[i].point + Vector3.up * (lift + .002f);
                     valid = true;
                 }
                 if (!valid || count == floors.Length) continue;
@@ -62,17 +64,26 @@ namespace DarkFantasy.Locomotion
         {
             if (capsule == null) return true;
             Physics.SyncTransforms();
-            Vector3 scale = transform.lossyScale;
-            float radius = Mathf.Max(.02f, (capsule.radius - capsule.skinWidth)
-                * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
-            float half = Mathf.Max(0f, (capsule.height * .5f - capsule.radius) * Mathf.Abs(scale.y));
-            Vector3 centre = point + transform.rotation * Vector3.Scale(capsule.center, scale);
+            GetCapsuleShape(capsule, out Vector3 offset, out float half, out float radius);
+            Vector3 centre = point + offset;
             int count = Physics.OverlapCapsuleNonAlloc(centre - Vector3.up * half,
                 centre + Vector3.up * half, radius, blockers, ~0, QueryTriggerInteraction.Ignore);
             if (count == blockers.Length) return false;
             for (int i = 0; i < count; i++)
                 if (!blockers[i].transform.IsChildOf(transform)) return false;
             return true;
+        }
+
+        private void GetCapsuleShape(CharacterController capsule, out Vector3 centre, out float half, out float radius)
+        {
+            centre = Vector3.zero;
+            half = radius = 0f;
+            if (capsule == null) return;
+            Vector3 scale = transform.lossyScale;
+            centre = transform.rotation * Vector3.Scale(capsule.center, scale);
+            half = Mathf.Max(0f, (capsule.height * .5f - capsule.radius) * Mathf.Abs(scale.y));
+            radius = Mathf.Max(.02f, (capsule.radius - capsule.skinWidth)
+                * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
         }
 
         public IEnumerator Play(Animator animator, Transform head, Camera camera, PlayerHeadCamera eye,
