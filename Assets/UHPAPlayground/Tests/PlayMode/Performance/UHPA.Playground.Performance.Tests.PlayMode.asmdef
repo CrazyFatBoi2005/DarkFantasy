@@ -1,0 +1,12 @@
+{
+  "name": "UHPA.Playground.Performance.Tests.PlayMode",
+  "references": [
+    "UHPA.Playground.Performance",
+    "UHPA.Playground",
+    "UHPA.Runtime"
+  ],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

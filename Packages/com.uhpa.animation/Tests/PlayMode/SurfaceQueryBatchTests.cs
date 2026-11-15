@@ -32,6 +32,43 @@ namespace UHPA.Tests
         }
 
         [UnityTest]
+        public IEnumerator HorizontalLineAboveTheStepLimitMissesAnEqualHeightBoxAndHitsAHighOne()
+        {
+            const float leg = .7501692f;
+            var obstacle = new GameObject("Exact line threshold regression");
+            var collider = obstacle.AddComponent<BoxCollider>();
+            obstacle.transform.position = new Vector3(1000f, .25f * leg, 1001f);
+            collider.size = new Vector3(2f * leg, .5f * leg, .25f * leg);
+            Vector3 origin = new Vector3(1000f, (.5f + .002f) * leg, 1000f);
+            try
+            {
+                UnityEngine.Physics.SyncTransforms();
+                var physicsScene = UnityEngine.Physics.defaultPhysicsScene;
+                using (var batch = new UHPASurfaceQueryBatch(physicsScene, 1))
+                {
+                    int owner = batch.RegisterOwner(Array.Empty<Collider>());
+                    var request = new SupportProbeRequest(origin, origin, Quaternion.identity,
+                        Vector3.zero, Vector3.back, 0f, 2f * leg, 0f, 4f * leg, 45f);
+                    Assert.That(physicsScene.Raycast(origin, Vector3.forward, out _, 2f * leg,
+                        ~0, QueryTriggerInteraction.Ignore), Is.False, "Independent line oracle must miss the equal-height box.");
+                    int slot = batch.Add(owner, request);
+                    batch.Schedule(); batch.Complete();
+                    Assert.That(batch.GetResult(slot).Succeeded, Is.False, "A line above a .5 L top cannot report its vertical face.");
+                    collider.size = new Vector3(2f * leg, .7f * leg, .25f * leg);
+                    obstacle.transform.position = new Vector3(1000f, .35f * leg, 1001f);
+                    UnityEngine.Physics.SyncTransforms();
+                    batch.Clear(); slot = batch.Add(owner, request);
+                    batch.Schedule(); batch.Complete();
+                    var hit = batch.GetResult(slot);
+                    Assert.That(hit.Succeeded, Is.True, hit.Failure.ToString());
+                    Assert.That(Vector3.Dot(hit.Hit.Normal, Vector3.back), Is.GreaterThan(.99f));
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(obstacle); }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator FiftyFourOwnersTwoFeetHaveZeroManagedAllocationsForOneHundredWarmFrames()
         {
             var floor = new GameObject("Owned 54-body batch floor");

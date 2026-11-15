@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: zombie-rigged-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 16
+  revision: 19
   fingerprint: 7baabf8de0372634e909f5b431647559e75a03816637e01f234d0f1256541ee4
-  provenance: Mesh silhouette arm clearance calibration
+  provenance: Mesh crawl contact depth calibration
   bones:
   - role: 0
     path: ZombieRig/Hips
@@ -290,3 +290,5 @@ MonoBehaviour:
     - -0.27146447
     - -0.27701014
     - -0.28255585
+  crawlContactDepths: {x: 0.050866164, y: 0.050866164, z: 0.04071569, w: 0.047141634}
+  kneelingAnkleHeights: {x: 0.087432705, y: 0.071438596}

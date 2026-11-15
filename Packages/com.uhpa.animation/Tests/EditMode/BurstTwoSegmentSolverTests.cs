@@ -14,6 +14,74 @@ namespace UHPA.Tests
 {
     public sealed class BurstTwoSegmentSolverTests
     {
+        [TestCase(0f, 180f)]
+        [TestCase(15f, 70f)]
+        [TestCase(110f, 150f)]
+        public void KneeContactSolveRetainsLengthsAndClampsFlexion(float minimum, float maximum)
+        {
+            var geometry = new BurstLimbGeometry
+            {
+                Root = new float3(0, .5f, 0), UpperLength = .5f, LowerLength = .45f,
+                UpperRotation = quaternion.identity, LowerRotation = quaternion.identity,
+                UpperAxis = new float3(0, -1, 0), LowerAxis = new float3(0, -1, 0),
+                FlexionLimitsRadians = math.radians(new float2(minimum, maximum))
+            };
+            var target = new BurstLimbTarget
+            {
+                Position = float3.zero, Rotation = quaternion.identity, BendDirection = new float3(0, 0, 1)
+            };
+            var solved = BurstTwoSegmentSolver.SolveMiddle(geometry, target, new float3(0, 0, -1));
+            Assert.That(solved.Valid, Is.True);
+            Assert.That(math.distance(solved.Joint, target.Position), Is.LessThan(1e-6f));
+            Assert.That(math.distance(solved.Root, solved.Joint), Is.EqualTo(.5f).Within(1e-6f));
+            Assert.That(math.distance(solved.Joint, solved.End), Is.EqualTo(.45f).Within(1e-6f));
+            float angle = math.degrees(math.acos(math.clamp(math.dot(
+                math.normalize(solved.Joint - solved.Root), math.normalize(solved.End - solved.Joint)), -1, 1)));
+            Assert.That(angle, Is.InRange(minimum - .001f, maximum + .001f));
+            target.Position = new float3(0, -5, 0);
+            Assert.That(BurstTwoSegmentSolver.SolveMiddle(geometry, target, new float3(0, 0, -1)).Unreachable, Is.True);
+            target.Position.x = float.NaN;
+            Assert.That(BurstTwoSegmentSolver.SolveMiddle(geometry, target, new float3(0, 0, -1)).Valid, Is.False);
+        }
+
+        [TestCase(.49f)]
+        [TestCase(.52f)]
+        public void ProjectedKneeMaterialContactCannotSinkBelowItsPlane(float hipHeight)
+        {
+            var geometry = new BurstLimbGeometry
+            {
+                Root = new float3(0,hipHeight,.03f), UpperLength = .5f, LowerLength = .45f,
+                UpperRotation = quaternion.identity, LowerRotation = quaternion.identity,
+                UpperAxis = new float3(0,-1,0), LowerAxis = new float3(0,-1,0),
+                FlexionLimitsRadians = math.radians(new float2(0,155))
+            };
+            var contact = new BurstLimbTarget { Position = float3.zero, Rotation = quaternion.identity };
+            const float depth = .025f;
+            var solved = BurstTwoSegmentSolver.SolveMiddleContact(geometry,contact,
+                new float3(0,.05f,-1),new float3(0,1,0),depth);
+            Assert.That(solved.Valid, Is.True);
+            float3 material = solved.Joint + UHPA.Gait.CrawlContact.KneeOffset(
+                solved.End-solved.Joint,new float3(0,1,0),depth);
+            Assert.That(material.y, Is.GreaterThanOrEqualTo(-1e-6f));
+            Assert.That(solved.Error, Is.EqualTo(math.distance(material,contact.Position)).Within(1e-6f));
+            Assert.That(solved.Unreachable, Is.EqualTo(solved.Error > 1e-5f*geometry.UpperLength));
+            Assert.That(math.distance(solved.Root,solved.Joint), Is.EqualTo(.5f).Within(1e-6f));
+            Assert.That(math.distance(solved.Joint,solved.End), Is.EqualTo(.45f).Within(1e-6f));
+        }
+
+        [Test]
+        public void PalmClearanceUsesTheBakedNormalAfterRotation()
+        {
+            quaternion rotation = quaternion.RotateZ(.6f);
+            float3 normal = new float3(0,1,0);
+            float3 offset = UHPA.Gait.CrawlContact.PalmOffset(rotation,new float3(1,0,0),.02f);
+            float3 wrist = new float3(0,-.02f,0);
+            float3 lifted = UHPA.Gait.CrawlContact.Lift(wrist,wrist+offset,float3.zero,normal);
+            Assert.That((lifted+offset).y, Is.GreaterThanOrEqualTo(-1e-7f));
+            Assert.That(lifted.x, Is.EqualTo(wrist.x));
+            Assert.That(lifted.z, Is.EqualTo(wrist.z));
+        }
+
         [Test]
         public void PosePacketFitsThePerFrameCopyBudget()
         {

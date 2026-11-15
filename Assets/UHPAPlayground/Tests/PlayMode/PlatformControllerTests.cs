@@ -25,7 +25,7 @@ namespace UHPA.Playground.Tests
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");
             var plate=Own("Owned matrix platform");plate.transform.position=new Vector3(50,0,0);plate.AddComponent<LabSurfaceIdentity>();
             var floor=Own("Owned matrix collision");floor.transform.SetParent(plate.transform,false);floor.transform.localPosition=Vector3.down*.25f;floor.AddComponent<BoxCollider>().size=new Vector3(24,.5f,24);
-            var host=Own("Owned platform matrix");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform);
+            var host=Own("Owned platform matrix");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform);
             var report=new Report{utc=System.DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")};float clock=Time.fixedDeltaTime;
             try
             {
@@ -62,7 +62,7 @@ namespace UHPA.Playground.Tests
             {
                 var plate=Own("Owned failure platform");plate.transform.position=new Vector3(50,0,0);plate.AddComponent<LabSurfaceIdentity>();
                 var floor=Own("Owned failure collision");floor.transform.SetParent(plate.transform,false);floor.transform.localPosition=Vector3.down*.25f;floor.AddComponent<BoxCollider>().size=new Vector3(20,.5f,20);
-                var host=Own("Owned failure host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);
+                var host=Own("Owned failure host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);
                 try
                 {
                     demo.StartRun();Assert.That(demo.Running,Is.True,demo.LastFailure);var frozen=demo.Actor.position;
@@ -76,7 +76,7 @@ namespace UHPA.Playground.Tests
                 yield return null;
             }
             var platform=Own("Owned pending platform");platform.transform.position=new Vector3(50,0,0);platform.AddComponent<LabSurfaceIdentity>();var box=platform.AddComponent<BoxCollider>();box.center=Vector3.down*.25f;box.size=new Vector3(20,.5f,20);
-            var pendingHost=Own("Owned pending host");var pending=pendingHost.AddComponent<LabHealthyDemo>();pending.enabled=false;pending.Configure(matrix,new Vector3(50,.01f,0));pending.ConfigurePlatform(platform.transform);
+            var pendingHost=Own("Owned pending host");var pending=pendingHost.AddComponent<LabHealthyDemo>();pending.enabled=false;pending.SelectPipeline(false);pending.Configure(matrix,new Vector3(50,.01f,0));pending.ConfigurePlatform(platform.transform);
             try{pending.SelectPlatformMode(3);pending.StartRun();pending.SelectPlatformMode(0);pending.ConfigurePlatform(null,false);pending.Tick(.02f);Assert.That(pending.LastFailure,Is.Null);Assert.That(platform.transform.position.x,Is.GreaterThan(50));pending.StartRun();Assert.That(pending.Running,Is.False);Assert.That(pending.LastFailure,Does.Contain("missing"));}
             finally{pending.StopRun();Object.DestroyImmediate(pendingHost);Object.DestroyImmediate(platform);}
         }
@@ -86,7 +86,7 @@ namespace UHPA.Playground.Tests
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");
             var plate=Own("Owned borrowed platform");plate.transform.position=new Vector3(50,0,0);plate.AddComponent<LabSurfaceIdentity>();
             var floor=Own("Owned borrowed collision");floor.transform.SetParent(plate.transform,false);floor.transform.localPosition=Vector3.down*.25f;var collider=floor.AddComponent<BoxCollider>();collider.size=new Vector3(20,.5f,20);
-            var host=Own("Owned borrowed host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);
+            var host=Own("Owned borrowed host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);
             try
             {
                 demo.StartRun();Assert.That(demo.Running,Is.True,demo.LastFailure);var before=demo.Actor.position;
@@ -103,7 +103,7 @@ namespace UHPA.Playground.Tests
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");
             var plate=Own("Owned rigid platform");plate.transform.position=new Vector3(50,0,0);plate.AddComponent<LabSurfaceIdentity>();
             var floor=Own("Owned plate collision");floor.transform.SetParent(plate.transform,false);floor.transform.localPosition=Vector3.down*.25f;floor.AddComponent<BoxCollider>().size=new Vector3(20,.5f,20);
-            var host=Own("Owned platform host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform);
+            var host=Own("Owned platform host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform);
             var initial=new Pose(plate.transform.position,plate.transform.rotation);float clock=Time.fixedDeltaTime;
             try
             {

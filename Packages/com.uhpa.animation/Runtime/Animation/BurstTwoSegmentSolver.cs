@@ -9,12 +9,16 @@ namespace UHPA.Animation
         public quaternion UpperRotation, LowerRotation;
         public float3 UpperAxis, LowerAxis;
         public float2 FlexionLimitsRadians;
+        // Knee/elbow front direction in the upper bone's local frame (zero = unknown). Used to fix the
+        // twist about the upper bone so the hinge faces the bend instead of a minimal-arc roll.
+        public float3 BendAxisLocal;
     }
 
     public struct BurstLimbTarget
     {
         public float3 Position, BendDirection;
         public quaternion Rotation;
+        public float LowerBaseFollowWeight;
     }
 
     public struct BurstLimbSolution
@@ -37,7 +41,8 @@ namespace UHPA.Animation
                 || !Finite(limb.Root) || !Finite(target.Position) || !Finite(target.BendDirection)
                 || !Finite(limb.UpperAxis) || !Finite(limb.LowerAxis)
                 || !Finite(limb.UpperRotation) || !Finite(limb.LowerRotation)
-                || !Finite(target.Rotation) || !math.all(math.isfinite(limb.FlexionLimitsRadians)))
+                || !Finite(target.Rotation) || !math.isfinite(target.LowerBaseFollowWeight)
+                || !math.all(math.isfinite(limb.FlexionLimitsRadians)))
                 return default;
 
             // Share the managed oracle's pure vector primitives at this cancellation-sensitive boundary.
@@ -59,7 +64,15 @@ namespace UHPA.Animation
             float3 joint = AddUnity(AddUnity(limb.Root, ScaleUnity(forward, projection)), ScaleUnity(bend, altitude));
             float3 end = AddUnity(limb.Root, ScaleUnity(forward, distance));
             quaternion upper = math.mul(FromToRotation(math.rotate(limb.UpperRotation, limb.UpperAxis), joint - limb.Root), limb.UpperRotation);
-            quaternion lower = math.mul(FromToRotation(math.rotate(limb.LowerRotation, limb.LowerAxis), end - joint), limb.LowerRotation);
+            quaternion lowerBase = limb.LowerRotation;
+            if (target.LowerBaseFollowWeight > 0f)
+            {
+                // Matching SolveRollingKnee's carried frame avoids an antipodal minimal-swing roll when
+                // a reference arm crosses its imported lower axis. Joint/end geometry is unchanged.
+                quaternion carried = math.mul(upper, math.mul(math.inverse(limb.UpperRotation), limb.LowerRotation));
+                lowerBase = math.slerp(lowerBase, carried, math.saturate(target.LowerBaseFollowWeight));
+            }
+            quaternion lower = math.mul(FromToRotation(math.rotate(lowerBase, limb.LowerAxis), end - joint), lowerBase);
             float error = MagnitudeUnity(SubtractUnity(end, target.Position));
             return new BurstLimbSolution
             {
@@ -68,6 +81,127 @@ namespace UHPA.Animation
                 Error = error, Unreachable = error > 1e-5f * math.max(a, b),
                 Valid = Finite(joint) && Finite(end) && Finite(upper) && Finite(lower) && math.isfinite(error)
             };
+        }
+
+        /// <summary>Contact IK for a knee: retain segment lengths and clamp anatomical flexion.
+        /// An unreachable knee is projected onto the thigh sphere and reported, never stretched.</summary>
+        public static BurstLimbSolution SolveMiddle(in BurstLimbGeometry limb, in BurstLimbTarget target,
+            float3 trailingDirection)
+        {
+            if (!Finite(trailingDirection)) return default;
+            // Reuse the ordinary solver's validation before constructing a contact solution.
+            var validation = Solve(limb, target);
+            if (!validation.Valid) return default;
+            float3 thigh = math.normalizesafe(target.Position - limb.Root, new float3(0, -1, 0));
+            float3 knee = limb.Root + thigh * limb.UpperLength;
+            float3 trailing = math.normalizesafe(trailingDirection, new float3(0, 0, -1));
+            float flexion = math.acos(math.clamp(math.dot(thigh, trailing), -1f, 1f));
+            float minimum = math.clamp(limb.FlexionLimitsRadians.x, 0, math.PI);
+            float maximum = math.clamp(limb.FlexionLimitsRadians.y, minimum, math.PI);
+            float angle = math.clamp(flexion, minimum, maximum);
+            float3 lateral = math.normalizesafe(trailing - thigh * math.dot(trailing, thigh),
+                math.normalizesafe(math.cross(thigh, new float3(1, 0, 0)), new float3(0, 0, -1)));
+            float3 shin = thigh * math.cos(angle) + lateral * math.sin(angle);
+            float3 end = knee + shin * limb.LowerLength;
+            float error = math.distance(knee, target.Position);
+            quaternion upper = math.mul(FromToRotation(math.rotate(limb.UpperRotation, limb.UpperAxis), thigh), limb.UpperRotation);
+            // Twist about the thigh so the knee front faces away from the folded shin (hinge plane),
+            // rather than whatever roll the minimal swing from the incoming pose leaves (which
+            // wrings the skin like a candy wrapper on large swings).
+            if (math.lengthsq(limb.BendAxisLocal) > 1e-8f)
+            {
+                float3 front = math.rotate(upper, limb.BendAxisLocal);
+                front -= thigh * math.dot(front, thigh);
+                float3 desired = -(shin - thigh * math.dot(shin, thigh));
+                if (math.lengthsq(front) > 1e-8f && math.lengthsq(desired) > 1e-8f)
+                {
+                    front = math.normalize(front); desired = math.normalize(desired);
+                    float twist = math.atan2(math.dot(math.cross(front, desired), thigh), math.dot(front, desired));
+                    upper = math.mul(quaternion.AxisAngle(thigh, twist), upper);
+                }
+            }
+            // The lower bone follows the twisted upper bone (incoming relative rotation), so the
+            // knee does not counter-roll against the thigh.
+            quaternion lowerBase = math.mul(upper, math.mul(math.inverse(limb.UpperRotation), limb.LowerRotation));
+            quaternion lower = math.mul(FromToRotation(math.rotate(lowerBase, limb.LowerAxis), shin), lowerBase);
+            return new BurstLimbSolution
+            {
+                Root = limb.Root, Joint = knee, End = end,
+                UpperRotation = upper, LowerRotation = lower, EndRotation = target.Rotation,
+                Error = error, Unreachable = error > 1e-5f * limb.UpperLength,
+                Valid = Finite(knee) && Finite(end) && Finite(upper) && Finite(lower) && math.isfinite(error)
+            };
+        }
+
+        /// <summary>Upper-to-end distance at the joint's extension limit (minimum flexion).</summary>
+        public static float MaximumReach(in BurstLimbGeometry limb)
+        {
+            float interior = math.PI - math.clamp(limb.FlexionLimitsRadians.x, 0f, math.PI);
+            return math.sqrt(math.max(0f, limb.UpperLength * limb.UpperLength + limb.LowerLength * limb.LowerLength
+                - 2f * limb.UpperLength * limb.LowerLength * math.cos(interior)));
+        }
+
+        /// <summary>
+        /// Kneeling leg with a rolling shin contact: the floor touches the front of the upper shin,
+        /// so the knee joint may sit up to <paramref name="rollMax"/> ahead of the contact along the
+        /// floor while the contact stays put. The joint is placed on that segment at thigh length
+        /// from the hip (the branch behind the hip), clamped to the segment; this is continuous in
+        /// all inputs, unlike projecting a fixed knee point onto the thigh-sphere/floor circle.
+        /// </summary>
+        /// <summary>
+        /// Planted knee rolling on its shin. <paramref name="contact"/> is the rolled contact: the gait
+        /// shifts it by the scheduled roll (CrawlContact.KneeRoll), so the joint target is simply the
+        /// contact raised by the depth. Picking one of the two thigh-sphere intersections instead
+        /// flipped by twice their spacing whenever the hip passed over the knee slightly low; the shared
+        /// target keeps the pelvis solve and the IK consistent.
+        /// </summary>
+        public static BurstLimbSolution SolveRollingKnee(in BurstLimbGeometry limb, in BurstLimbTarget contact,
+            float3 trailingDirection, float3 normal, float depth)
+        {
+            if (!Finite(trailingDirection) || !Finite(normal) || !math.isfinite(depth))
+                return default;
+            float3 up = math.normalizesafe(normal, new float3(0, 1, 0));
+            var jointTarget = contact;
+            jointTarget.Position = contact.Position + up * depth;
+            var solved = SolveMiddle(limb, jointTarget, trailingDirection);
+            if (solved.Valid)
+            {
+                solved.Error = math.distance(solved.Joint, jointTarget.Position);
+                solved.Unreachable = solved.Error > 1e-3f * limb.UpperLength;
+            }
+            return solved;
+        }
+
+        public static BurstLimbSolution SolveMiddleContact(in BurstLimbGeometry limb, in BurstLimbTarget contact,
+            float3 trailingDirection, float3 normal, float depth)
+        {
+            var jointTarget = contact;
+            jointTarget.Position -= UHPA.Gait.CrawlContact.KneeOffset(trailingDirection, normal, depth);
+            var solved = SolveMiddle(limb, jointTarget, trailingDirection);
+            for (int iteration = 0; iteration < 1 && solved.Valid; iteration++)
+            {
+                float3 offset = UHPA.Gait.CrawlContact.KneeOffset(solved.End-solved.Joint, normal, depth);
+                float height = math.dot(solved.Joint+offset-contact.Position,normal);
+                if (height >= -1e-7f) break;
+                // Intersect the thigh sphere with the material-contact plane. Repeatedly raising
+                // a target along an almost vertical thigh otherwise projects back below the floor.
+                float h = math.clamp(math.dot(contact.Position-offset-limb.Root,normal)+1e-6f,
+                    -limb.UpperLength, limb.UpperLength);
+                float3 tangent = jointTarget.Position-limb.Root;
+                tangent -= normal*math.dot(tangent,normal);
+                float3 fallback = math.cross(normal,new float3(1,0,0));
+                tangent = math.normalizesafe(tangent,math.normalizesafe(fallback,new float3(0,0,1)));
+                jointTarget.Position = limb.Root+normal*h
+                    + tangent*math.sqrt(math.max(0f,limb.UpperLength*limb.UpperLength-h*h));
+                solved = SolveMiddle(limb,jointTarget,trailingDirection);
+            }
+            if (solved.Valid)
+            {
+                float3 material = solved.Joint+UHPA.Gait.CrawlContact.KneeOffset(solved.End-solved.Joint,normal,depth);
+                solved.Error = math.distance(material,contact.Position);
+                solved.Unreachable = solved.Error > 1e-5f*limb.UpperLength;
+            }
+            return solved;
         }
 
         public static quaternion FromToRotation(float3 from, float3 to)

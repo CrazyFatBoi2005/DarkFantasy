@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: WatcherAnatomy
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 3
+  revision: 4
   fingerprint: 7cdb26bf47e775aa6e68aa17c063f031
-  provenance: 'Watcher: mesh-weighted sole bounds and ground contacts'
+  provenance: Mesh crawl contact depth calibration
   bones:
   - role: 0
     path: SmartRigArmature/mixamorig:Hips
@@ -152,7 +152,7 @@ MonoBehaviour:
     restPosition: {x: -0.0009575784, y: -0.00086867367, z: -0.00000384571}
     restRotation: {x: 0.99583, y: -0.022698227, z: -0.026811633, w: -0.084193476}
     primaryAxis: {x: 0, y: 1, z: 0}
-    bendAxis: {x: 0, y: 0, z: 1}
+    bendAxis: {x: 0, y: 0, z: -1}
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
@@ -196,7 +196,7 @@ MonoBehaviour:
     restPosition: {x: 0.0009577132, y: -0.0008713273, z: -0.000004289951}
     restRotation: {x: 0.9958268, y: 0.022692034, z: 0.026805786, w: -0.08423533}
     primaryAxis: {x: 0, y: 1, z: 0}
-    bendAxis: {x: 0, y: 0, z: 1}
+    bendAxis: {x: 0, y: 0, z: -1}
     flexionLimits: {x: 0, y: 155}
     supportOffset: {x: 0, y: 0, z: 0}
     physicsSphere: {x: 0, y: 0, z: 0, w: 0}
@@ -246,3 +246,5 @@ MonoBehaviour:
     lateral: []
     front: []
     back: []
+  crawlContactDepths: {x: 0.075593136, y: 0.075593136, z: 0.05473683, w: 0.048676565}
+  kneelingAnkleHeights: {x: 0.01137182, y: 0.016797751}

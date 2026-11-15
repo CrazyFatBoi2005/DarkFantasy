@@ -19,6 +19,18 @@ namespace DarkFantasy.Locomotion
         public WatcherGroundProbe GroundProbe { get; set; }
         public float Phase => gait.State.Phase;
         public UHPAGaitOutput GaitOutput => gait.Output;
+        public ref readonly UHPAGaitState GaitState => ref gait.State;
+        /// <summary>The plan of the current or last mantle; the host passes it back to the terrain probes.</summary>
+        public ref readonly UHPAMantlePlan MantlePlan => ref gait.MantlePlan;
+        public UHPAGaitSettings Settings => settings;
+        public UHPABodyData Body => body;
+        // Last standing pose (styled) and the plain gait pose of the same frame: while the crawl blends in, the
+        // difference is faded out instead of the style layer switching off in one frame.
+        private UHPAPoseInput standingStyled, standingPlain;
+        private bool hasStanding;
+        // Mantle, vault and jump pose the whole body; the standing style (support raise, foot conform, arm swing) would
+        // fight them. Its contribution is faded out and back in, the way the crawl does it.
+        private float traversalHold;
         public WatcherStyleMotionSource(UHPARigData rig, WatcherGaitStyle value)
         {
             body=rig.Body;
@@ -37,7 +49,9 @@ namespace DarkFantasy.Locomotion
             if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition)>1f)
             {pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;}
             input=value;
-            if(GroundProbe!=null)
+            // A terrain batch already supplied every contact (feet, soles, palms, knees); only a host without one
+            // falls back to the two per-foot rays.
+            if(GroundProbe!=null && input.HasTerrainProbeSample==0)
             {
                 var state=gait.State;
                 float3 left=gait.Output.LeftFoot.Weight>0
@@ -59,6 +73,19 @@ namespace DarkFantasy.Locomotion
         public void Fill(ref UHPAPoseInput pose,float dt)
         {
             gait.Fill(ref pose,dt);
+            float crawl=gait.Output.CrawlBlend;
+            bool traversing=gait.Output.Mantle.Blend>0f||gait.Output.Vault.Blend>0f||gait.State.Jump.Phase!=UHPAJumpPhase.None;
+            traversalHold=Mathf.MoveTowards(traversalHold,traversing?1f:0f,Mathf.Max(0,dt)/(traversing?.1f:.3f));
+            crawl=Mathf.Max(crawl,traversalHold);
+            if(crawl>0f)
+            {
+                // Crawl belongs to the package: its pelvis, legs and palms come from UHPA contacts. The standing
+                // style (support raise, foot conform, arm swing) would fight them, so it is only faded out.
+                pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;
+                FadeStandingStyle(ref pose,crawl);
+                return;
+            }
+            var plain=pose;
             motionWeight=Mathf.Lerp(motionWeight,math.saturate(math.length(input.ActualVelocity)/.8f),1-Mathf.Exp(-Mathf.Max(0,dt)/.15f));
             GroundProbe?.Conform(ref pose.LeftLeg,body.LeftLeg,input,gait.Output.LeftFoot.Planted!=0,dt);
             GroundProbe?.Conform(ref pose.RightLeg,body.RightLeg,input,gait.Output.RightFoot.Planted!=0,dt);
@@ -84,6 +111,24 @@ namespace DarkFantasy.Locomotion
             pose.RightArm=Hand(body.RightArm,body.RightLeg,body.RightArmClearance,1,
                 -amplitude*wave*(1-style.asymmetry),elbow,carried);
             // Preserve UHPA hand ownership masks: later carry/throw layers solve the actual grip.
+            if(input.LeftHandHeld!=0)pose.LeftArm.Weight=0;
+            if(input.RightHandHeld!=0)pose.RightArm.Weight=0;
+            standingPlain=plain;standingStyled=pose;hasStanding=true;
+        }
+
+        private void FadeStandingStyle(ref UHPAPoseInput pose,float crawl)
+        {
+            if(hasStanding)
+            {
+                float keep=1-crawl;
+                pose.PelvisOffset+=(standingStyled.PelvisOffset-standingPlain.PelvisOffset)*keep;
+                pose.LeftLeg.Position+=(standingStyled.LeftLeg.Position-standingPlain.LeftLeg.Position)*keep;
+                pose.RightLeg.Position+=(standingStyled.RightLeg.Position-standingPlain.RightLeg.Position)*keep;
+                // The walking arm target is relative to the shoulder in both poses; the crawl palm blends from it.
+                pose.LeftArm.Position+=(standingStyled.LeftArm.Position-standingPlain.LeftArm.Position)*keep;
+                pose.RightArm.Position+=(standingStyled.RightArm.Position-standingPlain.RightArm.Position)*keep;
+            }
+            // A held hand stays with the carry layer, as while walking.
             if(input.LeftHandHeld!=0)pose.LeftArm.Weight=0;
             if(input.RightHandHeld!=0)pose.RightArm.Weight=0;
         }
