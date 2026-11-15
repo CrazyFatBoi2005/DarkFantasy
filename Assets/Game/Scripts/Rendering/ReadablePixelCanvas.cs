@@ -22,6 +22,14 @@ namespace DarkFantasy.Rendering
         private float paletteStrength;
         [SerializeField, Range(0,1)] private float warmLightPreservation;
         public float WarmLightPreservation { get => warmLightPreservation; set => warmLightPreservation=Mathf.Clamp01(value); }
+        [Header("Dithering")]
+        [SerializeField, Tooltip("Disable the default ordered dither for this camera.")]
+        private bool disableDithering;
+        [SerializeField, Range(0,1), Tooltip("Override the default strength of 0.85. Zero uses the default.")]
+        private float ditherStrength;
+        [SerializeField, Range(8,96), Tooltip("Luminance intervals. Lower values give a coarser texture.")]
+        private int ditherSteps = 40;
+        private static readonly int DitherId = Shader.PropertyToID("_WorldDither");
         [SerializeField] private Shader presentation;
         private Material displayMaterial;
         private Vector4 headImpact;
@@ -118,6 +126,7 @@ namespace DarkFantasy.Rendering
                 image.rectTransform.sizeDelta = new Vector2(w * scale, h * scale);
                 lastDisplay = size; lastInteger = integerScale;
             }
+            if (displayMaterial) displayMaterial.SetVector(DitherId, new Vector4(disableDithering ? 0f : ditherStrength > 0f ? ditherStrength : .85f, ditherSteps > 0 ? ditherSteps : 40, 0, 0));
             display.depth = world.depth + 100;
         }
         private void OnDisable()
