@@ -330,7 +330,8 @@ namespace DarkFantasy.FranksConveyor
             bodyNearCage = leading == 1 && Vector3.Distance(body.transform.position, cage.position) <= reach
                 && CanUseCageFromOutside(cage, body.transform.position);
             var kb = Keyboard.current;
-            if (kb == null || !localCamera || !CanInspect || !SkeletonBody.AllowsBodyInput(body)) return;
+            if (kb == null || !localCamera || !CanInspect || !SkeletonBody.AllowsBodyInput(body)
+                || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.UI.AdaptiveMainMenu.IsOpen) return;
             if (inspecting >= 0)
             {
                 if (Mouse.current != null) angle += Mouse.current.delta.ReadValue() * new Vector2(.18f, -.12f);
@@ -349,7 +350,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 return;
             }
-            if (PlayerActionLocks.Blocks(body) || DarkFantasy.UI.AdaptiveMainMenu.IsOpen) return;
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(body)) return;
             var cameraRay = new Ray(localCamera.transform.position, localCamera.transform.forward);
             if (!Physics.Raycast(cameraRay, out var hit, reach, ~0, QueryTriggerInteraction.Ignore)) return;
             if (bodyNearCage && hit.transform.IsChildOf(cage))
