@@ -72,6 +72,11 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Range(.05f,.4f)] private float groundedHeightResponse = .18f;
         private WatcherUhpaLocomotion watcher;
         private GroundedCameraHeight groundHeight;
+        [Header("Separate skull")]
+        [SerializeField, Range(0f, 1f), Tooltip("Eye line within the actual detached skull mesh, from bottom to top.")]
+        private float skullEyeLine = .6f;
+        [SerializeField, Min(0f), Tooltip("Distance beyond the detached skull's face, in body-local metres.")]
+        private float skullFaceClearance = .04f;
 
         [Header("Body")]
         [Tooltip("Emergency-only: shrink the head bone out of the lens. OFF by design — one body, seen whole by everyone, own shadow included. Turn on only if a model change buries the lens and the forward factor cannot reach the face surface.")]
@@ -87,6 +92,7 @@ namespace DarkFantasy.Locomotion
         private float restEyeHeight;
         private float headBoneRestHeight;
         private float eyeForward = 0.35f;
+        private Vector3 eyeOrigin;
         private bool seeded;
         private Vector3 headRestScale = Vector3.one;
 
@@ -108,7 +114,7 @@ namespace DarkFantasy.Locomotion
 
             if (rigAnimator != null)
             {
-                head = rigAnimator.GetBoneTransform(HumanBodyBones.Head);
+                head = DarkFantasy.Locomotion.CharacterBones.Resolve(rigAnimator, HumanBodyBones.Head);
             }
 
             if (head != null)
@@ -137,9 +143,37 @@ namespace DarkFantasy.Locomotion
                 eyeForward = metrics.IsValid
                     ? metrics.HeadSize * Mathf.Clamp(eyeForwardFactor, 0.3f, 0.9f)
                     : 0.35f;
+
+                // A split skull is absent from the torso skin: its HeadSize can be negative.
+                var floatingSkull = rigAnimator.GetComponent<WatcherFloatingSkull>();
+                var skull = floatingSkull != null ? floatingSkull.SkullRenderer : null;
+                if (mover != null && skull != null && skull.localBounds.extents.sqrMagnitude > 0f)
+                {
+                    var localSkull = BoundsInBody(skull, mover.transform);
+                    var eye = ResolveSkullEye(localSkull, skullEyeLine, skullFaceClearance);
+                    restEyeHeight = eye.y;
+                    eyeOrigin = new Vector3(eye.x, 0f, localSkull.center.z);
+                    eyeForward = eye.z - localSkull.center.z;
+                }
             }
         }
 
+        public static Vector3 ResolveSkullEye(Bounds skull, float eyeLine, float clearance)
+            => new Vector3(skull.center.x, Mathf.Lerp(skull.min.y, skull.max.y, Mathf.Clamp01(eyeLine)),
+                skull.max.z + Mathf.Max(0f, clearance));
+
+        private static Bounds BoundsInBody(Renderer renderer, Transform body)
+        {
+            var local = renderer.localBounds;
+            var result = new Bounds(body.InverseTransformPoint(renderer.transform.TransformPoint(local.center)), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = local.center + Vector3.Scale(local.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                result.Encapsulate(body.InverseTransformPoint(renderer.transform.TransformPoint(corner)));
+            }
+            return result;
+        }
         private void OnEnable()
         {
             // Re-seed on every enable: after an un-possess/re-possess round trip the stored
@@ -265,7 +299,7 @@ namespace DarkFantasy.Locomotion
         private Vector3 GazeTrim()
         {
             float boomPitch = Mathf.Clamp(mover.LookPitch, -boomPitchDegrees, boomPitchDegrees);
-            return eyeOffset
+            return eyeOffset + eyeOrigin
                    + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
                      * Quaternion.AngleAxis(boomPitch, Vector3.right)
                      * (Vector3.forward * eyeForward);

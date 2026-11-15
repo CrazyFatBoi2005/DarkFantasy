@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Inspection
 {
-    [DefaultExecutionOrder(-200)]
+    [DefaultExecutionOrder(-7900)]
     [RequireComponent(typeof(QuestSheetViewer), typeof(PlayerCharacteristics), typeof(ItemHands))]
     public sealed class ItemInspectionInput : MonoBehaviour
     {
@@ -33,7 +33,7 @@ namespace DarkFantasy.Inspection
             if (!viewer.Open(item, thought)) return false;
             personalThoughts[id] = copy; return true;
         }
-        private bool CanInspect() => DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && hands != null && hands.OwnerViewCamera != null && (hands.OwnerViewCamera.isActiveAndEnabled || GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null) && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
+        private bool CanInspect() => DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) && !DarkFantasy.UI.GameplayInputGate.Blocks(this) && hands != null && hands.OwnerViewCamera != null && (hands.OwnerViewCamera.isActiveAndEnabled || GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null) && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0 && (ragdoll == null || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
         private void Update()
         {
             if (viewer.IsOpen && ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) viewer.RequestClose();

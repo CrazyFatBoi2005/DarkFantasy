@@ -156,3 +156,5 @@ This index records decisions supported by the current project and the item/throw
 ## Диалоги Solo/Group и замок-обучение — 11 ноября 2026
 
 - [Принятые решения](dialogue-castle-decisions.md) · [ТЗ диалогов](dialogue-system-spec.md) · [ТЗ замка, шара и отката вылазки](castle-tutorial-spec.md).
+
+- [Equipment UI](../ui/window-system.md): seven slots, real model render, owned-item browser and evidence.

@@ -1050,6 +1050,7 @@ GameObject:
   - component: {fileID: 760081667203520769}
   - component: {fileID: 5129803249242046631}
   - component: {fileID: 4504292235640740076}
+  - component: {fileID: 4613139282719932178}
   m_Layer: 0
   m_Name: Item_Torch
   m_TagString: Untagged
@@ -1145,6 +1146,9 @@ MonoBehaviour:
   forearmShiftDegrees: 0
   carryEulerAngles: {x: 0, y: 0, z: 0}
   gripContactRadius: 0
+  usePalmContact: 0
+  palmContactAlong: 0.65
+  palmSurfaceOffset: 0.012
   secondaryGrip: {fileID: 0}
 --- !u!114 &4504292235640740076
 MonoBehaviour:
@@ -1160,6 +1164,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
   definition: {fileID: 11400000, guid: 24d0a7eefdb72a040869c6bc2611cf6c, type: 2}
   renderers: []
+--- !u!114 &4613139282719932178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2987086103928960308}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70b4bf04f81ee8244b9e3fc031bf6e97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.ItemInventoryPresentation
+  description: 
+  inventoryIcon: {fileID: 8371309403985142839, guid: 2b691d78863d9f34ba7039960b6aeecb, type: 3}
+  previewModel: {fileID: 0}
 --- !u!1 &3392060283874772329
 GameObject:
   m_ObjectHideFlags: 0
@@ -3311,6 +3330,18 @@ MonoBehaviour:
     m_Bits: 4294967295
   walkingClip: {fileID: -1610863427237328480, guid: de57df72357a459fafc98b08e82122f1, type: 3}
   runningClip: {fileID: -9121621101649706817, guid: 1451ca23bc4343cdb6815375bd3cda02, type: 3}
+  sneakLowering: 0.38
+  sneakTorsoLean: 24
+  sneakBlendSeconds: 0.4
+  sneakStrideScale: 0.72
+  sneakFootLiftScale: 0.45
+  crawlLowering: 0.5
+  crawlPelvisPitch: 72
+  crawlChestPitch: 18
+  crawlPalmLift: 0.035
+  crawlHandStepSeconds: 0.35
+  crawlHeadRest: {x: 0, y: 0, z: 0, w: 1}
+  crawlHeadResponse: 0.12
   authoredBodySmoothTime: 0.09
   armSpreadDegrees: 18
   carriedTorsoMargin: 1.5
@@ -3883,6 +3914,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50682986d00cf470dbdf39cc7065e3a3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.PlayerEquipmentPanel
+  refreshInterval: 0.1
+  confirmationTimeout: 5
+  interactionReach: 3
 --- !u!114 &2270956916777183666
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3896,11 +3930,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.ItemCarryPose
   wristOffset: {x: 0.08, y: 0.08, z: 0.93}
+  crawlWristOffset: {x: 0.8, y: 0.25, z: 0.45}
   shoulderForwardDegrees: 60
   blendSeconds: 0.22
   positionResponse: 0.1
   gazePitchInfluence: 10
   elbowPole: {x: 1, y: -0.55, z: -0.2}
+  forearmTwistShare: 0.5
 --- !u!1 &7517832964333537028
 GameObject:
   m_ObjectHideFlags: 0

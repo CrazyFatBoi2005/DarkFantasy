@@ -312,3 +312,7 @@ Rejected: the four-frame lower-floor concept (lift exit, inspection post, five c
 ## 2026-11-13 — Дизеринг № 3 для общего пиксельного рендера
 
 Утверждён вариант D / № 3: сила 0.85, 40 интервалов яркости, упорядоченная сетка 4×4. Применяется по умолчанию на камерах с ReadablePixelCanvas при выводе кадра мира. В глубоких тенях эффект плавно затухает. Палитра C, свет, внутреннее разрешение и интерфейс сохраняются. На отдельной камере эффект можно отключить через Disable Dithering.
+
+## 2026-11-11 — Equipment UI
+
+Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).

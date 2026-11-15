@@ -97,12 +97,12 @@ namespace DarkFantasy.Locomotion
             bool oldRootMotion = animator != null && animator.applyRootMotion;
             AnimatorCullingMode oldCulling = animator != null ? animator.cullingMode : AnimatorCullingMode.AlwaysAnimate;
             PlayerRagdoll ragdoll = GetComponent<PlayerRagdoll>();
-            Transform neck = animated ? animator.GetBoneTransform(HumanBodyBones.Neck) : null;
-            Transform hips = animated ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
-            Transform leftFoot = animated ? animator.GetBoneTransform(HumanBodyBones.LeftFoot) : null;
-            Transform rightFoot = animated ? animator.GetBoneTransform(HumanBodyBones.RightFoot) : null;
-            Transform leftHand = animated ? animator.GetBoneTransform(HumanBodyBones.LeftHand) : null;
-            Transform rightHand = animated ? animator.GetBoneTransform(HumanBodyBones.RightHand) : null;
+            Transform neck = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Neck) : null;
+            Transform hips = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Hips) : null;
+            Transform leftFoot = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftFoot) : null;
+            Transform rightFoot = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightFoot) : null;
+            Transform leftHand = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand) : null;
+            Transform rightHand = animated ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand) : null;
             Vector3 pelvisBefore = hips != null ? hips.position : transform.position;
             Quaternion hipsBeforeRotation = hips != null ? hips.rotation : transform.rotation;
             Vector3 bodyBefore = head != null ? head.position - pelvisBefore : transform.forward;
@@ -114,9 +114,9 @@ namespace DarkFantasy.Locomotion
                 // Compare the clip end with the real neutral BODY, not a bone/import axis.
                 referenceRig.SampleRecoveryIdle(bones, standingPositions, standingRotations);
                 modelRestRotation = animator.transform.localRotation;
-                Transform referenceChest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? neck ?? head;
-                Transform referenceLeft = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                Transform referenceRight = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                Transform referenceChest = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Chest) ?? neck ?? head;
+                Transform referenceLeft = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+                Transform referenceRight = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
                 if (referenceChest != null && referenceLeft != null && referenceRight != null)
                     modelForward = Vector3.Cross(referenceRight.position - referenceLeft.position,
                         referenceChest.position - hips.position);
@@ -163,9 +163,9 @@ namespace DarkFantasy.Locomotion
                     // A native get-up may finish facing sideways. Preserve that heading through the idle handoff.
                     playable.SetTime(chosen.length);
                     graph.Evaluate(0f);
-                    Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest) ?? neck ?? head;
-                    Transform leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                    Transform rightArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                    Transform chest = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Chest) ?? neck ?? head;
+                    Transform leftArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+                    Transform rightArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
                     if (chest != null && leftArm != null && rightArm != null)
                         endYaw = EndHeadingOffset(modelForward, rightArm.position - leftArm.position,
                             chest.position - hips.position);

@@ -40,6 +40,15 @@ namespace DarkFantasy.Net
             if (!manager.IsServer || !manager.IsConnectedClient) return;
             if (!loadingHub && SceneManager.GetActiveScene().name == "Lobby")
             {
+                var player = manager.LocalClient != null ? manager.LocalClient.PlayerObject : null;
+                var equipment = player != null ? player.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
+                // NGO auto-approves hosts; a rejected entry payload must not leave a playerless hub.
+                if (equipment == null || !equipment.HasClass)
+                {
+                    Debug.LogWarning("[PortalSession] Hub entry requires a player with a validated class.");
+                    manager.Shutdown();
+                    return;
+                }
                 var result = manager.SceneManager.LoadScene(HubScene, LoadSceneMode.Single);
                 if (result == SceneEventProgressStatus.Started) loadingHub = true;
                 else if (result != SceneEventProgressStatus.SceneEventInProgress)
@@ -69,9 +78,36 @@ namespace DarkFantasy.Net
         void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
             response.Approved = !Departing && manager.ConnectedClientsIds.Count < RelayLauncher.DefaultMaxPlayers;
+            response.Reason = response.Approved ? "" : "Room unavailable: full or expedition started.";
+            if (response.Approved)
+            {
+                var prefab = manager.NetworkConfig.PlayerPrefab;
+                var equipment = prefab != null ? prefab.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
+                var catalog = equipment != null ? equipment.Catalog : null;
+                bool entryScene = SceneManager.GetActiveScene().name == "Lobby" || HubLoaded;
+                bool hasPayload = request.Payload != null && request.Payload.Length != 0;
+                if (catalog != null && (entryScene || hasPayload))
+                {
+                    if (!catalog.EnsureReady() || !EntryClassPayload.TryDecode(request.Payload, out ushort classId) ||
+                        catalog.Class(classId) == null)
+                    {
+                        response.Approved = false;
+                        response.Reason = "Choose an available class before entering the hub.";
+                    }
+                    else
+                    {
+                        var store = DarkFantasy.Equipment.EquipmentSessionStore.For(manager);
+                        if (!store.TryGet(request.ClientNetworkId, out _))
+                            store.Save(request.ClientNetworkId, new DarkFantasy.Equipment.EquipmentSnapshot
+                            {
+                                Version = DarkFantasy.Equipment.EquipmentSnapshot.CurrentVersion,
+                                CatalogHash = catalog.Fingerprint, ClassId = classId
+                            });
+                    }
+                }
+            }
             response.CreatePlayerObject = response.Approved;
             response.Pending = false;
-            response.Reason = response.Approved ? "" : "Room unavailable: full or expedition started.";
         }
         void Left(ulong id) => synchronized.Remove(id);
         void Synchronized(ulong id) { if (HubLoaded) synchronized.Add(id); }

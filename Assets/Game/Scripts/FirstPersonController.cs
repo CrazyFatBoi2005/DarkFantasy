@@ -124,7 +124,9 @@ namespace DarkFantasy
                 return;
             }
 
-            if (keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
+            bool inputBlocked = DarkFantasy.UI.GameplayInputGate.Blocks(this);
+            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && keyboard.escapeKey.wasPressedThisFrame
+                && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None
@@ -137,7 +139,8 @@ namespace DarkFantasy
                 showDebugOverlay = !showDebugOverlay;
             }
 
-            if (!DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) Look(Mouse.current);
+            if (!inputBlocked) Look(Mouse.current);
+            else lookVelocity = lookAcceleration = Vector2.zero;
             Move(keyboard);
         }
 
@@ -205,18 +208,20 @@ namespace DarkFantasy
             float deltaTime = Time.deltaTime;
             isGrounded = controller.isGrounded;
 
-            Vector2 input = new Vector2(
+            bool inputBlocked = DarkFantasy.UI.GameplayInputGate.Blocks(this);
+            Vector2 input = inputBlocked ? Vector2.zero : new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
-            input = DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
+            input = DarkFantasy.UI.GameplayInputGate.Blocks(this) ? Vector2.zero : Vector2.ClampMagnitude(input, 1f);
             Vector3 wishDirection = (transform.right * input.x) + (transform.forward * input.y);
 
             UpdateTimers(keyboard, deltaTime);
+            if (inputBlocked) jumpBufferTimer = 0f;
 
             // Sprint is decided on the ground only. Leaving the floor latches the cap at the
             // speed actually carried into the jump, so shift in mid-air changes nothing.
             float targetSpeed = ResolveTargetSpeed(
-                isGrounded, keyboard.leftShiftKey.isPressed, walkSpeed, sprintSpeed, airSpeedCap);
+                isGrounded, !inputBlocked && keyboard.leftShiftKey.isPressed, walkSpeed, sprintSpeed, airSpeedCap);
             if (isGrounded)
             {
                 airSpeedCap = ResolveAirSpeedCap(walkSpeed, horizontalVelocity.magnitude);
@@ -335,7 +340,7 @@ namespace DarkFantasy
         {
             coyoteTimer = isGrounded ? coyoteTime : coyoteTimer - deltaTime;
 
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { jumpBufferTimer = 0f; return; }
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) { jumpBufferTimer = 0f; return; }
             if (keyboard.spaceKey.wasPressedThisFrame)
             {
                 jumpBufferTimer = jumpBufferTime;

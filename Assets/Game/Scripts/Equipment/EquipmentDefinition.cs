@@ -11,6 +11,14 @@ namespace DarkFantasy.Equipment
         [SerializeField] private EquipmentType itemType;
         [SerializeField] private CharacteristicValues modifiers;
         [SerializeField] private EquipmentEffect[] effects = System.Array.Empty<EquipmentEffect>();
+        [Header("Inventory presentation")]
+        [SerializeField, TextArea] private string description;
+        [SerializeField] private Sprite inventoryIcon;
+        [SerializeField, Tooltip("Optional item-only model for future rendered portraits; art does not affect the catalog gameplay hash.")]
+        private GameObject previewModel;
+        public string Description => description;
+        public Sprite InventoryIcon => inventoryIcon;
+        public GameObject PreviewModel => previewModel;
         public ushort Id => id;
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
         public EquipmentSlot Slot => slot;

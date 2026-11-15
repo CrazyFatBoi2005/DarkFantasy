@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DarkFantasy.Locomotion
@@ -27,6 +29,29 @@ namespace DarkFantasy.Locomotion
 
         private Transform head;
         private Vector3 restScale;
+        private readonly HashSet<BodyViewLease> bodyViews = new HashSet<BodyViewLease>();
+        private sealed class BodyViewLease : IDisposable
+        {
+            private HeadSelfHide owner;
+            public BodyViewLease(HeadSelfHide owner) { this.owner = owner; }
+            public void Dispose()
+            {
+                if (owner != null) { owner.bodyViews.Remove(this); owner.ApplyVisibility(); }
+                owner = null;
+            }
+        }
+        public IDisposable ShowWholeBody()
+        {
+            var lease = new BodyViewLease(this);
+            bodyViews.Add(lease);
+            ApplyVisibility();
+            return lease;
+        }
+        private void ApplyVisibility()
+        {
+            if (head != null && isActiveAndEnabled)
+                head.localScale = bodyViews.Count != 0 ? restScale : restScale * .0001f;
+        }
 
         public Transform HeadBone => head;
         public Vector3 VisibleHeadScale => restScale;
@@ -40,7 +65,7 @@ namespace DarkFantasy.Locomotion
 
             if (rigAnimator != null)
             {
-                head = rigAnimator.GetBoneTransform(HumanBodyBones.Head);
+                head = DarkFantasy.Locomotion.CharacterBones.Resolve(rigAnimator, HumanBodyBones.Head);
             }
 
             if (head != null)
@@ -49,13 +74,7 @@ namespace DarkFantasy.Locomotion
             }
         }
 
-        private void LateUpdate()
-        {
-            if (head != null)
-            {
-                head.localScale = restScale * 0.0001f;
-            }
-        }
+        private void LateUpdate() => ApplyVisibility();
 
         private void OnDisable()
         {

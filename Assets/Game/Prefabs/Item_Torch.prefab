@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3109578472529948489}
   - component: {fileID: 6471022180233202601}
   - component: {fileID: 4812015502789425836}
+  - component: {fileID: 2135094666599363887}
   m_Layer: 0
   m_Name: Item_Torch
   m_TagString: Untagged
@@ -126,6 +127,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Knowledge.ItemIdentity
   definition: {fileID: 11400000, guid: 24d0a7eefdb72a040869c6bc2611cf6c, type: 2}
   renderers: []
+--- !u!114 &2135094666599363887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2059948509923166187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70b4bf04f81ee8244b9e3fc031bf6e97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.ItemInventoryPresentation
+  description: 
+  inventoryIcon: {fileID: 8371309403985142839, guid: 2b691d78863d9f34ba7039960b6aeecb, type: 3}
+  previewModel: {fileID: 0}
 --- !u!1 &3870237456146389762
 GameObject:
   m_ObjectHideFlags: 0
