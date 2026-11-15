@@ -43,7 +43,11 @@ namespace DarkFantasy.FranksConveyor
             return true;
         }
         public FarmBenchSeat Bench { get; internal set; }
-        void Start(){view=GetComponentInChildren<Camera>();}
+        void Awake()
+        {
+            var body=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            view=body && body.PlayerView ? body.PlayerView : GetComponentInChildren<Camera>(true);
+        }
         void Update()
         {
             focus=null;
