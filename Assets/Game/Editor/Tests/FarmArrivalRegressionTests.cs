@@ -30,8 +30,32 @@ namespace DarkFantasy.EditorTests
                 var vehicle=(Transform)data.FindProperty("vehicle").objectReferenceValue;
                 Assert.That(data.FindProperty("draughtHorse").objectReferenceValue,Is.Not.Null);
                 Assert.That(vehicle.Find("Draught horse").localPosition.z,Is.GreaterThan(1.75));
-                Assert.That(data.FindProperty("horseLegs").arraySize,Is.EqualTo(4));
-                Assert.That(data.FindProperty("horseShins").arraySize,Is.EqualTo(4));
+                var horse = (Animator)data.FindProperty("riggedHorse").objectReferenceValue;
+                var walk = (AnimationClip)data.FindProperty("riggedWalk").objectReferenceValue;
+                Assert.That(horse, Is.Not.Null);
+                Assert.That(horse.transform.IsChildOf(vehicle.Find("Draught horse")));
+                Assert.That(walk.frameRate, Is.EqualTo(8));
+                var draughtLeg = horse.GetComponentsInChildren<Transform>(true).Single(t => t.name == "frontleg0");
+                wagon.ApplyVisual(44f, out var wagonPoint, out _);
+                var drivenPose = draughtLeg.localRotation;
+                wagon.ApplyVisual(44.7f, out var nextWagonPoint, out _);
+                Assert.That(Vector3.Distance(wagonPoint, nextWagonPoint), Is.GreaterThan(.4f));
+                Assert.That(Quaternion.Angle(drivenPose, draughtLeg.localRotation), Is.GreaterThan(1f));
+                var pale = roots.SelectMany(g => g.GetComponentsInChildren<FarmRoamingHorse>()).Single();
+                var paleData = new SerializedObject(pale);
+                Assert.That(paleData.FindProperty("walk").objectReferenceValue, Is.SameAs(walk));
+                var loop = paleData.FindProperty("route");
+                var first = loop.GetArrayElementAtIndex(0).vector3Value;
+                Assert.That(loop.arraySize, Is.GreaterThan(8));
+                Assert.That(loop.GetArrayElementAtIndex(loop.arraySize - 1).vector3Value, Is.EqualTo(first));
+                for (int i = 0; i < loop.arraySize; i++)
+                    Assert.That(loop.GetArrayElementAtIndex(i).vector3Value.z, Is.LessThan(-7f));
+                var paleRig = (Animator)paleData.FindProperty("horse").objectReferenceValue;
+                var leg = paleRig.GetComponentsInChildren<Transform>().Single(t => t.name == "frontleg0");
+                pale.ApplyTime(0);
+                var initialPose = leg.localRotation;
+                pale.ApplyTime(.68);
+                Assert.That(Quaternion.Angle(initialPose, leg.localRotation), Is.GreaterThan(1f));
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
