@@ -158,7 +158,18 @@ namespace DarkFantasy.Locomotion
             }
         }
 
-        private void LateUpdate()
+        private void LateUpdate() => UpdateView(null);
+
+        // Revival owns the gaze while locomotion remains fixed. Keep the same
+        // calibrated eye mount and wall clamp used by ordinary first-person play.
+        public bool UpdateIndependentLook(Quaternion rotation)
+        {
+            if (mover == null || head == null || !mover.isActiveAndEnabled) return false;
+            UpdateView(rotation);
+            return true;
+        }
+
+        private void UpdateView(Quaternion? independentLook)
         {
             if (mover == null || head == null)
             {
@@ -219,7 +230,12 @@ namespace DarkFantasy.Locomotion
             // keeps most of its length forward — proud of the chest, outside the shoulder at any
             // legal yaw — while the camera's ROTATION keeps pitching to the real limit, so
             // looking straight down still looks straight down.
-            Vector3 trim = GazeTrim();
+            var gaze = independentLook.HasValue
+                ? (Quaternion.Inverse(body.rotation) * independentLook.Value).eulerAngles
+                : Vector3.zero;
+            Vector3 trim = independentLook.HasValue
+                ? GazeTrim(Mathf.DeltaAngle(0f, gaze.x), Mathf.DeltaAngle(0f, gaze.y))
+                : GazeTrim();
             Vector3 localOffset = trim + Vector3.up * restEyeHeight;
             Vector3 boneLocal = body.InverseTransformPoint(head.position)
                                 + trim
@@ -257,16 +273,18 @@ namespace DarkFantasy.Locomotion
             float radius = Mathf.Max(.04f, Mathf.Sqrt(near*near+halfPlane*halfPlane)+.005f);
             eyeWorld = wallClamp.Resolve(body, anchor, eyeWorld, radius, obstructionMask);
             transform.position = eyeWorld;
-            transform.rotation = LookRotation(body);
+            transform.rotation = independentLook ?? LookRotation(body);
         }
 
         /// <summary>The face offset for the current gaze — the boom the eye rides, in the
         /// body's frame. See the comment at its use in LateUpdate for the pitch clamp.</summary>
-        private Vector3 GazeTrim()
+        private Vector3 GazeTrim() => GazeTrim(mover.LookPitch, mover.LookYaw);
+
+        private Vector3 GazeTrim(float lookPitch, float lookYaw)
         {
-            float boomPitch = Mathf.Clamp(mover.LookPitch, -boomPitchDegrees, boomPitchDegrees);
+            float boomPitch = Mathf.Clamp(lookPitch, -boomPitchDegrees, boomPitchDegrees);
             return eyeOffset
-                   + Quaternion.AngleAxis(mover.LookYaw, Vector3.up)
+                   + Quaternion.AngleAxis(lookYaw, Vector3.up)
                      * Quaternion.AngleAxis(boomPitch, Vector3.right)
                      * (Vector3.forward * eyeForward);
         }

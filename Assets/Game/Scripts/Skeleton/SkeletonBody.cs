@@ -205,6 +205,7 @@ namespace DarkFantasy.Skeleton
         {
             world = coordinator;
             if (!revivePose) revivePose = gameObject.GetComponent<SkeletonRevivePose>() ?? gameObject.AddComponent<SkeletonRevivePose>();
+            if (!GetComponent<SkeletonReviveHoldSource>()) gameObject.AddComponent<SkeletonReviveHoldSource>();
             if (viewCamera) { yaw = viewCamera.transform.eulerAngles.y; pitch = Mathf.DeltaAngle(0f, viewCamera.transform.eulerAngles.x); }
         }
         public void Unbind()
@@ -353,7 +354,8 @@ namespace DarkFantasy.Skeleton
             if ((Controls || IsReviving) && skull.Location == PartLocation.Installed)
             {
                 viewCamera.cullingMask = savedCullingMask;
-                viewCamera.transform.SetPositionAndRotation(skull.transform.position + rotation * skullEyeOffset, rotation);
+                if (!IsReviving || skull.Target != BodyId || !headCamera || !headCamera.UpdateIndependentLook(rotation))
+                    viewCamera.transform.SetPositionAndRotation(skull.transform.position + rotation * skullEyeOffset, rotation);
                 GetComponent<DarkFantasy.ArtifactInput>()?.ProcessRoutedLateUpdate();
                 hands?.ProcessRoutedLateUpdate();
                 return;

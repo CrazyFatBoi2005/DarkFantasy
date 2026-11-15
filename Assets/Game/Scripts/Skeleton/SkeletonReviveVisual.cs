@@ -7,6 +7,10 @@ namespace DarkFantasy.Skeleton
 {
     public sealed class SkeletonReviveVisual : MonoBehaviour
     {
+        private const int ThreadPoints = 9;
+        [SerializeField, Min(.001f)] private float threadWidth = .013f;
+        [SerializeField, Min(0f), Tooltip("Curvature of the three threads before they tighten into the connection, metres.")]
+        private float threadBow = .06f;
         private readonly List<Mesh> meshes = new();
         private Transform risingBody;
         private LineRenderer[] threads;
@@ -110,10 +114,16 @@ namespace DarkFantasy.Skeleton
                         for (int i = 0; i < threads.Length; i++)
                         {
                             Vector3 edge = risingBody.right * ((i - 1) * .045f);
-                            Vector3 middle = (neck + skull) * .5f + edge * 1.8f;
-                            threads[i].SetPosition(0, neck + edge);
-                            threads[i].SetPosition(1, middle);
-                            threads[i].SetPosition(2, skull + edge * .4f);
+                            float reveal = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.72f, .78f, progress));
+                            float tension = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.78f, .99f, progress));
+                            threads[i].widthMultiplier = threadWidth * reveal;
+                            for (int point = 0; point < ThreadPoints; point++)
+                            {
+                                float t = point / (float)(ThreadPoints - 1);
+                                var bow = (risingBody.right * (i - 1) + risingBody.up * .35f) *
+                                    (Mathf.Sin(t * Mathf.PI) * threadBow * tension);
+                                threads[i].SetPosition(point, Vector3.Lerp(neck + edge, skull + edge * .4f, t) + bow);
+                            }
                         }
                     }
                 }
@@ -136,9 +146,12 @@ namespace DarkFantasy.Skeleton
                 var thread = new GameObject("Revive thread").AddComponent<LineRenderer>();
                 thread.transform.SetParent(risingBody, false);
                 thread.sharedMaterial = threadMaterial;
-                thread.positionCount = 3;
-                thread.startWidth = .013f;
-                thread.endWidth = .008f;
+                thread.positionCount = ThreadPoints;
+                thread.startWidth = 1f;
+                thread.endWidth = .62f;
+                thread.widthMultiplier = 0f;
+                thread.numCapVertices = 2;
+                thread.numCornerVertices = 2;
                 thread.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 threads[i] = thread;
             }

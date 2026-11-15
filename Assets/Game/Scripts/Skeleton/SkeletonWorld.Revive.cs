@@ -21,6 +21,16 @@ namespace DarkFantasy.Skeleton
         private readonly List<ulong> changedRevives = new();
         internal double ReviveClock => Online ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
 
+        public bool CanStartRevive(ulong helperId)
+        {
+            var helper = Body(helperId);
+            if (!helper || !helper.CanInteract || helper.Health <= 0f) return false;
+            var part = Carried(helperId);
+            if (!part || part.Slot != SkeletonSlot.Skull || part.OriginalBodyId == helperId) return false;
+            var friend = Body(part.OriginalBodyId);
+            return friend && friend.AshDead && TryReviveSpot(helper, friend, out _);
+        }
+
         public void SetReviveHeld(ulong helper, bool held)
         {
             if (Authority) SetReviveHeldServer(helper, held, Online ? NetworkManager.LocalClientId : 0);

@@ -11,6 +11,11 @@ namespace DarkFantasy.Skeleton
         [SerializeField, Min(0f)] private float angularDamping = 2f;
         [SerializeField, Min(.1f)] private float maximumSpeed = 6f;
         [SerializeField, Min(.1f)] private float separationSpeed = 1f;
+        [SerializeField, Min(.05f), Tooltip("Return a partially pulled skull to the live hand after cancellation, seconds.")]
+        private float cancelReturnSeconds = .22f;
+        private Vector3 cancelPosition;
+        private Quaternion cancelRotation;
+        private float cancelReturnStart = -1f;
         private readonly List<(Collider part, Collider body)> ignoredBodyShapes = new List<(Collider, Collider)>();
         private SkeletonArmRagdoll arm;
         private SkeletonWorld world;
@@ -44,6 +49,13 @@ namespace DarkFantasy.Skeleton
         {
             if (start == ReviveStart) return;
             bool wasActive = ReviveStart > 0d;
+            if (wasActive && start <= 0d && Location == PartLocation.Carried)
+            {
+                cancelPosition = transform.position;
+                cancelRotation = transform.rotation;
+                cancelReturnStart = Time.time;
+            }
+
             ReviveStart = start;
             if (start > 0d)
             {
@@ -266,6 +278,7 @@ namespace DarkFantasy.Skeleton
             if (!applied) return;
             if (Location == PartLocation.Installed)
             {
+                cancelReturnStart = -1f;
                 var body = world.Body(Target); if (!body) return;
                 var socket = body.Socket(Slot); transform.SetPositionAndRotation(socket.position, socket.rotation);
                 if (appearance && source)
@@ -297,13 +310,23 @@ namespace DarkFantasy.Skeleton
                 if (ReviveStart > 0d && reviveVisual)
                 {
                     float progress = ReviveProgress;
-                    float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.76f, .99f, progress));
+                    float pull = ResolveRevivePull(progress);
                     if (pull > 0f && reviveVisual.TryHeadPose(progress, out var neck, out var neckRotation))
                         transform.SetPositionAndRotation(Vector3.Lerp(transform.position, neck, pull),
                             Quaternion.Slerp(transform.rotation, neckRotation, pull));
                 }
+                if (cancelReturnStart >= 0f)
+                {
+                    float blend = Mathf.SmoothStep(0f, 1f, (Time.time - cancelReturnStart) / cancelReturnSeconds);
+                    transform.SetPositionAndRotation(Vector3.Lerp(cancelPosition, transform.position, blend),
+                        Quaternion.Slerp(cancelRotation, transform.rotation, blend));
+                    if (blend >= 1f) cancelReturnStart = -1f;
+                }
             }
+            else cancelReturnStart = -1f;
         }
+        public static float ResolveRevivePull(float progress) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.76f, .99f, progress));
         private void FollowEquipment()
         {
             // Sockets (and their equipped instances) move together, never copied or re-equipped.
