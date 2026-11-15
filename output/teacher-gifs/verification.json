@@ -1,0 +1,123 @@
+{
+  "duration_s": 69.6,
+  "gif_checks": [
+    {
+      "file": "00-DarkFantasy-overview.gif",
+      "size": [
+        768,
+        512
+      ],
+      "frames": 696,
+      "loop": 0
+    },
+    {
+      "file": "01-equipment.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 79,
+      "loop": 0
+    },
+    {
+      "file": "02-throw.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 72,
+      "loop": 0
+    },
+    {
+      "file": "03-physical-carry.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 60,
+      "loop": 0
+    },
+    {
+      "file": "04-crawl.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 144,
+      "loop": 0
+    },
+    {
+      "file": "05-fog.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 60,
+      "loop": 0
+    },
+    {
+      "file": "06-sheep.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 84,
+      "loop": 0
+    },
+    {
+      "file": "07-knockdown.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 72,
+      "loop": 0
+    },
+    {
+      "file": "08-heavy-carry.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 60,
+      "loop": 0
+    },
+    {
+      "file": "09-lantern-detail.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 60,
+      "loop": 0
+    },
+    {
+      "file": "10-terminal-menu.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 36,
+      "loop": 0
+    },
+    {
+      "file": "11-quest-paper.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 60,
+      "loop": 0
+    },
+    {
+      "file": "12-dice.gif",
+      "size": [
+        960,
+        640
+      ],
+      "frames": 48,
+      "loop": 0
+    }
+  ],
+  "archive_integrity": "PASS"
+}

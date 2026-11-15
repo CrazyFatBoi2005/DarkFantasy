@@ -1,0 +1,284 @@
+[
+  {
+    "id": "01-equipment",
+    "title": "Герой и экипировка",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Текущий Watcher · ферма Фрэнка · последовательность кадров игры",
+    "say": "В окне экипировки показана настоящая модель игрока, семь ячеек и карточка предмета. Это кадры интерфейса с пустым набором вещей; одевание новой брони здесь не демонстрируется.",
+    "parts": [
+      {
+        "path": "output/ui-windows/player-camera/after.png",
+        "start": 0,
+        "duration": 1.6,
+        "kind": "still"
+      },
+      {
+        "path": "output/ui-windows/ornament-alignment/equipment-franks-farm-skeleton.png",
+        "start": 0,
+        "duration": 2.8,
+        "kind": "still"
+      },
+      {
+        "path": "output/ui-windows/ornament-alignment/equipment-franks-farm-skeleton-inventory.png",
+        "start": 0,
+        "duration": 2.2,
+        "kind": "still"
+      }
+    ],
+    "gif": "01-main-systems/01-equipment.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\01-equipment.mp4",
+    "seconds": 6.6
+  },
+  {
+    "id": "02-throw",
+    "title": "Траектория броска в игровом мире",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Запись прототипа · траектория, препятствие, частицы и общий рендер",
+    "say": "Визуализация траектории броска проходит через общий рендер мира. На записи показана проверка отображения рядом с монолитом; попадание по противнику этим роликом не подтверждается.",
+    "parts": [
+      {
+        "path": "output/fog-effects-motion/particles-and-throw.mp4",
+        "start": 0,
+        "duration": 6,
+        "kind": "video"
+      }
+    ],
+    "gif": "01-main-systems/02-throw.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\02-throw.mp4",
+    "seconds": 6
+  },
+  {
+    "id": "03-physical-carry",
+    "title": "Предмет в руках и движение тела",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Запись прототипа с прежней моделью · физический хват фонаря",
+    "say": "Фонарь удерживается рукой при движении. Это архивная проверка механики с прежней моделью GloomSprout, а не внешний вид нынешнего героя.",
+    "parts": [
+      {
+        "path": "output/physical-carry/third-person.mp4",
+        "start": 0,
+        "duration": 5,
+        "kind": "video"
+      }
+    ],
+    "gif": "01-main-systems/03-physical-carry.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\03-physical-carry.mp4",
+    "seconds": 5
+  },
+  {
+    "id": "04-crawl",
+    "title": "Ходьба → ползание → подъём",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Запись прототипа с прежней моделью · общий план и крупный план хвата",
+    "say": "Переходы между ходьбой, ползанием и подъёмом с предметом в руке. Слева общий план, справа проверка руки. Это запись тестовой сцены с прежней моделью.",
+    "parts": [
+      {
+        "path": "output/grip-walk-crawl-final/comparison.mp4",
+        "start": 0,
+        "duration": 12,
+        "kind": "video"
+      }
+    ],
+    "gif": "01-main-systems/04-crawl.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\04-crawl.mp4",
+    "seconds": 12
+  },
+  {
+    "id": "05-fog",
+    "title": "Атмосфера: туман и глубина",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Запись тестовой сцены · ретро-рендер и потеря видимости вдали",
+    "say": "Туман скрывает дальние детали, а ближние предметы остаются читаемыми. Здесь показан один из реализованных вариантов ретро-рендера проекта.",
+    "parts": [
+      {
+        "path": "output/fog-visibility-loss/motion.mp4",
+        "start": 0,
+        "duration": 2.5,
+        "kind": "video"
+      },
+      {
+        "path": "output/route-fog/runtime-motion.mp4",
+        "start": 0,
+        "duration": 2.5,
+        "kind": "video"
+      }
+    ],
+    "gif": "01-main-systems/05-fog.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\05-fog.mp4",
+    "seconds": 5.0
+  },
+  {
+    "id": "06-sheep",
+    "title": "Овца: ходьба и бег",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Просмотр 3D-анимации · отдельные циклы ходьбы и бега",
+    "say": "У овцы подготовлены разные циклы ходьбы и бега. Это просмотр модели и анимации, а не доказательство готовности поведения NPC или квеста.",
+    "parts": [
+      {
+        "path": "output/sheep-rig/gait-v4/walk-review.mp4",
+        "start": 0,
+        "duration": 3.5,
+        "kind": "video"
+      },
+      {
+        "path": "output/sheep-rig/gait-v4/run-review.mp4",
+        "start": 0,
+        "duration": 3.5,
+        "kind": "video"
+      }
+    ],
+    "gif": "01-main-systems/06-sheep.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\06-sheep.mp4",
+    "seconds": 7.0
+  },
+  {
+    "id": "07-knockdown",
+    "title": "Восстановление после падения",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Архивные кадры проверки · последовательные этапы вставания",
+    "say": "Шесть зафиксированных этапов восстановления персонажа после падения. Это последовательность снимков тестовой сцены с прежней моделью, а не непрерывная запись боя.",
+    "parts": [
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-0.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      },
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-1.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      },
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-2.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      },
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-3.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      },
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-4.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      },
+      {
+        "path": "output/head-impact-gameplay/RecoveryValidation/external-5.png",
+        "start": 0,
+        "duration": 1,
+        "kind": "still"
+      }
+    ],
+    "gif": "01-main-systems/07-knockdown.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\07-knockdown.mp4",
+    "seconds": 6
+  },
+  {
+    "id": "08-heavy-carry",
+    "title": "Двуручный перенос и постановка",
+    "tier": "КРУПНЫЕ СИСТЕМЫ",
+    "note": "Кадры тестов · тяжёлый предмет и контур постановки на поверхность",
+    "say": "Подготовлены двуручный перенос и предварительный контур постановки предмета. Два кадра сняты в отдельных проверках; они не изображают один непрерывный игровой эпизод.",
+    "parts": [
+      {
+        "path": "output/two-hand-carry/carry.png",
+        "start": 0,
+        "duration": 2.5,
+        "kind": "still"
+      },
+      {
+        "path": "output/placement-surfaces/rotated-tabletop.png",
+        "start": 0,
+        "duration": 2.5,
+        "kind": "still"
+      }
+    ],
+    "gif": "01-main-systems/08-heavy-carry.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\08-heavy-carry.mp4",
+    "seconds": 5.0
+  },
+  {
+    "id": "09-lantern-detail",
+    "title": "Деталь: фонарь следует за рукой",
+    "tier": "НЕБОЛЬШИЕ ДЕТАЛИ",
+    "note": "Архивная запись от первого лица · удержание при ходьбе и поворотах",
+    "say": "Небольшая, но заметная деталь: фонарь остаётся в руке при движении и поворотах. Это проверка старого персонажа; финальную посадку на Watcher этот материал не подтверждает.",
+    "parts": [
+      {
+        "path": "output/held-carry-stability/lantern-stable-hand-final.mp4",
+        "start": 1,
+        "duration": 5,
+        "kind": "video"
+      }
+    ],
+    "gif": "02-details/09-lantern-detail.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\09-lantern-detail.mp4",
+    "seconds": 5
+  },
+  {
+    "id": "10-terminal-menu",
+    "title": "Деталь: появление текста меню",
+    "tier": "НЕБОЛЬШИЕ ДЕТАЛИ",
+    "note": "Запись меню прототипа · терминальная подача и последовательное проявление",
+    "say": "Меню использует терминальную стилистику и анимацию появления строк. На этом фрагменте можно показать визуальную обратную связь интерфейса.",
+    "parts": [
+      {
+        "path": "output/menu-review/terminal-reveal-fast.mp4",
+        "start": 0,
+        "duration": 3,
+        "kind": "video"
+      }
+    ],
+    "gif": "02-details/10-terminal-menu.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\10-terminal-menu.mp4",
+    "seconds": 3
+  },
+  {
+    "id": "11-quest-paper",
+    "title": "Деталь: поручение как предмет мира",
+    "tier": "НЕБОЛЬШИЕ ДЕТАЛИ",
+    "note": "Кадры Unity · рисунок на бумаге и просмотр поручения",
+    "say": "Поручение оформлено рисунком на бумаге и показано через осмотр предмета в Unity. Эти кадры демонстрируют подачу информации, не прохождение квеста.",
+    "parts": [
+      {
+        "path": "output/quest-paper/quest-drawing-v3-composited-unity.png",
+        "start": 0,
+        "duration": 2.3,
+        "kind": "still"
+      },
+      {
+        "path": "output/quest-paper/quest-drawing-v3-unity-inspection.png",
+        "start": 0,
+        "duration": 2.7,
+        "kind": "still"
+      }
+    ],
+    "gif": "02-details/11-quest-paper.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\11-quest-paper.mp4",
+    "seconds": 5.0
+  },
+  {
+    "id": "12-dice",
+    "title": "Деталь: результат проверки характеристики",
+    "tier": "НЕБОЛЬШИЕ ДЕТАЛИ",
+    "note": "Кадр тестового сценария · результат проверки харизмы",
+    "say": "Интерфейс результата проверки характеристики на примере харизмы. Здесь показан зафиксированный экран результата, без заявления о готовности всех игровых проверок.",
+    "parts": [
+      {
+        "path": "output/dice-checks/charisma-result.png",
+        "start": 0,
+        "duration": 4,
+        "kind": "still"
+      }
+    ],
+    "gif": "02-details/12-dice.gif",
+    "movie": "C:\\Users\\zakor\\Documents\\ChatGPT\\Dark fantasy\\output\\teacher-gifs\\work\\12-dice.mp4",
+    "seconds": 4
+  }
+]
