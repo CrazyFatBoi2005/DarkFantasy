@@ -159,3 +159,9 @@ This index records decisions supported by the current project and the item/throw
 - [Ворон: лаборатория полёта и GIF](necromancer-raven-flight-lab.md) — плавность переработана 15 ноября при 8 fps; 13 целевых тестов и Play Mode пройдены, художественная приёмка открыта.
 
 - [Equipment UI](../ui/window-system.md): seven slots, real model render, owned-item browser and evidence.
+
+## Замок и групповые диалоги
+
+- [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
+- [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
+- [Подсказки некроманта: подключение](necromancer-hints-runtime.md).

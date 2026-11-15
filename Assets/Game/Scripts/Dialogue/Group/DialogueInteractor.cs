@@ -1,5 +1,6 @@
 using System;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Items;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -34,14 +35,20 @@ namespace DarkFantasy.Dialogue
             var nm = director != null ? director.NetworkManager : null;
             var keyboard = Keyboard.current;
             UpdateGuard(keyboard);
-            DialogueSource target = null; string prompt = null; NetworkObject body = null;
+            DialogueSource target = null; string prompt = null; NetworkObject body = null; ItemHands hands = null;
             if (nm != null && nm.IsClient && director.IsSpawned && nm.LocalClient != null && nm.LocalClient.PlayerObject != null
                 && (presenter == null || !presenter.IsBusy) && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen)
             {
                 body = nm.LocalClient.PlayerObject;
                 if (!DarkFantasy.UI.GameplayInputGate.Blocks(body)) target = Nearest(body.transform.position);
+                hands = body.GetComponentInChildren<ItemHands>();
             }
-            if (target != null) prompt = target.Prompt;
+            if (target != null)
+            {
+                if (hands != null && hands.Held != null)
+                { prompt = "Руки заняты: положи предмет (" + hands.InteractionKey + "), чтобы говорить"; target = null; }
+                else prompt = target.Prompt;
+            }
             SetPrompt(prompt);
             if (target != null && keyboard != null && keyboard[interactKey].wasPressedThisFrame)
             {

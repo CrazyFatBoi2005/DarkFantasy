@@ -218,6 +218,14 @@ namespace DarkFantasy.Net
             Started = false;
         }
 
+        /// <summary>Host only. Reopens departure after a rolled-back sortie brought the team back to the hub.</summary>
+        public void ReopenForRetry()
+        {
+            if (nm == null || !nm.IsServer) return;
+            Started = false;
+            Broadcast();
+        }
+
         // ---------------------------------------------------------------- commands
 
         public void SetLocalReady(bool ready)
