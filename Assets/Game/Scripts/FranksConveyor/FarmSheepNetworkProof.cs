@@ -292,7 +292,8 @@ namespace DarkFantasy.FranksConveyor
         {
             var front = FindObjectsByType<ConveyorInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Single(c => c.name == "Front door | locked at night").gameObject;
-            if (!front.activeInHierarchy) { Fail("house open before briefing"); yield break; }
+            var hinge = front.GetComponentInParent<DoorInteract>();
+            if (!front.activeInHierarchy || !hinge || !hinge.IsClosed) { Fail("house door is not closed before briefing"); yield break; }
             var startingItem = hands.Held;
             mover.Autopilot = true;
             PlaceOwner(new Vector3(1.3f, 6.06f, -3f));
@@ -304,7 +305,7 @@ namespace DarkFantasy.FranksConveyor
                     dialogue.SendSoloChoice(node.RunId, node.Revision, node.Choices[0].Id);
             };
             dialogue.RequestStart(FarmSheepRound.FrankId);
-            yield return Until(() => round.Briefed && !front.activeSelf, "solo briefing unlocks house");
+            yield return Until(() => round.Briefed && !hinge.IsClosed && front.activeInHierarchy, "solo briefing swings door open");
             if (done) yield break;
             if (hands.Held != startingItem) { Fail("solo conversation dropped held item"); yield break; }
             foreach (float z in new[] { -1.7f, .2f, 2.1f, 8f, 13f, 19.55f })
@@ -312,7 +313,7 @@ namespace DarkFantasy.FranksConveyor
                 yield return Walk(new Vector2(.58f, z));
                 if (done) yield break;
             }
-            yield return Until(() => round.HouseClosed && front.activeSelf, "Frank closes door after solo player enters");
+            yield return Until(() => round.HouseClosed && hinge.IsClosed && front.activeInHierarchy, "Frank swings door shut after solo player enters");
             if (!done) Note("PASS: solo briefing with held lantern, locked front door, walk through house and Frank closes it");
         }
 

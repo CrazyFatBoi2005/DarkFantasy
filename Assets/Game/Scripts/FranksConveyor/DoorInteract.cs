@@ -7,29 +7,36 @@ namespace DarkFantasy.FranksConveyor
     public sealed class DoorInteract : NetworkBehaviour
     {
         [SerializeField] private Vector3 openEuler = new(0, 100, 0);
+        [SerializeField] private bool storyDriven;
         private readonly NetworkVariable<bool> open = new();
         private Quaternion closed;
         private bool localOpen;
-        private bool IsOpen => IsSpawned ? open.Value : localOpen;
+        private bool IsOpen => IsSpawned && !storyDriven ? open.Value : localOpen;
+        public bool IsClosed => Quaternion.Angle(transform.localRotation, closed) < .5f;
         public string Label => IsOpen ? "закрыть дверь" : "открыть дверь";
+
+        public void Configure(float angle, bool controlledByStory = false)
+        { openEuler = new Vector3(0, angle, 0); storyDriven = controlledByStory; }
 
         private void Awake() => closed = transform.localRotation;
 
         public void Toggle(ConveyorPlayerInteraction actor)
         {
+            if (storyDriven) return;
             if (!IsSpawned) localOpen = !localOpen;
             else if (actor && actor.TryGetComponent<NetworkObject>(out var player) && player.IsOwner) RequestRpc();
         }
 
         public void SetOpen(bool value)
         {
-            if (!IsSpawned) localOpen = value;
+            if (!IsSpawned || storyDriven) localOpen = value;
             else if (IsServer) open.Value = value;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void RequestRpc(RpcParams rpc = default)
         {
+            if (storyDriven) return;
             if (!NetworkManager.ConnectedClients.TryGetValue(rpc.Receive.SenderClientId, out var client) || !client.PlayerObject
                 || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(client.PlayerObject)
                 || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(client.PlayerObject)) return;

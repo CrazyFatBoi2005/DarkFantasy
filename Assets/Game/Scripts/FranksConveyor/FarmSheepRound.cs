@@ -52,6 +52,7 @@ namespace DarkFantasy.FranksConveyor
         private bool focusedSheep;
         private bool focusedLead;
         private bool focusedCage;
+        private DoorInteract entranceDoor;
 
         public bool Briefed => stage.Value >= 1;
         public bool HouseClosed => stage.Value >= 3;
@@ -83,6 +84,7 @@ namespace DarkFantasy.FranksConveyor
         private void Awake()
         {
             frankStart = frankActor.position;
+            entranceDoor = entrance.GetComponentInParent<DoorInteract>();
             cageOpen = cageDoor.localRotation;
             for (int i = 0; i < animals.Length; i++)
             {
@@ -384,7 +386,11 @@ namespace DarkFantasy.FranksConveyor
         private void LateUpdate()
         {
             if (!IsSpawned) return;
-            if (!Ready && entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
+            if (!Ready)
+            {
+                if (entranceDoor) entranceDoor.SetOpen(!EntranceLocked);
+                else if (entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
+            }
             if (!IsServer)
             {
                 if (stage.Value == 2) frankActor.position = Vector3.MoveTowards(frankActor.position, doorway.TransformPoint(new Vector3(.65f, 0, 1.28f)), 2f * Time.deltaTime);

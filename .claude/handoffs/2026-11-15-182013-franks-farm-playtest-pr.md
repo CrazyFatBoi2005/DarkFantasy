@@ -13,7 +13,7 @@
 
 ## Current State Summary
 
-Collected the 15 farm playtest issues, isolated confirmed changes from unpublished castle work, and prepared a new PR after #3 merged. The solo launch, group gate and two-player route to the lower landing are verified; the environment has static comparison images. See the playtest index for exact coverage.
+Collected the 15 farm playtest issues, isolated confirmed changes from unpublished castle work, and opened PR #4. The 15 November review restored the approved privy leaf, made the front entrance swing on hinges while staying on scene, and gave the lift visible rising wisps and soft motes. The PR body contains screenshots; see the playtest index for exact coverage.
 
 ## Codebase Understanding
 
@@ -35,9 +35,9 @@ Use matching geometry and physics checks on scene repairs. A visual-only collide
 
 ## Tasks Finished
 
-- [x] Verified the user meant the outdoor privy door, and added a networked hinge with the original timber and iron.
+- [x] Restored the approved outdoor privy door asset from codex/integrate-2026-11-08. The original meshes, materials and metadata are in the PR; the network hinge opens the restored leaf to 84 degrees.
 - [x] Added opt-in solo playtest, pre-briefing front lock and dynamic help text for the configured keys.
-- [x] Added a moving road wagon, stepped player poses, architectural cleanup and lift VFX.
+- [x] Added a moving road wagon, stepped player poses, architectural cleanup and lift VFX. A later Play Mode capture confirmed the difference between the lift at rest and travelling, with the post stack disabled for batch capture. Added locked wooden door and opening sounds to the production list.
 - [x] Ran macOS build, 12 targeted Edit Mode checks, solo briefing and two-process co-op through pen deliveries and the common lift landing.
 
 ## Files Modified
@@ -55,7 +55,7 @@ The source is limited to the farm scene, its player prefab, the farm scripts and
 ## Immediate Next Steps
 
 1. Reproduce the player rig at the precise slope and identify the item and view where held visuals disappear.
-2. Record passes from the actual gameplay camera for wagon, hinge, glow and 8 fps animations; handle any drift or clipping.
+2. Record a normal Play Mode pass with the production post stack for wagon, lift VFX and 8 fps animation; handle drift or clipping.
 3. Review the plan with the owner before redesigning the house. Identify any yellow squares beyond the one known prototype.
 
 ## Blockers/Open Questions
@@ -86,7 +86,7 @@ The user was hosting in Unity with the default game port. Probes used a separate
 
 ## Tools/Services Used
 
-Unity 6000.5.10f1, GitHub CLI, Git LFS and Herdr. The test app and local output are in the earlier codex/farm-coop-fixes worktree, under output/farm-coop-fixes/retest.
+Unity 6000.5.10f1, GitHub CLI, Git LFS and Herdr. The latest review outputs are in output/farm-door-lift-review of the PR worktree. The archived approved privy capture is in output/privy-door of codex/integrate-2026-11-08.
 
 ## Active Processes
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DarkFantasy.FranksConveyor;
@@ -26,27 +27,11 @@ namespace DarkFantasy.EditorTools
             var rollback = Review + "FranksConveyor.before.unity";
             if (!File.Exists(rollback)) File.Copy(ScenePath, rollback);
 
-            Find("Front door | locked at night").gameObject.SetActive(true);
-            var privy = Find("Privy door");
-            if (!privy.GetComponentInParent<DoorInteract>())
-            {
-                var siding = privy.GetComponent<Renderer>();
-                var panel = privy.GetComponent<BoxCollider>();
-                var hinge = New("Privy hinge", privy.parent);
-                hinge.SetPositionAndRotation(panel.bounds.center - privy.right * (panel.bounds.size.x * .5f), privy.rotation);
-                privy.SetParent(hinge, true);
-                hinge.gameObject.AddComponent<DoorInteract>();
-                hinge.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.Door, "открыть дверь", null);
-                siding.enabled = true;
-                var iron = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Black_iron.mat");
-                var timber = siding.sharedMaterial;
-                float w = panel.bounds.size.x, h = panel.bounds.size.y;
-                for (int i = 0; i < 5; i++)
-                    Trim("Weathered plank", hinge, new Vector3(w * (i + .5f) / 5, 0, -.09f), new Vector3(w / 5 - .022f, h * .98f, .04f), timber);
-                foreach (float y in new[] { -.64f, .52f })
-                    Trim("Forged hinge strap", hinge, new Vector3(w * .19f, y, -.12f), new Vector3(w * .35f, .085f, .038f), iron);
-                Trim("Iron latch", hinge, new Vector3(w * .83f, -.11f, -.14f), new Vector3(.14f, .16f, .11f), iron);
-            }
+            var entrance = Find("Front door | locked at night");
+            entrance.gameObject.SetActive(true);
+            InstallHouseDoor(entrance);
+            var privy = Find("Toilet | west upper yard");
+            RestorePrivy(privy);
 
             foreach (var t in all.Where(t => t && t.GetComponent<TextMesh>()
                 && (t.name.StartsWith("F — поговорить") || t.GetComponent<TextMesh>().text.Contains("ПРОТОТИП"))))
@@ -68,6 +53,7 @@ namespace DarkFantasy.EditorTools
             var glow = Find("Local blue floor glow");
             if (!glow.TryGetComponent<LiftFloorGlow>(out _))
                 SetLiftGlow(lift, glow, Find("Magic under carved slots").GetComponent<Renderer>());
+            InstallLiftWisps(lift, glow.GetComponent<LiftFloorGlow>());
             foreach (var t in all.Where(t => t && t.name == "Stone threshold | fixed landing" && t.parent == lift.Cabin.parent))
             {
                 // Retain the continuous path for collision. Keep the drawn stone from sitting in the platform plane.
@@ -99,7 +85,7 @@ namespace DarkFantasy.EditorTools
             finally { PrefabUtility.UnloadPrefabContents(playerPrefab); }
 
             Physics.SyncTransforms();
-            if (!privy.GetComponentInParent<DoorInteract>() || !Find("Front door | locked at night").gameObject.activeSelf
+            if (!privy.GetComponentInChildren<DoorInteract>() || !entrance.GetComponentInParent<DoorInteract>()
                 || !Object.FindAnyObjectByType<FarmRoadWagon>() || !glow.GetComponent<LiftFloorGlow>()
                 || lift.Cabin.parent.Cast<Transform>().Count(t => t.name == "Fixed landing stone finish") != 4)
                 throw new InvalidOperationException("Farm repair scene assertions failed.");
@@ -115,15 +101,74 @@ namespace DarkFantasy.EditorTools
             return result;
         }
 
-        private static void Trim(string name, Transform parent, Vector3 center, Vector3 size, Material material)
+        private static void RestorePrivy(Transform privy)
+        {
+            var approved = AssetDatabase.LoadAssetAtPath<GameObject>(Architecture + "PrivyDoorLeaf.prefab");
+            if (!approved || !approved.GetComponent<BoxCollider>()) throw new InvalidOperationException("The approved privy leaf is missing.");
+            if (privy.Find("Privy hinge/PrivyDoorLeaf")) return;
+
+            var previous = privy.Find("Privy hinge/Privy door") ?? privy.Find("Privy door");
+            Bounds opening = previous.GetComponent<BoxCollider>().bounds;
+            var oldHinge = privy.Find("Privy hinge");
+            var timber = previous.GetComponent<Renderer>().sharedMaterial;
+            var width = approved.GetComponent<BoxCollider>().size.x;
+            var height = approved.GetComponent<BoxCollider>().size.y;
+            var floor = new Vector3(opening.center.x, opening.min.y, opening.center.z);
+            var hinge = oldHinge ? oldHinge : New("Privy hinge", privy);
+            foreach (var oldLeaf in hinge.Cast<Transform>().ToArray()) Object.DestroyImmediate(oldLeaf.gameObject);
+            if (previous) Object.DestroyImmediate(previous.gameObject);
+            hinge.SetPositionAndRotation(floor - Vector3.right * width * .5f, Quaternion.identity);
+            PrefabUtility.InstantiatePrefab(approved, hinge);
+            if (!hinge.TryGetComponent<DoorInteract>(out var door)) door = hinge.gameObject.AddComponent<DoorInteract>();
+            door.Configure(84);
+            if (!hinge.TryGetComponent<ConveyorInteraction>(out var control)) control = hinge.gameObject.AddComponent<ConveyorInteraction>();
+            control.Configure(FarmAction.Door, "открыть дверь", null);
+
+            float jamb = (opening.size.x - width) * .5f;
+            foreach (float side in new[] { -1f, 1f })
+                Jamb("Privy side jamb", privy, opening.center + Vector3.right * side * (width + jamb) * .5f,
+                    new Vector3(jamb, opening.size.y, .13f), timber);
+            float header = opening.size.y - height;
+            Jamb("Privy head jamb", privy, floor + Vector3.up * (height + header * .5f),
+                new Vector3(width, header, .13f), timber);
+        }
+
+        private static void InstallHouseDoor(Transform entrance)
+        {
+            if (entrance.GetComponentInParent<DoorInteract>()) return;
+            var solid = entrance.GetComponent<Collider>();
+            var bounds = solid.bounds;
+            var hinge = New("House entrance | hinge", entrance.parent);
+            hinge.position = new Vector3(bounds.min.x, bounds.min.y, bounds.min.z - .015f);
+            entrance.SetParent(hinge, true);
+            var painted = entrance.GetComponent<Renderer>();
+            var timber = painted.sharedMaterial;
+            painted.enabled = false;
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/AssetReview/q_medieval-village-megakit/FBX_Medieval_Village_MegaKit[Standard]/Door_2_Flat.fbx");
+            if (!model) throw new InvalidOperationException("House door model is missing.");
+            var leaf = ((GameObject)PrefabUtility.InstantiatePrefab(model, hinge)).transform;
+            var parts = leaf.GetComponentsInChildren<Renderer>();
+            foreach (var renderer in parts) renderer.sharedMaterial = timber;
+            var mesh = parts[0].bounds;
+            foreach (var part in parts) mesh.Encapsulate(part.bounds);
+            leaf.localScale = Vector3.Scale(leaf.localScale, new Vector3(bounds.size.x / mesh.size.x,
+                bounds.size.y / mesh.size.y, bounds.size.z / Mathf.Max(mesh.size.z, .015f)));
+            mesh = parts[0].bounds;
+            foreach (var part in parts) mesh.Encapsulate(part.bounds);
+            leaf.position += bounds.center - mesh.center;
+            foreach (var collider in leaf.GetComponentsInChildren<Collider>())
+                collider.enabled = false;
+            hinge.gameObject.AddComponent<DoorInteract>().Configure(96, true);
+        }
+
+        private static void Jamb(string name, Transform parent, Vector3 center, Vector3 size, Material material)
         {
             var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
             g.name = name;
             g.transform.SetParent(parent, false);
-            g.transform.localPosition = center;
+            g.transform.position = center;
             g.transform.localScale = size;
             g.GetComponent<Renderer>().sharedMaterial = material;
-            Object.DestroyImmediate(g.GetComponent<Collider>());
         }
 
         private static void AddPropCollider(Transform t)
@@ -160,6 +205,75 @@ namespace DarkFantasy.EditorTools
             motes.GetComponent<ParticleSystemRenderer>().sharedMaterial =
                 AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/FranksConveyor/AirMotes.mat");
             lamp.gameObject.AddComponent<LiftFloorGlow>().Configure(lift, motes, subfloor);
+        }
+
+        private static void InstallLiftWisps(RuneFreightLift lift, LiftFloorGlow glow)
+        {
+            const string folder = "Assets/Game/Art/StoneLiftManual/";
+            var particles = lift.Cabin.Find("Cold motes rising from circular floor joints").GetComponent<ParticleSystem>();
+            var main = particles.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startSize = new ParticleSystem.MinMaxCurve(.018f, .042f);
+            main.startColor = new Color(.43f, .66f, .88f, .71f);
+            var mote = AssetDatabase.LoadAssetAtPath<Material>(folder + "FloorMagicMotes.mat");
+            if (!mote)
+            {
+                mote = new Material(Shader.Find("DarkFantasy/Fog Ember"));
+                mote.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Wayfinding/SoftMote.asset"));
+                AssetDatabase.CreateAsset(mote, folder + "FloorMagicMotes.mat");
+            }
+            particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = mote;
+
+            var flow = lift.Cabin.Find("Magic | smoke from circular stone grooves");
+            if (flow) return;
+            var material = AssetDatabase.LoadAssetAtPath<Material>(folder + "FloorMagic.mat");
+            if (!material)
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(folder + "FloorMagic.shader");
+                if (!shader) throw new InvalidOperationException("Lift magic shader is missing.");
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, folder + "FloorMagic.mat");
+            }
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(folder + "FloorMagicWisps.asset");
+            if (!mesh)
+            {
+                const int segments = 48;
+                const int bands = 4;
+                var positions = new List<Vector3>();
+                var texcoords = new List<Vector2>();
+                var faces = new List<int>();
+                foreach (float radius in new[] { .63f, 1.29f })
+                {
+                    int start = positions.Count;
+                    for (int i = 0; i <= segments; i++)
+                    {
+                        float a = i / (float)segments * Mathf.PI * 2;
+                        for (int j = 0; j <= bands; j++)
+                        {
+                            float h = j / (float)bands;
+                            float spread = radius + h * (.06f + .10f * Mathf.Cos(a * 3 + radius));
+                            positions.Add(new Vector3(Mathf.Sin(a) * spread, h * .87f, Mathf.Cos(a) * spread));
+                            texcoords.Add(new Vector2(i / (float)segments, h));
+                            if (i == 0 || j == 0) continue;
+                            int v = start + i * (bands + 1) + j;
+                            faces.AddRange(new[] { v - bands - 2, v - 1, v, v - bands - 2, v, v - bands - 1 });
+                        }
+                    }
+                }
+                mesh = new Mesh { name = "Lift subfloor wisps" };
+                mesh.SetVertices(positions);
+                mesh.SetUVs(0, texcoords);
+                mesh.SetTriangles(faces, 0);
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh, folder + "FloorMagicWisps.asset");
+            }
+            flow = New("Magic | smoke from circular stone grooves", lift.Cabin);
+            flow.localPosition = Vector3.up * .018f;
+            flow.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = flow.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            glow.ConfigureWisps(renderer);
         }
 
         private static void AddWagon(WaypointPath path, Collider ground)
