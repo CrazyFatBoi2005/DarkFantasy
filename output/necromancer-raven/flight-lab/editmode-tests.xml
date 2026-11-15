@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="13" result="Passed" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1,9816459">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="907" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1.981646" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1723" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/zakor/Documents/ChatGPT/Dark fantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="544" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1.958282" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15620" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1724" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="544" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1.951693" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1726" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="508" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1.697904" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1522" name="RavenFlightLabTests" fullname="DarkFantasy.EditorTests.RavenFlightLabTests" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" testcasecount="13" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:33Z" duration="1.669767" total="13" passed="13" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1524" name="AirborneRouteClearsBothBranchesAndRemainsContinuousBetweenAnimationFrames" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.AirborneRouteClearsBothBranchesAndRemainsContinuousBetweenAnimationFrames" methodname="AirborneRouteClearsBothBranchesAndRemainsContinuousBetweenAnimationFrames" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="290135589" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:31Z" duration="0.019844" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1525" name="BranchContactHasNoVerticalVelocityDiscontinuity" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.BranchContactHasNoVerticalVelocityDiscontinuity" methodname="BranchContactHasNoVerticalVelocityDiscontinuity" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1113638679" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:31Z" duration="0.000561" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1523" name="EndpointContactPersistsAndTheNextLegStartsFromTheSameBranch" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.EndpointContactPersistsAndTheNextLegStartsFromTheSameBranch" methodname="EndpointContactPersistsAndTheNextLegStartsFromTheSameBranch" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="889972834" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:31Z" duration="0.000654" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="1535" name="ImportedClipSeamsPreserveEveryBoneAndTheFold" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:32Z" duration="0.894681" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1530" name="ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Perch&quot;,0.0f,&quot;Takeoff&quot;,0.0f)" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Perch&quot;,0.0f,&quot;Takeoff&quot;,0.0f)" methodname="ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="479990338" result="Passed" start-time="2026-11-15 13:32:31Z" end-time="2026-11-15 13:32:32Z" duration="0.783569" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1531" name="ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Takeoff&quot;,0.75f,&quot;Flight&quot;,0.0f)" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Takeoff&quot;,0.75f,&quot;Flight&quot;,0.0f)" methodname="ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="728966342" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:32Z" duration="0.060571" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1532" name="ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Flight&quot;,1.0f,&quot;Flight&quot;,0.0f)" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Flight&quot;,1.0f,&quot;Flight&quot;,0.0f)" methodname="ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1198048137" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:32Z" duration="0.000807" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1533" name="ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Flight&quot;,0.75f,&quot;Land&quot;,0.0f)" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Flight&quot;,0.75f,&quot;Land&quot;,0.0f)" methodname="ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1837431585" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:32Z" duration="0.044747" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1534" name="ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Land&quot;,1.0f,&quot;Perch&quot;,0.0f)" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedClipSeamsPreserveEveryBoneAndTheFold(&quot;Land&quot;,1.0f,&quot;Perch&quot;,0.0f)" methodname="ImportedClipSeamsPreserveEveryBoneAndTheFold" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="24318551" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:32Z" duration="0.000952" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="1528" name="ImportedFlightHoldsTheActualWingPoseWithinAnEightFpsFrame" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.ImportedFlightHoldsTheActualWingPoseWithinAnEightFpsFrame" methodname="ImportedFlightHoldsTheActualWingPoseWithinAnEightFpsFrame" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="944845700" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:32Z" duration="0.001654" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1527" name="NativeImportIncludesARealSkinFoldShapeAndFourEightFpsClips" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.NativeImportIncludesARealSkinFoldShapeAndFourEightFpsClips" methodname="NativeImportIncludesARealSkinFoldShapeAndFourEightFpsClips" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1586317082" result="Passed" start-time="2026-11-15 13:32:32Z" end-time="2026-11-15 13:32:33Z" duration="0.666060" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1536" name="OneWingbeatContainsEightDistinctPosesWithBoundedAngularSteps" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.OneWingbeatContainsEightDistinctPosesWithBoundedAngularSteps" methodname="OneWingbeatContainsEightDistinctPosesWithBoundedAngularSteps" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1573788042" result="Passed" start-time="2026-11-15 13:32:33Z" end-time="2026-11-15 13:32:33Z" duration="0.002064" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1526" name="PoseCadenceIsEightAndDoesNotChangeTheGlobalClock" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.PoseCadenceIsEightAndDoesNotChangeTheGlobalClock" methodname="PoseCadenceIsEightAndDoesNotChangeTheGlobalClock" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="1118036805" result="Passed" start-time="2026-11-15 13:32:33Z" end-time="2026-11-15 13:32:33Z" duration="0.000327" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1529" name="SwitchingFromFlightToPerchResetsTuckedFeetAndFoldedWings" fullname="DarkFantasy.EditorTests.RavenFlightLabTests.SwitchingFromFlightToPerchResetsTuckedFeetAndFoldedWings" methodname="SwitchingFromFlightToPerchResetsTuckedFeetAndFoldedWings" classname="DarkFantasy.EditorTests.RavenFlightLabTests" runstate="Runnable" seed="163753032" result="Passed" start-time="2026-11-15 13:32:33Z" end-time="2026-11-15 13:32:33Z" duration="0.059295" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: C:/Users/zakor/AppData/LocalLow/DefaultCompany/DarkFantasy\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
