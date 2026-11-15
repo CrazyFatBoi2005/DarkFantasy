@@ -2,7 +2,7 @@
 
 ## Session Metadata
 - Created: 2026-11-16 03:37:11
-- Branch: codex/farm-lift-rest-regressions, based on main at 3c00921a.
+- Lift: PR #20, merged to main at 78c4a553. Room: codex/farm-rest-room-passage, based on that merge.
 - The main local checkout contains unrelated procedural locomotion work; use the Herdr feature worktree.
 
 ## Handoff Chain
@@ -43,7 +43,7 @@ Two player reports: the visible skeleton stays behind on elevator descent, and a
 
 ## Pending Work
 ## Immediate Next Steps
-1. Review GitHub PR #20, which targets main and includes both fixes.
+1. Review the rest room PR against main. PR #20 already merged the lift fix.
 2. If a different block remains during the player’s next pass, capture its approach and identify the collider before editing.
 3. Two-client remote projection and passenger visibility were not tested. The lift fix was validated for the owner camera and skeleton.
 
