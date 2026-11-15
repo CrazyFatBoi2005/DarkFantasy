@@ -4915,7 +4915,7 @@ MonoBehaviour:
     SwingLever: {x: 0, y: 0, z: 0}
   legWeight: 1
   bodyWeight: 1
-  poseFps: 0
+  poseFps: 8
   drawGizmos: 1
   hasStandingPlants: 0
   standingLeftOffset: {x: 0, y: 0, z: 0}
@@ -7389,9 +7389,6 @@ MonoBehaviour:
   grain: 0.85
   paletteStrength: 0.7
   warmLightPreservation: 1
-  disableDithering: 0
-  ditherStrength: 0
-  ditherSteps: 40
   presentation: {fileID: 4800000, guid: 641ed40f92ec4a719afac3280f243a57, type: 3}
 --- !u!1 &9009171433679076420
 GameObject:

@@ -55,6 +55,7 @@ namespace DarkFantasy.FranksConveyor
 
         public bool Briefed => stage.Value >= 1;
         public bool HouseClosed => stage.Value >= 3;
+        private bool EntranceLocked => !Briefed || HouseClosed;
         public bool Ready => flock.Count == 2 && flock[0].Status == Step.Delivered && flock[1].Status == Step.Delivered;
         public bool CanInspect => HouseClosed;
         public SheepState Sheep(int index) => flock[index];
@@ -112,10 +113,13 @@ namespace DarkFantasy.FranksConveyor
             base.OnDestroy();
         }
 
+        internal void AllowSoloPlaytest(bool value) => frank.AllowSoloFallback = value;
+
         private void OnBriefing(DialogueCompletion result)
         {
+            bool solo = frank.AllowSoloFallback && result.RanAsSoloFallback && result.Participants.Count == 1;
             if (Briefed || result.Mode != DialogueMode.Group || result.Reason != DialogueEndReason.Completed
-                || result.Participants.Count < 2 || result.RanAsSoloFallback) return;
+                || !solo && (result.Participants.Count < 2 || result.RanAsSoloFallback)) return;
             party = new ulong[result.Participants.Count];
             for (int i = 0; i < party.Length; i++) party[i] = result.Participants[i];
             stage.Value = 1;
@@ -380,7 +384,7 @@ namespace DarkFantasy.FranksConveyor
         private void LateUpdate()
         {
             if (!IsSpawned) return;
-            if (entrance.activeSelf != HouseClosed && !Ready) entrance.SetActive(HouseClosed);
+            if (!Ready && entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
             if (!IsServer)
             {
                 if (stage.Value == 2) frankActor.position = Vector3.MoveTowards(frankActor.position, doorway.TransformPoint(new Vector3(.65f, 0, 1.28f)), 2f * Time.deltaTime);

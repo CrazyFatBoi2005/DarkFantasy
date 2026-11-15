@@ -32,7 +32,12 @@ namespace DarkFantasy.Items
             float width = Mathf.Min(360f, Mathf.Max(180f, safe.width - 24f));
             Rect box = new Rect(safe.xMax - width - 12f, Screen.height - safe.yMin - 86f, width, 62f);
             GUI.Box(box, GUIContent.none);
-            GUI.Label(box, "В руке: " + CaptionFor(hands.Held) + "\nE — положить · удерживать E — бросить", labelStyle);
+            string interact = hands.InteractionKey.ToString();
+            string action = hands.Held.HandCount == 2 ? interact + " — поставить"
+                : hands.ThrowKey != UnityEngine.InputSystem.Key.None
+                    ? hands.ThrowKey + " — бросить · Ctrl — ползать"
+                    : interact + " — положить · удерживать " + interact + " — бросить";
+            GUI.Label(box, "В руке: " + CaptionFor(hands.Held) + "\n" + action, labelStyle);
         }
     }
 }

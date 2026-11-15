@@ -57,13 +57,31 @@ namespace DarkFantasy.FranksConveyor
             Cursor.visible = true;
         }
 
-        public bool Launch(bool host)
+        public bool Launch(bool host, bool solo = false)
         {
             if (starting || manager.IsListening) return false;
+            if (solo && !host) return false;
+            var round = FindAnyObjectByType<FarmSheepRound>();
+            if (round) round.AllowSoloPlaytest(solo);
+            manager.NetworkConfig.ConnectionApproval = solo;
+            manager.ConnectionApprovalCallback = solo ? ApproveSolo : null;
             var transport = GetComponent<UnityTransport>();
-            transport.SetConnectionData(address, 17843, "0.0.0.0");
+            ushort port = 17843;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            var args = System.Environment.GetCommandLineArgs();
+            int arg = System.Array.IndexOf(args, "-farm-test-port");
+            if (arg >= 0 && arg + 1 < args.Length && ushort.TryParse(args[arg + 1], out var testPort) && testPort > 0)
+                port = testPort;
+#endif
+            transport.SetConnectionData(solo ? "127.0.0.1" : address, port, solo ? "127.0.0.1" : "0.0.0.0");
             starting = host ? manager.StartHost() : manager.StartClient();
             return starting;
+        }
+
+        private static void ApproveSolo(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            response.Approved = request.ClientNetworkId == NetworkManager.ServerClientId;
+            response.CreatePlayerObject = response.Approved;
         }
 
         private void Connected(ulong id)
@@ -101,13 +119,14 @@ namespace DarkFantasy.FranksConveyor
         {
             if (manager.IsConnectedClient) return;
             GUILayout.BeginArea(new Rect(24,24,380,170), GUI.skin.box);
-            GUILayout.Label("Ферма Фрэнка · проверка вдвоём");
+            GUILayout.Label("Ферма Фрэнка · тестовый запуск");
             if (starting && !manager.IsListening) starting = false;
             if (!starting)
             {
                 address = GUILayout.TextField(address, 45);
                 if (GUILayout.Button("Создать игру")) Launch(true);
                 if (GUILayout.Button("Подключиться")) Launch(false);
+                if (GUILayout.Button("Тест в одиночку")) Launch(true, true);
             }
             else GUILayout.Label("Подключение…");
             GUILayout.EndArea();

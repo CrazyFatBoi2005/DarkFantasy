@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Linq;
 using DarkFantasy.Dialogue;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
@@ -22,7 +23,7 @@ namespace DarkFantasy.FranksConveyor
             new(0,19.55f),new(0,24.2f),new(-4,27.5f),new(-13,31),new(-18,38),new(-8,44),new(0,46),
             new(9,48),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),new(-14,74),new(-18.5f,74)
         };
-        private bool host;
+        private bool host, solo;
         private string log;
         private FarmSheepRound round;
         private NetworkManager manager;
@@ -44,7 +45,8 @@ namespace DarkFantasy.FranksConveyor
             var lobby = FindAnyObjectByType<FarmSheepPlaytest>();
             if (!lobby) return;
             var run = lobby.gameObject.AddComponent<FarmSheepNetworkProof>();
-            run.host = args[at + 1] == "host";
+            run.solo = args[at + 1] == "solo";
+            run.host = run.solo || args[at + 1] == "host";
             run.log = args[at + 2];
             Application.runInBackground = true;
         }
@@ -55,7 +57,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var voice = FindAnyObjectByType<DarkFantasy.Voice.VoiceRuntime>();
             if (voice) voice.enabled = false;
-            if (!GetComponent<FarmSheepPlaytest>().Launch(host)) { Fail("could not start NGO transport"); yield break; }
+            if (!GetComponent<FarmSheepPlaytest>().Launch(host, solo)) { Fail("could not start NGO transport"); yield break; }
             manager = GetComponent<NetworkManager>();
             yield return Until(() => manager.IsConnectedClient && manager.LocalClient?.PlayerObject != null, "client player");
             if (done) yield break;
@@ -71,6 +73,14 @@ namespace DarkFantasy.FranksConveyor
             { Fail("incorrect farm controls"); yield break; }
             yield return Until(() => hands.Held && hands.Held.GetComponent<NetworkArtifactCarry>() is { IsSpawned: true }, "network starting lantern");
             if (done) yield break;
+            if (solo)
+            {
+                yield return VerifySolo(hands);
+                if (done) yield break;
+                done = true;
+                Application.Quit(0);
+                yield break;
+            }
             var args = Environment.GetCommandLineArgs();
             int keyboardProbe = Array.IndexOf(args, "-farm-keyboard-only");
             if (keyboardProbe >= 0 && keyboardProbe + 1 < args.Length)
@@ -276,6 +286,34 @@ namespace DarkFantasy.FranksConveyor
             if (host) yield return new WaitForSeconds(2f);
             done = true;
             Application.Quit(0);
+        }
+
+        private IEnumerator VerifySolo(ItemHands hands)
+        {
+            var front = FindObjectsByType<ConveyorInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Single(c => c.name == "Front door | locked at night").gameObject;
+            if (!front.activeInHierarchy) { Fail("house open before briefing"); yield break; }
+            var startingItem = hands.Held;
+            mover.Autopilot = true;
+            PlaceOwner(new Vector3(1.3f, 6.06f, -3f));
+            yield return new WaitForSeconds(.3f);
+            dialogue.UseTimings(.12f,.12f,.05f,.08f,.12f,.2f,.4f);
+            dialogue.SoloNodeReceived += node =>
+            {
+                if (!node.Waiting && node.Choices is { Length: > 0 })
+                    dialogue.SendSoloChoice(node.RunId, node.Revision, node.Choices[0].Id);
+            };
+            dialogue.RequestStart(FarmSheepRound.FrankId);
+            yield return Until(() => round.Briefed && !front.activeSelf, "solo briefing unlocks house");
+            if (done) yield break;
+            if (hands.Held != startingItem) { Fail("solo conversation dropped held item"); yield break; }
+            foreach (float z in new[] { -1.7f, .2f, 2.1f, 8f, 13f, 19.55f })
+            {
+                yield return Walk(new Vector2(.58f, z));
+                if (done) yield break;
+            }
+            yield return Until(() => round.HouseClosed && front.activeSelf, "Frank closes door after solo player enters");
+            if (!done) Note("PASS: solo briefing with held lantern, locked front door, walk through house and Frank closes it");
         }
 
         private IEnumerator VerifyKeyboard(ItemHands hands)
