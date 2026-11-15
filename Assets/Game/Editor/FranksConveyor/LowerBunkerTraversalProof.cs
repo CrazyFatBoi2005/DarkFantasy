@@ -127,6 +127,8 @@ namespace DarkFantasy.EditorTools
                 new Segment("East rest room entry and return",0,
                     V(30,0,18.83f),V(34.15f,0,18.83f),V(34.25f,0,22.35f),
                     V(34.15f,0,18.83f),V(30,0,18.83f)),
+                new Segment("Diagonal from the rest room entrance past the quoit stand",0,
+                    V(30,0,18.83f),V(34.65f,0,20.45f),V(35.15f,0,18.83f),V(30,0,18.83f)),
                 new Segment("East dry storage entry and return",0,
                     V(30,0,18.83f),V(30,0,31.58f),V(34.05f,0,31.58f),V(34.20f,0,34.15f),
                     V(34.05f,0,31.58f),V(30,0,31.58f)),
