@@ -22,20 +22,20 @@ namespace DarkFantasy.EditorTests
 
         }
 
-        [Test] public void FarmSkeletonIncludesRealBodySkullAndJawMeshData()
+        [TestCase("Watcher_RiggedBody")]
+        [TestCase("Watcher_Floating_Skull")]
+        [TestCase("Watcher_Jaw")]
+        public void FarmSkeletonIncludesRealBodySkullAndJawMeshData(string part)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
-            int meshes = 0;
-            foreach (var renderer in prefab.GetComponentsInChildren<Renderer>(true))
-            {
-                if (renderer.sharedMaterial == null || renderer.sharedMaterial.name != "Watcher_Matte") continue;
-                var mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
-                Assert.That(mesh, Is.Not.Null, renderer.name);
-                Assert.That(mesh.vertexCount, Is.GreaterThan(0), renderer.name + " needs the actual LFS mesh, not a pointer.");
-                Assert.That(mesh.bounds.extents.sqrMagnitude, Is.GreaterThan(0), renderer.name);
-                meshes++;
-            }
-            Assert.That(meshes, Is.EqualTo(3), "Body, floating skull and jaw must all be present.");
+            Assert.That(prefab, Is.Not.Null);
+            var renderer = System.Array.Find(prefab.GetComponentsInChildren<Renderer>(true), value => value.name == part);
+            Assert.That(renderer, Is.Not.Null, part);
+            Assert.That(renderer.sharedMaterial?.name, Is.EqualTo("Watcher_Matte"));
+            var mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+            Assert.That(mesh, Is.Not.Null, part);
+            Assert.That(mesh.vertexCount, Is.GreaterThan(0), part + " needs the actual LFS mesh, not a pointer.");
+            Assert.That(mesh.bounds.extents.sqrMagnitude, Is.GreaterThan(0), part);
         }
 
         [Test] public void FarmCharacterShaderHasNoImportErrors()

@@ -80,6 +80,7 @@ namespace DarkFantasy.EditorTests
         public void NativeReferenceSplitsHaveSameScaleFrameAndDistinctViews()
         {
             string folder=Path.Combine(Directory.GetParent(Application.dataPath).FullName,"output/frank-concepts/2026-11-11/full-pipeline-static-v01");
+            if (!Directory.Exists(folder)) Assert.Ignore("Optional source concept exports are not distributed with the Unity project.");
             int size=0;
             foreach (string view in new[]{"front","left","back"})
             {
