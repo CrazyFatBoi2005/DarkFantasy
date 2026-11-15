@@ -5,3 +5,5 @@ The chestnut horse is fitted into the existing roadside wagon sequence. The cove
 Matched Unity review frames: [wagon before](wagon-before.png), [wagon after](wagon-after.png); [approach before](approach-before.png), [approach after](approach-after.png).
 
 To inspect the placement and pose in Unity, open FranksConveyor. The existing wagon scene is triggered by the player approaching the forest road past the portal. Continue to the house to see the pale horse.
+
+Harness update: extended wooden shafts meet leather loops beside the chestnut's chest. The pale horse is 28% larger, on the same outdoor route. [Wagon before](harness-before.png) / [after](harness-after.png); [pale horse before](pale-size-before.png) / [after](pale-size-after.png).

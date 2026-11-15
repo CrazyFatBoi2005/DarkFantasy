@@ -42,6 +42,20 @@ namespace DarkFantasy.EditorTests
                 Assert.That(Vector3.Distance(wagonPoint, nextWagonPoint), Is.GreaterThan(.4f));
                 Assert.That(Quaternion.Angle(drivenPose, draughtLeg.localRotation), Is.GreaterThan(1f));
                 var pale = roots.SelectMany(g => g.GetComponentsInChildren<FarmRoamingHorse>()).Single();
+                Assert.That(pale.transform.GetChild(0).localScale.x, Is.EqualTo(1.28f).Within(.001f));
+                var coupling = vehicle.Find("Wagon coupling | shafts and breast harness");
+                Assert.That(coupling, Is.Not.Null);
+                foreach (string side in new[] { "Left ", "Right " })
+                {
+                    var shaft = coupling.Find(side + "shaft extension");
+                    var loopPart = coupling.Find(side + "shaft loop");
+                    var shaftStart = shaft.localPosition - shaft.localRotation * Vector3.forward * (shaft.localScale.z / 2);
+                    Assert.That(shaftStart.y, Is.GreaterThan(.60f), side + "shaft must clear the road");
+                    var shaftEnd = shaft.localPosition + shaft.localRotation * Vector3.forward * (shaft.localScale.z / 2);
+                    var loopStart = loopPart.localPosition - loopPart.localRotation * Vector3.forward * (loopPart.localScale.z / 2);
+                    Assert.That(Vector3.Distance(shaftEnd, loopStart), Is.LessThan(.04f),
+                        side + "shaft must meet the leather loop");
+                }
                 var paleData = new SerializedObject(pale);
                 Assert.That(paleData.FindProperty("walk").objectReferenceValue, Is.SameAs(walk));
                 var loop = paleData.FindProperty("route");

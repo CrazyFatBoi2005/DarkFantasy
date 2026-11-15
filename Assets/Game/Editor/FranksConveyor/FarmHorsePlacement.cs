@@ -57,6 +57,103 @@ namespace DarkFantasy.EditorTools
             CaptureFront(roamer, route[0], "approach-after");
         }
 
+        public static void AdjustHarness()
+        {
+            var scene = EditorSceneManager.OpenScene(Scene);
+            var wagon = Object.FindAnyObjectByType<FarmRoadWagon>();
+            var vehicle = (Transform)new SerializedObject(wagon).FindProperty("vehicle").objectReferenceValue;
+            var team = vehicle.Find("Draught horse");
+            var roamer = Object.FindAnyObjectByType<FarmRoamingHorse>();
+            var pale = roamer.transform.GetChild(0);
+            var position = roamer.transform.position;
+            if (!File.Exists("docs/testing/farm-horses/harness-before.png"))
+                CaptureWagon(wagon, vehicle, "harness-before");
+            if (!File.Exists("docs/testing/farm-horses/pale-size-before.png"))
+                CaptureFront(roamer, position, "pale-size-before");
+
+            pale.localScale = Vector3.one * 1.28f;
+            pale.localPosition = Vector3.down * (.027f * 1.28f);
+            FitHarness(vehicle, team);
+            roamer.ApplyTime(0);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save the adjusted horse placement.");
+            CaptureWagon(wagon, vehicle, "harness-after");
+            CaptureFront(roamer, position, "pale-size-after");
+        }
+
+        private static void FitHarness(Transform vehicle, Transform team)
+        {
+            var cart = vehicle.Cast<Transform>().Single(t => PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(t)
+                .EndsWith("/Prop_Wagon.fbx", StringComparison.Ordinal));
+            Vector3[] CartPoints() => cart.GetComponentsInChildren<MeshFilter>().SelectMany(f => f.sharedMesh.vertices
+                .Select(v => vehicle.InverseTransformPoint(f.transform.TransformPoint(v)))).ToArray();
+
+            var points = CartPoints();
+            float maxZ = points.Max(p => p.z);
+            var ends = points.Where(p => p.z > maxZ - .10f).ToArray();
+            float endHeight = ends.Average(p => p.y);
+            if (endHeight < .6f)
+            {
+                // The wheel rims are the outermost vertices of this cart. Pitch the cart about their axle.
+                float side = points.Max(p => Mathf.Abs(p.x));
+                var rims = points.Where(p => Mathf.Abs(p.x) > side - .12f).ToArray();
+                var axle = new Vector3(0, (rims.Min(p => p.y) + rims.Max(p => p.y)) * .5f,
+                    (rims.Min(p => p.z) + rims.Max(p => p.z)) * .5f);
+                float theta = Mathf.Atan2(.86f - axle.y, maxZ - axle.z) -
+                    Mathf.Atan2(endHeight - axle.y, maxZ - axle.z);
+                var pitch = Quaternion.AngleAxis(-theta * Mathf.Rad2Deg, Vector3.right);
+                cart.localPosition = axle + pitch * (cart.localPosition - axle);
+                cart.localRotation = pitch * cart.localRotation;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(cart);
+                points = CartPoints();
+            }
+            var tack = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/FarmDraughtHorse/Creased harness leather.mat");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/FarmFences/AshWood.mat");
+            var iron = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/FranksFarmArchitecture/Black_iron.mat");
+            foreach (var part in team.Cast<Transform>().Where(t => t.name.EndsWith(" trace", StringComparison.Ordinal)
+                || t.name.EndsWith(" collar", StringComparison.Ordinal) || t.name == "Breast strap").ToArray())
+                Object.DestroyImmediate(part.gameObject);
+
+            const string harnessName = "Wagon coupling | shafts and breast harness";
+            if (vehicle.Find(harnessName) is Transform existing && existing) Object.DestroyImmediate(existing.gameObject);
+            var harness = new GameObject(harnessName).transform;
+            harness.SetParent(vehicle, false);
+            foreach (int side in new[] {-1, 1})
+            {
+                var half = points.Where(p => p.x * side > .16f).ToArray();
+                float tipZ = half.Max(p => p.z);
+                var tipVertices = half.Where(p => p.z > tipZ - .09f).ToArray();
+                var tip = tipVertices.Aggregate(Vector3.zero, (a, b) => a + b) / tipVertices.Length;
+                // The extension overlaps the existing wood, then follows the flank without crossing the horse's legs.
+                var end = team.localPosition + new Vector3(side * .49f, 1.03f, .42f);
+                var collarSide = team.localPosition + new Vector3(side * .303f, 1.24f, .55f);
+                var collarTop = team.localPosition + new Vector3(side * .20f, 1.60f, .48f);
+                var collarCrest = team.localPosition + new Vector3(0, 1.69f, .40f);
+                var breast = team.localPosition + new Vector3(0, 1.21f, .72f);
+                var start = tip - Vector3.forward * .14f;
+                var name = side < 0 ? "Left " : "Right ";
+                Bar(name + "shaft extension", start, end, .076f, .083f, wood);
+                Bar(name + "iron joint", tip - Vector3.forward * .045f, tip + Vector3.forward * .085f, .097f, .104f, iron);
+                Bar(name + "shaft loop", end, collarSide, .055f, .048f, tack);
+                Bar(name + "hame", collarSide, collarTop, .081f, .072f, tack);
+                Bar(name + "crest strap", collarTop, collarCrest, .070f, .058f, tack);
+                Bar(name + "breast strap", collarSide, breast, .084f, .062f, tack);
+                Debug.Log($"[Farm harness] {name} joins wagon wood at {tip:F2} to horse tack at {collarSide:F2}.");
+            }
+
+            void Bar(string name, Vector3 a, Vector3 b, float width, float height, Material material)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                part.name = name;
+                Object.DestroyImmediate(part.GetComponent<Collider>());
+                part.transform.SetParent(harness, false);
+                part.transform.localPosition = (a + b) * .5f;
+                part.transform.localRotation = Quaternion.LookRotation(b - a);
+                part.transform.localScale = new Vector3(width, height, Vector3.Distance(a, b) + .026f);
+                part.GetComponent<Renderer>().sharedMaterial = material;
+            }
+        }
+
         private static Animator Attach(string prefab, Transform parent, float scale)
         {
             var root = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefab));
