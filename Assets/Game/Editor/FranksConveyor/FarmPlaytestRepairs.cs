@@ -403,30 +403,16 @@ namespace DarkFantasy.EditorTools
             foreach (var action in remaining)
             {
                 var marker = action.GetComponent<MeshRenderer>();
+                if (action.Action == FarmAction.Portal)
+                {
+                    FitPortalSeal(action, marker, iron, rune);
+                    continue;
+                }
                 var name = "Presentation | " + action.name;
                 if (!marker || action.transform.Find(name)) continue;
                 var visual = New(name, null);
                 visual.position = marker.bounds.center;
-                if (action.Action == FarmAction.Portal)
-                {
-                    var oldMount = action.transform.Find("Control | dark metal and stone");
-                    var oldFace = oldMount ? oldMount.Find("Iron face") : null;
-                    if (!oldFace) throw new InvalidOperationException("Missing portal seal mount.");
-                    var outward = Vector3.ProjectOnPlane(oldFace.up, Vector3.up).normalized;
-                    if (Vector3.Dot(outward, new Vector3(.60f, 0, 1)) < 0) outward = -outward;
-                    visual.SetPositionAndRotation(oldFace.position + outward * .060f, Quaternion.LookRotation(outward));
-                    Part(PrimitiveType.Cylinder, "Socket in stone", new Vector3(0,0,-.060f),
-                        new Vector3(.47f,.054f,.47f), stone).localRotation=Quaternion.Euler(90,0,0);
-                    Part(PrimitiveType.Cylinder, "Iron seal ring", Vector3.zero,
-                        new Vector3(.41f,.024f,.41f), iron).localRotation=Quaternion.Euler(90,0,0);
-                    Part(PrimitiveType.Cylinder, "Slate centre", new Vector3(0,0,.027f),
-                        new Vector3(.335f,.009f,.335f), stone).localRotation=Quaternion.Euler(90,0,0);
-                    foreach (float angle in new[]{45f,-45f})
-                        Part(PrimitiveType.Cube, "Cold inlay", new Vector3(0,0,.040f),
-                            new Vector3(.026f,.16f,.006f), rune).localRotation=Quaternion.Euler(0,0,angle);
-                    Object.DestroyImmediate(oldMount.gameObject);
-                }
-                else if (action.Action == FarmAction.Lore)
+                if (action.Action == FarmAction.Lore)
                 {
                     const string paperPath = "Assets/Game/Art/FranksConveyor/Folded_Farm_Paper.mat";
                     var paper = AssetDatabase.LoadAssetAtPath<Material>(paperPath);
@@ -503,6 +489,127 @@ namespace DarkFantasy.EditorTools
                     Object.DestroyImmediate(part.GetComponent<Collider>());
                     return part.transform;
                 }
+            }
+        }
+
+        private static void FitPortalSeal(ConveyorInteraction action, MeshRenderer marker, Material dark, Material rune)
+        {
+            const string name = "Presentation | etched return rune";
+            if (action.transform.Find(name)) return;
+            const string path = "Assets/Game/Art/PortalArrival/R6/PortalReturnEtching.asset";
+            var stone = action.gameObject.scene.GetRootGameObjects().Single(g => g.name == "Portal arrival | art pass")
+                .transform.Find("Stone portal | continuous R6");
+            var colliders = stone.GetComponentsInChildren<MeshCollider>().Where(c => c.enabled).ToArray();
+            var target = action.GetComponent<BoxCollider>();
+            Physics.SyncTransforms();
+            var aim = new Vector3(.6f, .24f, 1f).normalized;
+            var eye = target.bounds.center + aim * 1.65f;
+            var viewRight = Vector3.Cross(Vector3.up, aim).normalized;
+            var viewUp = Vector3.Cross(aim, viewRight);
+            var offsets = Enumerable.Range(-4,9).SelectMany(x=>Enumerable.Range(-4,9)
+                .Select(y=>new Vector2(x,y)*.048f)).OrderBy(p=>p.sqrMagnitude).ToArray();
+            RaycastHit centre=default;
+            float radius=0;
+            foreach (float size in new[]{.176f,.152f,.130f})
+            {
+                foreach (var move in offsets)
+                {
+                    var ray = new Ray(eye+viewRight*move.x+viewUp*move.y,-aim);
+                    if (!target.Raycast(ray,out var box,2.4f) || !Cast(ray,2.4f,out var candidate) ||
+                        box.distance>candidate.distance+.012f || candidate.normal.y>.84f) continue;
+                    var n = candidate.normal;
+                    var across = Vector3.Cross(Vector3.up,n).normalized;
+                    var vertical = Vector3.Cross(n,across);
+                    bool fits=true;
+                    for(int i=0;i<32 && fits;i++)
+                    {
+                        float a=i*2f*Mathf.PI/32f;
+                        var point=candidate.point+(size+.013f)*(across*Mathf.Cos(a)+vertical*Mathf.Sin(a));
+                        fits=Cast(new Ray(point+n*.14f,-n),.28f,out var sample) &&
+                            Vector3.Dot(n,sample.normal)>.72f && Mathf.Abs(sample.distance-.14f)<.061f;
+                    }
+                    if (!fits) continue;
+                    centre=candidate;
+                    radius=size;
+                    break;
+                }
+                if (radius>0) break;
+            }
+            if (radius==0) throw new InvalidOperationException("No continuous portal stone inside the seal's hit target.");
+            var normal = centre.normal;
+            var right = Vector3.Cross(Vector3.up, normal).normalized;
+            var up = Vector3.Cross(normal, right);
+
+            var vertices = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var recess = new List<int>();
+            var inlay = new List<int>();
+            // Sample the actual stone surface rather than placing a flat disc over the moulding.
+            void Vertex(Vector2 p, float lift)
+            {
+                var onPlane = centre.point + right*p.x + up*p.y;
+                if (!Cast(new Ray(onPlane + normal*.14f, -normal), .28f, out var hit) ||
+                    Vector3.Dot(normal,hit.normal) < .65f)
+                    throw new InvalidOperationException("The carving crosses the edge of the portal stone.");
+                vertices.Add(action.transform.InverseTransformPoint(hit.point + hit.normal*lift));
+                uv.Add(p*3f + Vector2.one*.5f);
+            }
+            void Cut(Vector2 a, Vector2 b, float width, float lift, List<int> indices)
+            {
+                Vector2 side = Vector2.Perpendicular((b-a).normalized)*width*.5f;
+                int steps = Mathf.CeilToInt(Vector2.Distance(a,b)/.014f);
+                for (int j=0; j<steps; j++)
+                {
+                    int n=vertices.Count;
+                    var start=Vector2.Lerp(a,b,(float)j/steps);
+                    var end=Vector2.Lerp(a,b,(float)(j+1)/steps);
+                    Vertex(start-side,lift);Vertex(end-side,lift);Vertex(end+side,lift);Vertex(start+side,lift);
+                    indices.AddRange(new[]{n,n+1,n+2,n,n+2,n+3});
+                }
+            }
+            Vector2 Around(int i)
+            {
+                float a = i*2f*Mathf.PI/32f;
+                return new Vector2(Mathf.Cos(a),Mathf.Sin(a))*(radius+.004f*Mathf.Sin(i*1.33f));
+            }
+            for (int i=0; i<32; i++)
+                if (i!=7 && i!=21) Cut(Around(i),Around(i+1),i%3==0?.013f:.010f,.0014f,recess);
+            var glyph = new[]{new Vector2(-.074f,.079f),new Vector2(.060f,-.072f),
+                new Vector2(.069f,.087f),new Vector2(-.063f,-.087f),new Vector2(0,.110f),new Vector2(0,.061f)};
+            for (int i=0; i<glyph.Length; i+=2)
+            {
+                Cut(glyph[i]*(radius/.176f),glyph[i+1]*(radius/.176f),.027f,.0016f,recess);
+                Cut(glyph[i]*(radius/.176f),glyph[i+1]*(radius/.176f),.014f,.0025f,inlay);
+            }
+
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (!mesh)
+            {
+                mesh = new Mesh {name="Etched portal return rune"};
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            mesh.Clear(); mesh.SetVertices(vertices); mesh.SetUVs(0,uv);
+            mesh.subMeshCount=2; mesh.SetTriangles(recess,0); mesh.SetTriangles(inlay,1);
+            mesh.RecalculateBounds(); mesh.RecalculateNormals(); EditorUtility.SetDirty(mesh);
+            var output = New(name, action.transform);
+            output.localPosition=Vector3.zero; output.localRotation=Quaternion.identity; output.localScale=Vector3.one;
+            output.gameObject.layer=action.gameObject.layer;
+            output.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=output.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials=new[]{dark,rune};
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            foreach (var oldName in new[]{"Control | dark metal and stone", "Presentation | Portal return seal"})
+                if (action.transform.Find(oldName) is Transform old && old) Object.DestroyImmediate(old.gameObject);
+            marker.enabled=false;
+            AssetDatabase.SaveAssets();
+
+            bool Cast(Ray ray, float distance, out RaycastHit nearest)
+            {
+                nearest=default; bool found=false;
+                foreach(var collider in colliders)
+                    if(collider.Raycast(ray,out var hit,distance) && (!found||hit.distance<nearest.distance))
+                    { nearest=hit; found=true; }
+                return found;
             }
         }
 
