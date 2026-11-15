@@ -104,6 +104,7 @@ namespace DarkFantasy.EditorTools
             var nodes = new List<Vector3>();
             var heights = new List<float>();
             var offsets = new List<float>();
+            var solid = new List<bool>();
             for (int i = 1; i < route.Points.Count; i++)
             {
                 var a = route.Points[i - 1].position; var b = route.Points[i].position;
@@ -116,6 +117,7 @@ namespace DarkFantasy.EditorTools
                 var pb = route.Points[i].GetComponent<FencePoint>();
                 for (int j = i == 1 ? 0 : 1; j <= spans; j++)
                 {
+                    if (j > 0) solid.Add(pa && pa.SolidToNext);
                     float t = j / (float)spans;
                     float offset = Mathf.Lerp(pa ? pa.BaseOffset : 0, pb ? pb.BaseOffset : 0, t);
                     offsets.Add(offset);
@@ -181,6 +183,17 @@ namespace DarkFantasy.EditorTools
                         rail.transform.localScale = new Vector3(delta.magnitude / route.Bank.NativeLength,
                             (heights[i] + heights[i + 1]) / (2 * route.Bank.NativeHeight), 1);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(rail.transform);
+                    if (solid[i])
+                    {
+                        var barrier = new GameObject("Solid fence span", typeof(BoxCollider));
+                        Undo.RegisterCreatedObjectUndo(barrier, "Build cliff fence collision");
+                        Undo.SetTransformParent(barrier.transform, root.transform, "Build cliff fence collision");
+                        var flat = new Vector3(delta.x, 0, delta.z);
+                        float height = Mathf.Max(heights[i], heights[i + 1]);
+                        barrier.transform.SetPositionAndRotation((nodes[i] + nodes[i + 1]) * .5f +
+                            Vector3.up * (height * .5f - .07f), Quaternion.FromToRotation(Vector3.right, flat.normalized));
+                        barrier.GetComponent<BoxCollider>().size = new Vector3(flat.magnitude + .18f, height + Mathf.Abs(delta.y) + .20f, .28f);
+                    }
                 }
                 if (route.Generated) Undo.DestroyObjectImmediate(route.Generated.gameObject);
                 var so = new SerializedObject(route);
