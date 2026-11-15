@@ -1,6 +1,7 @@
 Shader "Hidden/DarkFantasy/PixelPresent"
 {
     Properties { [PerRendererData] _MainTex ("World", 2D) = "black" {}
+        [HideInInspector] _WorldDither ("World dither", Vector) = (0,40,0,0)
         [HideInInspector] _HeadImpact ("Head impact", Vector) = (0,0,0,0) }
     SubShader
     {
@@ -9,10 +10,13 @@ Shader "Hidden/DarkFantasy/PixelPresent"
         {
             Cull Off ZWrite Off ZTest Always
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
             TEXTURE2D(_MainTex);
+            float4 _WorldDither;
             float4 _MainTex_TexelSize;
             float4 _HeadImpact;
             float Hash(float2 p) { return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453); }
@@ -38,7 +42,21 @@ Shader "Hidden/DarkFantasy/PixelPresent"
                 float2 samplePos=floor(texel-.5)+.5;
                 float2 phase=frac(texel-.5);
                 float2 offset=saturate((phase-.5)/footprint+.5);
-                return half4(SAMPLE_TEXTURE2D(_MainTex,sampler_LinearClamp,(samplePos+offset)/_MainTex_TexelSize.zw).rgb * brightness,1);
+                float3 rgb = SAMPLE_TEXTURE2D(_MainTex,sampler_LinearClamp,(samplePos+offset)/_MainTex_TexelSize.zw).rgb * brightness;
+                if (_WorldDither.x > 0)
+                {
+                    float3 srgb = LinearToSRGB(max(rgb,0));
+                    float y = dot(srgb,float3(.2126,.7152,.0722));
+                    // Anchor the ordered pattern to world render pixels, independent of display scale.
+                    uint2 p = (uint2)floor(texel);
+                    uint2 a = p & 1u, b = (p >> 1u) & 1u;
+                    float threshold = ((float)((((a.x ^ a.y) * 2u + a.y) * 4u) + ((b.x ^ b.y) * 2u + b.y)) + .5) / 16.;
+                    float steps = max(8.,_WorldDither.y);
+                    float stepped = floor(y * steps + lerp(.5,threshold,.8)) / steps;
+                    float delta = (stepped - y) * smoothstep(.012,.10,y) * _WorldDither.x;
+                    rgb = SRGBToLinear(max(srgb + delta,0));
+                }
+                return half4(rgb,1);
             }
             ENDHLSL
         }

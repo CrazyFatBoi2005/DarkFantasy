@@ -13,6 +13,50 @@ namespace DarkFantasy.EditorTests
 {
     public class ReadableRendererTests
     {
+        [Test]
+        public void WorldPresenterDrawsAStableFourPixelDitherOnlyWhenEnabled()
+        {
+            const int side = 8;
+            var shader = Shader.Find("Hidden/DarkFantasy/PixelPresent");
+            Assert.That(shader, Is.Not.Null);
+            var material = new Material(shader);
+            var flat = new Texture2D(side, side, TextureFormat.RGBA32, false);
+            flat.SetPixels32(Enumerable.Repeat(new Color32(124, 124, 124, 255), side * side).ToArray());
+            flat.Apply();
+            var target = RenderTexture.GetTemporary(side, side, 0, RenderTextureFormat.ARGB32);
+            var pixels = new Texture2D(side, side, TextureFormat.RGB24, false);
+            var previous = RenderTexture.active;
+            try
+            {
+                Color32[] Capture(float strength)
+                {
+                    material.SetVector("_WorldDither", new Vector4(strength, 40f, 0f, 0f));
+                    Graphics.Blit(flat, target, material);
+                    RenderTexture.active = target;
+                    pixels.ReadPixels(new Rect(0, 0, side, side), 0, 0);
+                    pixels.Apply();
+                    return pixels.GetPixels32();
+                }
+                var off = Capture(0);
+                var on = Capture(.85f);
+                Assert.That(off.Select(pixel => pixel.r).Distinct().Count(), Is.EqualTo(1));
+                Assert.That(on.Select(pixel => pixel.r).Distinct().Count(), Is.GreaterThan(1));
+                for (int y = 0; y < side; y++)
+                    for (int x = 0; x < side; x++)
+                        Assert.That(on[y * side + x], Is.EqualTo(on[(y % 4) * side + x % 4]));
+                CollectionAssert.AreEqual(on, Capture(.85f));
+                Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(pixels);
+                Object.DestroyImmediate(flat);
+                Object.DestroyImmediate(material);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void UnknownSurfaceHidesOriginalColourAndRespectsOcclusion(bool externalLight)
