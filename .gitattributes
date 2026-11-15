@@ -174,3 +174,11 @@ LightingData.asset     binary
 # Generated 3D source and exported models across all project folders
 *.glb lfs
 *.gltf lfs
+
+# FMOD audio pipeline
+*.bank lfs
+*.fsb lfs
+*.flac lfs
+*.fspro text eol=lf
+Audio/FMOD/**/Metadata/*.xml text eol=lf
+Audio/FMOD/**/Metadata/**/*.xml text eol=lf

@@ -1,0 +1,6 @@
+{d3e00eca-cc4b-4f5d-8dfb-5cdd5d4e80c6} bank:/Master
+{4bfd2e1e-bd30-031f-0bb2-d623acbd865e} bank:/Master.strings
+{909cad6c-b9ba-4ba6-ad1f-40e81d87ecb2} bank:/SFX
+{b1ad6c3b-84cd-416b-ab11-da46db1b68d7} bus:/
+{bc417381-cfed-4d98-b9c0-3eb93db25109} bus:/Reverb
+{05a9dada-8683-404d-a6c9-9b7f667e3bfc} event:/Setup/SmokeTest
