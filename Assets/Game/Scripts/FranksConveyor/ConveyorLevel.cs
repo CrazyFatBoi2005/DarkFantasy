@@ -96,7 +96,7 @@ namespace DarkFantasy.FranksConveyor
                     if(phase!=ConveyorPhase.Rest){Say("Скелеты не спят. Но полежать всё равно приятно.");break;}
                     phase=ConveyorPhase.NightDelivery;sun.intensity=.24f;sun.color=new Color(.48f,.59f,.8f);sun.transform.rotation=Quaternion.Euler(30.14f,196.16f,0);
                     RenderSettings.ambientSkyColor=new Color(.12f,.16f,.23f);RenderSettings.ambientEquatorColor=new Color(.08f,.10f,.14f);RenderSettings.skybox=nightSky;
-                    frontDoor.SetActive(true);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("Колокол. Ночная поставка. Среди животных ищите овцу с человеческими глазами.",12);break;
+                    SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("Колокол. Ночная поставка. Среди животных ищите овцу с человеческими глазами.",12);break;
                 case FarmAction.Release:
                     if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("Сервисная защёлка: для освобождения нужной овцы. Обычный груз оформляйте через лист.");break;}
                     sheep=sorting.TakeCurrent();if(sheep!=null){sheep.transform.SetParent(carryAnchor,false);sheep.transform.localPosition=new Vector3(.7f,-1.4f,2.2f);sheep.transform.localRotation=Quaternion.Euler(0,90,0);}
@@ -106,7 +106,7 @@ namespace DarkFantasy.FranksConveyor
                     hasKey=true;key.SetActive(false);Say("Ключ от передней двери взят.");break;
                 case FarmAction.Exit:
                     if(!hasKey){Say("Заперто. Ключ висит у спальни Фрэнка.");break;}
-                    frontDoor.SetActive(false);doorOpen=true;Say("Открыто. Бегите по знакомой тропе к порталу.");break;
+                    SetFrontDoorOpen(true);doorOpen=true;Say("Открыто. Бегите по знакомой тропе к порталу.");break;
                 case FarmAction.Portal:
                     if(sheep==null){Say("Заказ: живая овца с человеческими глазами. Вернитесь с ней к этому порталу.",12);break;}
                     phase=ConveyorPhase.Hub;Teleport(hubSpawn.position);player.rotation=hubSpawn.rotation;var look=player.GetComponent<PlayerBodyMover>();look.BeginRecoveryLook(hubSpawn.rotation);look.EndRecoveryLook();StopMic();frank.SetActive(false);sun.intensity=.35f;Say("Дома. Положите овцу в круг и завершите ритуал.");break;
@@ -117,6 +117,13 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
             }
         }
+        private void SetFrontDoorOpen(bool open)
+        {
+            var hinge = frontDoor.GetComponentInParent<DoorInteract>();
+            if (hinge) hinge.SetOpen(open);
+            else frontDoor.SetActive(!open);
+        }
+
         public static bool NoiseExceeded(float amplitude,float threshold,float duration,float required)
         {return amplitude>threshold&&duration>=required;}
         void Update()
