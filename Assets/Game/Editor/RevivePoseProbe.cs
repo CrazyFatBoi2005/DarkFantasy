@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using DarkFantasy.Skeleton;
 using UnityEditor;
@@ -30,6 +32,13 @@ namespace DarkFantasy.EditorTools
         private static Vector3 pullTarget;
         private static Quaternion pullRotation;
         private static float started, pickedUp;
+        private const int CaptureFps = 24, CaptureWidth = 960, CaptureHeight = 540, CaptureFrames = CaptureFps * 7;
+        private static Camera captureCamera;
+        private static RenderTexture captureTarget;
+        private static Texture2D capturePixels;
+        private static StreamWriter captureLog;
+        private static string captureDirectory;
+        private static int captureIndex, lastCapturedFrame, previousCaptureRate;
         static RevivePoseProbe()
         {
             if (SessionState.GetBool(Key, false)) EditorApplication.update += Tick;
@@ -99,6 +108,18 @@ namespace DarkFantasy.EditorTools
 
         public static void Run()
         {
+            SessionState.EraseBool(Key + ".Capture");
+            StartProbe();
+        }
+
+        public static void RunCapture()
+        {
+            SessionState.SetBool(Key + ".Capture", true);
+            StartProbe();
+        }
+
+        private static void StartProbe()
+        {
             EditorSceneManager.OpenScene(SkeletonAssemblyLabSetup.ScenePath);
             SessionState.EraseBool(Key + ".Live");
             SessionState.SetBool(Key, true);
@@ -109,8 +130,10 @@ namespace DarkFantasy.EditorTools
         {
             if (!EditorApplication.isPlaying) return;
             bool live = SessionState.GetBool(Key + ".Live", false);
+            bool record = SessionState.GetBool(Key + ".Capture", false);
             try
             {
+                if (record && captureCamera) CaptureFrame();
                 if (stage == 0)
                 {
                     var world = Object.FindAnyObjectByType<SkeletonWorld>();
@@ -127,7 +150,7 @@ namespace DarkFantasy.EditorTools
                     stage++;
                     return;
                 }
-                if (Time.realtimeSinceStartup - started > 25f) throw new InvalidOperationException($"Revive pose timed out at stage {stage}, progress {pose.Progress}, mouse {Mouse.current?.leftButton.isPressed}, local {helper.Local}, can interact {helper.CanInteract}.");
+                if (Time.realtimeSinceStartup - started > (record ? 120f : 25f)) throw new InvalidOperationException($"Revive pose timed out at stage {stage}, progress {pose.Progress}, mouse {Mouse.current?.leftButton.isPressed}, local {helper.Local}, can interact {helper.CanInteract}.");
                 if (stage == 1 && skull.DeathLanded)
                 {
                     var lab = Object.FindAnyObjectByType<SkeletonAssemblyLab>();
@@ -207,6 +230,7 @@ namespace DarkFantasy.EditorTools
                     var ash = GameObject.Find("Cancelled revival ash");
                     Require(ash && ash.transform.Find("Ash").GetComponent<ParticleSystem>().particleCount > 0,
                         "Cancellation did not emit the shared ash effect.");
+                    if (record) BeginCapture();
                     InputSystem.QueueStateEvent(probeMouse, new MouseState().WithButton(MouseButton.Left, true));
                     InputSystem.Update();
                     stage++;
@@ -290,9 +314,10 @@ namespace DarkFantasy.EditorTools
                     Require(pose.PoseWeight > 0f, "No blended arm lowering was observed.");
                     stage++;
                 }
-                else if (stage == 7 && pose.PoseWeight <= 0f)
+                else if (stage == 7 && pose.PoseWeight <= 0f && (!record || captureIndex == CaptureFrames))
                 {
                     Debug.Log("REVIVE_MECHANIC_PASS: gesture, free look, smooth arm lowering, cancel free, completion and health transfer.");
+                    if (record) Debug.Log($"REVIVE_CAPTURE_PASS: {captureIndex} frames at {CaptureFps} FPS in {captureDirectory}");
                     Finish(0);
                 }
             }
@@ -304,6 +329,71 @@ namespace DarkFantasy.EditorTools
             lookSamples--;
             probeMouse.MakeCurrent();
             InputState.Change(probeMouse.delta, new Vector2(95f, -18f));
+        }
+
+        private static void BeginCapture()
+        {
+            captureDirectory = Path.Combine("/tmp/df-watcher-revive-runtime", DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(captureDirectory);
+            captureLog = new StreamWriter(Path.Combine(captureDirectory, "frames.csv"));
+            captureLog.WriteLine("frame,game_time,channel_progress,arm_pose_weight,skull_location,helper_health,recipient_health,skull_view_x,skull_view_y");
+            captureTarget = new RenderTexture(CaptureWidth, CaptureHeight, 24);
+            captureTarget.Create();
+            capturePixels = new Texture2D(CaptureWidth, CaptureHeight, TextureFormat.RGB24, false);
+
+            // Keep both bodies in the review shot while the ordinary first-person look check runs.
+            var cameraObject = new GameObject("Revive gameplay capture camera");
+            captureCamera = cameraObject.AddComponent<Camera>();
+            captureCamera.enabled = false;
+            captureCamera.clearFlags = CameraClearFlags.SolidColor;
+            captureCamera.backgroundColor = new Color(.10f, .11f, .14f);
+            captureCamera.fieldOfView = 34f;
+            var root = helper.transform;
+            var focus = root.position + root.forward * .42f + root.up * .91f;
+            cameraObject.transform.position = focus + root.right * 3.5f + root.up * .25f + root.forward * 1.34f;
+            cameraObject.transform.LookAt(focus, root.up);
+
+            captureIndex = 0;
+            lastCapturedFrame = -1;
+            previousCaptureRate = Time.captureFramerate;
+            Time.captureFramerate = CaptureFps;
+            CaptureFrame();
+        }
+
+        private static void CaptureFrame()
+        {
+            if (lastCapturedFrame == Time.frameCount || captureIndex >= CaptureFrames) return;
+            lastCapturedFrame = Time.frameCount;
+            var previous = RenderTexture.active;
+            try
+            {
+                UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(captureCamera,
+                    new UnityEngine.Rendering.Universal.UniversalRenderPipeline.SingleCameraRequest { destination = captureTarget });
+                RenderTexture.active = captureTarget;
+                capturePixels.ReadPixels(new Rect(0f, 0f, CaptureWidth, CaptureHeight), 0, 0);
+                capturePixels.Apply();
+                File.WriteAllBytes(Path.Combine(captureDirectory, $"{captureIndex:D4}.jpg"), capturePixels.EncodeToJPG(93));
+                var skullScreen = captureCamera.WorldToViewportPoint(skull.transform.position);
+                captureLog.WriteLine(FormattableString.Invariant($"{captureIndex},{Time.timeAsDouble:F6},{skull.ReviveProgress:F4},{pose.PoseWeight:F4},{skull.Location},{helper.Health:F2},{recipient.Health:F2},{skullScreen.x:F4},{skullScreen.y:F4}"));
+                captureIndex++;
+            }
+            finally { RenderTexture.active = previous; }
+        }
+
+        private static void EndCapture()
+        {
+            if (captureCamera)
+            {
+                Time.captureFramerate = previousCaptureRate;
+                Object.Destroy(captureCamera.gameObject);
+            }
+            if (captureTarget) { captureTarget.Release(); Object.Destroy(captureTarget); }
+            if (capturePixels) Object.Destroy(capturePixels);
+            captureCamera = null;
+            captureTarget = null;
+            capturePixels = null;
+            captureLog?.Dispose();
+            captureLog = null;
         }
 
         private static void CapturePose(string path = "/tmp/df-revive-pose.png")
@@ -346,6 +436,7 @@ namespace DarkFantasy.EditorTools
         }
         private static void Stop()
         {
+            EndCapture();
             InputSystem.onAfterUpdate -= InjectLook;
             if (probeMouse != null) { InputSystem.RemoveDevice(probeMouse); probeMouse = null; }
             if (originalInputSettings)
@@ -357,6 +448,7 @@ namespace DarkFantasy.EditorTools
             }
             SessionState.EraseBool(Key);
             SessionState.EraseBool(Key + ".Live");
+            SessionState.EraseBool(Key + ".Capture");
             EditorApplication.update -= Tick;
         }
         private static void Finish(int code)

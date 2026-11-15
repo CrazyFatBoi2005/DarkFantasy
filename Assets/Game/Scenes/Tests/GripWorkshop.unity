@@ -321,6 +321,7 @@ MonoBehaviour:
   - {fileID: 1714995742}
   - {fileID: 49211634}
   stairs: {fileID: 63692442}
+  mapPose: {fileID: 1534733386}
   walkSpeed: 1.2
 --- !u!4 &32038418
 Transform:
@@ -7007,6 +7008,7 @@ GameObject:
   - component: {fileID: 1534733371}
   - component: {fileID: 1534733370}
   - component: {fileID: 1534733369}
+  - component: {fileID: 1534733386}
   m_Layer: 0
   m_Name: Watcher Grip Preview
   m_TagString: Untagged
@@ -7668,6 +7670,20 @@ CharacterController:
   m_SkinWidth: 0.02
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0.83000004, z: 0}
+--- !u!114 &1534733386
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1534733364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a75e3017cdf8b4f9d9c482d5036cd9c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Map.WatcherMapPose
+  grip: {fileID: 11400000, guid: 40dc6c48e386343e2a5ea87de1c349d9, type: 2}
+  paper: {fileID: 2800000, guid: 8aa003f7a831d4bd6b3297c8f9e43c3f, type: 3}
 --- !u!1 &1548725875
 GameObject:
   m_ObjectHideFlags: 0

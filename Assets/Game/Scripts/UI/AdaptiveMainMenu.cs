@@ -92,7 +92,8 @@ namespace DarkFantasy.UI
             bool inLobby = activeScene == "Lobby";
             var keyboard = Keyboard.current;
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
-                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape)
+                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape
+                && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape)
             {
                 if (sessionMenu && page == Page.Settings) Show(Page.Room);
                 else SetSessionMenu(!sessionMenu);
