@@ -74,9 +74,23 @@ namespace DarkFantasy.Locomotion
         private bool holdingRevivedStance;
         private float revivedStanceUntil;
         private Vector3 revivedAt;
+        private Vector3 supportDelta;
+        private Transform support;
+        internal float AppliedSupportHeight { get; private set; }
+
+        internal void CarryBySupport(Transform platform, Vector3 delta)
+        {
+            support = platform;
+            supportDelta += delta;
+        }
 
         private void LateUpdate()
         {
+            var platform = support;
+            var carried = supportDelta;
+            AppliedSupportHeight = carried.y;
+            support = null;
+            supportDelta = Vector3.zero;
             if (holdingRevivedStance)
             {
                 if (!mover.enabled && (transform.position - revivedAt).sqrMagnitude < .04f) return;
@@ -111,6 +125,9 @@ namespace DarkFantasy.Locomotion
                 ActualVelocity = source.WorldVelocity, YawRate = source.YawRate,
                 GroundPoint = source.GroundPoint, GroundNormal = source.GroundNormal,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
+                SupportDeltaPosition = carried, HasSupportTransport = (byte)(platform ? 1 : 0),
+                SupportId = platform ? (ulong)(uint)platform.GetEntityId().GetHashCode() : 0,
+                SupportPosition = platform ? platform.position : Vector3.zero,
                 HasGroundedSample = 1, Grounded = 1,
                 RightHandHeld = (byte)(held != null || actionArms ? 1 : 0),
                 LeftHandHeld = (byte)((held != null && held.HandCount == 2) || actionArms ? 1 : 0),
@@ -184,7 +201,13 @@ namespace DarkFantasy.Locomotion
             revivedAt = transform.position;
             return true;
         }
-        private void OnDisable() => Release();
+        private void OnDisable()
+        {
+            support = null;
+            supportDelta = Vector3.zero;
+            AppliedSupportHeight = 0;
+            Release();
+        }
         private void OnDestroy()
         {
             if (character) Destroy(character);

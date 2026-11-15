@@ -20,6 +20,15 @@ namespace DarkFantasy.EditorTests
             for(int i=0;i<hz;i++)eye=filter.Step(1.6f,Vector3.zero,true,.18f,dt);
             Assert.That(eye,Is.EqualTo(1.6f).Within(.001f));
         }
+        [TestCase(true)] [TestCase(false)]
+        public void PlatformTranslationIsImmediateAndAppliedOnlyOnce(bool grounded)
+        {
+            var filter = new GroundedCameraHeight();
+            filter.Step(1.6f, Vector3.zero, grounded, .18f, 1f / 60);
+            var eye = filter.Step(1.45f, Vector3.down * .15f, grounded, .18f, 1f / 60, -.15f);
+            Assert.That(eye, Is.EqualTo(1.45f).Within(.001f));
+        }
+
         [Test]
         public void JumpFollowsRootImmediatelyAndTeleportReseeds()
         {

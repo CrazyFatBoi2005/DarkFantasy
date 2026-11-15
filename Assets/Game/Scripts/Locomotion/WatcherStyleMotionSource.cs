@@ -34,17 +34,20 @@ namespace DarkFantasy.Locomotion
         }
         public void SetInput(in UHPAGaitInput value)
         {
-            if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition)>1f)
+            var carried = value.HasSupportTransport != 0 ? value.SupportDeltaPosition : float3.zero;
+            if(pelvisSeeded) pelvisHeight += carried.y;
+            if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition+carried)>1f)
             {pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;}
             input=value;
             if(GroundProbe!=null)
             {
+                GroundProbe.TranslateCache(carried);
                 var state=gait.State;
                 float3 left=gait.Output.LeftFoot.Weight>0
-                    ? (state.LeftFoot.Planted!=0?state.LeftFoot.ContactPosition:state.LeftFoot.LandingTarget)
+                    ? (state.LeftFoot.Planted!=0?state.LeftFoot.ContactPosition:state.LeftFoot.LandingTarget)+carried
                     : input.RootPosition+math.rotate(input.RootRotation,body.LeftLeg.ContactReference);
                 float3 right=gait.Output.RightFoot.Weight>0
-                    ? (state.RightFoot.Planted!=0?state.RightFoot.ContactPosition:state.RightFoot.LandingTarget)
+                    ? (state.RightFoot.Planted!=0?state.RightFoot.ContactPosition:state.RightFoot.LandingTarget)+carried
                     : input.RootPosition+math.rotate(input.RootRotation,body.RightLeg.ContactReference);
                 input.LeftGroundHit=GroundProbe.Sample((Vector3)left);
                 input.RightGroundHit=GroundProbe.Sample((Vector3)right);
