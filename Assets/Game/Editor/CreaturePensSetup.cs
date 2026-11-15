@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using DarkFantasy.Rendering;
+using UnityEngine.Rendering.Universal;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -44,7 +46,8 @@ namespace DarkFantasy.EditorTools
                 ("Frank", Prefab(Prefabs + "Frank_Walk_Review.prefab")),
                 ("GloomSprout", Prefab(Art + "Models/GloomSprout/GloomSprout.prefab")),
                 ("Watcher", Prefab(Art + "Watcher/WatcherPlayer.fbx")),
-                ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx"))
+                ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx")),
+                ("Horse", Prefab(Art + "Models/Horse/Horse.prefab"))
             };
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var floor = Load<Material>("Assets/Game/Materials/Floor.mat");
@@ -53,11 +56,13 @@ namespace DarkFantasy.EditorTools
             camera.tag = "MainCamera";
             camera.gameObject.AddComponent<AudioListener>();
             camera.orthographic = true;
-            camera.orthographicSize = 6.5f;
-            camera.transform.position = new Vector3(0, 11, -17);
-            camera.transform.LookAt(new Vector3(0, 0, 0.45f));
+            camera.orthographicSize = 6.6f;
+            camera.transform.position = new Vector3(0, 11.5f, -17);
+            camera.transform.LookAt(new Vector3(0, 0, 0.1f));
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(18, 21, 29, 255);
+            camera.gameObject.AddComponent<CreaturePensCamera>();
+            ConfigureRender(camera);
             var key = new GameObject("Warm key").AddComponent<Light>();
             key.type = LightType.Directional;
             key.color = new Color(1, .94f, .84f);
@@ -68,28 +73,31 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.46f, .48f, .52f);
 
-            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(21, .4f, 12.3f), floor);
+            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(16.2f, .4f, 16.6f), floor);
             var pens = new GameObject("Creature Pens").transform;
             for (int i = 0; i < entries.Length; i++)
             {
                 var (label, asset) = entries[i];
                 var pen = new GameObject(label + " Pen").transform;
                 pen.SetParent(pens, false);
-                pen.localPosition = new Vector3((i % 4 - 1.5f) * 5.15f, 0, i < 4 ? -2.75f : 2.75f);
+                pen.localPosition = new Vector3((i % 3 - 1) * 5.15f, 0, (1 - i / 3) * 5.35f);
                 Enclosure(pen, rail, floor);
-                var name = new GameObject("Name plate").AddComponent<TextMesh>();
-                name.transform.SetParent(pen, false);
-                name.transform.localPosition = new Vector3(0, .10f, -2.36f);
-                name.transform.rotation = camera.transform.rotation;
-                name.text = label;
-                name.fontSize = 48;
-                name.characterSize = .072f;
-                name.anchor = TextAnchor.MiddleCenter;
-                name.alignment = TextAlignment.Center;
-                name.color = new Color32(241, 230, 204, 255);
+                var station = new GameObject("Animation station").transform;
+                station.SetParent(pen, false);
+                station.localPosition = new Vector3(0, .65f, -2.36f);
+                station.localRotation = Quaternion.Euler(25, 0, 0);
+                Block(station, "Plaque", Vector3.zero, new Vector3(1.85f, .68f, .12f), rail);
+                var name = Sign(station, "Name plate", label, new Vector3(0, .224f, -.071f), .068f);
+                var currentClip = Sign(station, "Selected clip", "", new Vector3(0, .058f, -.071f), .047f);
+                var buttons = new[]
+                {
+                    Button(station, "Previous clip", "<", -.60f, floor),
+                    Button(station, "Play or stop", "STOP", 0, floor),
+                    Button(station, "Next clip", ">", .60f, floor)
+                };
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene);
                 model.transform.SetParent(pen, false);
-                model.transform.localRotation = Quaternion.Euler(0, i < 2 ? 148 : 180, 0);
+                model.transform.localRotation = Quaternion.Euler(0, label == "Horse" ? 125 : i < 2 ? 148 : 180, 0);
                 Ground(model);
                 switch (label)
                 {
@@ -124,7 +132,7 @@ namespace DarkFantasy.EditorTools
                             renderer.sharedMaterial = Load<Material>(Art + "Watcher/Watcher_Matte.mat");
                             PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
                         }
-                        Loop(model, label, Clip(Art + "Watcher/Motion/Walking.fbx"));
+                        Loop(model, label, Clip(Art + "Watcher/Motion/Review/Walk_8FPS.fbx"));
                         break;
                     case "Zombie":
                         var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
@@ -132,13 +140,58 @@ namespace DarkFantasy.EditorTools
                         Loop(model, label, Clip(Art + "Animations/Mixamo/zombie idle.fbx"));
                         break;
                 }
+                pen.gameObject.AddComponent<CreaturePenControls>().Configure(name, currentClip, buttons, model, ReviewClips(label, model));
                 PrefabUtility.RecordPrefabInstancePropertyModifications(model.transform);
                 if (pen.Cast<Transform>().Count(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject)) != 1)
                     throw new InvalidOperationException("Expected one creature instance in " + label);
             }
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Creature Pens] Saved eight pens with one linked creature each.");
+            Debug.Log($"[Creature Pens] Saved {entries.Length} pens with one linked creature each.");
+        }
+
+        private static void ConfigureRender(Camera camera)
+        {
+            var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            var renderer = Load<ScriptableRendererData>(ReadableRendererSetup.RendererPath);
+            var list = new SerializedObject(pipeline).FindProperty("m_RendererDataList");
+            int index = Enumerable.Range(0, list.arraySize)
+                .First(i => list.GetArrayElementAtIndex(i).objectReferenceValue == renderer);
+            var preview = camera.gameObject.AddComponent<ReadableRendererPreview>();
+            var settings = new SerializedObject(preview);
+            settings.FindProperty("pipeline").objectReferenceValue = pipeline;
+            settings.FindProperty("originalIndex").intValue = -1;
+            settings.FindProperty("readableIndex").intValue = index;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            var pixels = camera.gameObject.AddComponent<ReadablePixelCanvas>();
+            pixels.PaletteStrength = .91f;
+            pixels.WarmLightPreservation = 1;
+            var presentation = new SerializedObject(pixels);
+            presentation.FindProperty("presentation").objectReferenceValue = Shader.Find("Hidden/DarkFantasy/PixelPresent");
+            presentation.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static AnimationClip[] ReviewClips(string label, GameObject model)
+        {
+            var animator = model.GetComponentInChildren<Animator>(true);
+            var legacy = model.GetComponentInChildren<Animation>(true);
+            if (label == "Raven")
+            {
+                var raven = new SerializedObject(model.GetComponent<RavenFlightLabPreview>());
+                return new[] { "perchClip", "takeoffClip", "flightClip", "landingClip" }
+                    .Select(name => (AnimationClip)raven.FindProperty(name).objectReferenceValue).ToArray();
+            }
+            if (label == "Frank") return new[] { legacy.clip };
+            var clips = animator && animator.runtimeAnimatorController
+                ? animator.runtimeAnimatorController.animationClips
+                : Array.Empty<AnimationClip>();
+            return label switch
+            {
+                "Watcher" => clips.Append(Clip(Art + "Watcher/Motion/Review/Run_8FPS.fbx")).Distinct().ToArray(),
+                "GloomSprout" => clips.Append(GloomSproutMotionSetup.LoadClip("Running")).Distinct().ToArray(),
+                "Zombie" => clips.Append(Clip(Art + "Animations/Mixamo/zombie scratch idle.fbx")).Distinct().ToArray(),
+                _ => clips
+            };
         }
 
         private static GameObject Bear(string name, float height)
@@ -190,7 +243,13 @@ namespace DarkFantasy.EditorTools
             if (!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
             if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
 
-            if (controller.layers[0].stateMachine.states.Length == 0) controller.AddMotion(clip);
+            var state = controller.layers[0].stateMachine.defaultState;
+            if (!state) controller.AddMotion(clip);
+            else if (state.motion != clip)
+            {
+                state.motion = clip;
+                EditorUtility.SetDirty(state);
+            }
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
             PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
@@ -214,6 +273,29 @@ namespace DarkFantasy.EditorTools
             var bounds = BoundsOf(model);
             model.transform.position += model.transform.parent.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
         }
+        private static TextMesh Sign(Transform parent, string name, string text, Vector3 position, float size)
+        {
+            var sign = new GameObject(name).AddComponent<TextMesh>();
+            sign.transform.SetParent(parent, false);
+            sign.transform.localPosition = position;
+            sign.text = text;
+            sign.fontSize = 48;
+            sign.characterSize = size;
+            sign.anchor = TextAnchor.MiddleCenter;
+            sign.alignment = TextAlignment.Center;
+            sign.color = new Color32(241, 230, 204, 255);
+            return sign;
+        }
+
+        private static Collider Button(Transform parent, string name, string glyph, float x, Material material)
+        {
+            var button = Block(parent, name, new Vector3(x, -.17f, -.094f), new Vector3(x == 0 ? .62f : .40f, .23f, .10f), material);
+            // A child of the station (not the scaled cube) keeps the text the same size for all buttons.
+            var text = Sign(parent, name + " text", glyph, new Vector3(x, -.17f, -.151f), .048f);
+            text.transform.SetParent(button.transform, true);
+            return button.GetComponent<Collider>();
+        }
+
         private static void Enclosure(Transform pen, Material rail, Material floor)
         {
             Block(pen, "Pen floor", new Vector3(0, -.035f, 0), new Vector3(4.75f, .07f, 4.5f), floor);
@@ -233,7 +315,7 @@ namespace DarkFantasy.EditorTools
             Block(pen, "Raven perch", anchor.localPosition - Vector3.up * .39f, new Vector3(.32f, .78f, .32f), rail);
             return anchor;
         }
-        private static void Block(Transform parent, string name, Vector3 localPosition, Vector3 size, Material material)
+        private static GameObject Block(Transform parent, string name, Vector3 localPosition, Vector3 size, Material material)
         {
             var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
             block.name = name;
@@ -241,6 +323,7 @@ namespace DarkFantasy.EditorTools
             block.transform.localPosition = localPosition;
             block.transform.localScale = size;
             block.GetComponent<Renderer>().sharedMaterial = material;
+            return block;
         }
 
         public static void BuildAndCapture()
