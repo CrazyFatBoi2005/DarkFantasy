@@ -19,6 +19,11 @@ namespace DarkFantasy.FranksConveyor
         {
             focus=null;
             if (TryGetComponent<Unity.Netcode.NetworkObject>(out var net) && net.IsSpawned && !net.IsOwner) return;
+            if(DarkFantasy.UI.GameplayInputGate.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))
+            {
+                progress=0;previous=null;
+                return;
+            }
             if (Bench && Keyboard.current != null)
             {
                 if (Keyboard.current.eKey.wasPressedThisFrame)
@@ -26,11 +31,6 @@ namespace DarkFantasy.FranksConveyor
                     GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                     Bench.Toggle(this);
                 }
-                return;
-            }
-            if(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))
-            {
-                progress=0;previous=null;
                 return;
             }
             var skeleton=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
@@ -53,7 +53,7 @@ namespace DarkFantasy.FranksConveyor
         void OnGUI()
         {
             if (TryGetComponent<Unity.Netcode.NetworkObject>(out var net) && net.IsSpawned && !net.IsOwner) return;
-            if(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
+            if(DarkFantasy.UI.GameplayInputGate.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
             if(style==null) style=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
             GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-8,15,20),"+");
             if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),"E — встать",style);

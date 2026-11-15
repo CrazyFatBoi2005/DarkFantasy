@@ -347,7 +347,7 @@ namespace DarkFantasy.Locomotion
             if (eyeCamera == null || !eyeCamera.isActiveAndEnabled) return;
             if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
+            if (keyboard == null || DarkFantasy.UI.GameplayInputGate.Blocks(this))
             {
                 return;
             }

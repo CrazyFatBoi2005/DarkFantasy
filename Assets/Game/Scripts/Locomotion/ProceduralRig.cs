@@ -610,17 +610,17 @@ namespace DarkFantasy.Locomotion
             clock = new PoseClock(poseFps);
             clockFps = poseFps;
 
-            var crawlHead = animator.GetBoneTransform(HumanBodyBones.Head);
+            var crawlHead = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Head);
             if (crawlHead != null) crawlHeadRest = Quaternion.Inverse(transform.rotation) * crawlHead.rotation;
-            hipsBone = animator.GetBoneTransform(HumanBodyBones.Hips);
+            hipsBone = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Hips);
             leftLeg = BindLeg(
-                animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg),
-                animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg),
-                animator.GetBoneTransform(HumanBodyBones.LeftFoot));
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperLeg),
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerLeg),
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftFoot));
             rightLeg = BindLeg(
-                animator.GetBoneTransform(HumanBodyBones.RightUpperLeg),
-                animator.GetBoneTransform(HumanBodyBones.RightLowerLeg),
-                animator.GetBoneTransform(HumanBodyBones.RightFoot));
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperLeg),
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerLeg),
+                DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightFoot));
 
             probe = ProbeGround;
             chain.Bind(springs);
@@ -839,12 +839,12 @@ namespace DarkFantasy.Locomotion
 
             if (leftArmClearance == null && animator.isHuman)
             {
-                leftUpperArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
-                rightUpperArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                leftUpperArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
+                rightUpperArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
                 leftArmClearance = new ArmPoseClearance(leftUpperArm,
-                    animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), animator.GetBoneTransform(HumanBodyBones.LeftHand));
+                    DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerArm), DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand));
                 rightArmClearance = new ArmPoseClearance(rightUpperArm,
-                    animator.GetBoneTransform(HumanBodyBones.RightLowerArm), animator.GetBoneTransform(HumanBodyBones.RightHand));
+                    DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm), DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand));
             }
             leftArmClearance?.RestoreOwnOutput();
             rightArmClearance?.RestoreOwnOutput();
@@ -1282,8 +1282,8 @@ namespace DarkFantasy.Locomotion
             // Rotate the upper torso around the travel-right axis, leaving pelvis/foot IK grounded.
             if (authored && !suppressed && !ZoneWeight.Silences(bodyWeight))
             {
-                Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest)
-                    ?? animator.GetBoneTransform(HumanBodyBones.Spine);
+                Transform chest = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Chest)
+                    ?? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Spine);
                 if (chest != null)
                     chest.rotation = Quaternion.AngleAxis(lateralLean * bodyWeight, facing)
                         * Quaternion.AngleAxis(turningLag * bodyWeight, Vector3.up)
@@ -1297,7 +1297,7 @@ namespace DarkFantasy.Locomotion
             {
                 // Authoring poses are restored every frame by HybridLocomotionPose; this layer cannot accumulate.
                 float amount = sneakWeight * bodyWeight;
-                Transform head = animator.GetBoneTransform(HumanBodyBones.Head);
+                Transform head = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Head);
                 if (head != null)
                 {
                     // Cancel the posture bend before blending, so entry/exit cannot add a second head nod.
@@ -1404,9 +1404,9 @@ namespace DarkFantasy.Locomotion
         private void ApplySneakArm(HumanBodyBones upperSlot, HumanBodyBones lowerSlot, HumanBodyBones handSlot,
             Vector3 facing, Vector3 right, float weight)
         {
-            Transform upper = animator.GetBoneTransform(upperSlot);
-            Transform lower = animator.GetBoneTransform(lowerSlot);
-            Transform hand = animator.GetBoneTransform(handSlot);
+            Transform upper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, upperSlot);
+            Transform lower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, lowerSlot);
+            Transform hand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, handSlot);
             if (upper == null || lower == null || hand == null) return;
             upper.rotation = Quaternion.AngleAxis(-10f * weight, right) * upper.rotation;
             Vector3 current = hand.position - lower.position;

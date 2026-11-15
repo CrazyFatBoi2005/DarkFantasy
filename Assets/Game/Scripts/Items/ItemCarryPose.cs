@@ -70,10 +70,10 @@ namespace DarkFantasy.Items
             swayGait = GetComponent<Locomotion.WatcherUhpaLocomotion>();
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
-            shoulder = animator.GetBoneTransform(HumanBodyBones.RightShoulder);
-            upper = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-            lower = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
-            hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            shoulder = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightShoulder);
+            upper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
+            lower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm);
+            hand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand);
             restUpper = BindRotation(animator, upper);
             restLower = BindRotation(animator, lower);
             restHand = BindRotation(animator, hand);

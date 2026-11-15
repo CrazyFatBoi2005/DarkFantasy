@@ -21,7 +21,7 @@ namespace DarkFantasy.Items
         private void OnGUI()
         {
             Camera view = hands != null ? hands.OwnerViewCamera : null;
-            if (!showLabel || DarkFantasy.UI.AdaptiveMainMenu.IsOpen || Cursor.lockState != CursorLockMode.Locked
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this) || !showLabel || DarkFantasy.UI.AdaptiveMainMenu.IsOpen || Cursor.lockState != CursorLockMode.Locked
                 || hands == null || hands.HudPresentationOwner != null || !hands.isActiveAndEnabled || hands.Held == null
                 || view == null || !view.isActiveAndEnabled || !view.transform.IsChildOf(transform)
                 || Event.current.type != EventType.Repaint) return;

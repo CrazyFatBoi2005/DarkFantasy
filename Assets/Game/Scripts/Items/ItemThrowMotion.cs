@@ -68,20 +68,20 @@ namespace DarkFantasy.Items
             boundLeft = hands != null && hands.UsesLeftHand;
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
-            upper = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
-            lower = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
-            hand = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
-            torso = animator.GetBoneTransform(HumanBodyBones.UpperChest)
-                ?? animator.GetBoneTransform(HumanBodyBones.Chest) ?? animator.GetBoneTransform(HumanBodyBones.Spine);
-            shoulder = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftShoulder : HumanBodyBones.RightShoulder);
-            head = animator.GetBoneTransform(HumanBodyBones.Head);
-            leftShoulder = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightShoulder : HumanBodyBones.LeftShoulder);
-            leftUpper = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
-            leftLower = animator.GetBoneTransform(boundLeft ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+            upper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+            lower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            hand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+            torso = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.UpperChest)
+                ?? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Chest) ?? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Spine);
+            shoulder = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftShoulder : HumanBodyBones.RightShoulder);
+            head = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.Head);
+            leftShoulder = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.RightShoulder : HumanBodyBones.LeftShoulder);
+            leftUpper = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+            leftLower = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
             poseBones = new[] { torso, shoulder, upper, lower, hand, head, leftShoulder, leftUpper, leftLower };
-            var middle = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
-            var index = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
-            var little = animator.GetBoneTransform(boundLeft ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+            var middle = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            var index = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            var little = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, boundLeft ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
             if (hand != null && middle != null && index != null && little != null)
             {
                 Vector3 fingers = hand.InverseTransformDirection(middle.position - hand.position).normalized;

@@ -39,7 +39,7 @@ namespace DarkFantasy.Dialogue
                 && (presenter == null || !presenter.IsBusy) && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen)
             {
                 body = nm.LocalClient.PlayerObject;
-                if (!PlayerActionLocks.Blocks(body)) target = Nearest(body.transform.position);
+                if (!DarkFantasy.UI.GameplayInputGate.Blocks(body)) target = Nearest(body.transform.position);
             }
             if (target != null) prompt = target.Prompt;
             SetPrompt(prompt);

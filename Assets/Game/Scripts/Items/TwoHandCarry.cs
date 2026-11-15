@@ -30,12 +30,12 @@ namespace DarkFantasy.Items
             for (int side = 0; side < 2; side++)
             {
                 int i = side * 3;
-                bones[i] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
-                bones[i + 1] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
-                bones[i + 2] = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
-                var middle = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
-                var index = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal);
-                var little = animator.GetBoneTransform(side == 0 ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal);
+                bones[i] = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm);
+                bones[i + 1] = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightLowerArm : HumanBodyBones.LeftLowerArm);
+                bones[i + 2] = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
+                var middle = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+                var index = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightIndexProximal : HumanBodyBones.LeftIndexProximal);
+                var little = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, side == 0 ? HumanBodyBones.RightLittleProximal : HumanBodyBones.LeftLittleProximal);
                 if (bones[i + 2] != null && middle != null && index != null && little != null)
                     basis[side] = Quaternion.LookRotation(
                         bones[i + 2].InverseTransformDirection(middle.position - bones[i + 2].position),

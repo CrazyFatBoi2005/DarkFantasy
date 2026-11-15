@@ -55,7 +55,7 @@ namespace DarkFantasy.Locomotion
 
             if (rigAnimator != null)
             {
-                head = rigAnimator.GetBoneTransform(HumanBodyBones.Head);
+                head = DarkFantasy.Locomotion.CharacterBones.Resolve(rigAnimator, HumanBodyBones.Head);
             }
         }
 

@@ -12,6 +12,7 @@ Shader "DarkFantasy/Readable/Matte Study"
         _SkinWrap ("Warm diffuse transition", Range(0,1)) = 0
         _Relief ("Mortar relief (metres)", Range(0,.02)) = .009
         _Surface ("0 textured figure, 1 masonry", Float) = 1
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Face culling", Float) = 2
     }
     SubShader
     {
@@ -19,6 +20,7 @@ Shader "DarkFantasy/Readable/Matte Study"
         Pass
         {
             Name "Matte"
+            Cull [_Cull]
             Tags {"LightMode"="UniversalForwardOnly"}
             HLSLPROGRAM
             #pragma vertex Vert
@@ -35,7 +37,7 @@ Shader "DarkFantasy/Readable/Matte Study"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _BaseColor, _Mineral, _Patina;
-            float _Mode, _Surface, _PlasterStudy, _MetalResponse, _SkinWrap, _Relief;
+            float _Mode, _Surface, _PlasterStudy, _MetalResponse, _SkinWrap, _Relief, _Cull;
             CBUFFER_END
             struct V {float4 clip:SV_POSITION;float3 ws:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;float3 os:TEXCOORD3; float4 affineOS:TEXCOORD4; float2 affineUV:TEXCOORD5; float weight:TEXCOORD6;};
             V Vert(float4 p:POSITION,float3 n:NORMAL,float2 uv:TEXCOORD0)
@@ -108,6 +110,7 @@ Shader "DarkFantasy/Readable/Matte Study"
             half4 Frag(V i):SV_Target
             {
                 float3 n=normalize(i.n);
+                if (_Cull < .5 && dot(n,GetWorldSpaceNormalizeViewDir(i.ws)) < 0) n=-n;
                 float3 albedo;
                 // Divide interpolated attribute*w by interpolated w for screen-linear mapping.
                 float invW=rcp(max(i.affineOS.w,.001));
@@ -143,6 +146,7 @@ Shader "DarkFantasy/Readable/Matte Study"
         Pass
         {
             Name "DepthOnly"
+            Cull [_Cull]
             Tags {"LightMode"="DepthOnly"}
             ZWrite On ColorMask R
             HLSLPROGRAM

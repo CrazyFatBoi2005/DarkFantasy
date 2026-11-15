@@ -1,0 +1,157 @@
+{
+    "passed": true,
+    "utc": "2026-11-15T13:37:22.5533721Z",
+    "samples": [
+        {
+            "elapsed": 0.2865709662437439,
+            "footY": 2.180000066757202,
+            "rootY": 2.180000066757202,
+            "poseTime": 0.25,
+            "phase": "Perched",
+            "leg": 0,
+            "position": {
+                "x": -3.0,
+                "y": 2.180000066757202,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 2.0479302406311037,
+            "footY": 2.3132731914520265,
+            "rootY": 2.3079769611358644,
+            "poseTime": 0.5,
+            "phase": "Takeoff",
+            "leg": 0,
+            "position": {
+                "x": -2.833217144012451,
+                "y": 2.3079769611358644,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 3.591569662094116,
+            "footY": 3.3716795444488527,
+            "rootY": 3.34788179397583,
+            "poseTime": 0.25,
+            "phase": "Flying",
+            "leg": 0,
+            "position": {
+                "x": -1.0568430423736573,
+                "y": 3.34788179397583,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 5.856760501861572,
+            "footY": 2.7021634578704836,
+            "rootY": 2.678365707397461,
+            "poseTime": 0.5,
+            "phase": "Flying",
+            "leg": 0,
+            "position": {
+                "x": 2.330054759979248,
+                "y": 2.678365707397461,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 6.863605499267578,
+            "footY": 2.187037229537964,
+            "rootY": 2.1881775856018068,
+            "poseTime": 0.75,
+            "phase": "Landing",
+            "leg": 0,
+            "position": {
+                "x": 2.9891130924224855,
+                "y": 2.1881775856018068,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 7.366395473480225,
+            "footY": 2.180000066757202,
+            "rootY": 2.180000066757202,
+            "poseTime": 0.25,
+            "phase": "Resting",
+            "leg": 0,
+            "position": {
+                "x": 3.0,
+                "y": 2.180000066757202,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 9.126665115356446,
+            "footY": 2.180000066757202,
+            "rootY": 2.180000066757202,
+            "poseTime": 0.125,
+            "phase": "Resting",
+            "leg": 0,
+            "position": {
+                "x": 3.0,
+                "y": 2.180000066757202,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 11.890997886657715,
+            "footY": 2.244107484817505,
+            "rootY": 2.246225357055664,
+            "poseTime": 0.375,
+            "phase": "Takeoff",
+            "leg": 1,
+            "position": {
+                "x": 2.913341760635376,
+                "y": 2.246225357055664,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 16.933696746826173,
+            "footY": 2.1819355487823488,
+            "rootY": 2.1819355487823488,
+            "poseTime": 0.875,
+            "phase": "Landing",
+            "leg": 1,
+            "position": {
+                "x": -2.9974050521850588,
+                "y": 2.1819355487823488,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        },
+        {
+            "elapsed": 17.436290740966798,
+            "footY": 2.180000066757202,
+            "rootY": 2.180000066757202,
+            "poseTime": 0.375,
+            "phase": "Resting",
+            "leg": 1,
+            "position": {
+                "x": -3.0,
+                "y": 2.180000066757202,
+                "z": 0.0
+            },
+            "finite": true,
+            "anchored": true
+        }
+    ],
+    "errors": []
+}

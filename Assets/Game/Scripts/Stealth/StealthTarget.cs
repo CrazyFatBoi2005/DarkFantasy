@@ -82,7 +82,7 @@ namespace DarkFantasy.Stealth
                 return;
             }
             var keyboard = Keyboard.current;
-            intent = !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
+            intent = !DarkFantasy.UI.GameplayInputGate.Blocks(this) && keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
                 && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
         }
         private void LateUpdate()

@@ -1,0 +1,46 @@
+[
+  {
+    "file": "actual-front.png",
+    "size": 768,
+    "yaw": 0,
+    "center": [
+      0,
+      0.005335509777069092
+    ],
+    "height": 2.1033871173858643,
+    "lighting": "diffuse"
+  },
+  {
+    "file": "actual-left.png",
+    "size": 768,
+    "yaw": 90,
+    "center": [
+      0,
+      0.005335509777069092
+    ],
+    "height": 2.1033871173858643,
+    "lighting": "diffuse"
+  },
+  {
+    "file": "actual-back.png",
+    "size": 768,
+    "yaw": 180,
+    "center": [
+      0,
+      0.005335509777069092
+    ],
+    "height": 2.1033871173858643,
+    "lighting": "diffuse"
+  },
+  {
+    "file": "actual-threequarter.png",
+    "size": 768,
+    "yaw": 35,
+    "center": [
+      0,
+      0.005335509777069092
+    ],
+    "height": 2.1033871173858643,
+    "lighting": "diffuse"
+  }
+]

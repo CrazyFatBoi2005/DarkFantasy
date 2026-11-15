@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="5" result="Passed" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2,9387095">
+  <test-suite type="TestSuite" id="2094" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="894" result="Passed" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2.938710" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1708" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/zakor/Documents/ChatGPT/Dark fantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="531" result="Passed" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2.795999" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="15008" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1709" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="531" result="Passed" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2.780858" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1711" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="495" result="Passed" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2.772346" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1297" name="FrankWalkPreviewTests" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-11-14 16:14:33Z" end-time="2026-11-14 16:14:36Z" duration="2.741123" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1299" name="CharacterPoseClockUsesEightFpsIndependentlyOfRoute" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests.CharacterPoseClockUsesEightFpsIndependentlyOfRoute" methodname="CharacterPoseClockUsesEightFpsIndependentlyOfRoute" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" seed="1777653308" result="Passed" start-time="2026-11-14 16:14:34Z" end-time="2026-11-14 16:14:34Z" duration="0.019411" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1300" name="RigPreservesApprovedSurfaceAndMaterial" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests.RigPreservesApprovedSurfaceAndMaterial" methodname="RigPreservesApprovedSurfaceAndMaterial" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" seed="1695793595" result="Passed" start-time="2026-11-14 16:14:34Z" end-time="2026-11-14 16:14:35Z" duration="1.281208" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1302" name="RouteHasConstantSpeedAndFacesTravelDirection" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests.RouteHasConstantSpeedAndFacesTravelDirection" methodname="RouteHasConstantSpeedAndFacesTravelDirection" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" seed="1815121139" result="Passed" start-time="2026-11-14 16:14:35Z" end-time="2026-11-14 16:14:35Z" duration="0.004509" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1298" name="SavedSceneUsesMatchedWalkingSpeed" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests.SavedSceneUsesMatchedWalkingSpeed" methodname="SavedSceneUsesMatchedWalkingSpeed" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" seed="2050066291" result="Passed" start-time="2026-11-14 16:14:35Z" end-time="2026-11-14 16:14:35Z" duration="0.245500" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1301" name="WalkDeformsLegsKeepsFeetGroundedAndClosesLoop" fullname="DarkFantasy.EditorTests.FrankWalkPreviewTests.WalkDeformsLegsKeepsFeetGroundedAndClosesLoop" methodname="WalkDeformsLegsKeepsFeetGroundedAndClosesLoop" classname="DarkFantasy.EditorTests.FrankWalkPreviewTests" runstate="Runnable" seed="1843226164" result="Passed" start-time="2026-11-14 16:14:35Z" end-time="2026-11-14 16:14:36Z" duration="1.171148" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
