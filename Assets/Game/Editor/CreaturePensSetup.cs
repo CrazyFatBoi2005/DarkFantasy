@@ -1,0 +1,277 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTools
+{
+    public static class CreaturePensSetup
+    {
+        public const string ScenePath = "Assets/Game/Scenes/Tests/CreaturePens.unity";
+        private const string Art = "Assets/Game/Art/";
+        private const string Prefabs = "Assets/Game/Prefabs/";
+        private const string Controllers = Art + "CreaturePens/";
+
+        [MenuItem("Dark Fantasy/Review/Open Creature Pens")]
+        public static void Open()
+        {
+            if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
+            else Build();
+        }
+
+        public static void Build()
+        {
+            if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty)
+                throw new InvalidOperationException("Save the current scene and stop Play Mode first.");
+
+            if (!AssetDatabase.IsValidFolder(Controllers.TrimEnd('/')))
+                AssetDatabase.CreateFolder(Art.TrimEnd('/'), "CreaturePens");
+            var bear = Bear("PolarBear", 0.95f);
+            var sentinel = Bear("ArcticSentinel", 1.4f);
+            var entries = new[]
+            {
+                ("Polar Bear", bear),
+                ("Arctic Sentinel", sentinel),
+                ("Sheep", Prefab(Art + "Sheep/GaitV4/AnimatedSheepV4.prefab")),
+                ("Raven", Prefab(Prefabs + "Raven_FlightLab.prefab")),
+                ("Frank", Prefab(Prefabs + "Frank_Walk_Review.prefab")),
+                ("GloomSprout", Prefab(Art + "Models/GloomSprout/GloomSprout.prefab")),
+                ("Watcher", Prefab(Art + "Watcher/WatcherPlayer.fbx")),
+                ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx"))
+            };
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var floor = Load<Material>("Assets/Game/Materials/Floor.mat");
+            var rail = Load<Material>("Assets/Game/Materials/Stone.mat");
+            var camera = new GameObject("Creature pens overview").AddComponent<Camera>();
+            camera.tag = "MainCamera";
+            camera.gameObject.AddComponent<AudioListener>();
+            camera.orthographic = true;
+            camera.orthographicSize = 6.5f;
+            camera.transform.position = new Vector3(0, 11, -17);
+            camera.transform.LookAt(new Vector3(0, 0, 0.45f));
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color32(18, 21, 29, 255);
+            var key = new GameObject("Warm key").AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.color = new Color(1, .94f, .84f);
+            key.intensity = 2.2f;
+            key.shadows = LightShadows.Soft;
+            key.shadowNormalBias = 0.65f;
+            key.transform.rotation = Quaternion.Euler(48, -32, 0);
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.46f, .48f, .52f);
+
+            Block(null, "Courtyard", new Vector3(0, -.22f, 0), new Vector3(21, .4f, 12.3f), floor);
+            var pens = new GameObject("Creature Pens").transform;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var (label, asset) = entries[i];
+                var pen = new GameObject(label + " Pen").transform;
+                pen.SetParent(pens, false);
+                pen.localPosition = new Vector3((i % 4 - 1.5f) * 5.15f, 0, i < 4 ? -2.75f : 2.75f);
+                Enclosure(pen, rail, floor);
+                var name = new GameObject("Name plate").AddComponent<TextMesh>();
+                name.transform.SetParent(pen, false);
+                name.transform.localPosition = new Vector3(0, .10f, -2.36f);
+                name.transform.rotation = camera.transform.rotation;
+                name.text = label;
+                name.fontSize = 48;
+                name.characterSize = .072f;
+                name.anchor = TextAnchor.MiddleCenter;
+                name.alignment = TextAlignment.Center;
+                name.color = new Color32(241, 230, 204, 255);
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(asset, scene);
+                model.transform.SetParent(pen, false);
+                model.transform.localRotation = Quaternion.Euler(0, i < 2 ? 148 : 180, 0);
+                Ground(model);
+                switch (label)
+                {
+                    case "Raven":
+                        var raven = new SerializedObject(model.GetComponent<RavenFlightLabPreview>());
+                        raven.FindProperty("perchA").objectReferenceValue = Perch(pen, "Perch A", -1.4f, rail);
+                        raven.FindProperty("perchB").objectReferenceValue = Perch(pen, "Perch B", 1.4f, rail);
+                        raven.FindProperty("arcHeight").floatValue = .82f;
+                        raven.FindProperty("showControls").boolValue = false;
+                        raven.ApplyModifiedPropertiesWithoutUndo();
+                        model.GetComponent<RavenFlightLabPreview>().ApplyTime(0);
+                        break;
+                    case "Frank":
+                        // His review script walks around world origin; play its existing clip in place here.
+                        var preview = model.GetComponent<FrankWalkPreview>();
+                        preview.enabled = false;
+                        var setup = new SerializedObject(preview);
+                        var legacy = (Animation)setup.FindProperty("modelAnimation").objectReferenceValue;
+                        var walk = (AnimationClip)setup.FindProperty("walkingClip").objectReferenceValue;
+                        legacy.clip = walk;
+                        legacy.wrapMode = WrapMode.Loop;
+                        legacy.playAutomatically = true;
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(preview);
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(legacy);
+                        break;
+                    case "GloomSprout":
+                        Loop(model, label, GloomSproutMotionSetup.LoadClip("Walking"));
+                        break;
+                    case "Watcher":
+                        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                        {
+                            renderer.sharedMaterial = Load<Material>(Art + "Watcher/Watcher_Matte.mat");
+                            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                        }
+                        Loop(model, label, Clip(Art + "Watcher/Motion/Walking.fbx"));
+                        break;
+                    case "Zombie":
+                        var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                        MeshyZombieSetup.ApplyVisual(skin);
+                        Loop(model, label, Clip(Art + "Animations/Mixamo/zombie idle.fbx"));
+                        break;
+                }
+                PrefabUtility.RecordPrefabInstancePropertyModifications(model.transform);
+                if (pen.Cast<Transform>().Count(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject)) != 1)
+                    throw new InvalidOperationException("Expected one creature instance in " + label);
+            }
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Creature Pens] Saved eight pens with one linked creature each.");
+        }
+
+        private static GameObject Bear(string name, float height)
+        {
+            string folder = Art + "Models/" + name + "/";
+            var modelPath = folder + name + ".fbx";
+            var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
+            if (importer.materialImportMode != ModelImporterMaterialImportMode.None)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.SaveAndReimport();
+            }
+            Debug.Log("[Creature Pens] " + name + " embedded clips: " + AssetDatabase.LoadAllAssetsAtPath(modelPath)
+                .OfType<AnimationClip>().Count(clip => !clip.name.StartsWith("__preview__")));
+            string materialPath = folder + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (!material)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material.SetTexture("_BaseMap", Load<Texture2D>(folder + name + "_Albedo.png"));
+                material.SetFloat("_Smoothness", .04f);
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+
+            string prefabPath = folder + name + ".prefab";
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath)) return Prefab(prefabPath);
+            var root = new GameObject(name);
+            try
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(Prefab(modelPath));
+                model.transform.SetParent(root.transform, false);
+                // Meshy exports have no gameplay scale; size the preview from its rendered bounds.
+                model.transform.localScale *= height / BoundsOf(model).size.y;
+                Ground(model);
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                    renderer.sharedMaterials = renderer.sharedMaterials.Select(_ => material).ToArray();
+                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        private static void Loop(GameObject model, string label, AnimationClip clip)
+        {
+            var animator = model.GetComponentInChildren<Animator>(true);
+            if (!animator || !animator.avatar || !animator.avatar.isValid || !clip)
+                throw new InvalidOperationException("Missing preview animation binding for " + label);
+            string path = Controllers + label + ".controller";
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+            if (!controller) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+            if (controller.layers.Length == 0) controller.AddLayer("Base Layer");
+
+            if (controller.layers[0].stateMachine.states.Length == 0) controller.AddMotion(clip);
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(animator);
+        }
+
+        private static AnimationClip Clip(string path) => AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+            .First(clip => !clip.name.StartsWith("__preview__"));
+        private static T Load<T>(string path) where T : Object =>
+            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new InvalidOperationException("Missing asset: " + path);
+        private static GameObject Prefab(string path) => Load<GameObject>(path);
+        private static Bounds BoundsOf(GameObject model)
+        {
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) throw new InvalidOperationException("No renderers on " + model.name);
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            return bounds;
+        }
+        private static void Ground(GameObject model)
+        {
+            var bounds = BoundsOf(model);
+            model.transform.position += model.transform.parent.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+        }
+        private static void Enclosure(Transform pen, Material rail, Material floor)
+        {
+            Block(pen, "Pen floor", new Vector3(0, -.035f, 0), new Vector3(4.75f, .07f, 4.5f), floor);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Block(pen, "Side rail", new Vector3(side * 2.31f, .38f, 0), new Vector3(.14f, .13f, 4.5f), rail);
+                Block(pen, "Cross rail", new Vector3(0, .38f, side * 2.19f), new Vector3(4.75f, .13f, .14f), rail);
+                for (int end = -1; end <= 1; end += 2)
+                    Block(pen, "Corner post", new Vector3(side * 2.31f, .32f, end * 2.19f), new Vector3(.23f, .64f, .23f), rail);
+            }
+        }
+        private static Transform Perch(Transform pen, string name, float x, Material rail)
+        {
+            var anchor = new GameObject(name).transform;
+            anchor.SetParent(pen, false);
+            anchor.localPosition = new Vector3(x, .78f, .35f);
+            Block(pen, "Raven perch", anchor.localPosition - Vector3.up * .39f, new Vector3(.32f, .78f, .32f), rail);
+            return anchor;
+        }
+        private static void Block(Transform parent, string name, Vector3 localPosition, Vector3 size, Material material)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            block.transform.SetParent(parent, false);
+            block.transform.localPosition = localPosition;
+            block.transform.localScale = size;
+            block.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        public static void BuildAndCapture()
+        {
+            Build();
+            Capture();
+        }
+
+        public static void Capture()
+        {
+            var camera = Camera.main;
+            var target = new RenderTexture(1600, 900, 24);
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            var previous = RenderTexture.active;
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                image.Apply();
+                Directory.CreateDirectory("docs/testing/creature-pens");
+                File.WriteAllBytes("docs/testing/creature-pens/overview.png", image.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = null;
+                RenderTexture.active = previous;
+                Object.DestroyImmediate(image);
+                Object.DestroyImmediate(target);
+            }
+        }
+    }
+}
