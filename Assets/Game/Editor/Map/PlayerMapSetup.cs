@@ -93,6 +93,7 @@ namespace DarkFantasy.EditorTools
                 Object.DestroyImmediate(player);
                 var offline = MakePlayer("Offline Player");
                 var network = new GameObject("Map Network").AddComponent<NetworkManager>();
+                network.NetworkConfig ??= new NetworkConfig();
                 network.NetworkConfig.NetworkTransport = network.gameObject.AddComponent<UnityTransport>();
                 network.NetworkConfig.PlayerPrefab = prefab;
                 network.NetworkConfig.EnableSceneManagement = true;
