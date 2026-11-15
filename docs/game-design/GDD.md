@@ -185,3 +185,7 @@ UI развивается на варианте B и общей AshenPanel: [к�
 По запросу пользователя создан отдельный тест: взлёт с условного дерева, перелёт и посадка на другое; цикл возвращается после паузы. Позы 8 fps. Это лаборатория ассета; сценарные и сетевые подсказки не подключены. [Результат и фактические проверки](necromancer-raven-flight-lab.md). Художественная приёмка остаётся открытой.
 
 15 ноября пользователь попросил повысить плавность при сохранении 8 fps. Переработаны ритм взмаха и переходы клипов; перемещение остаётся непрерывным. Эти художественные настройки не меняют частоту игрового цикла.
+
+## 2026-11-11 — Equipment UI
+
+Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).

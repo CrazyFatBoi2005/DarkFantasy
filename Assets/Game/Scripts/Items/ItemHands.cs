@@ -100,6 +100,7 @@ namespace DarkFantasy.Items
         private Transform carryShoulder;
         private Transform carryForearm;
         private HeldItem held;
+        private HandItemLoadout handLoadout;
         private float pressedAt = -1f;
         private HeldItem pressedItem;
         private bool pressStartedWithItem;
@@ -193,7 +194,7 @@ namespace DarkFantasy.Items
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (skeleton && skeleton.Controls) return skeleton.ActionView;
                 Camera view = Camera.main;
-                return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
+                return !DarkFantasy.UI.GameplayInputGate.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                     && view.transform.IsChildOf(transform) ? view : lens;
             }
         }
@@ -223,14 +224,14 @@ namespace DarkFantasy.Items
             var animator = GetComponentInChildren<Animator>();
             if (animator != null && animator.isHuman)
             {
-                carryShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
-                carryForearm = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                carryShoulder = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
+                carryForearm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm);
             }
 
             if (rightSocket == null)
             {
                 Transform hand = animator != null && animator.isHuman
-                    ? animator.GetBoneTransform(HumanBodyBones.RightHand)
+                    ? DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand)
                     : null;
                 rightSocket = hand != null ? hand.Find("ItemSocket_R") : null;
             }
@@ -239,6 +240,8 @@ namespace DarkFantasy.Items
             {
                 Debug.LogWarning("ItemHands: no ItemSocket_R — nothing can be picked up.", this);
             }
+            handLoadout = GetComponent<HandItemLoadout>();
+            if (handLoadout == null) handLoadout = gameObject.AddComponent<HandItemLoadout>();
         }
 
         private void Start()
@@ -285,7 +288,14 @@ namespace DarkFantasy.Items
 
         private void Update()
         {
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) { CancelForEventFocus(); return; }
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) { CancelForEventFocus(); return; }
+            if (!ReferenceEquals(held, null) && (held == null || !held.IsHeld))
+            {
+                held = null;
+                CancelCharge();
+                StanceEmpty();
+                handLoadout?.RefreshFromHands();
+            }
             if (throwMotion != null && throwMotion.IsThrowing) return;
             TickReach();
             Keyboard keyboard = Keyboard.current;
@@ -403,7 +413,7 @@ namespace DarkFantasy.Items
         /// </summary>
         public bool TryTake()
         {
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
             if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
             {
                 return false;
@@ -412,6 +422,12 @@ namespace DarkFantasy.Items
             HeldItem target = GetPickupTarget(false);
             if (target == null)
             {
+                return false;
+            }
+
+            if (target.HandCount == 2 && handLoadout != null && handLoadout.HasReserve)
+            {
+                Feedback("Сначала освободи резервную позицию, чтобы взять предмет двумя руками.");
                 return false;
             }
 
@@ -491,7 +507,7 @@ namespace DarkFantasy.Items
         /// <summary>Set the held item down where the hand is.</summary>
         public bool Place()
         {
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
             if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
             { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
@@ -503,7 +519,7 @@ namespace DarkFantasy.Items
             => handsRequired == 1 || (handsRequired == 2 && heavyPermission && pairedGrips);
         public bool CanCarryItem(HeldItem item)
         {
-            if(item == null || item.HandCount > skeletonArms) return false;
+            if(item == null || item.HandCount > skeletonArms || (item.HandCount == 2 && handLoadout != null && handLoadout.HasReserve)) return false;
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton != null && (!skeleton.CanInteract || (skeleton.World && skeleton.World.Carried(skeleton.BodyId)))) return false;
             var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
@@ -512,7 +528,7 @@ namespace DarkFantasy.Items
         }
         public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)
         {
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return;
             if (held == null || held.HandCount != 2) return;
             placementAngles = new Vector3(Mathf.Repeat(placementAngles.x + deltaDegrees.x + 180f, 360f) - 180f,
                 Mathf.Repeat(placementAngles.y + deltaDegrees.y + 180f, 360f) - 180f,
@@ -539,6 +555,34 @@ namespace DarkFantasy.Items
             if (item == null || item.IsHeld || held != null || rightSocket == null || !CanCarryItem(item)) return false;
             Adopt(item);
             return true;
+        }
+
+        internal bool CanSwitchLoadout => isActiveAndEnabled && rightSocket != null
+            && reachingFor == null && (throwMotion == null || !throwMotion.IsThrowing);
+
+        internal bool StoreForLoadout(Transform storage, out HeldItem item)
+        {
+            item = held;
+            if (!CanSwitchLoadout || (item != null && item.HandCount != 1)) return false;
+            CancelCharge();
+            if (item != null)
+            {
+                // Keep the held physics state until this exact object is re-adopted or dropped.
+                item.transform.SetParent(storage, true);
+                item.gameObject.SetActive(false);
+            }
+            held = null;
+            StanceEmpty();
+            return true;
+        }
+
+        internal bool RestoreFromLoadout(HeldItem item)
+        {
+            if (!CanSwitchLoadout || held != null || item == null || item.HandCount != 1
+                || !CanCarryItem(item)) return false;
+            item.gameObject.SetActive(true);
+            Adopt(item);
+            return held == item;
         }
 
         public bool TryGetThrowLaunch(float powerFraction, out ThrowLaunch launch)
@@ -580,7 +624,7 @@ namespace DarkFantasy.Items
 
         private bool ThrowWithPower(float powerFraction)
         {
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return false;
+            if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
             if (held == null || held.HandCount != 1 || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
             var networkCarry = held.GetComponent<NetworkArtifactCarry>();
             if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
@@ -589,6 +633,7 @@ namespace DarkFantasy.Items
             held.Release(launch);
             held = null;
             StanceEmpty();
+            handLoadout?.RefreshFromHands();
             return true;
         }
 
@@ -610,6 +655,7 @@ namespace DarkFantasy.Items
             held.Release(launchVelocity);
             held = null;
             StanceEmpty();
+            handLoadout?.RefreshFromHands();
             return true;
         }
 
@@ -702,7 +748,7 @@ namespace DarkFantasy.Items
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton && skeleton.Controls) return skeleton.Controls.InputEnabled(skeleton);
             Camera view = ViewCamera;
-            return !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
+            return !DarkFantasy.UI.GameplayInputGate.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                 && Cursor.lockState == CursorLockMode.Locked;
         }
 
@@ -724,6 +770,7 @@ namespace DarkFantasy.Items
 
         private void OnDisable()
         {
+            handLoadout?.ReleaseReserve();
             throwMotion?.Cancel();
             focusedItem = null;
             heavyPlacement?.Hide();
@@ -757,10 +804,10 @@ namespace DarkFantasy.Items
             if (!item.UsePalmContact || rightSocket == null) return rightSocket;
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return rightSocket;
-            Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-            Transform index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
-            Transform middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
-            Transform little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
+            Transform hand = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand);
+            Transform index = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightIndexProximal);
+            Transform middle = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightMiddleProximal);
+            Transform little = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLittleProximal);
             if (hand == null || index == null || middle == null || little == null) return rightSocket;
             if (palmSocket == null)
             {
@@ -799,6 +846,7 @@ namespace DarkFantasy.Items
             if (rig != null && item.HandCount == 1 && item.TryGetCarryBounds(out Vector3 centre, out float radius))
                 rig.SetCarriedObject(item.transform, centre, radius);
             Stance(item.ShoulderShiftDegrees, item.ForearmShiftDegrees);
+            handLoadout?.RefreshFromHands();
         }
 
         /// <summary>

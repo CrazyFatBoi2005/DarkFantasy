@@ -1,0 +1,223 @@
+using System;
+using System.Collections;
+using System.Linq;
+using UnityEngine.TestTools;
+using UnityEditor.SceneManagement;
+using DarkFantasy.Equipment;
+using DarkFantasy.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class EquipmentWindowViewTests
+    {
+        private GameObject root;
+        private EventSystem previousEventSystem;
+        private EquipmentWindowView view;
+        [UnitySetUp] public IEnumerator Setup()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield return new EnterPlayMode();
+            previousEventSystem = EventSystem.current;
+            root = new GameObject("Equipment view test");
+            view = root.AddComponent<EquipmentWindowView>();
+            view.Build(() => { });
+        }
+        [UnityTearDown] public IEnumerator Cleanup()
+        {
+            Object.DestroyImmediate(root);
+            if (previousEventSystem == null && EventSystem.current != null) Object.DestroyImmediate(EventSystem.current.gameObject);
+            if (Application.isPlaying) yield return new ExitPlayMode();
+        }
+        private Button Button(string name) => Array.Find(root.GetComponentsInChildren<Button>(true), button => button.name == name && button.gameObject.activeInHierarchy) ?? Array.Find(root.GetComponentsInChildren<Button>(true), button => button.name == name);
+        private Text Text(string name) => Array.Find(root.GetComponentsInChildren<Text>(true), label => label.name == name);
+        [UnityTest] public IEnumerator AspectPreservedHandIconAndPortraitDrawAtTheCenterOfTheirAreas()
+        {
+            var sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one * .5f);
+            var mesh = new Mesh();
+            try
+            {
+                var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+                data.Hands[0] = new EquipmentWindowHandItem(1, "Факел", "", true, null);
+                view.Render(data, _ => { }, _ => { }, null, null, _ => sprite);
+                view.SelectCell(EquipmentHudCell.HandPrimary);
+                view.Show(true);
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                var icon = Button("Cell HandPrimary").GetComponentsInChildren<Image>().First(image => image.name == "Item icon");
+                var portrait = root.GetComponentsInChildren<Image>().First(image => image.name == "Item portrait");
+                foreach (var image in new[] { icon, portrait })
+                {
+                    mesh.Clear();
+                    var rendered = image.canvasRenderer.GetMesh();
+                    Assert.That(rendered, Is.Not.Null, image.name);
+                    mesh.vertices = rendered.vertices; mesh.RecalculateBounds();
+                    Assert.That(mesh.vertexCount, Is.GreaterThan(0), image.name);
+                    Assert.That(Vector2.Distance(mesh.bounds.center, image.rectTransform.rect.center), Is.LessThan(.75f),
+                        image.name + " must center the generated sprite geometry, including when the target is wider than the sprite.");
+                }
+            }
+            finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(sprite); }
+        }
+        [Test] public void EmptyHudHasExactlySevenRealCellsAndNoInventedEquipment()
+        {
+            view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => Assert.Fail(), _ => Assert.Fail());
+            Assert.That(Array.FindAll(root.GetComponentsInChildren<Button>(true), button => button.name.StartsWith("Cell ")).Length, Is.EqualTo(7));
+            foreach (EquipmentHudCell cell in Enum.GetValues(typeof(EquipmentHudCell))) Assert.That(Button("Cell " + cell), Is.Not.Null);
+            foreach (EquipmentHudCell cell in Enum.GetValues(typeof(EquipmentHudCell)))
+            {
+                var ghost = Button("Cell " + cell).GetComponentsInChildren<Image>(true).First(image => image.name == "Item icon");
+                Assert.That(ghost.sprite, Is.Null, cell + " must not invent a model for an empty slot");
+                Assert.That(ghost.gameObject.activeSelf, Is.False);
+            }
+            Assert.That(root.GetComponentsInChildren<EquipmentSlotGlyph>(true), Is.Empty);
+            Assert.That(root.GetComponentsInChildren<TerminalText>(true), Is.Empty);
+            Assert.That(Array.Exists(root.GetComponentsInChildren<Button>(true), button => button.name.StartsWith("Class ")), Is.False);
+            Assert.That(Button("Equipment action").interactable, Is.False);
+            Button("Cell Amulet").onClick.Invoke();
+            Assert.That(view.SelectedCell, Is.EqualTo(EquipmentHudCell.Amulet));
+            Assert.That(view.InventoryOpen, Is.True);
+            Assert.That(Button("Cell HandReserve").GetComponentsInChildren<Text>(true).All(label => string.IsNullOrEmpty(label.text)), Is.True);
+            Assert.That(Text("Equipped state").text, Is.EqualTo("Слот свободен"));
+            Assert.That(Text("No item portrait").text, Is.EqualTo("Нет предмета"));
+        }
+        [Test] public void SelectionInspectsAndOnlyTheExplicitActionMutatesAuthoritativeEquipment()
+        {
+            int equipped = -1, unequipped = -1;
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+            data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Капюшон", true);
+            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Колпак", false) };
+            view.Render(data, id => equipped = id, slot => unequipped = (int)slot);
+            view.SetFocused(true);
+            Button("Cell Head").onClick.Invoke();
+            Assert.That(equipped, Is.EqualTo(-1)); Assert.That(unequipped, Is.EqualTo(-1));
+            var candidate = Button("Item 2");
+            EventSystem.current.SetSelectedGameObject(candidate.gameObject);
+            candidate.onClick.Invoke();
+            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Item 2"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Колпак"));
+            Button("Equipment action").onClick.Invoke();
+            Assert.That(equipped, Is.EqualTo(2)); Assert.That(unequipped, Is.EqualTo(-1));
+            data.Pending = true; data.CanEdit = false;
+            view.Render(data, id => equipped = id, slot => unequipped = (int)slot);
+            Assert.That(Button("Equipment action").interactable, Is.False);
+            equipped = -1; Button("Equipment action").onClick.Invoke();
+            Assert.That(equipped, Is.EqualTo(-1));
+        }
+        [Test] public void HandInspectionAndActivationAreDifferentActionsAndDoNotTouchClothing()
+        {
+            int activated = -1;
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true, ActiveHand = 0 };
+            data.Hands[1] = new EquipmentWindowHandItem(1, "Фонарь", "Настоящий предмет", true, null);
+            view.Render(data, _ => Assert.Fail(), _ => Assert.Fail(), index => activated = index);
+            Button("Cell HandReserve").onClick.Invoke();
+            Assert.That(activated, Is.EqualTo(-1));
+            Button("Hand item 1").onClick.Invoke();
+            Assert.That(Text("Item name").text, Is.EqualTo("Фонарь"));
+            Assert.That(Text("Equipped state").text, Is.EqualTo("Неактивный предмет"));
+            Button("Equipment action").onClick.Invoke(); Assert.That(activated, Is.EqualTo(1));
+            Assert.That(data.ActiveHand, Is.Zero, "The view must not optimistically change the real hand");
+        }
+        [Test] public void FutureItemIconAndPlainDescriptionComeFromTheProvider()
+        {
+            var texture = new Texture2D(2, 2);
+            var icon = Sprite.Create(texture, new Rect(0, 0, 2, 2), Vector2.one * .5f);
+            try
+            {
+                var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+                data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "<b>Капюшон</b>", true, description: "Описание из определения");
+                data.Owned = new[] { data.Slots[0] };
+                view.Render(data, _ => { }, _ => { }, onEquipmentIcon: id => id == 1 ? icon : null);
+                Assert.That(Text("Item name").supportRichText, Is.False);
+                Assert.That(Text("Item name").text, Is.EqualTo("<b>Капюшон</b>"));
+                Assert.That(Text("Description").text, Is.EqualTo("Описание из определения"));
+                var portrait = Array.Find(root.GetComponentsInChildren<Image>(true), image => image.name == "Item portrait");
+                Assert.That(portrait.sprite, Is.SameAs(icon));
+                Assert.That(portrait.gameObject.activeSelf, Is.True);
+            }
+            finally { Object.DestroyImmediate(icon); Object.DestroyImmediate(texture); }
+        }
+        [Test] public void SlotInventoryFiltersItemsAndRetainsTheLastInspectedCardUntilAnotherItemIsChosen()
+        {
+            int equipped = 0;
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+            data.Slots[(int)EquipmentSlot.Head] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Капюшон", true);
+            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Шляпа", false),
+                new EquipmentWindowItem(3, EquipmentSlot.Torso, "Плащ", false) };
+            view.Render(data, id => equipped++, _ => { });
+            view.SetFocused(true);
+            Button("Cell Torso").onClick.Invoke();
+            Assert.That(view.InventoryOpen, Is.True);
+            Assert.That(Text("Item name").text, Is.EqualTo("Капюшон"));
+            var candidates = root.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Item ")).ToArray();
+            Assert.That(candidates.Select(button => button.name).ToArray(), Is.EqualTo(new[] { "Item 3" }));
+            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Item 3"));
+            Assert.That(Button("Cell Head").gameObject.activeInHierarchy, Is.True);
+            Button("Item 3").onClick.Invoke();
+            Assert.That(Text("Item name").text, Is.EqualTo("Плащ")); Assert.That(equipped, Is.Zero);
+            Assert.That(view.Back(), Is.True); Assert.That(view.InventoryOpen, Is.False);
+            Assert.That(Text("Item name").text, Is.EqualTo("Плащ"));
+            Button("Cell Amulet").onClick.Invoke();
+            Assert.That(Text("Empty inventory").gameObject.activeInHierarchy, Is.True);
+            Assert.That(Text("Item name").text, Is.EqualTo("Плащ"));
+            Assert.That(Button("Equipment action").gameObject.activeInHierarchy, Is.False);
+            Button("Equipment action").onClick.Invoke(); Assert.That(equipped, Is.Zero);
+            Assert.That(view.Back(), Is.True); Assert.That(view.Back(), Is.False);
+        }
+        [Test] public void OpeningInventoryMovesTheWholePaperdollRightWithoutHidingOrCoveringAnySlot()
+        {
+            view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => { }, _ => { });
+            Canvas.ForceUpdateCanvases();
+            float beforeAxis = view.SubjectViewportX;
+            var before = Enum.GetValues(typeof(EquipmentHudCell)).Cast<EquipmentHudCell>()
+                .ToDictionary(cell => cell, cell => WorldRect(Button("Cell " + cell).GetComponent<RectTransform>()));
+            view.OpenInventory(EquipmentHudCell.Head);
+            Canvas.ForceUpdateCanvases();
+            var browser = root.GetComponentsInChildren<RectTransform>().First(rect => rect.name == "Slot inventory");
+            var details = root.GetComponentsInChildren<RectTransform>().First(rect => rect.name == "Item details");
+            Rect browserRect = WorldRect(browser), detailsRect = WorldRect(details);
+            Assert.That(view.SubjectViewportX, Is.GreaterThan(beforeAxis), "The real rendered actor must move with its slots.");
+            foreach (EquipmentHudCell cell in Enum.GetValues(typeof(EquipmentHudCell)))
+            {
+                var button = Button("Cell " + cell);
+                Assert.That(button.gameObject.activeInHierarchy && button.interactable, Is.True, cell.ToString());
+                var rect = WorldRect(button.GetComponent<RectTransform>());
+                Assert.That(rect.center.x, Is.GreaterThan(before[cell].center.x), cell + " must follow the actor to the right.");
+                Assert.That(rect.Overlaps(browserRect), Is.False, cell + " must remain clear of the item browser.");
+                Assert.That(rect.Overlaps(detailsRect), Is.False, cell + " must remain clear of the item card.");
+            }
+            float axis = (WorldRect(Button("Cell Head").GetComponent<RectTransform>()).center.x
+                + WorldRect(Button("Cell Amulet").GetComponent<RectTransform>()).center.x) * .5f;
+            Assert.That(axis / Screen.width, Is.EqualTo(view.SubjectViewportX).Within(.002f));
+            Button("Cell Torso").onClick.Invoke();
+            Assert.That(Text("Inventory category").text, Is.EqualTo("ТЕЛО"), "Visible slots must switch the filtered browser.");
+            Assert.That(view.Back(), Is.True);
+            Canvas.ForceUpdateCanvases();
+            Assert.That(view.SubjectViewportX, Is.EqualTo(beforeAxis).Within(.0001f));
+            foreach (var pair in before)
+                Assert.That(Vector2.Distance(WorldRect(Button("Cell " + pair.Key).GetComponent<RectTransform>()).center, pair.Value.center), Is.LessThan(.5f));
+        }
+
+        private static Rect WorldRect(RectTransform transform)
+        {
+            var corners = new Vector3[4]; transform.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+        [Test] public void SerifStatRowsProduceVisibleGlyphsWithoutHeightClipping()
+        {
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true, Characteristics = new[] { 2, -1, 0, 4, 0, 1 } };
+            view.Render(data, _ => { }, _ => { });
+            for (int i = 0; i < 6; i++)
+                foreach (var name in new[] { "Stat " + i, "Total " + i })
+                {
+                    var label = Text(name);
+                    Assert.That(label.cachedTextGenerator.Populate(label.text, label.GetGenerationSettings(label.rectTransform.rect.size)), Is.True, name);
+                    Assert.That(label.cachedTextGenerator.vertexCount, Is.GreaterThanOrEqualTo(4), name + " must contain visible glyph geometry");
+                }
+        }
+    }
+}

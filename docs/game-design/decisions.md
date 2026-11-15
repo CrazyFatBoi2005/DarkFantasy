@@ -320,3 +320,7 @@ Rejected: the four-frame lower-floor concept (lift exit, inspection post, five c
 ## 2026-11-15 — повысить плавность полёта, сохранив 8 fps
 
 Пользователь попросил более плавный полёт с соблюдением правила 8 fps. Ограничение смены поз сохранено; настройка взмаха, запаздывание концов крыльев, согласование стыков клипов и мягкий контакт с веткой выполнены внутри этого ограничения. Новый GIF показывает полный путь туда и обратно с непрерывным перемещением. Частота и амплитуда взмаха — текущие параметры лаборатории до художественной приёмки, не новое общее правило игры. [Детали и проверки](necromancer-raven-flight-lab.md).
+
+## 2026-11-11 — Equipment UI
+
+Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).

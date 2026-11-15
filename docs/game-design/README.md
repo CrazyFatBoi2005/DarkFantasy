@@ -157,3 +157,5 @@ This index records decisions supported by the current project and the item/throw
 - [Ворон некроманта: выбранный образ А, ошейник и виды](necromancer-raven-art.md) — решение пользователя 14 ноября, исходный Meshy-ассет и история подготовки.
 
 - [Ворон: лаборатория полёта и GIF](necromancer-raven-flight-lab.md) — плавность переработана 15 ноября при 8 fps; 13 целевых тестов и Play Mode пройдены, художественная приёмка открыта.
+
+- [Equipment UI](../ui/window-system.md): seven slots, real model render, owned-item browser and evidence.

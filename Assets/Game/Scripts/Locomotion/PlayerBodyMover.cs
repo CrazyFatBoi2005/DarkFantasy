@@ -156,21 +156,22 @@ namespace DarkFantasy.Locomotion
         public void TickRecoveryLook(float deltaTime = -1f)
         {
             float dt = deltaTime >= 0f ? deltaTime : Time.deltaTime;
-            if (!RecoveryLookActive || dt <= 0f || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
+            if (!RecoveryLookActive || dt <= 0f || DarkFantasy.UI.GameplayInputGate.Blocks(this)) return;
             var net = GetComponent<DarkFantasy.Net.NetPlayer>();
             if (net != null && net.IsSpawned && !net.IsOwner) { EndRecoveryLook(); return; }
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            if (!DarkFantasy.UI.GameplayInputGate.Blocks(this) && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame
+                && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None : CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
             }
-            Look(Mouse.current, Mathf.Min(dt, 1f / 30f));
+            if (!DarkFantasy.UI.GameplayInputGate.Blocks(this)) Look(Mouse.current, Mathf.Min(dt, 1f / 30f));
         }
 
         public void ApplyRecoveryLookDelta(Vector2 mouseDelta, float deltaTime)
         {
-            if (RecoveryLookActive && deltaTime > 0f && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this))
+            if (RecoveryLookActive && deltaTime > 0f && !DarkFantasy.UI.GameplayInputGate.Blocks(this))
                 IntegrateLook(mouseDelta, Mathf.Min(deltaTime, 1f / 30f));
         }
 
@@ -309,7 +310,8 @@ namespace DarkFantasy.Locomotion
             bool sprinting = false;
             bool jumpPressed = false;
 
-            if (!Autopilot && keyboard != null && keyboard.escapeKey.wasPressedThisFrame
+            bool inputBlocked = DarkFantasy.UI.GameplayInputGate.Blocks(this);
+            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && !Autopilot && keyboard != null && keyboard.escapeKey.wasPressedThisFrame
                 && DarkFantasy.Net.NetPlayer.Local == null && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
@@ -319,12 +321,13 @@ namespace DarkFantasy.Locomotion
 
             if (postureRig?.SeatedHipHeight != null)
             {
-                if (!DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) Look(Mouse.current,dt);
+                if (!inputBlocked) Look(Mouse.current,dt);
+                else lookVelocity = lookAcceleration = Vector2.zero;
                 return;
             }
 
             // Suppress intent only: braking, gravity and collisions continue below.
-            if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this))
+            if (inputBlocked)
             {
                 AutoJump = false;
                 lookVelocity = lookAcceleration = Vector2.zero;
@@ -362,7 +365,7 @@ namespace DarkFantasy.Locomotion
                 lookVelocity = Vector2.zero;
                 lookAcceleration = Vector2.zero;
             }
-            else if (keyboard != null)
+            else if (!inputBlocked && keyboard != null)
             {
                 if (keyboard.f3Key.wasPressedThisFrame)
                 {
@@ -381,6 +384,11 @@ namespace DarkFantasy.Locomotion
                 CatchUpBody(move, dt);
             }
 
+            if (inputBlocked)
+            {
+                lookVelocity = lookAcceleration = Vector2.zero;
+                AutoJump = false;
+            }
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             bool sneaking = stealthTarget != null && stealthTarget.SneakRequested;
             if (sneaking) { sprinting = false; jumpPressed = false; }

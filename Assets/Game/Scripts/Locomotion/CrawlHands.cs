@@ -22,13 +22,13 @@ namespace DarkFantasy.Locomotion
             {
                 bool left=i==0;
                 var arm = new Arm {
-                    Upper=animator.GetBoneTransform(left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm),
-                    Lower=animator.GetBoneTransform(left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm),
-                    Hand=animator.GetBoneTransform(left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand)
+                    Upper=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftUpperArm:HumanBodyBones.RightUpperArm),
+                    Lower=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm),
+                    Hand=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand)
                 };
-                var finger=animator.GetBoneTransform(left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal);
-                var index=animator.GetBoneTransform(left?HumanBodyBones.LeftIndexProximal:HumanBodyBones.RightIndexProximal);
-                var little=animator.GetBoneTransform(left?HumanBodyBones.LeftLittleProximal:HumanBodyBones.RightLittleProximal);
+                var finger=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal);
+                var index=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftIndexProximal:HumanBodyBones.RightIndexProximal);
+                var little=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftLittleProximal:HumanBodyBones.RightLittleProximal);
                 arm.Basis=Quaternion.identity;
                 if(arm.Hand!=null && finger!=null && index!=null && little!=null)
                 {
