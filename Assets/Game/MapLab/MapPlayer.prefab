@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 5983527880827579756}
   - component: {fileID: 5361123814970700269}
   - component: {fileID: 1275860606555865057}
+  - component: {fileID: 1981468195182886125}
   - component: {fileID: 4825671775133487874}
   - component: {fileID: 4635680585876128562}
   - component: {fileID: 1656774923429486621}
@@ -186,6 +187,20 @@ MonoBehaviour:
   stepSmoothTime: 0.09
   stepSmoothThreshold: 0.05
   showDebugOverlay: 0
+--- !u!114 &1981468195182886125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6181732886889545267}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a75e3017cdf8b4f9d9c482d5036cd9c9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Map.WatcherMapPose
+  grip: {fileID: 11400000, guid: 40dc6c48e386343e2a5ea87de1c349d9, type: 2}
+  paper: {fileID: 2800000, guid: 8aa003f7a831d4bd6b3297c8f9e43c3f, type: 3}
 --- !u!114 &4825671775133487874
 MonoBehaviour:
   m_ObjectHideFlags: 0

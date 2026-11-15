@@ -13,6 +13,12 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class PlayerMapIntegrationTests
     {
+        [UnityTearDown]
+        public IEnumerator ExitPlayModeAfterFailure()
+        {
+            if (Application.isPlaying) yield return new ExitPlayMode();
+        }
+
         [UnityTest]
         public IEnumerator OfflineLab_RevealPingOpenDamageAndFloorIsolation()
         {
@@ -65,7 +71,9 @@ namespace DarkFantasy.EditorTests
             Assert.AreSame(crate.transform,session.Pings[2].Target);
             Assert.NotNull(player.GetComponent<MapPingGesture>(),"A world ping should trigger the gesture.");
             Assert.AreEqual(revision,session.Exploration.Revision,"World pings must not reveal the destination.");
-            var pose = player.GetComponent<WatcherMapPose>() ?? player.gameObject.AddComponent<WatcherMapPose>();
+            var pose = player.GetComponent<WatcherMapPose>();
+            Assert.NotNull(pose, "The map lab must have the same pose component as the game.");
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<WatcherMapGrip>("Assets/Game/Art/Watcher/Map/FieldMapGrip.asset"), pose.Grip);
             Assert.IsTrue(pose.IsBound, "The map lab must use the Watcher humanoid with both hands.");
             var locks = player.GetComponent<PlayerActionLocks>();
             var rightHand = player.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.RightHand);
