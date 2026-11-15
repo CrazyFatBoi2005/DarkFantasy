@@ -10,6 +10,35 @@ namespace DarkFantasy.EditorTests
     {
         const string Path="Assets/Game/Art/FarmFences/FarmFenceRoute.prefab";
         [Test]
+        public void SolidFenceSpansAreScopedAndRebuildAtTheNewPoint()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Path), scene);
+                var route = go.GetComponent<FenceRoute>();
+                var point = new SerializedObject(route.Points[0].GetComponent<FencePoint>());
+                point.FindProperty("solidToNext").boolValue = true;
+                point.ApplyModifiedPropertiesWithoutUndo();
+                int spans = Mathf.Max(1, Mathf.RoundToInt(Vector2.Distance(
+                    new Vector2(route.Points[0].position.x, route.Points[0].position.z),
+                    new Vector2(route.Points[1].position.x, route.Points[1].position.z)) / route.Bank.NativeLength));
+                FenceRouteEditor.Build(route);
+                var barriers = route.Generated.GetComponentsInChildren<BoxCollider>().Where(c => c.name == "Solid fence span").ToArray();
+                Assert.AreEqual(spans, barriers.Length);
+                Assert.IsTrue(barriers.All(c => !c.isTrigger && c.size.y >= route.Height));
+                var first = barriers[0];
+                Vector3 old = first.transform.position;
+                route.Points[0].position += Vector3.up * .4f;
+                FenceRouteEditor.Build(route);
+                Assert.IsTrue(first == null);
+                var rebuilt = route.Generated.GetComponentsInChildren<BoxCollider>().First(c => c.name == "Solid fence span");
+                Assert.Greater(rebuilt.transform.position.y, old.y);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void BankIsCompleteAndChangingHeightsKeepsRailEndpointsJoinedAfterPrefabReload()
         {
             var bank=AssetDatabase.LoadAssetAtPath<FenceBank>("Assets/Game/Art/FarmFences/FarmFenceBank.asset");

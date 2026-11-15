@@ -5382,7 +5382,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e03273f6b650b4902850c82423472292, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorPlayerInteraction
-  reach: 3.5
+  reach: 4.5
 --- !u!114 &3539975963588138435
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using DarkFantasy.Dialogue;
-using DarkFantasy.EventFocus;
 using DarkFantasy.Skeleton;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -45,7 +44,7 @@ namespace DarkFantasy.FranksConveyor
             bool available = outlineMaterial && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                 && (!net || !net.IsSpawned || net.IsOwner)
                 && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0
-                && !PlayerActionLocks.Blocks(this) && SkeletonBody.AllowsBodyInput(this)
+                && !DarkFantasy.UI.GameplayInputGate.Blocks(this) && SkeletonBody.AllowsBodyInput(this)
                 && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen && (!artifact || !artifact.CanActivate);
             var next = ResolveTarget(available, dialogue && dialogue.isActiveAndEnabled ? dialogue.AimedNpc : null,
                 farm && farm.isActiveAndEnabled ? farm.Focus : null);

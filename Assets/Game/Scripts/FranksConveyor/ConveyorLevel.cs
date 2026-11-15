@@ -72,7 +72,7 @@ namespace DarkFantasy.FranksConveyor
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
         {
-            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Фрэнк: чуть умнее, чем я думал. Ночную поставку примете сами. Идите в сарай.",14);}
+            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Фрэнк: чуть умнее, чем я думал. Ночную поставку примете сами. Идите в комнату отдыха.",14);}
         }
         public void Interact(FarmAction action)
         {
@@ -194,6 +194,6 @@ namespace DarkFantasy.FranksConveyor
             if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
             {GUI.Box(new Rect(Screen.width-210,20,190,125),"ТИШЕ\nM — микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ")+"\nV — тест шума",body);GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(Screen.width-196,110,160*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(Screen.width-196+160*noiseLimit,106,3,20),Texture2D.whiteTexture);GUI.color=Color.white;}
         }
-        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "осмотр стада завершён" : "дневные поручения";case ConveyorPhase.DayDelivery:return "первая поставка";case ConveyorPhase.Rest:return "отдых в сарае";case ConveyorPhase.NightDelivery:return "ночная смена";case ConveyorPhase.Escape:return "кража и тишина";case ConveyorPhase.Chase:return "ПОГОНЯ";case ConveyorPhase.Hub:return "замок";default:return "ингредиент получен";}}
+        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "осмотр стада завершён" : "дневные поручения";case ConveyorPhase.DayDelivery:return "первая поставка";case ConveyorPhase.Rest:return "комната отдыха";case ConveyorPhase.NightDelivery:return "ночная смена";case ConveyorPhase.Escape:return "кража и тишина";case ConveyorPhase.Chase:return "ПОГОНЯ";case ConveyorPhase.Hub:return "замок";default:return "ингредиент получен";}}
     }
 }

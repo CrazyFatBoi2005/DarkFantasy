@@ -20,6 +20,14 @@ namespace DarkFantasy.FranksConveyor
 
         private void Awake() => closed = transform.localRotation;
 
+        public bool CanToggle(ConveyorPlayerInteraction actor)
+        {
+            if (storyDriven || !isActiveAndEnabled || !actor || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor)
+                || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(actor)) return false;
+            var panel = GetComponentInChildren<Collider>();
+            return panel && actor.CanReach(transform, panel);
+        }
+
         public void Toggle(ConveyorPlayerInteraction actor)
         {
             if (storyDriven) return;
@@ -36,17 +44,9 @@ namespace DarkFantasy.FranksConveyor
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void RequestRpc(RpcParams rpc = default)
         {
-            if (storyDriven) return;
-            if (!NetworkManager.ConnectedClients.TryGetValue(rpc.Receive.SenderClientId, out var client) || !client.PlayerObject
-                || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(client.PlayerObject)
-                || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(client.PlayerObject)) return;
-            var eye = client.PlayerObject.transform.position + Vector3.up * 1.2f;
-            var panel = GetComponentInChildren<Collider>();
-            if (!panel) return;
-            var offset = panel.ClosestPoint(eye) - eye;
-            if (offset.sqrMagnitude > 3.5f * 3.5f) return;
-            foreach (var hit in Physics.RaycastAll(eye, offset.normalized, offset.magnitude, ~0, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(client.PlayerObject.transform)) return;
+            if (!NetworkManager.ConnectedClients.TryGetValue(rpc.Receive.SenderClientId, out var client)
+                || !client.PlayerObject || !client.PlayerObject.TryGetComponent<ConveyorPlayerInteraction>(out var actor)
+                || !CanToggle(actor)) return;
             open.Value = !open.Value;
         }
 

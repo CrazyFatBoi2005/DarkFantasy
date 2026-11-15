@@ -5,7 +5,10 @@ namespace DarkFantasy.FranksConveyor
     [DefaultExecutionOrder(-205)]
     public sealed class ConveyorPlayerInteraction : MonoBehaviour
     {
-        [SerializeField, Min(1)] private float reach=3.5f;
+        [SerializeField, Min(1), Tooltip("Maximum reach for farm aim, prompts and use, in metres.")]
+        private float reach = 4.5f;
+        private const float ReachEyeHeight = 1.2f;
+        private static readonly RaycastHit[] SightHits = new RaycastHit[32];
         private Camera view;
         private ConveyorInteraction focus;
         private GUIStyle style;
@@ -13,8 +16,38 @@ namespace DarkFantasy.FranksConveyor
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
         public Camera ViewCamera => view;
+        public float Reach => reach;
+
+        public ConveyorInteraction PickTarget(Ray aim)
+        {
+            if (!Physics.Raycast(aim, out var hit, reach, ~0, QueryTriggerInteraction.Ignore)) return null;
+            var interaction = hit.collider.GetComponentInParent<ConveyorInteraction>();
+            return interaction && interaction.CanUse(this) ? interaction : null;
+        }
+
+        public bool CanReach(Transform target, Collider surface, bool checkSight = true, bool ignorePlayers = false)
+        {
+            var origin = transform.position + Vector3.up * ReachEyeHeight;
+            var offset = (surface ? surface.ClosestPoint(origin) : target.position) - origin;
+            if (offset.sqrMagnitude > reach * reach) return false;
+            if (!checkSight || offset.sqrMagnitude < .000001f) return true;
+            int count = Physics.RaycastNonAlloc(origin, offset.normalized, SightHits, Mathf.Max(0f, offset.magnitude - .035f),
+                ~0, QueryTriggerInteraction.Ignore);
+            if (count == SightHits.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                var obstacle = SightHits[i].transform;
+                if (!obstacle.IsChildOf(transform) && !obstacle.IsChildOf(target)
+                    && (!ignorePlayers || !obstacle.GetComponentInParent<DarkFantasy.Net.NetPlayer>())) return false;
+            }
+            return true;
+        }
         public FarmBenchSeat Bench { get; internal set; }
-        void Start(){view=GetComponentInChildren<Camera>();}
+        void Awake()
+        {
+            var body=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            view=body && body.PlayerView ? body.PlayerView : GetComponentInChildren<Camera>(true);
+        }
         void Update()
         {
             focus=null;
@@ -35,10 +68,13 @@ namespace DarkFantasy.FranksConveyor
             }
             var skeleton=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             var actionView=skeleton && skeleton.Controls?skeleton.ActionView:view;
-            if(actionView==null || Keyboard.current==null) return;
-            if(Physics.Raycast(actionView.transform.position,actionView.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore))
-                focus=hit.collider.GetComponentInParent<ConveyorInteraction>();
-            if(focus && !focus.Available) focus = null;
+            if (!actionView || !DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
+                || Cursor.lockState != CursorLockMode.Locked || Time.timeScale <= 0f || Keyboard.current == null)
+            {
+                progress = 0; previous = null;
+                return;
+            }
+            focus = PickTarget(new Ray(actionView.transform.position, actionView.transform.forward));
             if (focus && Keyboard.current.eKey.wasPressedThisFrame)
                 GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
             if(focus!=previous){progress=0;previous=focus;}

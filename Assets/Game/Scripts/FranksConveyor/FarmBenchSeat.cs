@@ -38,16 +38,13 @@ namespace DarkFantasy.FranksConveyor
             else if (IsFree && CanSit(actor)) Sit(actor);
         }
 
-        private bool CanSit(ConveyorPlayerInteraction actor)
+        public bool CanSit(ConveyorPlayerInteraction actor)
         {
-            if (!actor.TryGetComponent<ProceduralRig>(out _) || actor.Bench ||
-                PlayerActionLocks.Blocks(actor) || !SkeletonBody.AllowsBodyInput(actor)) return false;
-            var eye=actor.transform.position+Vector3.up*1.2f;
-            var offset=seatCollider.ClosestPoint(eye)-eye;
-            if (offset.sqrMagnitude>3.5f*3.5f || transform.InverseTransformPoint(actor.transform.position).z<-.12f) return false;
-            foreach (var hit in Physics.RaycastAll(eye,offset.normalized,offset.magnitude,~0,QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(actor.transform)) return false;
-            return true;
+            return isActiveAndEnabled && IsFree && seatCollider && seated && standing && actor
+                && actor.TryGetComponent<ProceduralRig>(out _) && !actor.Bench
+                && !PlayerActionLocks.Blocks(actor) && SkeletonBody.AllowsBodyInput(actor)
+                && transform.InverseTransformPoint(actor.transform.position).z >= -.12f
+                && actor.CanReach(transform, seatCollider);
         }
 
         private void Sit(ConveyorPlayerInteraction actor)

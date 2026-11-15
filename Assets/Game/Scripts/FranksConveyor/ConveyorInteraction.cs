@@ -18,12 +18,25 @@ namespace DarkFantasy.FranksConveyor
         public string Label => TryGetComponent<DoorInteract>(out var door) ? door.Label : label;
         public bool Available => (!level || !level.SurfaceIntakeInProgress || action != FarmAction.Exit)
             && (!TryGetComponent<FarmBenchSeat>(out var bench) || bench.IsFree);
+        private bool Up => action == FarmAction.LiftToggle ? !lift.AtUpper : action == FarmAction.LiftUp;
+
+        public bool CanUse(ConveyorPlayerInteraction actor)
+        {
+            if (!isActiveAndEnabled || !Available) return false;
+            if (TryGetComponent<FarmBenchSeat>(out var bench)) return bench.CanSit(actor);
+            if (TryGetComponent<DoorInteract>(out var door)) return door.CanToggle(actor);
+            if (!lift) return true;
+            var network = FarmLiftNetwork.Active;
+            return network && network.IsSpawned ? network.CanRequest(this, actor)
+                : lift.Cabin && !lift.IsMoving && MayRequestTrip(Up) && lift.TravelSeconds(Up) >= .05f;
+        }
+
         public void Configure(FarmAction value, string text, ConveyorLevel owner, RuneFreightLift freight = null)
         { action=value; label=text; level=owner; lift=freight; }
         public void Use() => Use(null);
         public void Use(ConveyorPlayerInteraction actor)
         {
-            if (!Available) return;
+            if (!Available || (actor && !CanUse(actor))) return;
             if (actor && TryGetComponent<FarmBenchSeat>(out var seat)) { seat.Toggle(actor); return; }
             if (TryGetComponent<DoorInteract>(out var door))
             {
@@ -37,8 +50,7 @@ namespace DarkFantasy.FranksConveyor
                     if (actor) FarmLiftNetwork.Active.Request(this);
                     return;
                 }
-                bool up = action == FarmAction.LiftToggle ? !lift.AtUpper : action == FarmAction.LiftUp;
-                if (MayRequestTrip(up)) lift.Request(up);
+                if (MayRequestTrip(Up)) lift.Request(Up);
             }
             else if(level!=null) level.Interact(action);
         }
