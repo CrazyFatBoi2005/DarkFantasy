@@ -17,6 +17,7 @@ namespace DarkFantasy.EditorTools
         private const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         private const string Architecture = "Assets/Game/Art/FranksFarmArchitecture/";
         private const string Review = "output/farm-coop-fixes/retest/";
+        private const string WagonAsset = "Assets/AssetReview/q_medieval-village-megakit/FBX_Medieval_Village_MegaKit[Standard]/Prop_Wagon.fbx";
 
         public static void Apply()
         {
@@ -89,6 +90,7 @@ namespace DarkFantasy.EditorTools
                 || !Object.FindAnyObjectByType<FarmRoadWagon>() || !glow.GetComponent<LiftFloorGlow>()
                 || lift.Cabin.parent.Cast<Transform>().Count(t => t.name == "Fixed landing stone finish") != 4)
                 throw new InvalidOperationException("Farm repair scene assertions failed.");
+            RemovePrototypePresentation(scene);
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save farm.");
             Debug.Log("Applied Frank's Farm playtest repairs.");
@@ -290,23 +292,143 @@ namespace DarkFantasy.EditorTools
                 }).ToArray();
             if (route.Length < 25 || route[0].z - route[^1].z < 45)
                 throw new InvalidOperationException("Wagon route does not cross the road from the farm.");
-            var modelPath = "Assets/AssetReview/q_fantasy-props-megakit/FBX_Exports/Stall_Cart_Empty.fbx";
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             var root = New("Intro | passing covered wagon", null);
             root.position = route[0];
             var visual = New("Wagon movement", root);
-            var cart = (GameObject)PrefabUtility.InstantiatePrefab(source, visual);
-            var renderers = cart.GetComponentsInChildren<Renderer>();
-            Bounds bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            if (bounds.size.x > bounds.size.z) cart.transform.localRotation = Quaternion.Euler(0, 90, 0);
-            bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            cart.transform.localScale *= 3.5f / Mathf.Max(bounds.size.z, .01f);
-            bounds = renderers[0].bounds;
-            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-            cart.transform.position += root.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            InstallWagonModel(visual);
             root.gameObject.AddComponent<FarmRoadWagon>().Configure(visual, route);
+        }
+
+        public static void AlignWagonInScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var wagon = Object.FindAnyObjectByType<FarmRoadWagon>();
+            if (!wagon) throw new InvalidOperationException("The scene has no road wagon.");
+            var visual = (Transform)new SerializedObject(wagon).FindProperty("vehicle").objectReferenceValue;
+            Directory.CreateDirectory(Review);
+            var rollback = Review + "FranksConveyor.before-wagon-axis.unity";
+            if (!File.Exists(rollback)) File.Copy(ScenePath, rollback);
+            InstallWagonModel(visual);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Unable to save wagon alignment.");
+        }
+
+        public static void ClearFarmPlaceholdersInScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            Directory.CreateDirectory(Review);
+            var rollback = Review + "FranksConveyor.before-placeholder-cleanup.unity";
+            if (!File.Exists(rollback)) File.Copy(ScenePath, rollback);
+            RemovePrototypePresentation(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Unable to save farm cleanup.");
+        }
+
+        private static void RemovePrototypePresentation(UnityEngine.SceneManagement.Scene scene)
+        {
+            var oldYard = scene.GetRootGameObjects().Single(g => g.name == "04 | Spacious surface farm").transform;
+            foreach (var name in new[] { "Water pump", "Pump handle", "Feed crate", "Brush bench" })
+            {
+                var prop = oldYard.Find(name);
+                if (prop && !prop.GetComponentInChildren<ConveyorInteraction>(true))
+                    Object.DestroyImmediate(prop.gameObject);
+            }
+
+            var oldLabels = new HashSet<string> { "ОСМОТР", "ЗДОРОВЫЕ", "КАРАНТИН" };
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name == "09 | Safe castle ritual room") continue;
+                foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!t) continue;
+                    bool oldSign = t.name.StartsWith("Sign | ", StringComparison.Ordinal) && t.GetComponent<TMPro.TMP_Text>();
+                    bool sheepSign = root.name == "Surface | sheep inspection and quarantine"
+                        && oldLabels.Contains(t.name) && t.GetComponent<TextMesh>();
+                    if (oldSign || sheepSign) Object.DestroyImmediate(t.gameObject);
+                }
+            }
+
+            // These designer cubes still own their action and hit target. Replace only the visible piece.
+            var controls = scene.GetRootGameObjects().Where(g => g.name != "09 | Safe castle ritual room")
+                .SelectMany(g => g.GetComponentsInChildren<ConveyorInteraction>(true))
+                .Where(c => c.name is "Portal return seal" or "Call lift from pier" or "Rest bed" or "Barn game");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Weathered_limestone.mat");
+            var iron = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Black_iron.mat");
+            foreach (var control in controls)
+            {
+                var marker = control.GetComponent<MeshRenderer>();
+                if (!marker || !marker.enabled || marker.sharedMaterial.name != "Brass") continue;
+                var fixture = New("Control | dark metal and stone", control.transform.parent);
+                fixture.position = control.transform.position;
+                fixture.rotation = Quaternion.Euler(0, control.transform.eulerAngles.y, 0);
+                Part(PrimitiveType.Cube, "Stone mount", new Vector3(0, -.62f, 0),
+                    new Vector3(.28f, 1.20f, .27f), stone);
+                var face = Part(PrimitiveType.Cylinder, "Iron face", new Vector3(0, -.04f, 0),
+                    new Vector3(.43f, .055f, .43f), iron);
+                if (control.Action is FarmAction.Portal or FarmAction.LiftDown)
+                    face.localRotation = Quaternion.Euler(90, 0, 0);
+                if (control.Action == FarmAction.LiftDown)
+                    Part(PrimitiveType.Cube, "Lever arm", new Vector3(.08f, .13f, 0),
+                        new Vector3(.075f, .38f, .075f), iron).localRotation = Quaternion.Euler(0, 0, -29);
+                fixture.SetParent(control.transform, true);
+                marker.enabled = false;
+
+                Transform Part(PrimitiveType type, string name, Vector3 position, Vector3 size, Material material)
+                {
+                    var part = GameObject.CreatePrimitive(type);
+                    part.name = name;
+                    part.transform.SetParent(fixture, false);
+                    part.transform.localPosition = position;
+                    part.transform.localScale = size;
+                    part.GetComponent<MeshRenderer>().sharedMaterial = material;
+                    Object.DestroyImmediate(part.GetComponent<Collider>());
+                    return part.transform;
+                }
+            }
+        }
+
+        private static void InstallWagonModel(Transform visual)
+        {
+            var previous = visual.childCount > 0 ? visual.GetChild(0) : null;
+            if (previous && PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(previous) == WagonAsset)
+            {
+                FitWagonModel(previous);
+                return;
+            }
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(WagonAsset);
+            if (!source) throw new InvalidOperationException("The wheeled wagon asset is missing.");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(source, visual);
+            FitWagonModel(model.transform);
+            if (previous) Object.DestroyImmediate(previous.gameObject);
+        }
+
+        private static void FitWagonModel(Transform cart)
+        {
+            var source = PrefabUtility.GetCorrespondingObjectFromSource(cart);
+            if (!source) throw new InvalidOperationException("Wagon must use an imported model prefab.");
+            var renderers = cart.GetComponentsInChildren<Renderer>();
+            var before = cart.localEulerAngles;
+            cart.localPosition = Vector3.zero;
+            cart.localRotation = source.localRotation;
+            cart.localScale = source.localScale;
+            // The FBX root stands the model up. Turn it around Unity's up axis without replacing that rotation.
+            if (ModelBounds().size.x > ModelBounds().size.z)
+                cart.localRotation = Quaternion.Euler(0, 90, 0) * source.localRotation;
+            cart.localScale *= 3.5f / Mathf.Max(ModelBounds().size.z, .01f);
+            var bounds = ModelBounds();
+            cart.position += cart.parent.position - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(cart);
+            var up = cart.localRotation * Quaternion.Inverse(source.localRotation) * Vector3.up;
+            if (Vector3.Dot(up, Vector3.up) < .999f)
+                throw new InvalidOperationException("Fitting the wagon changed the model's imported up axis.");
+            Debug.Log($"Wagon FBX orientation {source.localEulerAngles:F1}; scene {before:F1} → {cart.localEulerAngles:F1}; bounds {bounds.size:F2}.");
+
+            Bounds ModelBounds()
+            {
+                var b = renderers[0].bounds;
+                foreach (var r in renderers) b.Encapsulate(r.bounds);
+                return b;
+            }
         }
     }
 }
