@@ -16,7 +16,9 @@ namespace DarkFantasy.EditorTools
     public sealed class WatcherMapGripProbe : MonoBehaviour
     {
         const string Armed = "DF.WatcherMapGripProbe";
-        static string Folder => SessionState.GetBool(Armed + ".Farm", false) ? "/tmp/df-watcher-map-franks" : "/tmp/df-watcher-map-runtime";
+        static bool FirstPerson => SessionState.GetBool(Armed + ".FirstPerson", false);
+        static string Folder => FirstPerson ? "/tmp/df-watcher-map-fp" :
+            SessionState.GetBool(Armed + ".Farm", false) ? "/tmp/df-watcher-map-franks" : "/tmp/df-watcher-map-runtime";
         const int Hz = 24, End = 120;
         Camera observer;
         PlayerMapView view;
@@ -77,13 +79,16 @@ namespace DarkFantasy.EditorTools
             EditorApplication.delayCall += () => EditorApplication.Exit(passed ? 0 : 1);
         }
 
-        public static void RunFarm()
+        public static void RunFarm() => OpenFarm(false);
+        public static void RunFarmFirstPerson() => OpenFarm(true);
+
+        static void OpenFarm(bool firstPerson)
         {
             EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity");
             var player = GameObject.Find("Player");
             if (!player || !player.GetComponent<WatcherMapPose>() || !Object.FindAnyObjectByType<MapSession>())
                 throw new InvalidOperationException("FranksConveyor is missing the configured player and map.");
-            Arm(true);
+            Arm(true, firstPerson);
         }
 
         public static void Run()
@@ -111,9 +116,10 @@ namespace DarkFantasy.EditorTools
             Arm(false);
         }
 
-        static void Arm(bool farm)
+        static void Arm(bool farm, bool firstPerson = false)
         {
             SessionState.SetBool(Armed + ".Farm", farm);
+            SessionState.SetBool(Armed + ".FirstPerson", firstPerson);
             Directory.CreateDirectory(Folder);
             File.WriteAllText(Folder + "/pose.csv", "frame,key,open,visible,playing,left_m,right_m\n");
             SessionState.SetBool(Armed, true);
@@ -136,15 +142,20 @@ namespace DarkFantasy.EditorTools
                     var mover = pose.GetComponent<PlayerBodyMover>();
                     mover.Autopilot = true;
                     mover.ResetMotionAfterRecovery();
-
+                    if (FirstPerson) mover.SetEventFocusLook(pose.transform.rotation * Quaternion.Euler(48f, 0, 0));
                 }
                 if (!pose || !pose.IsBound) throw new InvalidOperationException("Prefab map pose did not bind to the Watcher.");
+                if (FirstPerson)
+                    observer = pose.GetComponent<ItemHands>().OwnerViewCamera;
+                else
+                {
                     observer = new GameObject("Map proof camera").AddComponent<Camera>();
-                observer.enabled = false;
-                observer.fieldOfView = 37;
-                observer.clearFlags = CameraClearFlags.SolidColor;
-                observer.backgroundColor = new Color(.115f, .135f, .16f);
-                observer.GetUniversalAdditionalCameraData().SetRenderer(1);
+                    observer.enabled = false;
+                    observer.fieldOfView = 37;
+                    observer.clearFlags = CameraClearFlags.SolidColor;
+                    observer.backgroundColor = new Color(.115f, .135f, .16f);
+                    observer.GetUniversalAdditionalCameraData().SetRenderer(1);
+                }
                 surface = new RenderTexture(960, 540, 24);
                 image = new Texture2D(960, 540, TextureFormat.RGB24, false);
                 foreach (var skin in pose.GetComponentsInChildren<SkinnedMeshRenderer>()) skin.updateWhenOffscreen = true;
@@ -183,8 +194,11 @@ namespace DarkFantasy.EditorTools
                 Vector3 focus = root.TransformPoint(tick >= 50 && tick < 70 ? new Vector3(0, 1.18f, .23f) : new Vector3(0, 1.04f, .13f));
                 Vector3 offset = new Vector3(-.62f, .53f, 2.34f);
                 if (tick >= 50 && tick < 70) offset *= .60f;
-                observer.transform.position = focus + root.rotation * offset;
-                observer.transform.LookAt(focus);
+                if (!FirstPerson)
+                {
+                    observer.transform.position = focus + root.rotation * offset;
+                    observer.transform.LookAt(focus);
+                }
                 UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(observer, new UniversalRenderPipeline.SingleCameraRequest { destination = surface });
                 var previous = RenderTexture.active;
                 RenderTexture.active = surface;

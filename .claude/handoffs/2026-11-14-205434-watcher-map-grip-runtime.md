@@ -9,7 +9,7 @@
 
 ## Current State Summary
 
-The same Watcher prefab used in Frank’s farm now binds map draw/stow and ally revival. The map is available on P in FranksConveyor. The latest requested correction was the two-handed grip; the shared profile is editable in Grip Workshop with contact, wrist angles and squeeze adjustments for each hand.
+The same Watcher prefab used in Frank’s farm now binds map draw/stow and ally revival. The map is available on P in FranksConveyor. The latest requested correction was the two-handed grip; the shared profile is editable in Grip Workshop with contact, wrist angles and squeeze adjustments for each hand. Follow-up: print only on the reading side, and reveal the map UI 1.25 seconds after opening instead of 1.75; the 8 Hz rhythm and shared grip are preserved.
 
 ## Codebase Understanding
 

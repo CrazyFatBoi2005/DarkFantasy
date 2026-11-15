@@ -8,7 +8,7 @@ namespace DarkFantasy.Map
     [DefaultExecutionOrder(205), DisallowMultipleComponent]
     public sealed class WatcherMapPose : MonoBehaviour
     {
-        public const int PoseHz = 8, ReadKey = 14;
+        public const int PoseHz = 8, ReadKey = 10;
         const float Width = .42f, Height = .28f, Panel = Width / 3f;
         [SerializeField] private WatcherMapGrip grip;
         [SerializeField] private Texture2D paper;
@@ -17,7 +17,7 @@ namespace DarkFantasy.Map
         private readonly Transform[] leaves = new Transform[2];
         private Arm left, right;
         private Transform head, neck, chest, sheet;
-        private Material material;
+        private Material printedPaper, plainPaper;
         private float timeline;
         private bool open;
         public int PoseKey { get; private set; }
@@ -106,7 +106,8 @@ namespace DarkFantasy.Map
         void OnDestroy()
         {
             if (sheet) Destroy(sheet.gameObject);
-            if (material) Destroy(material);
+            if (printedPaper) Destroy(printedPaper);
+            if (plainPaper) Destroy(plainPaper);
             foreach (Mesh mesh in meshes) Destroy(mesh);
         }
 
@@ -125,9 +126,9 @@ namespace DarkFantasy.Map
             }
             if (!sheet) CreateSheet();
             float t = PoseKey / (float)PoseHz;
-            float raise = Ease(.50f, 1.125f, t), reach = Ease(.125f, .50f, t);
-            float assist = Ease(.875f, 1.25f, t), look = Ease(.875f, 1.75f, t);
-            float unfoldLeft = Ease(1.125f, 1.50f, t), unfoldRight = Ease(1.375f, 1.75f, t);
+            float raise = Ease(.25f, .75f, t), reach = Ease(0, .25f, t);
+            float assist = Ease(.50f, .875f, t), look = Ease(.50f, 1.25f, t);
+            float unfoldLeft = Ease(.75f, 1f, t), unfoldRight = Ease(1f, 1.25f, t);
             Tilt(chest, 4 * look); Tilt(neck, 9 * look); Tilt(head, 17 * look);
             Vector3 readAt = grip ? grip.readingPosition : new Vector3(.007f, 1.14f, .35f);
             Vector3 center = Vector3.Lerp(new Vector3(.239f, .948f, .090f), readAt, raise);
@@ -135,7 +136,7 @@ namespace DarkFantasy.Map
                 transform.rotation * Quaternion.Euler(Mathf.Lerp(-70, -43, raise), Mathf.Lerp(18, 0, raise), Mathf.Lerp(-8, 0, raise)));
             leaves[0].localRotation = Quaternion.Euler(0, 0, 155 * (1 - unfoldLeft));
             leaves[1].localRotation = Quaternion.Euler(0, 0, -151 * (1 - unfoldRight));
-            sheet.gameObject.SetActive(t >= .5f);
+            sheet.gameObject.SetActive(t >= .25f);
             var r = grip ? grip.right : new WatcherMapGrip.Hand { contact = new Vector3(.188f, 0, -.08f), squeeze = .38f };
             var l = grip ? grip.left : new WatcherMapGrip.Hand { contact = new Vector3(-.188f, 0, -.08f), squeeze = .38f };
             Vector3 folded = sheet.TransformPoint(new Vector3(Panel * .45f, 0, -.10f));
@@ -194,11 +195,15 @@ namespace DarkFantasy.Map
 
         void CreateSheet()
         {
-            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            if (paper) material.SetTexture("_BaseMap", paper);
-            else material.SetColor("_BaseColor", new Color(.77f, .67f, .5f));
-            material.SetFloat("_Smoothness", .04f);
-            material.SetFloat("_Cull", 0);
+            plainPaper = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            plainPaper.SetColor("_BaseColor", new Color(.38f, .32f, .24f));
+            plainPaper.SetFloat("_Smoothness", .04f);
+            printedPaper = new Material(plainPaper);
+            if (paper)
+            {
+                printedPaper.SetTexture("_BaseMap", paper);
+                printedPaper.SetColor("_BaseColor", Color.white);
+            }
             sheet = new GameObject("Watcher · Field map").transform;
             sheet.SetParent(transform, false);
             AddPanel(sheet, -Panel / 2, Panel / 2, 1f / 3f, 2f / 3f);
@@ -216,13 +221,23 @@ namespace DarkFantasy.Map
         {
             var mesh = new Mesh { name = "Folded paper panel" };
             float z = Height * .5f;
-            mesh.vertices = new[] { new Vector3(x0, 0, -z), new Vector3(x1, 0, -z), new Vector3(x1, 0, z), new Vector3(x0, 0, z) };
-            mesh.uv = new[] { new Vector2(u0, 0), new Vector2(u1, 0), new Vector2(u1, 1), new Vector2(u0, 1) };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            var nearLeft = new Vector3(x0, 0, -z);
+            var nearRight = new Vector3(x1, 0, -z);
+            var farRight = new Vector3(x1, 0, z);
+            var farLeft = new Vector3(x0, 0, z);
+            mesh.vertices = new[] { nearLeft, nearRight, farRight, farLeft, nearLeft, nearRight, farRight, farLeft };
+            mesh.uv = new[] {
+                new Vector2(u0, 0), new Vector2(u1, 0), new Vector2(u1, 1), new Vector2(u0, 1),
+                Vector2.zero, Vector2.right, Vector2.one, Vector2.up
+            };
+            // Keep the drawing on the +Y face, which points back toward the reader when tilted.
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+            mesh.SetTriangles(new[] { 4, 5, 6, 4, 6, 7 }, 1);
             mesh.RecalculateNormals();
             meshes.Add(mesh);
             parent.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-            parent.gameObject.AddComponent<MeshRenderer>().sharedMaterial = material;
+            parent.gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { printedPaper, plainPaper };
         }
     }
 }
