@@ -70,6 +70,7 @@ namespace DarkFantasy.Net
         {
             if (value == null) return;
             manager = value;
+            DarkFantasy.Castle.CastleSessionRuntime.For(value); // every peer needs the vote/state message handlers, even in scenes without the tutorial
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback = Approve;
             manager.OnClientDisconnectCallback += Left;
@@ -118,6 +119,7 @@ namespace DarkFantasy.Net
             if (scene == HubScene)
             {
                 HubLoaded = true;
+                Departing = false; // also covers the return from a rolled-back sortie
                 synchronized.Clear();
                 foreach (ulong id in completed) synchronized.Add(id);
             }
@@ -132,12 +134,22 @@ namespace DarkFantasy.Net
                 var equipment = player != null ? player.GetComponent<DarkFantasy.Equipment.NetworkEquipment>() : null;
                 if (equipment == null || !equipment.HasClass) return false;
             }
+            if (!DarkFantasy.Castle.CastleHooks.DepartureAllowed(manager)) return false;
             Departing = true;
             var result = manager.SceneManager.LoadScene("Maze", LoadSceneMode.Single);
-            if (result == SceneEventProgressStatus.Started) return true;
+            if (result == SceneEventProgressStatus.Started) { DarkFantasy.Castle.CastleHooks.Departed(manager); return true; }
             Departing = false;
             Debug.LogWarning("[PortalSession] Expedition load postponed: " + result);
             return false;
+        }
+        /// <summary>Server. Brings the team back to the hub after a rolled-back sortie; retried by the caller while a scene event is busy.</summary>
+        public bool ReturnToHub()
+        {
+            if (manager == null || !manager.IsServer || !Departing || returning) return false;
+            if (manager.SceneManager.LoadScene(HubScene, LoadSceneMode.Single) != SceneEventProgressStatus.Started) return false;
+            HubLoaded = startingRound = false;
+            synchronized.Clear();
+            return true;
         }
         IEnumerator ReturnToLobby()
         {
