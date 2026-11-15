@@ -27,6 +27,7 @@ namespace DarkFantasy.Map
         private Vector3 target;
         private float elapsed;
         private bool playing;
+        public bool ControlsArmPose => playing;
 
         private Quaternion upperBase, lowerBase, handBase;
         private Quaternion upperWritten, lowerWritten, handWritten;
@@ -36,6 +37,8 @@ namespace DarkFantasy.Map
         {
             if (!playerRoot || !float.IsFinite(worldTarget.x) ||
                 !float.IsFinite(worldTarget.y) || !float.IsFinite(worldTarget.z)) return;
+            // An older ping echo must not interrupt the owner's newer map-open input.
+            if (playerRoot.TryGetComponent<PlayerMapView>(out var map) && map.IsOpen) return;
             if (!playerRoot.TryGetComponent(out MapPingGesture gesture))
             {
                 Animator model = null;
@@ -131,6 +134,7 @@ namespace DarkFantasy.Map
             applied = true;
         }
 
+        public void Cancel() { RemovePose(); playing = false; }
         private void StopGesture() => playing = false;
 
         private static void RotateToward(Transform joint, Vector3 from, Vector3 to, float weight)

@@ -119,3 +119,7 @@ This index records decisions supported by the current project and the item/throw
 - [Проверка движения спиной](../uhpa/watcher-backward-validation.md):12 сценариев с предметами и пустыми руками.
 
 - [Карта игроков: ТЗ](player-map-spec.md) · [Реализация и лаборатория](player-map-runtime.md) · [Задание дизайнеру](player-map-designer-brief.md).
+
+- [Карта скелета: примерка B/A](../superpowers/specs/2026-11-14-player-map-presentation-design.md) — согласованы направление, физический лист, чтение и появление экрана после раскрытия; кандидат в codex/player-map проверен в Unity и по видимым сетевым кадрам; выбран пинг B Focus, художественная приёмка подачи ещё открыта.
+
+- [Карта B/A — выбор по блокам и текущая проверка](player-map-presentation-review.md).

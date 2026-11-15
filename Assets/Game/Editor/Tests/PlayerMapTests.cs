@@ -134,5 +134,66 @@ namespace DarkFantasy.EditorTests
             for (int i = 0; i < source.Words.Length; i++) remote.SetWord(i,source.Words[i]);
             CollectionAssert.AreEqual(source.Words,remote.Words);
         }
+
+        [Test]
+        public void ReadingState_ReopeningDoesNotInheritImmediateCancellation()
+        {
+            var cancelled = new MapReadingState(2, false, true);
+            var reopened = new MapReadingState(2, true, true);
+            Assert.IsTrue(cancelled.Immediate); Assert.IsFalse(cancelled.IsReading);
+            Assert.IsTrue(reopened.IsReading); Assert.IsFalse(reopened.Immediate);
+            Assert.IsFalse(reopened.Equals(cancelled));
+            Assert.IsFalse(reopened.Equals(new MapReadingState(3, true, false)));
+            Assert.IsFalse(new MapReadingState(2, true, false, 0, 1).Equals(new MapReadingState(2, true, false, 0, 2)), "A later open action must survive coalescing close/open in one network tick.");
+            Assert.IsFalse(reopened.Equals(new MapReadingState(2, true, false, 1)), "The physical sheet must follow the selected floor on observers.");
+        }
+
+        [Test]
+        public void SheetGrip_ClampsToMeasuredReachWithoutMovingReachableTargets()
+        {
+            var wrist = new Vector3(0, 0, 2);
+            var correction = MapReadingPresentation.ReachCorrection(Vector3.zero, wrist, 1f);
+            Assert.That((wrist + correction).magnitude, Is.EqualTo(1f).Within(.00001f));
+            Assert.AreEqual(Vector3.zero, MapReadingPresentation.ReachCorrection(Vector3.zero, Vector3.forward * .5f, 1f));
+        }
+
+        [Test]
+        public void ReadingPalm_AlignsFingersAndPalmDespiteImportedWristRoll()
+        {
+            var importedBasis = Quaternion.Euler(17f, 83f, -26f);
+            var sheet = Quaternion.Euler(62f, 28f, 11f);
+            Vector3 alongPaper = sheet * new Vector3(1f, .2f, 0).normalized;
+            Vector3 abovePaper = sheet * Vector3.forward;
+            var rotation = MapReadingPresentation.PalmRotation(importedBasis, alongPaper, abovePaper);
+            Assert.That(Vector3.Angle(rotation * (importedBasis * Vector3.forward), alongPaper), Is.LessThan(.1f));
+            Assert.That(Vector3.Angle(rotation * (importedBasis * Vector3.up), abovePaper), Is.LessThan(.1f),
+                "Matching finger direction must also keep the supporting palm flat under the sheet.");
+        }
+        [Test]
+        public void ReadingPaper_KeepsHandednessWhenPlayerTurns()
+        {
+            foreach (float yaw in new[] { 0f, 90f, 214f })
+            {
+                var player = Quaternion.Euler(0, yaw, 0);
+                Vector3 forward = player * Vector3.forward;
+                Vector3 normal = (Vector3.up * .88f - forward * .48f).normalized;
+                var paper = MapReadingPresentation.PaperRotation(normal, forward);
+                Assert.That(Vector3.Dot(paper * Vector3.right, player * Vector3.right), Is.GreaterThan(.9999f),
+                    "Left/right grips must stay on the character's corresponding side, without crossing arms.");
+                Assert.That(Vector3.Angle(paper * Vector3.forward, normal), Is.LessThan(.1f));
+            }
+        }
+        [Test]
+        public void ReadingCamera_RestoresFramingWithoutUndoingStepSmoothing()
+        {
+            var baseline = new Vector3(0, 1.62f, .32f);
+            var written = new Vector3(0, 1.5f, 0);
+            var movedHeight = written + Vector3.up * .04f;
+            var restored = MapReadingPresentation.RestoreCameraPosition(movedHeight, baseline, written);
+            Assert.That(restored.y, Is.EqualTo(movedHeight.y).Within(.00001f));
+            Assert.That(restored.z, Is.EqualTo(baseline.z).Within(.00001f));
+            var replacement = new Vector3(.4f, 2, .7f);
+            Assert.AreEqual(replacement, MapReadingPresentation.RestoreCameraPosition(replacement, baseline, written));
+        }
     }
 }

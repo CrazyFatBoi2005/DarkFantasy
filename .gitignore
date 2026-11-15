@@ -124,3 +124,6 @@ __pycache__/
 *.pyc
 .DS_Store
 /output/*-deploy.tar.gz
+
+# Local map validation builds, dependency backups and raw captures
+/output/player-map/polish/

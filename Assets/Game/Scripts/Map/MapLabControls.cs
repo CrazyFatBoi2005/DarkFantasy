@@ -10,6 +10,9 @@ namespace DarkFantasy.Map
     {
         [SerializeField] private GameObject offlinePlayer;
         [SerializeField] private MapSession session;
+        [Header("Presentation preview")]
+        [SerializeField] private Vector3 previewOffset = new Vector3(1.8f, 1.8f, -2.2f);
+        [SerializeField] private Vector3 previewFocus = new Vector3(0, 1.15f, .45f);
         private Behaviour voice;
         private Camera preview, eye;
         private PlayerMapView previewMap;
@@ -17,9 +20,9 @@ namespace DarkFantasy.Map
         private bool voiceWasEnabled, hudWasEnabled;
         private void Start()
         {
-            AddSample("Guide · NPC", MapMarker.Kind.Npc, new Vector3(-3,1,3));
-            AddSample("Lever · Interact", MapMarker.Kind.Interaction, new Vector3(4,1,3));
-            AddSample("Chest · Interact", MapMarker.Kind.Interaction, new Vector3(4,6,3));
+            AddSample("Guide", MapMarker.Kind.Npc, new Vector3(-3,1,3));
+            AddSample("Lever", MapMarker.Kind.Interaction, new Vector3(4,1,3));
+            AddSample("Chest", MapMarker.Kind.Interaction, new Vector3(4,6,3));
             voice = DarkFantasy.Voice.VoiceRuntime.Instance;
             if (voice == null) return;
             voiceWasEnabled = voice.enabled; voice.enabled = false;
@@ -72,6 +75,11 @@ namespace DarkFantasy.Map
                 if (wasEnabled) controller.enabled = true;
             }
         }
+        public void SetReadingPreview(bool enabled)
+        {
+            if (!enabled) EndPreview();
+            else if (!preview && session.LocalPlayer) BeginPreview(session.LocalPlayer);
+        }
         private void BeginPreview(Transform player)
         {
             previewMap = player.GetComponent<PlayerMapView>();
@@ -95,9 +103,9 @@ namespace DarkFantasy.Map
         private void UpdatePreview()
         {
             var actor = previewMap.transform;
-            Vector3 position = actor.position + actor.right*2.4f - actor.forward*2.7f + Vector3.up*1.85f;
+            Vector3 position = actor.position + actor.right*previewOffset.x + actor.forward*previewOffset.z + Vector3.up*previewOffset.y;
             preview.transform.SetPositionAndRotation(position,Quaternion.LookRotation(
-                actor.position + actor.forward*1.45f + Vector3.up*1.05f - position));
+                actor.position + actor.right*previewFocus.x + actor.forward*previewFocus.z + Vector3.up*previewFocus.y - position));
         }
 
         private void EndPreview()
