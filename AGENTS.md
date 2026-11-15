@@ -40,6 +40,7 @@ Skill paths below are relative to the repository root.
 These project rules supplement inherited instructions, including CodeGraph and Herdr requirements.
 
 ## Team onboarding and shared files
+- At the start of Unity feature work and before opening a PR, follow [the shared prefab and scene rules](docs/team/shared-prefabs-and-scenes.md). Identify the shared source, confirm which existing prefab or settings to update with the user when that decision has not already been made, and verify coverage across all affected scenes.
 - Start with docs/team/README.md. Canonical skills live in .agents/skills; legacy .claude/skills entries point there.
 - Each person works in a separate checkout. Duplicate test scenes inside Unity so each copy gets a new GUID and .meta. Coordinate edits to shared prefabs, scripts, materials and project settings.
 - Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
@@ -52,7 +53,13 @@ These project rules supplement inherited instructions, including CodeGraph and H
 - For a copied task prompt, read the task and relevant instructions from `main` before working in its stated branch. Discuss the approach and unresolved questions with the person who started the task.
 
 ## Herdr branch workflow
-All branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it. Remove Herdr worktrees after merge and push when no work remains.
+All branch creation goes through `herdr worktree create --branch codex/<task> --base <ref> --cwd <repo-root>`. Obtain the path with `herdr worktree list` and do all branch work there. For server_not_running start `herdr server` and retry. Only if Herdr is not installed, fall back to git worktrees and report it.
+
+**Mandatory closeout for every Herdr branch:**
+
+1. When closing a task or resuming it after PR review, fetch the remote and verify that the final branch work is integrated into the pushed target branch. A pushed feature branch or an open PR is not enough. For a squash or rebase merge, verify the merged PR and check for later local commits.
+2. Check that the workspace is no longer in use and has no uncommitted work or local files that need to be kept, including ignored files. From outside that checkout, run `herdr worktree remove --workspace <id>` without `--force`, then delete the local branch with `git branch -d <branch>`. If Git refuses, retain the branch and report why. Never delete the remote branch as part of local cleanup.
+3. Verify with `herdr worktree list` and `git branch --list <branch>` that both the worktree and local branch are gone. If cleanup must wait for merge, or any check blocks deletion, record the branch and reason in the task handoff and retry at the next closeout.
 
 ## CodeGraph
 When .codegraph exists at the repository root, use CodeGraph before code searches. Otherwise do not index automatically.

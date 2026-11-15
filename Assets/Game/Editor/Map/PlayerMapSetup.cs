@@ -174,6 +174,10 @@ namespace DarkFantasy.EditorTools
             }
             RestArm(animator,HumanBodyBones.LeftUpperArm,HumanBodyBones.LeftLowerArm,HumanBodyBones.LeftHand,-1);
             RestArm(animator,HumanBodyBones.RightUpperArm,HumanBodyBones.RightLowerArm,HumanBodyBones.RightHand,1);
+            var grip = AssetDatabase.LoadAssetAtPath<WatcherMapGrip>("Assets/Game/Art/Watcher/Map/FieldMapGrip.asset");
+            var paper = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/Watcher/Map/FieldMapPaper.png");
+            if (!grip || !paper) throw new System.InvalidOperationException("The map lab needs the shared Watcher field-map assets.");
+            player.AddComponent<WatcherMapPose>().Configure(grip, paper);
             return player;
         }
         private static void RestArm(Animator animator,HumanBodyBones shoulder,HumanBodyBones elbow,HumanBodyBones wrist,float side)

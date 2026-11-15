@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="28" result="Passed" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-15 13:04:08Z" end-time="2026-11-15 13:04:15Z" duration="6,8114384">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="890" result="Passed" start-time="2026-11-15 13:04:08Z" end-time="2026-11-15 13:04:15Z" duration="6.811438" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1678" name="Assembly-CSharp-Editor.dll" fullname="C:/Users/zakor/.codex/worktrees/player-map/Dark fantasy/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="503" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:15Z" duration="6.778332" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="17576" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1679" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="503" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:15Z" duration="6.774900" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1681" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="464" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:15Z" duration="6.766228" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1297" name="MapReadingMotionTests" fullname="DarkFantasy.EditorTests.MapReadingMotionTests" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.036251" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1299" name="Close_HidesScreenImmediatelyWhilePaperCanFold" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Close_HidesScreenImmediatelyWhilePaperCanFold" methodname="Close_HidesScreenImmediatelyWhilePaperCanFold" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="1927499331" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.015732" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1300" name="Damage_CancelsAtEveryPhase" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Damage_CancelsAtEveryPhase" methodname="Damage_CancelsAtEveryPhase" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="1491991262" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000360" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1304" name="Folds_AreSequentialAndStayClosedDuringLift" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Folds_AreSequentialAndStayClosedDuringLift" methodname="Folds_AreSequentialAndStayClosedDuringLift" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="1350763713" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000389" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1303" name="InvalidDeltaCannotCorruptProgress" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.InvalidDeltaCannotCorruptProgress" methodname="InvalidDeltaCannotCorruptProgress" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="1551821366" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000218" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1298" name="Opening_LocksImmediatelyButScreenWaitsForUnfolding" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Opening_LocksImmediatelyButScreenWaitsForUnfolding" methodname="Opening_LocksImmediatelyButScreenWaitsForUnfolding" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="1532515097" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000547" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1301" name="Reopening_ReversesFromCurrentProgress" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Reopening_ReversesFromCurrentProgress" methodname="Reopening_ReversesFromCurrentProgress" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="20067721" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000190" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1302" name="Transition_IsIndependentOfFrameRate" fullname="DarkFantasy.EditorTests.MapReadingMotionTests.Transition_IsIndependentOfFrameRate" methodname="Transition_IsIndependentOfFrameRate" classname="DarkFantasy.EditorTests.MapReadingMotionTests" runstate="Runnable" seed="2017610207" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:09Z" duration="0.000887" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1333" name="PlayerMapIntegrationTests" fullname="DarkFantasy.EditorTests.PlayerMapIntegrationTests" classname="DarkFantasy.EditorTests.PlayerMapIntegrationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:15Z" duration="6.567167" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1334" name="OfflineLab_RevealPingOpenDamageAndFloorIsolation" fullname="DarkFantasy.EditorTests.PlayerMapIntegrationTests.OfflineLab_RevealPingOpenDamageAndFloorIsolation" methodname="OfflineLab_RevealPingOpenDamageAndFloorIsolation" classname="DarkFantasy.EditorTests.PlayerMapIntegrationTests" runstate="Runnable" seed="95369075" result="Passed" start-time="2026-11-15 13:04:09Z" end-time="2026-11-15 13:04:15Z" duration="6.565381" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[DarkFantasy] Map presentation: 1 lab copy, 1 original scene backup, B screen / A sheet.
+ItemHands: no ItemSocket_R — nothing can be picked up.
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1335" name="PlayerMapTests" fullname="DarkFantasy.EditorTests.PlayerMapTests" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.108098" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1348" name="CircleHistorySurvivesSaveAndNetworkBatching" fullname="DarkFantasy.EditorTests.PlayerMapTests.CircleHistorySurvivesSaveAndNetworkBatching" methodname="CircleHistorySurvivesSaveAndNetworkBatching" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1540833029" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.069379" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1347" name="CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles" fullname="DarkFantasy.EditorTests.PlayerMapTests.CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles" methodname="CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1732097370" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.001761" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1344" name="CorruptSaveDoesNotDestroyExploration" fullname="DarkFantasy.EditorTests.PlayerMapTests.CorruptSaveDoesNotDestroyExploration" methodname="CorruptSaveDoesNotDestroyExploration" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="574929238" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.018747" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1341" name="FloorHeightBoundaryBelongsToUpperFloor" fullname="DarkFantasy.EditorTests.PlayerMapTests.FloorHeightBoundaryBelongsToUpperFloor" methodname="FloorHeightBoundaryBelongsToUpperFloor" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="576719120" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000553" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1343" name="IncompatibleLayoutDoesNotOverwriteCurrentMask" fullname="DarkFantasy.EditorTests.PlayerMapTests.IncompatibleLayoutDoesNotOverwriteCurrentMask" methodname="IncompatibleLayoutDoesNotOverwriteCurrentMask" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1347955776" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000788" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1340" name="InvalidInputsCannotRevealMap" fullname="DarkFantasy.EditorTests.PlayerMapTests.InvalidInputsCannotRevealMap" methodname="InvalidInputsCannotRevealMap" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="97579904" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000486" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1345" name="MapCoordinateRoundTripPreservesWorldPosition" fullname="DarkFantasy.EditorTests.PlayerMapTests.MapCoordinateRoundTripPreservesWorldPosition" methodname="MapCoordinateRoundTripPreservesWorldPosition" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1002539749" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000654" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1350" name="NetworkWordsReconstructSameMask" fullname="DarkFantasy.EditorTests.PlayerMapTests.NetworkWordsReconstructSameMask" methodname="NetworkWordsReconstructSameMask" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="689240406" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.001118" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1339" name="RadiusIsCircularRatherThanSquare" fullname="DarkFantasy.EditorTests.PlayerMapTests.RadiusIsCircularRatherThanSquare" methodname="RadiusIsCircularRatherThanSquare" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1242459440" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000405" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1349" name="RasterKeepsHistoryAndIsolatesFloors" fullname="DarkFantasy.EditorTests.PlayerMapTests.RasterKeepsHistoryAndIsolatesFloors" methodname="RasterKeepsHistoryAndIsolatesFloors" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="890897465" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.001151" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1355" name="ReadingCamera_RestoresFramingWithoutUndoingStepSmoothing" fullname="DarkFantasy.EditorTests.PlayerMapTests.ReadingCamera_RestoresFramingWithoutUndoingStepSmoothing" methodname="ReadingCamera_RestoresFramingWithoutUndoingStepSmoothing" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1299765965" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000782" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1353" name="ReadingPalm_AlignsFingersAndPalmDespiteImportedWristRoll" fullname="DarkFantasy.EditorTests.PlayerMapTests.ReadingPalm_AlignsFingersAndPalmDespiteImportedWristRoll" methodname="ReadingPalm_AlignsFingersAndPalmDespiteImportedWristRoll" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="269039219" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000913" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1354" name="ReadingPaper_KeepsHandednessWhenPlayerTurns" fullname="DarkFantasy.EditorTests.PlayerMapTests.ReadingPaper_KeepsHandednessWhenPlayerTurns" methodname="ReadingPaper_KeepsHandednessWhenPlayerTurns" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="237836849" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000906" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1351" name="ReadingState_ReopeningDoesNotInheritImmediateCancellation" fullname="DarkFantasy.EditorTests.PlayerMapTests.ReadingState_ReopeningDoesNotInheritImmediateCancellation" methodname="ReadingState_ReopeningDoesNotInheritImmediateCancellation" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="471840337" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000694" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1338" name="RepeatedRevealIsIdempotent" fullname="DarkFantasy.EditorTests.PlayerMapTests.RepeatedRevealIsIdempotent" methodname="RepeatedRevealIsIdempotent" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="124399961" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000517" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1337" name="RevealDoesNotLeakToOtherFloor" fullname="DarkFantasy.EditorTests.PlayerMapTests.RevealDoesNotLeakToOtherFloor" methodname="RevealDoesNotLeakToOtherFloor" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1860465810" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000448" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1342" name="SaveRestoresSharedExplorationOnAllFloors" fullname="DarkFantasy.EditorTests.PlayerMapTests.SaveRestoresSharedExplorationOnAllFloors" methodname="SaveRestoresSharedExplorationOnAllFloors" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="117072750" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000558" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1346" name="ScreenConversionKeepsNorthUpAfterZoomAndPan" fullname="DarkFantasy.EditorTests.PlayerMapTests.ScreenConversionKeepsNorthUpAfterZoomAndPan" methodname="ScreenConversionKeepsNorthUpAfterZoomAndPan" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="453033089" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000791" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1352" name="SheetGrip_ClampsToMeasuredReachWithoutMovingReachableTargets" fullname="DarkFantasy.EditorTests.PlayerMapTests.SheetGrip_ClampsToMeasuredReachWithoutMovingReachableTargets" methodname="SheetGrip_ClampsToMeasuredReachWithoutMovingReachableTargets" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1725258478" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000597" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1336" name="TwoPlayersRevealUnionOnSameFloor" fullname="DarkFantasy.EditorTests.PlayerMapTests.TwoPlayersRevealUnionOnSameFloor" methodname="TwoPlayersRevealUnionOnSameFloor" classname="DarkFantasy.EditorTests.PlayerMapTests" runstate="Runnable" seed="1664548100" result="Passed" start-time="2026-11-15 13:04:15Z" end-time="2026-11-15 13:04:15Z" duration="0.000488" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: C:/Users/zakor/AppData/LocalLow/DefaultCompany/DarkFantasy\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

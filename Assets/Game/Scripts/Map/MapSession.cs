@@ -39,6 +39,7 @@ namespace DarkFantasy.Map
         [SerializeField] private Key toggleKey = Key.M;
         private NetworkList<ulong> revealedWords;
         private NetworkList<MapRevealBatch> revealedCircles;
+        private NetworkList<MapReadingState> readingPlayers;
         private readonly List<Ping> pings = new List<Ping>();
         private readonly Dictionary<ulong, double> nextPing = new Dictionary<ulong, double>();
         private double nextReveal, nextSave;
@@ -67,7 +68,7 @@ namespace DarkFantasy.Map
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Campaign ID is required");
             campaignId = id;
         }
-        private void Awake() { revealedWords = new NetworkList<ulong>(); revealedCircles = new NetworkList<MapRevealBatch>(); }
+        private void Awake() { revealedWords = new NetworkList<ulong>(); revealedCircles = new NetworkList<MapRevealBatch>(); readingPlayers = new NetworkList<MapReadingState>(); }
         private void Start() { EnsureModel(); }
         private bool EnsureModel()
         {
@@ -87,6 +88,7 @@ namespace DarkFantasy.Map
                 revealedWords.Clear();
                 foreach (ulong word in Exploration.Words) revealedWords.Add(word);
                 revealedCircles.Clear(); SyncCircles();
+                readingPlayers.Clear();
             }
             else { ReadNetworkMask(); ReadNetworkCircles(); }
             revealedWords.OnListChanged += OnMaskChanged;
@@ -97,6 +99,7 @@ namespace DarkFantasy.Map
             if (saveAuthority) SaveNow();
             revealedWords.OnListChanged -= OnMaskChanged;
             revealedCircles.OnListChanged -= OnCirclesChanged;
+            StopRemoteReading();
             pings.Clear(); nextPing.Clear();
             saveAuthority = false;
             Exploration = null;
@@ -144,6 +147,7 @@ namespace DarkFantasy.Map
                     map.Configure(this);
                 }
             }
+            UpdateRemoteReading();
             if (!Authority) return;
             saveAuthority = true;
             if (now >= nextReveal)
@@ -162,6 +166,74 @@ namespace DarkFantasy.Map
                         if (revealedWords[i] != Exploration.Words[i]) revealedWords[i] = Exploration.Words[i];
             }
             if (dirty && now >= nextSave) { nextSave = now + saveInterval; SaveNow(); }
+        }
+        public void SetReading(bool value, bool immediate = false)
+        {
+            if (IsSpawned && NetworkManager && NetworkManager.IsListening && !NetworkManager.ShutdownInProgress)
+                SubmitReadingRpc(value, immediate);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SubmitReadingRpc(bool value, bool immediate, RpcParams rpc = default)
+        {
+            ulong sender = rpc.Receive.SenderClientId;
+            if (!NetworkManager.ConnectedClients.TryGetValue(sender, out var client) || !client.PlayerObject
+                || client.PlayerObject.gameObject.scene != gameObject.scene || (value && !CanRead(client.PlayerObject))) return;
+            int index = ReadingIndex(sender);
+            var state = new MapReadingState(sender, value, immediate);
+            if (index < 0) readingPlayers.Add(state);
+            else if (!readingPlayers[index].Equals(state)) readingPlayers[index] = state;
+        }
+
+        private static bool CanRead(NetworkObject actor)
+        {
+            var pose = actor.GetComponent<WatcherMapPose>();
+            var net = actor.GetComponent<NetPlayer>();
+            var body = actor.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
+            var ragdoll = actor.GetComponent<DarkFantasy.Locomotion.PlayerRagdoll>();
+            return pose && pose.IsBound && (!net || (!net.Caught && !net.Escaped))
+                && (!body || (!body.Blocked && !body.IsReviving && body.HasHead && body.ArmCount >= 2))
+                && (!ragdoll || (!ragdoll.Dead && !ragdoll.KnockedDown && !ragdoll.Rising));
+        }
+
+        private int ReadingIndex(ulong author)
+        {
+            for (int i = 0; i < readingPlayers.Count; i++) if (readingPlayers[i].Author == author) return i;
+            return -1;
+        }
+
+        private void UpdateRemoteReading()
+        {
+            if (!IsSpawned) return;
+            if (IsServer)
+                for (int i = readingPlayers.Count - 1; i >= 0; i--)
+                {
+                    var state = readingPlayers[i];
+                    if (!NetworkManager.ConnectedClients.TryGetValue(state.Author, out var client)
+                        || !client.PlayerObject || client.PlayerObject.gameObject.scene != gameObject.scene)
+                        readingPlayers.RemoveAt(i);
+                    else if (state.IsReading && !CanRead(client.PlayerObject))
+                        readingPlayers[i] = new MapReadingState(state.Author, false, true);
+                }
+
+            foreach (var player in NetPlayer.All)
+            {
+                if (!player || !player.IsSpawned || player.IsOwner || player.gameObject.scene != gameObject.scene
+                    || !player.TryGetComponent<WatcherMapPose>(out var pose)) continue;
+                int index = ReadingIndex(player.OwnerClientId);
+                if (index < 0 || readingPlayers[index].Immediate)
+                {
+                    if (pose.Playing) pose.Cancel();
+                }
+                else pose.SetOpen(readingPlayers[index].IsReading);
+            }
+        }
+
+        private void StopRemoteReading()
+        {
+            foreach (var player in NetPlayer.All)
+                if (player && !player.IsOwner && player.gameObject.scene == gameObject.scene
+                    && player.TryGetComponent<WatcherMapPose>(out var pose)) pose.Cancel();
         }
         public void RevealAt(Vector3 position)
         {
@@ -302,6 +374,6 @@ namespace DarkFantasy.Map
         }
         private void OnApplicationPause(bool paused) { if (paused) SaveNow(); }
         private void OnApplicationQuit() { SaveNow(); }
-        public override void OnDestroy() { SaveNow(); base.OnDestroy(); }
+        public override void OnDestroy() { StopRemoteReading(); SaveNow(); base.OnDestroy(); }
     }
 }

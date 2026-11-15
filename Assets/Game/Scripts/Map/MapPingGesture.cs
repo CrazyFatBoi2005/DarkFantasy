@@ -36,6 +36,7 @@ namespace DarkFantasy.Map
         {
             if (!playerRoot || !float.IsFinite(worldTarget.x) ||
                 !float.IsFinite(worldTarget.y) || !float.IsFinite(worldTarget.z)) return;
+            if (playerRoot.TryGetComponent<PlayerMapView>(out var map) && map.IsOpen) return;
             if (!playerRoot.TryGetComponent(out MapPingGesture gesture))
             {
                 Animator model = null;

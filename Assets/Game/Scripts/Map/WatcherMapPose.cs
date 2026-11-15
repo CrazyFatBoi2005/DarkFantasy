@@ -55,7 +55,7 @@ namespace DarkFantasy.Map
 
         void Awake()
         {
-            var animator = GetComponentInChildren<Animator>();
+            var animator = GetComponentInChildren<Animator>(true);
             if (!animator || !animator.isHuman) return;
             Transform Bone(HumanBodyBones id) => animator.GetBoneTransform(id);
             chest = Bone(HumanBodyBones.UpperChest) ?? Bone(HumanBodyBones.Chest);
@@ -117,7 +117,7 @@ namespace DarkFantasy.Map
         void LateUpdate()
         {
             if (!Playing || left == null || right == null) return;
-            timeline = Mathf.Clamp(timeline + Time.deltaTime * (open ? 1f : -1f), 0, ReadKey / (float)PoseHz);
+            timeline = Mathf.Clamp(timeline + Time.deltaTime * (open ? ReadKey / (PoseHz * (grip ? grip.OpeningSeconds : WatcherMapGrip.DefaultOpeningSeconds)) : -1f), 0, ReadKey / (float)PoseHz);
             PoseKey = Sample(timeline);
             if (PoseKey == 0)
             {
