@@ -124,7 +124,7 @@ namespace DarkFantasy
                 return;
             }
 
-            if (keyboard.escapeKey.wasPressedThisFrame)
+            if (keyboard.escapeKey.wasPressedThisFrame && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None

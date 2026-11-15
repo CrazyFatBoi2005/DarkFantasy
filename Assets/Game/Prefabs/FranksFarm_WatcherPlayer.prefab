@@ -6318,6 +6318,8 @@ GameObject:
   - component: {fileID: 1321861926712033548}
   - component: {fileID: 7316762307024860176}
   - component: {fileID: 7652066329283460331}
+  - component: {fileID: 2897370482030438136}
+  - component: {fileID: 7163086640440381769}
   m_Layer: 0
   m_Name: FranksFarm_WatcherPlayer
   m_TagString: Untagged
@@ -7036,6 +7038,37 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &2897370482030438136
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8417721732430800210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a75e3017cdf8b4f9d9c482d5036cd9c9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Map.WatcherMapPose
+  grip: {fileID: 11400000, guid: 40dc6c48e386343e2a5ea87de1c349d9, type: 2}
+  paper: {fileID: 2800000, guid: 8aa003f7a831d4bd6b3297c8f9e43c3f, type: 3}
+--- !u!114 &7163086640440381769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8417721732430800210}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75b0dcb5d6b6f474b9b896fb87397a51, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Skeleton.SkeletonRevivePose
+  raiseSeconds: 0.42
+  lowerSeconds: 0.28
+  finishLowerSeconds: 0.68
+  extension: 0.99
+  inwardReach: 0.08
 --- !u!1 &8572382987224211026
 GameObject:
   m_ObjectHideFlags: 0

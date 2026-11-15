@@ -195,6 +195,17 @@ namespace DarkFantasy.EditorTools
         public override void OnInspectorGUI()
         {
             DrawDefaultInspector(); var lab = (GripWorkshop)target;
+            if (Application.isPlaying && lab.MapMode && lab.MapPose.Grip)
+            {
+                var grip = new SerializedObject(lab.MapPose.Grip);
+                grip.Update();
+                EditorGUILayout.PropertyField(grip.FindProperty("readingPosition"));
+                EditorGUILayout.PropertyField(grip.FindProperty("left"), new GUIContent("Левая рука"), true);
+                EditorGUILayout.PropertyField(grip.FindProperty("right"), new GUIContent("Правая рука"), true);
+                grip.ApplyModifiedProperties();
+                if (GUILayout.Button("Сохранить хват карты для игры")) AssetDatabase.SaveAssetIfDirty(lab.MapPose.Grip);
+                return;
+            }
             if (!Application.isPlaying || !lab.Draft) return;
             if (GUILayout.Button("Выбрать черновик хвата")) Selection.activeObject=lab.Draft;
             if (GUILayout.Button("Сохранить хват для игры")) lab.SaveProfile();
@@ -203,6 +214,28 @@ namespace DarkFantasy.EditorTools
         private void OnSceneGUI()
         {
             var lab = (GripWorkshop)target;
+            if (Application.isPlaying && lab.MapMode && lab.MapPose.MapReady && lab.MapPose.Grip)
+            {
+                var sheet = lab.MapPose.Sheet;
+                var grip = lab.MapPose.Grip;
+                var left = grip.left;
+                var right = grip.right;
+                EditorGUI.BeginChangeCheck();
+                Handles.color = Color.cyan;
+                Handles.Label(sheet.TransformPoint(left.contact), "Левая кисть");
+                left.contact = sheet.InverseTransformPoint(Handles.PositionHandle(sheet.TransformPoint(left.contact), sheet.rotation));
+                Handles.color = new Color(1f, .65f, .2f);
+                Handles.Label(sheet.TransformPoint(right.contact), "Правая кисть");
+                right.contact = sheet.InverseTransformPoint(Handles.PositionHandle(sheet.TransformPoint(right.contact), sheet.rotation));
+                if (EditorGUI.EndChangeCheck())
+                {
+                    Undo.RecordObject(grip, "Move map contacts");
+                    grip.left = left;
+                    grip.right = right;
+                    EditorUtility.SetDirty(grip);
+                }
+                return;
+            }
             if (!Application.isPlaying || !lab.Draft || !lab.CurrentItem || !lab.CurrentItem.IsHeld) return;
             if (!lab.Draft.ContactFramesReady || !lab.PalmSocket) return;
             var item=lab.CurrentItem.transform; var socket=lab.PalmSocket;

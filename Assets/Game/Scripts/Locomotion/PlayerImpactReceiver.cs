@@ -57,6 +57,7 @@ namespace DarkFantasy.Locomotion
         public void ApplyStoneHit(Vector3 velocity, bool head)
         {
             if (ragdoll == null || ragdoll.Dead) return;
+            GetComponent<DarkFantasy.Map.PlayerMapView>()?.NotifyDamage();
             if (head)
             {
                 if (ragdoll.KnockDown(velocity * headImpulseFactor, knockdownSeconds))
