@@ -385,6 +385,125 @@ namespace DarkFantasy.EditorTools
                     return part.transform;
                 }
             }
+            FinishControlProps(scene);
+        }
+
+        // Keep the authored hit boxes and action references; replace only the blockout surfaces.
+        private static void FinishControlProps(UnityEngine.SceneManagement.Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            var remaining = roots.SelectMany(g => g.GetComponentsInChildren<ConveyorInteraction>(true))
+                .Where(c => c.gameObject.activeInHierarchy && c.name is ("Portal return seal" or "Call lift from yard" or "Wife letter" or "Ritual seal"))
+                .ToArray();
+            var iron = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Black_iron.mat");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Weathered_limestone.mat");
+            var oak = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Old_oak.mat");
+            var wax = AssetDatabase.LoadAssetAtPath<Material>(Architecture + "Faded_red_cloth.mat");
+            var rune = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Art/FranksConveyor/Cold_rune.mat");
+            foreach (var action in remaining)
+            {
+                var marker = action.GetComponent<MeshRenderer>();
+                var name = "Presentation | " + action.name;
+                if (!marker || action.transform.Find(name)) continue;
+                var visual = New(name, null);
+                visual.position = marker.bounds.center;
+                if (action.Action == FarmAction.Portal)
+                {
+                    var oldMount = action.transform.Find("Control | dark metal and stone");
+                    var oldFace = oldMount ? oldMount.Find("Iron face") : null;
+                    if (!oldFace) throw new InvalidOperationException("Missing portal seal mount.");
+                    var outward = Vector3.ProjectOnPlane(oldFace.up, Vector3.up).normalized;
+                    if (Vector3.Dot(outward, new Vector3(.60f, 0, 1)) < 0) outward = -outward;
+                    visual.SetPositionAndRotation(oldFace.position + outward * .060f, Quaternion.LookRotation(outward));
+                    Part(PrimitiveType.Cylinder, "Socket in stone", new Vector3(0,0,-.060f),
+                        new Vector3(.47f,.054f,.47f), stone).localRotation=Quaternion.Euler(90,0,0);
+                    Part(PrimitiveType.Cylinder, "Iron seal ring", Vector3.zero,
+                        new Vector3(.41f,.024f,.41f), iron).localRotation=Quaternion.Euler(90,0,0);
+                    Part(PrimitiveType.Cylinder, "Slate centre", new Vector3(0,0,.027f),
+                        new Vector3(.335f,.009f,.335f), stone).localRotation=Quaternion.Euler(90,0,0);
+                    foreach (float angle in new[]{45f,-45f})
+                        Part(PrimitiveType.Cube, "Cold inlay", new Vector3(0,0,.040f),
+                            new Vector3(.026f,.16f,.006f), rune).localRotation=Quaternion.Euler(0,0,angle);
+                    Object.DestroyImmediate(oldMount.gameObject);
+                }
+                else if (action.Action == FarmAction.Lore)
+                {
+                    const string paperPath = "Assets/Game/Art/FranksConveyor/Folded_Farm_Paper.mat";
+                    var paper = AssetDatabase.LoadAssetAtPath<Material>(paperPath);
+                    if (!paper)
+                    {
+                        paper = new Material(marker.sharedMaterial);
+                        paper.SetColor("_BaseColor", new Color(.77f, .69f, .59f, 1));
+                        paper.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Game/Art/QuestGuide/QuestGuide_Paper.png"));
+                        AssetDatabase.CreateAsset(paper, paperPath);
+                    }
+                    var room = roots.Single(g => g.name == "03 | Rooms and story props");
+                    var table = room.transform.Find("Broken table top").GetComponent<Collider>();
+                    var ray = new Ray(visual.position + Vector3.up, Vector3.down);
+                    Physics.SyncTransforms();
+                    if (!table.Raycast(ray, out var hit, 2f))
+                        throw new InvalidOperationException("The replacement letter must rest on Frank's existing broken table.");
+                    visual.SetPositionAndRotation(hit.point + hit.normal * .016f,
+                        Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(0, -12f, 0));
+                    Part(PrimitiveType.Cube, "Folded parchment", Vector3.zero, new Vector3(.33f, .010f, .42f), paper);
+                    Part(PrimitiveType.Cube, "Turned edge", new Vector3(.128f, .010f, .02f),
+                        new Vector3(.064f, .010f, .37f), paper).localRotation = Quaternion.Euler(0, 0, 10);
+                    for (int i = 0; i < 5; i++)
+                        Part(PrimitiveType.Cube, "Faded ink", new Vector3(-.026f, .006f, -.07f+i*.04f),
+                            new Vector3(i==4?.095f:.18f+(i%2)*.031f, .0012f, .0035f), oak);
+                    Part(PrimitiveType.Cylinder, "Broken wax seal", new Vector3(.066f, .012f, -.109f),
+                        new Vector3(.063f, .006f, .057f), wax);
+                }
+                else
+                {
+                    bool lift = action.Action == FarmAction.LiftUp;
+                    if (!lift && action.Action != FarmAction.Ritual)
+                        throw new InvalidOperationException("Unexpected blockout control " + action.name);
+                    float height = lift ? 1.18f : 1.0f;
+                    float radius = lift ? .21f : .34f;
+                    Vector3 front = lift ? Vector3.back : Vector3.forward;
+                    visual.rotation = Quaternion.LookRotation(front);
+                    Part(PrimitiveType.Cylinder, "Stone footing", new Vector3(0,-height+.052f,0),
+                        new Vector3(radius+.12f,.055f,radius+.12f), stone);
+                    Part(PrimitiveType.Cylinder, "Stone pedestal", new Vector3(0,-height*.5f,0),
+                        new Vector3(radius,height*.5f,radius), stone);
+                    if (lift)
+                    {
+                        Part(PrimitiveType.Cylinder, "Iron pivot", new Vector3(0, .025f,.07f),
+                            new Vector3(.21f,.047f,.21f), iron).localRotation = Quaternion.Euler(90,0,0);
+                        Part(PrimitiveType.Cube, "Forged arm", new Vector3(.03f,.10f,.14f),
+                            new Vector3(.051f,.22f,.057f), iron).localRotation = Quaternion.Euler(0,0,-31);
+                        Part(PrimitiveType.Cylinder, "Oak grip", new Vector3(.085f,.201f,.148f),
+                            new Vector3(.074f,.061f,.074f), oak).localRotation = Quaternion.Euler(0,0,90);
+                    }
+                    else
+                    {
+                        Part(PrimitiveType.Cylinder, "Iron rim", new Vector3(0,.022f,0),
+                            new Vector3(.50f,.028f,.50f), iron);
+                        Part(PrimitiveType.Cylinder, "Seal tablet", new Vector3(0,.057f,0),
+                            new Vector3(.39f,.022f,.39f), stone);
+                        foreach (float angle in new[]{45f,-45f})
+                            Part(PrimitiveType.Cube, "Rune inlay", new Vector3(0,.081f,0),
+                                new Vector3(.038f,.006f,.21f), rune).localRotation=Quaternion.Euler(0,angle,0);
+                    }
+                }
+                visual.SetParent(action.transform, true);
+                marker.enabled = false;
+
+                Transform Part(PrimitiveType type, string name, Vector3 position, Vector3 size, Material material)
+                {
+                    var part = GameObject.CreatePrimitive(type);
+                    part.name = name;
+                    part.layer = action.gameObject.layer;
+                    part.transform.SetParent(visual, false);
+                    part.transform.localPosition = position;
+                    part.transform.localScale = size;
+                    part.GetComponent<MeshRenderer>().sharedMaterial = material ? material :
+                        throw new InvalidOperationException("Missing visual material for " + part.name);
+                    Object.DestroyImmediate(part.GetComponent<Collider>());
+                    return part.transform;
+                }
+            }
         }
 
         private static void InstallWagonModel(Transform visual)
