@@ -1,0 +1,115 @@
+{
+  "checkedOn": "2026-11-05",
+  "status": "Candidates; not auditioned or integrated",
+  "sources": [
+    {
+      "id": "tinyworlds-steps",
+      "title": "Different steps on wood, stone, leaves, gravel and mud",
+      "author": "TinyWorlds",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "category": "Footsteps",
+      "downloads": [
+        {
+          "file": "source-packs\\tinyworlds-steps\\[kdd]DifferentSteps_0.zip",
+          "url": "https://opengameart.org/sites/default/files/%5Bkdd%5DDifferentSteps_0.zip",
+          "bytes": 77711,
+          "sha256": "987d072b7deaa65177e005ddd8185f2351be7c9a76cd7575dea560549c39b33b",
+          "audioFiles": [
+            "wood03.ogg",
+            "wood02.ogg",
+            "wood01.ogg",
+            "stone01.ogg",
+            "mud02.ogg",
+            "leaves02.ogg",
+            "leaves01.ogg",
+            "gravel.ogg"
+          ]
+        }
+      ],
+      "status": "downloaded"
+    },
+    {
+      "id": "artisticdude-zombies",
+      "title": "Zombies Sound Pack",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://opengameart.org/content/zombies-sound-pack",
+      "category": "Zombie voice",
+      "downloads": [
+        {
+          "file": "source-packs\\artisticdude-zombies\\zombies.zip",
+          "url": "https://opengameart.org/sites/default/files/zombies.zip",
+          "bytes": 4667201,
+          "sha256": "8096ceeb4dac35d9eef9bfe0cc6649778d1eebf141b208d394ac338b9e5be314",
+          "audioFiles": [
+            "zombies/zombie-1.wav",
+            "zombies/zombie-10.wav",
+            "zombies/zombie-11.wav",
+            "zombies/zombie-12.wav",
+            "zombies/zombie-13.wav",
+            "zombies/zombie-14.wav",
+            "zombies/zombie-15.wav",
+            "zombies/zombie-16.wav",
+            "zombies/zombie-17.wav",
+            "zombies/zombie-18.wav",
+            "zombies/zombie-19.wav",
+            "zombies/zombie-2.wav",
+            "zombies/zombie-20.wav",
+            "zombies/zombie-21.wav",
+            "zombies/zombie-22.wav",
+            "zombies/zombie-23.wav",
+            "zombies/zombie-24.wav",
+            "zombies/zombie-3.wav",
+            "zombies/zombie-4.wav",
+            "zombies/zombie-5.wav",
+            "zombies/zombie-6.wav",
+            "zombies/zombie-7.wav",
+            "zombies/zombie-8.wav",
+            "zombies/zombie-9.wav"
+          ]
+        }
+      ],
+      "status": "downloaded"
+    },
+    {
+      "id": "pagdev-fire",
+      "title": "Fireplace Sound loop",
+      "author": "PagDev",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page": "https://opengameart.org/content/fireplace-sound-loop",
+      "category": "Fire",
+      "downloads": [
+        {
+          "file": "source-packs\\pagdev-fire\\fire.wav",
+          "url": "https://opengameart.org/sites/default/files/fire.wav",
+          "bytes": 10324410,
+          "sha256": "85ca0cc60d0c037fff8b185e31ad1fcdbda6ce45eee17c3ee1318d1b8f59e330"
+        }
+      ],
+      "status": "downloaded"
+    },
+    {
+      "id": "dklon-body-hits",
+      "title": "Body Hitting Ground",
+      "author": "dklon",
+      "license": "CC-BY-3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "page": "https://opengameart.org/content/body-hitting-ground",
+      "category": "Body impacts",
+      "credit": "Body Hitting Ground by dklon, CC BY 3.0. https://opengameart.org/content/body-hitting-ground — indicate any edits when used.",
+      "downloads": [
+        {
+          "file": "source-packs\\dklon-body-hits\\body_hits.wav",
+          "url": "https://opengameart.org/sites/default/files/body_hits.wav",
+          "bytes": 901340,
+          "sha256": "112816d00fca6759a4e9bcee7866c0f3ba98a389fc3ace1176d30ea66dbcf620"
+        }
+      ],
+      "status": "downloaded"
+    }
+  ]
+}

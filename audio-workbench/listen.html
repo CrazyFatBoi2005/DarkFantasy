@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DarkFantasy · Прослушивание</title><link rel="stylesheet" href="listen.css"></head>
+<body><main>
+<header><div><p class="eyebrow">DARKFANTASY / AUDIO WORKBENCH</p><h1>Слушаем и выбираем</h1><p class="sub">43 записи · кандидаты и звуки текущего Unity-проекта</p></div><button id="save" type="button">Сохранить выбор</button></header>
+<section class="player" aria-label="Плеер"><div class="now"><span id="category" class="eyebrow">ШАГИ</span><h2 id="title">Загрузка…</h2><p id="credit" class="sub"></p></div>
+<audio id="audio" controls preload="metadata"></audio>
+<div class="play-controls"><button id="previous" type="button" aria-label="Предыдущий звук">←</button><button id="toggle" type="button" class="primary">Слушать</button><button id="next" type="button" aria-label="Следующий звук">→</button><label><input id="sequence" type="checkbox"> По очереди</label><label><input id="loop" type="checkbox"> Повторять</label></div>
+<div class="settings"><label>Громкость <span id="volume-label">50%</span><input id="volume" type="range" min="0" max="100" value="50"></label><label id="pace-wrap">Интервал шагов <span id="pace-label">650 мс</span><input id="pace" type="range" min="250" max="1400" value="650" step="50"></label></div>
+<div id="notice" role="status" aria-live="polite">Выбери звук. Пробел — слушать / пауза.</div></section>
+<nav id="filters" aria-label="Категории"><button type="button" data-group="all" aria-pressed="true">Все <span>43</span></button><button type="button" data-group="steps" aria-pressed="false">Шаги <span>8</span></button><button type="button" data-group="zombie" aria-pressed="false">Зомби <span>24</span></button><button type="button" data-group="body" aria-pressed="false">Тело <span>1</span></button><button type="button" data-group="fire" aria-pressed="false">Огонь <span>1</span></button><button type="button" data-group="project" aria-pressed="false">Из проекта <span>9</span></button></nav>
+<p class="sub">Первые 34 записи — кандидаты. «Из проекта» — существующие файлы, их выбор для финальной игры не подтверждён.</p>
+<div class="list-heading"><span>Звук</span><span>Твой выбор и заметка</span></div><div id="tracks" aria-label="Список звуков"></div>
+<footer><span id="summary">Загрузка списка…</span><span>Оценки остаются на этом компьютере. «Сохранить выбор» записывает их в папку проекта.</span></footer>
+</main><script src="listen.js"></script></body></html>

@@ -1,0 +1,310 @@
+[
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\gravel.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\leaves01.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\leaves02.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\mud02.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\stone01.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\wood01.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\wood02.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\tinyworlds-steps\\unpacked\\wood03.ogg",
+    "sourceId": "tinyworlds-steps",
+    "license": "CC0-1.0",
+    "auditioned": false
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-1.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.854,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-10.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.688,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-11.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.5,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-12.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.792,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-13.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.563,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-14.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.667,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-15.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.875,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-16.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 1.438,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-17.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 1.583,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-18.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 1.104,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-19.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.979,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-2.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.708,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-20.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.958,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-21.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 1.083,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-22.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.667,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-23.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.812,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-24.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.333,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-3.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.583,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-4.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.729,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-5.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.5,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-6.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.542,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-7.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.583,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-8.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.833,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\artisticdude-zombies\\unpacked\\zombies\\zombie-9.wav",
+    "sourceId": "artisticdude-zombies",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 0.875,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 24
+  },
+  {
+    "path": "source-packs\\pagdev-fire\\fire.wav",
+    "sourceId": "pagdev-fire",
+    "license": "CC0-1.0",
+    "auditioned": false,
+    "seconds": 29.264,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 32
+  },
+  {
+    "path": "source-packs\\dklon-body-hits\\body_hits.wav",
+    "sourceId": "dklon-body-hits",
+    "license": "CC-BY-3.0",
+    "auditioned": false,
+    "seconds": 5.108,
+    "sampleRate": 44100,
+    "channels": 2,
+    "bits": 16
+  }
+]
