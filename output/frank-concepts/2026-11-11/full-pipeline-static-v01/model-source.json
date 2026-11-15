@@ -1,0 +1,8 @@
+{
+  "model": "output/frank-concepts/2026-11-11/full-pipeline-static-v02/Frank-Meshy-Static.glb",
+  "textures": [
+    "output/frank-concepts/2026-11-11/full-pipeline-static-v02/albedo-0.png"
+  ],
+  "previewHeight": 2.2,
+  "role": "Current raw provider 4142-triangle corrective Meshy output; no local geometry/UV/texture edits"
+}
