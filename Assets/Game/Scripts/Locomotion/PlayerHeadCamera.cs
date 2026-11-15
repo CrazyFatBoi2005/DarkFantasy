@@ -232,7 +232,7 @@ namespace DarkFantasy.Locomotion
             float lowEye = capsule != null
                 ? capsule.center.y + capsule.height * .5f - .12f
                 : boneLocal.y;
-            target.y = Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
+            target.y = postureRig?.SeatedHipHeight != null ? boneLocal.y : Mathf.Lerp(restEyeHeight, lowEye, crawl) + trim.y;
             if (!seeded)
             {
                 smoothedLocalEye = target;

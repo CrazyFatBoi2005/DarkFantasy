@@ -13,11 +13,21 @@ namespace DarkFantasy.FranksConveyor
         private ConveyorInteraction previous;
         public ConveyorInteraction Focus => focus;
         public Camera ViewCamera => view;
+        public FarmBenchSeat Bench { get; internal set; }
         void Start(){view=GetComponentInChildren<Camera>();}
         void Update()
         {
             focus=null;
             if (TryGetComponent<Unity.Netcode.NetworkObject>(out var net) && net.IsSpawned && !net.IsOwner) return;
+            if (Bench && Keyboard.current != null)
+            {
+                if (Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
+                    Bench.Toggle(this);
+                }
+                return;
+            }
             if(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))
             {
                 progress=0;previous=null;
@@ -46,7 +56,8 @@ namespace DarkFantasy.FranksConveyor
             if(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this) || !DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
             if(style==null) style=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
             GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-8,15,20),"+");
-            if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),"E — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
+            if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),"E — встать",style);
+            else if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),"E — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
         }
     }
 }

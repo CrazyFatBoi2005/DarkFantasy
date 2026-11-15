@@ -90,6 +90,7 @@ namespace DarkFantasy.Locomotion
         public void HideDebugOverlay() => showDebugOverlay = false;
 
         private CharacterController controller;
+        private ProceduralRig postureRig;
 
         // Serialized so a mid-play domain reload — routine in this project, see ProceduralRig —
         // does not silently swap the measured rig for the 0.36 fallback stride.
@@ -238,6 +239,7 @@ namespace DarkFantasy.Locomotion
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            postureRig = GetComponent<ProceduralRig>();
             if (rigAnimator == null) rigAnimator = GetComponentInChildren<Animator>();
             if (rigSkin == null) rigSkin = GetComponentInChildren<SkinnedMeshRenderer>();
             metrics = RigMetrics.Measure(rigAnimator, rigSkin);
@@ -313,6 +315,12 @@ namespace DarkFantasy.Locomotion
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None : CursorLockMode.Locked;
                 Cursor.visible = Cursor.lockState != CursorLockMode.Locked;
+            }
+
+            if (postureRig?.SeatedHipHeight != null)
+            {
+                if (!DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) Look(Mouse.current,dt);
+                return;
             }
 
             // Suppress intent only: braking, gravity and collisions continue below.

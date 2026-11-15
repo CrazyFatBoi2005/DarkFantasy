@@ -456,6 +456,7 @@ namespace DarkFantasy.Locomotion
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
         public RigMetrics Metrics => metrics;
+        public float? SeatedHipHeight { get; internal set; }
         private Transform carriedObject;
         private Vector3 carriedCentre;
         private float carriedRadius;
@@ -1132,8 +1133,20 @@ namespace DarkFantasy.Locomotion
                 facing, bodyOffPlant,
                 HipsSolver.Result.Tween(tweenFromHips, heldHips, torsoT),
                 Mathf.Lerp(tweenFromSway, heldSway, torsoT), authored);
-            ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing, authoredWeight, planner.Left);
-            ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing, authoredWeight, planner.Right);
+            if (SeatedHipHeight is float seat)
+            {
+                var hipsPosition=transform.position+Vector3.up*(seat-transform.position.y);
+                hipsBone.SetPositionAndRotation(hipsPosition,hipsBone.parent.rotation*hipsRestLocalRotation);
+                var ankles=transform.position+facing*(metrics.Thigh*.75f)+Vector3.up*metrics.AnkleHeight;
+                var stance=Vector3.Cross(Vector3.up,facing)*(metrics.StanceWidth*.5f);
+                ApplyLeg(ref leftLeg,ankles-stance,Vector3.up,facing);
+                ApplyLeg(ref rightLeg,ankles+stance,Vector3.up,facing);
+            }
+            else
+            {
+                ApplyLeg(ref leftLeg, heldLeftFoot, heldLeftNormal, facing, authoredWeight, planner.Left);
+                ApplyLeg(ref rightLeg, heldRightFoot, heldRightNormal, facing, authoredWeight, planner.Right);
+            }
 
             // Airborne the springs are driven by vertical VELOCITY, not by the flight's constant
             // gravity: the arms must run against the torso — down hard at take-off, neutral at

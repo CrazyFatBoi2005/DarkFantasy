@@ -69,7 +69,8 @@ namespace DarkFantasy.Locomotion
             if (mover == null || legacy == null || model == null || anatomy == null) return;
             bool isRemote = remote && remote.isActiveAndEnabled;
             ILocomotionSource source = isRemote ? remote : mover;
-            bool eligible = useUhpa && !failed && (isRemote || mover.enabled) && CanUseUhpa(source.IsGrounded,
+            bool eligible = useUhpa && !failed && !legacy.SeatedHipHeight.HasValue &&
+                (isRemote || mover.enabled) && CanUseUhpa(source.IsGrounded,
                 stealth != null && stealth.SneakRequested, PhysicsOwnsPose);
             if (!eligible)
             {

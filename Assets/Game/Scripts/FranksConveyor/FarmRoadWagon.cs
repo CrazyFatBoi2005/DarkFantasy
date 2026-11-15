@@ -12,6 +12,10 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform vehicle;
         [SerializeField] private Vector3[] route;
         [SerializeField] private float speed = 4.2f;
+        [SerializeField] private Transform draughtHorse;
+        [SerializeField] private Transform horseHead;
+        [SerializeField] private Transform[] horseLegs;
+        [SerializeField] private Transform[] horseShins;
         private readonly NetworkVariable<double> starts = new(-1);
         private readonly HashSet<ulong> hitPlayers = new();
         private float[] lengths;
@@ -19,6 +23,30 @@ namespace DarkFantasy.FranksConveyor
 
         public void Configure(Transform model, Vector3[] path)
         { vehicle = model; route = path; }
+
+        public void ConfigureHorse(Transform horse, Transform head, Transform[] legs, Transform[] shins)
+        { draughtHorse = horse; horseHead = head; horseLegs = legs; horseShins = shins; }
+
+        public static Vector2 HoofAngles(float travelled, int leg)
+        {
+            // Diagonal pairs share one trot cycle, sampled by travelled distance on every client.
+            float phase = travelled * (2 * Mathf.PI / 2.55f) + (leg is 0 or 3 ? 0 : Mathf.PI);
+            float swing = Mathf.Sin(phase);
+            return new Vector2(26 * swing, (leg < 2 ? -36 : 38) * Mathf.Max(0, Mathf.Cos(phase)));
+        }
+
+        private void AnimateHorse(float distance)
+        {
+            if (!draughtHorse) return;
+            float frameDistance = Mathf.Floor(distance / speed * 8) * speed / 8;
+            horseHead.localRotation = Quaternion.Euler(-3 * Mathf.Sin(frameDistance * 4.93f), 0, 0);
+            for (int i = 0; i < horseLegs.Length; i++)
+            {
+                Vector2 pose = HoofAngles(frameDistance, i);
+                horseLegs[i].localRotation = Quaternion.Euler(pose.x, 0, 0);
+                horseShins[i].localRotation = Quaternion.Euler(pose.y, 0, 0);
+            }
+        }
 
         private void Awake()
         {
@@ -57,6 +85,7 @@ namespace DarkFantasy.FranksConveyor
             var direction = (route[i] - route[i - 1]).normalized;
             vehicle.SetPositionAndRotation(position + Vector3.up * (.035f * Mathf.Sin(distance * 6)),
                 Quaternion.LookRotation(direction) * Quaternion.Euler(.9f * Mathf.Sin(distance * 3.5f), 0, 1.7f * Mathf.Sin(distance * 2.5f)));
+            AnimateHorse(distance);
             if (!IsServer) return;
             float reach = 1.85f + Mathf.Min(distance - previousDistance, 1.2f);
             previousDistance = distance;
@@ -64,7 +93,10 @@ namespace DarkFantasy.FranksConveyor
             {
                 if (!player || hitPlayers.Contains(player.OwnerClientId)) continue;
                 var offset = Quaternion.Inverse(vehicle.rotation) * (player.transform.position - position);
-                if (Mathf.Abs(offset.x) > 1.3f || Mathf.Abs(offset.y) > 1.4f || Mathf.Abs(offset.z) > reach) continue;
+                bool hitCart = Mathf.Abs(offset.x) <= 1.3f && Mathf.Abs(offset.y) <= 1.4f && Mathf.Abs(offset.z) <= reach;
+                bool hitHorse = draughtHorse && Mathf.Abs(offset.x) <= .65f && Mathf.Abs(offset.y) <= 1.65f
+                    && Mathf.Abs(offset.z - draughtHorse.localPosition.z) <= 1.24f + (reach - 1.85f);
+                if (!hitCart && !hitHorse) continue;
                 if (!player.TryGetComponent<PlayerImpactReceiver>(out var impact) || !impact.Ragdoll
                     || !impact.Ragdoll.GetHeadSphere(out var contact, out _)) continue;
                 hitPlayers.Add(player.OwnerClientId);
