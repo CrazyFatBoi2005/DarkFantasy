@@ -1,0 +1,58 @@
+{
+  "package_assets": [
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Matte.mat",
+      "sha256": "653b2440d4b73b02f5036842ef1019e9cca237ab4891cf03d4896419049870e1"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Lab_Wood.mat",
+      "sha256": "62953b4b17131eb11a2491a243a177b582e0752ec7e199c97d8dbcbb46fe5211"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Takeoff_8fps.anim",
+      "sha256": "af9b4b59bc545fa6361e4099a9dab3aee8194d8b6a0fb557745433767166eada"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Perch_8fps.anim",
+      "sha256": "c842988ceaad58ff1f86d1166ceb31ecc581712f73b93ea8b8b5d07203e3adf1"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_FlightRig.glb",
+      "sha256": "7517adaa09346a185500befa03c221b4424aa44a370cff23c2f7b170078340a5"
+    },
+    {
+      "path": "Assets/Game/Scripts/Tests/RavenFlightLabPreview.cs",
+      "sha256": "ff654dcddbd876bd7223dc54079ec4952c3b95697b24c0ab1939ad8508a1a54c"
+    },
+    {
+      "path": "Assets/Game/Prefabs/Raven_FlightLab.prefab",
+      "sha256": "b35d3219097c2bafa8e704df1c33c987007f4fa20d759847837dbd492f7ef113"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Land_8fps.anim",
+      "sha256": "d8d112405964afb554605310cdc83aba461d8e2329e796ece06e93e75ce0f941"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Lab_Ground.mat",
+      "sha256": "3684f3a3515983fd20ae2538b44045ab9c0bc4ce93af4e558e8b3276a1cff614"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Albedo.png",
+      "sha256": "39d1ad3f66379936b766e546f9e9cdd0980dd91735ee07ace636e0b7ee9dcf1f"
+    },
+    {
+      "path": "Assets/Game/Scenes/Tests/RavenFlightLab.unity",
+      "sha256": "230677b85e24c5113b5b3f9d90e8aa6c91ccd170fd91c46a026deb7ebb61fb46"
+    },
+    {
+      "path": "Assets/Game/Art/Models/NecromancerRaven/Raven_Flight_8fps.anim",
+      "sha256": "02055fe8324f52f092b59dd295f0a62f07bcd69493b04da008c08440d69620cf"
+    }
+  ],
+  "asset_count": 12,
+  "package_payloads_match_worktree": true,
+  "original_meshy_binary_prefix_preserved": true,
+  "native_editmode_passed": 13,
+  "native_play_passed": true,
+  "native_files_copied": 847
+}

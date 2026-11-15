@@ -1,0 +1,57 @@
+[
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/turnaround.png",
+    "sha256": "D406AA34FFF517A6BA708784C5D7E95C990F43D9CE90D4DBF8A787D0F658D3E4",
+    "bytes": 1630565
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/wings-open.png",
+    "sha256": "BD32F1F31F75062C92368427BC58DD56691059FF32E9A350EC71BB0CE80F2B9B",
+    "bytes": 1542184
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/front.png",
+    "sha256": "753975899DEDADBE167ECEB1AA4713BDADA6501C6E467B6B352EEB048349A6BC",
+    "bytes": 1413318
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/left.png",
+    "sha256": "A9253648D39DA2745E18F0595FA778817F1CA11D3D94745B0FE8DB40CDF333F6",
+    "bytes": 1510918
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/back.png",
+    "sha256": "8DE38C77FAB71697264E87C23018746CEF1C17C5D22651E70D7C79A4A2619A31",
+    "bytes": 1387227
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/approved-a.png",
+    "sha256": "D38F976DAC16186707F31C10FFCE70BBE05C3130FD8F291EF5D5E8E57E312E00",
+    "bytes": 1711068
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/base-turnaround.png",
+    "sha256": "9F83EC6DAA094FA2090438E478068DD6266B8E9ED7008CC021B7D059AE08E18F",
+    "bytes": 1594423
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/user-lantern-raven.png",
+    "sha256": "1B3A1A8DF8E792FDEB5BE5C2FBD4E752725BF2EB2C562781326EC1CE245760D9",
+    "bytes": 819887
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/user-skull-raven.png",
+    "sha256": "B97EC7C3877C79DF039152806A724C2916424BA5FFB2A9948CFECE2B0C55469A",
+    "bytes": 875518
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/project-skeleton-style.png",
+    "sha256": "D6A32459DC665C3AC102CB81ABC02C077A4C231CA4B240261C0DA1C7623F6359",
+    "bytes": 1702885
+  },
+  {
+    "file": "design/concepts/necromancer-raven/a-collar-v1/references/project-gameplay.png",
+    "sha256": "4E4BF9741CDC22B41EA6FFA3434F7D82859D645EB0E269EF722F6F268E0A0E85",
+    "bytes": 219603
+  }
+]

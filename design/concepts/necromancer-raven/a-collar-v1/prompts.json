@@ -1,0 +1,45 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": false,
+  "roleNotes": "approved-a is accepted object identity; user illustration refs are shape/mood, skeleton master is STYLE, project gameplay is PROJECT; generated detail sheets await final review",
+  "prompts": [
+    {
+      "output": "turnaround.png",
+      "inputs": [
+        "references/base-turnaround.png",
+        "references/approved-a.png"
+      ],
+      "prompt": "Precisely edit the FIRST attached approved raven turnaround sheet, adding the newly selected removable accessory. Keep the existing three views FRONT / LEFT SIDE facing left / BACK in one row, their exact size, common ground line and alignment, the same raven anatomy, black plumage, heavy beak, faceted texture, flat grey background and flat lighting. The second image is the approved identity reference only; do not reproduce its dynamic pose or stone perch. Add ONE fitted aged dark brown leather collar around the base of the raven's neck, partly nestled beneath the throat feather line, and ONE small flat pale aged-bone seal/medallion directly fastened at the center front of the collar. No dangling chain or loose pendant. The seal is a simple irregular hexagonal bone plaque, approximately ONE THIRD of the beak length in height, with a single deep rough angular carved sigil (a short vertical notch crossed by two oblique strokes), not a skull face or readable text. Leather collar visible at front and side where feathers part, not a scarf or chest armor. Small plain dark iron buckle on the bird's LEFT side of its neck; keep same world-side placement in all views. Back of neck: a small visible stretch of the SAME narrow leather collar, no seal on the back. In LEFT profile the front chest seal is seen edge-on toward the left of the bird, buckle visible. In FRONT the same side buckle lies on VIEWER RIGHT. Chest seal is physically attached to collar and hangs only the short distance of its own thickness, flush and secure, no freely swinging length. Collar must not surround the beak, lower jaw or wings. Keep all body parts, feet and tail inside frame with more margin around front and back outer edges than in the original sheet. True orthographic front, left profile, back, identical scale, same neutral standing pose and folded wings. Uniform neutral mid-grey background, no gradient/floor/grid, no cast shadows, labels, arrows, text, smoke, glow or extra objects. This is the canonical modeling turnaround with the accessory, not a redesign of the bird."
+    },
+    {
+      "output": "wings-open.png",
+      "inputs": [
+        "turnaround.png"
+      ],
+      "prompt": "Create a supplementary orthographic WING CONSTRUCTION reference for the EXACT approved black raven shown in the attached three-view sheet. Keep the same stocky body, heavy curved beak, angular brow and nape, charcoal feathers, short dark legs and the chosen narrow aged dark-brown leather collar with flat hexagonal pale bone seal at center chest. Small dark iron buckle belongs on bird's LEFT, viewer right in front view. The seal's carved marking is simple and consistent with the reference. Show TWO views of the SAME BIRD with wings fully extended symmetrically sideways in a neutral rigging reference pose: FRONT view across the TOP HALF and BACK view across the BOTTOM HALF. Both straight orthographic cameras, same full wingspan and same scale, plain uniform mid-grey background without gradient/floor/grid. Wings laterally extended near horizontal, anatomically credible shoulder/elbow/wrist, broad feather groups, inner coverts overlapping long primaries correctly, do not stretch arm joints to a human T-pose. Tail hangs relaxed behind body; feet beneath torso in a normal neutral standing pose, no dynamic landing, no curled attack claws. In top FRONT view show breast, collar and front face; in lower BACK view show dorsal feathers, nape and back of collar, NO seal on back. Keep generous whitespace around all tips, complete tails and feet. Dark raven proportions should match the attached sheet, no owl or eagle redesign, no horns or extra crests. Clearly volumetric matte low-poly game model concept with broad hand-painted texture patches and flat diffuse even lighting without cast shadows. No environment, platform, perspective, foreshortening, dramatic light, fog, smoke, glitter, magic glow, text, lettering, labels, arrows or watermark. This is an anatomical reference for modeling the extended wings and rig, not a flying action scene."
+    },
+    {
+      "output": "front.png",
+      "inputs": [
+        "turnaround.png"
+      ],
+      "prompt": "Extract ONLY the LEFTMOST FRONT VIEW raven from the attached approved model sheet into a standalone square modeling reference. This is a precision extraction/reframing task, not a redesign. Preserve its exact anatomy, frontal neutral standing pose, folded wings, black low-poly feather shapes, eye and beak shapes, pale hexagonal bone chest seal and its existing incised mark, brown leather collar and buckle at VIEWER RIGHT (bird's left). Do not mirror it. Entire bird from crown tips through all toe claws and full tail comfortably inside frame. Center horizontally, crown at about 12 percent image height and lowest claw at about 88 percent, maximum silhouette span fits within 80 percent image width. Keep orthographic full front, both feet in exactly same pose as source; no stone perch, no ground. Background uniform flat solid mid-grey; diffuse even neutral light, retain source matte broad painted patches. Remove the middle and right birds entirely. No added details, no change of accessory, no pose change, no perspective, no new feather shapes, no extra creature, no shadows on background, text, labels or watermark. Output one bird only."
+    },
+    {
+      "output": "left.png",
+      "inputs": [
+        "turnaround.png",
+        "front.png"
+      ],
+      "prompt": "Extract ONLY the MIDDLE LEFT SIDE PROFILE raven from image 1's approved model sheet into a standalone SQUARE modeling reference. Image 2 establishes framing/scale only for the companion FRONT reference. Precision extraction/reframing, not redesign: preserve the exact left-facing profile, neutral standing pose, folded wing shape, curved heavy beak, black charcoal low-poly feather blocks, nape spikes, legs, feet and long wedge tail of the MIDDLE bird in image 1. True orthographic LEFT SIDE, not three-quarter. Keep chosen narrow worn brown leather collar; small dark iron buckle on visible left neck side. The hexagonal bone plaque is on FRONT chest, to the left near throat, visible only edge-on here, NOT centered on side of neck and NOT another big pendant. No extra accessories. Same whole bird height as companion front at around 82 percent square canvas height, centered in frame with enough horizontal space for beak and tail (both fully included). Uniform solid mid-grey background without gradient, floor or cast shadow; flat diffuse neutral illumination and same matte broad painted texture. Do not mirror, change anatomy, grow the collar or beak, spread wings, change pose or redraw feather style. Remove other views. No perch, fog, text, labels, grid or watermark. One complete bird only."
+    },
+    {
+      "output": "back.png",
+      "inputs": [
+        "turnaround.png",
+        "front.png"
+      ],
+      "prompt": "Extract ONLY the RIGHTMOST BACK VIEW raven from image 1's approved three-view model sheet into a standalone SQUARE modeling reference. Image 2 is companion FRONT view used ONLY for scale/framing. This is precise extraction/reframing, not redesign. Preserve exact orthographic rear neutral standing pose with folded wings, same robust black raven, nape spikes and back feather masses, long wedge tail, legs and feet as image 1's rightmost bird. No face, eye or beak visible from true BACK view. Narrow brown leather collar crosses the back base of neck under feather tips; the pale bone seal belongs on FRONT CHEST and must NOT appear anywhere on the back. Buckle is on bird's left side, mostly occluded in rear view, don't relocate it. Same bird height as companion image 2, crown at roughly 8 percent and lowest claw at roughly 90 percent of square canvas, keep full tail and all toes in frame and horizontally centered. Whole background uniform solid mid-grey, flat diffuse neutral lighting, no floor/perch/shadow, preserve charcoal-black low-poly faceted texture and broad feather patches. Remove the other birds. Do not mirror, invent a rear medallion, change feathers or proportions, extend wings, add accessories or make a different pose. No perspective, three-quarter angle, text, labels, grid, logos, watermark or environment. One whole rear-view bird only."
+    }
+  ]
+}
