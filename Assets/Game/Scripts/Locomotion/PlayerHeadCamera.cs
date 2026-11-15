@@ -283,7 +283,7 @@ namespace DarkFantasy.Locomotion
             Vector3 eyeWorld = body.TransformPoint(smoothedLocalEye);
             if (watcher != null)
                 eyeWorld.y = groundHeight.Step(eyeWorld.y, body.position, mover.IsGrounded,
-                    groundedHeightResponse, Time.deltaTime);
+                    groundedHeightResponse, Time.deltaTime, watcher.AppliedSupportHeight);
             Vector3 anchor = CameraWallClamp.BodyAnchor(body, capsule, eyeWorld);
             float near = lens != null ? lens.nearClipPlane : .03f;
             float halfPlane = lens != null ? near * Mathf.Tan(lens.fieldOfView * Mathf.Deg2Rad * .5f)
@@ -341,7 +341,7 @@ namespace DarkFantasy.Locomotion
         private bool seeded, wasGrounded;
         private float height, velocity;
         private Vector3 previousRoot;
-        public float Step(float target, Vector3 root, bool grounded, float response, float dt)
+        public float Step(float target, Vector3 root, bool grounded, float response, float dt, float supportHeight = 0f)
         {
             if (!seeded || (root-previousRoot).sqrMagnitude>1f)
             {
@@ -350,7 +350,7 @@ namespace DarkFantasy.Locomotion
             else if (dt>0)
             {
                 // Carry airborne root displacement immediately; ease only the remaining eye offset.
-                if (!grounded) height+=root.y-previousRoot.y;
+                height += grounded ? supportHeight : root.y - previousRoot.y;
                 if (grounded!=wasGrounded) velocity=0;
                 height=Mathf.SmoothDamp(height,target,ref velocity,grounded?response:.08f,Mathf.Infinity,dt);
             }

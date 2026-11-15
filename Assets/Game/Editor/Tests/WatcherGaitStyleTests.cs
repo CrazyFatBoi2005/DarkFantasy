@@ -226,6 +226,43 @@ namespace DarkFantasy.EditorTests
             finally {if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
         }
 
+        [TestCase(-1)] [TestCase(1)]
+        public void WatcherStanceTravelsWithMovingPlatform(int direction)
+        {
+            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            UHPARigData rig = null;
+            try
+            {
+                var anatomy = AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                Assert.That(RigBinder.TryBind(root.transform, anatomy, out var binding, out _), Is.True);
+                rig = UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var source = new WatcherStyleMotionSource(rig, WatcherGaitStyle.Default);
+                var input = new UHPAGaitInput {
+                    RootRotation=quaternion.identity, GroundNormal=new float3(0,1,0),
+                    SupportRotation=quaternion.identity, SupportDeltaRotation=quaternion.identity,
+                    HasGroundedSample=1, Grounded=1
+                };
+                var standing = new UHPAPoseInput();
+                source.SetInput(input);
+                source.Fill(ref standing, 1f / 60);
+                input.SupportId = 1;
+                input.HasSupportTransport = 1;
+                input.SupportDeltaPosition = new float3(0, direction * .05f, 0);
+                for (int frame = 0; frame < 400; frame++)
+                {
+                    input.RootPosition += input.SupportDeltaPosition;
+                    input.GroundPoint = input.SupportPosition = input.RootPosition;
+                    source.SetInput(input);
+                    var pose = new UHPAPoseInput();
+                    source.Fill(ref pose, 1f / 60);
+                    Assert.That(pose.PelvisOffset.y, Is.EqualTo(standing.PelvisOffset.y).Within(.06f));
+                    Assert.That(pose.LeftLeg.Position.y, Is.EqualTo(standing.LeftLeg.Position.y).Within(.06f));
+                    Assert.That(pose.RightLeg.Position.y, Is.EqualTo(standing.RightLeg.Position.y).Within(.06f));
+                }
+            }
+            finally { if (rig != null) UHPARigDataRegistry.Release(rig); Object.DestroyImmediate(root); }
+        }
+
         [Test]
         public void LiveStyleChangesPreservePhaseAndProduceFiniteWatcherPoses()
         {

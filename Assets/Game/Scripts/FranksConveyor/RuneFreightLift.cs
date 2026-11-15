@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Unity.Netcode;
+using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -158,13 +159,16 @@ namespace DarkFantasy.FranksConveyor
 
         private void TranslatePassengers(Vector3 delta)
         {
+            if (delta == Vector3.zero) return;
             foreach (var item in transported)
             {
                 if (item == null || item.IsChildOf(cabin)) continue;
                 bool hasCarrier = false;
                 foreach (var other in transported)
                     if (other != null && other != item && item.IsChildOf(other)) { hasCarrier = true; break; }
-                if (!hasCarrier) item.position += delta;
+                if (hasCarrier) continue;
+                item.position += delta;
+                if (item.TryGetComponent<WatcherUhpaLocomotion>(out var rig)) rig.CarryBySupport(cabin, delta);
             }
         }
 

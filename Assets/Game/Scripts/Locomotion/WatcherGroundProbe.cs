@@ -18,6 +18,14 @@ namespace DarkFantasy.Locomotion
         public WatcherGroundProbe(Transform ignoreRoot,int groundMask,float castHeight=.65f,float castDistance=1.8f)
         {owner=ignoreRoot;mask=groundMask;height=castHeight;distance=castDistance;}
 
+        internal void TranslateCache(float3 delta)
+        {
+            leftFilter.Height += delta.y;
+            rightFilter.Height += delta.y;
+            leftFilter.Previous += delta;
+            rightFilter.Previous += delta;
+        }
+
         public UHPAGroundHit Sample(Vector3 point)
         {
             int count=Physics.RaycastNonAlloc(point+Vector3.up*height,Vector3.down,hits,distance,mask,QueryTriggerInteraction.Ignore);
