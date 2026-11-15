@@ -28,6 +28,9 @@
 
 Редакция от 5 ноября 2026 года. Исходные документы ниже сохраняют историю и статус своих решений; расхождения разобраны в полном документе. Файл GDD.md ниже является более ранней тематической выдержкой.
 
+- [Анимации персонажей —8fps](character-animation-cadence.md): вся анимация персонажей, включая перемещение и кат-сцены; частота игры независима.
+- [Фрэнк — проверка ходьбы](frank-walk-review.md): модель, сцена, управление и проверка деформаций.
+
 This index records decisions supported by the current project and the item/throw conversation. It is not a reconstruction of the missing earlier full GDD.
 
 ## Новое визуальное направление — 2026-11-05
