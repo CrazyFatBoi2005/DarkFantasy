@@ -1,3 +1,4 @@
+using DarkFantasy.Rendering;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -13,7 +14,7 @@ namespace DarkFantasy
         private Quaternion overviewRotation;
         private Mode mode;
         private float yaw, pitch;
-        private bool looking;
+        private bool mouseCaptured;
 
         public bool IsOverview => mode == Mode.Overview;
 
@@ -32,15 +33,13 @@ namespace DarkFantasy
             if (keyboard.oKey.wasPressedThisFrame) SetMode(Mode.Overview);
             if (keyboard.gKey.wasPressedThisFrame) SetMode(Mode.Walk);
             if (keyboard.fKey.wasPressedThisFrame) SetMode(Mode.Fly);
-            bool look = !IsOverview && Application.isFocused && mouse.rightButton.isPressed && !keyboard.escapeKey.wasPressedThisFrame;
-            if (look != looking)
+            if (keyboard.escapeKey.wasPressedThisFrame || !Application.isFocused) CaptureMouse(false);
+            if (mouse.leftButton.wasPressedThisFrame)
             {
-                looking = look;
-                Cursor.lockState = look ? CursorLockMode.Locked : CursorLockMode.None;
-                Cursor.visible = !look;
+                if (!PressWorldButton(mouse.position.ReadValue()) && !IsOverview) CaptureMouse(true);
             }
             if (IsOverview) return;
-            if (looking)
+            if (mouseCaptured)
             {
                 var delta = mouse.delta.ReadValue() * .12f;
                 yaw += delta.x;
@@ -74,21 +73,41 @@ namespace DarkFantasy
                 transform.position = new Vector3(transform.position.x, 1.65f, transform.position.z);
             mode = next;
             view.orthographic = IsOverview;
+            CaptureMouse(!IsOverview);
+        }
+
+        private bool PressWorldButton(Vector2 pointer)
+        {
+            Vector2 uv = new Vector2(.5f, .5f);
+            if (!mouseCaptured)
+            {
+                var rect = new Rect(0, 0, Screen.width, Screen.height);
+                if (TryGetComponent<ReadablePixelCanvas>(out var pixels) && pixels.TryGetDisplayRect(out var display))
+                    rect = display;
+                if (!rect.Contains(pointer)) return false;
+                uv = Rect.PointToNormalized(rect, pointer);
+            }
+            if (!Physics.Raycast(view.ViewportPointToRay(uv), out var hit, view.farClipPlane)) return false;
+            var panel = hit.collider.GetComponentInParent<CreaturePenControls>();
+            return panel && panel.Press(hit.collider);
+        }
+
+        private void CaptureMouse(bool capture)
+        {
+            if (mouseCaptured == capture) return;
+            mouseCaptured = capture;
+            Cursor.lockState = capture ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !capture;
         }
 
         private void OnGUI()
         {
-            GUI.Box(new Rect(12, 12, Mathf.Min(Screen.width - 24, 580), 26),
-                IsOverview ? "O: Overview    G: Walk    F: Fly" :
-                "WASD: Move    RMB: Look    Shift: Fast    Q/E: Down/Up (Fly)    O: Overview");
+            GUI.Box(new Rect(12, 12, Mathf.Min(Screen.width - 24, 650), 26),
+                IsOverview ? "O: Overview    G: Walk    F: Fly    Click a pen button" :
+                "WASD: Move    Mouse: Look    Click: Use    Esc: Free cursor    Q/E: Down/Up    O: Overview");
+            if (mouseCaptured) GUI.Label(new Rect(Screen.width * .5f - 4, Screen.height * .5f - 10, 16, 20), "+");
         }
 
-        private void OnDisable()
-        {
-            if (!looking) return;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-            looking = false;
-        }
+        private void OnDisable() => CaptureMouse(false);
     }
 }

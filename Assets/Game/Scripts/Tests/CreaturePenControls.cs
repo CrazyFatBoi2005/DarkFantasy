@@ -1,4 +1,3 @@
-using DarkFantasy.Rendering;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -7,8 +6,9 @@ namespace DarkFantasy
 {
     public sealed class CreaturePenControls : MonoBehaviour
     {
-        [SerializeField] private Camera view;
         [SerializeField] private TextMesh label;
+        [SerializeField] private TextMesh clipLabel;
+        [SerializeField] private Collider[] buttons;
         [SerializeField] private Animator animator;
         [SerializeField] private Animation legacy;
         [SerializeField] private RavenFlightLabPreview raven;
@@ -24,10 +24,11 @@ namespace DarkFantasy
         private int Count => clips.Length + (raven ? 1 : 0);
         private bool Flight => raven && selection == 0;
 
-        public void Configure(Camera camera, TextMesh namePlate, GameObject model, AnimationClip[] available)
+        public void Configure(TextMesh namePlate, TextMesh currentClip, Collider[] worldButtons, GameObject model, AnimationClip[] available)
         {
-            view = camera;
             label = namePlate;
+            clipLabel = currentClip;
+            buttons = worldButtons;
             animator = model.GetComponentInChildren<Animator>(true);
             legacy = model.GetComponentInChildren<Animation>(true);
             raven = model.GetComponent<RavenFlightLabPreview>();
@@ -36,7 +37,6 @@ namespace DarkFantasy
 
         private void Start()
         {
-            label.GetComponent<Renderer>().enabled = false;
             if (raven)
             {
                 ravenStart = raven.transform.position;
@@ -45,6 +45,7 @@ namespace DarkFantasy
                 raven.ApplyTime(0);
             }
             Select(0);
+            RefreshPanel();
         }
 
         public void Select(int delta)
@@ -54,6 +55,7 @@ namespace DarkFantasy
             selection = (selection + Count + delta) % Count;
             elapsed = 0;
             sampledAt = -1;
+            RefreshPanel();
             if (Flight)
             {
                 raven.ApplyTime(0);
@@ -80,7 +82,9 @@ namespace DarkFantasy
 
         public void Toggle()
         {
-            if (Count != 0) playing = !playing;
+            if (Count == 0) return;
+            playing = !playing;
+            RefreshPanel();
         }
 
         private void Update()
@@ -105,34 +109,28 @@ namespace DarkFantasy
             else if (legacy) clip.SampleAnimation(legacy.gameObject, time);
         }
 
-        private void OnGUI()
+        public bool Press(Collider hit)
         {
-            var viewport = view.WorldToViewportPoint(label.transform.position);
-            if (viewport.z <= 0 || viewport.x < .04f || viewport.x > .96f || viewport.y < .035f || viewport.y > .96f)
-                return;
-            if (view.TryGetComponent<CreaturePensCamera>(out var navigation) && !navigation.IsOverview)
+            int index = System.Array.IndexOf(buttons, hit);
+            if (index < 0) return false;
+            if (index == 1) Toggle();
+            else if (Count > 1) Select(index == 0 ? -1 : 1);
+            return true;
+        }
+
+        private void RefreshPanel()
+        {
+            clipLabel.text = Count == 0 ? "No clips" : Flight ? "Flight route" :
+                label.text == "Horse" || label.text == "Frank" ? "Walk" :
+                    clips[selection - (raven ? 1 : 0)].name.Replace("_", " ");
+            if (clipLabel.text.Length > 22) clipLabel.text = clipLabel.text.Substring(0, 21) + "…";
+            for (int i = 0; i < buttons.Length; i++)
             {
-                var nearest = view.transform.position;
-                nearest.y = label.transform.position.y;
-                if ((nearest - label.transform.position).sqrMagnitude > 42 || Cursor.lockState == CursorLockMode.Locked) return;
+                var glyph = buttons[i].GetComponentInChildren<TextMesh>();
+                glyph.color = (i == 1 ? Count > 0 : Count > 1)
+                    ? new Color32(241, 230, 204, 255) : new Color32(133, 134, 126, 255);
+                if (i == 1) glyph.text = playing && Count > 0 ? "STOP" : "PLAY";
             }
-            var rect = new Rect(0, 0, Screen.width, Screen.height);
-            if (view.TryGetComponent<ReadablePixelCanvas>(out var pixels) && pixels.TryGetDisplayRect(out var display))
-                rect = display;
-            float width = Mathf.Min(190, rect.width * .24f);
-            float x = rect.x + viewport.x * rect.width - width / 2;
-            float y = Screen.height - rect.y - viewport.y * rect.height - 25;
-            var caption = Count == 0 ? "No clips" : Flight ? "Flight route" :
-                label.text == "Horse" ? "Walk" : label.text == "Frank" ? "Walk" : clips[selection - (raven ? 1 : 0)].name.Replace("_", " ");
-            if (caption.Length > 18) caption = caption.Substring(0, 17) + "…";
-            GUI.Box(new Rect(x, y, width, 49), $"{label.text}  ·  {caption}");
-            bool enabled = GUI.enabled;
-            GUI.enabled = enabled && Count > 1;
-            if (GUI.Button(new Rect(x + 4, y + 23, 28, 22), "◀")) Select(-1);
-            if (GUI.Button(new Rect(x + width - 32, y + 23, 28, 22), "▶")) Select(1);
-            GUI.enabled = enabled && Count > 0;
-            if (GUI.Button(new Rect(x + 35, y + 23, width - 70, 22), playing && Count > 0 ? "Stop" : "Play")) Toggle();
-            GUI.enabled = enabled;
         }
 
         private void OnDestroy()
