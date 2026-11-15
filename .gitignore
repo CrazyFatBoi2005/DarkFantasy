@@ -127,3 +127,11 @@ __pycache__/
 
 # Local map validation builds, dependency backups and raw captures
 /output/player-map/polish/
+# FMOD audio pipeline: authored data and Audio/Build are tracked; caches are local.
+/Audio/FMOD/**/.cache/
+/Audio/FMOD/**/.user/
+/Audio/FMOD/**/.unsaved/
+/[Aa]ssets/Plugins/FMOD/Cache/
+/[Aa]ssets/Plugins/FMOD/Cache.meta
+/[Aa]ssets/StreamingAssets/**/*.bank
+/[Aa]ssets/StreamingAssets/**/*.bank.meta
