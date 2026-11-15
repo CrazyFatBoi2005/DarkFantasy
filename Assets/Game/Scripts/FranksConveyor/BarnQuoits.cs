@@ -18,7 +18,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var go=GameObject.CreatePrimitive(PrimitiveType.Sphere);go.name="Bone token";go.transform.position=launch.position;go.transform.localScale=Vector3.one*.18f;go.GetComponent<Renderer>().sharedMaterial=tokenMaterial;
             var rb=go.AddComponent<Rigidbody>();rb.mass=.2f;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
-            float time=.9f;var delta=target.position-launch.position;var velocity=delta/time-Physics.gravity*time*.5f;velocity+=Vector3.right*((Power-.5f)*5);
+            float time=.9f;var delta=target.position-launch.position;var velocity=delta/time-Physics.gravity*time*.5f;velocity-=Vector3.ProjectOnPlane(delta,Vector3.up).normalized*((Power-.5f)*5);
             rb.linearVelocity=velocity;tokens.Add(rb);throws++;
             if(tokens.Count>12){var old=tokens[0];tokens.RemoveAt(0);settled.Remove(old);if(old!=null)Destroy(old.gameObject);}
         }

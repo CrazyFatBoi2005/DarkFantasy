@@ -13,7 +13,6 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private RuneFreightLift lift;
         [SerializeField] private FarmSheepRound round;
         [SerializeField] private ConveyorInteraction[] switches;
-        [SerializeField, Min(1)] private float switchReach = 3.8f;
         [SerializeField, Min(.05f)] private float departureDelay = .25f;
         private readonly NetworkVariable<Trip> trip = new();
         private uint applied;
@@ -60,34 +59,39 @@ namespace DarkFantasy.FranksConveyor
             if (IsSpawned && index >= 0) RequestRpc(index);
         }
 
+        public bool CanRequest(ConveyorInteraction control, ConveyorPlayerInteraction actor)
+            => Refusal(control, actor) == null;
+
+        private string Refusal(ConveyorInteraction control, ConveyorPlayerInteraction actor)
+        {
+            if (!lift || !lift.Cabin || !control || !control.isActiveAndEnabled || switches == null || Array.IndexOf(switches, control) < 0
+                || Moving || lift.IsMoving) return "switch or trip unavailable";
+            if (!actor || PlayerActionLocks.Blocks(actor) || !SkeletonBody.AllowsBodyInput(actor))
+                return "actor unavailable";
+            bool cabinControl = control.transform.IsChildOf(lift.Cabin);
+            if (cabinControl && !lift.ContainsPlayer(actor.transform.position)) return "player is outside cabin";
+            if (!actor.CanReach(control.transform, control.GetComponentInChildren<Collider>(),
+                checkSight: !cabinControl, ignorePlayers: true)) return "switch out of reach or blocked";
+            bool up = GoesUp(control);
+            if (!control.MayRequestTrip(up) || !up && round && !round.Ready) return "intake incomplete";
+            return lift.TravelSeconds(up) < .05f ? "already at landing" : null;
+        }
+
+        private bool GoesUp(ConveyorInteraction control)
+            => control.Action == FarmAction.LiftToggle ? !lift.AtUpper : control.Action == FarmAction.LiftUp;
+
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
         private void RequestRpc(int index, RpcParams rpc = default)
         {
             LastRefusal = null;
-            if (index < 0 || index >= switches.Length || Moving || lift.IsMoving) { LastRefusal = "switch or trip unavailable"; return; }
-            if (!NetworkManager.ConnectedClients.TryGetValue(rpc.Receive.SenderClientId,out var client) || !client.PlayerObject) return;
-            var player = client.PlayerObject;
+            if (index < 0 || index >= switches.Length) { LastRefusal = "switch unavailable"; return; }
+            if (!NetworkManager.ConnectedClients.TryGetValue(rpc.Receive.SenderClientId, out var client)
+                || !client.PlayerObject || !client.PlayerObject.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
             var control = switches[index];
-            if (!control || !control.isActiveAndEnabled || PlayerActionLocks.Blocks(player)
-                || !SkeletonBody.AllowsBodyInput(player)) { LastRefusal = "actor or switch unavailable"; return; }
-            var eye = player.transform.position + Vector3.up * 1.2f;
-            var collider = control.GetComponentInChildren<Collider>();
-            var target = collider ? collider.ClosestPoint(eye) : control.transform.position;
-            var offset = target-eye;
-            if (offset.sqrMagnitude > switchReach*switchReach) { LastRefusal = "out of reach"; return; }
-            bool cabinControl = control.transform.IsChildOf(lift.Cabin);
-            if (cabinControl)
-            {
-                if (!lift.ContainsPlayer(player.transform.position)) { LastRefusal = "player is outside cabin"; return; }
-            }
-            else foreach (var hit in Physics.RaycastAll(eye,offset.normalized,Mathf.Max(0,offset.magnitude-.035f),~0,QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(player.transform) && !hit.transform.IsChildOf(control.transform)
-                    && !hit.collider.GetComponentInParent<DarkFantasy.Net.NetPlayer>())
-                { LastRefusal = "blocked by " + hit.collider.name; return; }
-            bool up = control.Action == FarmAction.LiftToggle ? !lift.AtUpper : control.Action == FarmAction.LiftUp;
-            if (!control.MayRequestTrip(up) || !up && round && !round.Ready) { LastRefusal = "intake incomplete"; return; }
+            LastRefusal = Refusal(control, actor);
+            if (LastRefusal != null) return;
+            bool up = GoesUp(control);
             float seconds = lift.TravelSeconds(up);
-            if (seconds < .05f) return;
             trip.Value = new Trip { Id = trip.Value.Id + 1, Up = up, Start = NetworkManager.ServerTime.Time + departureDelay, Duration = seconds };
         }
 

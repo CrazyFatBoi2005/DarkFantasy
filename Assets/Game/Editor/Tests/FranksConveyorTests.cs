@@ -5,6 +5,69 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FranksConveyorTests
     {
+        [Test]
+        public void FarmDoorUsesTheSameReachForAimAndUse()
+        {
+            var root = new GameObject("Interaction range test");
+            var actor = root.AddComponent<ConveyorPlayerInteraction>();
+            var door = new GameObject("Door");
+            door.transform.SetParent(root.transform);
+            var panel = door.AddComponent<BoxCollider>();
+            panel.size = new Vector3(1, 2, .4f);
+            var hinge = door.AddComponent<DoorInteract>();
+            var control = door.AddComponent<ConveyorInteraction>();
+            control.Configure(FarmAction.Door, "Door", null);
+            var aim = new Ray(new Vector3(0, 1.2f, 0), Vector3.forward);
+            try
+            {
+                door.transform.position = new Vector3(0, 1.2f, 4.6f);
+                Physics.SyncTransforms();
+                Assert.AreSame(control, actor.PickTarget(aim), "Use the near face of the door at 4.4 m.");
+                actor.PickTarget(aim).Use(actor);
+                Assert.AreEqual("закрыть дверь", hinge.Label);
+
+                door.transform.position += Vector3.forward * .2f;
+                Physics.SyncTransforms();
+                Assert.IsNull(actor.PickTarget(aim));
+                control.Use(actor);
+                Assert.AreEqual("закрыть дверь", hinge.Label, "Outside reach must reject direct use too.");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void StoryLockAndObstructionPreventBothDoorFocusAndUse()
+        {
+            var root = new GameObject("Interaction visibility test");
+            var actor = root.AddComponent<ConveyorPlayerInteraction>();
+            var door = new GameObject("Door");
+            door.transform.SetParent(root.transform);
+            door.transform.position = new Vector3(0, 1.2f, 3.8f);
+            door.AddComponent<BoxCollider>().size = new Vector3(1, 2, .25f);
+            var hinge = door.AddComponent<DoorInteract>();
+            var control = door.AddComponent<ConveyorInteraction>();
+            control.Configure(FarmAction.Door, "Door", null);
+            var wall = new GameObject("Low wall");
+            wall.transform.position = new Vector3(0, .75f, 1.8f);
+            wall.AddComponent<BoxCollider>().size = new Vector3(1, 1.5f, .3f);
+            var aim = new Ray(new Vector3(0, 1.8f, 0), Vector3.forward);
+            try
+            {
+                Physics.SyncTransforms();
+                Assert.IsNull(actor.PickTarget(aim), "The camera can see over the wall, but the action path is blocked.");
+                control.Use(actor);
+                Assert.AreEqual("открыть дверь", hinge.Label);
+                wall.SetActive(false);
+                Physics.SyncTransforms();
+                Assert.AreSame(control, actor.PickTarget(aim));
+                hinge.Configure(100, controlledByStory: true);
+                Assert.IsNull(actor.PickTarget(aim));
+                control.Use(actor);
+                Assert.AreEqual("открыть дверь", hinge.Label);
+            }
+            finally { Object.DestroyImmediate(wall); Object.DestroyImmediate(root); }
+        }
+
         [TestCase(0,0,0,0,0,true,true)]
         [TestCase(0,0,1,0,0,true,false)]
         [TestCase(1,2,1,2,1,true,false)]
