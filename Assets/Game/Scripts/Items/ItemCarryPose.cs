@@ -115,7 +115,7 @@ namespace DarkFantasy.Items
             if (hands == null || upper == null || lower == null || hand == null) return;
             if (throwing == null) throwing = GetComponent<ItemThrowMotion>();
             HeldItem item = hands.Held;
-            bool active = hands.isActiveAndEnabled && item != null && item.IsHeld && item.HandCount == 1;
+            bool active = (hands.isActiveAndEnabled || hands.IsRemotePresentation) && item != null && item.IsHeld && item.HandCount == 1;
             if (throwing != null && throwing.ControlsArmPose) { weight = 0f; seeded = false; swayItem = null; return; }
             weight = Mathf.MoveTowards(weight, active ? 1f : 0f, Mathf.Max(0f, deltaTime) / blendSeconds);
             if (weight <= 0f) { seeded = false; swayItem = null; return; }
@@ -125,7 +125,7 @@ namespace DarkFantasy.Items
             if (socket == null) return;
             clean[0] = upper.localRotation; clean[1] = lower.localRotation; clean[2] = hand.localRotation;
             float length = Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, hand.position);
-            Camera camera = hands.OwnerViewCamera;
+            Camera camera = hands.IsRemotePresentation ? null : hands.OwnerViewCamera;
             Vector3 forward = camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, transform.up).normalized : transform.forward;
             if (forward.sqrMagnitude < .5f) forward = transform.forward;
             Vector3 right = Vector3.Cross(transform.up, forward).normalized;

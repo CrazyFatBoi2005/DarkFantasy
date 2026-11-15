@@ -1,0 +1,111 @@
+using UnityEngine;
+
+namespace DarkFantasy.FranksConveyor
+{
+    public sealed class FarmSheepActor : MonoBehaviour
+    {
+        [SerializeField] private Transform head;
+        [SerializeField] private Animator animator;
+        [SerializeField] private Renderer appearance;
+        [SerializeField] private Material humanEyes;
+        [SerializeField, Min(.1f)] private float followSpeed = 1.65f;
+        [SerializeField, Min(.1f)] private float slack = 1.55f;
+        [SerializeField, Min(0f)] private float takeUp = .28f;
+        [SerializeField, Min(.1f)] private float turnSpeed = 205f;
+        private LineRenderer rope;
+        private Vector3 previous;
+        private float visualSpeed;
+        private bool hasWritten, following;
+        private Collider[] sheepColliders;
+        public string LastObstruction { get; private set; }
+        private readonly RaycastHit[] obstructionHits = new RaycastHit[16];
+        private Quaternion baseHead, written;
+
+        public Vector3 HeadPosition => head.position;
+
+        public void Configure(Transform pivot, Animator gait, Renderer skin, Material eyes, Material ropeMaterial)
+        {
+            head = pivot; animator = gait; appearance = skin; humanEyes = eyes;
+            var line = gameObject.AddComponent<LineRenderer>();
+            line.sharedMaterial = ropeMaterial;
+            line.startWidth = .029f; line.endWidth = .022f;
+            line.positionCount = 10; line.enabled = false;
+        }
+
+        private void Awake()
+        {
+            previous = transform.position;
+            rope = GetComponent<LineRenderer>();
+            sheepColliders = GetComponentsInChildren<Collider>();
+            if (appearance && humanEyes) appearance.sharedMaterial = humanEyes;
+            if (animator) animator.speed = 0;
+        }
+
+        public static bool HasTension(float distance, float slackLength) => distance > slackLength;
+
+        public static bool ShouldFollow(float distance, float rest, float takeUp, bool wasFollowing)
+            => distance > rest + (wasFollowing ? 0f : takeUp);
+
+        public void AllowPlayerPassage(CharacterController controller)
+        {
+            if (!controller) return;
+            foreach (var collider in sheepColliders)
+                if (collider) Physics.IgnoreCollision(collider,controller);
+        }
+
+        public void StopFollowing() => following = false;
+
+        public void Follow(Transform leader, Collider ground, float dt)
+        {
+            LastObstruction = null;
+            var p = transform.position;
+            var delta = leader.position - p; delta.y = 0;
+            var separation = delta.magnitude;
+            var rest = slack;
+            following = ShouldFollow(separation, rest, takeUp, following);
+            if (!following) return;
+            var target = Quaternion.LookRotation(delta);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, target, turnSpeed * dt);
+            if (Quaternion.Angle(transform.rotation, target) > 55f) { LastObstruction = "turning"; return; }
+            var distance = Mathf.Min(followSpeed * dt, separation - rest);
+            var direction = delta.normalized;
+            int obstructionCount = Physics.SphereCastNonAlloc(p + Vector3.up * .52f, .28f, direction, obstructionHits,
+                distance + .2f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < obstructionCount; i++)
+            {
+                var hit = obstructionHits[i];
+                if (hit.collider != ground && !hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(leader))
+                { LastObstruction = hit.collider.name; return; }
+            }
+            var next = p + direction * distance;
+            if (ground && ground.Raycast(new Ray(next + Vector3.up * 2f, Vector3.down), out var support, 4f)
+                && Mathf.Abs(support.point.y - p.y) <= .35f)
+                transform.position = support.point + Vector3.up * .025f;
+            else LastObstruction = "terrain support";
+        }
+
+        public void Present(bool inspected, Vector2 angles, Transform leader)
+        {
+            var speed = Vector3.Distance(transform.position,previous) / Mathf.Max(Time.deltaTime,.001f);
+            visualSpeed = Mathf.MoveTowards(visualSpeed,speed,Time.deltaTime*5f);
+            if (animator) animator.speed = Mathf.Clamp01(visualSpeed/.8f);
+            previous = transform.position;
+            if (!hasWritten || Quaternion.Angle(written, head.localRotation) > .05f) baseHead = head.localRotation;
+            var idle = humanEyes ? 0f : Mathf.Sin(Time.time * 3.5f) * (inspected ? 3f : 7f);
+            var offset = Quaternion.AngleAxis(angles.x + idle, transform.up)
+                * Quaternion.AngleAxis(angles.y, transform.right);
+            head.localRotation = Quaternion.Inverse(head.parent.rotation) * offset * head.parent.rotation * baseHead;
+            written = head.localRotation; hasWritten = true;
+            rope.enabled = leader;
+            if (!leader) return;
+            var a = head.position;
+            var b = leader.TransformPoint(new Vector3(.35f, 1.05f, .25f));
+            var sag = Mathf.Lerp(.38f,.035f,Mathf.InverseLerp(.8f,2.1f,Vector3.Distance(a,b)));
+            for (int i = 0; i < rope.positionCount; i++)
+            {
+                var t = i / (float)(rope.positionCount - 1);
+                rope.SetPosition(i, Vector3.Lerp(a, b, t) - Vector3.up * (4f * t * (1f - t) * sag));
+            }
+        }
+    }
+}

@@ -59,6 +59,7 @@ namespace DarkFantasy.UI
             HeldItem target = canAct ? bound.HudPickupTarget : null;
             var inspect = canAct && inspection != null && (held == null || held.HandCount == 1) ? inspection.HudTarget : null;
             string key = bound.InteractionKey.ToString();
+            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : bound.ThrowKey.ToString();
             string action = target ? key + " — взять" : "";
             if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — осмотреть";
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
@@ -70,7 +71,8 @@ namespace DarkFantasy.UI
                 Hands = held && held.HandCount == 2 ? "ОБЕ РУКИ" : "ПРАВАЯ РУКА",
                 HeldAction = !canAct || !held ? "" : held.HandCount == 2
                     ? key + " — поставить\nКолесо — поворот · R — наклон"
-                    : bound.IsChargingThrow ? "Отпустить " + key + " — бросить"
+                    : bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить"
+                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? throwKey + " — бросить · Ctrl — ползать"
                     : key + " — положить\nУдерживать " + key + " — бросить",
                 Message = canAct ? bound.HudMessage : ""
             };

@@ -13,15 +13,25 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private ConveyorLevel level;
         [SerializeField] private RuneFreightLift lift;
         public FarmAction Action => action;
+        public RuneFreightLift Lift => lift;
+        public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
         public string Label => label;
+        public bool Available => (!level || !level.SurfaceIntakeInProgress || action != FarmAction.Exit);
         public void Configure(FarmAction value, string text, ConveyorLevel owner, RuneFreightLift freight = null)
         { action=value; label=text; level=owner; lift=freight; }
-        public void Use()
+        public void Use() => Use(null);
+        public void Use(ConveyorPlayerInteraction actor)
         {
+            if (!Available) return;
             if (lift != null)
             {
-                if (action==FarmAction.LiftToggle) lift.Request(!lift.AtUpper);
-                else lift.Request(action==FarmAction.LiftUp);
+                if (FarmLiftNetwork.Active && FarmLiftNetwork.Active.IsSpawned)
+                {
+                    if (actor) FarmLiftNetwork.Active.Request(this);
+                    return;
+                }
+                bool up = action == FarmAction.LiftToggle ? !lift.AtUpper : action == FarmAction.LiftUp;
+                if (MayRequestTrip(up)) lift.Request(up);
             }
             else if(level!=null) level.Interact(action);
         }

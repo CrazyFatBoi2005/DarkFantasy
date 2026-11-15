@@ -73,10 +73,10 @@ namespace DarkFantasy.FranksConveyor
             var p = player.position;
             if (phase == ConveyorPhase.Arrival)
             {
-                if (p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17)
+                if ((!sheepRound || sheepRound.HouseClosed) && p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17)
                     SaveCheckpoint(FarmCheckpoint.HouseEntered);
-                if (fed && pumped && brushed) SaveCheckpoint(FarmCheckpoint.YardDone);
-                if (fed && pumped && brushed && checkpointLift && checkpointLift.Cabin && !checkpointLift.AtUpper &&
+                if (YardReady) SaveCheckpoint(FarmCheckpoint.YardDone);
+                if (YardReady && checkpointLift && checkpointLift.Cabin && !checkpointLift.AtUpper &&
                     OutsideCabinOnPier(p, checkpointLift.Cabin.position))
                     SaveCheckpoint(FarmCheckpoint.LowerLanding);
             }

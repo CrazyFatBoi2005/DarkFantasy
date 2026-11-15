@@ -1,0 +1,405 @@
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using DarkFantasy.Dialogue;
+using DarkFantasy.Locomotion;
+using DarkFantasy.Net;
+using DarkFantasy.Items;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace DarkFantasy.FranksConveyor
+{
+    // An opt-in two-process regression probe; ordinary players never run it.
+    public sealed class FarmSheepNetworkProof : MonoBehaviour
+    {
+        private const string Switch = "-farm-sheep-proof";
+        private static readonly Vector2[] YardRoute =
+        {
+            new(0,19.55f),new(0,24.2f),new(-4,27.5f),new(-13,31),new(-18,38),new(-8,44),new(0,46),
+            new(9,48),new(17,55),new(13,62),new(8,65),new(3,68),new(-5,74),new(-14,74),new(-18.5f,74)
+        };
+        private bool host;
+        private string log;
+        private FarmSheepRound round;
+        private NetworkManager manager;
+        private NetPlayer player;
+        private PlayerBodyMover mover;
+        private Collider ground;
+        private DialogueDirector dialogue;
+        private GroupSnapshot snapshot;
+        private bool voting, done;
+        private string refusal;
+        private float nextMarker;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Install()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int at = Array.IndexOf(args, Switch);
+            if (at < 0 || at + 2 >= args.Length) return;
+            var lobby = FindAnyObjectByType<FarmSheepPlaytest>();
+            if (!lobby) return;
+            var run = lobby.gameObject.AddComponent<FarmSheepNetworkProof>();
+            run.host = args[at + 1] == "host";
+            run.log = args[at + 2];
+            Application.runInBackground = true;
+        }
+
+        private void Start() { StartCoroutine(Proof()); }
+
+        private IEnumerator Proof()
+        {
+            var voice = FindAnyObjectByType<DarkFantasy.Voice.VoiceRuntime>();
+            if (voice) voice.enabled = false;
+            if (!GetComponent<FarmSheepPlaytest>().Launch(host)) { Fail("could not start NGO transport"); yield break; }
+            manager = GetComponent<NetworkManager>();
+            yield return Until(() => manager.IsConnectedClient && manager.LocalClient?.PlayerObject != null, "client player");
+            if (done) yield break;
+            player = manager.LocalClient.PlayerObject.GetComponent<NetPlayer>();
+            mover = player.GetComponent<PlayerBodyMover>();
+            round = FindAnyObjectByType<FarmSheepRound>();
+            dialogue = FindAnyObjectByType<DialogueDirector>();
+            ground = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
+            yield return Until(() => dialogue && dialogue.IsSpawned && round && round.IsSpawned, "scene authorities");
+            if (done) yield break;
+            var hands = player.GetComponent<ItemHands>();
+            if (hands.InteractionKey != UnityEngine.InputSystem.Key.E || hands.ThrowKey != UnityEngine.InputSystem.Key.Q)
+            { Fail("incorrect farm controls"); yield break; }
+            yield return Until(() => hands.Held && hands.Held.GetComponent<NetworkArtifactCarry>() is { IsSpawned: true }, "network starting lantern");
+            if (done) yield break;
+            var args = Environment.GetCommandLineArgs();
+            int keyboardProbe = Array.IndexOf(args, "-farm-keyboard-only");
+            if (keyboardProbe >= 0 && keyboardProbe + 1 < args.Length)
+            {
+                bool controls = args[keyboardProbe + 1] == (host ? "host" : "client");
+                yield return Until(() => OtherHands()?.Held != null, "both players hold their starting lanterns");
+                if (done) yield break;
+                if (controls) yield return VerifyKeyboard(hands);
+                else
+                {
+                    yield return Until(() => OtherHands() is { Held: null }, "other player threw lantern with Q");
+                    if (!done) Note("PASS: observed other player's lantern leave its hand");
+                }
+                if (done) yield break;
+                if (host) yield return new WaitForSeconds(3f);
+                done = true;
+                Application.Quit(0);
+                yield break;
+            }
+            var lantern = hands.Held;
+            dialogue.StartRefused += reason => refusal = reason;
+            dialogue.GroupSnapshotReceived += value => { snapshot = value; voting = value.Kind == GroupPhase.Voting; };
+            mover.Autopilot = true;
+            if (host)
+            {
+                player.Teleport(new Vector3(1.3f,6.06f,-3f),Quaternion.identity);
+                yield return new WaitForSeconds(.25f);
+                dialogue.RequestStart(FarmSheepRound.FrankId);
+                yield return Until(() => !string.IsNullOrEmpty(refusal), "group refuses absent partner");
+                if (done) yield break;
+                Note("PASS: group refused while partner absent: " + refusal);
+                dialogue.UseTimings(.12f,.12f,.05f,.08f,.12f,.2f,.4f);
+            }
+            else
+            {
+                yield return new WaitForSeconds(1.0f);
+                // The owner sets its start position. Subsequent travel uses the stock character mover.
+                PlaceOwner(new Vector3(-.65f,6.06f,-3.2f));
+            }
+            yield return Until(() => NetPlayer.All.Count >= 2, "two actual network players");
+            if (done) yield break;
+            if (host)
+            {
+                yield return Until(() => FarPeerNearFrank(), "partner physically at porch");
+                if (done) yield break;
+                dialogue.RequestStart(FarmSheepRound.FrankId);
+            }
+            yield return Until(() => voting, "both peers receive the shared vote");
+            if (done) yield break;
+            if (snapshot.Voters.Length != 2) { Fail("incorrect dialogue roster"); yield break; }
+            if (hands.Held != lantern) { Fail("lantern dropped during group dialogue"); yield break; }
+            dialogue.SendVote(snapshot.SessionId,snapshot.NodeId,snapshot.Revision,snapshot.Choices[0].Id);
+            yield return Until(() => round.Briefed, "both votes complete group conversation");
+            if (done) yield break;
+            if (hands.Held != lantern) { Fail("lantern dropped at dialogue end"); yield break; }
+            yield return Until(() =>
+            {
+                foreach (var peer in NetPlayer.All)
+                    if (peer && !peer.IsOwner && peer.GetComponent<ItemHands>().Held) return true;
+                return false;
+            }, "remote lantern attached");
+            if (done) yield break;
+            Note("PASS: shared dialogue with 2 distinct NGO clients; held lantern retained and replicated");
+            float lane = host ? .58f : -.58f;
+            foreach (var z in new[]{-1.7f, .2f, 2.1f, 8f, 13f, 19.55f})
+            {
+                yield return Walk(new Vector2(lane,z));
+                if (done) yield break;
+            }
+            yield return Until(() => round.HouseClosed, "Frank enters last and door closes");
+            if (done) yield break;
+            Note("PASS: player walked through house; shared front door closed");
+            foreach (var p in YardRoute)
+            {
+                yield return Walk(p + (host ? Vector2.zero : new Vector2(.24f,.15f)));
+                if (done) yield break;
+            }
+            int index = host ? 0 : 1;
+            var actor = round.Animals[index];
+            var animal = actor.transform.position;
+            yield return Walk(new Vector2(animal.x + 1.12f,animal.z));
+            if (done) yield break;
+            round.Act(FarmSheepRound.Command.Inspect,index);
+            yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Inspecting, "inspection claimed");
+            if (done) yield break;
+            round.Aim(index,new Vector2(24,8));
+            yield return Until(() => round.Sheep(index).Angles.x > 16f, "head turn replicated");
+            if (done) yield break;
+            Note("PASS: inspection and head turn replicated");
+            if (!host)
+            {
+                round.Act(FarmSheepRound.Command.Normal,index);
+                yield return new WaitForSeconds(.25f);
+                if (round.Sheep(index).Status != FarmSheepRound.Step.Inspecting) { Fail("abnormal sheep accepted as normal"); yield break; }
+                Note("PASS: wrong diagnosis rejected");
+            }
+            round.Act(host ? FarmSheepRound.Command.Normal : FarmSheepRound.Command.Anomaly,index);
+            yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Leading, "correct verdict creates rope lead");
+            if (done) yield break;
+            Note("PASS: rope attached");
+            if (!host)
+            {
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                var sheepCollider = actor.GetComponentInChildren<Collider>();
+                yield return AimAt(sheepCollider, sheepCollider.bounds.center + Vector3.up * 3f);
+                if (done) yield break;
+                yield return Tap(keyboard, Key.E);
+                if (round.Sheep(index).Status != FarmSheepRound.Step.Leading) { Fail("E released the sheep without aiming at it"); yield break; }
+                yield return AimAt(sheepCollider, sheepCollider.bounds.center, true);
+                if (done) yield break;
+                yield return Tap(keyboard, Key.X);
+                if (round.Sheep(index).Status != FarmSheepRound.Step.Leading) { Fail("X still releases the sheep"); yield break; }
+                yield return Tap(keyboard, Key.E);
+                yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Waiting, "E releases the aimed-at sheep", 4f);
+                if (done) yield break;
+                if (hands.Held != lantern) { Fail("sheep interaction dropped the lantern"); yield break; }
+                yield return Tap(keyboard, Key.E);
+                yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Inspecting, "released sheep can be inspected again", 4f);
+                if (done) yield break;
+                round.Act(FarmSheepRound.Command.Anomaly,index);
+                yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Leading, "lead can be attached again", 4f);
+                if (done) yield break;
+                InputSystem.RemoveDevice(keyboard);
+                mover.SetEventFocusLook(player.transform.rotation);
+                Note("PASS: E only releases an aimed-at sheep; X has no effect; the sheep can be led again");
+            }
+            if (host)
+            {
+                foreach (var p in new[]{new Vector2(-22.8f,76.3f),new Vector2(-22.8f,78.6f),new Vector2(-22.8f,82.3f)})
+                {
+                    yield return Walk(p,.4f,.32f);
+                    if (done) yield break;
+                    Note("Sheep at " + actor.transform.position + " step=" + round.Sheep(index).Status + " obstacle=" + actor.LastObstruction);
+                    yield return new WaitForSeconds(.7f);
+                }
+            }
+            else
+            {
+                foreach (var p in new[]{new Vector2(-23.2f,67.5f),new Vector2(-22.7f,65.62f)})
+                {
+                    yield return Walk(p,.44f,.54f);
+                    if (done) yield break;
+                }
+                Note("Before cage action: sheep=" + actor.transform.position + " feet=" + player.transform.position);
+                yield return Until(() => Vector3.Distance(actor.transform.position,new Vector3(-22.7f,-6f,64.7f)) < 2.8f,"sheep reaches cage");
+                if (done) yield break;
+                var gate = GameObject.Find("Quarantine | open iron cage").transform;
+                var floor = gate.Find("Iron floor").GetComponent<Collider>();
+                yield return AimAt(floor, gate.TransformPoint(0f, .11f, -.23f), true);
+                if (done) yield break;
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                yield return Tap(keyboard, Key.E);
+                InputSystem.RemoveDevice(keyboard);
+            }
+            if (host)
+            {
+                for (int i = 0; i < 5 && round.Sheep(index).Status != FarmSheepRound.Step.Delivered; i++)
+                {
+                    Note("Normal sheep before pen: " + actor.transform.position + " status=" + round.Sheep(index).Status + " obstacle=" + actor.LastObstruction);
+                    yield return new WaitForSeconds(.6f);
+                }
+            }
+            yield return Until(() => round.Sheep(index).Status == FarmSheepRound.Step.Delivered, "local sheep delivered");
+            if (done) yield break;
+            Note("PASS: local sheep delivered");
+            yield return Until(() => round.Ready, "both deliveries replicated");
+            if (done) yield break;
+            Note("PASS: both sheep delivered; ready=" + round.Ready + "; normal=" + round.Animals[0].transform.position + "; quarantine=" + round.Animals[1].transform.position);
+            var shared = FarmLiftNetwork.Active;
+            if (!shared || !shared.IsSpawned) { Fail("shared lift missing"); yield break; }
+            var lift = shared.Lift;
+            var board = lift.Cabin.position;
+            foreach (var c in lift.Cabin.GetComponentsInChildren<Collider>(true))
+                if (c.name == "Cabin floor") { board = new Vector3(c.bounds.center.x,c.bounds.max.y,c.bounds.center.z); break; }
+            Note("Lift upper floor " + board + ", lower " + lift.Landing(false));
+            PlaceOwner(board + new Vector3(host ? -.6f : .55f,.055f,-.3f));
+            yield return new WaitForSeconds(.45f);
+            var lever = lift.GetComponentInChildren<ConveyorInteraction>();
+            foreach (var c in FindObjectsByType<ConveyorInteraction>())
+                if (c.Lift == lift && c.Action == FarmAction.LiftToggle) { lever = c; break; }
+            if (!lever) { Fail("cabin button missing"); yield break; }
+            if (host)
+            {
+                yield return Until(() =>
+                {
+                    foreach (var peer in NetPlayer.All)
+                        if (peer && !peer.IsOwner && Vector3.Distance(peer.transform.position,board)<2f) return true;
+                    return false;
+                }, "partner boarded lift",10f);
+                if (done) yield break;
+                Note("Using " + lever.name + " at " + lever.transform.position + " from " + player.transform.position);
+                shared.Request(lever);
+                yield return null;
+                if (!shared.Moving) { Fail("lift refused: " + shared.LastRefusal); yield break; }
+            }
+            yield return Until(() => shared.Moving, "one request starts lift on both peers");
+            if (done) yield break;
+            yield return Until(() => !lift.IsMoving && !lift.AtUpper && Mathf.Abs(lift.Cabin.position.y-lift.Landing(false).y)<.05f,
+                "common lower landing");
+            if (done) yield break;
+            if (Mathf.Abs(player.transform.position.y - (board.y + lift.Landing(false).y - lift.Landing(true).y)) > 1.4f) { Fail("local passenger left behind: "+player.transform.position); yield break; }
+            Note("PASS: one request brought cabin and local passenger to same lower landing");
+            if (host) yield return new WaitForSeconds(2f);
+            done = true;
+            Application.Quit(0);
+        }
+
+        private IEnumerator VerifyKeyboard(ItemHands hands)
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            Cursor.lockState = CursorLockMode.Locked;
+            var posture = player.GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
+            if (!posture) { Fail("crawl capsule missing"); yield break; }
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var lantern = hands.Held;
+            dialogue.StartRefused += reason => refusal = reason;
+            PlaceOwner(new Vector3(1.3f,6.06f,-3f));
+            yield return new WaitForSeconds(.3f);
+            KeyboardInput(keyboard, Key.E);
+            yield return Until(() => !string.IsNullOrEmpty(refusal), "E requested a group talk with Frank", 4f);
+            if (done) yield break;
+            KeyboardInput(keyboard);
+            yield return new WaitForSeconds(.7f);
+            if (hands.Held != lantern) { Fail("E dropped the lantern"); yield break; }
+            KeyboardInput(keyboard, Key.LeftCtrl);
+            yield return Until(() => posture.IsLowered, "Ctrl lowers player capsule", 4f);
+            if (done) yield break;
+            KeyboardInput(keyboard);
+            yield return Until(() => !posture.IsLowered, "releasing Ctrl restores player capsule", 4f);
+            if (done) yield break;
+            KeyboardInput(keyboard, Key.Q);
+            yield return Until(() => hands.IsChargingThrow, "Q charges throw", 4f);
+            if (done) yield break;
+            KeyboardInput(keyboard);
+            yield return Until(() => !hands.Held, "releasing Q throws lantern", 5f);
+            if (done) yield break;
+            InputSystem.RemoveDevice(keyboard);
+            Note("PASS: E starts the dialogue request without dropping the lantern; Ctrl lowers and restores capsule; Q throws");
+            if (!host) yield return new WaitForSeconds(1f);
+        }
+
+        private IEnumerator AimAt(Collider expectation, Vector3 point, bool mustHit = false)
+        {
+            var view = player.GetComponentInChildren<Camera>();
+            for (int i = 0; i < 3; i++)
+            {
+                mover.SetEventFocusLook(Quaternion.LookRotation(point - view.transform.position));
+                yield return null;
+            }
+            bool hitExpected = Physics.Raycast(view.transform.position,view.transform.forward,out var hit,2.25f,~0,QueryTriggerInteraction.Ignore)
+                && hit.collider == expectation;
+            if (mustHit && !hitExpected) Fail("camera aimed at " + (hit.collider ? hit.collider.name : "nothing")
+                + " instead of " + expectation.name + "; ray from " + view.transform.position + " towards " + point);
+        }
+
+        private static IEnumerator Tap(Keyboard keyboard, Key key)
+        {
+            KeyboardInput(keyboard, key);
+            yield return null;
+            KeyboardInput(keyboard);
+            yield return new WaitForSeconds(.25f);
+        }
+
+        private static ItemHands OtherHands()
+        {
+            foreach (var peer in NetPlayer.All)
+                if (peer && !peer.IsOwner) return peer.GetComponent<ItemHands>();
+            return null;
+        }
+
+        private static void KeyboardInput(Keyboard keyboard, params Key[] keys)
+        {
+            keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+        }
+
+        private bool FarPeerNearFrank()
+        {
+            foreach (var p in NetPlayer.All)
+                if (p && !p.IsOwner && Vector3.Distance(p.transform.position,new Vector3(0f,6f,-3f)) < 3f) return true;
+            return false;
+        }
+
+        private void PlaceOwner(Vector3 point)
+        {
+            var cc = player.GetComponent<CharacterController>();
+            cc.enabled = false; player.transform.position = point; cc.enabled = true;
+            mover.ResetMotionAfterRecovery();
+        }
+
+        private IEnumerator Walk(Vector2 goal, float radius = .5f, float speed = .95f)
+        {
+            float deadline = Time.realtimeSinceStartup + 20f;
+            Vector3 p = new Vector3(goal.x,player.transform.position.y,goal.y);
+            while ((new Vector2(player.transform.position.x,player.transform.position.z) - goal).magnitude > radius)
+            {
+                var delta = p - player.transform.position; delta.y = 0f;
+                if (Time.realtimeSinceStartup >= deadline)
+                {
+                    Fail("walk blocked goal=" + goal + " feet=" + player.transform.position + " near=" +
+                        string.Join(", ", Array.ConvertAll(Physics.OverlapSphere(player.transform.position + Vector3.up*.7f,.58f), c => c.name)));
+                    yield break;
+                }
+                float turn = Mathf.DeltaAngle(player.transform.eulerAngles.y,Quaternion.LookRotation(delta).eulerAngles.y);
+                mover.AutoTurn = Mathf.Clamp(turn * 4f / 220f,-1f,1f);
+                mover.AutoMove = Mathf.Abs(turn) < 20f ? Vector2.up * speed : Vector2.zero;
+                if (Time.realtimeSinceStartup >= nextMarker)
+                {
+                    nextMarker = Time.realtimeSinceStartup + 4f;
+                    Note("Walk " + goal + " from " + player.transform.position +
+                        (host && round.CanInspect ? " sheep=" + round.Animals[0].transform.position + "/" + round.Animals[0].LastObstruction +
+                            " abnormal=" + round.Animals[1].transform.position + "/" + round.Animals[1].LastObstruction : ""));
+                }
+                yield return null;
+            }
+            mover.AutoTurn = 0f;
+            mover.AutoMove = Vector2.zero;
+            Note("Reached " + goal);
+        }
+
+        private IEnumerator Until(Func<bool> predicate, string stage, float seconds = 18f)
+        {
+            float deadline = Time.realtimeSinceStartup + seconds;
+            while (!predicate() && Time.realtimeSinceStartup < deadline) yield return null;
+            if (!predicate()) Fail("timeout: " + stage);
+        }
+
+        private void Note(string value) { File.AppendAllText(log, value + "\n"); Debug.Log("[FarmSheepProof] " + value); }
+        private void Fail(string value) { if (done) return; done = true; Note("FAIL: " + value); Application.Quit(1); }
+    }
+}
+#endif

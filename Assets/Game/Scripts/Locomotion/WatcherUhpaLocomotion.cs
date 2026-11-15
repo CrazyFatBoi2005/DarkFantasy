@@ -22,6 +22,7 @@ namespace DarkFantasy.Locomotion
         [Tooltip("UHPA owns healthy grounded locomotion. Carry and throw layers own occupied arms; other states use the legacy rig.")]
         [SerializeField] private bool useUhpa = true;
         private PlayerBodyMover mover;
+        private DarkFantasy.Net.RemoteLocomotionSource remote;
         private ProceduralRig legacy;
         private PlayerRagdoll ragdoll;
         private StealthTarget stealth;
@@ -43,6 +44,7 @@ namespace DarkFantasy.Locomotion
         private void Start()
         {
             mover = GetComponent<PlayerBodyMover>();
+            remote = GetComponent<DarkFantasy.Net.RemoteLocomotionSource>();
             legacy = GetComponent<ProceduralRig>();
             ragdoll = GetComponent<PlayerRagdoll>();
             stealth = GetComponent<StealthTarget>();
@@ -65,7 +67,9 @@ namespace DarkFantasy.Locomotion
                 holdingRevivedStance = false;
             }
             if (mover == null || legacy == null || model == null || anatomy == null) return;
-            bool eligible = useUhpa && !failed && mover.enabled && CanUseUhpa(mover.IsGrounded,
+            bool isRemote = remote && remote.isActiveAndEnabled;
+            ILocomotionSource source = isRemote ? remote : mover;
+            bool eligible = useUhpa && !failed && (isRemote || mover.enabled) && CanUseUhpa(source.IsGrounded,
                 stealth != null && stealth.SneakRequested, PhysicsOwnsPose);
             if (!eligible)
             {
@@ -86,13 +90,13 @@ namespace DarkFantasy.Locomotion
             gait.SetInput(new UHPAGaitInput
             {
                 RootPosition = model.transform.position, RootRotation = model.transform.rotation,
-                ActualVelocity = mover.WorldVelocity, YawRate = mover.YawRate,
-                GroundPoint = mover.GroundPoint, GroundNormal = mover.GroundNormal,
+                ActualVelocity = source.WorldVelocity, YawRate = source.YawRate,
+                GroundPoint = source.GroundPoint, GroundNormal = source.GroundNormal,
                 SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
                 HasGroundedSample = 1, Grounded = 1,
                 RightHandHeld = (byte)(held != null || actionArms ? 1 : 0),
                 LeftHandHeld = (byte)((held != null && held.HandCount == 2) || actionArms ? 1 : 0),
-                Running = (byte)(Vector3.ProjectOnPlane(mover.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
+                Running = (byte)(Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             });
             character.Tick(Time.deltaTime);
             character.Graph.Evaluate(Time.deltaTime);
