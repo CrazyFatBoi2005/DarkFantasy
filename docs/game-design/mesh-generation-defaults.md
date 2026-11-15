@@ -2,6 +2,14 @@
 
 2026-11-03. Standing user instruction: run paid Meshy generation on explicit generation commands only; choose the simplest cheapest suitable model and 1000 triangles for the next base generation (latest November 3 instruction, supersedes 3000). Preparing concept images does not authorize a 3D generation task.
 
+## Required Meshy workflow
+
+Before executing a Meshy task, read the official [Meshy 3D Generation skill](https://github.com/meshy-dev/meshy-3d-agent/blob/main/skills/meshy-3d-generation/SKILL.md) and its linked recipe for the operation. Keep the project defaults and authorization above. Use the connected Meshy MCP when it exposes the required operation; for CLI commands, read the official [Meshy CLI skill](https://github.com/meshy-dev/meshy-cli/blob/main/skills/meshy-cli/SKILL.md) and verify flags against the actual CLI. The official skill guides the operation; it does not require switching a working connector or submitting a paid job.
+
+- **New mesh:** Use the approved master reference. When the task ends at concept art or master preparation, stop at image delivery.
+- **Existing mesh, texture only:** Use Retexture. Reuse valid UVs and apply the new texture to the original model when practical. Check the imported result against the original geometry and material brief.
+- **Local or free texturing:** Work on the existing mesh in Blender. Start with part masks and base color; for a matching view, project it onto the corresponding surfaces and bake into the existing UVs. Paint uncovered surfaces from the material brief. [Blender Texturing](https://github.com/EL4CTEO/blender-skills/blob/main/skills/blender-texturing/SKILL.md) covers painting and baking; [Blender Expert Skills](https://github.com/edemaistre/blender-expert-skills) pairs texturing with UV and bake checks. Check version compatibility before using their scripts.
+
 ## Verified connection and pricing
 
 Direct meshy_mcp_server tools are available. meshy_check_balance succeeded read-only on this date. No credit-consuming task was launched. Official API pricing checked at https://docs.meshy.ai/en/api/pricing and parameter reference at https://docs.meshy.ai/en/api/image-to-3d.
