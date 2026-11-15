@@ -1,0 +1,76 @@
+{
+  "result": "PASS",
+  "kind": "offline saved-GLB validation, not Unity",
+  "source_streams_equal": [
+    "POSITION",
+    "NORMAL",
+    "TEXCOORD_0",
+    "indices",
+    "embedded image bytes"
+  ],
+  "vertices": 7179,
+  "triangles": 4142,
+  "bones": 23,
+  "cloth_correctives": 9,
+  "animation_keyframes": 10,
+  "animation_fps": 8,
+  "cycle_seconds": 1.125,
+  "interpolation": "STEP",
+  "cloth_clearance": [
+    {
+      "frame": 0,
+      "front": 0.028807050449411453,
+      "back": 0.07645438090903339
+    },
+    {
+      "frame": 1,
+      "front": 0.027931613568503377,
+      "back": 0.05542502866452759
+    },
+    {
+      "frame": 2,
+      "front": 0.027071499606849736,
+      "back": 0.14438397319429466
+    },
+    {
+      "frame": 3,
+      "front": 0.027011280944346627,
+      "back": 0.1343889677807807
+    },
+    {
+      "frame": 4,
+      "front": 0.029385436135968446,
+      "back": 0.09038341790287668
+    },
+    {
+      "frame": 5,
+      "front": 0.028744789848497876,
+      "back": 0.06127461435120482
+    },
+    {
+      "frame": 6,
+      "front": 0.02838772027408104,
+      "back": 0.08117278400221925
+    },
+    {
+      "frame": 7,
+      "front": 0.027425673804177597,
+      "back": 0.17208281432709538
+    },
+    {
+      "frame": 8,
+      "front": 0.028936688564123292,
+      "back": 0.12707061255063573
+    },
+    {
+      "frame": 9,
+      "front": 0.028807050449411453,
+      "back": 0.07645438090903339
+    }
+  ],
+  "loop_error_metres": 0.0,
+  "minimum_vertex_y": -4.319535904050058e-08,
+  "rigid_head_vertices": 1238,
+  "head_shape_error_metres": 1.1435297153639112e-14,
+  "native_Unity_tests": "See separate editmode-tests.xml and play-validation.json; this validator checks saved GLB only"
+}
