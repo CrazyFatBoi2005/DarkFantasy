@@ -324,3 +324,7 @@ Rejected: the four-frame lower-floor concept (lift exit, inspection post, five c
 ## 2026-11-11 — Equipment UI
 
 Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).
+
+### FranksConveyor — кони до дома Фрэнка, 16 ноября 2026
+
+Бурый конь тянет существующую повозку на дороге мимо портала. Светлый конь гуляет снаружи на подходе к дому, в стороне от колеи; он не заходит в дом или в задний двор. Оба используют общий цикл с частотой смены поз 8 fps.

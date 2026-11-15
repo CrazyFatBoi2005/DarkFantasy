@@ -16,6 +16,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private Transform horseHead;
         [SerializeField] private Transform[] horseLegs;
         [SerializeField] private Transform[] horseShins;
+        [SerializeField] private Animator riggedHorse;
+        [SerializeField] private AnimationClip riggedWalk;
         private readonly NetworkVariable<double> starts = new(-1);
         private readonly HashSet<ulong> hitPlayers = new();
         private float[] lengths;
@@ -27,6 +29,9 @@ namespace DarkFantasy.FranksConveyor
         public void ConfigureHorse(Transform horse, Transform head, Transform[] legs, Transform[] shins)
         { draughtHorse = horse; horseHead = head; horseLegs = legs; horseShins = shins; }
 
+        public void ConfigureRiggedHorse(Animator horse, AnimationClip walk)
+        { riggedHorse = horse; riggedWalk = walk; }
+
         public static Vector2 HoofAngles(float travelled, int leg)
         {
             // Diagonal pairs share one trot cycle, sampled by travelled distance on every client.
@@ -37,6 +42,13 @@ namespace DarkFantasy.FranksConveyor
 
         private void AnimateHorse(float distance)
         {
+            if (riggedHorse && riggedWalk)
+            {
+                float steppedDistance = Mathf.Floor(distance / speed * 8) * speed / 8;
+                float phase = Mathf.Repeat(steppedDistance / 2.55f, 1);
+                riggedWalk.SampleAnimation(riggedHorse.gameObject, phase * riggedWalk.length);
+                return;
+            }
             if (!draughtHorse) return;
             float frameDistance = Mathf.Floor(distance / speed * 8) * speed / 8;
             horseHead.localRotation = Quaternion.Euler(-3 * Mathf.Sin(frameDistance * 4.93f), 0, 0);
@@ -50,10 +62,15 @@ namespace DarkFantasy.FranksConveyor
 
         private void Awake()
         {
+            CacheRoute();
+            vehicle.gameObject.SetActive(false);
+        }
+
+        private void CacheRoute()
+        {
             lengths = new float[route.Length];
             for (int i = 1; i < route.Length; i++)
                 lengths[i] = lengths[i - 1] + Vector3.Distance(route[i - 1], route[i]);
-            vehicle.gameObject.SetActive(false);
         }
 
         public override void OnNetworkDespawn()
@@ -79,13 +96,7 @@ namespace DarkFantasy.FranksConveyor
             if (vehicle.gameObject.activeSelf != visible) vehicle.gameObject.SetActive(visible);
             if (!visible) return;
 
-            int i = System.Array.BinarySearch(lengths, distance);
-            i = Mathf.Clamp(i < 0 ? ~i : i, 1, route.Length - 1);
-            var position = Vector3.Lerp(route[i - 1], route[i], Mathf.InverseLerp(lengths[i - 1], lengths[i], distance));
-            var direction = (route[i] - route[i - 1]).normalized;
-            vehicle.SetPositionAndRotation(position + Vector3.up * (.035f * Mathf.Sin(distance * 6)),
-                Quaternion.LookRotation(direction) * Quaternion.Euler(.9f * Mathf.Sin(distance * 3.5f), 0, 1.7f * Mathf.Sin(distance * 2.5f)));
-            AnimateHorse(distance);
+            ApplyVisual(distance, out var position, out var direction);
             if (!IsServer) return;
             float reach = 1.85f + Mathf.Min(distance - previousDistance, 1.2f);
             previousDistance = distance;
@@ -103,6 +114,17 @@ namespace DarkFantasy.FranksConveyor
                 Vector3 impulse = (vehicle.right * (offset.x < 0 ? -.8f : .8f) + direction * .6f + Vector3.up * .12f) * 9;
                 player.ReportStoneImpact(impulse, contact, true);
             }
+        }
+        public void ApplyVisual(float distance, out Vector3 position, out Vector3 direction)
+        {
+            if (lengths == null) CacheRoute();
+            int i = System.Array.BinarySearch(lengths, distance);
+            i = Mathf.Clamp(i < 0 ? ~i : i, 1, route.Length - 1);
+            position = Vector3.Lerp(route[i - 1], route[i], Mathf.InverseLerp(lengths[i - 1], lengths[i], distance));
+            direction = (route[i] - route[i - 1]).normalized;
+            vehicle.SetPositionAndRotation(position + Vector3.up * (.035f * Mathf.Sin(distance * 6)),
+                Quaternion.LookRotation(direction) * Quaternion.Euler(.9f * Mathf.Sin(distance * 3.5f), 0, 1.7f * Mathf.Sin(distance * 2.5f)));
+            AnimateHorse(distance);
         }
     }
 }
