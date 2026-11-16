@@ -24,6 +24,8 @@ namespace DarkFantasy.Castle
         private ushort shown;
 
         public int Corridor => corridor;
+        /// <summary>Where the item really is: the pick collider, else the inspectable, else this object (which may be the obstacle's root, far away).</summary>
+        public Vector3 ItemPosition => pick != null ? pick.bounds.center : inspectable != null ? inspectable.transform.position : transform.position;
         public InspectableItem Inspectable => inspectable;
 
         private void Update()

@@ -29,7 +29,7 @@ namespace DarkFantasy
         {
             aimed=null;
             view=hands?hands.OwnerViewCamera:null;
-            if(!hands||!hands.enabled||!view||!view.isActiveAndEnabled||!DarkFantasy.Rendering.GameplayView.IsGameplayView(view)||Cursor.lockState!=CursorLockMode.Locked||Time.timeScale<=0||PlayerActionLocks.Blocks(this))return;
+            if(!hands||!hands.enabled||!view||!view.isActiveAndEnabled||!DarkFantasy.Rendering.GameplayView.IsGameplayView(view)||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||PlayerActionLocks.Blocks(this))return;
             var item=hands.Held?hands.Held.GetComponent<NetworkArtifact>():null;
             if(!item||!item.PreviewReady(ArtifactUseMode.Primary,transform)||!feedbackMaterial)return;
             var settings=item.GetComponent<ArtifactDeliverySettings>();var rules=settings?settings.Targeting(ArtifactUseMode.Primary):new ArtifactTargeting();

@@ -55,6 +55,18 @@ namespace DarkFantasy.Castle
             UpdateOccupants(controller);
         }
 
+        private static NecromancerOrb localMenuOwner;
+        private static int escapeFrame = -1;
+
+        /// <summary>
+        /// True while the local player's orb menu is open, and on the frame its Esc was used. The pause menu checks it, so the Esc that leaves
+        /// the orb does not also open the pause menu and leave the player in a menu instead of the game.
+        /// </summary>
+        public static bool ReservesEscape => (localMenuOwner != null && localMenuOwner.menu != null) || escapeFrame == Time.frameCount;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetEscape() { localMenuOwner = null; escapeFrame = -1; }
+
         private void UpdateLocal(CastleTutorialController controller, ulong localId)
         {
             bool inside = controller.OrbContains(localId);
@@ -66,7 +78,8 @@ namespace DarkFantasy.Castle
             {
                 menu.Tick();
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
-                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) controller.RequestExitOrb();
+                localMenuOwner = this;
+                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { escapeFrame = Time.frameCount; controller.RequestExitOrb(); }
                 near = false;
                 return;
             }

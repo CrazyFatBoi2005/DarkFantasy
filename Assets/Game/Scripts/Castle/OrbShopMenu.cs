@@ -16,16 +16,20 @@ namespace DarkFantasy.Castle
     /// </summary>
     public sealed class OrbShopMenu
     {
-        private const float Left = 140f, RightX = 820f, RowStep = 54f, ListTop = -230f, RowWidth = 640f, PriceWidth = 230f;
+        // One framed window on the 1600×900 reference canvas: header, list on the left, the selected item on the right, footer.
+        private const float WinX = 160f, WinY = -84f, WinW = 1280f, WinH = 732f;
+        private const float Left = 200f, RightX = 830f, RowStep = 50f, ListTop = -236f, RowWidth = 580f, PriceWidth = 210f, DetailW = 570f;
+        private static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
         private readonly CastleTutorialController controller;
         private readonly NetworkEquipmentView view;
         private readonly ulong localId;
         private readonly GameObject root;
-        private readonly Text balance, status, message, itemName, itemSlot, itemEffects, itemPrice, itemHint, help, buyLabel;
+        private readonly Text balance, balanceLabel, status, message, itemName, itemSlot, itemEffects, itemPrice, itemHint, help, buyLabel;
         private readonly Button buy;
         private readonly List<Button> rows = new List<Button>();
         private readonly List<Text> nameLabels = new List<Text>(), priceLabels = new List<Text>();
         private readonly List<RectTransform> rowRects = new List<RectTransform>();
+        private readonly List<Image> markers = new List<Image>();
         private readonly IReadOnlyList<CastleRules.Offer> offers;
         private int selected;
         private Vector2 lastPointer;
@@ -50,41 +54,53 @@ namespace DarkFantasy.Castle
             MenuUi.EnsureEventSystem();
             var canvas = CastleUi.Canvas("Necromancer Orb Menu", null, 200);
             root = canvas.gameObject;
-            CastleUi.Panel(canvas.transform, "Dim", new Vector2(4000f, 2400f), new Vector2(-1200f, 750f), new Color(.02f, .01f, .04f, .9f));
-            CastleUi.Panel(canvas.transform, "Header backing", new Vector2(1380f, 150f), new Vector2(Left - 20f, -24f), CastleUi.Backing);
-            CastleUi.Panel(canvas.transform, "List backing", new Vector2(RowWidth + 40f, 470f), new Vector2(Left - 20f, ListTop + 18f), CastleUi.Backing);
-            CastleUi.Panel(canvas.transform, "Detail backing", new Vector2(700f, 540f), new Vector2(RightX - 20f, ListTop + 18f), CastleUi.Backing);
-            CastleUi.Panel(canvas.transform, "Footer backing", new Vector2(1380f, 150f), new Vector2(Left - 20f, -742f), CastleUi.Backing);
-            CastleUi.Label(canvas.transform, "Title", CastleText.ShopTitle, 38, new Vector2(1320f, 52f), new Vector2(Left, -36f), MenuUi.Gold);
-            balance = CastleUi.Label(canvas.transform, "Balance", string.Empty, 26, new Vector2(1320f, 34f), new Vector2(Left, -92f));
-            status = CastleUi.Label(canvas.transform, "Status", string.Empty, 20, new Vector2(1320f, 60f), new Vector2(Left, -130f), MenuUi.Muted);
+            CastleUi.Panel(canvas.transform, "Dim", new Vector2(4000f, 2400f), new Vector2(-1200f, 750f), new Color(.012f, .010f, .016f, .92f));
+            AshenUi.FramedPanel(canvas.transform, "Window", new Vector2(WinW, WinH), new Vector2(WinX, WinY), new Color(AshenUi.Panel.r, AshenUi.Panel.g, AshenUi.Panel.b, .97f), 9f);
+            CastleUi.Label(canvas.transform, "Title", Spaced(CastleText.ShopTitle), 26, new Vector2(700f, 36f), new Vector2(Left, -116f), AshenUi.Ember);
+            status = AshenUi.Body(CastleUi.Label(canvas.transform, "Status", string.Empty, 18, new Vector2(760f, 50f), new Vector2(Left, -158f), AshenUi.Muted));
+            balanceLabel = AshenUi.Body(CastleUi.Label(canvas.transform, "Balance label", string.Empty, 14, new Vector2(360f, 20f), new Vector2(WinX + WinW - 400f, -114f), AshenUi.Muted, TextAnchor.UpperRight));
+            balance = AshenUi.Body(CastleUi.Label(canvas.transform, "Balance", string.Empty, 30, new Vector2(360f, 44f), new Vector2(WinX + WinW - 400f, -136f), AshenUi.Bone, TextAnchor.UpperRight));
+            AshenUi.Rule1(canvas.transform, "Header rule", WinW - 80f, new Vector2(WinX + 40f, -210f));
+            MenuUi.Panel(canvas.transform, "Column rule", new Vector2(1f, 470f), new Vector2(RightX - 30f, -226f), new Color(AshenUi.Rule.r, AshenUi.Rule.g, AshenUi.Rule.b, .5f));
 
             for (int i = 0; i < offers.Count; i++)
             {
                 int index = i;
                 float y = ListTop - i * RowStep;
-                var row = CastleUi.Button(canvas.transform, "Offer " + i, new Vector2(RowWidth, 48f), new Vector2(Left, y), () => { Select(index); }, out var label);
-                label.fontSize = 20; label.alignment = TextAnchor.MiddleLeft;
-                // The whole bare name, never cut with an ellipsis: a long name shrinks to fit the row.
-                label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = 20;
-                ((RectTransform)label.transform).sizeDelta = new Vector2(RowWidth - PriceWidth - 24f, 48f);
-                var priceLabel = CastleUi.Label(row.transform, "Price", string.Empty, 20, new Vector2(PriceWidth, 48f), new Vector2(RowWidth - PriceWidth - 12f, 0f), null, TextAnchor.MiddleRight);
-                rows.Add(row); nameLabels.Add(label); priceLabels.Add(priceLabel); rowRects.Add((RectTransform)row.transform);
+                var row = CastleUi.Button(canvas.transform, "Offer " + i, new Vector2(RowWidth, 44f), new Vector2(Left - 14f, y), () => { Select(index); }, out var label);
+                AshenUi.Body(label); label.fontSize = 19; label.alignment = TextAnchor.MiddleLeft;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                ((RectTransform)label.transform).sizeDelta = new Vector2(RowWidth - PriceWidth - 30f, 44f);
+                ((RectTransform)label.transform).anchoredPosition = new Vector2(18f, 0f);
+                var priceLabel = AshenUi.Body(CastleUi.Label(row.transform, "Price", string.Empty, 18, new Vector2(PriceWidth, 44f), new Vector2(RowWidth - PriceWidth - 14f, 0f), null, TextAnchor.MiddleRight));
+                var marker = MenuUi.Panel(row.transform, "Marker", new Vector2(3f, 44f), Vector2.zero, AshenUi.Ember);
+                rows.Add(row); nameLabels.Add(label); priceLabels.Add(priceLabel); rowRects.Add((RectTransform)row.transform); markers.Add(marker);
             }
 
-            itemName = CastleUi.Label(canvas.transform, "Item name", string.Empty, 30, new Vector2(660f, 80f), new Vector2(RightX, -226f), MenuUi.Gold);
-            itemSlot = CastleUi.Label(canvas.transform, "Item slot", string.Empty, 22, new Vector2(660f, 30f), new Vector2(RightX, -312f), MenuUi.Muted);
-            itemEffects = CastleUi.Label(canvas.transform, "Item effects", string.Empty, 22, new Vector2(660f, 200f), new Vector2(RightX, -352f));
-            itemPrice = CastleUi.Label(canvas.transform, "Item price", string.Empty, 24, new Vector2(660f, 34f), new Vector2(RightX, -560f), MenuUi.Gold);
-            itemHint = CastleUi.Label(canvas.transform, "Item hint", string.Empty, 22, new Vector2(660f, 64f), new Vector2(RightX, -600f), MenuUi.Muted);
-            buy = CastleUi.Button(canvas.transform, "Buy", new Vector2(660f, 48f), new Vector2(RightX, -690f), BuySelected, out buyLabel);
+            itemName = AshenUi.Body(CastleUi.Label(canvas.transform, "Item name", string.Empty, 30, new Vector2(DetailW, 74f), new Vector2(RightX, -232f), AshenUi.Bone));
+            itemSlot = AshenUi.Body(CastleUi.Label(canvas.transform, "Item slot", string.Empty, 14, new Vector2(DetailW, 22f), new Vector2(RightX, -306f), AshenUi.Muted));
+            AshenUi.Rule1(canvas.transform, "Detail rule", DetailW, new Vector2(RightX, -336f), new Color(AshenUi.Rule.r, AshenUi.Rule.g, AshenUi.Rule.b, .45f));
+            itemEffects = AshenUi.Body(CastleUi.Label(canvas.transform, "Item effects", string.Empty, 20, new Vector2(DetailW, 210f), new Vector2(RightX, -352f), AshenUi.Bone));
+            itemEffects.lineSpacing = 1.15f;
+            itemPrice = AshenUi.Body(CastleUi.Label(canvas.transform, "Item price", string.Empty, 20, new Vector2(DetailW, 30f), new Vector2(RightX, -572f), AshenUi.Ember));
+            itemHint = AshenUi.Body(CastleUi.Label(canvas.transform, "Item hint", string.Empty, 17, new Vector2(DetailW, 46f), new Vector2(RightX, -604f), AshenUi.Muted));
+            var buyPanel = AshenUi.FramedPanel(canvas.transform, "Buy frame", new Vector2(DetailW, 46f), new Vector2(RightX, -656f), Clear, 5f);
+            buy = CastleUi.Button(buyPanel.transform, "Buy", new Vector2(DetailW, 46f), Vector2.zero, BuySelected, out buyLabel);
+            AshenUi.Body(buyLabel); buyLabel.fontSize = 19; buyLabel.alignment = TextAnchor.MiddleCenter; ((RectTransform)buyLabel.transform).anchoredPosition = Vector2.zero;
+            ((RectTransform)buyLabel.transform).sizeDelta = new Vector2(DetailW, 46f);
+            buyPanel.transform.Find("Frame").SetAsLastSibling();   // the frame draws over the button fill
 
-            message = CastleUi.Label(canvas.transform, "Message", string.Empty, 22, new Vector2(1320f, 34f), new Vector2(Left, -752f), MenuUi.Green);
-            var exit = CastleUi.Button(canvas.transform, "Exit", new Vector2(RowWidth, 48f), new Vector2(Left, -796f), () => ExitRequested?.Invoke(), out var exitLabel);
-            exitLabel.text = CastleText.ShopLeaveButton;
+            AshenUi.Rule1(canvas.transform, "Footer rule", WinW - 80f, new Vector2(WinX + 40f, -722f));
+            var exitPanel = AshenUi.FramedPanel(canvas.transform, "Exit frame", new Vector2(220f, 44f), new Vector2(Left - 14f, -744f), Clear, 5f);
+            var exit = CastleUi.Button(exitPanel.transform, "Exit", new Vector2(220f, 44f), Vector2.zero, () => ExitRequested?.Invoke(), out var exitLabel);
+            AshenUi.Body(exitLabel); exitLabel.text = CastleText.ShopLeaveButton; exitLabel.fontSize = 18; exitLabel.color = AshenUi.Bone;
+            exitLabel.alignment = TextAnchor.MiddleCenter; ((RectTransform)exitLabel.transform).anchoredPosition = Vector2.zero;
+            ((RectTransform)exitLabel.transform).sizeDelta = new Vector2(220f, 44f);
+            exitPanel.transform.Find("Frame").SetAsLastSibling();
+            message = AshenUi.Body(CastleUi.Label(canvas.transform, "Message", string.Empty, 18, new Vector2(380f, 44f), new Vector2(Left + 230f, -744f), AshenUi.Moss, TextAnchor.MiddleLeft));
             // Right half: the hub's equipment prompt is drawn by IMGUI in the bottom left corner and must not overlap this line.
-            help = CastleUi.Label(canvas.transform, "Help", CastleText.ShopHowToLeave, 18, new Vector2(660f, 60f), new Vector2(RightX, -800f), MenuUi.Muted);
-            CastleUi.SetButtonColor(exit, new Color(0f, 0f, 0f, 0f));
+            help = AshenUi.Body(CastleUi.Label(canvas.transform, "Help", CastleText.ShopHowToLeave, 16, new Vector2(DetailW, 44f), new Vector2(RightX, -744f), AshenUi.Muted, TextAnchor.MiddleRight));
+            CastleUi.SetButtonColor(exit, Clear);
 
             var samples = new List<string>();
             for (int i = 0; i < offers.Count; i++) { var d = Describe(offers[i].ItemId); samples.Add(d.Name + d.Effects); }
@@ -98,6 +114,17 @@ namespace DarkFantasy.Castle
             controller.PurchaseResultReceived -= OnResult;
             if (root != null) UnityEngine.Object.Destroy(root);
         }
+
+        /// <summary>The item's own name. Catalog names carry their stats after a colon ("Колпак учёного: интеллект +1"); the stats are listed below.</summary>
+        private static string ShortName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return name;
+            int colon = name.IndexOf(':');
+            return colon > 0 ? name.Substring(0, colon).Trim() : name;
+        }
+
+        /// <summary>Letter-spaced capitals for a title: reads as an engraved label.</summary>
+        private static string Spaced(string text) => string.Join(" ", (text ?? string.Empty).ToCharArray()).Replace("   ", "   ");
 
         private CastleItemText.Info Describe(ushort id) =>
             CastleItemText.Describe(view.Catalog != null ? view.Catalog.Item(id) : null, id);
@@ -113,7 +140,7 @@ namespace DarkFantasy.Castle
         private void OnResult(PurchaseStatus result, ushort itemId, int newBalance)
         {
             message.text = CastleText.Purchase(result);
-            message.color = result == PurchaseStatus.Ok ? MenuUi.Green : MenuUi.Gold;
+            message.color = result == PurchaseStatus.Ok ? AshenUi.Moss : AshenUi.Rust;
         }
 
         private void BuySelected()
@@ -155,7 +182,8 @@ namespace DarkFantasy.Castle
             }
             int have = controller.Balance(localId);
             string currency = controller.CurrencyName;
-            balance.text = CastleText.ShopBalance(currency, have);
+            balanceLabel.text = currency.ToUpperInvariant();
+            balance.text = have.ToString();
             status.text = controller.HasFirstPick(localId) ? CastleText.ShopDone : CastleText.ShopMandatory;
 
             string key = $"{controller.StateVersion}:{view.Snapshot.Owned}:{have}:{selected}:{view.Ready}";
@@ -172,24 +200,27 @@ namespace DarkFantasy.Castle
                 var info = Describe(offer.ItemId);
                 bool owned = view.Snapshot.Owns(offer.ItemId), afford = have >= offer.Price;
                 bool enabled = !owned && afford;
-                nameLabels[i].text = info.Name;
-                priceLabels[i].text = owned ? CastleText.OwnedMark : afford ? offer.Price.ToString() : $"{offer.Price} · {CastleText.NeedMore(offer.Price - have)}";
-                var color = owned ? MenuUi.Green : enabled ? MenuUi.Ivory : MenuUi.Muted;
-                nameLabels[i].color = priceLabels[i].color = color;
-                CastleUi.SetButtonColor(rows[i], i == selected ? CastleUi.Selected : new Color(0f, 0f, 0f, 0f));
+                nameLabels[i].text = ShortName(info.Name);
+                priceLabels[i].text = owned ? CastleText.OwnedMark : offer.Price.ToString();
+                bool isSelected = i == selected;
+                nameLabels[i].color = owned ? AshenUi.Moss : enabled ? AshenUi.Bone : AshenUi.Muted;
+                priceLabels[i].color = owned ? AshenUi.Moss : enabled ? AshenUi.Ember : AshenUi.Muted;
+                CastleUi.SetButtonColor(rows[i], isSelected ? AshenUi.Selection : Clear);
+                markers[i].enabled = isSelected;
             }
             if (offers.Count == 0) { itemName.text = CastleText.ShopEmpty; buy.interactable = false; return; }
             var current = offers[selected];
             var detail = Describe(current.ItemId);
-            itemName.text = detail.Name;
-            itemSlot.text = CastleText.SlotLine(detail.Slot);
+            itemName.text = ShortName(detail.Name);
+            itemSlot.text = CastleText.SlotLine(detail.Slot).ToUpperInvariant();
             itemEffects.text = detail.Effects;
             itemPrice.text = CastleText.PriceLine(current.Price, currency);
             bool can = CanBuy(current, out string why);
             itemHint.text = why;
             buy.interactable = can;
-            buyLabel.color = can ? MenuUi.Ivory : MenuUi.Muted;
-            buyLabel.text = can ? "Купить  [Enter]" : view.Snapshot.Owns(current.ItemId) ? "Уже есть" : "Купить нельзя";
+            buyLabel.color = can ? AshenUi.Ember : AshenUi.Muted;
+            buyLabel.text = can ? "Купить  ·  Enter" : view.Snapshot.Owns(current.ItemId) ? "Уже есть" : "Пока не по карману";
+            CastleUi.SetButtonColor(buy, can ? AshenUi.Selection : Clear);
         }
     }
 }

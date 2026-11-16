@@ -17,7 +17,7 @@ namespace DarkFantasy.Castle
         // Phase "solo" is a one-player session: no talk of arguing or of the wheel.
         public const string Closing = " В шаре найдётся вещь в дорогу. Без неё не выпущу.";
         public const string Json = "{\"mode\":\"group\",\"entry_rules_first_match\":[{\"when\":{\"phase\":\"solo\"},\"node\":\"greet_solo\"},{\"node\":\"greet\"}],\"nodes\":[" +
-            "{\"id\":\"greet\",\"text\":\"Очнулись. Хорошо. Ответ выбираете голосами: разойдётесь — решит колесо, и скажет тот, чей сектор выпал. Что скажете?\",\"choices\":[" +
+            "{\"id\":\"greet\",\"text\":\"Очнулись. Хорошо. Отвечать будете вместе: каждый голосует, а если не сойдётесь, решит колесо. Ответит тот, на кого оно укажет. Ну, что скажете?\",\"choices\":[" +
             "{\"id\":\"greet_obey\",\"text\":\"Мы готовы служить.\",\"next\":\"reply_obey\"}," +
             "{\"id\":\"greet_ask\",\"text\":\"Сначала объясни, зачем поднял нас.\",\"next\":\"reply_ask\"}," +
             "{\"id\":\"greet_defy\",\"text\":\"Мы тебе ничего не должны.\",\"next\":\"reply_defy\"}]}," +

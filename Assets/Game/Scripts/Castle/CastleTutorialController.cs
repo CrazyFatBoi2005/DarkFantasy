@@ -594,7 +594,7 @@ namespace DarkFantasy.Castle
             TutorialItemDisplay display = null;
             for (int i = 0; displays != null && i < displays.Length; i++) if (displays[i] != null && displays[i].Corridor == corridor) { display = displays[i]; break; }
             if (player == null || display == null) return;
-            if ((player.transform.position - display.transform.position).sqrMagnitude > inspectReach * inspectReach) return;
+            if ((player.transform.position - display.ItemPosition).sqrMagnitude > inspectReach * inspectReach) return;   // the item itself, not the display's root
             if (state.Progress.MarkInspected(sender)) dirty = true;
         }
 

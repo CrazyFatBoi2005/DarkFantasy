@@ -88,7 +88,7 @@ namespace DarkFantasy.FranksConveyor
             var skeleton=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             var actionView=skeleton && skeleton.Controls?skeleton.ActionView:view;
             if (!actionView || !DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
-                || Cursor.lockState != CursorLockMode.Locked || Time.timeScale <= 0f || Keyboard.current == null)
+                || !DarkFantasy.UI.GameplayCursor.Locked || Time.timeScale <= 0f || Keyboard.current == null)
             {
                 progress = 0; previous = null;
                 return;

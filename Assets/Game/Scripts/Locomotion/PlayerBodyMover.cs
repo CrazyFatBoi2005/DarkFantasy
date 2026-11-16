@@ -262,6 +262,29 @@ namespace DarkFantasy.Locomotion
         /// PlayerHeadCamera derives the eye line from it rather than typing a height in.</summary>
         public RigMetrics Metrics => metrics;
 
+        /// <summary>The ledge height the body steps onto without a jump while walking: the same rule the move uses every frame.</summary>
+        public float RuntimeStepHeight
+        {
+            get
+            {
+                var body = controller != null ? controller : GetComponent<CharacterController>();
+                float legLength = metrics.IsValid ? metrics.LegLength : .5f;
+                return PlayerControllerMotion.StepHeight(legLength, stepHeightFactor, body != null ? body.height : 1.8f) * Mathf.Abs(transform.lossyScale.y);
+            }
+        }
+
+        /// <summary>
+        /// Measures the rig the way Awake does, for editor tools that read speeds off a prefab that never ran (its stored metrics may be
+        /// empty, and then every speed falls back to a small default stride). Returns whether the measurement is valid.
+        /// </summary>
+        public bool MeasureForTools()
+        {
+            if (rigAnimator == null) rigAnimator = GetComponentInChildren<Animator>();
+            if (rigSkin == null) rigSkin = GetComponentInChildren<SkinnedMeshRenderer>();
+            metrics = RigMetrics.Measure(rigAnimator, rigSkin);
+            return metrics.IsValid;
+        }
+
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
         public float WalkSpeed => StrideLength * walkStridesPerSecond;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond;
@@ -513,12 +536,15 @@ namespace DarkFantasy.Locomotion
 
             if (jumpDelayLeft >= 0f)
             {
-                // A routed jump crouches first; the body leaves the ground when the delay is over.
+                // A routed jump crouches first; the body leaves the ground when the delay is over. If the body runs off an edge during
+                // that crouch it takes off at once: the press came while the feet were on the ground, so a jump "from the very edge" at a
+                // run is not lost to the animation's wind-up (found by an automated playthrough of the castle jump lesson, 16 Nov 2026).
                 jumpDelayLeft -= dt;
-                if (jumpDelayLeft < 0f || jumpDelayLeft < 1e-5f)
+                bool ranOffTheEdge = !groundedBefore && vertical <= 0f;
+                if (ranOffTheEdge || jumpDelayLeft < 1e-5f)
                 {
                     jumpDelayLeft = -1f;
-                    if (groundedBefore)
+                    if (groundedBefore || ranOffTheEdge)
                     {
                         float apex = metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f;
                         vertical = Mathf.Sqrt(apex * -2f * gravity);

@@ -29,8 +29,9 @@ namespace DarkFantasy.EditorTests
             {
                 float gap = CastleDimensions.GapWidth(body);
                 Assert.Greater(gap, 2f * body.Radius, "Wider than the capsule: it cannot be shuffled across");
-                Assert.Less(gap, CastleDimensions.JumpRangeWalk(body), "Narrower than a standing-speed jump");
+                Assert.Less(gap, System.Math.Max(CastleDimensions.JumpRangeWalk(body), .9f * CastleDimensions.JumpRangeSprint(body)), "A jump clears it");
                 Assert.Less(gap, CastleDimensions.JumpRangeSprint(body));
+                Assert.Greater(gap, CastleDimensions.RunAcross(body), "Wider than a sprint can carry the body without a jump");
                 Assert.Greater(CastleDimensions.PitDepth(body), CastleDimensions.JumpApex(body) * 2f, "Falling in is unmistakable");
                 Assert.GreaterOrEqual(CastleDimensions.RunUp(body), 3f);
             }

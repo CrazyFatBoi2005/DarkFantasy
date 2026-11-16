@@ -87,8 +87,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.3, y: 0.29, z: 0.29}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.68975216, y: 0.97704554, z: 0.2810188}
+  m_Center: {x: -0.19487077, y: -0.04113604, z: -0.0044925627}
 --- !u!114 &5836946895808775605
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -248,7 +248,7 @@ MeshCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
-  m_Convex: 0
+  m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: -208029814298811928, guid: 6d35e0205df3f46129e7fda9fb6ddb60, type: 3}
 --- !u!4 &5966693406329264607 stripped

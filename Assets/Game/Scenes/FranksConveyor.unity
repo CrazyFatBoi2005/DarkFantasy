@@ -2295,6 +2295,68 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5014881}
   m_Mesh: {fileID: 4300000, guid: e531ae522c6c2423e87c015693f1ffc2, type: 2}
+--- !u!1001 &5015050
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 338956072}
+    m_Modifications:
+    - target: {fileID: 3305712913906489517, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_Name
+      value: InteractiveWell
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 31.46
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 5.97
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 10.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.38268346
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.92387956
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+--- !u!4 &5015051 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+  m_PrefabInstance: {fileID: 5015050}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &5626370
 GameObject:
   m_ObjectHideFlags: 0
@@ -89547,7 +89609,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &208800760
 MeshRenderer:
@@ -126713,7 +126775,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &306102939
 MeshRenderer:
@@ -139011,6 +139073,37 @@ MonoBehaviour:
   target: {fileID: 1926307534}
   tokenMaterial: {fileID: 2100000, guid: 93506b00595f64fcf95328245ba5b57c, type: 2}
   cycleSeconds: 2.4
+--- !u!1 &334541867
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 334541868}
+  m_Layer: 0
+  m_Name: Point 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &334541868
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 334541867}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.4, y: 1, z: 46}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &335024342
 GameObject:
   m_ObjectHideFlags: 0
@@ -140211,6 +140304,7 @@ Transform:
   - {fileID: 1967583343}
   - {fileID: 1517012}
   - {fileID: 183090070}
+  - {fileID: 5015051}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &339054040
@@ -183061,7 +183155,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &447699372
 MeshRenderer:
@@ -192080,7 +192174,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 473776483}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -228004,6 +228098,73 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 5dd972d484d1e56408f14dc78f553e4d, type: 3}
   m_PrefabInstance: {fileID: 731948989}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &548761461
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 772336726}
+    m_Modifications:
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6483584387411924028, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+      propertyPath: m_Name
+      value: Frank
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+--- !u!4 &548761462 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1720339792764087655, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+  m_PrefabInstance: {fileID: 548761461}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &548761463 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8502336245516535427, guid: e42e9dcbcdad54218a01781771df2b06, type: 3}
+  m_PrefabInstance: {fileID: 548761461}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &549121086 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 1f4aa0422ef187d4b88c1c6727266070, type: 3}
@@ -260870,7 +261031,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &629482984
 MeshRenderer:
@@ -315209,7 +315370,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &762407653
 MeshRenderer:
@@ -323310,6 +323471,7 @@ Transform:
   - {fileID: 473776484}
   - {fileID: 196929850}
   - {fileID: 509367797}
+  - {fileID: 548761462}
   m_Father: {fileID: 1266725414}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &772336727
@@ -323326,7 +323488,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.WorkerDialogueNpc
   graphData: {fileID: 4900000, guid: d7761a469ea9437a8d3ca70c894b0b68, type: 3}
   view: {fileID: 772336728}
-  faceTarget: {fileID: 1929341448}
+  faceTarget: {fileID: 548761463}
   staging: {fileID: 0}
   portraitFieldOfView: 48
 --- !u!114 &772336728
@@ -324259,6 +324421,96 @@ MonoBehaviour:
   baselineLean: 0.06822987
   stiffness: 1.5
   flutterRate: 5.5
+--- !u!1 &775087329
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 775087330}
+  - component: {fileID: 775087332}
+  - component: {fileID: 775087331}
+  m_Layer: 0
+  m_Name: Open water | broken foam and fine ripples (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &775087330
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 775087329}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.3382434, z: -0, w: 0.9410587}
+  m_LocalPosition: {x: -68.6, y: 0, z: -172.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 834887894}
+  m_LocalEulerAnglesHint: {x: 0, y: 39.54, z: 0}
+--- !u!23 &775087331
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 775087329}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: febf974f8647f4f44b315cc35e259b24, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &775087332
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 775087329}
+  m_Mesh: {fileID: 4300000, guid: 9260ea3be7c7a49f89ebffea1e8ae563, type: 2}
 --- !u!1001 &775106297
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -355369,6 +355621,7 @@ Transform:
   - {fileID: 2106528213}
   - {fileID: 328215786}
   - {fileID: 1987714530}
+  - {fileID: 775087330}
   - {fileID: 381396635}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -461455,6 +461708,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1102795984}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1103404979
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1103404980}
+  m_Layer: 0
+  m_Name: Point 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1103404980
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1103404979}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.1, y: 1, z: 46.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1103904153
 GameObject:
   m_ObjectHideFlags: 0
@@ -560085,7 +560369,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1340090969}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -596048,7 +596332,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1438357170}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -612357,7 +612641,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1476221023
 MeshRenderer:
@@ -624043,6 +624327,7 @@ Transform:
   - {fileID: 1831638122}
   - {fileID: 447699370}
   - {fileID: 762407651}
+  - {fileID: 2011696266}
   m_Father: {fileID: 1285180127}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1504521822
@@ -695734,7 +696019,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1650003015
 MeshRenderer:
@@ -753258,7 +753543,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1760640405
 MeshRenderer:
@@ -780210,7 +780495,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1831638124
 MeshRenderer:
@@ -807729,6 +808014,96 @@ Transform:
   - {fileID: 1068326587}
   m_Father: {fileID: 1481560672}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1894966971
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1894966972}
+  - component: {fileID: 1894966974}
+  - component: {fileID: 1894966973}
+  m_Layer: 0
+  m_Name: Far valley ridge 2 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1894966972
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1894966971}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.55225277, z: -0, w: 0.83367676}
+  m_LocalPosition: {x: 14.4, y: 0, z: -31.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2129555382}
+  m_LocalEulerAnglesHint: {x: 0, y: 67.043, z: 0}
+--- !u!23 &1894966973
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1894966971}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 24a7ff6b474074a59b981796255b5d08, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1894966974
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1894966971}
+  m_Mesh: {fileID: 4300000, guid: 83ed0dbfbecda45fdbbc08ac975a8865, type: 2}
 --- !u!1 &1895891061
 GameObject:
   m_ObjectHideFlags: 0
@@ -826353,7 +826728,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1929341447}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -828684,6 +829059,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1936327910}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1936375545
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1936375546}
+  m_Layer: 0
+  m_Name: Point 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1936375546
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1936375545}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.05, y: 1, z: 48.05}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1936788765
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -836441,6 +836847,96 @@ MonoBehaviour:
   baselineLean: 0.061163403
   stiffness: 1.5
   flutterRate: 5.5
+--- !u!1 &1959456606
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1959456607}
+  - component: {fileID: 1959456609}
+  - component: {fileID: 1959456608}
+  m_Layer: 0
+  m_Name: Far valley ridge 1 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1959456607
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959456606}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.55225277, z: -0, w: 0.83367676}
+  m_LocalPosition: {x: 14.4, y: 0, z: -31.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2129555382}
+  m_LocalEulerAnglesHint: {x: 0, y: 67.043, z: 0}
+--- !u!23 &1959456608
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959456606}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 24a7ff6b474074a59b981796255b5d08, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1959456609
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959456606}
+  m_Mesh: {fileID: 4300000, guid: 2b39cbd5ef3944a038f26b438d8f75c1, type: 2}
 --- !u!1 &1959560597
 GameObject:
   m_ObjectHideFlags: 0
@@ -858626,6 +859122,79 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &2011696265
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2011696266}
+  - component: {fileID: 2011696267}
+  m_Layer: 0
+  m_Name: Well approach
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2011696266
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011696265}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 334541868}
+  - {fileID: 1103404980}
+  - {fileID: 1936375546}
+  m_Father: {fileID: 1503976805}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2011696267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011696265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10e3fb2bf9b38498491eb1b5bb2507a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Paths.WaypointPath
+  points:
+  - {fileID: 334541868}
+  - {fileID: 1103404980}
+  - {fileID: 1936375546}
+  width: 1.35
+  cornerRadius: 1.5
+  sampleSpacing: 0.4
+  smoothness: 0.65
+  edgeSoftness: 0.48
+  material: {fileID: 0}
+  textureLength: 2
+  groundColliders:
+  - {fileID: 1702076427}
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayHeight: 20
+  rayDepth: 60
+  maximumSlope: 60
+  surfaceOffset: 0.025
+  maximumGroundDeviation: 0.12
+  generatedMesh: {fileID: 0}
+  meshOwnerId: 
+  buildSignature: 
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
+    0.'
 --- !u!1001 &2011883021
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -863603,6 +864172,96 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2024308336}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2024494684
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2024494685}
+  - component: {fileID: 2024494687}
+  - component: {fileID: 2024494686}
+  m_Layer: 0
+  m_Name: Far valley ridge 0 (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2024494685
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024494684}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.55225277, z: -0, w: 0.83367676}
+  m_LocalPosition: {x: 14.4, y: 0, z: -31.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2129555382}
+  m_LocalEulerAnglesHint: {x: 0, y: 67.043, z: 0}
+--- !u!23 &2024494686
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024494684}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 24a7ff6b474074a59b981796255b5d08, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &2024494687
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2024494684}
+  m_Mesh: {fileID: 4300000, guid: 1ef96d1578c1b4225a346b2f44fd2664, type: 2}
 --- !u!1 &2024575635
 GameObject:
   m_ObjectHideFlags: 0
@@ -870029,7 +870688,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &2042430108
 MeshRenderer:
@@ -892892,7 +893551,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &2091372881
 MeshRenderer:
@@ -908582,6 +909241,9 @@ Transform:
   m_Children:
   - {fileID: 1512562321}
   - {fileID: 1251341615}
+  - {fileID: 2024494685}
+  - {fileID: 1959456607}
+  - {fileID: 1894966972}
   - {fileID: 1070376890}
   - {fileID: 1067162785}
   - {fileID: 635754149}

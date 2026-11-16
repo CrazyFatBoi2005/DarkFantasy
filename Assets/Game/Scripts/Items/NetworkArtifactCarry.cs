@@ -95,6 +95,32 @@ namespace DarkFantasy.Items
             if (!NetworkActive || !actor || !actor.IsOwner || snapshot.Value.Carrier != actor.NetworkObjectId) return false;
             ThrowRpc(snapshot.Value.Revision, launch.Origin, launch.Velocity, launch.Gravity, launch.Damping, launch.Radius); return true;
         }
+        /// <summary>Owner: ask the server to set the held item down at a pose (a put-down, not a throw).</summary>
+        public bool RequestPlace(ItemHands hands, Vector3 position, Quaternion rotation)
+        {
+            var actor = hands ? hands.GetComponent<NetworkObject>() : null;
+            if (!NetworkActive || !actor || !actor.IsOwner || snapshot.Value.Carrier != actor.NetworkObjectId || !Finite(position)) return false;
+            PlaceRpc(snapshot.Value.Revision, position, rotation); return true;
+        }
+        [Rpc(SendTo.Server, RequireOwnership = false)] private void PlaceRpc(ulong revision, Vector3 position, Quaternion rotation, RpcParams rpc = default)
+        {
+            var holder = Holder();
+            if (holder == null || holder.OwnerClientId != rpc.Receive.SenderClientId || !Finite(position) || !Registry.IsHolder(NetworkObjectId, holder.NetworkObjectId, revision)
+                || !AcceptRequest() || Vector3.Distance(position, holder.transform.position + Vector3.up * 1.2f) > pickupRange) return;
+            ServerPlace(position, rotation);
+        }
+        /// <summary>Server: release the held item and rest it at a pose, with no velocity. Counts as a put-down for every listener.</summary>
+        public bool ServerPlace(Vector3 position, Quaternion rotation)
+        {
+            if (!IsServer || !Finite(position) || !Registry.TryGet(NetworkObjectId, out var state) || state.Carrier == ArtifactCarryRegistry.Nobody) return false;
+            if (!Registry.Release(NetworkObjectId, state.Carrier, state.Revision)) return false;
+            Publish(Vector3.zero);                     // leaves the hand (the release is applied right here on the server)
+            transform.SetPositionAndRotation(position, rotation);
+            if (body) { body.position = position; body.rotation = rotation; if (!body.isKinematic) { body.linearVelocity = Vector3.zero; body.angularVelocity = Vector3.zero; } }
+            Physics.SyncTransforms();
+            Publish(Vector3.zero);                     // and every peer sees it resting at the chosen spot
+            return true;
+        }
         [Rpc(SendTo.Server, RequireOwnership = false)] private void ThrowRpc(ulong revision, Vector3 origin, Vector3 velocity, Vector3 gravity, float damping, float radius, RpcParams rpc = default)
         {
             var holder = Holder();

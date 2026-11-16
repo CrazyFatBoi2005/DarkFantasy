@@ -91,7 +91,7 @@ namespace DarkFantasy.Equipment
             }
             if (!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this) || GameplayInputGate.Blocks(this) || keyboard == null || !keyboard.fKey.wasPressedThisFrame) return;
             var camera = GetComponentInChildren<Camera>();
-            if (camera != null && camera.isActiveAndEnabled && Cursor.lockState == CursorLockMode.Locked &&
+            if (camera != null && camera.isActiveAndEnabled && DarkFantasy.UI.GameplayCursor.Locked &&
                 Physics.Raycast(camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f)), out var hit, interactionReach))
             {
                 var pickup = hit.collider.GetComponentInParent<EquipmentPickup>();

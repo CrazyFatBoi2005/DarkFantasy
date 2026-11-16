@@ -55,7 +55,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!climber || !body || !body.enabled || !climber.isActiveAndEnabled || !SkeletonBody.AllowsBodyInput(climber))
             { Release(); return; }
-            if (GameplayInputGate.Blocks(climber) || (!climber.Autopilot && Cursor.lockState != CursorLockMode.Locked)) return;
+            if (GameplayInputGate.Blocks(climber) || !GameplayCursor.Locked) return;
             var position = body.transform.position;
             var step = climbSpeed * Time.deltaTime;
             if (alignTime > 0f)

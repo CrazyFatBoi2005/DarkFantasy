@@ -248,7 +248,7 @@ namespace DarkFantasy.Skeleton
         { if (slot == SkeletonSlot.Skull || slot == CarrySlot || (hands && hands.Held && hands.Held.HandCount == 2)) DropOrdinaryItem(); }
         public bool ConsumeInteraction()
         {
-            if (InputBlocked || !world || !Local || !viewCamera || Cursor.lockState != CursorLockMode.Locked) return false;
+            if (InputBlocked || !world || !Local || !viewCamera || !DarkFantasy.UI.GameplayCursor.Locked) return false;
             var skull = world.Part(BodyId * 3);
             var carried = world.Carried(BodyId);
             bool self = !AshDead && skull && skull.Location == PartLocation.World;
@@ -294,7 +294,7 @@ namespace DarkFantasy.Skeleton
                 {
                     var pointer = Mouse.current;
                     bool pressed = !InputBlocked && Time.timeScale > 0f &&
-                        (previewInput || Cursor.lockState == CursorLockMode.Locked) &&
+                        (previewInput || DarkFantasy.UI.GameplayCursor.Locked) &&
                         pointer != null && pointer.leftButton.isPressed;
                     if (pressed != reviveInput)
                     {
@@ -312,7 +312,7 @@ namespace DarkFantasy.Skeleton
                 }
             }
             if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 ||
-                (Cursor.lockState != CursorLockMode.Locked && !previewLook)) return;
+                (!DarkFantasy.UI.GameplayCursor.Locked && !previewLook)) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
             if (Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId)
             {
