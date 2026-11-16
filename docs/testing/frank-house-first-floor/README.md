@@ -35,3 +35,5 @@
 У главного входа — крытое крыльцо **5,6 × 2,5 м** с открытым проходом между стойками. Справа можно обойти к лестнице кабинета. [До](porch-entry-before.png) · [после](porch-entry-after.png) · [подход сбоку](porch-east-after.png). Окна собраны в пары; наружная чистовая отделка ещё не применена.
 
 Экстерьер отделан по мастер-концепту: [вход до](finish-entry-before.png) · [вход после](finish-entry-after.png) · [двор после](finish-yard-after.png) · [224p с фонарём](finish-lantern-after-224.png). [Карта отделки](../../game-design/farm/house-material-concept.md) показывает, какие детали перенесены краской и какие собраны геометрией.
+
+Первый проход по интерьеру: [коридор](interior-hall-after.png), [гостиная и остекление](interior-living-after.png), [кабинет](interior-office-after.png), [подвал при свете фонаря, 224p](interior-lantern-224.png). У нижнего марша спуска закрыт боковой проём [до](interior-stair-before.png) · [после](interior-stair-after.png). В обычных окнах прозрачное стекло с прежним коллайдером, а проём кабинета с лестницей остаётся без стекла.

@@ -78,7 +78,7 @@ namespace DarkFantasy.EditorTools
                 foreach (var wall in new[] { lower,higher })
                 foreach (var part in wall.GetComponentsInChildren<ProBuilderMesh>())
                 {
-                    if (part.name == ClosedShutterName)
+                    if (part.name == WindowPaneName)
                     {
                         var box = part.GetComponent<BoxCollider>();
                         float middle = alongZ ? part.transform.localPosition.z : part.transform.localPosition.x;
@@ -152,7 +152,7 @@ namespace DarkFantasy.EditorTools
                 }
             }
 
-            void Frame(bool alongZ,float sign,float c,float bottom,float width,float height,bool shutters)
+            void Frame(bool alongZ,float sign,float c,float bottom,float width,float height,bool glazed)
             {
                 float axis = sign*(alongZ ? eastFace : frontFace);
                 const float trim = .11f;
@@ -165,20 +165,19 @@ namespace DarkFantasy.EditorTools
                 if (bottom > 0f)
                     Detail(decor,"Projecting oak sill",At(alongZ,axis+sign*.075f,c,bottom-trim*.36f),
                         Size(alongZ,width+trim*2.4f,trim*.72f,.26f),oak);
-                if (!shutters) return;
-                foreach (float side in new[] { -1f,1f })
-                {
-                    var x = c+side*width*.25f;
-                    Detail(decor,"Recessed shutter leaf",At(alongZ,axis-sign*.022f,x,middle),
-                        Size(alongZ,width*.48f,height*.92f,.05f),darkWood);
-                    foreach (float lay in new[] { -.29f,.29f })
-                    {
-                        Detail(decor,"Shutter batten",At(alongZ,axis+sign*.014f,x,middle+height*lay),
-                            Size(alongZ,width*.48f,.085f,.045f),oak);
-                        Detail(decor,"Shutter iron strap",At(alongZ,axis+sign*.039f,x+side*width*.16f,middle+height*lay),
-                            Size(alongZ,width*.13f,.042f,.014f),iron);
-                    }
-                }
+                if (!glazed) return;
+                float framePlane = axis-sign*Thickness*.5f;
+                Detail(decor,"Window centre bar",At(alongZ,framePlane,c,middle),
+                    Size(alongZ,.055f,height,.17f),oak);
+                Detail(decor,"Window crossbar",At(alongZ,framePlane,c,middle+.09f),
+                    Size(alongZ,width,.049f,.17f),oak);
+                foreach (float side in new[] {-1f,1f})
+                    Detail(decor,"Inner window jamb",At(alongZ,framePlane,c+side*(width-.055f)*.5f,middle),
+                        Size(alongZ,.055f,height,.09f),oak);
+                Detail(decor,"Inner window sill",At(alongZ,framePlane,c,bottom+.025f),
+                    Size(alongZ,width,.05f,.16f),oak);
+                Detail(decor,"Inner window head",At(alongZ,framePlane,c,bottom+height-.027f),
+                    Size(alongZ,width,.055f,.085f),oak);
             }
 
             void PaintOuterFace(ProBuilderMesh part, Material paint,bool alongZ,float axis,float extent,float height,float direction)

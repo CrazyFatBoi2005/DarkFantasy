@@ -29,7 +29,7 @@ namespace DarkFantasy.EditorTools
         const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .85f, WindowLintel = 2.20f;
         const float WindowHalfWidth = 1.55f/(2*PlanScale), OfficeReturnStart = 7.30f;
         const string OfficeExteriorName = "Office exterior with open window";
-        const string ClosedShutterName = "Closed window shutter";
+        const string WindowPaneName = "Glazed window pane";
         const string OfficeReturnName = "Office | window return";
         const string OfficeHallWall = "Office and nursery from hall";
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
@@ -129,7 +129,9 @@ namespace DarkFantasy.EditorTools
             lamp.enabled = false;
             sleeper.Configure(noise,lamp);
             Outside(root, floor, noise);
+            AddBasementFlightWall(circulation);
             FinishReferenceExterior(root);
+            FinishReferenceInterior(root);
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
@@ -658,8 +660,8 @@ namespace DarkFantasy.EditorTools
                     var y = (c.sill+lintel)*.5f;
                     var position = alongZ ? new Vector3(axis,y,center) : new Vector3(center,y,axis);
                     var size = new Vector3(alongZ ? .05f : hi-lo,lintel-c.sill,alongZ ? hi-lo : .05f);
-                    var oak = AssetDatabase.LoadAssetAtPath<Material>(DoorDirectory + "/Old_oak.mat");
-                    Block(wall,ClosedShutterName,position,size,oak);
+                    var pane = Block(wall,WindowPaneName,position,size,HouseGlass());
+                    DisableGlassShadows(pane.GetComponent<MeshRenderer>());
                 }
                 cursor = hi;
             }
@@ -764,6 +766,11 @@ namespace DarkFantasy.EditorTools
                 Height(8.04f,BasementStartZ-.04f,2,-StairRise);
                 Height(8.64f,-4.24f,2,-6*StairRise);
                 Height(5.30f,-4.25f,2,Lower);
+                foreach (float x in new[] { 5.36f,6.12f,6.98f })
+                foreach (float y in new[] { Lower+.15f,-1.50f,-.20f })
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.83f)),Vector3.forward,out var flightWall,.35f,
+                        ~0,QueryTriggerInteraction.Ignore) || flightWall.collider.name != BasementFlightWallName)
+                        throw new InvalidOperationException("Open return beside the descending basement stairs.");
                 foreach (float z in new[] { -3.50f,-3.05f,-2.58f })
                 foreach (float height in new[] { Lower+.08f,-1.45f,-.64f })
                 {
@@ -787,16 +794,16 @@ namespace DarkFantasy.EditorTools
                 })
                     if (!Physics.Raycast(PlanPoint(point),directionToWall,.45f))
                         throw new InvalidOperationException($"Open wall seam at {point}");
-                var shutters = Array.FindAll(UnityEngine.Object.FindObjectsByType<BoxCollider>(),
-                    box => box.name == ClosedShutterName);
-                if (shutters.Length != 9) throw new InvalidOperationException("Expected nine closed windows.");
-                foreach (var shutter in shutters)
+                var windows = Array.FindAll(UnityEngine.Object.FindObjectsByType<BoxCollider>(),
+                    box => box.name == WindowPaneName);
+                if (windows.Length != 9) throw new InvalidOperationException("Expected nine glazed windows.");
+                foreach (var pane in windows)
                 {
-                    var center = shutter.bounds.center;
-                    var normal = shutter.size.x < shutter.size.z ? Vector3.right : Vector3.forward;
+                    var center = pane.bounds.center;
+                    var normal = pane.size.x < pane.size.z ? Vector3.right : Vector3.forward;
                     if (!Physics.Raycast(center+normal*.3f,-normal,out var hit,.6f,~0,QueryTriggerInteraction.Ignore)
-                        || hit.collider != shutter)
-                        throw new InvalidOperationException("Ordinary window is open or obstructed: "+shutter.transform.parent.name);
+                        || hit.collider != pane)
+                        throw new InvalidOperationException("Ordinary window is open or obstructed: "+pane.transform.parent.name);
                 }
                 bool WindowSolid(float y,float z) =>
                     Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+y,WindowZ+z)),Vector3.left,.5f,
