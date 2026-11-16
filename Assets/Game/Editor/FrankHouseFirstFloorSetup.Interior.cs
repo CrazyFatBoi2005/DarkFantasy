@@ -109,11 +109,38 @@ namespace DarkFantasy.EditorTools
                 block.textures = uv;
                 mesh.uv = uv;
             }
+            RecessFirstFloorWallCaps(house.Find("Rooms"));
             foreach (var door in house.GetComponentsInChildren<DarkFantasy.FranksConveyor.DoorInteract>())
                 door.GetComponentInChildren<BoxCollider>().GetComponent<MeshRenderer>().sharedMaterial = doors;
             foreach (float z in new[] {-2.82f,-.3f,2.25f})
                 Detail(decor,"Hall ceiling beam",new Vector3((Kitchen+Service)*.5f,2.46f,z),
                     new Vector3(Service-Kitchen,.16f,.15f),doors);
+        }
+
+        static void RecessFirstFloorWallCaps(Transform rooms)
+        {
+            const float inset = .034f;
+            Physics.SyncTransforms();
+            foreach (var block in rooms.GetComponentsInChildren<ProBuilderMesh>())
+            {
+                var box = block.GetComponent<BoxCollider>();
+                if (!box || Mathf.Abs(box.bounds.max.y-(rooms.position.y+Upper))>.002f) continue;
+                var points = new List<Vector3>(block.positions);
+                float cap = box.center.y+box.size.y*.5f;
+                // Partition caps run into the upper boards; recess them so the two faces cannot fight.
+                for (int i=0;i<points.Count;i++)
+                {
+                    var vertex = points[i];
+                    if (Mathf.Abs(vertex.y-cap)>.002f) continue;
+                    vertex.y -= inset;
+                    points[i]=vertex;
+                }
+                block.positions = points;
+                block.ToMesh();
+                block.Refresh();
+                box.center -= Vector3.up*inset*.5f;
+                box.size -= Vector3.up*inset;
+            }
         }
     }
 }
