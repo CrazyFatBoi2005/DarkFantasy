@@ -46,7 +46,7 @@ namespace DarkFantasy.EditorTools
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("Stop Play before updating slots.");
             int count = 0;
-            const string prefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+            const string prefabPath = "Assets/Game/Prefabs/Player.prefab";
             var prefab = PrefabUtility.LoadPrefabContents(prefabPath);
             try { int changed = Ensure(prefab); count += changed; if (changed > 0) PrefabUtility.SaveAsPrefabAsset(prefab, prefabPath); }
             finally { PrefabUtility.UnloadPrefabContents(prefab); }

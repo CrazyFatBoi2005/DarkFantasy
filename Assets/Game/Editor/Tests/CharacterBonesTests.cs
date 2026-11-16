@@ -10,7 +10,7 @@ namespace DarkFantasy.EditorTests
     {
         [Test] public void FarmSkeletonResolvesItsAuthoredHeadAndLimbs()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             Assert.That(prefab, Is.Not.Null);
             var rig = prefab.GetComponent<WatcherUhpaLocomotion>();
             Assert.That(rig, Is.Not.Null);
@@ -27,7 +27,7 @@ namespace DarkFantasy.EditorTests
         [TestCase("Watcher_Jaw")]
         public void FarmSkeletonIncludesRealBodySkullAndJawMeshData(string part)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             Assert.That(prefab, Is.Not.Null);
             var renderer = System.Array.Find(prefab.GetComponentsInChildren<Renderer>(true), value => value.name == part);
             Assert.That(renderer, Is.Not.Null, part);

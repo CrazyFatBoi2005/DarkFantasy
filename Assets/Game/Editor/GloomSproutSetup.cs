@@ -20,7 +20,7 @@ namespace DarkFantasy.EditorTools
         public const string BasePath = Folder + "/GloomSprout.prefab";
         public const string MaterialPath = Folder + "/GloomSprout.mat";
         public const string TexturePath = Folder + "/GloomSprout_Albedo.png";
-        public const string PlayerPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+        public const string PlayerPath = "Assets/Game/Prefabs/Player.prefab";
         public static bool Available => AssetDatabase.LoadAssetAtPath<GameObject>(BasePath) != null;
 
         [MenuItem("Dark Fantasy/Gloom Sprout/Build Base And Integrate")]

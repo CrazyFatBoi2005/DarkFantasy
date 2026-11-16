@@ -106,7 +106,7 @@ namespace DarkFantasy.EditorTools
             }
             else if (request == "inspect-farm")
             {
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
                 var rig = prefab.GetComponent<DarkFantasy.Locomotion.WatcherUhpaLocomotion>();
                 var details = new System.Text.StringBuilder();
                 details.AppendLine("Model: " + rig.Model.name + " / " + AssetDatabase.GetAssetPath(rig.Anatomy));
@@ -334,7 +334,7 @@ namespace DarkFantasy.EditorTools
             if (skeleton == null || skeleton.Model == null || skeleton.Anatomy == null)
                 throw new InvalidOperationException("Expected the farm's authored skeleton and anatomy; no fallback player is allowed.");
             farmActor = skeleton.gameObject;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var catalog = prefab.GetComponent<NetworkEquipment>().Catalog;
             if (!catalog.EnsureReady() || catalog.Class(2) == null) return false;
             var root = new GameObject("Farm equipment review host");

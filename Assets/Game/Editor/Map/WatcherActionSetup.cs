@@ -11,7 +11,7 @@ namespace DarkFantasy.EditorTools
 {
     public static class WatcherActionSetup
     {
-        public const string Player = "Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab";
+        public const string Player = "Assets/Game/Prefabs/Player.prefab";
         const string Art = "Assets/Game/Art/Watcher/Map/";
 
         public static void Apply()

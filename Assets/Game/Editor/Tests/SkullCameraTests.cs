@@ -31,7 +31,7 @@ namespace DarkFantasy.EditorTests
                 floor.transform.position = new Vector3(600, -.5f, 600);
                 floor.transform.localScale = new Vector3(30, 1, 30);
                 Physics.SyncTransforms();
-                actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab"),
+                actor = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab"),
                     new Vector3(600, .05f, 600), Quaternion.Euler(0, 70, 0));
                 var mover = actor.GetComponent<PlayerBodyMover>();
                 mover.Autopilot = true;

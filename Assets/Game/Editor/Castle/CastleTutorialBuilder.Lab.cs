@@ -21,9 +21,9 @@ namespace DarkFantasy.EditorTools
     public static partial class CastleTutorialBuilder
     {
         public const string LabScenePath = "Assets/Game/Scenes/Tests/CastleTutorialLab.unity";
-        public const string LabPlayerPath = TuningFolder + "/CastleLabPlayer.prefab";
-        public const string NetPlayerPath = "Assets/Game/Prefabs/NetPlayer.prefab";
-        private const string WatcherPlayerPath = "Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab";
+        public const string LabPlayerPath = SharedPlayer.Path;
+        public const string NetPlayerPath = "Assets/Game/Prefabs/Player.prefab";
+        private const string WatcherPlayerPath = "Assets/Game/Prefabs/Player.prefab";
 
         /// <summary>
         /// Creates and saves the standalone test scene (<see cref="LabScenePath"/>): the same tutorial as the hub, plus a castle area with a

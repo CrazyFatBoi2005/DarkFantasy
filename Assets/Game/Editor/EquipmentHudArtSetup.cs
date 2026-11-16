@@ -59,7 +59,7 @@ namespace DarkFantasy.EditorTools
             var definition = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/Game/Items/Torch.asset");
             if (definition == null) throw new InvalidOperationException("Missing existing torch definition.");
             int wired = 0;
-            foreach (var path in new[] { "Assets/Game/Prefabs/Item_Torch.prefab", "Assets/Game/Prefabs/NetPlayer.prefab" })
+            foreach (var path in new[] { "Assets/Game/Prefabs/Item_Torch.prefab", "Assets/Game/Prefabs/Player.prefab" })
             {
                 var root = PrefabUtility.LoadPrefabContents(path);
                 try

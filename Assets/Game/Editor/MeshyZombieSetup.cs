@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
         public const string MeshPath = Folder + "/MeshyZombie.asset";
         public const string MaterialPath = Folder + "/MeshyZombie.mat";
         private const string OriginalPath = "Assets/Game/Art/Models/zombie-rigged.fbx";
-        private const string PlayerPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+        private const string PlayerPath = "Assets/Game/Prefabs/Player.prefab";
 
         [Serializable] private class Source
         {

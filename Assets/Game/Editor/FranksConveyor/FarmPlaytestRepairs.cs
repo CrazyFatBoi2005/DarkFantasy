@@ -74,14 +74,14 @@ namespace DarkFantasy.EditorTools
                     .Select(t => t.GetComponent<WaypointPath>()).First(v => v.name.Contains("Main approach"));
                 AddWagon(path, terrain);
             }
-            var playerPrefab = PrefabUtility.LoadPrefabContents("Assets/Game/Art/FarmSheepIntake/FarmCoopPlayer.prefab");
+            var playerPrefab = PrefabUtility.LoadPrefabContents("Assets/Game/Prefabs/Player.prefab");
             try
             {
                 var rig = playerPrefab.GetComponent<ProceduralRig>();
                 var settings = new SerializedObject(rig);
                 settings.FindProperty("poseFps").intValue = 8;
                 if (settings.ApplyModifiedPropertiesWithoutUndo())
-                    PrefabUtility.SaveAsPrefabAsset(playerPrefab, "Assets/Game/Art/FarmSheepIntake/FarmCoopPlayer.prefab");
+                    PrefabUtility.SaveAsPrefabAsset(playerPrefab, "Assets/Game/Prefabs/Player.prefab");
             }
             finally { PrefabUtility.UnloadPrefabContents(playerPrefab); }
 
