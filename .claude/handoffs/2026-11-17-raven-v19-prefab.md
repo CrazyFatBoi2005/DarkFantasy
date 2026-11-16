@@ -51,3 +51,7 @@ The host chooses among three opening lines and two possible name answers, sendin
 ## Size correction and VFX audition
 
 User found 60 cm too large. Unity saved the shared prefab at 50 cm and recalculated the visual origin so the feet remain at the same perch height. Matched 224-line size frames are in `docs/game-design/references/raven-v19-prefab/size-before.png` and `docs/game-design/references/raven-v19-prefab/size-after.png`. A and B are disposable scene renders using the project's necromancer thread shader and one matched preview lantern. The local loop is `output/raven-v19-vfx-preview/raven-v19-vfx-options.gif`. The existing prefab particle effect was not replaced. Await the user's visual choice before changing the persistent effect; no effect audio layer is approved.
+
+## Whole-bird VFX correction
+
+User rejected tying the effect to the cuff. The new requirement is red eye accents and small red sparks, plus a separate necromancer presence around the whole raven. Native 496×224 disposable farm preview used the existing thread shader for blue-violet wisps around the body, three head-local red accents, and five sparse spark positions. A two-second native-frame loop is at `output/raven-v19-vfx-whole-bird/raven-v19-whole-vfx.gif`; reference still: `docs/game-design/references/raven-v19-prefab/whole-vfx-preview.png`. Preview suppressed the old cuff effect temporarily. Persistent prefab and scene are unchanged pending visual acceptance.
