@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: IndependentMannequin-candidate
   m_EditorClassIdentifier: UHPA.Runtime::UHPA.Anatomy.RigDefinition
   schemaVersion: 1
-  revision: 17
+  revision: 20
   fingerprint: dd6375e4711ad347a73017284f0efdd626f9e7f02c57837fa6dc2b482e5081bd
-  provenance: Mesh silhouette arm clearance calibration
+  provenance: Mesh crawl contact depth calibration
   bones:
   - role: 0
     path: Centre
@@ -310,3 +310,5 @@ MonoBehaviour:
     - -0.13855353
     - -0.13256116
     - -0.12449379
+  crawlContactDepths: {x: 0.12983488, y: 0.12983488, z: 0.080000125, w: 0.08000005}
+  kneelingAnkleHeights: {x: 0.08919977, y: 0.08919988}

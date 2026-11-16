@@ -6,7 +6,7 @@ namespace UHPA.Playground.Showcase
     [RequireComponent(typeof(Camera))]
     public sealed class GaitShowcaseCamera : MonoBehaviour
     {
-        private const string Help = "1–8 станции · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
+        private const string Help = "1–9 станции · − залезание (10) · = прыжки (11) · V перелёт (12) · [ ] листать станции · 0 обзор · F следить · ПКМ+WASD камера · колесо зум · T замедление ×4 · P пауза · R заново";
         [SerializeField] private GaitShowcaseDirector director;
         [SerializeField, Tooltip("Camera travel speed in metres per second.")] private float flySpeed = 6;
         [SerializeField, Tooltip("Degrees per mouse pixel, independent of frame duration.")] private float mouseSensitivity = .15f;
@@ -61,6 +61,14 @@ namespace UHPA.Playground.Showcase
                 if (keyboard.digit6Key.wasPressedThisFrame) SelectStation(5);
                 if (keyboard.digit7Key.wasPressedThisFrame) SelectStation(6);
                 if (keyboard.digit8Key.wasPressedThisFrame) SelectStation(7);
+                if (keyboard.digit9Key.wasPressedThisFrame) SelectStation(8);
+                // Stations 10 (terrain: mantle) and 11 (jumps) have no digit key: minus and equals.
+                if (keyboard.minusKey.wasPressedThisFrame && FindBody(9, 0) != null) SelectStation(9);
+                if (keyboard.equalsKey.wasPressedThisFrame && FindBody(10, 0) != null) SelectStation(10);
+                if (keyboard.vKey.wasPressedThisFrame && FindBody(11, 0) != null) SelectStation(11);
+                // [ and ] step through every station, whatever their number.
+                if (keyboard.leftBracketKey.wasPressedThisFrame) StepStation(-1);
+                if (keyboard.rightBracketKey.wasPressedThisFrame) StepStation(1);
                 if (keyboard.fKey.wasPressedThisFrame) CycleFollow();
                 if (keyboard.tKey.wasPressedThisFrame) { slow = !slow; ApplyTime(); }
                 if (keyboard.pKey.wasPressedThisFrame) { paused = !paused; ApplyTime(); }
@@ -118,7 +126,7 @@ namespace UHPA.Playground.Showcase
         {
             if (followed < 0) return;
             followed = -1;
-            var body = FindBody(station, 1);
+            var body = FindBody(station, 1) ?? FindBody(station, 0);
             if (body != null) SetCaption((station + 1) + " · " + body.StationTitle);
         }
 
@@ -137,7 +145,7 @@ namespace UHPA.Playground.Showcase
         {
             station = index;
             followed = -1;
-            var body = FindBody(index, 1);
+            var body = FindBody(index, 1) ?? FindBody(index, 0);
             if (body == null) return;
             var focus = body.StationCenter + Vector3.up * body.BodyHeight * .6f;
             float extent = Mathf.Max(body.BodyHeight * 2, body.StationExtent);
@@ -147,10 +155,21 @@ namespace UHPA.Playground.Showcase
             SetCaption((index + 1) + " · " + body.StationTitle);
         }
 
+        private void StepStation(int delta)
+        {
+            int count = 0;
+            while (FindBody(count, 0) != null) count++;
+            if (count == 0) return;
+            int next = station < 0 ? (delta > 0 ? 0 : count - 1) : ((station + delta) % count + count) % count;
+            SelectStation(next);
+        }
+
         private void CycleFollow()
         {
             if (station < 0) SelectStation(0);
-            followed = (followed + 1) % 3;
+            int count = 0;
+            while (FindBody(station, count) != null) count++;
+            followed = (followed + 1) % Mathf.Max(1, count);
             var body = FindBody(station, followed);
             if (body != null) SetCaption((station + 1) + " · " + body.StationTitle + " / " + body.BodyName);
         }

@@ -33,7 +33,11 @@ namespace DarkFantasy.Stealth
         public static float CrawlSpeedFactor(int occupiedHands, float oneHandFactor) =>
             occupiedHands >= 2 ? 0f : occupiedHands == 1 ? Mathf.Clamp01(oneHandFactor) : 1f;
         private CrawlCapsule crawlCapsule;
-        public bool WantsToCrawl => intent && CanCrawl(OccupiedHands);
+        public bool WantsToCrawl => (intent || ForcedCrawl) && CanCrawl(OccupiedHands);
+        // The raw Ctrl request, before the hand rule: an animation runtime reports its own rejection from it.
+        public bool CrawlIntent => intent || ForcedCrawl;
+        /// <summary>Crawling that is not a choice (a lost leg): the body stays down whatever Ctrl does.</summary>
+        public bool ForcedCrawl { get; set; }
         public bool SneakRequested => form != null && form.FormActive ? WantsToCrawl : crawlCapsule != null ? crawlCapsule.IsLowered : WantsToCrawl;
         public bool IsSneaking => SneakRequested && speed <= SneakSpeedLimit
             && (capsule == null || capsule.isGrounded);

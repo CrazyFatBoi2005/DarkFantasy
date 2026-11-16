@@ -1,0 +1,13 @@
+{
+  "name": "UHPA.Playground.Performance.Editor",
+  "references": [
+    "UHPA.Playground.Editor",
+    "UHPA.Playground.Performance",
+    "UHPA.Playground",
+    "UHPA.Runtime"
+  ],
+  "autoReferenced": true,
+  "includePlatforms": [
+    "Editor"
+  ]
+}

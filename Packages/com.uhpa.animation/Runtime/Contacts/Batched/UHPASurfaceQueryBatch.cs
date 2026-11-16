@@ -31,7 +31,7 @@ namespace UHPA.Contacts.Batched
         private readonly bool ownsResolver;
         private readonly Dictionary<int, HashSet<EntityId>> owners = new Dictionary<int, HashSet<EntityId>>();
         private readonly Collider[] originBuffer;
-        private NativeArray<SpherecastCommand> commands;
+        private NativeArray<RaycastCommand> commands;
         private NativeArray<RaycastHit> hits;
         private Metadata[] metadata;
         private JobHandle handle;
@@ -58,7 +58,7 @@ namespace UHPA.Contacts.Batched
             this.resolver = resolver ?? new PhysicsSupportFrameResolver();
             metadata = new Metadata[initialCapacity];
             originBuffer = new Collider[originCapacity];
-            commands = new NativeArray<SpherecastCommand>(initialCapacity, Allocator.Persistent);
+            commands = new NativeArray<RaycastCommand>(initialCapacity, Allocator.Persistent);
             hits = new NativeArray<RaycastHit>(checked(initialCapacity * maxHits), Allocator.Persistent);
         }
 
@@ -104,17 +104,17 @@ namespace UHPA.Contacts.Batched
                         !validScene || !owners.ContainsKey(entry.Owner) ? SupportProbeFailure.QueryUnavailable :
                         CheckOrigin(request, owners[entry.Owner]);
                     metadata[i] = entry;
-                    // SupportProbeRequest describes a line, not a finite sole volume. Radius zero
-                    // preserves its distance/normal semantics; a finite sphere needs a new contract.
+                    // SupportProbeRequest describes a line. Unity documents a zero-radius sphere
+                    // cast as undefined, so it cannot preserve this request's point/normal contract.
                     var parameters = new QueryParameters(entry.Failure == SupportProbeFailure.None ? layerMask : 0,
                         false, QueryTriggerInteraction.Ignore, UnityEngine.Physics.queriesHitBackfaces);
-                    commands[i] = new SpherecastCommand(physicsScene,
-                        request.IsValid ? request.RayOrigin : Vector3.zero, 0f,
+                    commands[i] = new RaycastCommand(physicsScene,
+                        request.IsValid ? request.RayOrigin : Vector3.zero,
                         request.IsValid ? request.RayDirection : Vector3.down, parameters,
                         request.IsValid ? request.RayDistance : 1f);
                 }
                 scheduled = true;
-                handle = Count == 0 || !validScene ? dependsOn : SpherecastCommand.ScheduleBatch(
+                handle = Count == 0 || !validScene ? dependsOn : RaycastCommand.ScheduleBatch(
                     commands.GetSubArray(0, Count), hits.GetSubArray(0, Count * MaxHits),
                     minCommandsPerJob, MaxHits, dependsOn);
                 return handle;
@@ -199,7 +199,7 @@ namespace UHPA.Contacts.Batched
         private void Grow()
         {
             int capacity = checked(Capacity * 2);
-            var nextCommands = new NativeArray<SpherecastCommand>(capacity, Allocator.Persistent);
+            var nextCommands = new NativeArray<RaycastCommand>(capacity, Allocator.Persistent);
             var nextHits = new NativeArray<RaycastHit>(checked(capacity * MaxHits), Allocator.Persistent);
             commands.Dispose();
             hits.Dispose();

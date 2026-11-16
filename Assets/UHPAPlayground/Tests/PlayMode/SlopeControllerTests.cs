@@ -29,7 +29,7 @@ namespace UHPA.Playground.Tests
         {
             var matrix=UnityEditor.AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>("Assets/UHPAPlayground/Data/Scenarios/DamageRiskMatrix.asset");var report=new Report{utc=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss")};float clock=Time.fixedDeltaTime;
             var plate=new GameObject("Owned continuous slope");plate.transform.position=new Vector3(50,0,0);plate.AddComponent<LabSurfaceIdentity>();var floor=new GameObject("Owned continuous slope collision");floor.transform.SetParent(plate.transform,false);floor.transform.localPosition=Vector3.down*.25f;floor.AddComponent<BoxCollider>().size=new Vector3(24,.5f,24);
-            var host=new GameObject("Owned slope host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);demo.ConfigureSurfacePolicy(new SurfaceContactPolicy(15,.2f));
+            var host=new GameObject("Owned slope host");var demo=host.AddComponent<LabHealthyDemo>();demo.enabled=false;demo.SelectPipeline(false);demo.Configure(matrix,new Vector3(50,.01f,0));demo.ConfigurePlatform(plate.transform,false);demo.ConfigureSurfacePolicy(new SurfaceContactPolicy(15,.2f));
             try
             {
                 foreach(float dt in new[]{1f/30,1f/60,1f/120})foreach(float slope in new[]{-8f,-5f,5f,8f})for(int body=0;body<3;body++)for(int route=0;route<7;route++)

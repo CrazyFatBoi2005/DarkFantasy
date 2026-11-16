@@ -34,7 +34,41 @@ namespace UHPA.Playground.Tests.Showcase
         }
 
         [UnityTest]
-        public IEnumerator AllTwentyFourBodiesEvaluateFinitePosesInsideStationsForTenSeconds()
+        public IEnumerator TuningPanelAppliesSettingsToEveryBodyWithoutResettingTheGait()
+        {
+            var setup = Type.GetType("UHPA.Playground.Editor.GaitShowcaseSceneSetup, UHPA.Playground.Showcase.Editor", true);
+            temporaryScene = (Scene)setup.GetMethod("BuildScene", new[] { typeof(bool) }).Invoke(null, new object[] { true });
+            GaitShowcaseDirector director = null;
+            foreach (var root in temporaryScene.GetRootGameObjects())
+                if ((director = root.GetComponentInChildren<GaitShowcaseDirector>()) != null) break;
+            director.ManualStepping = true;
+            director.Initialize();
+            var tuning = director.GetComponent<GaitShowcaseTuning>();
+            Assert.That(tuning, Is.Not.Null, "The showcase must offer live tuning.");
+            for (int frame = 0; frame < 90; frame++) director.Tick(1f / 60f);
+            var phases = new float[director.Bodies.Length];
+            var resets = new int[director.Bodies.Length];
+            for (int i = 0; i < phases.Length; i++)
+            {
+                phases[i] = director.Bodies[i].GaitSource.State.Phase;
+                resets[i] = director.Bodies[i].GaitSource.State.ResetCount;
+            }
+            float lift = tuning.Value("FootLiftFraction") * 1.5f;
+            tuning.SetValue("FootLiftFraction", lift);
+            Assert.That(tuning.Value("FootLiftFraction"), Is.EqualTo(lift).Within(1e-6f));
+            for (int i = 0; i < phases.Length; i++)
+            {
+                Assert.That(director.Bodies[i].GaitSource.State.Phase, Is.EqualTo(phases[i]), director.Bodies[i].name);
+                Assert.That(director.Bodies[i].GaitSource.State.ResetCount, Is.EqualTo(resets[i]), director.Bodies[i].name);
+            }
+            for (int frame = 0; frame < 60; frame++) director.Tick(1f / 60f);
+            foreach (var body in director.Bodies)
+                Assert.That(body.GaitSource.State.NonFiniteInputCount, Is.Zero, body.name);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AllThirtyBodiesEvaluateFinitePosesInsideStationsForTenSeconds()
         {
             // The runtime test assembly cannot reference an Editor-only builder assembly.
             // Resolve its public entry point only in Editor PlayMode; the saved asset is never opened.
@@ -53,7 +87,7 @@ namespace UHPA.Playground.Tests.Showcase
             director.ManualStepping = true;
             director.Initialize();
             var bodies = director.Bodies;
-            Assert.That(bodies.Length, Is.EqualTo(24));
+            Assert.That(bodies.Length, Is.EqualTo(30));
             var evaluationsBefore = new int[bodies.Length];
             var circleCenters = new Vector3[3];
             var previousRadii = new Vector3[3];
@@ -114,7 +148,7 @@ namespace UHPA.Playground.Tests.Showcase
         public void PathsCloseAndRemainContinuousAtEveryPhaseBoundary(float legReach)
         {
             float walk = Mathf.Sqrt(.2f * 9.81f * legReach);
-            for (int station = 0; station < 8; station++)
+            for (int station = 0; station < 9; station++)
             {
                 double period = Period(station, legReach, walk);
                 GaitShowcaseLoop.SamplePath(station, 0, legReach, out var initial, out var initialYaw);
@@ -176,6 +210,7 @@ namespace UHPA.Playground.Tests.Showcase
                 case 4: return 5 + 3 / .7f;
                 case 5: return 7;
                 case 6: return 24;
+                case 8: return 22;
                 default: return 1;
             }
         }
@@ -185,10 +220,11 @@ namespace UHPA.Playground.Tests.Showcase
             switch (station)
             {
                 case 2: return new[] { 0d, 3, 5, 8, period };
-                case 3: return new[] { 0d, 2, 3.5, 5.5, period };
+                case 3: return new[] { 0d, 1.25, 3.5, 4.75, period };
                 case 4: return new[] { 0d, 3, 4, 4 + 3 / .7f, period };
                 case 5: return new[] { 0d, 2.5, 3.5, 6, period };
                 case 6: return new[] { 0d, 1, 2.5, 4, 6, 8, 12, 13, 14.5, 16, 18, 20, period };
+                case 8: return new[] { 0d, .8, 5.2, 6, 11, 11.8, 16.2, 17, period };
                 default: return new[] { 0d, period };
             }
         }

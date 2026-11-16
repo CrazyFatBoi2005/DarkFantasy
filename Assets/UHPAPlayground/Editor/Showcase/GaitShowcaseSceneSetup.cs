@@ -1,3 +1,4 @@
+using UHPA.Anatomy;
 using System;
 using UHPA.Gait;
 using UHPA.Playground.Showcase;
@@ -12,6 +13,7 @@ namespace UHPA.Playground.Editor
     public static class GaitShowcaseSceneSetup
     {
         public const string ScenePath = "Assets/UHPAPlayground/Scenes/GaitShowcase.unity";
+        public const string TerrainScenePath = "Assets/UHPAPlayground/Scenes/TerrainShowcase.unity";
         private const string ProfilePath = "Assets/UHPAPlayground/Data/Profiles/GaitShowcase-phase-A.asset";
         private const string ExistingProfilePath = "Assets/UHPAPlayground/Data/Profiles/HealthyGait-phase-A.asset";
 
@@ -40,11 +42,67 @@ namespace UHPA.Playground.Editor
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("Could not save Gait Showcase scene.");
             AssetDatabase.SaveAssets();
-            Debug.Log("[UHPA] Gait Showcase saved: 8 stations, 24 runtime actors. Press Play to inspect.");
+            Debug.Log("[UHPA] Gait Showcase saved: 9 stations, 30 runtime actors. Press Play to inspect.");
+        }
+
+        [MenuItem("UHPA/Playground/Rebuild Gait Showcase")]
+        public static void Rebuild()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before rebuilding Gait Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                AssetDatabase.DeleteAsset(ScenePath);
+            }
+            Open();
+        }
+
+        [MenuItem("UHPA/Playground/Open Terrain Showcase")]
+        public static void OpenTerrain()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before opening Terrain Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TerrainScenePath) != null)
+            {
+                EditorSceneManager.OpenScene(TerrainScenePath);
+                return;
+            }
+            var scene = BuildTerrainScene(false);
+            if (!AssetDatabase.IsValidFolder("Assets/UHPAPlayground/Scenes"))
+                AssetDatabase.CreateFolder("Assets/UHPAPlayground", "Scenes");
+            if (!EditorSceneManager.SaveScene(scene, TerrainScenePath))
+                throw new InvalidOperationException("Could not save Terrain Showcase scene.");
+            AssetDatabase.SaveAssets();
+            Debug.Log("[UHPA] Terrain Showcase saved: 12 stations (slopes, stairs, cross slope, backward, sideways, mantle, jumps, vaults). Press Play.");
+        }
+
+        [MenuItem("UHPA/Playground/Rebuild Terrain Showcase")]
+        public static void RebuildTerrain()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Stop Play before rebuilding Terrain Showcase.");
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TerrainScenePath) != null)
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                AssetDatabase.DeleteAsset(TerrainScenePath);
+            }
+            OpenTerrain();
         }
 
         /// <summary>Creates an unsaved scene; tests own and close this scene without touching ScenePath.</summary>
-        public static Scene BuildScene(bool additive = true)
+        public static Scene BuildScene(bool additive = true) => BuildScene(additive, false);
+
+        /// <summary>Unsaved terrain showcase scene (tests own and close it).</summary>
+        public static Scene BuildTerrainScene(bool additive = true) => BuildScene(additive, true);
+
+        private static Scene BuildScene(bool additive, bool terrain)
         {
             var matrix = RequireFixtures();
             var profile = AssetDatabase.LoadAssetAtPath<UHPAGaitProfile>(ProfilePath);
@@ -54,7 +112,7 @@ namespace UHPA.Playground.Editor
             Scene scene;
             if (Application.isPlaying)
             {
-                scene = SceneManager.CreateScene("Gait Showcase test");
+                scene = SceneManager.CreateScene(terrain ? "Terrain Showcase test" : "Gait Showcase test");
                 SceneManager.SetActiveScene(scene);
             }
             else
@@ -62,12 +120,15 @@ namespace UHPA.Playground.Editor
                     additive ? NewSceneMode.Additive : NewSceneMode.Single);
             try
             {
-                var root = new GameObject("UHPA Gait Showcase");
+                var root = new GameObject(terrain ? "UHPA Terrain Showcase" : "UHPA Gait Showcase");
                 var director = root.AddComponent<GaitShowcaseDirector>();
                 director.Configure(matrix, profile);
+                director.ConfigureTerrain(terrain);
                 director.ConfigureFont(AssetDatabase.LoadAssetAtPath<Font>("Assets/TextMesh Pro/Fonts/LiberationSans.ttf"));
                 float width = spacing * 4f;
-                float depth = spacing * 2f;
+                // Terrain: the 3 x 3 grid of stations, half a spacing of floor around it (stations 10–12 stand
+                // beside it on their own floors).
+                float depth = spacing * (terrain ? 3f : 2f);
                 var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 floor.name = "Flat showcase floor";
                 floor.transform.SetParent(root.transform, false);
@@ -130,12 +191,32 @@ namespace UHPA.Playground.Editor
             }
         }
 
+        // The main game body (Watcher) leads the showcase; zombie and mannequin stay as comparison
+        // bodies. Stored as an asset so the scene keeps its reference after reload.
+        public const string ShowcaseFixturesPath = "Assets/UHPAPlayground/Data/ShowcaseFixtures.asset";
+        private const string WatcherPrefabPath = "Assets/Game/Art/Watcher/WatcherShowcase.prefab";
+        private const string WatcherModelPath = "Assets/Game/Art/Watcher/WatcherPlayer.fbx";
+        private const string WatcherAnatomyPath = "Assets/Game/Art/Watcher/WatcherAnatomy.asset";
+
         private static DamageRiskMatrix RequireFixtures()
         {
-            var matrix = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
-            if (matrix == null || matrix.Fixtures.Count != 3)
+            var lab = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(LabFixtureBuilder.MatrixPath);
+            if (lab == null || lab.Fixtures.Count != 3)
                 throw new InvalidOperationException("Gait Showcase requires the three lab fixtures. Build lab fixtures first.");
-            return matrix;
+            var watcher = AssetDatabase.LoadAssetAtPath<GameObject>(WatcherPrefabPath);
+            var anatomy = AssetDatabase.LoadAssetAtPath<RigDefinition>(WatcherAnatomyPath);
+            if (watcher == null || anatomy == null)
+                throw new InvalidOperationException("Gait Showcase requires the Watcher showcase prefab: run Dark Fantasy > Watcher > Build UHPA Showcase Prefab.");
+            var showcase = AssetDatabase.LoadAssetAtPath<DamageRiskMatrix>(ShowcaseFixturesPath);
+            if (showcase == null)
+            {
+                showcase = ScriptableObject.CreateInstance<DamageRiskMatrix>();
+                AssetDatabase.CreateAsset(showcase, ShowcaseFixturesPath);
+            }
+            showcase.Configure(new[] { new LabRigFixture("Watcher", WatcherModelPath, watcher, anatomy), lab.Fixtures[1], lab.Fixtures[2] }, lab.Limits);
+            EditorUtility.SetDirty(showcase);
+            AssetDatabase.SaveAssetIfDirty(showcase);
+            return showcase;
         }
 
         private static void SetMaterial(GameObject target, string path)

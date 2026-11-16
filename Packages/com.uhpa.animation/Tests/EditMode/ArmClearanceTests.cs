@@ -209,6 +209,62 @@ namespace UHPA.Tests
                 }
         }
 
+        [TestCase(0, .01f)] [TestCase(0, 1f)] [TestCase(0, 2.5f)]
+        [TestCase(1, 1f)] [TestCase(2, 1f)] [TestCase(3, 1f)] [TestCase(4, 1f)]
+        public void PalmBakeUsesDigitPlaneAndVolarSignRatherThanRootDown(int layout, float scale)
+        {
+            using (var fixture = new HumanoidTestRig(scale))
+            {
+                foreach (bool left in new[] { true, false })
+                {
+                    float side = left ? -1 : 1;
+                    var hand = fixture.Binding[left ? BoneRole.LeftHand : BoneRole.RightHand];
+                    var elbow = fixture.Binding[left ? BoneRole.LeftLowerArm : BoneRole.RightLowerArm];
+                    Vector3 finger = new Vector3(.9f, .3f, -.1f).normalized;
+                    Vector3 lateral = Vector3.ProjectOnPlane(Vector3.forward, finger).normalized;
+                    if (layout == 3)
+                    {
+                        finger = Vector3.up; // This fixture's unmapped hand primary is local Y.
+                        if (Vector3.Dot(hand.TransformDirection(finger), hand.position - elbow.position) < 0) finger = -finger;
+                        lateral = Vector3.forward;
+                    }
+                    Transform Add(string name, Vector3 offset, Transform parent = null)
+                    {
+                        var joint = new GameObject(name).transform;
+                        joint.SetParent(parent == null ? hand : parent, false);
+                        joint.localPosition = offset * .1f;
+                        return joint;
+                    }
+                    // Thumb comes first, as it does on the real Mixamo hierarchy.
+                    var thumb = Add(layout == 1 ? "pollex_01" : layout == 2 || layout == 4 ? "digit_A" : "mixamorig:LeftHandThumb1",
+                        finger * .35f + lateral * .6f);
+                    if (layout != 3)
+                    {
+                        Add(layout == 4 ? "digit_B" : "HandIndex1", finger + lateral * .2f);
+                        Add(layout == 4 ? "digit_C" : "HandMiddle1", finger);
+                        Add(layout == 4 ? "digit_D" : "HandRing1", finger - lateral * .2f);
+                        // Distal offsets must not influence the palm plane at the wrist.
+                        Add(layout == 1 ? "pollex_02" : layout == 2 || layout == 4 ? "digit_end" : "HandThumb2", new Vector3(4, -7, 3), thumb);
+                    }
+                    using (var baked = UHPARigData.Bake(HumanoidMeasurements.Capture(fixture.Binding)))
+                    {
+                        var arm = left ? baked.Body.LeftArm : baked.Body.RightArm;
+                        Vector3 expected = side * Vector3.Cross(finger, lateral).normalized;
+                        // Unit vectors: 1e-3 is 0.06 deg; tiny-scale (0.01) rigs lose ~1e-4 to float rounding.
+                        Assert.That(Vector3.Distance((Vector3)arm.PalmNormalLocal, expected), Is.LessThan(1e-3f));
+                        Assert.That(Vector3.Distance((Vector3)arm.PalmThumbAxisLocal, lateral), Is.LessThan(1e-3f));
+                    }
+                }
+            }
+        }
+
+        [TestCase(-1f)] [TestCase(1f)]
+        public void FingersDownAndThumbForwardDefineAMedialVolarNormal(float side)
+        {
+            Vector3 normal = side * Vector3.Cross(Vector3.down, Vector3.forward);
+            Assert.That(normal, Is.EqualTo(-side * Vector3.right));
+        }
+
         [TestCase(0)] [TestCase(1)] [TestCase(2)]
         public void PalmTwistFacesMediallyWithoutChangingLongitudinalAxisUnderCarriedAndRootRotations(int frame)
         {

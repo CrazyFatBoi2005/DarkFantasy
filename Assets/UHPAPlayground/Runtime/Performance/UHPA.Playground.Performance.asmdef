@@ -1,0 +1,9 @@
+{
+  "name": "UHPA.Playground.Performance",
+  "references": [
+    "UHPA.Playground",
+    "UHPA.Runtime",
+    "Unity.Mathematics"
+  ],
+  "autoReferenced": true
+}

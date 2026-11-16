@@ -21,6 +21,7 @@ namespace UHPA.Playground.Tests
             using (var fixture = new Fixture(body, 0))
             {
                 var demo = fixture.Demo;
+                var palmReference = IndependentPalmMeasurement.CaptureDigitlessReference(demo.Rig);
                 for (int i = 0; i < 60; i++) demo.Tick(DeltaTime);
                 Assert.That(demo.Character.Diagnostics.EvaluationCount, Is.GreaterThanOrEqualTo(60));
                 foreach (bool left in new[] { true, false })
@@ -36,8 +37,7 @@ namespace UHPA.Playground.Tests
                     float side = left ? -1 : 1;
                     Assert.That(side * Vector3.Dot(hand.position - root.position, root.right),
                         Is.GreaterThan(side * Vector3.Dot(hip.position - root.position, root.right)));
-                    var arm = left ? demo.Character.RigData.Body.LeftArm : demo.Character.RigData.Body.RightArm;
-                    Vector3 normal = hand.TransformDirection((Vector3)arm.PalmNormalLocal);
+                    Vector3 normal = IndependentPalmMeasurement.PosedNormal(hand, palmReference[left ? 0 : 1], side, out _);
                     Assert.That(normal.sqrMagnitude, Is.GreaterThan(.99f));
                     Assert.That(Vector3.Angle(normal, -side * root.right), Is.LessThan(35f),
                         "Idle palms must face toward the body's midline, independent of imported bone axes.");
