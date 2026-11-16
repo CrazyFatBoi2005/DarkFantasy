@@ -39,3 +39,7 @@ Two Unity instances were occupied when the capture was queued. The capture helpe
 1. Use a free editor slot to render the four comparison phases in the real farm scene; review them and attach labeled evidence to the draft PR.
 2. Run HeadBindingThreadTests in Unity and verify that the living neck binding continues to use its existing defaults.
 3. After merged integration, inspect the worktree for local changes and close out Herdr without force.
+
+## Capture follow-up
+
+Unity returned 31/31 targeted Edit Mode passes. The real solo farm supplied a matched pull comparison, a staged windup/release strip, and a 42-frame scripted live motion loop. The committed GitHub media sits under docs/testing/skull-thread-feedback and is embedded in draft PR #63. The helper was removed. Await player feedback; no merge has been authorized. Two-client visual acceptance remains pending.
