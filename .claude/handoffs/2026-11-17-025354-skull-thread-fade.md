@@ -35,3 +35,7 @@ Only player review and later integration remain. Do not clean up the worktree be
 
 1. Let the user review the GIF or playtest the draft branch.
 2. Merge only when explicitly authorized, then verify remote main and close out the Herdr workspace if clean.
+
+## Retraction follow-up
+
+The user found the opacity-only fade too subtle and requested that the free ends retract toward the skull. The updated envelope shortens the visible offset and strand movement over about 0.34 s; opacity falls mainly in the second half. New input extends from the current length. Actual solo farm captures show partial retraction, reversal during retraction, and complete retraction. Replace the old PR evidence with docs/testing/skull-thread-fade/pull-and-retract.gif and retract-before-after.jpg.

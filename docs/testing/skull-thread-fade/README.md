@@ -1,9 +1,9 @@
-# Skull thread fade — farm capture
+# Skull thread retraction — farm capture
 
-FranksConveyor, real solo lobby in Unity 6000.5.10f1. A held gameplay camera shows the skull after two scripted pulls and releases.
+FranksConveyor, real solo lobby in Unity 6000.5.10f1. The gameplay camera is held at the start portal. The recording shows pull, retract, resume mid-retraction in the opposite direction, then retract fully to idle.
 
-![Ground pull, release, gradual fade, and idle](pull-and-fade.gif)
+![Pull, retract, pull again, and full retraction](pull-and-retract.gif)
 
-Left: the old immediate cutoff replayed by hiding the effect. Right: the actual fade on the same frame, with unchanged skull pose and camera.
+Left: previous opacity-only fade. Right: visible colored strands are already shorter at the equivalent point after release. Both are Unity captures with the same framing and input sequence.
 
-![Release comparison: immediate cutoff versus dim remaining threads](release-before-after.jpg)
+![Before and after: fading in place versus shortening toward the skull](retract-before-after.jpg)
