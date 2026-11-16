@@ -30,11 +30,11 @@ namespace DarkFantasy.Castle
         // ------------------------------------------------------------------ shop
 
         public const string ShopTitle = "ШАР НЕКРОМАНТА";
-        public const string ShopMandatory = "Возьми одну вещь. Без неё не выпущу.";
+        public const string ShopMandatory = "Выбери одну вещь. Без неё я тебя не выпущу.";
         /// <summary>After the purchase: how to leave and what comes next. The keys are the real ones (orb menu: Esc; equipment panel: Tab).</summary>
-        public static string ShopDone => $"Вещь твоя. Выйди (Esc) и надень её: {CastleControls.Name(CastleControls.EquipmentKey)}.";
-        public const string ShopHowToLeave = "Выход из шара: Esc или кнопка внизу. Выбор: стрелки вверх/вниз и Enter, либо мышь.";
-        public const string ShopLeaveButton = "Выйти из шара  [Esc]";
+        public static string ShopDone => $"Вещь твоя. Выйди из шара (Esc) и надень её ({CastleControls.Name(CastleControls.EquipmentKey)}).";
+        public const string ShopHowToLeave = "Выбор: стрелки и Enter или мышь. Выйти: Esc или кнопка внизу.";
+        public const string ShopLeaveButton = "Выйти  ·  Esc";
         public const string ShopEmpty = "В шаре пока нечего предложить.";
 
         public static string ShopBalance(string currency, int balance) => $"{currency}: {balance}";
@@ -46,13 +46,13 @@ namespace DarkFantasy.Castle
         public static string BuyHint(bool owned, bool affordable, int missing)
         {
             if (owned) return "У тебя уже есть этот предмет.";
-            if (!affordable) return $"Не хватает {missing}. Валюту дают за дела на тропе и найденные тайники.";
-            return "Enter или клик — купить.";
+            if (!affordable) return $"Не хватает {missing}. Наставления я даю за пройденный путь и за тайники.";
+            return "Купить: Enter или клик";
         }
 
         // ------------------------------------------------------------------ orb
 
-        public const string OrbPrompt = "F — войти в шар некроманта";
+        public const string OrbPrompt = "Войти в шар: F";
         public const string OrbOccupied = "Шар занят другим игроком.";
 
         // ------------------------------------------------------------------ exit gate and waiting
@@ -74,9 +74,9 @@ namespace DarkFantasy.Castle
 
         // ------------------------------------------------------------------ return vote
 
-        public const string VoteHint = "Enter — предложить команде вернуться в замок";
+        public const string VoteHint = "Предложить вернуться в замок: Enter";
         public const string VoteTitle = "ВОЗВРАТ В ЗАМОК";
-        public const string VoteAnswer = "Enter — согласен · Backspace — против";
+        public const string VoteAnswer = "Согласен: Enter   ·   Против: Backspace";
         public const string VoteVoted = "Твой голос принят. Ждём остальных.";
         public const string VoteRejected = "Кто-то против. Вылазка продолжается.";
         public const string VoteExpired = "Голосование закончилось без решения. Вылазка продолжается.";

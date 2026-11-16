@@ -66,6 +66,7 @@ namespace DarkFantasy.Hints
         private float alpha;
         private int lastRevision = -1;
         private bool built, warned;
+        private bool captureMode;
 
         public string Id => id;
         public string Text => text;
@@ -130,7 +131,7 @@ namespace DarkFantasy.Hints
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
-            tmp.richText = false;
+            tmp.richText = true;   // colour tags come only from Present(); the phrase itself is stripped of tags
             tmp.raycastTarget = false;
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             var renderer = tmp.GetComponent<MeshRenderer>();
@@ -147,17 +148,19 @@ namespace DarkFantasy.Hints
         private void ApplyLegibility()
         {
             // These setters make a per-text material instance. In edit mode that leaks materials into the scene, so only at runtime.
-            if (tmp == null || textMaterial != null || !Application.isPlaying) return;
-            tmp.outlineWidth = .2f;
-            tmp.outlineColor = new Color32(12, 9, 6, 255);
+            if (tmp == null || textMaterial != null || (!Application.isPlaying && !captureMode)) return;
+            // A crisp thin outline and a tight soft shadow. The old wide, blurred underlay drew a dark smudge around every phrase
+            // that read as a dirty plate; this keeps the letters readable on light stone without a box behind them.
+            tmp.outlineWidth = .14f;
+            tmp.outlineColor = new Color32(10, 8, 6, 255);
             var material = tmp.fontMaterial;
             if (material == null) return;
             material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayColor)) material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(.02f, .015f, .01f, .85f));
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetX)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetY)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, 0f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayDilate)) material.SetFloat(ShaderUtilities.ID_UnderlayDilate, .55f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlaySoftness)) material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .7f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayColor)) material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, .55f));
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetX)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, .25f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetY)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -.25f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlayDilate)) material.SetFloat(ShaderUtilities.ID_UnderlayDilate, .1f);
+            if (material.HasProperty(ShaderUtilities.ID_UnderlaySoftness)) material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .2f);
         }
 
         private string Current()
@@ -177,7 +180,7 @@ namespace DarkFantasy.Hints
             if (font != null) tmp.font = font;
             ApplyLegibility();
             if (!string.IsNullOrEmpty(missing) && !warned) { warned = true; Debug.LogWarning("[Hints] World text '" + id + "' has no glyphs for: " + missing, this); }
-            tmp.text = phrase;
+            tmp.text = Present(phrase);
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             // TextMeshPro 3D: one font size unit is a tenth of a metre; a line is about 1.2 times the font size.
             float fullSize = lineHeightMeters * 10f / 1.2f;
@@ -197,7 +200,61 @@ namespace DarkFantasy.Hints
                 Height = RenderedSize().y, Width = RenderedSize().x, FontScale = scale, Missing = missing,
             };
             report.Overflows = report.Height > maxHeightMeters + .001f;
+            PlaceRule();
             return report;
+        }
+
+        /// <summary>Muted grey for the action word of "Action: key", the warm accent of the equipment window for the key.</summary>
+        public static readonly Color LabelColor = new Color(.66f, .63f, .57f), KeyColor = new Color(.92f, .72f, .42f);
+
+        /// <summary>
+        /// Presentation of a phrase. Every line of the form "Action: key" shows the action in muted grey and the key in the warm accent, so the eye
+        /// finds the key first; other lines keep the text colour. Tags typed into the phrase are removed, so a phrase can never inject markup.
+        /// </summary>
+        public static string Present(string phrase)
+        {
+            if (string.IsNullOrEmpty(phrase)) return string.Empty;
+            var lines = phrase.Replace("<", string.Empty).Replace(">", string.Empty).Split('\n');
+            string label = ColorUtility.ToHtmlStringRGB(LabelColor), key = ColorUtility.ToHtmlStringRGB(KeyColor);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                int colon = lines[i].IndexOf(": ", StringComparison.Ordinal);
+                if (colon <= 0 || colon > 40) continue;
+                lines[i] = "<color=#" + label + ">" + lines[i].Substring(0, colon) + "</color>  <color=#" + key + ">" + lines[i].Substring(colon + 2) + "</color>";
+            }
+            return string.Join("\n", lines);
+        }
+
+        private Transform rule;
+        private Material ruleMaterial;
+
+        /// <summary>A thin warm line under the phrase, in place of a backing plate: it anchors the text to the place without a box.</summary>
+        private void PlaceRule()
+        {
+            if (tmp == null) return;
+            if (rule == null)
+            {
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Rule";
+                var col = quad.GetComponent<Collider>();
+                if (col != null) { if (Application.isPlaying) Destroy(col); else DestroyImmediate(col); }
+                quad.transform.SetParent(tmp.transform, false);
+                var r = quad.GetComponent<MeshRenderer>();
+                ruleMaterial = HintMaterials.Translucent(new Color(KeyColor.r, KeyColor.g, KeyColor.b, .45f));
+                r.sharedMaterial = ruleMaterial;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                rule = quad.transform;
+            }
+            var bounds = tmp.textBounds;
+            float width = Mathf.Max(.2f, bounds.size.x * .55f);
+            // Under the lowest point of the last line (its descender), so the line never cuts through letters like "д" or "р".
+            var info = tmp.textInfo;
+            float bottom = info != null && info.lineCount > 0 ? info.lineInfo[info.lineCount - 1].descender : bounds.min.y;
+            rule.localPosition = new Vector3(bounds.center.x, Mathf.Min(bottom, bounds.min.y) - lineHeightMeters * .12f, 0f);
+            // TMP faces -Z; a quad faces -Z too, so it lies in the text plane with no rotation.
+            rule.localRotation = Quaternion.identity;
+            rule.localScale = new Vector3(width, Mathf.Max(.008f, lineHeightMeters * .03f), 1f);
+            rule.gameObject.SetActive(!string.IsNullOrEmpty(shownText));
         }
 
         private Vector2 RenderedSize()
@@ -299,6 +356,7 @@ namespace DarkFantasy.Hints
             if (Phase != HintTextPhase.Hidden)
             {
                 var c = color; c.a = color.a * alpha; tmp.color = c;
+                if (ruleMaterial != null) HintMaterials.SetColor(ruleMaterial, new Color(KeyColor.r, KeyColor.g, KeyColor.b, .45f * alpha));
             }
         }
 
@@ -331,6 +389,16 @@ namespace DarkFantasy.Hints
             t.id = textId; t.text = phrase; t.anchor = anchorMode; t.widthMeters = width;
             go.SetActive(true);
             return t;
+        }
+
+        /// <summary>Editor captures: draws the phrase fully, with the runtime outline, without a hint director or Play Mode.</summary>
+        public void ShowForCapture(string phrase)
+        {
+            EnsureBuilt();
+            captureMode = true;
+            ApplyText(phrase);
+            tmp.gameObject.SetActive(true);
+            tmp.color = color;
         }
 
         public void Configure(string phrase, float width, float maxHeight, float lineHeight)
