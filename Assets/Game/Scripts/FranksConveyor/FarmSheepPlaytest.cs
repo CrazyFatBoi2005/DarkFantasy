@@ -111,8 +111,9 @@ namespace DarkFantasy.FranksConveyor
             if (!carry.ServerGive(player))
             {
                 yield return null;
-                if (player && player.IsSpawned && carry && carry.IsSpawned) carry.ServerGive(player);
+                if (!player || !player.IsSpawned || !carry || !carry.IsSpawned || !carry.ServerGive(player)) yield break;
             }
+            level.RecordStartingEquipment(player.transform);
         }
 
         private void OnGUI()

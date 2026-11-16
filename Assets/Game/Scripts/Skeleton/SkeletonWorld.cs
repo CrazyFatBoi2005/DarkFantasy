@@ -88,10 +88,10 @@ namespace DarkFantasy.Skeleton
             return true;
         }
 
-        public void EndSkullReturn(SkeletonPartView skull, Vector3? landing)
+        public void EndSkullReturn(SkeletonPartView skull, Vector3? landing, Collider[] transientOverlaps = null)
         {
             if (!Authority || !skull || Part(skull.Id) != skull || !skull.Returning) return;
-            if (landing.HasValue && skull.Location == PartLocation.World) skull.LandFromReturn(landing.Value);
+            if (landing.HasValue && skull.Location == PartLocation.World) skull.LandFromReturn(landing.Value, transientOverlaps);
             skull.SetReturning(false, Vector3.zero);
             Publish();
         }

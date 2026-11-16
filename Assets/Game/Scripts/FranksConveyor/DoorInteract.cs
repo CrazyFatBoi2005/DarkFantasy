@@ -12,6 +12,7 @@ namespace DarkFantasy.FranksConveyor
         private Quaternion closed;
         private bool localOpen;
         private bool IsOpen => IsSpawned && !storyDriven ? open.Value : localOpen;
+        public bool Open => IsOpen;
         public bool IsClosed => Quaternion.Angle(transform.localRotation, closed) < .5f;
         public string Label => IsOpen ? "закрыть дверь" : "открыть дверь";
 

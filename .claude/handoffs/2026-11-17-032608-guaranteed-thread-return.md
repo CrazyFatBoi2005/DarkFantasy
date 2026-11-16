@@ -2,7 +2,7 @@
 
 ## Current State Summary
 
-The user corrected the return explainer: ordinary landing areas can be unavailable because they have not been visited or were closed by level rules. A full landing area and a message instead of return must not be player-facing outcomes. The visualization and accepted authoring rule were updated; Unity runtime behavior was not changed.
+The user corrected the return explainer: ordinary landing areas can be unavailable because they have not been visited or were closed by level rules. A full landing area and a message instead of return must not be player-facing outcomes. The visualization and accepted authoring rule were updated. The user then approved implementation in Frank’s Conveyor: explicit return reserves and a full checkpoint rewind when all four players die.
 
 ## Important Context
 
@@ -10,7 +10,7 @@ For each reachable route phase, guarantee an already accessible protected reserv
 
 ## Work Completed
 
-Updated the interactive explainer to show unvisited, rules-closed, previous open, and guaranteed reserve cases. Recorded the invariant and acceptance conditions in the canonical authoring guide, GDD and dated decisions.
+Updated the interactive explainer to show unvisited, rules-closed, previous open, and guaranteed reserve cases. Recorded the invariant in the authoring guide, GDD and dated decisions. Bound the arrival-fence and lower lift reserves in Unity. Moved the lower lift reserve to the current stationary floor. Added a four-death server check before allowing individual return, and restored the existing checkpoint across the connected party, including body state, items, gear, and level progress.
 
 ## Decisions Made
 
@@ -25,14 +25,14 @@ Prefer the most recent visited open support, then earlier visited open supports,
 
 ## Validation Performed
 
-Compared the design rule with current main (247651bb). Runtime still has ReportBlockedReturn and uses the first local support as fallback; an always-available protected reserve is not implemented. The revised visual is a conceptual simulation. Verified that all five current supports have three authored markers, and the runtime iterates all active child markers and tries safe offsets without a three-player cap.
+Unity editor scene verification found four non-overlapping stationary landings on each of the two authored reserves. The scoped EditMode run passed 21 of 21, including a reserve covered by a movable item and the actual fourth-death checkpoint code path. A development build was started for a separate four-client smoke test.
 
 ## Blockers and Open Questions
 
-Implementation still needs an authored reserve per relevant route phase and enforcement of capacity/accessibility. The exact scene placement and physical protections should be checked in Unity. No Unity gameplay retest was performed for this design-only change.
+The four-client live smoke test and in-game footage are separate from EditMode coverage. Keep PR #67 in draft until the new behavior and visual evidence have been reviewed. The main checkout has unrelated work; use the Herdr worktree for this branch.
 
 ## Immediate Next Steps
 
-1. Inspect both current route groups to select a protected reserve and confirm where it exits under each reachable phase.
-2. Enforce reserve availability before changing route state; test early fall, closed ordinary supports, and simultaneous individual returns. Verify reserve capacity for the full party separately from expedition failure.
-3. Connect four-player expedition failure on the fall path to the existing checkpoint flow and keep landing safety checks. Verify that individual falls do not reset the expedition.
+1. Run one host and three clients in the development build. Confirm individual return, no rewind at three deaths, restored checkpoint progress and each owner’s body/position/gear at four.
+2. Attach review evidence and update checks in PR #67; do not merge without authorization.
+3. Revalidate the two scene reserves if the coastline or lower lift floor changes.

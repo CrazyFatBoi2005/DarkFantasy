@@ -30,6 +30,21 @@ namespace DarkFantasy.Skeleton
             return snapshot;
         }
 
+        public void CaptureJoiningBody(Checkpoint checkpoint, SkeletonBody body)
+        {
+            if (!Authority || checkpoint == null || !body || !checkpoint.Health.TryAdd(body.BodyId, body.Health)) return;
+            for (int slot = 0; slot < 3; slot++)
+            {
+                var part = Part(body.BodyId * 3 + (ulong)slot);
+                if (!part) continue;
+                checkpoint.Parts.Add(new SkeletonPartSnapshot
+                {
+                    Id = part.Id, Location = part.Location, Target = part.Target,
+                    Position = part.transform.position, Rotation = part.transform.rotation
+                });
+            }
+        }
+
         public void RestoreCheckpoint(Checkpoint checkpoint)
         {
             if (!Authority || checkpoint == null) return;

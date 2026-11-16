@@ -1,5 +1,6 @@
 using System.Reflection;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Skeleton;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEditor.SceneManagement;
@@ -50,6 +51,73 @@ namespace DarkFantasy.EditorTests
                 Object.DestroyImmediate(a.gameObject);
                 Object.DestroyImmediate(b.gameObject);
                 Object.DestroyImmediate(outsider.gameObject);
+            }
+        }
+
+        [Test]
+        public void FourthDeathRestoresWorldAndAllBodiesWhileThreeDeathsDoNot()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            var root = new GameObject("Four player checkpoint");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var world = root.AddComponent<SkeletonWorld>();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            try
+            {
+                var bodies = new SkeletonBody[4];
+                var initial = new Vector3[4];
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    var actor = new GameObject("Player " + i);
+                    actor.transform.SetParent(root.transform);
+                    initial[i] = actor.transform.position = Vector3.right * (i + 1);
+                    var skeleton = actor.AddComponent<SkeletonBody>();
+                    var parts = new SkeletonBody.PartBinding[3];
+                    for (int slot = 0; slot < parts.Length; slot++)
+                    {
+                        var socket = new GameObject("Socket " + slot).transform;
+                        socket.SetParent(actor.transform, false);
+                        parts[slot] = new SkeletonBody.PartBinding();
+                        typeof(SkeletonBody.PartBinding).GetField("socket", fields).SetValue(parts[slot], socket);
+                    }
+                    typeof(SkeletonBody).GetField("parts", fields).SetValue(skeleton, parts);
+                    world.Register(skeleton);
+                    bodies[i] = skeleton;
+                }
+
+                var key = new GameObject("Farm key");
+                key.transform.SetParent(root.transform);
+                var level = root.AddComponent<ConveyorLevel>();
+                level.Configure(null, bodies[0].transform, null, null, null, null, key, null, null, null, null, null, null, null);
+                foreach (var body in bodies)
+                    Assert.That(level.RegisterCheckpointMember(body.transform), Is.True);
+                typeof(ConveyorLevel).GetMethod("StartCheckpoints", fields).Invoke(level, null);
+                typeof(ConveyorLevel).GetField("phase", fields).SetValue(level, ConveyorPhase.Escape);
+                level.Interact(FarmAction.Key);
+                Assert.That(level.HasKey, Is.True);
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    bodies[i].transform.position += Vector3.up * 30;
+                    Assert.That(bodies[i].TryDie(), Is.True);
+                    typeof(ConveyorLevel).GetMethod("FixedUpdate", fields).Invoke(level, null);
+                    if (i < 3) Assert.That(level.HasKey, Is.True);
+                }
+
+                Assert.That(key.activeSelf, Is.True);
+                Assert.That(level.HasKey, Is.False);
+                Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.Arrival));
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    Assert.That(bodies[i].AshDead, Is.False);
+                    Assert.That(bodies[i].Health, Is.EqualTo(100));
+                    Assert.That(bodies[i].transform.position, Is.EqualTo(initial[i]));
+                    Assert.That(world.Part(bodies[i].BodyId * 3).Location, Is.EqualTo(PartLocation.Installed));
+                }
+            }
+            finally
+            {
+                foreach (var part in world.Parts) if (part) Object.DestroyImmediate(part.gameObject);
+                EditorSceneManager.ClosePreviewScene(scene);
             }
         }
 

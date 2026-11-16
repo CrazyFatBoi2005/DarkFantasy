@@ -20,6 +20,7 @@ namespace DarkFantasy.FranksConveyor
         public IReadOnlyList<Transform> Members => members;
         public FarmCheckpoint Current { get; private set; }
         public bool HasCheckpoint => world != null;
+        internal TWorld World => world;
 
         public bool Register(Transform member)
         {
@@ -28,16 +29,25 @@ namespace DarkFantasy.FranksConveyor
             return true;
         }
 
+        internal bool Enroll(Transform member)
+        {
+            if (!HasCheckpoint) return Register(member);
+            if (restoring || !member || members.Contains(member)) return false;
+            members.Add(member);
+            poses.Add(new Pose(member.position, member.rotation));
+            return true;
+        }
+
+        public static bool IsWholeTeamDead(int present, int dead) => present == 4 && dead == present;
+
         public bool Capture(FarmCheckpoint checkpoint, Func<TWorld> capture)
         {
             if (restoring || members.Count == 0 || (HasCheckpoint && checkpoint <= Current)) return false;
-            foreach (var member in members)
-                if (!member) return false;
             var next = capture();
             if (next == null) return false;
             poses.Clear();
             foreach (var member in members)
-                poses.Add(new Pose(member.position, member.rotation));
+                poses.Add(member ? new Pose(member.position, member.rotation) : Pose.identity);
             world = next;
             Current = checkpoint;
             return true;
