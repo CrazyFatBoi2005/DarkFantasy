@@ -65,6 +65,8 @@ namespace DarkFantasy.Skeleton
         private DarkFantasy.VFX.HeadBindingThreads skullThreads;
         private const float ReleaseVisualSeconds = .14f;
         private float pullPhaseAt, pullInputUntil, releaseUntil;
+        private float? pullVisualYaw;
+        private float lastPullVisualTime;
         internal Vector3 PullInput { get; private set; }
         internal bool HasPullInput => Time.time < pullInputUntil && PullInput.sqrMagnitude > .001f;
         internal float HopReadyAt { get; private set; }
@@ -77,6 +79,11 @@ namespace DarkFantasy.Skeleton
         {
             float t = Mathf.Clamp01(progress);
             return 1f - (1f - t) * (1f - t) * (1f - t);
+        }
+
+        public static float EasePullYaw(float current, float target, float deltaSeconds)
+        {
+            return current + Mathf.DeltaAngle(current, target) * (1f - Mathf.Exp(-16f * deltaSeconds));
         }
 
         internal void SetPullInput(Vector3 direction, float until) { PullInput = direction; pullInputUntil = until; }
@@ -413,6 +420,8 @@ namespace DarkFantasy.Skeleton
             if (Slot != SkeletonSlot.Skull || !visible || Location != PartLocation.World ||
                 (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
             {
+                if (Slot != SkeletonSlot.Skull || Location != PartLocation.World || Returning ||
+                    Time.unscaledTime - lastPullVisualTime > .2f) pullVisualYaw = null;
                 skullThreads?.Hide();
                 return;
             }
@@ -428,9 +437,18 @@ namespace DarkFantasy.Skeleton
             float time = Time.unscaledTime;
             if (Returning)
             {
+                pullVisualYaw = null;
                 skullThreads.Update(tip + direction * .7f, tip, false, true, time * 1.7f, tint, 1f,
                     new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: .65f);
                 return;
+            }
+
+            if (direction.sqrMagnitude > .001f)
+            {
+                float targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+                pullVisualYaw = pullVisualYaw.HasValue ? EasePullYaw(pullVisualYaw.Value, targetYaw, Time.deltaTime) : targetYaw;
+                direction = Quaternion.Euler(0f, pullVisualYaw.Value, 0f) * Vector3.forward;
+                lastPullVisualTime = time;
             }
 
             float phaseAge = Time.time - pullPhaseAt;

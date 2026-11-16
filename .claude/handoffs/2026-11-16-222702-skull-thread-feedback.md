@@ -43,3 +43,7 @@ Two Unity instances were occupied when the capture was queued. The capture helpe
 ## Capture follow-up
 
 Unity returned 31/31 targeted Edit Mode passes. The real solo farm supplied a matched pull comparison, a staged windup/release strip, and a 42-frame scripted live motion loop. The committed GitHub media sits under docs/testing/skull-thread-feedback and is embedded in draft PR #63. The helper was removed. Await player feedback; no merge has been authorized. Two-client visual acceptance remains pending.
+
+## Direction change follow-up
+
+The user liked the stronger effect but asked the strands to glide into the new direction rather than teleport. Render-only yaw now takes the short arc, with a brief hold of the previous heading between keys. Movement, jump and return inputs are unchanged. Unity 6000.5.10f1: 32/32 targeted tests passed. A real FranksConveyor solo capture switches from a left pull through a brief neutral frame to a right pull, then jumps; the loop is docs/testing/skull-thread-feedback/turn-and-jump.gif. Do not interpret this as a two-client test.

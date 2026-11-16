@@ -10,6 +10,18 @@ namespace DarkFantasy.EditorTests
   [TearDown] public void Cleanup(){Object.DestroyImmediate(root);Object.DestroyImmediate(material);}
   void Step(bool attached,bool nearby,float t,Vector3 target){effect.Update(Vector3.zero,target,attached,nearby,t,Color.cyan,1,new Bounds(target+Vector3.up*.1f,Vector3.one*.1f),0);}
   [Test]
+  public void SkullThreadTurnCrossesAngleWrapWithoutSnappingAndIsFrameRateIndependent()
+  {
+   float Turn(float start, float target, float seconds) =>
+    DarkFantasy.Skeleton.SkeletonPartView.EasePullYaw(start, target, seconds);
+
+   float first = Turn(170f, -170f, .016f);
+   Assert.That(first, Is.InRange(170.01f, 189.99f));
+   Assert.That(Turn(first, -170f, .016f), Is.EqualTo(Turn(170f, -170f, .032f)).Within(.001f));
+   Assert.That(Turn(0f, 180f, .016f), Is.InRange(.01f, 179.99f));
+  }
+
+  [Test]
   public void SkullWindupClosesQuicklyAndClampsAtEitherEnd()
   {
    Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(-1f), Is.Zero);
