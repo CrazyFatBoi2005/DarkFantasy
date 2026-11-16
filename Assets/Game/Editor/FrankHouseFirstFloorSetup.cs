@@ -24,7 +24,8 @@ namespace DarkFantasy.EditorTools
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
         const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
         const float StairRise = .17f;
-        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f;
+        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f, WindowLintel = 2.43f;
+        const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
         const float PlanScale = 1.04f;
         const float DoorWidth = 1.20f, DoorHeight = 2.15f;
         const float Upper = 16 * StairRise, Lower = -15 * StairRise;
@@ -175,7 +176,7 @@ namespace DarkFantasy.EditorTools
             Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall);
             Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall);
             Wall(root, "Upper west exterior", true, Left, BaseZ, YardZ, wall);
-            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-.83f,WindowZ+.83f,WindowSill,2.60f));
+            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-.83f,WindowZ+.83f,WindowSill,WindowLintel));
             WallAt(root, "Frank's bedroom", true, Living, .35f, YardZ, wall, WallHeight, true, (3.45f,4.52f,0,2.15f));
             Wall(root, "Bedroom and letter room north boundary", false, .35f, LetterWest, 2.39f, wall);
             Wall(root, "Key vestibule and north reserve", false, 2.7f, Living, Service, wall,
@@ -224,16 +225,23 @@ namespace DarkFantasy.EditorTools
             var ladder = Group(outside, "Vertical ladder into office");
             ladder.localPosition = new Vector3(Right+.17f,0,WindowZ);
             var top = Upper + WindowSill + .08f;
+            const float handhold = .68f;
+            var railHeight = top + handhold;
             foreach (var z in new[] { -.38f, .38f })
-                Rung("Ladder rail", new Vector3(0,top*.5f,z), new Vector3(.12f,top,.10f));
+                Rung("Ladder rail", new Vector3(0,railHeight*.5f,z), new Vector3(.12f,railHeight,.10f));
             for (float y = .24f; y < top; y += .29f)
                 Rung("Ladder rung", new Vector3(0,y,0), new Vector3(.10f,.07f,.76f));
             var touch = ladder.gameObject.AddComponent<BoxCollider>();
             touch.center = Vector3.up * .90f;
             touch.size = new Vector3(.13f,1.8f,.85f);
             var climb = ladder.gameObject.AddComponent<HouseWindowLadder>();
-            climb.Configure(new Vector3(.52f,.02f,0), new Vector3(.52f,top,0), new Vector3(-.77f,top,0));
-            ladder.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.WindowLadder, "влезть в окно", null);
+            var grip = Group(ladder, "Upper interaction | side rail");
+            grip.localPosition = new Vector3(0,top+handhold*.5f,.38f);
+            var upperUse = grip.gameObject.AddComponent<BoxCollider>();
+            upperUse.size = new Vector3(.12f,handhold,.10f);
+            upperUse.isTrigger = true;
+            climb.Configure(new Vector3(.52f,.02f,0), new Vector3(.52f,top,0), new Vector3(-.77f,Upper+.02f,0), upperUse);
+            ladder.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.WindowLadder, "взяться за лестницу", null);
             void Rung(string name, Vector3 position, Vector3 size)
             {
                 Block(ladder,name,position,size,ladderMaterial);
@@ -256,7 +264,7 @@ namespace DarkFantasy.EditorTools
             if (renderers.Length == 0) throw new InvalidOperationException("Sheep visual has no renderers.");
             var bounds = renderers[0].bounds;
             foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
-            float size = 1.03f / Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);
+            float size = SheepLength / Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);
             visual.transform.localScale *= size;
             visual.transform.localPosition -= (bounds.center - sheep.transform.position) * size;
             sheep.transform.position += Vector3.up * (bounds.extents.y * size);
@@ -273,8 +281,9 @@ namespace DarkFantasy.EditorTools
             item.FindProperty("bulkyThrowable").boolValue = true;
             var right = Group(sheep.transform,"Right palm under flank");
             var left = Group(sheep.transform,"Left palm under chest");
-            right.localPosition = new Vector3(-.10f,-.065f,-.23f);
-            left.localPosition = new Vector3(-.10f,-.055f,.20f);
+            float gripScale = SheepLength / SheepGripReferenceLength;
+            right.localPosition = new Vector3(-.10f,-.065f,-.23f) * gripScale;
+            left.localPosition = new Vector3(-.10f,-.055f,.20f) * gripScale;
             right.localRotation = Quaternion.Euler(0,90,0);
             item.FindProperty("grip").objectReferenceValue = right;
             item.FindProperty("secondaryGrip").objectReferenceValue = left;

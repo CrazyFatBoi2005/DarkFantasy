@@ -1,5 +1,7 @@
-using System.Collections;
+using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Skeleton;
+using DarkFantasy.UI;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
@@ -8,43 +10,78 @@ namespace DarkFantasy.FranksConveyor
     public sealed class HouseWindowLadder : MonoBehaviour
     {
         [SerializeField] private Vector3 foot, top, inside;
-        private PlayerBodyMover climber;
+        [SerializeField] private BoxCollider upperGrip;
+        [SerializeField, Min(.1f)] private float climbSpeed = 1.75f;
+        private const float MountRange = .55f, Arrival = .02f, MountTimeout = 1.5f;
 
-        public void Configure(Vector3 basePoint, Vector3 topPoint, Vector3 arrival)
-        { foot = basePoint; top = topPoint; inside = arrival; }
+        private PlayerBodyMover climber;
+        private CharacterController body;
+        private Vector3 mount;
+        private float alignTime;
+
+        public void Configure(Vector3 basePoint, Vector3 topPoint, Vector3 arrival, BoxCollider upperUse)
+        { foot = basePoint; top = topPoint; inside = arrival; upperGrip = upperUse; }
 
         public bool CanClimb(ConveyorPlayerInteraction actor) =>
-            actor && !climber && actor.TryGetComponent<PlayerBodyMover>(out var mover) &&
-            mover.isActiveAndEnabled && !mover.ExternalMotion &&
-            actor.CanReach(transform, GetComponent<BoxCollider>()) &&
-            Mathf.Abs(actor.transform.position.y - transform.TransformPoint(foot).y) < .55f;
+            isActiveAndEnabled && actor && !climber &&
+            (!actor.TryGetComponent<ItemHands>(out var hands) || !hands.Held) &&
+            actor.TryGetComponent<PlayerBodyMover>(out var mover) && mover.isActiveAndEnabled &&
+            !mover.ExternalMotion && CanReachEnd(actor, AtUpperEnd(actor));
+
+        private bool AtUpperEnd(ConveyorPlayerInteraction actor) =>
+            actor.transform.position.y > transform.TransformPoint(foot).y + (top.y - foot.y) * .5f;
+
+        private bool CanReachEnd(ConveyorPlayerInteraction actor, bool upper)
+        {
+            var end = transform.TransformPoint(upper ? inside : foot);
+            var grip = upper ? upperGrip : GetComponent<BoxCollider>();
+            return grip && Mathf.Abs(actor.transform.position.y - end.y) < MountRange && actor.CanReach(transform, grip);
+        }
 
         public void Climb(ConveyorPlayerInteraction actor)
         {
-            if (CanClimb(actor)) StartCoroutine(Traverse(actor.GetComponent<PlayerBodyMover>()));
+            if (!CanClimb(actor) || !actor.TryGetComponent(out body) || !body.enabled) return;
+            climber = actor.GetComponent<PlayerBodyMover>();
+            actor.Ladder = this;
+            climber.ExternalMotion = true;
+            climber.CancelJump();
+            mount = transform.TransformPoint(AtUpperEnd(actor) ? inside : foot);
+            // Slide into line before lifting the feet, including when mounting from the room side.
+            mount.y = actor.transform.position.y;
+            alignTime = MountTimeout;
         }
 
-        private IEnumerator Traverse(PlayerBodyMover mover)
+        private void LateUpdate()
         {
-            climber = mover;
-            var body = mover.GetComponent<CharacterController>();
-            mover.ExternalMotion = true;
-            mover.CancelJump();
-            var start = transform.TransformPoint(foot);
-            start.y = mover.transform.position.y;
-            foreach (var target in new[] { start, transform.TransformPoint(top), transform.TransformPoint(inside) })
+            if (!climber || !body || !body.enabled || !climber.isActiveAndEnabled || !SkeletonBody.AllowsBodyInput(climber))
+            { Release(); return; }
+            if (GameplayInputGate.Blocks(climber) || (!climber.Autopilot && Cursor.lockState != CursorLockMode.Locked)) return;
+            var position = body.transform.position;
+            var step = climbSpeed * Time.deltaTime;
+            if (alignTime > 0f)
             {
-                float remaining = 4f;
-                while (body && body.enabled &&
-                       (target - body.transform.position).sqrMagnitude > .0036f && remaining > 0)
-                {
-                    body.Move(Vector3.ClampMagnitude(target - body.transform.position, 1.75f * Time.deltaTime));
-                    remaining -= Time.deltaTime;
-                    yield return null;
-                }
-                if (remaining <= 0 || !body || !body.enabled) break;
+                body.Move(Vector3.ClampMagnitude(mount - position, step));
+                if ((mount - body.transform.position).sqrMagnitude <= Arrival * Arrival) alignTime = 0f;
+                else if ((alignTime -= Time.deltaTime) <= 0f) Release();
+                return;
             }
-            Release();
+
+            float direction = climber.MoveInput.y;
+            if (Mathf.Abs(direction) < .01f) return;
+            Vector3 lowerEnd = transform.TransformPoint(foot), head = transform.TransformPoint(top);
+            Vector3 upperEnd = transform.TransformPoint(inside);
+            upperEnd.y = head.y;
+            // While crossing the sill, S can take you back onto the ladder.
+            bool acrossSill = Vector3.Dot(position - head, upperEnd - head) >
+                Arrival * Vector3.Distance(upperEnd, head);
+            bool belowSill = position.y < head.y - Arrival;
+            Vector3 target;
+            if (direction > 0f) target = belowSill && !acrossSill ? head : upperEnd;
+            else if (acrossSill) target = belowSill ? upperEnd : head;
+            else target = lowerEnd;
+            body.Move(Vector3.ClampMagnitude(target - position, step * Mathf.Abs(direction)));
+            if ((direction > 0f ? target == upperEnd : target == lowerEnd) &&
+                (target - body.transform.position).sqrMagnitude <= Arrival * Arrival) Release();
         }
 
         private void OnDisable() => Release();
@@ -53,6 +90,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (climber)
             {
+                if (climber.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) actor.Ladder = null;
                 climber.ExternalMotion = false;
                 climber.ResetMotionAfterRecovery();
             }
