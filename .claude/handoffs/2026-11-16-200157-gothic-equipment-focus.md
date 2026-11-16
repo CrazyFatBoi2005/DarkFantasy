@@ -7,7 +7,7 @@
 - Continues from: [HUD and minimal inventory](2026-11-16-170405-gameplay-hud-model-and-pickup.md).
 
 ## Current State Summary
-Implemented approved Gothic outer decoration, frontal inventory, anatomical slot camera and the user's later request to remove character twitching. Final native EditMode53 then54/54 passed; final actual FranksConveyor solo Play review passed at20:35 with782 rendered-pose samples, zero head/hips/hand position or angle drift, identical overview distance before/after drop, preserved gameplay gaze and runtime errors0. Final images/reports are copied and inspected. Publish these scoped changes into existing draft PR56; verify Git/PR state before repeating any publication. Do not merge automatically.
+Implemented approved Gothic outer decoration, frontal inventory, anatomical slot camera and the user's later request to remove character twitching. Final native EditMode53 then54/54 passed; final actual FranksConveyor solo Play review passed at20:35 with782 rendered-pose samples, zero head/hips/hand position or angle drift, identical overview distance before/after drop, preserved gameplay gaze and runtime errors0. Final images/reports are copied and inspected. Source/evidence commit7a84c7f72 is pushed and draft PR56 title/body are updated with final screenshots and results. Verify Git/PR state before repeating publication. Do not merge automatically.
 
 ## Decisions Made
 User chose more Gothic decoration, camera as proposed, then explicitly demanded a still standing character. Keep simple cells/captions, Gothic pointed character arch and outer tracery. Retain seven slots, blank reserve, actual meshes, compatible owned-item list and previous inspected-item card. Explicit slot confirmation focuses anatomy; Hover does not. Back/reopen restores overview. Bracers use actual usable forearm because a shot of both spread arms was too wide. Subdue/contain actual location between heading/footer. Preserve world palette C, gameplay input/physics/network/animation and8-fps character poses.
@@ -47,9 +47,9 @@ Final Play report Review=2026-11-16T15:34:44Z: actual canonical Player and real 
 All13 changed/new C# files plus Player.prefab match verification SHA256. The shared prefab is unchanged in this increment; previous owner-bound HUD install retained. Images are unedited Game view captures. No generated gear, scene placements or fixture saved.
 
 ## Immediate Next Steps
-1. Finish scoped commit/push and rewrite draft PR56 around final Gothic/focus/still-pose behavior, with comparable minimal-before/new-after and closeups. Record final commit if not already present.
-2. Present overview/head images and measured jitter result to user.
-3. Before ready/merge: live second client, narrow-screen visual check, later-main integration and affected checks. No automatic merge.
+1. Review current PR56 and user feedback before additional art changes.
+2. Before ready/merge: live second client, narrow-screen visual check, later-main integration and affected checks.
+3. Keep the unmerged checkout and unrelated local files. No automatic merge or cleanup.
 
 ## Environment State
 Verification editor21752 at C:/Users/zakor/AppData/Local/Temp/df-hud-proof-20261116, worker20072. Primary editor3184 exited normally earlier. Last verification state EnteredEditMode at15:35:23Z. Verify fresh state before editing; never C# changes in Play. Two full editors maximum machine-wide.
@@ -73,3 +73,4 @@ Preserve unrelated dirty FarmNetworkLantern prefab, ArcticSentinel/PolarBear/Sub
 
 ## Deferred Items
 Two-client, narrow screen, later-main integration and every-level Play not claimed. Additional UI art iterations may follow user feedback. No new map/equipment mechanics. Branch/worktree cleanup waits for verified merge and preservation of unrelated files.
+
