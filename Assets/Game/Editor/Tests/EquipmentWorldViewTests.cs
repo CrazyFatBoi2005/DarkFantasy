@@ -19,6 +19,31 @@ namespace DarkFantasy.EditorTests
         private GameObject actor, light;
         private EquipmentWorldView world;
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CachedDroppedOrHeldItemDoesNotChangeTheBodyFraming(bool heldItem)
+        {
+            var root = new GameObject("Framing owner");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                body.transform.SetParent(root.transform, false);
+                prop.transform.SetParent(root.transform, false);
+                prop.transform.localScale = heldItem ? Vector3.one * 20 : Vector3.one * .1f;
+                if (heldItem) prop.AddComponent<DarkFantasy.Items.HeldItem>();
+                var renderer = body.GetComponent<Renderer>();
+                var cached = new[] { renderer, prop.GetComponent<Renderer>() };
+                Assert.That(EquipmentWorldView.TryGetSubjectBounds(root.transform, cached, ~0, out var before), Is.True);
+                Assert.That(before, Is.EqualTo(renderer.bounds));
+                prop.transform.SetParent(null, true);
+                prop.transform.position = new Vector3(100, -20, 60);
+                Assert.That(EquipmentWorldView.TryGetSubjectBounds(root.transform, cached, ~0, out var after), Is.True);
+                Assert.That(after, Is.EqualTo(before), "A cached renderer dropped into the world must not change preview size or center.");
+            }
+            finally { Object.DestroyImmediate(prop); Object.DestroyImmediate(root); }
+        }
+
         [UnityTest] public IEnumerator FullBodyVisibilityLeasesRestoreTheFirstPersonHeadOnlyAfterTheLastRelease()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

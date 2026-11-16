@@ -2,6 +2,14 @@
 
 Bloodborne-inspired Ashen Cabinet built on the existing authoritative equipment state.
 
+## Minimal inventory revision — 2026-11-16
+
+User requested a more minimal presentation: remove the decorative rails, diamonds, connectors and ornate slot corners. The current view uses single thin borders and preserves slot captions, actual model thumbnails and the unlabeled empty second hand. The large decorative character surround is removed. This direction supersedes the earlier paperdoll tracery; it does not change the seven-slot composition, owned-item filtering or equipment rules.
+
+Character framing now filters cached renderers by current attachment and excludes physical held/dropped items. Installed external skeleton parts are included by their actual body target so the separate skull is part of the frame. The camera reserves vertical space for the heading/footer and never moves the gameplay actor. Regression tests cover a far-away dropped cached renderer and a large held item. Farm objective overlays hide while a routed UI window is open.
+
+Fresh validation: 43/43 selected native EditMode tests and a real FranksConveyor solo-host capture. After dropping and displacing the same actual lantern 12 m, the camera stays with the character and the actor does not move. [Screenshots, report and remaining checks](evidence/2026-11-16/README.md). The pair shows stability before/after drop; a comparable old ornate layout capture is still missing.
+
 - Seven cells: head, torso, bracers, pants, amulet, and two positions for one usable hand. Only one hand item is active. Empty second position has no caption or invented icon.
 - Actual player/world render and thumbnails made from real game meshes/materials. No test clothing, amulet or stone is granted. The current torch prototype is a cylinder.
 - Selecting a slot opens its owned compatible items. The complete character/slot group shifts right; all seven cells remain visible and interactive. The last inspected item card remains on the right. Inspection and explicit equip actions are separate. Back restores the base composition before closing.

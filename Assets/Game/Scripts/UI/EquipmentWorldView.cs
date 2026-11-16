@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using DarkFantasy.Items;
+using DarkFantasy.Skeleton;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Rendering;
@@ -20,6 +23,8 @@ namespace DarkFantasy.UI
         [SerializeField, Range(.2f, .6f), Tooltip("Fraction of the full frame visible between the equipment panels.")]
         private float centerFraction = .34f;
         [SerializeField, Range(1f, 1.5f)] private float framingMargin = 1.12f;
+        [SerializeField, Range(.55f, .95f), Tooltip("Vertical screen area reserved for the character between the heading and footer.")]
+        private float verticalFraction = .8f;
         [SerializeField, Range(-60f, 60f)] private float frontAngle = 18f;
         [SerializeField, Range(-.2f, .4f)] private float elevation = .08f;
         [Header("Walls")]
@@ -158,20 +163,17 @@ namespace DarkFantasy.UI
         {
             if (reframe)
             {
-                subjectRenderers = subject.GetComponentsInChildren<Renderer>(true);
+                var renderers = new HashSet<Renderer>(subject.GetComponentsInChildren<Renderer>(true));
+                var skeleton = subject.GetComponent<SkeletonBody>();
+                if (skeleton && skeleton.World)
+                    foreach (var part in skeleton.World.Parts)
+                        if (part && part.Location == PartLocation.Installed && part.Target == skeleton.BodyId)
+                            foreach (var renderer in part.GetComponentsInChildren<Renderer>(true)) renderers.Add(renderer);
+                subjectRenderers = new Renderer[renderers.Count]; renderers.CopyTo(subjectRenderers);
+                foreach (var renderer in subjectRenderers) if (renderer) capture.cullingMask |= 1 << renderer.gameObject.layer;
                 reframe = false;
             }
-            bool found = false;
-            Bounds bounds = default;
-            foreach (var renderer in subjectRenderers)
-            {
-                if (renderer == null || !renderer.gameObject.activeInHierarchy || !renderer.enabled || renderer.forceRenderingOff ||
-                    (!(renderer is SkinnedMeshRenderer) && !(renderer is MeshRenderer)) ||
-                    renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly ||
-                    (capture.cullingMask & (1 << renderer.gameObject.layer)) == 0) continue;
-                if (!found) { bounds = renderer.bounds; found = true; }
-                else bounds.Encapsulate(renderer.bounds);
-            }
+            bool found = TryGetSubjectBounds(subject, subjectRenderers, capture.cullingMask, out var bounds);
             if (!found)
             {
                 var capsule = subject.GetComponent<CharacterController>();
@@ -186,7 +188,8 @@ namespace DarkFantasy.UI
             float bestScore = -1f;
             float fittedDistance = 1f;
             float horizontalExtent = new Vector2(extent.x, extent.z).magnitude;
-            float distance = EquipmentCameraMath.DistanceToFit(horizontalExtent, extent.y, horizontalExtent,
+            float halfHeight = extent.y / Mathf.Clamp(verticalFraction, .55f, .95f);
+            float distance = EquipmentCameraMath.DistanceToFit(horizontalExtent, halfHeight, horizontalExtent,
                 fieldOfView, capture.aspect, centerFraction, framingMargin);
             foreach (float offset in AngleOffsets)
             {
@@ -201,12 +204,35 @@ namespace DarkFantasy.UI
             var direction = center - best;
             if (direction.sqrMagnitude < .0001f) direction = -subject.forward;
             capture.transform.SetPositionAndRotation(best, Quaternion.LookRotation(direction, Vector3.up));
-            capture.fieldOfView = EquipmentCameraMath.FovToFit(horizontalExtent, extent.y, horizontalExtent, fittedDistance,
+            capture.fieldOfView = EquipmentCameraMath.FovToFit(horizontalExtent, halfHeight, horizontalExtent, fittedDistance,
                 capture.aspect, centerFraction, framingMargin, fieldOfView, maximumFieldOfView);
             capture.ResetProjectionMatrix();
             var projection = capture.projectionMatrix;
             projection.m02 += 1f - subjectViewportX * 2f;
             capture.projectionMatrix = projection;
+        }
+
+        public static bool TryGetSubjectBounds(Transform subject, Renderer[] renderers, int mask, out Bounds bounds)
+        {
+            bounds = default;
+            if (!subject || renderers == null) return false;
+            bool found = false;
+            var body = subject.GetComponent<SkeletonBody>();
+            foreach (var renderer in renderers)
+            {
+                if (!renderer || !renderer.gameObject.activeInHierarchy || !renderer.enabled || renderer.forceRenderingOff ||
+                    (!(renderer is SkinnedMeshRenderer) && !(renderer is MeshRenderer)) ||
+                    renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly || (mask & (1 << renderer.gameObject.layer)) == 0 ||
+                    renderer.GetComponentInParent<HeldItem>() != null) continue;
+                var part = renderer.GetComponentInParent<SkeletonPartView>();
+                bool installed = body && part && part.Location == PartLocation.Installed && part.Target == body.BodyId;
+                // Cached renderers can outlive attachment: a dropped item must never pull the camera after it.
+                if (!renderer.transform.IsChildOf(subject) && !installed) continue;
+                if (part && !installed) continue;
+                if (!found) { bounds = renderer.bounds; found = true; }
+                else bounds.Encapsulate(renderer.bounds);
+            }
+            return found;
         }
 
         private void Rendered(ScriptableRenderContext context, Camera camera)

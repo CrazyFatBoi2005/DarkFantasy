@@ -168,6 +168,8 @@ namespace DarkFantasy.Equipment
         private void OnGUI()
         {
             if (HintStripSuppressed || open || binding == null || !binding.IsLocal || GameplayInputGate.IsBlocked) return;
+            var hands = GetComponent<DarkFantasy.Items.ItemHands>();
+            if (hands != null && hands.HudPresentationOwner != null) return;
             GUI.Label(new Rect(18, Screen.height - 45, 650, 30), network.HasClass
                 ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Класс назначается до входа в хаб · TAB — экипировка");
         }

@@ -75,11 +75,9 @@ namespace DarkFantasy.UI
             Label(frame, "Equipment heading", "ЭКИПИРОВКА", 22, 32, 8, 500, 34, boneColor);
             headerRule = Rule(frame, "Header rule", 220, 32, 562);
             loadout = At(frame, "Character equipment", 18, 50, 510, 346);
-            Border(loadout, "Character frame", 0, 0, 510, 346, ruleColor * .65f, 1);
             float axis = bodyAxis - 18;
             float left = axis - columnDistance - 32, right = axis + columnDistance - 32;
-            ornament = At(loadout, "Paperdoll tracery", 0, 0, 510, 346);
-            ornament.gameObject.AddComponent<EquipmentHudOrnament>().Configure(axis, columnDistance, 64, ruleColor);
+            ornament = At(loadout, "Equipment headings", 0, 0, 510, 346);
             var leftTitle = Label(ornament, "Clothing heading", "ОБЛАЧЕНИЕ", 9, left - 20, 3, 104, 18, mutedColor);
             var rightTitle = Label(ornament, "Equipment heading", "СНАРЯЖЕНИЕ", 9, right - 20, 3, 104, 18, mutedColor);
             leftTitle.alignment = rightTitle.alignment = TextAnchor.MiddleCenter;
@@ -370,8 +368,7 @@ namespace DarkFantasy.UI
         {
             var root = At(parent, name, x, y, width, height);
             var graphic = root.gameObject.AddComponent<EquipmentFrameGraphic>();
-            bool large = height > 100;
-            graphic.Configure(color, thickness * .5f, height > 35 ? (large ? 10 : 6) : 0, height > 35);
+            graphic.Configure(color, thickness * .5f, 0, false);
             return root;
         }
         private Text Label(Transform parent, string name, string text, int size,

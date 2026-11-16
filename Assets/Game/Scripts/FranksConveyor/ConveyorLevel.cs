@@ -181,6 +181,7 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
+            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
             // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
             if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
