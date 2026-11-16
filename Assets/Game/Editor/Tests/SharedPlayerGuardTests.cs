@@ -43,6 +43,8 @@ namespace DarkFantasy.EditorTests
             Assert.IsNotNull(player.GetComponent<WatcherUhpaLocomotion>(), "UHPA locomotion");
             Assert.IsNotNull(player.GetComponent<WatcherClipAnimation>(), "Watcher clip animation");
             Assert.IsNotNull(player.GetComponent<ItemHands>(), "item hands");
+            Assert.AreEqual(2.25f,player.GetComponent<DarkFantasy.FranksConveyor.ConveyorPlayerInteraction>().Reach,
+                "Use the same close interaction distance on the farm and in the house.");
             Assert.IsNotNull(player.GetComponent<ItemCarryPose>(), "item carry pose");
             Assert.IsNotNull(player.GetComponent<NetworkEquipment>(), "network equipment");
             Assert.IsNotNull(player.GetComponent<PoseCadenceHold>(), "8 fps pose hold");

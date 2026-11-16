@@ -5389,7 +5389,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e03273f6b650b4902850c82423472292, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorPlayerInteraction
-  reach: 4.5
+  reach: 2.25
 --- !u!114 &3539975963588138435
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5495,12 +5495,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   monsterScale: 1.55
   monsterLight: {r: 1, g: 0.11, b: 0.05, a: 1}
-  monsterLightRange: 18
-  monsterLightIntensity: 7
   survivorLight: {r: 1, g: 0.62, b: 0.3, a: 1}
-  survivorLightRange: 6
-  survivorLightIntensity: 1.4
-  lanternOffset: {x: 0.35, y: 1.35, z: 0.25}
 --- !u!114 &5842446251158060034
 MonoBehaviour:
   m_ObjectHideFlags: 0

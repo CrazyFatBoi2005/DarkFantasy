@@ -20,9 +20,9 @@ namespace DarkFantasy.EditorTests
             var aim = new Ray(new Vector3(0, 1.2f, 0), Vector3.forward);
             try
             {
-                door.transform.position = new Vector3(0, 1.2f, 4.6f);
+                door.transform.position = new Vector3(0, 1.2f, actor.Reach + .10f);
                 Physics.SyncTransforms();
-                Assert.AreSame(control, actor.PickTarget(aim), "Use the near face of the door at 4.4 m.");
+                Assert.AreSame(control, actor.PickTarget(aim), "Use the near face of the door just inside the configured reach.");
                 actor.PickTarget(aim).Use(actor);
                 Assert.AreEqual("закрыть дверь", hinge.Label);
 
@@ -42,13 +42,13 @@ namespace DarkFantasy.EditorTests
             var actor = root.AddComponent<ConveyorPlayerInteraction>();
             var door = new GameObject("Door");
             door.transform.SetParent(root.transform);
-            door.transform.position = new Vector3(0, 1.2f, 3.8f);
+            door.transform.position = new Vector3(0, 1.2f, 2.16f);
             door.AddComponent<BoxCollider>().size = new Vector3(1, 2, .25f);
             var hinge = door.AddComponent<DoorInteract>();
             var control = door.AddComponent<ConveyorInteraction>();
             control.Configure(FarmAction.Door, "Door", null);
             var wall = new GameObject("Low wall");
-            wall.transform.position = new Vector3(0, .75f, 1.8f);
+            wall.transform.position = new Vector3(0, .75f, 1.05f);
             wall.AddComponent<BoxCollider>().size = new Vector3(1, 1.5f, .3f);
             var aim = new Ray(new Vector3(0, 1.8f, 0), Vector3.forward);
             try

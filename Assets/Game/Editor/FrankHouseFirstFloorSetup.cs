@@ -14,7 +14,7 @@ using Unity.Netcode.Transports.UTP;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class FrankHouseFirstFloorSetup
+    public static partial class FrankHouseFirstFloorSetup
     {
         public const string ScenePath = "Assets/Game/Scenes/Tests/FrankHouseFirstFloor.unity";
         const string MaterialPath = "Assets/Game/Materials/UniversalProcedureAnimationTest/";
@@ -24,18 +24,25 @@ namespace DarkFantasy.EditorTools
         const float WallHeight = 2.72f, Thickness = .17f, BaseZ = -4.88f, YardZ = 4.88f;
         const float Hall = 4f, Left = -9f, Right = 9f, Living = -3.4f, Kitchen = 2.46f, Service = 5.2f;
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
-        const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
+        const float BasementPassageWest = 3.83f;
+        const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f, WorkshopX = 5.82f;
         const float StairRise = .17f;
-        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f, WindowLintel = 2.43f;
-        const float WindowHalfWidth = .83f, OfficeReturnStart = 7.30f;
+        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .85f, WindowLintel = 2.20f;
+        const float WindowHalfWidth = 1.55f/(2*PlanScale), OfficeReturnStart = 7.30f;
+        const string OfficeExteriorName = "Office exterior with open window";
+        const string WindowPaneName = "Glazed window pane";
         const string OfficeReturnName = "Office | window return";
         const string OfficeHallWall = "Office and nursery from hall";
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
         const float PlanScale = 1.04f;
-        const float DoorWidth = 1.20f, DoorHeight = 2.15f;
+        const float DoorWidth = 1.60f, DoorHeight = 2.30f;
+        const float EntryDoorX = (3.15f+4.68f)*.5f;
+        const float PorchHalfWidth = 5.6f/(2*PlanScale), PorchDepth = 2.5f/PlanScale;
+        const string PorchName = "Entry porch";
         const float Upper = 16 * StairRise, Lower = -15 * StairRise;
         const string DoorDirectory = "Assets/Game/Art/FranksFarmArchitecture";
         const string DoorPath = DoorDirectory + "/FrankHouseGreyboxDoor.prefab";
+        const string ExteriorArt = DoorDirectory + "/HouseExterior/";
 
         [MenuItem("Dark Fantasy/Review/Open Frank House Greybox")]
         public static void Open()
@@ -56,6 +63,8 @@ namespace DarkFantasy.EditorTools
             var wall = Material("StageGrid");
             var stairs = Material("StageAxisZ");
             var down = Material("StageAxisX");
+            var plaster = ExteriorMaterial("HousePlaster64","Aged_lime_plaster",new Color(.62f,.60f,.55f));
+            var slate = ExteriorMaterial("HouseSlate64","Slate_tiles");
             EnsureDoorPrefab();
             var shell = Group(root, "Shell");
             var partitions = Group(root, "Rooms");
@@ -63,14 +72,11 @@ namespace DarkFantasy.EditorTools
 
             Slab(shell, "Living room and main floor", Left, Service, BaseZ, YardZ, 0, floor);
             Slab(shell, "East rooms", Service, Right, BasementStartZ, YardZ, 0, floor);
-            Slab(shell, "Front approach", 2.5f, 5.4f, BaseZ - 3, BaseZ, 0, floor);
+            Slab(shell, "Front approach", 2.5f, EntryDoorX+PorchHalfWidth, BaseZ-3, BaseZ-PorchDepth, 0, floor);
             Slab(shell, "Yard approach", 2.5f, 5.4f, YardZ, YardZ + 3, 0, floor);
 
             // Coordinates follow the author's plan from left to right or from entrance to yard.
-            Wall(shell, "Yard wall", false, YardZ, Left, Right, wall, (-2.75f,-1.22f,1.06f,2.1f), (.61f,2.28f,1.06f,2.1f), (3.2f,4.8f,0,2.25f));
-            Wall(shell, "Entry wall", false, BaseZ, Left, Right, wall, (3.15f,4.68f,0,2.25f));
-            Wall(shell, "Living room outside wall", true, Left, BaseZ, YardZ, wall, (-2.94f,-1.69f,1.06f,2.1f), (-.15f,1.17f,1.06f,2.1f), (2.28f,3.19f,1.06f,2.1f));
-            Wall(shell, "Service outside wall", true, Right, BaseZ, YardZ, wall);
+            WindowWalls(shell,wall,false);
             Wall(partitions, "Living room and kitchen divider", true, Living, KitchenBottom, YardZ, wall, (-2.80f,-1.78f,0,2.15f), (3.13f,4.37f,0,2.15f));
             Wall(partitions, "Kitchen south", false, KitchenBottom, Living, Kitchen, wall);
             Wall(partitions, "Kitchen north", false, KitchenTop, Living, Kitchen, wall);
@@ -78,29 +84,35 @@ namespace DarkFantasy.EditorTools
             Wall(partitions, "East rooms and basement entrance", true, Service, BaseZ, YardZ, wall, (-1.85f,-.48f,0,2.15f), (1.32f,2.52f,0,2.15f));
             Wall(partitions, "Unnamed east room", false, .52f, Service, Right, wall);
 
-            Flight(circulation, "Upstairs", new Vector3(-1.86f, 0, -4.01f), Vector3.right, 4.25f, 1.56f, 16, StairRise, stairs);
+            Flight(circulation, "Upstairs", new Vector3(MainStairStart, 0, MainStairCenterZ), Vector3.right, MainStairRun, 1.56f, 16, StairRise, stairs);
             Flight(circulation, "Basement south flight", new Vector3(8.04f,0,BasementStartZ), Vector3.back, 1.24f, 1.83f, 6, -StairRise, down);
             Slab(circulation, "Basement turning landing", BasementTurnX, Right, BaseZ, BasementTurnZ, -6 * StairRise, down);
             Flight(circulation, "Basement west flight", new Vector3(BasementTurnX,-6*StairRise,-4.26f), Vector3.left, 1.90f, 1.18f, 9, -StairRise, down);
-            Block(circulation, "Basement retaining wall north", new Vector3((Service+BasementTurnX)*.5f,-1.32f,BasementStartZ), new Vector3(BasementTurnX-Service,2.64f,.17f), wall);
-            Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
-            const float guardBottom = -.555f, guardTop = .395f;
+            Block(circulation, "Basement retaining wall north",
+                new Vector3((Service+WorkshopX)*.5f,-1.32f,BasementStartZ),
+                new Vector3(WorkshopX-Service,2.64f,Thickness),wall);
+            // The workshop owns this face below the slab. Only close the seam above its wall.
+            Block(circulation, "Basement retaining wall lintel",
+                new Vector3((WorkshopX+BasementTurnX)*.5f,-.11f,BasementStartZ),
+                new Vector3(BasementTurnX-WorkshopX,.22f,Thickness),wall);
+            const float guardBottom = -.555f;
             const float sideRun = BasementStartZ-BasementTurnZ, sideMiddle = (BasementStartZ+BasementTurnZ)*.5f;
-            Block(circulation, "Stairwell guard east",
-                new Vector3(BasementTurnX,(guardBottom+guardTop)*.5f,sideMiddle),
-                new Vector3(.09f,guardTop-guardBottom,sideRun),wall);
+            BuildStairCornerWalls(circulation);
             var belowStairs = Group(circulation, "Basement stair enclosure");
             Block(belowStairs, BasementStairSide,
                 new Vector3(BasementTurnX,(Lower+guardBottom)*.5f,sideMiddle),
                 new Vector3(.09f,guardBottom-Lower,sideRun),wall);
-            const float landingTop = -6*StairRise;
+            const float landingBase = -6*StairRise-.22f;
             Block(belowStairs, BasementLandingFace,
-                new Vector3(BasementTurnX+.045f,(Lower+landingTop)*.5f,(BasementTurnZ+BaseZ)*.5f),
-                new Vector3(.09f,landingTop-Lower,BasementTurnZ-BaseZ),wall);
+                new Vector3(BasementTurnX+.045f,(Lower+landingBase)*.5f,(BasementTurnZ+BaseZ)*.5f),
+                new Vector3(.09f,landingBase-Lower,BasementTurnZ-BaseZ),wall);
 
             var upper = Group(root, "Second floor");
             upper.localPosition = Vector3.up * Upper;
             UpperFloor(upper, floor, wall, stairs);
+            var roof = BuildRoof(root,slate,plaster,floor);
+            BuildPorch(root,slate);
+            ApplyExteriorFinish(root,shell,upper,plaster,wall);
             var lower = Group(root, "Basement");
             lower.localPosition = Vector3.up * Lower;
             Basement(lower, floor, wall);
@@ -114,7 +126,11 @@ namespace DarkFantasy.EditorTools
             lamp.color = new Color(1f,.66f,.35f);
             lamp.enabled = false;
             sleeper.Configure(noise,lamp);
-            Outside(root, floor, stairs, noise);
+            Outside(root, floor, noise);
+            AddBasementFlightWall(circulation);
+            FinishReferenceExterior(root);
+            FinishReferenceInterior(root);
+            BuildStairCornerHearth(root);
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
@@ -140,8 +156,15 @@ namespace DarkFantasy.EditorTools
             key.shadows = LightShadows.Soft;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
+            InstallHouseLighting(root,key);
+            AddHouseWindowLight(root);
             AssertLayout();
-            Debug.Log("[Frank house] PASS: all shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
+            AssertPorch(root.Find(PorchName));
+            AssertRoof(roof);
+            AssertStairCorner();
+            Debug.Log("[Frank house] PASS: full roof and ceiling, shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
+            foreach (var fire in root.Find(MountedLightingName).GetComponentsInChildren<DarkFantasy.Rendering.Fire>())
+                fire.SuspendGeneratedVisual();
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
             var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
             if (networkProblem != null) throw new InvalidOperationException(networkProblem);
@@ -157,6 +180,8 @@ namespace DarkFantasy.EditorTools
             camera.nearClipPlane = .03f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(44,45,53,255);
+            CaptureExterior(root,roof,camera,plaster,wall);
+            roof.gameObject.SetActive(false);
             upper.gameObject.SetActive(false);
             outside.gameObject.SetActive(false);
             Capture(camera, "overview", new Vector3(0,24,0), Quaternion.Euler(90,0,0), true);
@@ -189,7 +214,156 @@ namespace DarkFantasy.EditorTools
             Capture(camera,"basement-stair-side-before",stairEye,stairLook,false);
             stairSide.SetActive(true);
             Capture(camera,"basement-stair-side-after",stairEye,stairLook,false);
+            roof.gameObject.SetActive(true);
             UnityEngine.Object.DestroyImmediate(camera.gameObject);
+        }
+
+        static Material ExteriorMaterial(string tile, string template, Color? tint = null, TextureWrapMode wrap = TextureWrapMode.Repeat, bool mipmaps = true)
+        {
+            var texturePath = ExteriorArt + tile + ".png";
+            var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
+            if (!importer) throw new InvalidOperationException("Missing house texture " + texturePath);
+            if (importer.filterMode != FilterMode.Point || importer.wrapMode != wrap || importer.mipmapEnabled != mipmaps ||
+                importer.textureCompression != TextureImporterCompression.Uncompressed)
+            {
+                importer.filterMode = FilterMode.Point;
+                importer.wrapMode = wrap;
+                importer.mipmapEnabled = mipmaps;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if (!texture || texture.width != 64 || texture.height != 64)
+                throw new InvalidOperationException("House material must use a 64 × 64 tile: " + texturePath);
+            var path = ExteriorArt + tile + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material) return material;
+            var original = AssetDatabase.LoadAssetAtPath<Material>(DoorDirectory + "/" + template + ".mat");
+            if (!original) throw new InvalidOperationException("Missing farm material " + template);
+            material = new Material(original) { name = tile };
+            material.SetTexture("_BaseMap",texture);
+            material.SetTexture("_MainTex",texture);
+            if (tint.HasValue) material.SetColor("_BaseColor",tint.Value);
+            MakeHouseSurfaceMatte(material);
+            AssetDatabase.CreateAsset(material,path);
+            return material;
+        }
+
+        static Transform BuildRoof(Transform parent, Material slate, Material plaster, Material ceiling)
+        {
+            var roof = Group(parent,"House | full roof");
+            const float spring = Upper+WallHeight, rise = 3.45f, overhang = .42f;
+            const float run = YardZ+overhang;
+            const float drop = rise*overhang/YardZ;
+            float angle = Mathf.Atan2(rise,YardZ)*Mathf.Rad2Deg;
+            float length = Mathf.Sqrt(run*run+(rise+drop)*(rise+drop));
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var slope = Block(roof,side < 0f ? "Front | slate slope" : "Rear | slate slope",
+                    new Vector3(0,spring+(rise-drop)*.5f,side*run*.5f),
+                    new Vector3(Right-Left+2*overhang,.20f,length),slate);
+                slope.transform.localRotation = Quaternion.Euler(side*angle,0,0);
+                MapArchitectureUv(slope,null);
+            }
+            var ridge = Block(roof,"Slate ridge",new Vector3(0,spring+rise+.05f,0),
+                new Vector3(Right-Left+2*overhang,.19f,.24f),slate);
+            MapArchitectureUv(ridge,null);
+
+            foreach (float x in new[] { Left,Right })
+            {
+                // The solid triangular prism meets the slopes; its bottom shares the exterior wall.
+                float a = x-Thickness*.5f, b = x+Thickness*.5f, baseY = spring, peak = spring+rise;
+                var v = new[] {
+                    new Vector3(a,baseY,BaseZ),new Vector3(a,baseY,YardZ),new Vector3(a,peak,0),
+                    new Vector3(b,baseY,BaseZ),new Vector3(b,baseY,YardZ),new Vector3(b,peak,0)
+                };
+                var gable = ProBuilderMesh.Create(v,new[] {
+                    new Face(new[] {0,1,2}), new Face(new[] {3,5,4}),
+                    new Face(new[] {0,3,4,0,4,1}), new Face(new[] {0,2,5,0,5,3}),
+                    new Face(new[] {1,4,5,1,5,2})
+                });
+                gable.name = x < 0f ? "West plaster gable" : "East plaster gable";
+                gable.transform.SetParent(roof,false);
+                gable.GetComponent<MeshRenderer>().sharedMaterial = plaster;
+                MapArchitectureUv(gable,parent);
+                if (!gable.TryGetComponent<MeshCollider>(out var collider))
+                    collider = gable.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = gable.GetComponent<MeshFilter>().sharedMesh;
+            }
+            Block(roof,"Full upstairs ceiling",new Vector3(0,spring-.03f,0),
+                new Vector3(Right-Left,.12f,YardZ-BaseZ),ceiling);
+            return roof;
+        }
+
+        static void ApplyExteriorFinish(Transform origin, Transform shell, Transform upper, Material finish, Material clay)
+        {
+            foreach (var group in new[] { shell.Find("Entry wall"),shell.Find("Yard wall"),
+                shell.Find("Living room outside wall"),shell.Find("Service outside wall"),
+                upper.Find("Upper north exterior"),upper.Find("Upper south exterior"),
+                upper.Find("Upper west exterior"),upper.Find(OfficeExteriorName) })
+            foreach (var mesh in group.GetComponentsInChildren<ProBuilderMesh>())
+            {
+                if (mesh.GetComponent<MeshRenderer>().sharedMaterial != clay) continue;
+                MapArchitectureUv(mesh,origin);
+                mesh.GetComponent<MeshRenderer>().sharedMaterial = finish;
+            }
+        }
+
+        static void MapArchitectureUv(ProBuilderMesh builder, Transform origin)
+        {
+            builder.ToMesh();
+            builder.Refresh();
+            var mesh = builder.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var normals = mesh.normals;
+            var uv = new Vector2[vertices.Length];
+            for (int i=0;i<vertices.Length;++i)
+            {
+                var v = origin ? origin.InverseTransformPoint(builder.transform.TransformPoint(vertices[i])) : vertices[i];
+                var n = normals[i];
+                uv[i] = Mathf.Abs(n.y)>.65f ? new Vector2(v.x,v.z) :
+                    (Mathf.Abs(n.x)>.65f ? new Vector2(v.z,v.y) : new Vector2(v.x,v.y));
+            }
+            foreach (var face in builder.faces) face.manualUV = true;
+            builder.textures = uv;
+            mesh.uv = uv;
+        }
+
+        static void CaptureExterior(Transform root, Transform roof, Camera camera,
+            Material plaster, Material clay)
+        {
+            var exterior = Array.FindAll(root.GetComponentsInChildren<MeshRenderer>(),
+                r => r.sharedMaterial == plaster && !r.transform.IsChildOf(roof));
+            var positions = new[] { new Vector3(12.8f,7.0f,-14.7f), new Vector3(-12.8f,8.0f,14.7f) };
+            foreach (bool before in new[] { true,false })
+            {
+                roof.gameObject.SetActive(!before);
+                foreach (var surface in exterior) surface.sharedMaterial = before ? clay : plaster;
+                for (int i=0;i<positions.Length;++i)
+                {
+                    var look = Quaternion.LookRotation(new Vector3(0,3.65f,0)-positions[i]);
+                    Capture(camera,$"house-exterior-{(i==0 ? "entry" : "yard")}-{(before ? "before" : "after")}",
+                        positions[i],look,false);
+                }
+            }
+        }
+
+        static void AssertRoof(Transform roof)
+        {
+            Physics.SyncTransforms();
+            foreach (float x in new[] { Left+.25f,0,Right-.25f })
+            foreach (float z in new[] { BaseZ+.20f,-2f,0,2f,YardZ-.20f })
+            {
+                if (!Physics.Raycast(PlanPoint(new Vector3(x,12,z)),Vector3.down,out var hit,7f) ||
+                    !hit.transform.IsChildOf(roof) || hit.collider.name == "Full upstairs ceiling")
+                    throw new InvalidOperationException($"Missing roof above {x}, {z}.");
+            }
+            foreach (float x in new[] { -7f,0,7.5f })
+            {
+                if (!Physics.Raycast(PlanPoint(new Vector3(x,Upper+1.7f,-4.05f)),Vector3.up,out var ceiling,1.1f) ||
+                    ceiling.collider.name != "Full upstairs ceiling")
+                    throw new InvalidOperationException($"Open upstairs ceiling above {x}.");
+            }
         }
 
         static void CaptureOfficeSightline(Transform upper, Camera camera)
@@ -197,7 +371,7 @@ namespace DarkFantasy.EditorTools
             var screen = upper.Find(OfficeReturnName).gameObject;
             var door = upper.Find(OfficeHallWall).GetComponentInChildren<DoorInteract>().transform;
             var closed = door.localRotation;
-            var eye = new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ);
+            var eye = new Vector3(Right+.69f,Upper+WindowSill+.08f+.92f,WindowZ);
             var rotation = Quaternion.LookRotation(new Vector3(Service,Upper+1.2f,-1.725f)-eye);
             try
             {
@@ -214,16 +388,82 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        static void BuildPorch(Transform root, Material slate)
+        {
+            var porch = Group(root,PorchName);
+            var oak = AssetDatabase.LoadAssetAtPath<Material>(DoorDirectory + "/Old_oak.mat");
+            float front = BaseZ-PorchDepth;
+            Slab(porch,"Covered porch deck",EntryDoorX-PorchHalfWidth,EntryDoorX+PorchHalfWidth,front,BaseZ,0,oak);
+            const float low = 2.91f, rise = .48f, eave = .16f;
+            float run = PorchDepth+eave;
+            var canopy = Block(porch,"Porch | slate canopy",
+                new Vector3(EntryDoorX,low+rise*.5f,BaseZ-run*.5f),
+                new Vector3(2*(PorchHalfWidth+eave),.18f,Mathf.Sqrt(run*run+rise*rise)),slate);
+            canopy.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(rise,run)*Mathf.Rad2Deg,0,0);
+            MapArchitectureUv(canopy,null);
+            foreach (var side in new[] { -1f,1f })
+                Block(porch,"Porch | oak post",
+                    new Vector3(EntryDoorX+side*(PorchHalfWidth-.15f),low*.5f,front+.13f),
+                    new Vector3(.18f,low,.18f),oak);
+            Block(porch,"Porch | front beam",new Vector3(EntryDoorX,low-.075f,front+.13f),
+                new Vector3(2*PorchHalfWidth,.15f,.20f),oak);
+        }
+
+        static void WindowWalls(Transform root, Material wall, bool upstairs)
+        {
+            var front = RegularWindow(-4.58f);
+            var yard = RegularWindow(-6.26f);
+            var east = RegularWindow(1.51f);
+            if (upstairs)
+            {
+                Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall, yard);
+                Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall, front);
+                Wall(root, OfficeExteriorName, true, Right, BaseZ, YardZ, wall,
+                    (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel), east);
+            }
+            else
+            {
+                Wall(root, "Yard wall", false, YardZ, Left, Right, wall, yard, RegularWindow(1.445f), (3.2f,4.8f,0,2.25f));
+                Wall(root, "Entry wall", false, BaseZ, Left, Right, wall, front, (3.15f,4.68f,0,2.25f));
+                Wall(root, "Living room outside wall", true, Left, BaseZ, YardZ, wall, RegularWindow(-2.02f), RegularWindow(2.02f));
+                Wall(root, "Service outside wall", true, Right, BaseZ, YardZ, wall, east);
+            }
+
+            static (float,float,float,float) RegularWindow(float center)
+            {
+                const float halfWidth = 1.24f/(2*PlanScale);
+                return (center-halfWidth,center+halfWidth,1.06f,2.10f);
+            }
+        }
+
+        static void AssertPorch(Transform porch)
+        {
+            Physics.SyncTransforms();
+            var deck = porch.Find("Covered porch deck").GetComponent<BoxCollider>().bounds;
+            if (Mathf.Abs(deck.size.x-5.6f)>.005f || Mathf.Abs(deck.size.z-2.5f)>.005f)
+                throw new InvalidOperationException("Wrong covered porch footprint.");
+            var start = PlanPoint(new Vector3(EntryDoorX,1.1f,BaseZ-2.85f));
+            if (Physics.SphereCast(start,.52f,Vector3.forward,out _,2.05f,~0,QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("Blocked route into the covered porch.");
+            foreach (float x in new[] { EntryDoorX,EntryDoorX+PorchHalfWidth-.15f,Right+.35f })
+            {
+                var point = PlanPoint(new Vector3(x,1.5f,BaseZ-1.6f));
+                if (!Physics.Raycast(point,Vector3.down,out var ground,2f) || Mathf.Abs(ground.point.y)>.01f)
+                    throw new InvalidOperationException("Unwalkable seam between porch and side path.");
+            }
+            var east = PlanPoint(new Vector3(Right+1.02f,1.05f,BaseZ-1.6f));
+            if (Physics.SphereCast(east,.5f,Vector3.forward,out _,2.14f,~0,QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("Blocked exterior approach to the office ladder.");
+        }
+
         static void UpperFloor(Transform root, Material floor, Material wall, Material stairs)
         {
             Slab(root, "Upper north floor", Left, Right, -3.23f, YardZ, 0, floor);
             Slab(root, "Upper southwest floor", Left, -1.86f, BaseZ, -3.23f, 0, floor);
             Slab(root, "Upper landing and office", 2.39f, Right, BaseZ, -3.23f, 0, floor);
 
-            Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall);
-            Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall);
+            WindowWalls(root,wall,true);
             Wall(root, "Upper west exterior", true, Left, BaseZ, YardZ, wall);
-            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel));
             WallAt(root, "Frank's bedroom", true, Living, .35f, YardZ, wall, WallHeight, true, (3.45f,4.52f,0,2.15f));
             Wall(root, "Bedroom and letter room north boundary", false, .35f, LetterWest, 2.39f, wall);
             Wall(root, "Key vestibule and north reserve", false, 2.7f, Living, Service, wall,
@@ -235,9 +475,7 @@ namespace DarkFantasy.EditorTools
                 (-2.14f,-1.31f,0,2.15f), (1.05f,2.35f,0,2.15f));
             Wall(root, "Office and nursery divider", false, -.8f, Service, Right, wall);
             Wall(root, OfficeReturnName, false, WindowZ+WindowHalfWidth+Thickness*.5f,
-                OfficeReturnStart, Right, wall);
-            Slab(root, "Office | ceiling", Service, Right, BaseZ, -.8f, WallHeight+.13f, floor);
-
+                OfficeReturnStart, Right-Thickness*.5f, wall);
             Block(root, "Stair opening guard north", new Vector3(.265f,.46f,-3.17f), new Vector3(4.25f,.92f,.09f), wall);
             Block(root, "Stair opening guard west", new Vector3(-1.90f,.46f,-4.05f), new Vector3(.09f,.92f,1.62f), wall);
             Block(root, "Key marker | placeholder", new Vector3(-2.13f,.70f,4.14f), new Vector3(.25f,.28f,.25f), Material("StageAccent"));
@@ -246,7 +484,7 @@ namespace DarkFantasy.EditorTools
 
         static void Basement(Transform root, Material floor, Material wall)
         {
-            const float west = -1.85f, north = 1.86f, passageWest = 4.1f, workshop = 5.82f;
+            const float west = -1.85f, north = 1.86f, passageWest = BasementPassageWest;
             const float ceiling = 2.33f;
             Slab(root, "Basement slab and stair landing", west,Right,BaseZ,north,0,floor);
             WallAt(root, "Basement exterior north", false,north,west,Right,wall,ceiling,false);
@@ -254,11 +492,11 @@ namespace DarkFantasy.EditorTools
             WallAt(root, "Basement exterior south", false,BaseZ,west,Right,wall,-Lower,false);
             WallAt(root, "Basement exterior west", true,west,BaseZ,north,wall,ceiling,false);
             WallAt(root, "Store and meat room doors", true,passageWest,BaseZ,north,wall,ceiling,true,
-                (-4.68f,-3.75f,0,2.10f), (-.86f,.4f,0,2.10f));
+                (-4.44f,-3.52f,0,2.10f), (-.86f,.4f,0,2.10f));
             WallAt(root, "Store and meat divider", false,-2.37f,west,passageWest,wall,ceiling,false);
             WallAt(root, "Sightline partition in store", true,.67f,-1.40f,north,wall,ceiling,false);
-            WallAt(root, "Workshop door", true,workshop,BasementStartZ,north,wall,ceiling,false,(-.65f,.55f,0,2.10f));
-            WallAt(root, "Workshop south", false,BasementStartZ,workshop,Right,wall,ceiling,false);
+            WallAt(root, "Workshop door", true,WorkshopX,BasementStartZ,north,wall,ceiling,false,(-.65f,.55f,0,2.10f));
+            WallAt(root, "Workshop south", false,BasementStartZ,WorkshopX,Right,wall,ceiling,false);
 
             var accent = Material("StageAccent");
             Block(root, "Discovery marker | placeholder", new Vector3(-.65f,.82f,1.68f), new Vector3(.35f,1.45f,.16f), accent);
@@ -266,37 +504,12 @@ namespace DarkFantasy.EditorTools
             Block(root, "Workshop marker | placeholder", new Vector3(7.60f,.43f,.90f), new Vector3(1.55f,.86f,.56f), floor);
         }
 
-        static void Outside(Transform root, Material floor, Material ladderMaterial, NoiseChannel noise)
+        static void Outside(Transform root, Material floor, NoiseChannel noise)
         {
             var outside = Group(root, "Outer route");
-            Slab(outside, "Path from the front door", 5.4f, 14.8f, BaseZ-3, -5.35f, 0, floor);
+            Slab(outside, "Path from the front door", EntryDoorX+PorchHalfWidth, 14.8f, BaseZ-3, -5.35f, 0, floor);
             Slab(outside, "Ladder approach", Right, 14.8f, -5.35f, -2.20f, 0, floor);
-            var ladder = Group(outside, "Vertical ladder into office");
-            ladder.localPosition = new Vector3(Right+.17f,0,WindowZ);
-            var top = Upper + WindowSill + .08f;
-            const float handhold = .68f;
-            var railHeight = top + handhold;
-            foreach (var z in new[] { -.38f, .38f })
-                Rung("Ladder rail", new Vector3(0,railHeight*.5f,z), new Vector3(.12f,railHeight,.10f));
-            for (float y = .24f; y < top; y += .29f)
-                Rung("Ladder rung", new Vector3(0,y,0), new Vector3(.10f,.07f,.76f));
-            var touch = ladder.gameObject.AddComponent<BoxCollider>();
-            touch.center = Vector3.up * .90f;
-            touch.size = new Vector3(.13f,1.8f,.85f);
-            var climb = ladder.gameObject.AddComponent<HouseWindowLadder>();
-            var grip = Group(ladder, "Upper interaction | side rail");
-            grip.localPosition = new Vector3(0,top+handhold*.5f,.38f);
-            var upperUse = grip.gameObject.AddComponent<BoxCollider>();
-            upperUse.size = new Vector3(.12f,handhold,.10f);
-            upperUse.isTrigger = true;
-            climb.Configure(new Vector3(.52f,.02f,0), new Vector3(.52f,top,0), new Vector3(-.77f,Upper+.02f,0), upperUse);
-            ladder.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.WindowLadder, "взяться за лестницу", null);
-            void Rung(string name, Vector3 position, Vector3 size)
-            {
-                Block(ladder,name,position,size,ladderMaterial);
-                var rung = ladder.GetChild(ladder.childCount-1);
-                UnityEngine.Object.DestroyImmediate(rung.GetComponent<BoxCollider>());
-            }
+            PlaceOfficeLadder(outside);
 
             var sheep = new GameObject("Овца для проверки броска");
             sheep.transform.SetPositionAndRotation(PlanPoint(new Vector3(12.4f,.05f,-3.05f)), Quaternion.identity);
@@ -341,7 +554,12 @@ namespace DarkFantasy.EditorTools
             sheep.AddComponent<NetworkArtifactCarry>();
             var voice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Art/FranksConveyor/SheepBleat.ogg");
             if (!voice) throw new InvalidOperationException("Sheep bleat audio is missing.");
-            sheep.AddComponent<HouseSheep>().Configure(noise,voice,gait,head);
+            var sheepBehaviour = sheep.AddComponent<HouseSheep>();
+            sheepBehaviour.Configure(noise,voice,gait,head);
+            var windowCentre = Group(outside,"Office window clearance");
+            windowCentre.localPosition = new Vector3(Right,Upper+(WindowSill+WindowLintel)*.5f,WindowZ);
+            sheepBehaviour.ConfigureWindow(windowCentre,new Vector3(.36f,
+                (WindowLintel-WindowSill)*.5f,WindowHalfWidth));
             var audio = sheep.GetComponent<AudioSource>();
             audio.playOnAwake = false;
             audio.spatialBlend = 1;
@@ -370,7 +588,9 @@ namespace DarkFantasy.EditorTools
 
         static void PlaceDoor(Transform parent, bool alongZ, float axis, float lo, float hi, float height, bool swingWest)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
+            if (OpenTransition(parent.name,(lo+hi)*.5f)) return;
+            var asset = ExteriorDoor(parent.name)
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath) : EnsureInteriorDoorPrefab();
             var door = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
             door.name = parent.name + " | door";
             door.transform.localPosition = alongZ ? new Vector3(axis,0,swingWest ? lo : hi) : new Vector3(lo,0,axis);
@@ -390,7 +610,7 @@ namespace DarkFantasy.EditorTools
 
         static Material Material(string name) => AssetDatabase.LoadAssetAtPath<Material>(MaterialPath + name + ".mat");
 
-        static void Block(Transform parent, string name, Vector3 position, Vector3 dimensions, Material material)
+        static ProBuilderMesh Block(Transform parent, string name, Vector3 position, Vector3 dimensions, Material material)
         {
             var mesh = ShapeGenerator.GenerateCube(PivotLocation.Center, dimensions);
             mesh.name = name;
@@ -402,6 +622,7 @@ namespace DarkFantasy.EditorTools
             if (!box) box = mesh.gameObject.AddComponent<BoxCollider>();
             box.size = dimensions;
             box.center = Vector3.zero;
+            return mesh;
         }
 
         static void Slab(Transform parent, string name, float x0, float x1, float z0, float z1, float top, Material material) =>
@@ -441,6 +662,14 @@ namespace DarkFantasy.EditorTools
                 Segment(lo,hi,0,c.sill);
                 Segment(lo,hi,lintel,height,true);
                 if (isDoor) PlaceDoor(wall,alongZ,axis,lo,hi,lintel,swingWest);
+                else if (name != OfficeExteriorName || !Mathf.Approximately(center,WindowZ))
+                {
+                    var y = (c.sill+lintel)*.5f;
+                    var position = alongZ ? new Vector3(axis,y,center) : new Vector3(center,y,axis);
+                    var size = new Vector3(alongZ ? .05f : hi-lo,lintel-c.sill,alongZ ? hi-lo : .05f);
+                    var pane = Block(wall,WindowPaneName,position,size,HouseGlass());
+                    DisableGlassShadows(pane.GetComponent<MeshRenderer>());
+                }
                 cursor = hi;
             }
             Segment(cursor,end,0,height);
@@ -463,10 +692,11 @@ namespace DarkFantasy.EditorTools
         static void AssertLayout()
         {
             var doors = UnityEngine.Object.FindObjectsByType<DoorInteract>(FindObjectsSortMode.None);
-            if (doors.Length != 15) throw new InvalidOperationException("Expected 15 door prefab instances, found " + doors.Length);
+            if (doors.Length != 13) throw new InvalidOperationException("Expected 13 door prefab instances, found " + doors.Length);
             var panels = Array.ConvertAll(doors, door =>
             {
-                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door.gameObject) != DoorPath)
+                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door.gameObject) !=
+                    (ExteriorDoor(door.transform.parent.name) ? DoorPath : InteriorDoorPath))
                     throw new InvalidOperationException("Door lost its prefab link: " + door.name);
                 return door.GetComponentInChildren<BoxCollider>();
             });
@@ -519,7 +749,7 @@ namespace DarkFantasy.EditorTools
                 Clear(new Vector3(6.85f,Upper+1.3f,-1.72f),new Vector3(4.39f,Upper+1.3f,-1.72f));
 
                 // Shoot through the open doorway (panels disabled above), from the actual ladder approach.
-                var ladderEye = PlanPoint(new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ));
+                var ladderEye = PlanPoint(new Vector3(Right+.69f,Upper+WindowSill+.08f+.92f,WindowZ));
                 foreach (float z in new[] { -2.27f,-1.725f,-1.18f })
                 {
                     var line = PlanPoint(new Vector3(Service,Upper+1.3f,z)) - ladderEye;
@@ -537,6 +767,17 @@ namespace DarkFantasy.EditorTools
                 if (!Physics.Raycast(fromDoor,direction.normalized,out var blocker,direction.magnitude) ||
                     blocker.collider.name != "Sightline partition in store")
                     throw new InvalidOperationException("The store partition no longer conceals the discovery from the door.");
+                foreach (float y in new[] {Upper+1.24f,Upper+2.3f})
+                    if (!Physics.Raycast(PlanPoint(new Vector3(.58f,y,-3.52f)),Vector3.forward,out var stairSide,.55f)
+                        || stairSide.collider.name!=UpperStairSide)
+                        throw new InvalidOperationException("The letter room is visible from the main stairs.");
+                foreach (float x in new[] {5.42f,6.12f,6.94f})
+                foreach (float y in new[] {.12f,1.10f,2.15f})
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.84f)),Vector3.forward,out var closed,.43f)
+                        || closed.collider.name!=BasementFlightClosure)
+                        throw new InvalidOperationException("Unclosed masonry above the basement stair flight.");
+                Clear(new Vector3(-4.1f,1.2f,3.75f),new Vector3(-2.7f,1.2f,3.75f));
+                Clear(new Vector3(1.64f,Upper+1.2f,2.1f),new Vector3(1.64f,Upper+1.2f,3.2f));
                 Height(-1.73f,-4.01f,2,StairRise);
                 Height(3.10f,-4.01f,4,Upper);
                 Clear(new Vector3(8.04f,.75f,BasementStartZ+.25f),new Vector3(8.04f,.75f,-4.26f));
@@ -544,6 +785,12 @@ namespace DarkFantasy.EditorTools
                 Height(8.04f,BasementStartZ-.04f,2,-StairRise);
                 Height(8.64f,-4.24f,2,-6*StairRise);
                 Height(5.30f,-4.25f,2,Lower);
+                AssertFrankRoute();
+                foreach (float x in new[] { 5.36f,6.12f,6.98f })
+                foreach (float y in new[] { Lower+.15f,-1.50f,-.20f })
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.83f)),Vector3.forward,out var flightWall,.35f,
+                        ~0,QueryTriggerInteraction.Ignore) || flightWall.collider.name != BasementFlightWallName)
+                        throw new InvalidOperationException("Open return beside the descending basement stairs.");
                 foreach (float z in new[] { -3.50f,-3.05f,-2.58f })
                 foreach (float height in new[] { Lower+.08f,-1.45f,-.64f })
                 {
@@ -567,17 +814,66 @@ namespace DarkFantasy.EditorTools
                 })
                     if (!Physics.Raycast(PlanPoint(point),directionToWall,.45f))
                         throw new InvalidOperationException($"Open wall seam at {point}");
-                if (!Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+.4f,WindowZ)),Vector3.left,.5f))
-                    throw new InvalidOperationException("Office window has no sill.");
+                var windows = Array.FindAll(UnityEngine.Object.FindObjectsByType<BoxCollider>(),
+                    box => box.name == WindowPaneName);
+                if (windows.Length != 9) throw new InvalidOperationException("Expected nine glazed windows.");
+                foreach (var pane in windows)
+                {
+                    var center = pane.bounds.center;
+                    var normal = pane.size.x < pane.size.z ? Vector3.right : Vector3.forward;
+                    if (!Physics.Raycast(center+normal*.3f,-normal,out var hit,.6f,~0,QueryTriggerInteraction.Ignore)
+                        || hit.collider != pane)
+                        throw new InvalidOperationException("Ordinary window is open or obstructed: "+pane.transform.parent.name);
+                }
+                bool WindowSolid(float y,float z) =>
+                    Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+y,WindowZ+z)),Vector3.left,.5f,
+                        ~0,QueryTriggerInteraction.Ignore);
+                var middle = (WindowSill+WindowLintel)*.5f;
+                if (!WindowSolid(WindowSill-.01f,0) || !WindowSolid(WindowLintel+.01f,0) ||
+                    WindowSolid(WindowSill+.01f,0) || WindowSolid(WindowLintel-.01f,0) ||
+                    WindowSolid(middle,-WindowHalfWidth+.01f) || WindowSolid(middle,WindowHalfWidth-.01f) ||
+                    !WindowSolid(middle,-WindowHalfWidth-.01f) || !WindowSolid(middle,WindowHalfWidth+.01f))
+                    throw new InvalidOperationException("The clear office window no longer matches its sill, lintel or jambs.");
             }
             finally { foreach (var panel in panels) panel.enabled = true; }
             Physics.SyncTransforms();
+            var playerCapsule = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab")
+                .GetComponent<CharacterController>();
             foreach (var panel in panels)
             {
                 var center = panel.bounds.center;
                 var forward = panel.transform.forward;
                 if (!panel.Raycast(new Ray(center+forward*.25f,-forward),out _,.5f))
                     throw new InvalidOperationException("Closed door is missing its panel collider.");
+                var hinge = panel.transform.parent;
+                var closed = hinge.localRotation;
+                try
+                {
+                    var open = new SerializedObject(hinge.GetComponent<DoorInteract>()).FindProperty("openEuler").vector3Value;
+                    hinge.localRotation = closed*Quaternion.Euler(open);
+                    Physics.SyncTransforms();
+                    var threshold = new Vector3(center.x,hinge.position.y,center.z);
+                    var sideways = Vector3.Cross(Vector3.up,forward);
+                    foreach (float offset in new[] { -.20f,0f,.20f })
+                        CheckOpenDoor(threshold+sideways*offset,forward,playerCapsule.radius,playerCapsule.height,hinge.name);
+                    // Leave room for Frank's authored 2.20 m height, with a wider proxy than the player.
+                    CheckOpenDoor(threshold,forward,.48f,FrankCharacterBuilder.Height,hinge.name);
+                }
+                finally { hinge.localRotation = closed; }
+            }
+
+            static void CheckOpenDoor(Vector3 feet, Vector3 forward, float radius, float height, string door)
+            {
+                var start = feet-forward*.59f;
+                var bottom = start+Vector3.up*(radius+.045f);
+                var top = start+Vector3.up*(height-radius+.045f);
+                foreach (int side in new[] { 1,-1 })
+                {
+                    var delta = side==1 ? Vector3.zero : 1.18f*forward;
+                    if (Physics.CheckCapsule(bottom+delta,top+delta,radius,~0,QueryTriggerInteraction.Ignore) ||
+                        Physics.CapsuleCast(bottom+delta,top+delta,radius,side*forward,out var hit,1.18f,~0,QueryTriggerInteraction.Ignore))
+                        throw new InvalidOperationException($"Open doorway lacks capsule clearance: {door}, r={radius:F2}, h={height:F2}.");
+                }
             }
         }
 
