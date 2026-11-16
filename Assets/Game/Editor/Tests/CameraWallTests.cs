@@ -27,6 +27,31 @@ namespace DarkFantasy.EditorTests
             finally {Object.DestroyImmediate(actor);Object.DestroyImmediate(wall);}
         }
         [Test]
+        public void FallingEyeStaysAboveTheFloorEvenWhenSkullTouchesIt()
+        {
+            var actor = new GameObject("fallen camera owner");
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                actor.transform.position = new Vector3(600, 10, 600);
+                floor.transform.position = actor.transform.position - Vector3.up * .5f;
+                floor.transform.localScale = new Vector3(5, 1, 5);
+                Physics.SyncTransforms();
+                var solver = new CameraWallClamp();
+                var desired = actor.transform.position + new Vector3(.12f, -.1f, 0f);
+                var eye = solver.ResolveFromSkull(actor.transform, actor.transform.position + Vector3.up * .02f,
+                    desired, .07f, ~0);
+                Assert.That(eye.y - actor.transform.position.y, Is.GreaterThanOrEqualTo(.07f));
+
+                floor.GetComponent<Collider>().isTrigger = true;
+                var skull = actor.transform.position + Vector3.up * .2f;
+                Assert.That(Vector3.Distance(solver.ResolveFromSkull(actor.transform, skull, desired, .07f, ~0), desired),
+                    Is.LessThan(.001f));
+            }
+            finally { Object.DestroyImmediate(actor); Object.DestroyImmediate(floor); }
+        }
+
+        [Test]
         public void CrawlingAnchorStaysInsideLowBodyDespiteStandingEyeTarget()
         {
             var actor=new GameObject("low camera owner");

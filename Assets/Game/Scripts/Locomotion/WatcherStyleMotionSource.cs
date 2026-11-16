@@ -31,6 +31,12 @@ namespace DarkFantasy.Locomotion
         // Mantle, vault and jump pose the whole body; the standing style (support raise, foot conform, arm swing) would
         // fight them. Its contribution is faded out and back in, the way the crawl does it.
         private float traversalHold;
+        private PoseClock poseClock;
+        private int sampledFps;
+        private float poseTime;
+        private UHPAPoseInput sampledPose;
+        private bool sampleNow;
+        public int PoseFps { get; set; }
         public WatcherStyleMotionSource(UHPARigData rig, WatcherGaitStyle value)
         {
             body=rig.Body;
@@ -50,6 +56,9 @@ namespace DarkFantasy.Locomotion
             if(pelvisSeeded) pelvisHeight += carried.y;
             if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition+carried)>1f)
             {pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;}
+            sampleNow |= math.distancesq(value.RootPosition,input.RootPosition+carried)>1f
+                || value.LeftHandHeld!=input.LeftHandHeld || value.RightHandHeld!=input.RightHandHeld
+                || value.LeftLegMissing!=input.LeftLegMissing || value.RightLegMissing!=input.RightLegMissing;
             input=value;
             if (value.HasSupportTransport != 0) GroundProbe?.TranslateCache(carried);
             // A terrain batch already supplied every contact (feet, soles, palms, knees); only a host without one
@@ -74,6 +83,25 @@ namespace DarkFantasy.Locomotion
             => math.clamp((rightForward-leftForward)/math.max(.025f,stanceSpan),-1f,1f);
 
         public void Fill(ref UHPAPoseInput pose,float dt)
+        {
+            Solve(ref pose,dt);
+            if(PoseFps<=0) { poseClock=null; return; }
+            if(poseClock==null || sampledFps!=PoseFps)
+            {
+                sampledFps=PoseFps;
+                poseClock=new PoseClock(sampledFps);
+                sampleNow=true;
+            }
+            poseTime+=math.max(0,dt);
+            if(poseClock.Tick(poseTime,sampleNow)) sampledPose=pose;
+            sampleNow=false;
+            // Only the local pose is held: the capsule, camera and model root keep moving every frame.
+            sampledPose.RootPosition=pose.RootPosition;
+            sampledPose.RootRotation=pose.RootRotation;
+            pose=sampledPose;
+        }
+
+        private void Solve(ref UHPAPoseInput pose,float dt)
         {
             gait.Fill(ref pose,dt);
             float crawl=gait.Output.CrawlBlend;
@@ -190,20 +218,24 @@ namespace DarkFantasy.Locomotion
         {
             float left=SupportCeiling(body.LeftLeg,pose.LeftLeg.Position,pose);
             float right=SupportCeiling(body.RightLeg,pose.RightLeg.Position,pose);
+            if(!math.isfinite(math.min(left,right))) {pelvisSeeded=false;return;}
+            // A foot too far behind can miss its reach budget altogether. Let IK limit that
+            // leg instead of lowering the entire upright body to reach a stale target.
+            float lowest=-body.MinimumLegReach*.22f;
+            left=math.max(left,lowest);
+            right=math.max(right,lowest);
             float ceiling=math.min(left,right);
-            if(!math.isfinite(ceiling)) {pelvisSeeded=false;return;}
             // Keep a small extension reserve. The old base could only LOWER the pelvis
             // from an already crouched reference, so the support knee never straightened.
             float amplitude=(gait.State.Mode==UHPAGaitMode.Run?settings.RunBobFraction:settings.WalkBobFraction)*body.MinimumLegReach*motionWeight;
             // Keep the authored bob continuous across touchdown; no single/double-support jump.
             float bob=amplitude*.075f*(1+math.cos(4*math.PI*gait.State.Phase));
-            float desired=SmoothSupportCeiling(left,right,.015f)-bob;
-            // Smooth the world-space hip height so a controller's stair rise is not added a second time.
-            desired+=input.RootPosition.y;ceiling+=input.RootPosition.y;
+            float relative=math.max(lowest,SmoothSupportCeiling(left,right,.015f)-bob);
+            // Smooth world-space stair motion, then keep the standing pose within reach of the live root.
+            float desired=relative+input.RootPosition.y;
             if(!pelvisSeeded) {pelvisHeight=desired;pelvisVelocity=0;pelvisSeeded=true;}
             else if(dt>0) pelvisHeight=Mathf.SmoothDamp(pelvisHeight,desired,ref pelvisVelocity,.12f,Mathf.Infinity,dt);
-            // Never smooth above the reachable support ceiling.
-            pelvisHeight=math.min(pelvisHeight,ceiling);
+            pelvisHeight=math.clamp(pelvisHeight,input.RootPosition.y+lowest,input.RootPosition.y+ceiling);
             pose.PelvisOffset.y=pelvisHeight-input.RootPosition.y;
         }
 
