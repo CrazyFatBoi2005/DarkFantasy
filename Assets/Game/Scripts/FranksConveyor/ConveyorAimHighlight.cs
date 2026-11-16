@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DarkFantasy.Dialogue;
+using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -17,6 +18,7 @@ namespace DarkFantasy.FranksConveyor
         private MaterialPropertyBlock properties;
         private ConveyorPlayerInteraction farm;
         private WorkerDialogueInteractor dialogue;
+        private ItemHands hands;
         private Component target;
         public Component HighlightedTarget => target;
 
@@ -27,6 +29,7 @@ namespace DarkFantasy.FranksConveyor
             properties = new MaterialPropertyBlock();
             farm = GetComponent<ConveyorPlayerInteraction>();
             dialogue = GetComponent<WorkerDialogueInteractor>();
+            hands = GetComponent<ItemHands>();
         }
 
         public static Component ResolveTarget(bool available, WorkerDialogueNpc worker, ConveyorInteraction interaction)
@@ -38,7 +41,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void LateUpdate()
         {
-            var view = dialogue ? dialogue.ViewCamera : farm ? farm.ViewCamera : null;
+            var view = dialogue && dialogue.ViewCamera ? dialogue.ViewCamera : farm && farm.ViewCamera ? farm.ViewCamera : hands ? hands.OwnerViewCamera : null;
             var net = GetComponent<Unity.Netcode.NetworkObject>();
             var artifact = GetComponent<ArtifactAimFeedback>();
             bool available = outlineMaterial && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
@@ -48,6 +51,7 @@ namespace DarkFantasy.FranksConveyor
                 && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen && (!artifact || !artifact.CanActivate);
             var next = ResolveTarget(available, dialogue && dialogue.isActiveAndEnabled ? dialogue.AimedNpc : null,
                 farm && farm.isActiveAndEnabled ? farm.Focus : null);
+            if (!next && available && hands) next = hands.HudPickupTarget;
             SetTarget(next);
             if (!target || properties == null) return;
             properties.SetColor("_Color", outlineColor);
