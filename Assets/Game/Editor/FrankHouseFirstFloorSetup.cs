@@ -500,7 +500,12 @@ namespace DarkFantasy.EditorTools
             sheep.AddComponent<NetworkArtifactCarry>();
             var voice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Art/FranksConveyor/SheepBleat.ogg");
             if (!voice) throw new InvalidOperationException("Sheep bleat audio is missing.");
-            sheep.AddComponent<HouseSheep>().Configure(noise,voice,gait,head);
+            var sheepBehaviour = sheep.AddComponent<HouseSheep>();
+            sheepBehaviour.Configure(noise,voice,gait,head);
+            var windowCentre = Group(outside,"Office window clearance");
+            windowCentre.localPosition = new Vector3(Right,Upper+(WindowSill+WindowLintel)*.5f,WindowZ);
+            sheepBehaviour.ConfigureWindow(windowCentre,new Vector3(.36f,
+                (WindowLintel-WindowSill)*.5f,WindowHalfWidth));
             var audio = sheep.GetComponent<AudioSource>();
             audio.playOnAwake = false;
             audio.spatialBlend = 1;
