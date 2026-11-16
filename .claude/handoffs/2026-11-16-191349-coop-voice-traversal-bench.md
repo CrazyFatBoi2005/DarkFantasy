@@ -23,10 +23,11 @@ FranksConveyor points to Assets/Game/Prefabs/Player.prefab on the current main; 
 
 ## Validation Performed
 - Compiled the updated runtime and editor C# assemblies against Unity 6000.5.10f1 references using Unity's compiler. Executed the two relevant NUnit methods outside the editor: remote mantle clock and seated pose priority; both passed.
-- The Unity test runner and updated scene were not run: two editor instances from other workspaces were in use when final checks were ready. No matching after screenshots, two-client gameplay, or live microphone result was asserted.
+- Captured matched Play Mode screenshots on Frank’s farm using the actual shared prefab. Two independent NGO peers ran over loopback in one Editor; the guest entered crawl and the host replica's crawl weight changed from 0.00 on the base revision to 1.00 on the PR. The bench pair uses the host's player and the existing bench pose. On the same 120° yaw request, the measured seated gaze changed from 120° to 55°.
+- [PR #53](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/53) embeds the crawl, bench and view comparisons. The capture-only harness was removed after restoring the PR sources. Live microphone, mantle Play Mode capture and the regular Unity test runner are pending.
 - Ran the Tasks board suite and verified that the live board parser returns the new card under nxvermind with todo status. The team copy will see it after PR #51 is merged and the board checkout is updated.
 
 ## Immediate Next Steps
-1. With a free Unity slot, run the two relevant fixtures normally. In the shared player setup, verify on two clients as host and as guest: start and stop crawl, mantle a ledge, sit, turn to each limit, stand. Record comparable before/after views for the PR.
+1. With a free Unity slot, run the two relevant fixtures normally. Verify mantle on host and guest, and record comparable before/after frames. Check a joined player sitting and standing via the replicated farm bench.
 2. In the real farm session, verify near/far voice and left/right direction, microphone mute, self echo, leaving/rejoining and two concurrent rooms. Do not claim live results from unit checks.
 3. Keep the gameplay PR in draft until the visual evidence is attached and verified. After authorized merge, verify both PRs on origin/main and inspect both worktrees before Herdr cleanup. Workspaces wCC and wCE remain while the PRs are open; wCE also has local board dependencies. Do not discard any other work.
