@@ -73,3 +73,7 @@ The same PT Serif source now has a fixed48px custom-glyph import at Assets/Game/
 **Important unresolved limitation:** some right-card prefixes still disappear in head/torso frames despite static glyph atlas and independent Canvas. It is pre-existing, explicitly reproduced/documented, and NOT claimed fixed by63 tests. Do not resume speculative font/canvas changes under the pretext that they are nearly finished. Current user accepted finishing publication after this limitation was stated. PR stays draft; human visual review, later-main and live-two-client validation remain.
 
 Immediate next actions at this checkpoint: commit/push the scoped files and update existing draft PR56. Record the verified remote head after publication. Do not merge or remove worktree. Earlier pending-test/720 instructions above are superseded.
+
+## Verified publication
+
+Implementation commit e82c533cbb8a1a9eecd674c2cf533c0df12934c9 was pushed successfully (23 LFS objects,17MB). GitHub API verified PR56 OPEN/DRAFT at that exact head with the updated cloth UI title/body and explicit text-rendering limitation. No merge. Publication goal for this checkpoint is complete; next work is user review and the separately documented renderer/integration follow-up.
