@@ -7,6 +7,8 @@
 
 ## Контекст
 
+Текущий результат по списку задач: подготовить заготовку карты с легендой и подсказками по использованию. См. [ТЗ карты](https://github.com/CrazyFatBoi2005/DarkFantasy/blob/main/docs/game-design/player-map-spec.md).
+
 Рабочая сцена — `PlayerMapLab` в [ветке codex/player-map](https://github.com/CrazyFatBoi2005/DarkFantasy/tree/codex/player-map). Начни с [брифа и вариантов A/B/C](https://github.com/CrazyFatBoi2005/DarkFantasy/blob/codex/player-map/docs/game-design/player-map-designer-brief.md): там есть референсы и ссылки на инструкции по VFX и геймдизайну.
 
 В сцене уже работают маркеры игроков, NPC и точек взаимодействия, пинг поверхности со столбом и волной, обводка предмета и жест левой рукой на скелете Watcher. Цвет сигнала совпадает с цветом магии черепа автора.
