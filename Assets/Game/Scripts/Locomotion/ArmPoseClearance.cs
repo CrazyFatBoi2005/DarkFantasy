@@ -22,6 +22,13 @@ namespace DarkFantasy.Locomotion
 
         public void Reset() { written = false; correction = Quaternion.identity; }
 
+        internal void RestAt(Vector3 wrist, Vector3 pole)
+        {
+            if (upper == null || elbow == null || hand == null) return;
+            correction = Quaternion.identity;
+            DarkFantasy.Items.ItemCarryPose.SolveArm(upper, elbow, hand, wrist, pole);
+        }
+
         public void Apply(Vector3 outward, Vector3 torsoUp, Vector3 torsoForward,
             Vector3 hips, Vector3 shoulderCentre, float halfWidth, float degrees, float dt, bool immediate, float weight = 1f, Transform carried = null, Vector3 carriedCentre = default, float carriedRadius = 0f, float carriedTorsoMargin = 1.5f)
         {

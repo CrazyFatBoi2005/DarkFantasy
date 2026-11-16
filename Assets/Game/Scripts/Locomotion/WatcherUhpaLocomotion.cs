@@ -488,10 +488,16 @@ namespace DarkFantasy.Locomotion
         private static int users;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { shared = null; users = 0; }
+        // Other players may overlap a replica during interpolation. Their capsules are not terrain.
+        internal static bool IgnorePlayerCapsule(Collider collider)
+            => collider is CharacterController && collider.TryGetComponent<DarkFantasy.Net.NetPlayer>(out _);
+
         public static UHPASurfaceQueryBatch Acquire()
         {
             if (shared == null || shared.IsDisposed)
-                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene, UHPATerrainProbes.MaximumProbes + UHPAWallProbes.MaximumProbes + WatcherTraversal.MaximumProbes);
+                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene,
+                    UHPATerrainProbes.MaximumProbes + UHPAWallProbes.MaximumProbes + WatcherTraversal.MaximumProbes,
+                    ignoreCollider: IgnorePlayerCapsule);
             users++;
             return shared;
         }

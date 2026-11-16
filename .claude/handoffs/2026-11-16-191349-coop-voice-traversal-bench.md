@@ -27,6 +27,11 @@ FranksConveyor points to Assets/Game/Prefabs/Player.prefab on the current main; 
 - [PR #53](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/53) embeds the crawl, bench and view comparisons. The capture-only harness was removed after restoring the PR sources. Live microphone, mantle Play Mode capture and the regular Unity test runner are pending.
 - Ran the Tasks board suite and verified that the live board parser returns the new card under nxvermind with todo status. The team copy will see it after PR #51 is merged and the board checkout is updated.
 
+## Posture follow-up
+The user rejected the first after screenshots: one crawl shin went vertical, the seated elbows flared back, and the bench was oversized. The crawl comparison reproduced an 80° shin rise on the nearby observer while the owner kept both shins level. Excluding the overlapping peer's colliders removed the rise. The production Watcher terrain queries now ignore player capsules; the same loopback run with no hand exclusions read 0°/0° on both peers. This does not change the knee solver or the ability to clear real steps.
+
+The shared seated pose uses the existing arm solver to put the free wrists forward onto the thighs. The farm bench is 1.72 m wide, 0.45 m deep and roughly 0.50 m above the floor (0.47 m above the seating anchor); geometry and collider agree. The owner sat and stood successfully with the resized bench. Keep the worn wood and stone unchanged. See revised crawl and bench stills in the PR; the view-limit pair was captured before the geometry resize.
+
 ## Immediate Next Steps
 1. With a free Unity slot, run the two relevant fixtures normally. Verify mantle on host and guest, and record comparable before/after frames. Check a joined player sitting and standing via the replicated farm bench.
 2. In the real farm session, verify near/far voice and left/right direction, microphone mute, self echo, leaving/rejoining and two concurrent rooms. Do not claim live results from unit checks.

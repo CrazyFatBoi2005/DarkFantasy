@@ -29,6 +29,7 @@ namespace UHPA.Contacts.Batched
         private readonly int minCommandsPerJob;
         private readonly ISupportFrameResolver resolver;
         private readonly bool ownsResolver;
+        private readonly Predicate<Collider> ignoreCollider;
         private readonly Dictionary<int, HashSet<EntityId>> owners = new Dictionary<int, HashSet<EntityId>>();
         private readonly Collider[] originBuffer;
         private NativeArray<RaycastCommand> commands;
@@ -46,7 +47,7 @@ namespace UHPA.Contacts.Batched
         public UHPASurfaceQueryBatch(PhysicsScene physicsScene, int initialCapacity = 128,
             int maxHits = 4, ISupportFrameResolver resolver = null,
             int layerMask = UnityEngine.Physics.DefaultRaycastLayers, int minCommandsPerJob = 32,
-            int originCapacity = 32)
+            int originCapacity = 32, Predicate<Collider> ignoreCollider = null)
         {
             if (initialCapacity < 1 || maxHits < 1 || minCommandsPerJob < 1 || originCapacity < 1)
                 throw new ArgumentOutOfRangeException(nameof(initialCapacity));
@@ -56,6 +57,7 @@ namespace UHPA.Contacts.Batched
             MaxHits = maxHits;
             ownsResolver = resolver == null;
             this.resolver = resolver ?? new PhysicsSupportFrameResolver();
+            this.ignoreCollider = ignoreCollider;
             metadata = new Metadata[initialCapacity];
             originBuffer = new Collider[originCapacity];
             commands = new NativeArray<RaycastCommand>(initialCapacity, Allocator.Persistent);
@@ -160,7 +162,7 @@ namespace UHPA.Contacts.Batched
                 {
                     var hit = hits[start + i];
                     var collider = hit.collider;
-                    if (ignored.Contains(collider.GetEntityId())) continue;
+                    if (IsIgnored(collider, ignored)) continue;
                     // Reconstruct on the query line as the legacy query does for wide boxes.
                     var point = entry.Request.RayOrigin + entry.Request.RayDirection * hit.distance;
                     return SupportProbeValidator.Evaluate(entry.Request,
@@ -170,13 +172,16 @@ namespace UHPA.Contacts.Batched
             }
         }
 
+        private bool IsIgnored(Collider collider, HashSet<EntityId> ignored)
+            => ignored.Contains(collider.GetEntityId()) || (ignoreCollider?.Invoke(collider) ?? false);
+
         private SupportProbeFailure CheckOrigin(in SupportProbeRequest request, HashSet<EntityId> ignored)
         {
             float margin = Mathf.Clamp(Mathf.Min(request.RayDistance, request.MaxJointDistance) * 1e-5f, 1e-5f, .001f);
             int count = physicsScene.OverlapSphere(request.RayOrigin, margin, originBuffer, layerMask, QueryTriggerInteraction.Ignore);
             if (count >= originBuffer.Length) return SupportProbeFailure.BufferFull;
             for (int i = 0; i < count; i++)
-                if (originBuffer[i] != null && !ignored.Contains(originBuffer[i].GetEntityId()))
+                if (originBuffer[i] != null && !IsIgnored(originBuffer[i], ignored))
                     return SupportProbeFailure.OriginObstructed;
             return SupportProbeFailure.None;
         }
