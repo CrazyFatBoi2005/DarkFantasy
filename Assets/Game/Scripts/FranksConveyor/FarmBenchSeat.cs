@@ -92,13 +92,13 @@ namespace DarkFantasy.FranksConveyor
             if (applied)
             {
                 applied.Bench=null;
-                applied.GetComponent<ProceduralRig>().SeatedHipHeight=null;
+                applied.GetComponent<ProceduralRig>().SeatedSurfaceHeight=null;
                 if (applied.TryGetComponent<PlayerBodyMover>(out var oldMover)) oldMover.ResetMotionAfterRecovery();
             }
             applied=actor;
             if (!applied) return;
             applied.Bench=this;
-            applied.GetComponent<ProceduralRig>().SeatedHipHeight=seatCollider.bounds.max.y+.10f;
+            applied.GetComponent<ProceduralRig>().SeatedSurfaceHeight=seatCollider.bounds.max.y;
             if (applied.TryGetComponent<PlayerBodyMover>(out var mover) && mover.isActiveAndEnabled)
             {
                 mover.ResetMotionAfterRecovery();
