@@ -52,7 +52,7 @@ namespace DarkFantasy.VFX
         public void Hide(){IsVisible=false;foreach(var line in lines)if(line)line.enabled=false;if(particleRenderer)particleRenderer.enabled=false;}
         public static Color GradientColor(Color tint,float level,float whiteFlash)
             =>Color.Lerp(Color.Lerp(Color.black,tint,Mathf.Clamp01(level)),Color.white,Mathf.Clamp01(whiteFlash));
-        public void Update(Vector3 root,Vector3 tip,bool attached,bool hasTarget,float time,Color tint,float glow,Bounds head,int layer,float minimumSpread=.012f,float maximumSpread=.22f,float diffuseDistance=3f)
+        public void Update(Vector3 root,Vector3 tip,bool attached,bool hasTarget,float time,Color tint,float glow,Bounds head,int layer,float minimumSpread=.012f,float maximumSpread=.22f,float diffuseDistance=3f,float motion=0f)
         {
             Phase=attached?HeadBindingPhase.Attached:hasTarget?HeadBindingPhase.Reaching:HeadBindingPhase.Dormant;
             if(Phase==HeadBindingPhase.Dormant){Hide();return;}
@@ -81,6 +81,13 @@ namespace DarkFantasy.VFX
                     p+=radial*(.003f+bow*(Spread+(k<6?.006f:k<12?.015f:.033f)));
                     p+=right*Mathf.Sin(v*7+time*.9f+phase)*bow*(.006f+Scatter*.035f);
                     p+=forward*Mathf.Sin(v*9-time*.7f+phase)*bow*(.005f+Scatter*.025f);
+                    if(motion>0)
+                    {
+                        float loose=(1-v)*(1-v);
+                        p+=radial*loose*motion*(.045f+.035f*Mathf.Sin(time*3.8f+phase));
+                        p+=right*bow*motion*.06f*Mathf.Sin(v*11-time*4.5f+phase);
+                        p+=forward*bow*motion*.045f*Mathf.Sin(v*9-time*4f+phase);
+                    }
                     points[j]=p;
                 }
                 line.SetPositions(points);

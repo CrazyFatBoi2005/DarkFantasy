@@ -9,6 +9,14 @@ namespace DarkFantasy.EditorTests
   [SetUp] public void Setup(){root=new GameObject("Thread test");material=new Material(Shader.Find("DarkFantasy/Head Binding Threads"));effect=new HeadBindingThreads(root.transform,material);}
   [TearDown] public void Cleanup(){Object.DestroyImmediate(root);Object.DestroyImmediate(material);}
   void Step(bool attached,bool nearby,float t,Vector3 target){effect.Update(Vector3.zero,target,attached,nearby,t,Color.cyan,1,new Bounds(target+Vector3.up*.1f,Vector3.one*.1f),0);}
+  [Test]
+  public void SkullWindupClosesQuicklyAndClampsAtEitherEnd()
+  {
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(-1f), Is.Zero);
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(.5f), Is.GreaterThan(.8f));
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(2f), Is.EqualTo(1f));
+  }
+
   [Test] public void DetachmentTracksMovingSkullImmediately(){Step(true,true,0,Vector3.up*.3f);for(int i=1;i<=20;i++){Vector3 target=Vector3.right*i*.15f;Step(false,true,i*.1f,target);Assert.AreEqual(HeadBindingPhase.Reaching,effect.Phase);foreach(var line in root.GetComponentsInChildren<LineRenderer>())if(line.enabled)Assert.Less(Vector3.Distance(line.GetPosition(line.positionCount-1),target),.015f);}}
   [Test] public void MissingTargetLeavesNoPersistentLines(){Step(true,true,0,Vector3.up);Step(false,false,.1f,Vector3.right*4);Step(false,false,2,Vector3.right*4);Assert.AreEqual(HeadBindingPhase.Dormant,effect.Phase);foreach(var line in root.GetComponentsInChildren<LineRenderer>())Assert.IsFalse(line.enabled);}
   [Test] public void ReachingConnectsToTargetWithoutChangingAssemblyState(){Step(false,true,1,Vector3.right);foreach(var line in root.GetComponentsInChildren<LineRenderer>()){if(!line.enabled)continue;var end=line.GetPosition(line.positionCount-1);Assert.That(end.x,Is.InRange(.99f,1.01f));Assert.Less(Mathf.Abs(end.z),.06f);}Assert.AreEqual(HeadBindingPhase.Reaching,effect.Phase);}
