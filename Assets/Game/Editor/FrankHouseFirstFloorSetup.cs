@@ -243,8 +243,15 @@ namespace DarkFantasy.EditorTools
 
             var sheep = new GameObject("Овца для проверки броска");
             sheep.transform.SetPositionAndRotation(PlanPoint(new Vector3(12.4f,.05f,-3.05f)), Quaternion.identity);
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Sheep/WoollyWanderer/WoollyWanderer.prefab");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Sheep/GaitV4/AnimatedSheepV4.prefab");
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(model,sheep.transform);
+            var gait = visual.GetComponentInChildren<Animator>();
+            var bones = visual.GetComponentsInChildren<Transform>();
+            var head = Array.Find(bones, bone => bone.name == "head");
+            var hips = Array.Find(bones, bone => bone.name == "Hips");
+            if (!gait || !head || !hips) throw new InvalidOperationException("The sheep's shared walk rig is incomplete.");
+            var forward = Vector3.ProjectOnPlane(head.position - hips.position, Vector3.up);
+            visual.transform.localRotation = Quaternion.Inverse(Quaternion.LookRotation(forward));
             var renderers = visual.GetComponentsInChildren<Renderer>();
             if (renderers.Length == 0) throw new InvalidOperationException("Sheep visual has no renderers.");
             var bounds = renderers[0].bounds;
@@ -276,7 +283,7 @@ namespace DarkFantasy.EditorTools
             sheep.AddComponent<NetworkArtifactCarry>();
             var voice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Art/FranksConveyor/SheepBleat.ogg");
             if (!voice) throw new InvalidOperationException("Sheep bleat audio is missing.");
-            sheep.AddComponent<HouseSheep>().Configure(noise,voice);
+            sheep.AddComponent<HouseSheep>().Configure(noise,voice,gait,head);
             var audio = sheep.GetComponent<AudioSource>();
             audio.playOnAwake = false;
             audio.spatialBlend = 1;
