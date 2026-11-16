@@ -2295,6 +2295,76 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5014881}
   m_Mesh: {fileID: 4300000, guid: e531ae522c6c2423e87c015693f1ffc2, type: 2}
+--- !u!1001 &5015050
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 338956072}
+    m_Modifications:
+    - target: {fileID: 3305712913906489517, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_Name
+      value: InteractiveWell
+      objectReference: {fileID: 0}
+    - target: {fileID: 8932693793878486503, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9659259
+      objectReference: {fileID: 0}
+    - target: {fileID: 8932693793878486503, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.25881907
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 50
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.38268346
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.92387956
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+--- !u!4 &5015051 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
+  m_PrefabInstance: {fileID: 5015050}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &5626370
 GameObject:
   m_ObjectHideFlags: 0
@@ -89547,7 +89617,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &208800760
 MeshRenderer:
@@ -126713,7 +126783,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &306102939
 MeshRenderer:
@@ -139011,6 +139081,37 @@ MonoBehaviour:
   target: {fileID: 1926307534}
   tokenMaterial: {fileID: 2100000, guid: 93506b00595f64fcf95328245ba5b57c, type: 2}
   cycleSeconds: 2.4
+--- !u!1 &334541867
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 334541868}
+  m_Layer: 0
+  m_Name: Point 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &334541868
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 334541867}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.4, y: 1, z: 46}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &335024342
 GameObject:
   m_ObjectHideFlags: 0
@@ -140211,6 +140312,7 @@ Transform:
   - {fileID: 1967583343}
   - {fileID: 1517012}
   - {fileID: 183090070}
+  - {fileID: 5015051}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &339054040
@@ -183061,7 +183163,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &447699372
 MeshRenderer:
@@ -260870,7 +260972,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &629482984
 MeshRenderer:
@@ -315209,7 +315311,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &762407653
 MeshRenderer:
@@ -461455,6 +461557,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1102795984}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1103404979
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1103404980}
+  m_Layer: 0
+  m_Name: Point 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1103404980
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1103404979}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.1, y: 1, z: 46.9}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1103904153
 GameObject:
   m_ObjectHideFlags: 0
@@ -612357,7 +612490,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1476221023
 MeshRenderer:
@@ -624043,6 +624176,7 @@ Transform:
   - {fileID: 1831638122}
   - {fileID: 447699370}
   - {fileID: 762407651}
+  - {fileID: 2011696266}
   m_Father: {fileID: 1285180127}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1504521822
@@ -695734,7 +695868,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1650003015
 MeshRenderer:
@@ -753258,7 +753392,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1760640405
 MeshRenderer:
@@ -780210,7 +780344,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &1831638124
 MeshRenderer:
@@ -828684,6 +828818,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1936327910}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1936375545
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1936375546}
+  m_Layer: 0
+  m_Name: Point 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1936375546
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1936375545}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.05, y: 1, z: 48.05}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2011696266}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1936788765
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -858626,6 +858791,79 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!1 &2011696265
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2011696266}
+  - component: {fileID: 2011696267}
+  m_Layer: 0
+  m_Name: Well approach
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2011696266
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011696265}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 334541868}
+  - {fileID: 1103404980}
+  - {fileID: 1936375546}
+  m_Father: {fileID: 1503976805}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2011696267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2011696265}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10e3fb2bf9b38498491eb1b5bb2507a7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Paths.WaypointPath
+  points:
+  - {fileID: 334541868}
+  - {fileID: 1103404980}
+  - {fileID: 1936375546}
+  width: 1.35
+  cornerRadius: 1.5
+  sampleSpacing: 0.4
+  smoothness: 0.65
+  edgeSoftness: 0.48
+  material: {fileID: 0}
+  textureLength: 2
+  groundColliders:
+  - {fileID: 1702076427}
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  rayHeight: 20
+  rayDepth: 60
+  maximumSlope: 60
+  surfaceOffset: 0.025
+  maximumGroundDeviation: 0.12
+  generatedMesh: {fileID: 0}
+  meshOwnerId: 
+  buildSignature: 
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
+    0.'
 --- !u!1001 &2011883021
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -870029,7 +870267,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &2042430108
 MeshRenderer:
@@ -892892,7 +893130,7 @@ MonoBehaviour:
   generatedMesh: {fileID: 0}
   meshOwnerId: 
   buildSignature: 
-  lastBuildMessage: 'Painted 11 routes on 1 ground surfaces. Added road triangles:
+  lastBuildMessage: 'Painted 12 routes on 1 ground surfaces. Added road triangles:
     0.'
 --- !u!23 &2091372881
 MeshRenderer:
