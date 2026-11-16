@@ -1,0 +1,174 @@
+using System;
+using DarkFantasy.Feedback;
+using DarkFantasy.FranksConveyor;
+using UnityEngine;
+
+namespace DarkFantasy.Frank
+{
+    /// <summary>
+    /// Frank's body: motion-capture clips through one Animator Controller, chosen from how fast the object really moves.
+    /// The farm moves Frank's transform from its own code (the daytime walk to the house, the night chase); this component
+    /// only watches that movement and animates it, so no farm logic changes.
+    ///
+    /// Two ways of walking. The calm walk is the plain clip. The hunt ("страшно ходит") is the same clip played slower with
+    /// longer strides, the body bent forward, the head pushed ahead and low, the arms hanging, and the head sweeping left and
+    /// right as if listening for prey. It is on while the farm chase runs (<see cref="ConveyorLevel.Phase"/> is Chase) or when
+    /// <see cref="ForceHunt"/> is set. Poses show at 8 fps through the project-wide pose hold; this component never steps time itself.
+    ///
+    /// Every landing foot raises <see cref="Stepped"/> and shakes nearby first-person cameras, harder while hunting.
+    /// </summary>
+    [DefaultExecutionOrder(105), DisallowMultipleComponent, RequireComponent(typeof(Animator))]
+    public sealed class FrankCharacter : MonoBehaviour
+    {
+        public const string IdleState = "Idle", WalkState = "Walk";
+
+        [Header("Clips")]
+        [Tooltip("Ground speed of the walk clip at playback rate 1, metres per second, for a body of human scale 1. Written by the builder.")]
+        [SerializeField, Min(.1f)] private float walkClipSpeed = 1.4f;
+        [SerializeField, Min(.01f)] private float movingSpeed = .15f;
+        [SerializeField, Min(.01f)] private float crossFadeSeconds = .25f;
+        [SerializeField] private Vector2 playbackRange = new Vector2(.45f, 1.8f);
+
+        [Header("Hunt")]
+        [Tooltip("Hunt strides are this many times longer than calm ones, so the same speed shows fewer, heavier steps.")]
+        [SerializeField, Range(1f, 2f)] private float huntStride = 1.45f;
+        [SerializeField, Range(0f, 45f)] private float huntSpineLean = 16f;
+        [SerializeField, Range(0f, 45f)] private float huntChestLean = 12f;
+        [SerializeField, Range(0f, 45f)] private float huntNeckForward = 18f;
+        [SerializeField, Range(-30f, 30f)] private float huntHeadPitch = -8f;
+        [SerializeField, Range(0f, 40f)] private float huntArmHang = 14f;
+        [SerializeField, Range(0f, 60f)] private float huntScanDegrees = 32f;
+        [SerializeField, Min(.1f)] private float huntScanPeriod = 3.4f;
+        [SerializeField, Min(.05f)] private float huntBlendSeconds = .5f;
+        [SerializeField] private bool forceHunt;
+
+        [Header("Steps")]
+        [SerializeField, Range(0f, 1f)] private float calmStepShake = .35f;
+        [SerializeField, Range(0f, 1f)] private float huntStepShake = .8f;
+
+        public float WalkClipSpeed => walkClipSpeed;
+        public float HuntStride => huntStride;
+
+        /// <summary>Raised when a foot lands: where, and whether Frank is hunting.</summary>
+        public event Action<Vector3, bool> Stepped;
+
+        public bool ForceHunt { get => forceHunt; set => forceHunt = value; }
+        public bool Hunting { get; private set; }
+        public float Speed { get; private set; }
+        public string CurrentState { get; private set; } = IdleState;
+        public float HuntWeight { get; private set; }
+        public int Steps { get; private set; }
+
+        private Animator animator;
+        private ConveyorLevel level;
+        private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
+        private readonly FootPlantDetector leftPlant = new FootPlantDetector(), rightPlant = new FootPlantDetector();
+        private Vector3 lastPosition;
+        private bool hasLast;
+
+        private void Awake()
+        {
+            animator = GetComponent<Animator>();
+            animator.applyRootMotion = false;
+            if (animator.isHuman)
+            {
+                spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+                chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                neck = animator.GetBoneTransform(HumanBodyBones.Neck);
+                head = animator.GetBoneTransform(HumanBodyBones.Head);
+                leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                rightArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            }
+        }
+
+        private void Start() => level = FindFirstObjectByType<ConveyorLevel>();
+
+        private void OnEnable() { hasLast = false; CurrentState = string.Empty; }
+
+        private float HumanScale => animator != null && animator.isHuman ? Mathf.Max(.1f, animator.humanScale) : 1f;
+
+        private void Update()
+        {
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            Vector3 p = transform.position;
+            Vector3 v = hasLast ? (p - lastPosition) / dt : Vector3.zero;
+            v.y = 0f;
+            lastPosition = p; hasLast = true;
+            // Smooth the measured speed: the farm moves Frank with MoveTowards, which is exact, but teleports and frame spikes are not.
+            float measured = v.magnitude > 12f ? 0f : v.magnitude;
+            Speed = Mathf.Lerp(Speed, measured, 1f - Mathf.Exp(-8f * dt));
+
+            Hunting = forceHunt || (level != null && level.Phase == ConveyorPhase.Chase);
+            HuntWeight = Mathf.MoveTowards(HuntWeight, Hunting ? 1f : 0f, dt / huntBlendSeconds);
+
+            bool moving = Speed > movingSpeed;
+            string want = moving ? WalkState : IdleState;
+            if (want != CurrentState)
+            {
+                animator.CrossFadeInFixedTime(want, CurrentState.Length == 0 ? 0f : crossFadeSeconds);
+                CurrentState = want;
+            }
+            float clipSpeed = walkClipSpeed * HumanScale * Mathf.Lerp(1f, huntStride, HuntWeight);
+            animator.speed = moving ? Mathf.Clamp(Speed / clipSpeed, playbackRange.x, playbackRange.y) : 1f;
+        }
+
+        private void LateUpdate()
+        {
+            ApplyHuntPose();
+            DetectSteps();
+        }
+
+        /// <summary>Editor captures: binds the bones and applies the hunt layer at a given weight and time, without Play Mode.</summary>
+        public void PreviewHuntPose(float weight, float time)
+        {
+            if (animator == null) Awake();
+            ApplyHuntPose(weight, time);
+        }
+
+        private void ApplyHuntPose() => ApplyHuntPose(HuntWeight, Time.time);
+
+        // A thin layer over the clip: a few degrees on the spine, the neck and the arms, in the body's own frame.
+        private void ApplyHuntPose(float w, float time)
+        {
+            if (w <= 0f || animator == null || !animator.isHuman) return;
+            Vector3 right = transform.right, up = transform.up;
+            Bend(spine, right, huntSpineLean * w);
+            Bend(chest, right, huntChestLean * w);
+            Bend(neck, right, huntNeckForward * w);
+            Bend(head, right, -huntNeckForward * .6f * w + huntHeadPitch * w);
+            float scan = Mathf.Sin(time * Mathf.PI * 2f / huntScanPeriod) * huntScanDegrees * w;
+            Bend(neck, up, scan * .4f);
+            Bend(head, up, scan * .6f);
+            // The arms hang straight down from the bent body and a little forward, instead of swinging back with the lean.
+            float hang = -((huntSpineLean + huntChestLean) * .8f + huntArmHang) * w;
+            Bend(leftArm, right, hang);
+            Bend(rightArm, right, hang);
+        }
+
+        private static void Bend(Transform bone, Vector3 axis, float degrees)
+        {
+            if (bone != null && Mathf.Abs(degrees) > .01f) bone.rotation = Quaternion.AngleAxis(degrees, axis) * bone.rotation;
+        }
+
+        private void DetectSteps()
+        {
+            float dt = Time.deltaTime;
+            float rootY = transform.position.y;
+            Foot(leftFoot, leftPlant, rootY, dt);
+            Foot(rightFoot, rightPlant, rootY, dt);
+        }
+
+        private void Foot(Transform foot, FootPlantDetector detector, float rootY, float dt)
+        {
+            if (foot == null) return;
+            // Heights are measured in metres of THIS body: the detector's thresholds assume a human-sized foot lift.
+            float height = (foot.position.y - rootY) / HumanScale;
+            if (!detector.Tick(height, dt, Speed / HumanScale)) return;
+            Steps++;
+            Stepped?.Invoke(foot.position, Hunting);
+            CameraShake.Impulse(foot.position, Hunting ? huntStepShake : calmStepShake);
+        }
+    }
+}
