@@ -24,6 +24,8 @@
 
 [Поворот спуска в подвал: до](basement-stair-side-before.png) · [после закрытия бокового проёма](basement-stair-side-after.png).
 
+Угол над спуском закрыт до потолка с двух сторон. Со стороны комнаты стоит каменная печь с железной дверцей; дымоход проходит через второй этаж и выходит над крышей. Ступени и размеры дверей сохранены. [Угол до](stair-corner-before.png) · [после](stair-corner-after.png) · [печь](stair-stove-after.png) · [дымоход](stair-chimney-after.png).
+
 [Крыша и фасады от входа](house-exterior-entry-after.png) · [со двора](house-exterior-yard-after.png). Это первая примерка сланца и штукатурки: интерьер, двери и мебель пока остаются в блок-ауте.
 
 [Окно: до](office-window-scale-before.png) · [после](office-window-scale-after.png). [Дверь кабинета: до](office-door-clearance-before.png) · [после](office-door-clearance-after.png).

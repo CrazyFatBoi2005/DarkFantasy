@@ -94,12 +94,9 @@ namespace DarkFantasy.EditorTools
             Block(circulation, "Basement retaining wall lintel",
                 new Vector3((WorkshopX+BasementTurnX)*.5f,-.11f,BasementStartZ),
                 new Vector3(BasementTurnX-WorkshopX,.22f,Thickness),wall);
-            Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
-            const float guardBottom = -.555f, guardTop = .395f;
+            const float guardBottom = -.555f;
             const float sideRun = BasementStartZ-BasementTurnZ, sideMiddle = (BasementStartZ+BasementTurnZ)*.5f;
-            Block(circulation, "Stairwell guard east",
-                new Vector3(BasementTurnX,(guardBottom+guardTop)*.5f,sideMiddle),
-                new Vector3(.09f,guardTop-guardBottom,sideRun),wall);
+            BuildStairCornerWalls(circulation);
             var belowStairs = Group(circulation, "Basement stair enclosure");
             Block(belowStairs, BasementStairSide,
                 new Vector3(BasementTurnX,(Lower+guardBottom)*.5f,sideMiddle),
@@ -132,6 +129,7 @@ namespace DarkFantasy.EditorTools
             AddBasementFlightWall(circulation);
             FinishReferenceExterior(root);
             FinishReferenceInterior(root);
+            BuildStairCornerHearth(root);
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
@@ -160,6 +158,7 @@ namespace DarkFantasy.EditorTools
             AssertLayout();
             AssertPorch(root.Find(PorchName));
             AssertRoof(roof);
+            AssertStairCorner();
             Debug.Log("[Frank house] PASS: full roof and ceiling, shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
             var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);

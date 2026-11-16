@@ -10,6 +10,61 @@ namespace DarkFantasy.EditorTools
     {
         const string BasementFlightWallName = "Basement wall beside the lower flight";
         const string InteriorDetailsName = "Interior architectural finish";
+        const string StairCornerNorth = "Stairwell north enclosure";
+        const string StairCornerEast = "Stairwell east enclosure";
+
+        static void BuildStairCornerWalls(Transform stairs)
+        {
+            const float width = .09f, lowerEdge = -.555f, eastFace = BasementTurnX-width*.5f;
+            var plaster = Material("StageGrid");
+            Block(stairs,StairCornerNorth,new Vector3((Service+eastFace)*.5f,Upper*.5f,BasementStartZ),
+                new Vector3(eastFace-Service,Upper,width),plaster);
+            float end = BasementStartZ+width*.5f;
+            Block(stairs,StairCornerEast,new Vector3(BasementTurnX,(lowerEdge+Upper)*.5f,(BasementTurnZ+end)*.5f),
+                new Vector3(width,Upper-lowerEdge,end-BasementTurnZ),plaster);
+        }
+
+        static void BuildStairCornerHearth(Transform house)
+        {
+            var hearth = Group(house,"Stair corner | stone stove and chimney");
+            var stone = AssetDatabase.LoadAssetAtPath<Material>(ExteriorArt+"HouseInteriorStone64.mat");
+            var iron = AssetDatabase.LoadAssetAtPath<Material>(ExteriorArt+"HouseIron64.mat");
+            const float x = 6.20f, rear = -2.385f, front = -1.90f, middle = (rear+front)*.5f;
+            void Piece(string label, Vector3 center, Vector3 size, Material material)
+            {
+                MapArchitectureUv(Block(hearth,label,center,size,material),house);
+            }
+            Piece("Stone stove plinth",new Vector3(x,.12f,middle+.025f),new Vector3(1.18f,.24f,front-rear+.10f),stone);
+            Piece("Stone stove back",new Vector3(x,.54f,rear+.10f),new Vector3(1.04f,.62f,.20f),stone);
+            foreach (var side in new[] { -1f,1f })
+                Piece("Stone stove jamb",new Vector3(x+side*.40f,.54f,middle+.06f),new Vector3(.24f,.62f,.36f),stone);
+            Piece("Stone stove mantle",new Vector3(x,.91f,middle),new Vector3(1.18f,.16f,front-rear+.04f),stone);
+            Piece("Soot-dark firebox door",new Vector3(x,.53f,front-.040f),new Vector3(.57f,.43f,.036f),iron);
+            Piece("Firebox latch",new Vector3(x+.15f,.54f,front-.005f),new Vector3(.11f,.055f,.055f),iron);
+            // Carry the flue through the partition so it clears the upstairs office doorway.
+            const float cap = 8.39f, flueZ = -2.56f;
+            Piece("Masonry flue to roof",new Vector3(x,(.98f+cap)*.5f,flueZ),new Vector3(.52f,cap-.98f,.49f),stone);
+            Piece("Chimney cap",new Vector3(x,cap+.06f,flueZ),new Vector3(.64f,.12f,.61f),stone);
+        }
+
+        static void AssertStairCorner()
+        {
+            Physics.SyncTransforms();
+            foreach (float y in new[] { .12f,1.08f,2.40f })
+            {
+                foreach (float x in new[] { 5.34f,5.66f,7.04f })
+                    RequireWall(new Vector3(x,y,-2.78f),Vector3.forward,StairCornerNorth);
+                foreach (float z in new[] { -3.59f,-2.96f,-2.42f })
+                    RequireWall(new Vector3(7.44f,y,z),Vector3.left,StairCornerEast);
+            }
+
+            static void RequireWall(Vector3 origin, Vector3 direction, string wall)
+            {
+                if (!Physics.Raycast(PlanPoint(origin),direction,out var hit,.46f,~0,QueryTriggerInteraction.Ignore)
+                    || hit.collider.name!=wall)
+                    throw new System.InvalidOperationException($"Stair corner is open at {origin}: expected {wall}, hit {hit.collider}.");
+            }
+        }
 
         static void AddBasementFlightWall(Transform stairs)
         {
