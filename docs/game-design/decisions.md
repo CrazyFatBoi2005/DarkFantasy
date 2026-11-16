@@ -343,3 +343,7 @@ Seven cells (four clothing, amulet, two switchable hand positions), actual playe
 Владелец поручил заменить анимацию Watcher: движение тела берётся из клипов захвата движения, код только выбирает, смешивает и слегка поправляет их. Код не строит позу всего тела с нуля. Процедурную локомоцию Watcher разрешено заменить полностью. Причина: процедурные позы ломали конечности (пример — боковая ходьба) и не дотягивали до ожидаемого качества. Если клипа нет, его не подменяют кодом; владельцу называют клип для скачивания. Решение касается только Watcher и не меняет рендер и других персонажей.
 
 Сделан первый шаг — стойка, бег и спринт на клипах в `WatcherTerrainLab`; остальные действия пока на прежней системе. Состояние, список действий и клипов, измерения и открытые вопросы: [watcher-clip-animation.md](watcher-clip-animation.md). Скорости игрока не менялись; вопрос о них открыт.
+
+## 2026-11-16 — Interactive well prototype
+
+Use the approved 64×64 well and crank in an isolated review scene. The shaft mouth stays open. The prototype turns the crank while the player aims at the hub and holds E, with visible rotation as immediate feedback. Release or loss of focus stops the turn at the current angle. What turning causes is an open design question; no farm objectives or game state are attached. See the [review scene and video](../testing/interactive-well/README.md).
