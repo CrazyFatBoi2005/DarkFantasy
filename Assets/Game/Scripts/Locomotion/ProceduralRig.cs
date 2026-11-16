@@ -457,6 +457,9 @@ namespace DarkFantasy.Locomotion
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
         public RigMetrics Metrics => metrics;
+        [Header("Seated pose")]
+        [SerializeField, Range(1f, 3f)] private float seatedStanceScale = 2.25f;
+        [SerializeField, Range(0f, 30f)] private float seatedToeOut = 17f;
         public float? SeatedHipHeight { get; internal set; }
         private Transform carriedObject;
         private Vector3 carriedCentre;
@@ -1137,12 +1140,14 @@ namespace DarkFantasy.Locomotion
                 Mathf.Lerp(tweenFromSway, heldSway, torsoT), authored);
             if (SeatedHipHeight is float seat)
             {
-                var hipsPosition=transform.position+Vector3.up*(seat-transform.position.y);
-                hipsBone.SetPositionAndRotation(hipsPosition,hipsBone.parent.rotation*hipsRestLocalRotation);
-                var ankles=transform.position+facing*(metrics.Thigh*.75f)+Vector3.up*metrics.AnkleHeight;
-                var stance=Vector3.Cross(Vector3.up,facing)*(metrics.StanceWidth*.5f);
-                ApplyLeg(ref leftLeg,ankles-stance,Vector3.up,facing);
-                ApplyLeg(ref rightLeg,ankles+stance,Vector3.up,facing);
+                var hipsPosition = transform.position + Vector3.up * (seat - transform.position.y);
+                hipsBone.SetPositionAndRotation(hipsPosition, hipsBone.parent.rotation * hipsRestLocalRotation);
+                var ankles = transform.position + facing * (metrics.Thigh * .75f) + Vector3.up * metrics.AnkleHeight;
+                var stance = Vector3.Cross(Vector3.up, facing) * (metrics.StanceWidth * seatedStanceScale * .5f);
+                ApplyLeg(ref leftLeg, ankles - stance, Vector3.up,
+                    Quaternion.AngleAxis(-seatedToeOut, Vector3.up) * facing);
+                ApplyLeg(ref rightLeg, ankles + stance, Vector3.up,
+                    Quaternion.AngleAxis(seatedToeOut, Vector3.up) * facing);
             }
             else
             {

@@ -32,6 +32,8 @@ The user rejected the first after screenshots: one crawl shin went vertical, the
 
 The shared seated pose uses the existing arm solver to put the free wrists forward onto the thighs. The farm bench is 1.72 m wide, 0.45 m deep and roughly 0.50 m above the floor (0.47 m above the seating anchor); geometry and collider agree. The owner sat and stood successfully with the resized bench. Keep the worn wood and stone unchanged. See revised crawl and bench stills in the PR; the view-limit pair was captured before the geometry resize.
 
+The user then requested the wider, slightly cocky seated stance. The shared procedural pose now spreads the ankles and angles the knees and toes outward. The matched farm capture measured feet 0.251 → 0.565 m and knees 0.185 → 0.377 m apart, with unchanged ankle heights. Sitting and standing again passed in the host fixture. This stance-only follow-up did not repeat the two-peer test.
+
 ## Immediate Next Steps
 1. With a free Unity slot, run the two relevant fixtures normally. Verify mantle on host and guest, and record comparable before/after frames. Check a joined player sitting and standing via the replicated farm bench.
 2. In the real farm session, verify near/far voice and left/right direction, microphone mute, self echo, leaving/rejoining and two concurrent rooms. Do not claim live results from unit checks.
