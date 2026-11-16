@@ -25,11 +25,11 @@ Prefer the most recent visited open support, then earlier visited open supports,
 
 ## Validation Performed
 
-Unity editor scene verification found four non-overlapping stationary landings on each of the two authored reserves. The final scoped EditMode run passed 25 of 25, including a reserve covered by a movable item, checkpoint spawn before position replication, and the last-death checkpoint path for party sizes 1, 2, 3 and 4. In a real scene with one host and three clients, the host confirmed the first fall returned to the reserve, three deaths preserved key progress, and the last death restored all four positions, bodies, key progress and held items. The independent client assertions did not pass in that run; further diagnostic output is pending.
+Unity editor scene verification found four non-overlapping stationary landings on each of the two authored reserves. The final scoped EditMode run passed 25 of 25, including a reserve covered by a movable item, checkpoint spawn before position replication, and the last-death checkpoint path for party sizes 1, 2, 3 and 4. In a real scene with one host and three clients, the host confirmed the first fall returned to the reserve, three deaths preserved key progress, and the last death restored all four positions, bodies, key progress and held items. In the instrumented rerun, two remote clients passed. The last-to-die client stayed at world origin without its held item and still saw two teammates as dead, despite the server holding restored state. Local proof logs: /tmp/df-conveyor-four-client-final/.
 
 ## Blockers and Open Questions
 
-The four-client live smoke test and in-game footage are separate from EditMode coverage. Keep PR #67 in draft until the new behavior and visual evidence have been reviewed. The main checkout has unrelated work; use the Herdr worktree for this branch.
+The owner-side rollback for the client that dies last still needs investigation. Fix the convergence of pose, assembly state, and held item, then rerun all three remote assertions. In-game footage remains outstanding. Keep PR #67 in draft until the new behavior and visual evidence have been reviewed. The main checkout has unrelated work; use the Herdr worktree for this branch.
 
 ## Immediate Next Steps
 
