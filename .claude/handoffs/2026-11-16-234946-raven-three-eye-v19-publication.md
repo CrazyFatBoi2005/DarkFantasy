@@ -39,7 +39,7 @@ Created separate PR scope because the old flight PR is already merged and this m
 
 ## Immediate Next Steps
 
-Publish the branch and asset-review PR, verify remote head and LFS transfer, then record the resulting PR URL below. Wait for review before further mesh restyling/production integration. If continuing integration, resolve cuff separation/topology, metric scale and foot pivot, native 224p/lantern readability, atlas size, then new rig and 8 fps poses. Do not reuse old 13 flight tests/GIF as validation of this mesh or submit another paid Meshy job.
+Publication completed: draft PR https://github.com/CrazyFatBoi2005/DarkFantasy/pull/64 targets main from codex/raven-three-eye-v19. Asset commit 029539275db91d0e2082389ad59d0d48dc1faad6 is pushed and confirmed by the GitHub branch/PR API; LFS upload completed 29 objects, 26 MB. The PR is attached to this chat. No merge performed. Wait for review before further mesh restyling/production integration. If continuing integration, resolve cuff separation/topology, metric scale and foot pivot, native 224p/lantern readability, atlas size, then new rig and 8 fps poses. Do not reuse old 13 flight tests/GIF as validation of this mesh or submit another paid Meshy job.
 
 ## Assumptions Made
 
@@ -52,3 +52,7 @@ Herdr is not installed. App create_worktree failed because a partial-clone blob 
 ## Environment State
 
 Git LFS is available. No Unity, Meshy generation or paid follow-up launched for this publication. New model previews are actual local software renders of GLB, not Unity captures. Account balances and signed-URL envelopes are excluded. Cleanup must wait for PR merge and confirmation that no local work needs preservation.
+
+## Publication Result
+
+Draft PR #64 contains 70 scoped files, original Meshy source and 998-triangle GLB/FBX, reference views, editable Blender file, technical evidence and previews. All 31 source/delivery/input manifest entries matched committed blob hashes or LFS OIDs. Scoped JSON attributes preserve report bytes across checkout line-ending conversion. No staged deletions or unrelated Assets changes. Publication checkout is retained pending merge/review; original dirty source checkout retains superseded and unfinished work.
