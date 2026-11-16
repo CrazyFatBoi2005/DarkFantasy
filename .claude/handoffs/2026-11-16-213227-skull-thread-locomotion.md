@@ -38,3 +38,9 @@ Visual before/after evidence and a two-client test of input, jump timing and thr
 1. Verify thread clarity and timing in the normal farm game camera, then attach before/after evidence in the draft PR.
 2. Confirm two clients see the same phases and that interruption and lift-edge behavior remain correct.
 3. Only after verified integration into pushed main, inspect this worktree for local files and then retry Herdr cleanup without force.
+
+## Visual evidence follow-up
+
+PR #62 includes [comparison and movement frames](../../docs/testing/skull-thread-locomotion/README.md), rendered using the FranksConveyor gameplay camera. The left rest frame replays the old neck thread with the existing renderer at the same pose; the right frame uses the new guard. The pull, windup and release frames are from the real movement code. Both GitHub-hosted JPEGs were downloaded and matched to the committed files. A second Herdr worktree, wCP (codex/skull-thread-client-check), is for paired runtime verification only; it has no unique feature commits. Do not push it.
+
+The paired farm test reached a connected client and a grounded, detached remote skull on the host. The client did not confirm the same starting state; the host timed out without observed pull, windup or release. This does not establish the cause or prove a motion RPC failure. A run with no graphics also hit a native Unity particle-render crash unrelated to an observed movement attempt. Keep #62 in draft; next isolate registration and the initial death snapshot on the remote owner before testing input phases. The two supporting worktrees remain until integration and local file review.
