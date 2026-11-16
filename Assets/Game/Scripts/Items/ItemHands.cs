@@ -285,6 +285,13 @@ namespace DarkFantasy.Items
         {
             reachingFor = null; throwMotion?.Cancel(); Drop(Vector3.zero); CancelCharge();
         }
+        /// <summary>Release whatever is held this frame, handing it a velocity (the body's, for a fall).</summary>
+        public bool DropWithVelocity(Vector3 velocity)
+        {
+            reachingFor = null; throwMotion?.Cancel();
+            bool dropped = Drop(velocity); CancelCharge();
+            return dropped;
+        }
 
         private void Update()
         {

@@ -76,6 +76,36 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void ReusedMotionSourceMatchesFreshSource()
+        {
+            var reused = new UHPAGaitMotionSource(baked, settings);
+            var pose = new UHPAPoseInput();
+            var input = Input();
+            for (int frame = 0; frame < 120; frame++)
+            {
+                input.RootPosition.z += .01f;
+                input.ActualVelocity.z = 1.2f;
+                reused.SetInput(input);
+                reused.Fill(ref pose, input.DeltaTime);
+            }
+            reused.Reset();
+            var fresh = new UHPAGaitMotionSource(baked, settings);
+            var expected = new UHPAPoseInput();
+            input = Input();
+            input.RootPosition = new float3(2, 0, -3);
+            input.RootRotation = quaternion.RotateY(.4f);
+            reused.SetInput(input);
+            fresh.SetInput(input);
+            reused.Fill(ref pose, input.DeltaTime);
+            fresh.Fill(ref expected, input.DeltaTime);
+            // Keep the large blittable state out of NUnit's generic by-value assertion argument.
+            Assert.That((object)reused.State, Is.EqualTo((object)fresh.State));
+            Assert.That(reused.Output, Is.EqualTo(fresh.Output));
+            Assert.That(pose, Is.EqualTo(expected));
+
+        }
+
+        [Test]
         public void MotionSourceConvertsFeetToControllerRootFrame()
         {
             var source = new UHPAGaitMotionSource(baked, settings);
@@ -208,10 +238,13 @@ namespace UHPA.Tests
         [Test]
         public void ContractsAreBlittable()
         {
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitState>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitInput>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitOutput>(), Is.True);
-            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitSettings>(), Is.True);
+            Assert.That(UnsafeUtility.IsBlittable<UHPACrawlState>(), Is.True, nameof(UHPACrawlState));
+            Assert.That(UnsafeUtility.IsBlittable<UHPALimbTarget>(), Is.True, nameof(UHPALimbTarget));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAPoseInput>(), Is.True, nameof(UHPAPoseInput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitState>(), Is.True, nameof(UHPAGaitState));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitInput>(), Is.True, nameof(UHPAGaitInput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitOutput>(), Is.True, nameof(UHPAGaitOutput));
+            Assert.That(UnsafeUtility.IsBlittable<UHPAGaitSettings>(), Is.True, nameof(UHPAGaitSettings));
         }
 
         [Test]
@@ -505,6 +538,49 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void WalkingOffAfterATurnKeepsTheOpenSwing()
+        {
+            // Walk, stop, turn 180 deg on the spot, then walk off after a varying pause (the gait showcase
+            // route). A settle step still in the air must continue its swing; restarting the cycle used to put
+            // that foot's phase into stance and plant it at once (swing progress 0.06 -> 1 in a frame).
+            float speed = math.sqrt(.2f * settings.Gravity * body.MinimumLegReach);
+            float dt = 1f / 120f;
+            int turnFrames = (int)(1.25f / dt);
+            for (int pause = 6; pause <= 120; pause += 6)
+            {
+                var state = new UHPAGaitState();
+                var input = Input(dt);
+                GaitCycle.Initialize(ref state, body, settings, input);
+                float3 position = 0f;
+                float yaw = 0f;
+                int stopAt = 240, turnAt = stopAt + 120, walkAt = turnAt + turnFrames + pause;
+                for (int i = 1; i <= walkAt + 240; i++)
+                {
+                    bool walking = i < stopAt || i >= walkAt;
+                    bool turning = i >= turnAt && i < turnAt + turnFrames;
+                    float yawRate = turning ? math.PI / (turnFrames * dt) : 0f;
+                    yaw += yawRate * dt;
+                    var rotation = quaternion.RotateY(yaw);
+                    float3 velocity = walking ? math.mul(rotation, new float3(0, 0, speed)) : 0f;
+                    position += velocity * dt;
+                    input.RootPosition = position;
+                    input.RootRotation = rotation;
+                    input.ActualVelocity = velocity;
+                    input.YawRate = yawRate;
+                    var before = state;
+                    GaitCycle.Step(ref state, body, settings, input, out _);
+                    foreach (bool left in new[] { true, false })
+                    {
+                        var was = left ? before.LeftFoot : before.RightFoot;
+                        var now = left ? state.LeftFoot : state.RightFoot;
+                        if (was.Planted == 0 && now.Planted != 0)
+                            Assert.That(was.SwingProgress, Is.GreaterThan(.5f), $"pause {pause} frame {i}: swing planted early");
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void RootJumpResetsSoftlyAndAlwaysEmitsFinitePose()
         {
             var state = new UHPAGaitState();
@@ -582,7 +658,57 @@ namespace UHPA.Tests
         }
 
         [Test]
-        public void TurnWaitsForHeadingThresholdAndTargetsCurrentNeutral()
+        public void PhaseAdvanceTakesTheLargerOfTravelAndTurningDemand()
+        {
+            float stride = 1.2f * body.MinimumLegReach;
+            float hipArc = GaitMath.HipWidth(body) * .5f;
+            // Walking a curve: travel dominates, the turn adds only its hip arc (cadence unchanged).
+            float distance = .1f * body.MinimumLegReach, yaw = .02f;
+            Assert.That(GaitMath.PhaseAdvance(distance, yaw, body, stride), Is.EqualTo((distance + yaw * hipArc) / stride).Within(1e-6f));
+            // Turning on the spot: one step per TurnStepRadians, two steps per cycle.
+            Assert.That(GaitMath.PhaseAdvance(0f, math.PI, body, stride), Is.EqualTo(.5f * math.PI / GaitMath.TurnStepRadians).Within(1e-5f));
+        }
+
+        [Test]
+        public void HalfTurnOnTheSpotTakesTwoToThreeStepsWithoutCrossingOrSlipping()
+        {
+            // Young adults turn 180 deg in 2-3 steps (GaitMath.TurnStepRadians). The stance feet stay on
+            // their own sides of the body and planted material contacts do not slide.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float rate = math.radians(144f), yaw = 0f;
+            int liftoffs = 0;
+            var previous = state;
+            for (int i = 0; i < 400; i++)
+            {
+                bool turning = yaw < math.PI;
+                input.YawRate = turning ? rate : 0f;
+                if (turning) yaw = math.min(math.PI, yaw + rate * input.DeltaTime);
+                input.RootRotation = quaternion.RotateY(yaw);
+                GaitCycle.Step(ref state, body, settings, input, out _);
+                foreach (bool left in new[] { true, false })
+                {
+                    var foot = left ? state.LeftFoot : state.RightFoot;
+                    var before = left ? previous.LeftFoot : previous.RightFoot;
+                    if (turning && before.Planted != 0 && foot.Planted == 0) liftoffs++;
+                    if (foot.Planted != 0 && before.Planted != 0 && foot.StepCount == before.StepCount)
+                        Assert.That(math.distance(foot.ContactPosition, before.ContactPosition), Is.LessThan(1e-5f), "planted slip");
+                }
+                if (state.LeftFoot.Planted != 0 && state.RightFoot.Planted != 0)
+                {
+                    var inverse = math.inverse(input.RootRotation);
+                    float lx = math.mul(inverse, state.LeftFoot.ContactPosition - input.RootPosition).x;
+                    float rx = math.mul(inverse, state.RightFoot.ContactPosition - input.RootPosition).x;
+                    Assert.That(lx, Is.LessThan(rx), $"feet crossed at frame {i}");
+                }
+                previous = state;
+            }
+            Assert.That(liftoffs, Is.InRange(2, 3));
+        }
+
+        [Test]
+        public void TurnWaitsForHeadingThresholdAndTargetsNeutralAtTouchdown()
         {
             var state = new UHPAGaitState();
             var input = Input();
@@ -599,7 +725,12 @@ namespace UHPA.Tests
                 GaitCycle.Step(ref state, body, settings, input, out _);
             }
             Assert.That(state.LeftFoot.Planted, Is.Zero);
-            float3 expected = math.mul(input.RootRotation, body.LeftLeg.ContactReference);
+            // The foot aims at the neutral stance of the body as it will face at touchdown: the rest of
+            // the swing lasts its share of one turning cycle (two steps of GaitMath.TurnStepRadians).
+            float remaining = (1f - state.LeftFoot.SwingProgress) * (1f - state.DutyFactor)
+                * 2f * GaitMath.TurnStepRadians / input.YawRate;
+            float3 expected = math.mul(math.mul(quaternion.RotateY(input.YawRate * remaining), input.RootRotation),
+                body.LeftLeg.ContactReference);
             expected.y = 0f;
             Assert.That(math.distance(state.LeftFoot.LandingTarget, expected), Is.LessThan(.001f * body.MinimumLegReach));
         }
@@ -634,6 +765,50 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void SoleClearanceUsesEachFeetAuthoritativeProbePlane()
+        {
+            var input = Input();
+            var state = new UHPAGaitState();
+            GaitCycle.Step(ref state, body, settings, input, out _);
+            var contact = state.LeftFoot.ContactPosition;
+            input.LeftGroundHit = new UHPAGroundHit
+            { Point = new float3(0, .01f * body.MinimumLegReach, 0), Normal = input.GroundNormal, Valid = 1 };
+            input.RightGroundHit = new UHPAGroundHit
+            { Point = float3.zero, Normal = input.GroundNormal, Valid = 1 };
+            GaitCycle.Step(ref state, body, settings, input, out var output);
+            Assert.That(FootClearance.MinimumHeight(output.LeftFoot.Position, output.LeftFoot.Rotation,
+                body.LeftLeg, settings.FootLengthHeightFraction * body.Height,
+                input.LeftGroundHit.Point, input.LeftGroundHit.Normal), Is.GreaterThanOrEqualTo(-1e-5f));
+            Assert.That(FootClearance.MinimumHeight(output.RightFoot.Position, output.RightFoot.Rotation,
+                body.RightLeg, settings.FootLengthHeightFraction * body.Height,
+                input.RightGroundHit.Point, input.RightGroundHit.Normal), Is.GreaterThanOrEqualTo(-1e-5f));
+            Assert.That(math.distance(contact, state.LeftFoot.ContactPosition), Is.LessThan(1e-5f));
+        }
+
+        [Test]
+        public void PelvisCountsPerFootSupportHeightOnceDuringWalking()
+        {
+            var baseline = new UHPAGaitState();
+            var raised = new UHPAGaitState();
+            var input = Input();
+            float height = .02f * body.MinimumLegReach;
+            for (int i = 0; i < 600; i++)
+            {
+                input.ActualVelocity = i >= 60 && i < 420
+                    ? new float3(0, 0, math.sqrt(.2f * settings.Gravity * body.MinimumLegReach)) : float3.zero;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                var sample = input;
+                sample.GroundPoint.y += height;
+                sample.LeftGroundHit = sample.RightGroundHit = new UHPAGroundHit
+                { Point = sample.GroundPoint, Normal = sample.GroundNormal, Valid = 1 };
+                GaitCycle.Step(ref baseline, body, settings, input, out var a);
+                GaitCycle.Step(ref raised, body, settings, sample, out var b);
+                Assert.That(b.PelvisOffsetInRoot.y - a.PelvisOffsetInRoot.y,
+                    Is.EqualTo(height).Within(1e-4f), "support height must be added once");
+            }
+        }
+
+        [Test]
         public void ExcessiveRunStrideRaisesCadenceWithoutExceedingPelvisDropBudget()
         {
             var state = new UHPAGaitState();
@@ -664,6 +839,106 @@ namespace UHPA.Tests
                 }
             }
             Assert.That(raisedCadence, Is.GreaterThan(100));
+        }
+
+        [TestCase(.8f)]
+        [TestCase(3f)]
+        public void RunningPelvisHeightHasNoContactSwitchSnaps(float froude)
+        {
+            // Peak vertical ground reaction in running is ~2.5-3 body weights (Cavanagh & Lafortune 1980),
+            // so the body's vertical acceleration stays near 2 g. Planted-only reach bounds snapped at ~150 g.
+            var state = new UHPAGaitState();
+            var input = Input();
+            float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            float older = 0, previous = 0, worst = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = 1;
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                float y = output.PelvisOffsetInRoot.y;
+                if (i >= 242)
+                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                older = previous;
+                previous = y;
+            }
+            Assert.That(worst, Is.LessThanOrEqualTo(3f * settings.Gravity));
+        }
+
+        [Test]
+        public void WalkRunTransitionsKeepPelvisHeightAndArmSwingContinuous()
+        {
+            // Accelerate from a slow walk into a run and back; duty factor eases across 0.5 after each
+            // mode switch, so the walk/run blends must stay continuous through switch and easing.
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float older = 0, previous = 0, worst = 0;
+            float armOlder = 0, armPrevious = 0, armWorst = 0;
+            int runFrames = 0, frames = 1440;
+            for (int i = 0; i < frames; i++)
+            {
+                float t = (float)i / frames;
+                float froude = math.lerp(.2f, 1.2f, math.sin(math.PI * t));
+                float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                if (state.Mode == UHPAGaitMode.Run) runFrames++;
+                float y = output.PelvisOffsetInRoot.y, arm = state.LeftArmRadians;
+                // Frames with running weight (duty below 0.5) cover both switches and the duty easing;
+                // walking-only frames are covered by the walking tests.
+                if (i >= 2 && state.DutyFactor < .5f)
+                    worst = math.max(worst, math.abs(y - 2f * previous + older) / (input.DeltaTime * input.DeltaTime));
+                if (i >= 242)
+                    armWorst = math.max(armWorst, math.abs(arm - 2f * armPrevious + armOlder) / (input.DeltaTime * input.DeltaTime));
+                older = previous;
+                previous = y;
+                armOlder = armPrevious;
+                armPrevious = arm;
+            }
+            Assert.That(runFrames, Is.GreaterThan(120));
+            // Switch snaps were ~1850 m/s2 (pelvis) and a one-frame 18->35 deg arm amplitude step. The
+            // transition may not be rougher than steady gait on either side: the running bound (3 g)
+            // or steady walking just below the run threshold, whose double-support leg swap is a
+            // separate walking-model limitation; arm swing no rougher than steady walking or running.
+            var walking = SteadyAcceleration(.9f * settings.RunExitFroude, false);
+            var running = SteadyAcceleration(1.2f, true);
+            Assert.That(worst, Is.LessThanOrEqualTo(math.max(3f * settings.Gravity, walking.x)));
+            // Humans switch walk/run within one step (Segers et al. 2006): the amplitude change dA may
+            // take a SmootherStep over one running step T, adding at most 5.77 dA/T^2 + 2 w 1.875 dA/T
+            // (product rule on -A(t) sin(w t)) to steady swing. Slowest cadence: longest T, tightest bound.
+            float frequency = settings.RunFrequencyMin;
+            float step = .5f / frequency, omega = 2f * math.PI * frequency;
+            float change = math.radians(settings.RunArmDegrees) - GaitMath.ArmAmplitudeRadians(UHPAGaitMode.Walk, settings.RunEnterFroude, settings);
+            float oneStep = 5.77f * change / (step * step) + 2f * omega * 1.875f * change / step;
+            Assert.That(armWorst, Is.LessThanOrEqualTo(math.max(walking.y, running.y) + oneStep));
+        }
+
+        /// <summary>Worst pelvis-height (x, m/s2) and arm-swing (y, rad/s2) accelerations in steady gait.</summary>
+        private float2 SteadyAcceleration(float froude, bool run)
+        {
+            var state = new UHPAGaitState();
+            var input = Input();
+            GaitCycle.Initialize(ref state, body, settings, input);
+            float speed = math.sqrt(froude * settings.Gravity * body.MinimumLegReach);
+            float older = 0, previous = 0, armOlder = 0, armPrevious = 0;
+            float2 worst = 0;
+            float dt2 = input.DeltaTime * input.DeltaTime;
+            for (int i = 0; i < 1200; i++)
+            {
+                input.ActualVelocity = new float3(0, 0, speed);
+                input.Running = (byte)(run ? 1 : 0);
+                input.RootPosition += input.ActualVelocity * input.DeltaTime;
+                GaitCycle.Step(ref state, body, settings, input, out var output);
+                float y = output.PelvisOffsetInRoot.y, arm = state.LeftArmRadians;
+                if (i >= 242)
+                    worst = math.max(worst, new float2(math.abs(y - 2f * previous + older), math.abs(arm - 2f * armPrevious + armOlder)) / dt2);
+                older = previous; previous = y;
+                armOlder = armPrevious; armPrevious = arm;
+            }
+            return worst;
         }
 
         [Test]

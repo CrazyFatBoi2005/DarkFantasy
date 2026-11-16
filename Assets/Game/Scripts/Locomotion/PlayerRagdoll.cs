@@ -23,7 +23,7 @@ namespace DarkFantasy.Locomotion
     /// K/R remain local debug death/recovery controls. Stone knockdowns automatically start
     /// the authored recovery animation after their gameplay timer.
     /// </summary>
-    [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "DarkFantasy.Locomotion", sourceAssembly: "Assembly-CSharp", sourceClassName: "ZombieRagdoll")]
+    [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "DarkFantasy.Locomotion", sourceAssembly: "Assembly-CSharp", sourceClassName: "PlayerRagdoll")]
     public class PlayerRagdoll : MonoBehaviour
     {
         [Tooltip("Rigidbodies of the parallel physics skeleton, same order as Visual Bones.")]
@@ -288,6 +288,12 @@ namespace DarkFantasy.Locomotion
                     eyeCamera.transform.rotation = waitingMover.RecoveryViewRotation;
                 yield return null;
             }
+            RestoreControl();
+        }
+
+        // Everything RiseRoutine hands back once the body stands, in one place so a crawl hand-over shares it.
+        private void RestoreControl()
+        {
             if (mover is PlayerBodyMover recoveredMover) recoveredMover.EndRecoveryLook();
             if (capsule != null)
             {
@@ -315,6 +321,78 @@ namespace DarkFantasy.Locomotion
             Dead = false;
             KnockedDown = false;
             RefreshHeadZone();
+        }
+
+        /// <summary>A lost leg makes standing impossible: set by the leg-loss component so the legacy R key cannot get up.</summary>
+        public bool BlockManualRise { get; set; }
+
+        /// <summary>The pelvis of the physics skeleton (the model root stays where the body fell).</summary>
+        public Vector3 PelvisPosition => physicsBones.Count > 0 && physicsBones[0] != null ? physicsBones[0].position : transform.position;
+
+        /// <summary>The head of the physics skeleton, for choosing the lying body's heading.</summary>
+        public Vector3 HeadPosition => physicsHead != null ? physicsHead.position : head != null ? head.position : transform.position;
+
+        /// <summary>The fastest physics bone (m/s linear, rad/s angular), for tuning and tests.</summary>
+        public void MaxBoneSpeeds(out float linear, out float angular)
+        {
+            linear = angular = 0f;
+            foreach (Rigidbody bone in physicsBones)
+                if (bone != null && !bone.isKinematic)
+                {
+                    linear = Mathf.Max(linear, bone.linearVelocity.magnitude);
+                    angular = Mathf.Max(angular, bone.angularVelocity.magnitude);
+                }
+        }
+
+        /// <summary>True once every physics bone is slow (m/s, rad/s): the ragdoll has come to rest.</summary>
+        public bool IsSettled(float linearSpeed, float angularSpeed)
+        {
+            if (!Dead || rising) return false;
+            foreach (Rigidbody bone in physicsBones)
+                if (bone != null && !bone.isKinematic
+                    && (bone.linearVelocity.sqrMagnitude > linearSpeed * linearSpeed
+                        || bone.angularVelocity.sqrMagnitude > angularSpeed * angularSpeed)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Ends the ragdoll without any get-up clip: the player root moves under the settled pelvis, turned to
+        /// rootRotation, and every model bone keeps its settled world pose, so the next owner of the pose (UHPA
+        /// crawl) starts from the lying body. The eye camera is handed over with a blend from where it hung.
+        /// </summary>
+        public bool HandOverToLocomotion(Quaternion rootRotation, float cameraBlendSeconds)
+        {
+            if (!Dead || rising || physicsRoot == null) return false;
+            Vector3 pelvis = PelvisPosition;
+            if (!recovery.TryFindPlacement(pelvis, capsule, out Vector3 placement))
+                placement = Physics.Raycast(pelvis + Vector3.up * .5f, Vector3.down, out RaycastHit floor, 3f, ~0, QueryTriggerInteraction.Ignore)
+                    ? floor.point : new Vector3(pelvis.x, transform.position.y, pelvis.z);
+            Vector3 cameraPosition = eyeCamera != null ? eyeCamera.transform.position : default;
+            Quaternion cameraRotation = eyeCamera != null ? eyeCamera.transform.rotation : Quaternion.identity;
+            Animator animator = GetComponentInChildren<Animator>();
+            Transform[] bones = snapshotBones;
+            var positions = new Vector3[bones.Length];
+            var rotations = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++) { positions[i] = bones[i].position; rotations[i] = bones[i].rotation; }
+            foreach (Rigidbody bone in physicsBones)
+            {
+                if (bone == null) continue;
+                bone.isKinematic = true;
+                foreach (Collider collider in bone.GetComponents<Collider>()) collider.enabled = false;
+            }
+            physicsRoot.SetActive(false);
+            transform.SetPositionAndRotation(placement, rootRotation);
+            for (int i = 0; i < bones.Length; i++)
+                if (animator == null || bones[i] != animator.transform) bones[i].SetPositionAndRotation(positions[i], rotations[i]);
+            if (eyeCamera != null && mover is PlayerBodyMover look)
+            {
+                look.BeginRecoveryLook(cameraRotation);
+                look.EndRecoveryLook();
+                look.ConfineGazeAfterHandOver();
+            }
+            RestoreControl();
+            if (eye != null && eyeCamera != null) eye.BeginHandoverBlend(cameraPosition, cameraRotation, cameraBlendSeconds);
+            return true;
         }
 
         private void CaptureLivingPose()
@@ -356,7 +434,7 @@ namespace DarkFantasy.Locomotion
             {
                 Enter();
             }
-            else if (Dead && !(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !KnockedDown && !rising && ownsCursor && keyboard.rKey.wasPressedThisFrame)
+            else if (Dead && !BlockManualRise && !(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !KnockedDown && !rising && ownsCursor && keyboard.rKey.wasPressedThisFrame)
             {
                 StandUp();
             }

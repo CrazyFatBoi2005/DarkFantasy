@@ -7,6 +7,8 @@ using Unity.Mathematics;
 using UnityEngine.InputSystem;
 using UHPA.Body;
 using UHPA.Contacts;
+using UHPA.Contacts.Batched;
+using UnityEngine.SceneManagement;
 using UHPA.Locomotion;
 using UHPA.Transitions;
 using UnityEngine;
@@ -56,6 +58,9 @@ namespace UHPA.Playground
         private bool hasOriginalPlatformPose;
         private LabPhysicsSupportQuery supportQuery;
         private SupportAnchor rootSupport;
+        private UHPASurfaceQueryBatch surfaceBatch;
+        private int surfaceOwner;
+        private PhysicsSupportFrameResolver surfaceFrames;
         private Pose groundPose;
         private CharacterController capsule;
         public SupportTransport LastTransport {get;private set;}
@@ -97,7 +102,7 @@ namespace UHPA.Playground
             try
             {
                 bodyIndex=Mathf.Clamp(bodyIndex,0,fixtures.Fixtures.Count-1);routeIndex=Mathf.Clamp(routeIndex,0,routes.Length-1);
-                activeBody=bodyIndex;activeRoute=routeIndex;activeNew=newPipeline&&!useSurfaceQueries;
+                activeBody=bodyIndex;activeRoute=routeIndex;activeNew=newPipeline;
                 activeSupport=useSurfaceQueries;activePlatform=supportPlatform;activeDrive=drivePlatform;activePlatformMode=platformMode;activeSlope=slopeClinic;
                 activeSurface=activeSupport?new SurfaceContactPolicy(maxSurfaceTilt,maxSurfaceHeight):SurfaceContactPolicy.Flat;
                 if(activeSlope&&(!activeSupport||!activeDrive))throw new InvalidOperationException("Slope clinic requires an owned query platform.");
@@ -135,7 +140,7 @@ namespace UHPA.Playground
                     character.SetMotionSource(gaitSource);
                 }
                 else driver=new HumanoidLocomotionDriver(rig,gait==null?GaitSettings.Neutral:gait.Capture(),Input(Vector3.zero,0),fixtures.Limits.Capture(),supportQuery,null,activeSupport?(SurfaceContactPolicy?)activeSurface:null);
-                if(activeSupport&&activeSurface.AllowsIndependentPlanes)
+                if(!activeNew&&activeSupport&&activeSurface.AllowsIndependentPlanes)
                 {
                     // Place a newly created actor in its verified support pose before any view is shown.
                     // This spawn placement is recorded separately from subsequent simulation-frame jumps.
@@ -148,6 +153,12 @@ namespace UHPA.Playground
                 capsule.height=rig.Height*1.1f;capsule.radius=rig.Height*.15f;capsule.center=Vector3.up*capsule.height*.5f;
                 capsule.skinWidth=rig.Height*.005f;capsule.minMoveDistance=0;capsule.stepOffset=rig.Height*.1f;capsule.enabled=true;
                 motor=actor.AddComponent<LabCharacterMotor>();
+                if(activeNew&&activeSupport)
+                {
+                    surfaceFrames=new PhysicsSupportFrameResolver(SurfaceOwner);
+                    surfaceBatch=new UHPASurfaceQueryBatch(actor.scene.GetPhysicsScene(),2,resolver:surfaceFrames);
+                    surfaceOwner=surfaceBatch.RegisterOwner(actor.GetComponentsInChildren<Collider>(true));
+                }
                 Bounds rendered;UHPA.Diagnostics.RigGeometry.TryMeasureWorldBounds(actor.transform,out rendered);visibleHeight=Mathf.Max(rig.Height,rendered.size.y);
                 var head=fixture.Profile.Bones.First(b=>b.Role==BoneRole.Head);
                 var center=rig[BoneRole.Head].TransformPoint(head.PhysicsCenter);
@@ -215,10 +226,55 @@ namespace UHPA.Playground
                 Running=(byte)(running?1:0),HasGroundedSample=1,Grounded=(byte)(motion.Grounded?1:0),
                 SupportRotation=quaternion.identity,SupportDeltaRotation=quaternion.identity,DeltaTime=dt
             };
-            // Flat lab uses the motor plane. TODO: batch surface hits when slope/platform labs are ported.
+            if(activeSupport)
+            {
+                UnityEngine.Physics.SyncTransforms();
+                surfaceBatch.Clear();
+                var state=gaitSource.State;
+                int left=surfaceBatch.Add(surfaceOwner,FootProbe(state.LeftFoot,true,state.Initialized!=0));
+                int right=surfaceBatch.Add(surfaceOwner,FootProbe(state.RightFoot,false,state.Initialized!=0));
+                surfaceBatch.Schedule();
+                surfaceBatch.Complete();
+                var l=surfaceBatch.GetResult(left);
+                var r=surfaceBatch.GetResult(right);
+                if(!l.Succeeded||!r.Succeeded)throw new InvalidOperationException("Foot surface: "+l.Failure+" / "+r.Failure);
+                if(l.Hit.Frame.Id!=r.Hit.Frame.Id||l.Hit.Frame.Revision!=r.Hit.Frame.Revision)
+                    throw new InvalidOperationException("Terrain lab requires one rigid support for both feet.");
+                input.LeftGroundHit=new UHPAGroundHit {Point=l.Hit.Point,Normal=l.Hit.Normal,Valid=1};
+                input.RightGroundHit=new UHPAGroundHit {Point=r.Hit.Point,Normal=r.Hit.Normal,Valid=1};
+                var support=l.Hit.Frame;
+                input.GroundPoint=groundPose.position;
+                input.GroundNormal=groundPose.rotation*Vector3.up;
+                input.SupportId=support.Id;input.SupportRevision=support.Revision;
+                input.SupportPosition=support.Pose.position;input.SupportRotation=support.Pose.rotation;
+                input.HasSupportTransport=(byte)(LastTransport.HasData?1:0);
+                input.SupportDeltaPosition=LastTransport.Delta.position;input.SupportDeltaRotation=LastTransport.Delta.rotation;
+                input.SupportVelocity=LastTransport.Velocity;input.SupportYawRate=math.radians(LastTransport.YawRate);
+                input.Grounded=1;
+            }
             gaitSource.SetInput(input);
             character.Tick(dt);
             if(ManualStepping)character.Graph.Evaluate(dt);
+        }
+        private static Transform SurfaceOwner(Collider collider)
+        {
+            var marker=collider.GetComponentInParent<LabSurfaceIdentity>();
+            return marker!=null?marker.transform:collider.transform;
+        }
+        private SupportProbeRequest FootProbe(in UHPAFootGaitState foot,bool left,bool initialized)
+        {
+            var limb=left?character.RigData.Body.LeftLeg:character.RigData.Body.RightLeg;
+            Vector3 point;
+            if(!initialized)point=rig.Root.position+rig.Root.rotation*(Vector3)limb.ContactReference;
+            else
+            {
+                // State belongs to the previous sample; query the transported material point.
+                point=(Vector3)(foot.Planted!=0?foot.ContactPosition:foot.LandingTarget);
+                point=LastTransport.Delta.position+LastTransport.Delta.rotation*point;
+            }
+            float h=rig.Height;
+            return new SupportProbeRequest(point+Vector3.up*h*.5f,point,rig.Root.rotation,
+                Vector3.zero,Vector3.up,h*.5f,h*.6f,0,h*1.2f,activeSurface.MaxNormalTiltDegrees);
         }
         public void BeginCapture(string path)
         {
@@ -264,10 +320,12 @@ namespace UHPA.Playground
                 var contact=ProbeRoot();groundPose=contact.ContactPose;
                 if(!rootSupport.TryRebind(contact.Hit.Frame,contact.ContactPose,contact.Hit.Normal,out var failure))throw new InvalidOperationException("Root replant: "+failure);
                 float actualYaw=Vector3.SignedAngle(oldVisual.rotation*Vector3.forward,rig.Root.rotation*Vector3.forward,Vector3.up)/dt;
-                LastResult=driver.Step(Input((rig.Root.position-oldVisual.position)/dt,actualYaw,LastTransport),dt);
+                if(activeNew)
+                    FeedGait(new LabMotionSample(rig.Root.position,(rig.Root.position-oldVisual.position)/dt,Vector3.zero,true,null,groundPose.position,groundPose.rotation*Vector3.up,actualYaw),dt,activeRoute==3);
+                else LastResult=driver.Step(Input((rig.Root.position-oldVisual.position)/dt,actualYaw,LastTransport),dt);
                 if(LastResult.Failed)throw new InvalidOperationException(LastResult.Reason);
                 anchor.ApplyTransport(LastTransport);
-                if(elapsed>=8){complete=true;status="Завершено на платформе. Шагов: "+driver.TotalSteps;capture?.Stop();}
+                if(elapsed>=8){complete=true;status="Завершено на платформе. Шагов: "+StepCount;capture?.Stop();}
             }
             catch(Exception e)
             {
@@ -286,7 +344,7 @@ namespace UHPA.Playground
         public void RefreshViews(float dt)
         {
             if(actor==null)return;
-            float reserved=Mathf.Min(.45f,(activeSupport?270f:315f)/Mathf.Max(1,Screen.height));
+            float reserved=Mathf.Min(.45f,(activeSupport?295f:315f)/Mathf.Max(1,Screen.height));
             observer.rect=new Rect(0,0,.5f,1-reserved);first.rect=new Rect(.5f,0,.5f,1-reserved);
             var ground=new Vector3(actor.transform.position.x,activeSupport?groundPose.position.y:0,actor.transform.position.z);
             var pose=anchor.Evaluate(new LabBodyViewState(ground,actor.transform.rotation,TransitionMode.Normal,eyeHeight/.88f,eyeForward),dt);
@@ -300,6 +358,7 @@ namespace UHPA.Playground
             capture?.Stop();driver?.Dispose();driver=null;
             if(character!=null)character.enabled=false;
             character=null;gaitSource=null;
+            surfaceBatch?.Dispose();surfaceBatch=null;surfaceFrames?.Dispose();surfaceFrames=null;
             supportQuery?.Dispose();supportQuery=null;rootSupport=null;
             if(hasOriginalPlatformPose&&activeSupport&&activeDrive&&activePlatform!=null)activePlatform.SetPositionAndRotation(originalPlatform.position,originalPlatform.rotation);
             activeSupport=activeSlope=hasOriginalPlatformPose=false;activePlatform=null;capsule=null;LastTransport=default;
@@ -310,12 +369,12 @@ namespace UHPA.Playground
         private void OnDisable(){StopRun();}
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(12,8,Screen.width-24,useSurfaceQueries?260:305),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12,8,Screen.width-24,useSurfaceQueries?285:305),GUI.skin.box);
             GUILayout.Label(slopeClinic?"UHPA · НЕПРЕРЫВНЫЙ СКЛОН · статическая площадка, исходные модели сохранены":"UHPA · ЗДОРОВОЕ ПЕРЕДВИЖЕНИЕ · лаборатория, исходные модели сохранены");
             if(fixtures!=null) bodyIndex=GUILayout.Toolbar(bodyIndex,fixtures.Fixtures.Select(f=>f.Name).ToArray());
+            newPipeline=GUILayout.Toolbar(newPipeline?1:0,new[]{"Конвейер: старый","Конвейер: новый"})==1;
             if(!useSurfaceQueries)
             {
-                newPipeline=GUILayout.Toolbar(newPipeline?1:0,new[]{"Конвейер: старый","Конвейер: новый"})==1;
                 routeIndex=GUILayout.Toolbar(routeIndex,routes);
             }
             else routeIndex=GUILayout.Toolbar(Mathf.Min(routeIndex,6),routes.Take(7).ToArray());if(slopeClinic)slopeIndex=GUILayout.Toolbar(slopeIndex,new[]{"−8°","−5°","+5°","+8°"});else if(useSurfaceQueries)platformMode=GUILayout.Toolbar(platformMode,new[]{"Платформа стоит","Перенос","Поворот","Перенос + поворот"});record=GUILayout.Toggle(record,"Записывать оба вида в PNG (10 кадров/с, замедляет просмотр)");

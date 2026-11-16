@@ -33,10 +33,13 @@ namespace UHPA.Playground.Tests
                 Assert.That(visual, Is.Not.Null);
                 Assert.That(RigBinder.TryBind(visual, definition, out var binding, out _), Is.True);
                 // Lab fixtures ship in reference pose. Binding before animation captures its bind frame.
+                var palmReference = IndependentPalmMeasurement.CaptureDigitlessReference(binding);
                 var character = visual.gameObject.AddComponent<UHPACharacter>();
                 character.Initialize(definition);
                 character.AutomaticUpdate = false;
                 actor.SetActive(true);
+                // RigData exists only after OnEnable binds the character.
+                IndependentPalmMeasurement.ReportAxes(binding, character.RigData.Body.LeftArm, character.RigData.Body.RightArm, palmReference);
                 Assert.That(character.Graph, Is.Not.Null);
                 character.Graph.SetManualUpdate(true);
                 var baked = character.RigData.Body;
@@ -89,7 +92,7 @@ namespace UHPA.Playground.Tests
                         var planned = left ? source.Output.LeftHand : source.Output.RightHand;
                         int index = left ? 0 : 1;
                         if (!running)
-                            maximumPalmAngle[index] = Mathf.Max(maximumPalmAngle[index], CheckPalmMedial(hand, visual, arm, side, sample));
+                            maximumPalmAngle[index] = Mathf.Max(maximumPalmAngle[index], CheckPalmMedial(hand, visual, palmReference[left ? 0 : 1], side, sample));
                         if (frame >= 60)
                         {
                             Vector3 actualUpper = elbow.position - shoulder.position;
@@ -171,10 +174,13 @@ namespace UHPA.Playground.Tests
                 actor.SetActive(false);
                 var visual = actor.transform.Find("Visual");
                 Assert.That(RigBinder.TryBind(visual, definition, out var binding, out _), Is.True);
+                var palmReference = IndependentPalmMeasurement.CaptureDigitlessReference(binding);
                 var character = visual.gameObject.AddComponent<UHPACharacter>();
                 character.Initialize(definition);
                 character.AutomaticUpdate = false;
                 actor.SetActive(true);
+                // RigData exists only after OnEnable binds the character.
+                IndependentPalmMeasurement.ReportAxes(binding, character.RigData.Body.LeftArm, character.RigData.Body.RightArm, palmReference);
                 Assert.That(character.Graph, Is.Not.Null);
                 character.Graph.SetManualUpdate(true);
                 var source = new UHPAGaitMotionSource(character.RigData, UHPAGaitSettings.Default);
@@ -209,7 +215,13 @@ namespace UHPA.Playground.Tests
                         float side = left ? -1 : 1;
                         var arm = left ? character.RigData.Body.LeftArm : character.RigData.Body.RightArm;
                         float reach = arm.Reach;
-                        maximumPalmAngle = Mathf.Max(maximumPalmAngle, CheckPalmMedial(hand, visual, arm, side, sample));
+                        maximumPalmAngle = Mathf.Max(maximumPalmAngle, CheckPalmMedial(hand, visual, palmReference[left ? 0 : 1], side, sample));
+                        if (body == "GloomSprout")
+                        {
+                            IndependentPalmMeasurement.PosedNormal(hand, palmReference[left ? 0 : 1], side, out var thumb);
+                            Assert.That(Vector3.Dot(thumb, visual.forward), Is.GreaterThan(.3f),
+                                sample + " GloomSprout idle thumb must point forward");
+                        }
                         Assert.That(side * Vector3.Dot(hand.position - elbow.position, visual.right), Is.GreaterThanOrEqualTo(-.02f * reach),
                             sample + " forearm must not point inward toward the waist");
                     }
@@ -221,10 +233,10 @@ namespace UHPA.Playground.Tests
             finally { Object.DestroyImmediate(actor); }
         }
 
-        private static float CheckPalmMedial(Transform hand, Transform root, UHPALimbData arm, float side, string sample)
+        private static float CheckPalmMedial(Transform hand, Transform root, Vector3 digitlessReference, float side, string sample)
         {
-            Vector3 normal = hand.TransformDirection((Vector3)arm.PalmNormalLocal);
-            Assert.That(normal.sqrMagnitude, Is.GreaterThan(.99f), sample + " requires a calibrated unit palm normal");
+            Vector3 normal = IndependentPalmMeasurement.PosedNormal(hand, digitlessReference, side, out _);
+            Assert.That(normal.sqrMagnitude, Is.GreaterThan(.99f), sample + " requires a geometric unit palm normal");
             float angle = Vector3.Angle(normal, -side * root.right);
             Assert.That(angle, Is.LessThan(35f), sample + " palm normal must face medially");
             return angle;
@@ -243,5 +255,99 @@ namespace UHPA.Playground.Tests
                 Assert.That(limitedByPose, Is.True, sample + " must satisfy clearance whenever the anatomical pose cap permits it");
         }
     }
+    // Deliberately uses posed joints, never the bake's geometry helper or PalmNormalLocal.
+    internal static class IndependentPalmMeasurement
+    {
+        internal static Vector3[] CaptureDigitlessReference(RigBinding rig)
+        {
+            // LabHealthyDemo evaluates once during StartRun, so recover reference transforms
+            // from the profile rather than capturing an already corrected wrist.
+            Matrix4x4 BindMatrix(Transform joint)
+            {
+                if (joint == rig.Root) return rig.Root.localToWorldMatrix;
+                Vector3 position = joint.localPosition;
+                Quaternion rotation = joint.localRotation;
+                foreach (var mapping in rig.Definition.Bones)
+                    if (rig[mapping.Role] == joint) { position = mapping.RestPosition; rotation = mapping.RestRotation; break; }
+                return BindMatrix(joint.parent) * Matrix4x4.TRS(position, rotation, joint.localScale);
+            }
+            Quaternion BindRotation(Transform joint)
+            {
+                if (joint == rig.Root) return rig.Root.rotation;
+                Quaternion rotation = joint.localRotation;
+                foreach (var mapping in rig.Definition.Bones)
+                    if (rig[mapping.Role] == joint) { rotation = mapping.RestRotation; break; }
+                return BindRotation(joint.parent) * rotation;
+            }
+            var result = new Vector3[2];
+            for (int i = 0; i < 2; i++)
+            {
+                var hand = rig[i == 0 ? BoneRole.LeftHand : BoneRole.RightHand];
+                var elbow = rig[i == 0 ? BoneRole.LeftLowerArm : BoneRole.RightLowerArm];
+                float side = i == 0 ? -1 : 1;
+                var forearm = (BindMatrix(hand).MultiplyPoint3x4(Vector3.zero)
+                    - BindMatrix(elbow).MultiplyPoint3x4(Vector3.zero)).normalized;
+                var medial = -side * rig.Root.right;
+                var normal = Vector3.ProjectOnPlane(-rig.Root.up, forearm);
+                if (normal.sqrMagnitude < 1e-6f) normal = Vector3.ProjectOnPlane(medial, forearm);
+                normal.Normalize();
+                if (Vector3.Dot(normal, medial) < -1e-5f) normal = -normal;
+                result[i] = Quaternion.Inverse(BindRotation(hand)) * normal;
+            }
+            return result;
+        }
+
+        internal static void ReportAxes(RigBinding rig, UHPALimbData left, UHPALimbData right, Vector3[] reference)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var hand = rig[i == 0 ? BoneRole.LeftHand : BoneRole.RightHand];
+                var elbow = rig[i == 0 ? BoneRole.LeftLowerArm : BoneRole.RightLowerArm];
+                float side = i == 0 ? -1 : 1;
+                var oldNormal = hand.TransformDirection(reference[i]);
+                var oldThumb = hand.InverseTransformDirection(side * Vector3.Cross(oldNormal, hand.position - elbow.position).normalized);
+                var arm = i == 0 ? left : right;
+                PosedNormal(hand, reference[i], side, out var thumb);
+                TestContext.WriteLine(rig.Root.name + (i == 0 ? "/L" : "/R")
+                    + " rule=" + (thumb.sqrMagnitude > 0 ? "finger/thumb geometry" : "digitless bind-pose fallback")
+                    + " hand-local normal " + reference[i].ToString("F5") + " -> " + ((Vector3)arm.PalmNormalLocal).ToString("F5")
+                    + "; thumb " + oldThumb.ToString("F5") + " -> " + ((Vector3)arm.PalmThumbAxisLocal).ToString("F5")
+                    + "; inner=" + ((Vector3)arm.PalmInnerAxisLocal).ToString("F5"));
+            }
+        }
+
+        internal static Vector3 PosedNormal(Transform hand, Vector3 digitlessReference, float side, out Vector3 thumbDirection)
+        {
+            Transform thumb = null;
+            Vector3 fingerSum = Vector3.zero;
+            int fingerCount = 0;
+            foreach (var joint in hand.GetComponentsInChildren<Transform>(true))
+            {
+                if (joint == hand) continue;
+                string name = joint.name.ToLowerInvariant();
+                string parent = joint.parent == hand ? "" : joint.parent.name.ToLowerInvariant();
+                bool IsThumb(string n) => n.Contains("thumb") || n.Contains("pollex");
+                bool IsFinger(string n) => n.Contains("index") || n.Contains("middle")
+                    || n.Contains("ring") || n.Contains("pinky") || n.Contains("little");
+                if (IsThumb(name) && !IsThumb(parent)) thumb = joint;
+                if (IsFinger(name) && !IsFinger(parent))
+                {
+                    fingerSum += joint.position - hand.position;
+                    fingerCount++;
+                }
+            }
+            thumbDirection = Vector3.zero;
+            if (thumb == null && fingerCount == 0)
+                return hand.TransformDirection(digitlessReference);
+            Assert.That(thumb, Is.Not.Null, "A fingered test body must expose a thumb landmark");
+            Assert.That(fingerCount, Is.GreaterThan(0), "A fingered test body must expose finger landmarks");
+            var fingers = fingerSum.normalized;
+            thumbDirection = Vector3.ProjectOnPlane(thumb.position - hand.position, fingers).normalized;
+            var normal = side * Vector3.Cross(fingers, thumbDirection).normalized;
+            Assert.That(normal.sqrMagnitude, Is.GreaterThan(.99f), "Posed digit landmarks must span the palm plane");
+            return normal;
+        }
+    }
+
 }
 #endif

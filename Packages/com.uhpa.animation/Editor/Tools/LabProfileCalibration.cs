@@ -13,7 +13,7 @@ namespace UHPA.Editor.Tools
         private const string Profiles = "Assets/UHPAPlayground/Data/Profiles/";
         private static readonly string[] Bodies = { "GloomSprout", "zombie-rigged", "IndependentMannequin" };
 
-        [MenuItem("UHPA/Profiles/Calibrate Lab Bodies (soles + arm clearance)")]
+        [MenuItem("UHPA/Profiles/Calibrate Lab Bodies (soles + arm clearance + crawl contacts)")]
         public static void CalibrateAll()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -28,9 +28,10 @@ namespace UHPA.Editor.Tools
                 RefreshVerifiedSource(record.SourceAssetPath, path);
                 RequireSuccess(UHPAAuthoring.CalibrateSolePoints(record.SourceAssetPath, path), body);
                 RequireSuccess(UHPAAuthoring.CalibrateArmClearance(record.SourceAssetPath, path), body);
+                RequireSuccess(UHPAAuthoring.CalibrateCrawlContacts(record.SourceAssetPath, path), body);
                 count++;
             }
-            Debug.Log("[UHPA] Calibrated soles and arm clearance for " + count + " lab candidate profiles; run fresh probes before acceptance.");
+            Debug.Log("[UHPA] Calibrated soles, arm clearance and crawl contacts for " + count + " lab candidate profiles; run fresh probes before acceptance.");
         }
 
         private static void RefreshVerifiedSource(string sourcePath, string profilePath)

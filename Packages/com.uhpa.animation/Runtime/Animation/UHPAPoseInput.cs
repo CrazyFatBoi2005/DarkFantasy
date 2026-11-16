@@ -3,6 +3,13 @@ using UHPA.Baked;
 
 namespace UHPA.Animation
 {
+    /// <summary>The middle-contact payload is shared with an optional arm shoulder-origin target.</summary>
+    public enum UHPALimbAuxiliaryTargetMode : byte
+    {
+        MiddleContact = 0,
+        Shoulder = 1
+    }
+
     /// <summary>End-bone target in the root rotation frame, in metres (no root scale).
     /// Position optionally starts at the evaluated upper joint; rotation optionally uses the solved lower segment.</summary>
     public struct UHPALimbTarget
@@ -10,15 +17,60 @@ namespace UHPA.Animation
         public float3 Position;
         // Root-axis displacement from the evaluated upper joint (default remains absolute root space).
         public byte PositionRelativeToUpper;
-        public quaternion Rotation;
+        // Keep mode bytes together so each limb pays for alignment padding only once.
         // Opt-in forearm/shin frame; zero preserves existing absolute root-frame targets.
         public byte RotationRelativeToLower;
+        // Occupies existing alignment padding: the lossless packet remains 508 bytes.
+        public UHPALimbAuxiliaryTargetMode AuxiliaryTargetMode;
+        public quaternion Rotation;
         public float3 BendHint;
         public float Weight;
+        // Reference-mantle forearms carry the incoming lower frame with the solved upper before alignment.
+        public float LowerBaseFollowWeight;
+        // Tagged union: MiddleContact retains the original knee/contact payload. Shoulder uses the
+        // same full-precision fields for the desired upper-arm origin in root rotation space and weight.
+        // A producer cannot request middle contact and shoulder motion on the same limb simultaneously.
+        // Separate knee target keeps ankle IK continuous throughout the stand/crawl blend.
+        public float MiddleTargetWeight;
+        public float3 MiddlePosition;
+        public float3 TrailingDirection;
+        // Zero depth disables contact correction for existing pose producers.
+        public float3 ContactNormal;
+        public float ContactDepth;
 
-        public bool IsFinite => BurstTwoSegmentSolver.Finite(Position)
+        public bool UsesShoulderTarget => AuxiliaryTargetMode == UHPALimbAuxiliaryTargetMode.Shoulder;
+        public float3 ShoulderPosition
+        {
+            get => MiddlePosition;
+            set { AuxiliaryTargetMode = UHPALimbAuxiliaryTargetMode.Shoulder; MiddlePosition = value; }
+        }
+        public float ShoulderTargetWeight
+        {
+            get => UsesShoulderTarget ? MiddleTargetWeight : 0f;
+            set { AuxiliaryTargetMode = UHPALimbAuxiliaryTargetMode.Shoulder; MiddleTargetWeight = value; }
+        }
+
+        public void SetShoulderTarget(float3 position, float weight)
+        {
+            AuxiliaryTargetMode = UHPALimbAuxiliaryTargetMode.Shoulder;
+            MiddlePosition = position;
+            MiddleTargetWeight = weight;
+        }
+
+        public UHPALimbTarget WithShoulderTarget(float3 position, float weight)
+        {
+            var result = this;
+            result.SetShoulderTarget(position, weight);
+            return result;
+        }
+
+        public bool IsFinite => (AuxiliaryTargetMode == UHPALimbAuxiliaryTargetMode.MiddleContact
+                || AuxiliaryTargetMode == UHPALimbAuxiliaryTargetMode.Shoulder)
+            && BurstTwoSegmentSolver.Finite(Position)
             && BurstTwoSegmentSolver.Finite(Rotation) && BurstTwoSegmentSolver.Finite(BendHint)
-            && math.isfinite(Weight);
+            && math.isfinite(Weight) && math.isfinite(LowerBaseFollowWeight) && math.isfinite(MiddleTargetWeight)
+            && BurstTwoSegmentSolver.Finite(MiddlePosition) && BurstTwoSegmentSolver.Finite(TrailingDirection)
+            && BurstTwoSegmentSolver.Finite(ContactNormal) && math.isfinite(ContactDepth);
     }
 
     /// <summary>Replaced as a whole each frame. Rotation offsets use root axes.</summary>
@@ -55,7 +107,9 @@ namespace UHPA.Animation
             && BurstTwoSegmentSolver.Finite(PelvisRotation) && math.isfinite(ProceduralWeight)
             && ValidOffset(SpineRotation) && ValidOffset(ChestRotation)
             && ValidOffset(NeckRotation) && ValidOffset(HeadRotation)
-            && LeftLeg.IsFinite && RightLeg.IsFinite && LeftArm.IsFinite && RightArm.IsFinite;
+            && LeftLeg.IsFinite && RightLeg.IsFinite && LeftArm.IsFinite && RightArm.IsFinite
+            && LeftLeg.AuxiliaryTargetMode == UHPALimbAuxiliaryTargetMode.MiddleContact
+            && RightLeg.AuxiliaryTargetMode == UHPALimbAuxiliaryTargetMode.MiddleContact;
     }
 
     public struct UHPAJobDiagnostics
