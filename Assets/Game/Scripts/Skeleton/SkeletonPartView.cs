@@ -132,12 +132,20 @@ namespace DarkFantasy.Skeleton
             }
         }
 
-        internal void LandFromReturn(Vector3 position)
+        internal void LandFromReturn(Vector3 position, Collider[] transientOverlaps)
         {
             transform.position = PhysicsBody.position = position;
             PhysicsBody.linearVelocity = PhysicsBody.angularVelocity = Vector3.zero;
             safePosition = position;
             if (deathFlight) DeathLanded = true;
+            // A reserve never ejects other players or items. Collision resumes as soon as the skull clears them.
+            if (transientOverlaps == null || !shape || !shape.enabled) return;
+            foreach (var other in transientOverlaps)
+            {
+                if (!other || other == shape || Physics.GetIgnoreCollision(shape, other)) continue;
+                Physics.IgnoreCollision(shape, other, true);
+                ignoredBodyShapes.Add((shape, other));
+            }
         }
 
         public bool DeathFlightPending => deathFlight && !DeathLanded;

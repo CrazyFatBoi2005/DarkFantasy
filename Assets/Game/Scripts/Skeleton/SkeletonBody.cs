@@ -115,6 +115,28 @@ namespace DarkFantasy.Skeleton
                 Array.Empty<Quaternion>(), floor);
         }
 
+        internal void RestoreCheckpointPose(Vector3 position, Quaternion rotation)
+        {
+            LastRevivePosition = position;
+            LastReviveRotation = rotation;
+            if (AshDead)
+            {
+                FinishRevive(position, rotation);
+                return;
+            }
+            // The final death and the rewind can occur in the same server frame.
+            // A replica that never saw the ash state still needs the checkpoint pose.
+            var controller = GetComponent<CharacterController>();
+            bool wasEnabled = controller && controller.enabled;
+            if (wasEnabled) controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
+            if (wasEnabled) controller.enabled = true;
+            if (mover) mover.ResetMotionAfterRecovery();
+        }
+
         internal void FinishRevive(Vector3 position, Quaternion rotation)
         {
             if (!AshDead) return;

@@ -11,6 +11,8 @@ namespace DarkFantasy.FranksConveyor
         private BoxCollider[] threadFallAreas = System.Array.Empty<BoxCollider>();
         [SerializeField, Tooltip("Parent of the authored return supports. Direct children of a support mark landing points.")]
         private Transform threadReturnSupports;
+        [SerializeField, Tooltip("One protected stationary support under each fall route. It must stay open even when ordinary supports close.")]
+        private ThreadReturnSupport[] threadReturnReserves = System.Array.Empty<ThreadReturnSupport>();
 
         private ThreadReturnSupport[] supports = System.Array.Empty<ThreadReturnSupport>();
         private const float ReturnSeconds = .65f;
@@ -47,6 +49,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly HashSet<ulong> failedReturn = new();
         private readonly List<ulong> finishedReturns = new();
         private readonly List<Vector3> landedThisTick = new();
+        private readonly List<(SkeletonPartView skull, BoxCollider area)> fallingThisTick = new();
 
         private bool LegacyWaterReturnApplies()
         {
@@ -56,10 +59,13 @@ namespace DarkFantasy.FranksConveyor
 
         void FixedUpdate()
         {
-            if (!skeletonWorld || !skeletonWorld.Authority || supports.Length == 0) return;
+            if (!skeletonWorld || !skeletonWorld.Authority) return;
+            SyncCheckpointMembers();
+            if (TryResetDeadParty()) return;
+            if (supports.Length == 0) return;
             foreach (var body in skeletonWorld.Bodies)
             {
-                if (!body || !body.gameObject.activeInHierarchy) continue;
+                if (!body || !body.gameObject.activeInHierarchy || GuardCheckpointFall(body)) continue;
                 var skull = skeletonWorld.Part(body.BodyId * 3);
                 if (!skull || skull.Returning) continue;
                 if (skull.Location == PartLocation.World)
@@ -73,19 +79,31 @@ namespace DarkFantasy.FranksConveyor
                 if (body.TryGetComponent<CharacterController>(out var controller) && controller.enabled)
                     RememberSupportsAt(body.BodyId, position, controller.isGrounded);
                 var area = FindThreadFallArea(position);
-                if (area && body.TryDie()) BeginPierReturn(skull, area);
+                if (area && body.TryDie()) fallingThisTick.Add((skull, area));
             }
 
+            if (TryResetDeadParty())
+            {
+                fallingThisTick.Clear();
+                return;
+            }
+            foreach (var fall in fallingThisTick) BeginPierReturn(fall.skull, fall.area);
+            fallingThisTick.Clear();
             landedThisTick.Clear();
             foreach (var entry in pendingReturn)
             {
                 if (Time.fixedUnscaledTime < entry.Value.ready) continue;
                 var skull = skeletonWorld.Part(entry.Key * 3);
-                Vector3 destination = default;
-                bool safe = skull && TryPierLanding(entry.Key, entry.Value.area, out destination);
-                if (safe) landedThisTick.Add(destination);
-                skeletonWorld.EndSkullReturn(skull, safe ? destination : null);
-                if (!safe) ReportBlockedReturn(entry.Key);
+                if (skull)
+                {
+                    if (!TryPierLanding(entry.Key, entry.Value.area, out var destination, out var overlaps))
+                    {
+                        ReportBlockedReturn(entry.Key);
+                        continue;
+                    }
+                    landedThisTick.Add(destination);
+                    skeletonWorld.EndSkullReturn(skull, destination, overlaps);
+                }
                 finishedReturns.Add(entry.Key);
             }
             foreach (var bodyId in finishedReturns) pendingReturn.Remove(bodyId);
@@ -117,7 +135,7 @@ namespace DarkFantasy.FranksConveyor
         private void BeginPierReturn(SkeletonPartView skull, BoxCollider area)
         {
             if (pendingReturn.ContainsKey(skull.OriginalBodyId)) return;
-            if (!TryPierLanding(skull.OriginalBodyId, area, out var destination))
+            if (!TryPierLanding(skull.OriginalBodyId, area, out var destination, out _))
             {
                 ReportBlockedReturn(skull.OriginalBodyId);
                 return;
@@ -132,8 +150,7 @@ namespace DarkFantasy.FranksConveyor
         private void ReportBlockedReturn(ulong bodyId)
         {
             if (!failedReturn.Add(bodyId)) return;
-            Debug.LogWarning($"[DarkFantasy] Thread return: no safe landing in the fall route for player {bodyId}.", this);
-            Say("Нить не нашла свободную опору.");
+            Debug.LogError($"[DarkFantasy] Thread return reserve has no valid floor/clearance for player {bodyId}. Check the route's reserve setup.", this);
         }
 
         private void RememberSupportsAt(ulong bodyId, Vector3 position, bool grounded = false)
@@ -157,9 +174,10 @@ namespace DarkFantasy.FranksConveyor
             visited.Add(index);
         }
 
-        private bool TryPierLanding(ulong bodyId, BoxCollider area, out Vector3 position)
+        private bool TryPierLanding(ulong bodyId, BoxCollider area, out Vector3 position, out Collider[] transientOverlaps)
         {
             position = default;
+            transientOverlaps = null;
             if (!area || !area.transform.parent) return false;
             var route = area.transform.parent;
             if (visitedPierSupport.TryGetValue(bodyId, out var visited))
@@ -169,9 +187,9 @@ namespace DarkFantasy.FranksConveyor
                     if (support && support.transform.IsChildOf(route) && support.TryLanding(out position, IsBlockedLanding))
                         return true;
                 }
-            // The first support in this route is safe to use before any visit.
-            foreach (var support in supports)
-                if (support && support.transform.IsChildOf(route)) return support.TryLanding(out position, IsBlockedLanding);
+            foreach (var reserve in threadReturnReserves)
+                if (reserve && reserve.transform.IsChildOf(route) &&
+                    reserve.TryReserveLanding(IsBlockedLanding, out position, out transientOverlaps)) return true;
             return false;
         }
 

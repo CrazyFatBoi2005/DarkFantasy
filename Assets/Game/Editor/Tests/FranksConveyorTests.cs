@@ -92,6 +92,53 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void FourDistinctReserveLandingsRemainAvailableWithTheWholeReserveCoveredByAnItem()
+        {
+            var root = new GameObject("Covered reserve fixture");
+            try
+            {
+                var supportObject = new GameObject("Reserve");
+                supportObject.transform.SetParent(root.transform);
+                var centre = new Vector3(190, 200, 190);
+                supportObject.transform.position = centre;
+                var support = supportObject.AddComponent<DarkFantasy.Skeleton.ThreadReturnSupport>();
+                var box = supportObject.GetComponent<BoxCollider>();
+                box.size = new Vector3(2, 1, 2);
+                box.isTrigger = true;
+                var marker = new GameObject("Landing").transform;
+                marker.SetParent(support.transform, false);
+
+                BoxCollider Surface(string name, float y, float height)
+                {
+                    var surface = new GameObject(name);
+                    surface.transform.SetParent(root.transform);
+                    surface.transform.position = centre + Vector3.up * y;
+                    var collider = surface.AddComponent<BoxCollider>();
+                    collider.size = new Vector3(3, height, 3);
+                    return collider;
+                }
+
+                Surface("Stationary floor", -.2f, .4f);
+                var blocker = Surface("Moveable crate", .18f, .22f);
+                var item = blocker.gameObject.AddComponent<DarkFantasy.Items.HeldItem>();
+                Physics.SyncTransforms();
+                Assert.That(support.TryLanding(out _), Is.False);
+                var landings = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 4; i++)
+                {
+                    Assert.That(support.TryReserveLanding(p => landings.Exists(other => (p - other).sqrMagnitude < .16f),
+                        out var position, out var overlaps), Is.True);
+                    Assert.That(overlaps, Does.Contain(blocker));
+                    Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, position), Is.True);
+                    landings.Add(position);
+                }
+                Object.DestroyImmediate(item);
+                Assert.That(support.TryReserveLanding(null, out _, out _), Is.False, "Permanent obstructions must never be ignored.");
+            }
+            finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
         public void ThreadReturnVolumeFollowsSceneTransformAndBoxSize()
         {
             var zone = new GameObject("Edited return volume");

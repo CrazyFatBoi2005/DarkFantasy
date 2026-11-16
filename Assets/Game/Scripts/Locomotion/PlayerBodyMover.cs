@@ -55,6 +55,7 @@ namespace DarkFantasy.Locomotion
         [Header("Jump — factors of the rig, like the bench")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
         [SerializeField] private float gravity = -14f;
+        [Tooltip("Reference speed for the fall pose and ground contact. Free fall can exceed it.")]
         [SerializeField] private float terminalVelocityFactor = -13f;
         [Range(0f, 1f)]
         [SerializeField] private float groundStickFactor = 0.05f;
@@ -529,14 +530,12 @@ namespace DarkFantasy.Locomotion
 
             horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * steering * dt);
 
-            float terminal = TerminalSpeed;
-
             bool groundedBefore = IsGrounded;
             if (groundedBefore && vertical < 0f)
             {
                 // Seating bias, rig-sized — see DebugMover.groundStickFactor for what a human
                 // constant here does to LandingImpact on a 0.52 m leg.
-                vertical = terminal * Mathf.Clamp01(groundStickFactor);
+                vertical = TerminalSpeed * Mathf.Clamp01(groundStickFactor);
             }
 
             if (jumpDelayLeft >= 0f)
@@ -562,7 +561,7 @@ namespace DarkFantasy.Locomotion
                 vertical = Mathf.Sqrt(apex * -2f * gravity);
             }
 
-            vertical = Mathf.Max(vertical + gravity * dt, terminal);
+            vertical += gravity * dt;
 
             Vector3 velocity = horizontal + Vector3.up * vertical;
             float verticalBeforeMove = vertical;
