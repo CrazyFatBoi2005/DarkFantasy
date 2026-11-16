@@ -87,7 +87,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void NetworkPlayerUsesTheAcceptedSharedBaseWithoutChangingItsBoneOrder()
         {
-            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var skin = player.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s => s.name == "ZombieBody");
             // Meshy remains an import/retargeting fixture; the accepted live base is Gloom Sprout.
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(GloomSproutSetup.BasePath)

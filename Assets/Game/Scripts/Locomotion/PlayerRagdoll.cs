@@ -130,6 +130,7 @@ namespace DarkFantasy.Locomotion
             return true;
         }
 
+        private readonly CameraWallClamp cameraClamp = new();
         private Rigidbody physicsHead;
         private Vector3 cameraLocalPosition;
         private Quaternion cameraLocalRotation;
@@ -451,8 +452,11 @@ namespace DarkFantasy.Locomotion
             // While rising, the gather-blend in RiseRoutine owns the bones — copying the frozen
             // physics pose over it every frame would pin the corpse mid-crumple until the timer
             // ran out and then snap it upright in one frame.
-            if (!Dead || rising)
+            if (!Dead) return;
+            if (rising)
             {
+                if (eyeCamera != null && GetHeadSphere(out Vector3 centre, out _))
+                    eyeCamera.transform.position = ConstrainEye(centre, eyeCamera.transform.position);
                 return;
             }
 
@@ -473,9 +477,13 @@ namespace DarkFantasy.Locomotion
             if (eyeCamera != null && physicsHead != null)
             {
                 Transform skull = physicsHead.transform;
-                eyeCamera.transform.position = skull.TransformPoint(cameraLocalPosition);
+                Vector3 centre = skullShape ? skullShape.transform.TransformPoint(skullShape.center) : skull.position;
+                eyeCamera.transform.position = ConstrainEye(centre, skull.TransformPoint(cameraLocalPosition));
                 eyeCamera.transform.rotation = skull.rotation * cameraLocalRotation;
             }
         }
+
+        private Vector3 ConstrainEye(Vector3 skull, Vector3 desired)
+            => cameraClamp.ResolveFromSkull(transform, skull, desired, CameraWallClamp.NearPlaneRadius(eyeCamera), Physics.DefaultRaycastLayers);
     }
 }

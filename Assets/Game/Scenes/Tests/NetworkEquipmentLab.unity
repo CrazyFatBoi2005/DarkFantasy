@@ -295,6 +295,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3248822272434490065, guid: d307ac3e623a14383972d545b8239d0d, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3248822272434490065, guid: d307ac3e623a14383972d545b8239d0d, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 394181481
+      objectReference: {fileID: 0}
+    - target: {fileID: 3248822272434490065, guid: d307ac3e623a14383972d545b8239d0d, type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3248822272434490065, guid: d307ac3e623a14383972d545b8239d0d, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 3081653434
+      objectReference: {fileID: 0}
     - target: {fileID: 3756504731997445402, guid: d307ac3e623a14383972d545b8239d0d, type: 3}
       propertyPath: m_Name
       value: HatPickup
@@ -351,6 +367,22 @@ PrefabInstance:
     - target: {fileID: 109932573338408219, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473293963346014388, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473293963346014388, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1461304309
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473293963346014388, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
+      propertyPath: SceneMigrationSynchronization
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6473293963346014388, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 3247961599
       objectReference: {fileID: 0}
     - target: {fileID: 8258644524180606411, guid: 431777ebaeaa6425a9468513204d9367, type: 3}
       propertyPath: m_Name
@@ -636,7 +668,7 @@ MonoBehaviour:
   NetworkConfig:
     ProtocolVersion: 0
     NetworkTransport: {fileID: 1852024625}
-    PlayerPrefab: {fileID: 7204814142156882605, guid: bd08e6958b456e44da695fc4767e067a, type: 3}
+    PlayerPrefab: {fileID: 6700890361504134044, guid: 0a1ac22dd2c2d42e289fa31e98c925fb, type: 3}
     Prefabs:
       NetworkPrefabsLists:
       - {fileID: 11400000, guid: c065aa31ce5025c4ebf77aeaf014102b, type: 2}

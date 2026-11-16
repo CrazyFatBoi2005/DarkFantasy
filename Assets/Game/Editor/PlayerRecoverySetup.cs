@@ -23,7 +23,7 @@ namespace DarkFantasy.EditorTools
             var clips = LoadClips();
             if (clips.Length != 2 || clips.Any(c => !c.isHumanMotion))
                 throw new System.InvalidOperationException("Meshy recovery requires two humanoid clips.");
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var serialized = new SerializedObject(prefab.GetComponent<PlayerRecovery>());
             var refs = serialized.FindProperty("clips");
             if (refs.arraySize != 2) throw new System.InvalidOperationException("Recovery clips not assigned.");
@@ -71,7 +71,7 @@ namespace DarkFantasy.EditorTools
         {
             AnimationClip[] clips = LoadClips();
             if (clips.Length != 2) throw new System.InvalidOperationException("Expected both Meshy get-up clips.");
-            const string prefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+            const string prefabPath = "Assets/Game/Prefabs/Player.prefab";
             GameObject prefab = PrefabUtility.LoadPrefabContents(prefabPath);
             try { Wire(prefab, clips); PrefabUtility.SaveAsPrefabAsset(prefab, prefabPath); }
             finally { PrefabUtility.UnloadPrefabContents(prefab); }
@@ -96,7 +96,7 @@ namespace DarkFantasy.EditorTools
             PlayableGraph graph = default;
             try
             {
-                host = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab"), preview);
+                host = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab"), preview);
                 foreach (MonoBehaviour script in host.GetComponentsInChildren<MonoBehaviour>(true)) script.enabled = false;
                 foreach (Camera child in host.GetComponentsInChildren<Camera>(true)) child.enabled = false;
                 foreach (AudioListener listener in host.GetComponentsInChildren<AudioListener>(true)) listener.enabled = false;

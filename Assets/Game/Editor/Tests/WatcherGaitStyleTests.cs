@@ -38,6 +38,38 @@ namespace DarkFantasy.EditorTests
             finally{if(rig!=null)UHPARigDataRegistry.Release(rig);Object.DestroyImmediate(root);}
         }
 
+        [Test]
+        public void EightFramePoseKeepsTheRootAndGaitLiveBetweenSamples()
+        {
+            var root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Watcher/WatcherPlayer.fbx"));
+            UHPARigData rig = null;
+            try
+            {
+                var anatomy = AssetDatabase.LoadAssetAtPath<RigDefinition>("Assets/Game/Art/Watcher/WatcherAnatomy.asset");
+                Assert.That(RigBinder.TryBind(root.transform, anatomy, out var binding, out _), Is.True);
+                rig = UHPARigDataRegistry.Acquire(HumanoidMeasurements.Capture(binding));
+                var source = new WatcherStyleMotionSource(rig, WatcherGaitStyle.Default) { PoseFps = 8 };
+                var previous = new UHPAPoseInput();
+                int changes = 0;
+                for (int i = 1; i <= 120; i++)
+                {
+                    var pos = new float3(0, i / 240f, i / 60f);
+                    source.SetInput(new UHPAGaitInput { RootPosition = pos, RootRotation = quaternion.identity,
+                        ActualVelocity = new float3(0, 0, 1), GroundPoint = pos, GroundNormal = new float3(0, 1, 0),
+                        SupportRotation = quaternion.identity, SupportDeltaRotation = quaternion.identity,
+                        HasGroundedSample = 1, Grounded = 1 });
+                    var output = new UHPAPoseInput();
+                    source.Fill(ref output, 1f / 60);
+                    Assert.That(math.distance(pos, output.RootPosition), Is.LessThan(.00001f));
+                    Assert.That(output.PelvisOffset.y, Is.GreaterThan(-.25f));
+                    if (i > 1 && math.distancesq(previous.LeftLeg.Position, output.LeftLeg.Position) > 1e-8f) changes++;
+                    previous = output;
+                }
+                Assert.That(changes, Is.InRange(12, 16));
+            }
+            finally { if (rig != null) UHPARigDataRegistry.Release(rig); Object.DestroyImmediate(root); }
+        }
+
         [TestCase(60)]
         [TestCase(1000)]
         public void KneeSmoothingCannotRatchetTheTorsoIntoACrouch(int hz)

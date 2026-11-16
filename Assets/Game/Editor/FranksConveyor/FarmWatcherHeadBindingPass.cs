@@ -17,7 +17,7 @@ namespace DarkFantasy.EditorTools
     [InitializeOnLoad]
     public static class FarmWatcherHeadBindingPass
     {
-        public const string PrefabPath = "Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab";
+        public const string PrefabPath = "Assets/Game/Prefabs/Player.prefab";
         private const string Output = "output/farm-watcher-head-binding";
         private static IEnumerator<object> proof;
         private static double proofDeadline;

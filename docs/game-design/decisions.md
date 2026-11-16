@@ -347,3 +347,11 @@ Seven cells (four clothing, amulet, two switchable hand positions), actual playe
 ## 2026-11-16 — Interactive well prototype
 
 Use the approved 64×64 well and crank in an isolated review scene. The shaft mouth stays open. The prototype turns the crank while the player aims at the hub and holds E, with visible rotation as immediate feedback. Release or loss of focus stops the turn at the current angle. What turning causes is an open design question; no farm objectives or game state are attached. See the [review scene and video](../testing/interactive-well/README.md).
+
+## 2026-11-16 — Один игрок во всех сценах, 8 fps на всех персонажах
+
+Решение владельца. Во всех игровых и тестовых сценах, нынешних и будущих, игрок один: `Assets/Game/Prefabs/Player.prefab`. В нём собрано всё новое из разных веток: движение на UHPA и клипах Watcher, удержание предметов кооперативного игрока фермы, сеть и экипировка прежнего игрока-зомби, позы карты и воскрешения. Тело зомби (`NetPlayer`) из игры убрано, как и копии игрока внутри отдельных сцен.
+
+Позы всех персонажей, игрока и NPC, показываются с частотой 8 кадров в секунду. Частота задана один раз в коде (`CharacterPoseCadence.Fps`). Компонент `PoseCadenceHold` удерживает позу между кадрами в самом конце кадра, чем бы она ни была построена: клипами, UHPA или аниматором. Камера, ввод и физика работают на частоте игры.
+
+Почему: новые части жили в разных префабах игрока, поэтому на плейтесте фермы владелец увидел старое движение. Правило держит тест `SharedPlayerGuardTests`: он падает, если сцена строит своего игрока или у персонажа нет удержания позы.
