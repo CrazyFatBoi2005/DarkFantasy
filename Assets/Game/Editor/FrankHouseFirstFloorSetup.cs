@@ -271,11 +271,11 @@ namespace DarkFantasy.EditorTools
             item.FindProperty("displayName").stringValue = "Овца";
             item.FindProperty("handCount").intValue = 2;
             item.FindProperty("bulkyThrowable").boolValue = true;
-            var gripX = collider.size.x*.42f;
-            var right = Group(sheep.transform,"Right grip");
-            var left = Group(sheep.transform,"Left grip");
-            right.localPosition = new Vector3(gripX,-.12f,0);
-            left.localPosition = new Vector3(-gripX,-.12f,0);
+            var right = Group(sheep.transform,"Right palm under flank");
+            var left = Group(sheep.transform,"Left palm under chest");
+            right.localPosition = new Vector3(-.10f,-.065f,-.23f);
+            left.localPosition = new Vector3(-.10f,-.055f,.20f);
+            right.localRotation = Quaternion.Euler(0,90,0);
             item.FindProperty("grip").objectReferenceValue = right;
             item.FindProperty("secondaryGrip").objectReferenceValue = left;
             item.ApplyModifiedPropertiesWithoutUndo();

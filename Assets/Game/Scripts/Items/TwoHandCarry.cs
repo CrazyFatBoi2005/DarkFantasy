@@ -16,7 +16,8 @@ namespace DarkFantasy.Items
         private Transform anchor;
         private readonly Transform[] bones = new Transform[6];
         private readonly Quaternion[] clean = new Quaternion[6], output = new Quaternion[6], goal = new Quaternion[6];
-        private readonly Quaternion[] basis = new Quaternion[2];
+        private readonly Quaternion[] basis = new Quaternion[2], cradleBasis = new Quaternion[2];
+        private readonly Vector3[] cradlePalm = new Vector3[2];
         private HeldItem item;
         private Vector3 liftFrom;
         private float liftTime, weight;
@@ -42,6 +43,26 @@ namespace DarkFantasy.Items
                         bones[i + 2].InverseTransformDirection(Vector3.Cross(index.position - bones[i + 2].position,
                             little.position - bones[i + 2].position)));
                 else basis[side] = Quaternion.identity;
+
+                var hand = bones[i + 2];
+                if (!hand) continue;
+                // Some imported Humanoid avatars leave fingers unassigned even though the mesh uses them.
+                var fingers = hand.GetComponentsInChildren<Transform>(true);
+                Transform Finger(Transform mapped, string suffix) => mapped ? mapped :
+                    System.Array.Find(fingers, bone => bone.name.EndsWith(suffix, System.StringComparison.OrdinalIgnoreCase));
+                index = Finger(index, "HandIndex1");
+                middle = Finger(middle, "HandMiddle1");
+                little = Finger(little, "HandPinky1");
+                if (index && middle && little)
+                {
+                    var a = hand.InverseTransformPoint(index.position);
+                    var b = hand.InverseTransformPoint(middle.position);
+                    var c = hand.InverseTransformPoint(little.position);
+                    cradlePalm[side] = ItemHands.ResolvePalmContact(a,b,c,.65f,0);
+                    var normal = Vector3.Cross(a,c).normalized;
+                    cradleBasis[side] = Quaternion.LookRotation(b, normal);
+                }
+                else cradleBasis[side] = basis[side];
             }
         }
 
@@ -97,9 +118,13 @@ namespace DarkFantasy.Items
                 liftTime += dt;
                 Bounds bounds = item.CarryLocalBounds;
                 Vector3 scale = item.transform.lossyScale;
-                float depth = bounds.extents.z * Mathf.Abs(scale.z);
+                bool cradle = item.IsBulkyThrowable;
+                var rotation = cradle ? item.transform.localRotation : Quaternion.identity;
+                var forward = Quaternion.Inverse(rotation) * Vector3.forward;
+                var extents = Vector3.Scale(bounds.extents, scale);
+                float depth = Mathf.Abs(forward.x*extents.x)+Mathf.Abs(forward.y*extents.y)+Mathf.Abs(forward.z*extents.z);
                 float height = Vector3.Dot((bones[0].position + bones[3].position) * .5f - transform.position, transform.up);
-                Vector3 gripOffset = Vector3.Scale(item.transform.InverseTransformPoint(item.Grip.position) - bounds.center, scale);
+                Vector3 gripOffset = rotation * Vector3.Scale(item.transform.InverseTransformPoint(item.Grip.position) - bounds.center, scale);
                 Vector3 destination = Vector3.up * (height * carryHeight)
                     + Vector3.forward * (depth + bodyClearance) + gripOffset;
                 float t = Mathf.Clamp01(liftTime / liftSeconds); t = t * t * (3f - 2f * t);
@@ -110,8 +135,14 @@ namespace DarkFantasy.Items
                     int i = side * 3;
                     Transform grip = side == 0 ? item.Grip : item.SecondaryGrip;
                     Vector3 outward = transform.right * (side == 0 ? 1f : -1f);
-                    Solve(bones[i], bones[i + 1], bones[i + 2], grip.position, outward - transform.forward * .15f);
-                    bones[i + 2].rotation = Quaternion.LookRotation(transform.up, -outward) * Quaternion.Inverse(basis[side]);
+                    var hand = bones[i + 2];
+                    var handRotation = cradle
+                        ? Quaternion.LookRotation(transform.forward, transform.up) * Quaternion.Inverse(cradleBasis[side])
+                        : Quaternion.LookRotation(transform.up, -outward) * Quaternion.Inverse(basis[side]);
+                    var target = grip.position;
+                    if (cradle) target -= handRotation * Vector3.Scale(cradlePalm[side], hand.lossyScale);
+                    Solve(bones[i], bones[i + 1], hand, target, outward - transform.forward * .15f);
+                    hand.rotation = handRotation;
                 }
                 for (int i = 0; i < bones.Length; i++) if (bones[i] != null) goal[i] = bones[i].localRotation;
             }

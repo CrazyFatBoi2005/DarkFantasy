@@ -61,6 +61,7 @@ namespace DarkFantasy.FranksConveyor
                 if (!renderer || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy
                     || (view.cullingMask & (1 << renderer.gameObject.layer)) == 0) continue;
                 Mesh mesh = null;
+                var matrix = renderer.localToWorldMatrix;
                 if (renderer is SkinnedMeshRenderer skin)
                 {
                     if (!baked.TryGetValue(skin, out mesh))
@@ -69,12 +70,15 @@ namespace DarkFantasy.FranksConveyor
                         baked.Add(skin, mesh);
                     }
                     skin.BakeMesh(mesh, false);
+                    // Unity's baked vertices already contain the skin's scale. Applying it again
+                    // draws a giant detached outline for rigs imported at centimetre scale.
+                    matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
                 }
                 else if (renderer is MeshRenderer && renderer.TryGetComponent<MeshFilter>(out var filter))
                     mesh = filter.sharedMesh;
                 if (!mesh) continue;
                 for (int i = 0; i < mesh.subMeshCount; i++)
-                    Graphics.DrawMesh(mesh, renderer.localToWorldMatrix, outlineMaterial, renderer.gameObject.layer, view,
+                    Graphics.DrawMesh(mesh, matrix, outlineMaterial, renderer.gameObject.layer, view,
                         i, properties, ShadowCastingMode.Off, false, null, LightProbeUsage.Off);
             }
         }

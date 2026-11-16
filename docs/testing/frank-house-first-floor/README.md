@@ -10,6 +10,8 @@
 
 [Подъём в Play Mode](ladder-in-play.png) · [Игрок и овца в кабинете после броска](office-in-play.png).
 
-[Ходьба и взгляд в сторону](sheep-gait.gif) · [Удар о стену в руках](sheep-held-impact.png) · [Хват двумя руками](sheep-two-hands.png) · [Овца встаёт и уходит в кабинете](sheep-wander-office.png).
+[Ходьба и взгляд в сторону](sheep-gait.gif) · [Удар о стену в руках](sheep-held-impact.png) · [Хват до исправления](sheep-grip-before.png) · [Хват после исправления](sheep-grip-after.png) · [Овца встаёт и уходит в кабинете](sheep-wander-office.png).
 
 Блеяние: [Eviatar Bach, Sheep bleat (CC0)](https://commons.wikimedia.org/wiki/File:Sheep_bleat.ogg).
+
+[Контур в полёте до исправления](sheep-outline-before.png) · [Контур после исправления](sheep-outline-after.png).
