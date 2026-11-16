@@ -13,6 +13,6 @@ Input roles: actual [game image](../../../docs/ui/evidence/2026-11-16/inventory-
 
 UI interpretation of [readability/feedback notes](../../../notes/01_геймдизайн.md#игрок-и-обучение): rich sculpted frames surround dark usable cell interiors and legible labels. The stone motifs themselves are proposals for this screen, not established rules from the notes.
 
-Built-in image_gen, no CLI/API fallback. Exact normalized prompts and reference roles are retained in [prompts.json](prompts.json). Originals remain under the generated_images directory. These files have not been committed/pushed as approved art.
+Built-in image_gen, no CLI/API fallback. Exact normalized prompts and reference roles are retained in [prompts.json](prompts.json). Originals remain under the generated_images directory. These files are versioned as concept/provenance records in the UI checkpoint. They are not in-game captures. The next art pass must adapt the selected B architecture to the setting’s low-poly / PSX style.
 
 Production decorative assets are now derived separately, without baked text, characters or items. Native implementation evidence must be recorded independently.

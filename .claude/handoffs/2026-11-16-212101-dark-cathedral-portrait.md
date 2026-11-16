@@ -3,7 +3,7 @@
 ## Session Metadata
 - Created: 2026-11-16 21:21, Asia/Qyzylorda.
 - Project: C:/Users/zakor/.codex/worktrees/ui-publish/Dark fantasy
-- Branch: codex/equipment-ui. Spec commit fb3858cbd; implementation publication pending final native repeat.
+- Branch: codex/equipment-ui. Spec commit fb3858cbd; implementation/evidence commit677185b66 pushed. Draft PR56 title/body updated and its remote head verified at677185b663646dd5d17ac6e6e912088c0e6bfda9.
 
 ## Handoff Chain
 Continues from and supersedes [.claude/handoffs/2026-11-16-200157-gothic-equipment-focus.md](2026-11-16-200157-gothic-equipment-focus.md). The user reproduced broken head/arms and a tiny character after its controlled54/54 result; do not treat that old report as acceptance.
@@ -39,8 +39,8 @@ User selected detailed charcoal stone Gothic architecture, pale carved edges and
 Final EditMode run53/53 passed at21:22:45. Final actual Play report at16:23:36Z passed: real lantern thumbnail/pickup/E prompt/occlusion, both held and empty six-category closeups, all7 cells, Back, preserved source gaze and actor position;566 render samples, max position/angle drift0, canonical standing=True, runtime errors0. Overview size0.9936089 before vs0.9996254 after real drop displaced12m. Inspected actual Watcher overview/head/forearm images; head and arms are naturally posed and the scale is correct. The final repeat also verified an actual1.2m displacement and wall.65m ahead, then restored the actor/wall. Some captures show UI clipping: keep it open despite logic-test success.
 
 ## Immediate Next Steps
-1. Commit/push the scoped checkpoint and update draft PR56 with current53-test/566-sample results, actual screenshot links, next PSX art pass and known intermittent UI clipping. Do not merge. Confirm remote head before claiming publication.
-2. Show current actual overview/head images to user. Current art is detailed stone, not yet the requested PSX styling. Preserve all imperfect evidence and state the open issue.
+1. Publication is complete:677185b66 pushed; draft PR56 has current53-test/566-sample results, actual screenshot links, next PSX art pass and known intermittent UI clipping. Do not merge. Verify current state before any later publication.
+2. Current actual overview/head images are ready for the final reply; an overview was already shown in commentary. Current art is detailed stone, not yet the requested PSX styling. Preserve all imperfect evidence and state the open issue.
 3. Next work: revise stone frame artwork toward larger low-poly facets/coarse textures while retaining Gothic B architecture; investigate intermittent UI clipping during manual portrait rendering. Re-check the real game states afterward. No new generation or implementation is requested before the current showing.
 
 ## Environment State
