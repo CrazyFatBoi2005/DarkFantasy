@@ -50,6 +50,7 @@ namespace DarkFantasy.FranksConveyor
         {sorting=conveyor;player=actor;carryAnchor=held;hubSpawn=hub;ritualSpot=ritual;frontDoor=door;key=keyObject;frank=owner;windowLight=warning;sun=daylight;daySky=skyDay;nightSky=skyNight;ingredient=jar;bell=signal;}
         void Start()
         {
+            LoadThreadReturnSupports();
             interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
@@ -164,7 +165,7 @@ namespace DarkFantasy.FranksConveyor
                     if(HandleFrankCatch(member))return;
                 }
             }
-            if(player.position.y< -38){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
+            if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
         }
         void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=new Vector3(0,.5f+houseFloorOffset,15);windowLight.enabled=true;Say("В окне свет. Фрэнк проснулся. БЕГИТЕ!",8);}
         void ToggleMic()

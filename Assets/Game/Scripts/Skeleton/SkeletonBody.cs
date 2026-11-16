@@ -386,6 +386,17 @@ namespace DarkFantasy.Skeleton
         {
             if (!Local || !world) return;
             var skull = world.Part(BodyId * 3);
+            if (skull && skull.ReturnBlackout > 0f)
+            {
+                int depth = GUI.depth;
+                Color color = GUI.color;
+                GUI.depth = -1000;
+                GUI.color = new Color(0, 0, 0, skull.ReturnBlackout);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = color;
+                GUI.depth = depth;
+                return;
+            }
             if (skull && skull.Location != PartLocation.Installed)
                 GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
                     ? "Вас несут. Можно осматриваться; присоединяет напарник."

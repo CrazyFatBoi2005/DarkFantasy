@@ -6,6 +6,10 @@ Scope: confirmed item interaction decisions from November 1 and world/hub direct
 
 Игрок — скелет, не зомби. Старые описания выбора зомби-модели ниже являются историей итераций и не определяют текущую идентичность игрока. ASCII-рендер выведен из использования по запросу пользователя; используется Readable renderer. Это не меняет лор существ и NPC, описанных как зомби.
 
+## Возврат в игровую область
+
+После необратимого падения тело рассыпается, а череп возвращается нитью на посещённую безопасную площадку. Опасные зоны, площадки посещения и точки посадки выставляются вручную в сцене каждой локации. [Правила разметки и проверки](thread-return-authoring.md).
+
 ## Item interaction
 
 The first-person player aims at nearby items. A small open-palm cursor appears only when the aimed item can be picked up with the available hand. The cursor and pickup share target eligibility. Walls block selection; occupied hands and currently unsupported two-handed items do not show a pickup cursor.

@@ -17,6 +17,8 @@ namespace DarkFantasy.Skeleton
         public Vector3 RevivePosition;
         public Quaternion ReviveRotation;
         public float Health;
+        public bool Returning;
+        public Vector3 ReturnDirection;
         public Vector3 Position;
         public Quaternion Rotation;
         public Vector3 ForearmPosition, HandPosition;
@@ -28,6 +30,8 @@ namespace DarkFantasy.Skeleton
             s.SerializeValue(ref DeathStage); s.SerializeValue(ref DeathVelocity);
             s.SerializeValue(ref ReviveStart); s.SerializeValue(ref RevivePosition);
             s.SerializeValue(ref ReviveRotation); s.SerializeValue(ref Health);
+            s.SerializeValue(ref Returning);
+            s.SerializeValue(ref ReturnDirection);
             s.SerializeValue(ref Position); s.SerializeValue(ref Rotation);
             s.SerializeValue(ref ForearmPosition); s.SerializeValue(ref ForearmRotation);
             s.SerializeValue(ref HandPosition); s.SerializeValue(ref HandRotation);
@@ -37,6 +41,7 @@ namespace DarkFantasy.Skeleton
             && DeathStage == other.DeathStage && DeathVelocity == other.DeathVelocity
             && ReviveStart == other.ReviveStart && RevivePosition.Equals(other.RevivePosition)
             && ReviveRotation.Equals(other.ReviveRotation) && Health == other.Health
+            && Returning == other.Returning && ReturnDirection.Equals(other.ReturnDirection)
             && Position == other.Position && Rotation.Equals(other.Rotation)
             && ForearmPosition == other.ForearmPosition && ForearmRotation.Equals(other.ForearmRotation)
             && HandPosition == other.HandPosition && HandRotation.Equals(other.HandRotation);
@@ -62,6 +67,25 @@ namespace DarkFantasy.Skeleton
         private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
         private readonly Dictionary<ulong, double> hops = new Dictionary<ulong, double>();
         private float nextSnapshot;
+        // A level may own recovery for skulls in its authored hazards.
+        public Func<SkeletonPartView, bool> RecoverLostSkull { get; set; }
+
+        public bool BeginSkullReturn(SkeletonPartView skull, Vector3 destination)
+        {
+            if (!Authority || !skull || Part(skull.Id) != skull || skull.Slot != SkeletonSlot.Skull ||
+                skull.Location != PartLocation.World || skull.Returning || !float.IsFinite(destination.sqrMagnitude)) return false;
+            skull.SetReturning(true, (destination - skull.transform.position).normalized);
+            Publish();
+            return true;
+        }
+
+        public void EndSkullReturn(SkeletonPartView skull, Vector3? landing)
+        {
+            if (!Authority || !skull || Part(skull.Id) != skull || !skull.Returning) return;
+            if (landing.HasValue && skull.Location == PartLocation.World) skull.LandFromReturn(landing.Value);
+            skull.SetReturning(false, Vector3.zero);
+            Publish();
+        }
         internal bool IsGroundLayer(int layer) => (groundMask.value & (1 << layer)) != 0;
         public bool Authority => !Online || (IsSpawned && IsServer);
         public bool Online => Unity.Netcode.NetworkManager.Singleton && Unity.Netcode.NetworkManager.Singleton.IsListening;
@@ -146,7 +170,8 @@ namespace DarkFantasy.Skeleton
                 if (!views.TryGetValue(p.Id, out var view)) continue;
                 var value = new SkeletonPartSnapshot { Id = p.Id, OriginalBody = p.OriginalBody, Slot = p.Slot,
                     Target = p.Target, Location = p.Location, Revision = p.Revision,
-                    Position = view.transform.position, Rotation = view.transform.rotation };
+                    Position = view.transform.position, Rotation = view.transform.rotation,
+                    Returning = view.Returning, ReturnDirection = view.ReturnDirection };
                 view.Apply(value, true);
                 value.Position = view.transform.position; value.Rotation = view.transform.rotation;
                 view.WriteArticulation(ref value);
@@ -184,6 +209,7 @@ namespace DarkFantasy.Skeleton
             foreach (var view in views.Values)
             {
                 if (!view || view.Location != PartLocation.World) continue;
+                if (view.Returning || (view.Slot == SkeletonSlot.Skull && RecoverLostSkull?.Invoke(view) == true)) continue;
                 view.CheckSafeGround(groundMask);
                 if (view.transform.position.y < lostBelow) view.ReturnFromSky(returnHeight, groundMask);
             }
@@ -232,7 +258,7 @@ namespace DarkFantasy.Skeleton
             if (operation == 0)
             {
                 if (!actor.CanInteract) LastRejection = "actor cannot interact";
-                else if (view.DeathFlightPending) LastRejection = "skull still in flight";
+                else if (view.DeathFlightPending || view.Returning) LastRejection = "skull still in flight";
                 else if (!actor.HandsFree) LastRejection = "hands occupied";
                 else if (!Near(actor.InteractionPosition, view.transform.position)) LastRejection = "pickup distance " + Vector3.Distance(actor.InteractionPosition, view.transform.position);
                 else if (!ClearLine(actor.InteractionPosition, view.transform.position, actor, view)) LastRejection = "pickup line of sight";
@@ -338,7 +364,7 @@ namespace DarkFantasy.Skeleton
         {
             if (!Authorized(Body(actor), sender) || !float.IsFinite(direction.sqrMagnitude)) return;
             var skull = Part(actor * 3);
-            if (!skull || skull.DeathFlightPending || skull.Location != PartLocation.World || !skull.Grounded(groundMask)) return;
+            if (!skull || skull.Returning || skull.DeathFlightPending || skull.Location != PartLocation.World || !skull.Grounded(groundMask)) return;
             double now = Online ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
             if (hops.TryGetValue(actor, out var ready) && now < ready) return;
             hops[actor] = now + hopInterval;
