@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using DarkFantasy.Locomotion;
 using DarkFantasy.Rendering;
+using DarkFantasy.VFX;
 using UnityEngine.Rendering.Universal;
 using System.Linq;
 using UnityEditor;
@@ -19,6 +21,8 @@ namespace DarkFantasy.EditorTools
         private const string Art = "Assets/Game/Art/";
         private const string Prefabs = "Assets/Game/Prefabs/";
         private const string Controllers = Art + "CreaturePens/";
+        private const string FarmPlayerPath = Art + "FarmSheepIntake/FarmCoopPlayer.prefab";
+        private const string WatcherVisualPath = Controllers + "FarmWatcherVisual.prefab";
 
         [MenuItem("Dark Fantasy/Review/Open Creature Pens")]
         public static void Open()
@@ -45,7 +49,7 @@ namespace DarkFantasy.EditorTools
                 ("Raven", Prefab(Prefabs + "Raven_FlightLab.prefab")),
                 ("Frank", Prefab(Prefabs + "Frank_Walk_Review.prefab")),
                 ("GloomSprout", Prefab(Art + "Models/GloomSprout/GloomSprout.prefab")),
-                ("Watcher", Prefab(Art + "Watcher/WatcherPlayer.fbx")),
+                ("Watcher", BakeFarmWatcherVisual()),
                 ("Zombie", Prefab(Art + "Models/zombie-rigged.fbx")),
                 ("Horse", Prefab(Art + "Models/Horse/Horse.prefab"))
             };
@@ -127,12 +131,7 @@ namespace DarkFantasy.EditorTools
                         Loop(model, label, GloomSproutMotionSetup.LoadClip("Walking"));
                         break;
                     case "Watcher":
-                        foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
-                        {
-                            renderer.sharedMaterial = Load<Material>(Art + "Watcher/Watcher_Matte.mat");
-                            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
-                        }
-                        Loop(model, label, Clip(Art + "Watcher/Motion/Review/Walk_8FPS.fbx"));
+                        ConfigureWatcher(model);
                         break;
                     case "Zombie":
                         var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
@@ -149,6 +148,56 @@ namespace DarkFantasy.EditorTools
             AssetDatabase.SaveAssets();
             Debug.Log($"[Creature Pens] Saved {entries.Length} pens with one linked creature each.");
         }
+
+        [MenuItem("Dark Fantasy/Review/Refresh Creature Pens Watcher")]
+        public static void RefreshWatcher()
+        {
+            if (EditorApplication.isPlaying || SceneManager.GetActiveScene().isDirty)
+                throw new InvalidOperationException("Save the current scene and stop Play Mode first.");
+
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            var pen = scene.GetRootGameObjects().Single(root => root.name == "Creature Pens").transform.Find("Watcher Pen");
+            var previous = pen.Cast<Transform>().Single(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject));
+            var controls = pen.GetComponent<CreaturePenControls>();
+            var panel = new SerializedObject(controls);
+            var label = (TextMesh)panel.FindProperty("label").objectReferenceValue;
+            var clipLabel = (TextMesh)panel.FindProperty("clipLabel").objectReferenceValue;
+            var buttonData = panel.FindProperty("buttons");
+            var buttons = Enumerable.Range(0, buttonData.arraySize)
+                .Select(i => (Collider)buttonData.GetArrayElementAtIndex(i).objectReferenceValue).ToArray();
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(BakeFarmWatcherVisual(), scene);
+            model.transform.SetParent(pen, false);
+            model.transform.localRotation = previous.localRotation;
+            Ground(model);
+            ConfigureWatcher(model);
+            controls.Configure(label, clipLabel, buttons, model, ReviewClips("Watcher", model));
+            Object.DestroyImmediate(previous.gameObject);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new IOException("Could not save Creature Pens.");
+            AssetDatabase.SaveAssets();
+        }
+
+        private static GameObject BakeFarmWatcherVisual()
+        {
+            var source = Prefab(FarmPlayerPath).GetComponentsInChildren<WatcherFloatingSkull>(true).Single();
+            if (!source.TryGetComponent<NecromancerHeadVfx>(out var effect) || !effect.enabled)
+                throw new InvalidOperationException("Farm Watcher visual must have the neck binding effect.");
+
+            // The farm prefab owns the appearance. Only copy its animated model, so the pen has no player systems.
+            var visual = Object.Instantiate(source.gameObject);
+            try
+            {
+                visual.name = "FarmWatcherVisual";
+                visual.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                return PrefabUtility.SaveAsPrefabAsset(visual, WatcherVisualPath)
+                    ?? throw new IOException("Could not save the farm Watcher visual.");
+            }
+            finally { Object.DestroyImmediate(visual); }
+        }
+
+        private static void ConfigureWatcher(GameObject model)
+            => Loop(model, "Watcher", Clip(Art + "Watcher/Motion/Review/Walk_8FPS.fbx"));
 
         private static void ConfigureRender(Camera camera)
         {
