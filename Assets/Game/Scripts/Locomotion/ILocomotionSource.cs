@@ -131,8 +131,8 @@ namespace DarkFantasy.Locomotion
         /// the same jump reads the same at any jump height.</summary>
         float TakeoffSpeed { get; }
 
-        /// <summary>Fastest fall the mover allows, NEGATIVE. Normalises the airborne reach; the
-        /// sign is part of the contract — see AirPose.</summary>
+        /// <summary>Reference fall speed for full airborne reach, NEGATIVE. Actual descent may be
+        /// faster; the pose saturates independently of movement. See AirPose.</summary>
         float TerminalSpeed { get; }
     }
 }

@@ -425,6 +425,42 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator FallingPastThePoseReferenceStillAcceleratesAndStopsAtTheFloor()
+        {
+            yield return new EnterPlayMode();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var actor = new GameObject("Fall acceleration probe");
+            try
+            {
+                var start = new Vector3(310f, 270f, 310f);
+                floor.transform.position = start - Vector3.up * 30f;
+                floor.transform.localScale = new Vector3(8f, 1f, 8f);
+                actor.transform.position = start;
+                var mover = actor.AddComponent<PlayerBodyMover>();
+                mover.Autopilot = true;
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (mover.VerticalSpeed > mover.TerminalSpeed - 1f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(mover.TerminalSpeed - .9f));
+                float firstSpeed = mover.VerticalSpeed;
+                while (mover.VerticalSpeed > firstSpeed - 4f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(firstSpeed - 3.9f));
+                while (!mover.IsGrounded && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.IsGrounded, Is.True);
+                yield return null;
+                Assert.That(mover.VerticalSpeed, Is.GreaterThan(mover.TerminalSpeed));
+            }
+            finally
+            {
+                Object.Destroy(actor);
+                Object.Destroy(floor);
+            }
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator TurnsInPlaceFallsAndJumpsWithScriptedViewAndRealKeys()
         {
             // The body starts on a block 1.6 m high: the run forward ends in a drop.

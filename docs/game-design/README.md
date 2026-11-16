@@ -23,6 +23,8 @@
 
 - [Reference-driven box climb](../uhpa/specs/climb.md): accepted two-hand, right-sole-outside-hands sequence; HOLD I7 attribution, extracted poses, adaptation and validation status.
 
+- [Падение Watcher: скорость и камера](fall-feedback.md) — ускорение без предела и проект перехода в ragdoll.
+
 ## Руководство для чтения
 
 - [Полный дизайн документ для нового участника](../onboarding/books/DarkFantasy-Game-Design.pdf): 44 страницы, последовательное описание игры, механик, мира, сюжета и текущих ограничений. [Браузерная версия](../onboarding/books/DarkFantasy-Game-Design.html).

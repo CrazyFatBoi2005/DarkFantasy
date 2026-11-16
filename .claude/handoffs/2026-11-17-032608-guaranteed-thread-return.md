@@ -36,3 +36,7 @@ The owner-side rollback for the client that dies last still needs investigation.
 1. Run one host and three clients in the development build. Confirm individual return, no rewind at three deaths, restored checkpoint progress and each owner’s body/position/gear at four.
 2. Attach review evidence and update checks in PR #67; do not merge without authorization.
 3. Revalidate the two scene reserves if the coastline or lower lift floor changes.
+
+## Fall speed and camera follow-up
+
+The user asked to remove the fall speed cap and define camera feedback and the ragdoll threshold. The shared player mover keeps accelerating with its existing gravity; its old speed reference now only scales the pose and ground contact. The design brief proposes a camera warning at 7 m/s down and a ragdoll / level external camera at 12 m/s down. The camera and ragdoll changes are design only. See docs/game-design/fall-feedback.md. The user’s comment on merged PR #63 asks to fix the last-to-die client and repeat the four-player check before merging the checkpoint work in PR #67; this remains a merge blocker.
