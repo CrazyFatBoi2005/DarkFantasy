@@ -156,6 +156,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
             InstallHouseLighting(root,key);
+            AddHouseWindowLight(root);
             AssertLayout();
             AssertPorch(root.Find(PorchName));
             AssertRoof(roof);
@@ -242,6 +243,7 @@ namespace DarkFantasy.EditorTools
             material.SetTexture("_BaseMap",texture);
             material.SetTexture("_MainTex",texture);
             if (tint.HasValue) material.SetColor("_BaseColor",tint.Value);
+            MakeHouseSurfaceMatte(material);
             AssetDatabase.CreateAsset(material,path);
             return material;
         }
