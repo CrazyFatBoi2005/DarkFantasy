@@ -20,11 +20,11 @@ namespace DarkFantasy.FranksConveyor
             if (threadReturnSupports) supports = threadReturnSupports.GetComponentsInChildren<ThreadReturnSupport>(true);
         }
 
-        private bool IsInThreadFallArea(Vector3 position)
+        private BoxCollider FindThreadFallArea(Vector3 position)
         {
             foreach (var area in threadFallAreas)
-                if (ThreadReturnSupport.Contains(area, position)) return true;
-            return false;
+                if (ThreadReturnSupport.Contains(area, position)) return area;
+            return null;
         }
 
         private void OnDrawGizmosSelected()
@@ -43,15 +43,15 @@ namespace DarkFantasy.FranksConveyor
         }
 
         private readonly Dictionary<ulong, List<int>> visitedPierSupport = new();
-        private readonly Dictionary<ulong, float> pendingReturn = new();
+        private readonly Dictionary<ulong, (float ready, BoxCollider area)> pendingReturn = new();
         private readonly HashSet<ulong> failedReturn = new();
         private readonly List<ulong> finishedReturns = new();
+        private readonly List<Vector3> landedThisTick = new();
 
         private bool LegacyWaterReturnApplies()
         {
-            if (player.TryGetComponent<SkeletonBody>(out var body) && body.AshDead) return false;
-            if (!IsInThreadFallArea(player.position) || !body || !skeletonWorld) return true;
-            return skeletonWorld.Authority && !visitedPierSupport.ContainsKey(body.BodyId);
+            if (!player.TryGetComponent<SkeletonBody>(out var body)) return true;
+            return !body.AshDead && !FindThreadFallArea(player.position);
         }
 
         void FixedUpdate()
@@ -72,22 +72,25 @@ namespace DarkFantasy.FranksConveyor
                 var position = body.transform.position;
                 if (body.TryGetComponent<CharacterController>(out var controller) && controller.enabled)
                     RememberSupportsAt(body.BodyId, position, controller.isGrounded);
-                if (!IsInThreadFallArea(position) || !visitedPierSupport.ContainsKey(body.BodyId)) continue;
-                if (!TryPierLanding(body.BodyId, out _)) ReportBlockedReturn(body.BodyId);
-                else if (body.TryDie()) TryReturnPierSkull(skull);
+                var area = FindThreadFallArea(position);
+                if (area && body.TryDie()) BeginPierReturn(skull, area);
             }
 
+            landedThisTick.Clear();
             foreach (var entry in pendingReturn)
             {
-                if (Time.fixedUnscaledTime < entry.Value) continue;
+                if (Time.fixedUnscaledTime < entry.Value.ready) continue;
                 var skull = skeletonWorld.Part(entry.Key * 3);
-                bool safe = TryPierLanding(entry.Key, out var destination);
+                Vector3 destination = default;
+                bool safe = skull && TryPierLanding(entry.Key, entry.Value.area, out destination);
+                if (safe) landedThisTick.Add(destination);
                 skeletonWorld.EndSkullReturn(skull, safe ? destination : null);
                 if (!safe) ReportBlockedReturn(entry.Key);
                 finishedReturns.Add(entry.Key);
             }
             foreach (var bodyId in finishedReturns) pendingReturn.Remove(bodyId);
             finishedReturns.Clear();
+            landedThisTick.Clear();
         }
 
         private void OnEnable()
@@ -105,26 +108,31 @@ namespace DarkFantasy.FranksConveyor
 
         private bool TryReturnPierSkull(SkeletonPartView skull)
         {
-            if (!isActiveAndEnabled || !IsInThreadFallArea(skull.transform.position) || !visitedPierSupport.ContainsKey(skull.OriginalBodyId))
-                return false;
-            if (pendingReturn.ContainsKey(skull.OriginalBodyId)) return true;
-            if (!TryPierLanding(skull.OriginalBodyId, out var destination))
+            var area = FindThreadFallArea(skull.transform.position);
+            if (!isActiveAndEnabled || !area) return false;
+            BeginPierReturn(skull, area);
+            return true;
+        }
+
+        private void BeginPierReturn(SkeletonPartView skull, BoxCollider area)
+        {
+            if (pendingReturn.ContainsKey(skull.OriginalBodyId)) return;
+            if (!TryPierLanding(skull.OriginalBodyId, area, out var destination))
             {
                 ReportBlockedReturn(skull.OriginalBodyId);
-                return true;
+                return;
             }
             if (skeletonWorld.BeginSkullReturn(skull, destination))
             {
                 failedReturn.Remove(skull.OriginalBodyId);
-                pendingReturn.Add(skull.OriginalBodyId, Time.fixedUnscaledTime + ReturnSeconds);
+                pendingReturn.Add(skull.OriginalBodyId, (Time.fixedUnscaledTime + ReturnSeconds, area));
             }
-            return true;
         }
 
         private void ReportBlockedReturn(ulong bodyId)
         {
             if (!failedReturn.Add(bodyId)) return;
-            Debug.LogWarning($"[DarkFantasy] Thread return: no safe lower pier landing for player {bodyId}.", this);
+            Debug.LogWarning($"[DarkFantasy] Thread return: no safe landing in the fall route for player {bodyId}.", this);
             Say("Нить не нашла свободную опору.");
         }
 
@@ -149,12 +157,29 @@ namespace DarkFantasy.FranksConveyor
             visited.Add(index);
         }
 
-        private bool TryPierLanding(ulong bodyId, out Vector3 position)
+        private bool TryPierLanding(ulong bodyId, BoxCollider area, out Vector3 position)
         {
             position = default;
-            if (!visitedPierSupport.TryGetValue(bodyId, out var visited)) return false;
-            for (int i = visited.Count - 1; i >= 0; i--)
-                if (supports[visited[i]] && supports[visited[i]].TryLanding(out position, IsInThreadFallArea)) return true;
+            if (!area || !area.transform.parent) return false;
+            var route = area.transform.parent;
+            if (visitedPierSupport.TryGetValue(bodyId, out var visited))
+                for (int i = visited.Count - 1; i >= 0; i--)
+                {
+                    var support = supports[visited[i]];
+                    if (support && support.transform.IsChildOf(route) && support.TryLanding(out position, IsBlockedLanding))
+                        return true;
+                }
+            // The first support in this route is safe to use before any visit.
+            foreach (var support in supports)
+                if (support && support.transform.IsChildOf(route)) return support.TryLanding(out position, IsBlockedLanding);
+            return false;
+        }
+
+        private bool IsBlockedLanding(Vector3 position)
+        {
+            if (FindThreadFallArea(position)) return true;
+            foreach (var landing in landedThisTick)
+                if ((landing - position).sqrMagnitude < .4f * .4f) return true;
             return false;
         }
 

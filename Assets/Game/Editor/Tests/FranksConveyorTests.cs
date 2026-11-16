@@ -47,6 +47,41 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ThreadReturnSpreadsSameTickLandingsInsideSupport()
+        {
+            var floor = new GameObject("Return floor");
+            var supportObject = new GameObject("Return support");
+            try
+            {
+                var center = new Vector3(180, 200, 180);
+                floor.transform.position = center - Vector3.up * .2f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(3f, .4f, 3f);
+                supportObject.transform.position = center;
+                var support = supportObject.AddComponent<DarkFantasy.Skeleton.ThreadReturnSupport>();
+                var box = supportObject.GetComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = Vector3.one * 1.1f;
+                var marker = new GameObject("One authored marker").transform;
+                marker.SetParent(supportObject.transform, false);
+                Physics.SyncTransforms();
+
+                Assert.That(support.TryLanding(out var first), Is.True);
+                Assert.That(support.TryLanding(out var second,
+                    p => (p - first).sqrMagnitude < .4f * .4f), Is.True);
+                Assert.That(Vector3.Distance(first, second), Is.GreaterThanOrEqualTo(.4f));
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, second), Is.True);
+
+                box.size = Vector3.one * .5f;
+                Assert.That(support.TryLanding(out _, p => (p - first).sqrMagnitude < .4f * .4f), Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(supportObject);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
         public void ThreadReturnVolumeFollowsSceneTransformAndBoxSize()
         {
             var zone = new GameObject("Edited return volume");
