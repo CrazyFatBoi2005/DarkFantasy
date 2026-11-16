@@ -24,15 +24,15 @@ namespace DarkFantasy.EditorTools
         const float WallHeight = 2.72f, Thickness = .17f, BaseZ = -4.88f, YardZ = 4.88f;
         const float Hall = 4f, Left = -9f, Right = 9f, Living = -3.4f, Kitchen = 2.46f, Service = 5.2f;
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
-        const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
+        const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f, WorkshopX = 5.82f;
         const float StairRise = .17f;
-        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f, WindowLintel = 2.43f;
-        const float WindowHalfWidth = .83f, OfficeReturnStart = 7.30f;
+        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .85f, WindowLintel = 2.20f;
+        const float WindowHalfWidth = 1.55f/(2*PlanScale), OfficeReturnStart = 7.30f;
         const string OfficeReturnName = "Office | window return";
         const string OfficeHallWall = "Office and nursery from hall";
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
         const float PlanScale = 1.04f;
-        const float DoorWidth = 1.20f, DoorHeight = 2.15f;
+        const float DoorWidth = 1.60f, DoorHeight = 2.30f;
         const float Upper = 16 * StairRise, Lower = -15 * StairRise;
         const string DoorDirectory = "Assets/Game/Art/FranksFarmArchitecture";
         const string DoorPath = DoorDirectory + "/FrankHouseGreyboxDoor.prefab";
@@ -85,7 +85,13 @@ namespace DarkFantasy.EditorTools
             Flight(circulation, "Basement south flight", new Vector3(8.04f,0,BasementStartZ), Vector3.back, 1.24f, 1.83f, 6, -StairRise, down);
             Slab(circulation, "Basement turning landing", BasementTurnX, Right, BaseZ, BasementTurnZ, -6 * StairRise, down);
             Flight(circulation, "Basement west flight", new Vector3(BasementTurnX,-6*StairRise,-4.26f), Vector3.left, 1.90f, 1.18f, 9, -StairRise, down);
-            Block(circulation, "Basement retaining wall north", new Vector3((Service+BasementTurnX)*.5f,-1.32f,BasementStartZ), new Vector3(BasementTurnX-Service,2.64f,.17f), wall);
+            Block(circulation, "Basement retaining wall north",
+                new Vector3((Service+WorkshopX)*.5f,-1.32f,BasementStartZ),
+                new Vector3(WorkshopX-Service,2.64f,Thickness),wall);
+            // The workshop owns this face below the slab. Only close the seam above its wall.
+            Block(circulation, "Basement retaining wall lintel",
+                new Vector3((WorkshopX+BasementTurnX)*.5f,-.11f,BasementStartZ),
+                new Vector3(BasementTurnX-WorkshopX,.22f,Thickness),wall);
             Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
             const float guardBottom = -.555f, guardTop = .395f;
             const float sideRun = BasementStartZ-BasementTurnZ, sideMiddle = (BasementStartZ+BasementTurnZ)*.5f;
@@ -96,10 +102,10 @@ namespace DarkFantasy.EditorTools
             Block(belowStairs, BasementStairSide,
                 new Vector3(BasementTurnX,(Lower+guardBottom)*.5f,sideMiddle),
                 new Vector3(.09f,guardBottom-Lower,sideRun),wall);
-            const float landingTop = -6*StairRise;
+            const float landingBase = -6*StairRise-.22f;
             Block(belowStairs, BasementLandingFace,
-                new Vector3(BasementTurnX+.045f,(Lower+landingTop)*.5f,(BasementTurnZ+BaseZ)*.5f),
-                new Vector3(.09f,landingTop-Lower,BasementTurnZ-BaseZ),wall);
+                new Vector3(BasementTurnX+.045f,(Lower+landingBase)*.5f,(BasementTurnZ+BaseZ)*.5f),
+                new Vector3(.09f,landingBase-Lower,BasementTurnZ-BaseZ),wall);
 
             var upper = Group(root, "Second floor");
             upper.localPosition = Vector3.up * Upper;
@@ -253,7 +259,7 @@ namespace DarkFantasy.EditorTools
             foreach (float x in new[] { Left,Right })
             {
                 // The solid triangular prism meets the slopes; its bottom shares the exterior wall.
-                float a = x-Thickness*.5f, b = x+Thickness*.5f, baseY = spring-.035f, peak = spring+rise;
+                float a = x-Thickness*.5f, b = x+Thickness*.5f, baseY = spring, peak = spring+rise;
                 var v = new[] {
                     new Vector3(a,baseY,BaseZ),new Vector3(a,baseY,YardZ),new Vector3(a,peak,0),
                     new Vector3(b,baseY,BaseZ),new Vector3(b,baseY,YardZ),new Vector3(b,peak,0)
@@ -352,7 +358,7 @@ namespace DarkFantasy.EditorTools
             var screen = upper.Find(OfficeReturnName).gameObject;
             var door = upper.Find(OfficeHallWall).GetComponentInChildren<DoorInteract>().transform;
             var closed = door.localRotation;
-            var eye = new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ);
+            var eye = new Vector3(Right+.69f,Upper+WindowSill+.08f+.92f,WindowZ);
             var rotation = Quaternion.LookRotation(new Vector3(Service,Upper+1.2f,-1.725f)-eye);
             try
             {
@@ -390,7 +396,7 @@ namespace DarkFantasy.EditorTools
                 (-2.14f,-1.31f,0,2.15f), (1.05f,2.35f,0,2.15f));
             Wall(root, "Office and nursery divider", false, -.8f, Service, Right, wall);
             Wall(root, OfficeReturnName, false, WindowZ+WindowHalfWidth+Thickness*.5f,
-                OfficeReturnStart, Right, wall);
+                OfficeReturnStart, Right-Thickness*.5f, wall);
             Block(root, "Stair opening guard north", new Vector3(.265f,.46f,-3.17f), new Vector3(4.25f,.92f,.09f), wall);
             Block(root, "Stair opening guard west", new Vector3(-1.90f,.46f,-4.05f), new Vector3(.09f,.92f,1.62f), wall);
             Block(root, "Key marker | placeholder", new Vector3(-2.13f,.70f,4.14f), new Vector3(.25f,.28f,.25f), Material("StageAccent"));
@@ -399,7 +405,7 @@ namespace DarkFantasy.EditorTools
 
         static void Basement(Transform root, Material floor, Material wall)
         {
-            const float west = -1.85f, north = 1.86f, passageWest = 4.1f, workshop = 5.82f;
+            const float west = -1.85f, north = 1.86f, passageWest = 4.1f;
             const float ceiling = 2.33f;
             Slab(root, "Basement slab and stair landing", west,Right,BaseZ,north,0,floor);
             WallAt(root, "Basement exterior north", false,north,west,Right,wall,ceiling,false);
@@ -407,11 +413,11 @@ namespace DarkFantasy.EditorTools
             WallAt(root, "Basement exterior south", false,BaseZ,west,Right,wall,-Lower,false);
             WallAt(root, "Basement exterior west", true,west,BaseZ,north,wall,ceiling,false);
             WallAt(root, "Store and meat room doors", true,passageWest,BaseZ,north,wall,ceiling,true,
-                (-4.68f,-3.75f,0,2.10f), (-.86f,.4f,0,2.10f));
+                (-4.44f,-3.52f,0,2.10f), (-.86f,.4f,0,2.10f));
             WallAt(root, "Store and meat divider", false,-2.37f,west,passageWest,wall,ceiling,false);
             WallAt(root, "Sightline partition in store", true,.67f,-1.40f,north,wall,ceiling,false);
-            WallAt(root, "Workshop door", true,workshop,BasementStartZ,north,wall,ceiling,false,(-.65f,.55f,0,2.10f));
-            WallAt(root, "Workshop south", false,BasementStartZ,workshop,Right,wall,ceiling,false);
+            WallAt(root, "Workshop door", true,WorkshopX,BasementStartZ,north,wall,ceiling,false,(-.65f,.55f,0,2.10f));
+            WallAt(root, "Workshop south", false,BasementStartZ,WorkshopX,Right,wall,ceiling,false);
 
             var accent = Material("StageAccent");
             Block(root, "Discovery marker | placeholder", new Vector3(-.65f,.82f,1.68f), new Vector3(.35f,1.45f,.16f), accent);
@@ -673,7 +679,7 @@ namespace DarkFantasy.EditorTools
                 Clear(new Vector3(6.85f,Upper+1.3f,-1.72f),new Vector3(4.39f,Upper+1.3f,-1.72f));
 
                 // Shoot through the open doorway (panels disabled above), from the actual ladder approach.
-                var ladderEye = PlanPoint(new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ));
+                var ladderEye = PlanPoint(new Vector3(Right+.69f,Upper+WindowSill+.08f+.92f,WindowZ));
                 foreach (float z in new[] { -2.27f,-1.725f,-1.18f })
                 {
                     var line = PlanPoint(new Vector3(Service,Upper+1.3f,z)) - ladderEye;
@@ -721,17 +727,55 @@ namespace DarkFantasy.EditorTools
                 })
                     if (!Physics.Raycast(PlanPoint(point),directionToWall,.45f))
                         throw new InvalidOperationException($"Open wall seam at {point}");
-                if (!Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+.4f,WindowZ)),Vector3.left,.5f))
-                    throw new InvalidOperationException("Office window has no sill.");
+                bool WindowSolid(float y,float z) =>
+                    Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+y,WindowZ+z)),Vector3.left,.5f,
+                        ~0,QueryTriggerInteraction.Ignore);
+                var middle = (WindowSill+WindowLintel)*.5f;
+                if (!WindowSolid(WindowSill-.01f,0) || !WindowSolid(WindowLintel+.01f,0) ||
+                    WindowSolid(WindowSill+.01f,0) || WindowSolid(WindowLintel-.01f,0) ||
+                    WindowSolid(middle,-WindowHalfWidth+.01f) || WindowSolid(middle,WindowHalfWidth-.01f) ||
+                    !WindowSolid(middle,-WindowHalfWidth-.01f) || !WindowSolid(middle,WindowHalfWidth+.01f))
+                    throw new InvalidOperationException("The clear office window no longer matches its sill, lintel or jambs.");
             }
             finally { foreach (var panel in panels) panel.enabled = true; }
             Physics.SyncTransforms();
+            var playerCapsule = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab")
+                .GetComponent<CharacterController>();
             foreach (var panel in panels)
             {
                 var center = panel.bounds.center;
                 var forward = panel.transform.forward;
                 if (!panel.Raycast(new Ray(center+forward*.25f,-forward),out _,.5f))
                     throw new InvalidOperationException("Closed door is missing its panel collider.");
+                var hinge = panel.transform.parent;
+                var closed = hinge.localRotation;
+                try
+                {
+                    var open = new SerializedObject(hinge.GetComponent<DoorInteract>()).FindProperty("openEuler").vector3Value;
+                    hinge.localRotation = closed*Quaternion.Euler(open);
+                    Physics.SyncTransforms();
+                    var threshold = new Vector3(center.x,hinge.position.y,center.z);
+                    var sideways = Vector3.Cross(Vector3.up,forward);
+                    foreach (float offset in new[] { -.20f,0f,.20f })
+                        CheckOpenDoor(threshold+sideways*offset,forward,playerCapsule.radius,playerCapsule.height,hinge.name);
+                    // Leave room for Frank's authored 2.20 m height, with a wider proxy than the player.
+                    CheckOpenDoor(threshold,forward,.48f,FrankCharacterBuilder.Height,hinge.name);
+                }
+                finally { hinge.localRotation = closed; }
+            }
+
+            static void CheckOpenDoor(Vector3 feet, Vector3 forward, float radius, float height, string door)
+            {
+                var start = feet-forward*.59f;
+                var bottom = start+Vector3.up*(radius+.045f);
+                var top = start+Vector3.up*(height-radius+.045f);
+                foreach (int side in new[] { 1,-1 })
+                {
+                    var delta = side==1 ? Vector3.zero : 1.18f*forward;
+                    if (Physics.CheckCapsule(bottom+delta,top+delta,radius,~0,QueryTriggerInteraction.Ignore) ||
+                        Physics.CapsuleCast(bottom+delta,top+delta,radius,side*forward,out var hit,1.18f,~0,QueryTriggerInteraction.Ignore))
+                        throw new InvalidOperationException($"Open doorway lacks capsule clearance: {door}, r={radius:F2}, h={height:F2}.");
+                }
             }
         }
 

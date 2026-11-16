@@ -75,8 +75,22 @@ namespace DarkFantasy.Items
             Vector3 position = launch.Origin;
             Vector3 velocity = launch.Velocity;
             Points[0] = position;
-            int overlapCount = Physics.OverlapSphereNonAlloc(position, launch.Radius,
-                overlaps, layerMask, QueryTriggerInteraction.Ignore);
+            // A bulky item held on its side can pass a window that its enclosing sphere cannot.
+            var held = item ? item.GetComponent<HeldItem>() : null;
+            BoxCollider box = held ? held.ThrowPreviewBox : null;
+            var rotation = box ? box.transform.rotation : Quaternion.identity;
+            Vector3 half = default, boxOffset = default;
+            if (box)
+            {
+                var scale = box.transform.lossyScale;
+                half = Vector3.Scale(box.size*.5f,
+                    new Vector3(Mathf.Abs(scale.x),Mathf.Abs(scale.y),Mathf.Abs(scale.z)));
+                if (box.attachedRigidbody is { } body)
+                    boxOffset = box.transform.TransformPoint(box.center) - body.transform.TransformPoint(body.centerOfMass);
+            }
+            int overlapCount = box
+                ? Physics.OverlapBoxNonAlloc(position+boxOffset,half,overlaps,rotation,layerMask,QueryTriggerInteraction.Ignore)
+                : Physics.OverlapSphereNonAlloc(position,launch.Radius,overlaps,layerMask,QueryTriggerInteraction.Ignore);
             for (int i = 0; i < overlapCount; i++)
             {
                 if (Ignore(overlaps[i], owner, item)) continue;
@@ -106,8 +120,9 @@ namespace DarkFantasy.Items
                 float distance = delta.magnitude;
                 if (distance > 1e-6f)
                 {
-                    int hitCount = Physics.SphereCastNonAlloc(from, launch.Radius, delta / distance,
-                        hits, distance, layerMask, QueryTriggerInteraction.Ignore);
+                    int hitCount = box
+                        ? Physics.BoxCastNonAlloc(from+boxOffset,half,delta/distance,hits,rotation,distance,layerMask,QueryTriggerInteraction.Ignore)
+                        : Physics.SphereCastNonAlloc(from,launch.Radius,delta/distance,hits,distance,layerMask,QueryTriggerInteraction.Ignore);
                     int nearest = -1;
                     float nearestDistance = float.MaxValue;
                     for (int i = 0; i < hitCount; i++)

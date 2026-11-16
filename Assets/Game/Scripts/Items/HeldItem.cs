@@ -317,6 +317,16 @@ namespace DarkFantasy.Items
             return true;
         }
 
+        internal BoxCollider ThrowPreviewBox
+        {
+            get
+            {
+                if (!IsBulkyThrowable) return null;
+                CachePhysics();
+                return colliders.Length == 1 ? colliders[0] as BoxCollider : null;
+            }
+        }
+
         public bool TryGetCarryBounds(out Vector3 localCentre, out float worldRadius)
         {
             CachePhysics();
