@@ -24,6 +24,7 @@ namespace DarkFantasy.EditorTools
         const float WallHeight = 2.72f, Thickness = .17f, BaseZ = -4.88f, YardZ = 4.88f;
         const float Hall = 4f, Left = -9f, Right = 9f, Living = -3.4f, Kitchen = 2.46f, Service = 5.2f;
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
+        const float BasementPassageWest = 3.83f;
         const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f, WorkshopX = 5.82f;
         const float StairRise = .17f;
         const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .85f, WindowLintel = 2.20f;
@@ -483,7 +484,7 @@ namespace DarkFantasy.EditorTools
 
         static void Basement(Transform root, Material floor, Material wall)
         {
-            const float west = -1.85f, north = 1.86f, passageWest = 4.1f;
+            const float west = -1.85f, north = 1.86f, passageWest = BasementPassageWest;
             const float ceiling = 2.33f;
             Slab(root, "Basement slab and stair landing", west,Right,BaseZ,north,0,floor);
             WallAt(root, "Basement exterior north", false,north,west,Right,wall,ceiling,false);
@@ -587,7 +588,9 @@ namespace DarkFantasy.EditorTools
 
         static void PlaceDoor(Transform parent, bool alongZ, float axis, float lo, float hi, float height, bool swingWest)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
+            if (OpenTransition(parent.name,(lo+hi)*.5f)) return;
+            var asset = ExteriorDoor(parent.name)
+                ? AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath) : EnsureInteriorDoorPrefab();
             var door = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
             door.name = parent.name + " | door";
             door.transform.localPosition = alongZ ? new Vector3(axis,0,swingWest ? lo : hi) : new Vector3(lo,0,axis);
@@ -689,10 +692,11 @@ namespace DarkFantasy.EditorTools
         static void AssertLayout()
         {
             var doors = UnityEngine.Object.FindObjectsByType<DoorInteract>(FindObjectsSortMode.None);
-            if (doors.Length != 15) throw new InvalidOperationException("Expected 15 door prefab instances, found " + doors.Length);
+            if (doors.Length != 13) throw new InvalidOperationException("Expected 13 door prefab instances, found " + doors.Length);
             var panels = Array.ConvertAll(doors, door =>
             {
-                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door.gameObject) != DoorPath)
+                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door.gameObject) !=
+                    (ExteriorDoor(door.transform.parent.name) ? DoorPath : InteriorDoorPath))
                     throw new InvalidOperationException("Door lost its prefab link: " + door.name);
                 return door.GetComponentInChildren<BoxCollider>();
             });
@@ -772,6 +776,8 @@ namespace DarkFantasy.EditorTools
                     if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.84f)),Vector3.forward,out var closed,.43f)
                         || closed.collider.name!=BasementFlightClosure)
                         throw new InvalidOperationException("Unclosed masonry above the basement stair flight.");
+                Clear(new Vector3(-4.1f,1.2f,3.75f),new Vector3(-2.7f,1.2f,3.75f));
+                Clear(new Vector3(1.64f,Upper+1.2f,2.1f),new Vector3(1.64f,Upper+1.2f,3.2f));
                 Height(-1.73f,-4.01f,2,StairRise);
                 Height(3.10f,-4.01f,4,Upper);
                 Clear(new Vector3(8.04f,.75f,BasementStartZ+.25f),new Vector3(8.04f,.75f,-4.26f));
@@ -779,6 +785,7 @@ namespace DarkFantasy.EditorTools
                 Height(8.04f,BasementStartZ-.04f,2,-StairRise);
                 Height(8.64f,-4.24f,2,-6*StairRise);
                 Height(5.30f,-4.25f,2,Lower);
+                AssertFrankRoute();
                 foreach (float x in new[] { 5.36f,6.12f,6.98f })
                 foreach (float y in new[] { Lower+.15f,-1.50f,-.20f })
                     if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.83f)),Vector3.forward,out var flightWall,.35f,

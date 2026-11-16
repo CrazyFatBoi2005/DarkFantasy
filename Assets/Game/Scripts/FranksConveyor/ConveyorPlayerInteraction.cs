@@ -6,7 +6,7 @@ namespace DarkFantasy.FranksConveyor
     public sealed class ConveyorPlayerInteraction : MonoBehaviour
     {
         [SerializeField, Min(1), Tooltip("Maximum reach for farm aim, prompts and use, in metres.")]
-        private float reach = 4.5f;
+        private float reach = 2.25f;
         private const float ReachEyeHeight = 1.2f;
         private static readonly RaycastHit[] AimHits = new RaycastHit[32];
         private static readonly RaycastHit[] SightHits = new RaycastHit[32];

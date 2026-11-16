@@ -220,7 +220,8 @@ namespace DarkFantasy.EditorTools
                 stairs.Find(StairCornerEast).GetComponent<ProBuilderMesh>() });
             TrimMainStairJoints(house,oak);
             foreach (var door in house.GetComponentsInChildren<DarkFantasy.FranksConveyor.DoorInteract>())
-                door.GetComponentInChildren<BoxCollider>().GetComponent<MeshRenderer>().sharedMaterial = doors;
+                if (ExteriorDoor(door.transform.parent.name))
+                    door.GetComponentInChildren<BoxCollider>().GetComponent<MeshRenderer>().sharedMaterial = doors;
             foreach (float z in new[] {-2.82f,-.3f,2.25f})
                 Detail(decor,"Hall ceiling beam",new Vector3((Kitchen+Service)*.5f,2.46f,z),
                     new Vector3(Service-Kitchen,.16f,.15f),doors);
