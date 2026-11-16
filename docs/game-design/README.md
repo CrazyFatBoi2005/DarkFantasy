@@ -168,3 +168,4 @@ This index records decisions supported by the current project and the item/throw
 - [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
+- [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)
