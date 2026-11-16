@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Vivox;
@@ -8,121 +6,91 @@ using UnityEngine;
 
 namespace DarkFantasy.Voice
 {
-    /// Vivox-реализация IVoiceService: анонимный вход в UGS, общий канал,
-    /// на каждого удалённого участника — participant tap с цепочкой голосовых эффектов.
-    public class VivoxVoiceService : MonoBehaviour, IVoiceService
+    [DisallowMultipleComponent]
+    public class VivoxVoiceService : MonoBehaviour
     {
-        // ponytail: один общий канал; имена каналов принесёт лобби, когда появится
-        public const string DevChannel = "darkfantasy-dev";
+        const float PositionInterval = .25f;
+        string activeRoom;
+        string requestedRoom;
+        bool switching;
+        bool resetChannels = true;
+        float nextPosition;
 
-        [SerializeField] bool connectOnStart = true;
-        // тест соло: echo-канал, сервер возвращает твой же голос через полный тракт
-        [SerializeField] bool echoChannel;
-
-        public bool IsConnected { get; private set; }
-        public event Action<string, AudioSource> PlayerVoiceReady;
-        public event Action<string> PlayerVoiceLost;
-
-        readonly Dictionary<string, GameObject> _taps = new Dictionary<string, GameObject>();
-
-        /// Последняя ошибка подключения — HUD показывает её вместо молчаливого «нет звука».
+        public bool IsConnected => activeRoom != null && activeRoom == requestedRoom;
         public string LastError { get; private set; } = "";
 
-        void Start()
+        internal void Follow(string room, Transform speaker, Transform ears)
         {
-            if (connectOnStart) Kick();
+            if (room != requestedRoom)
+            {
+                requestedRoom = room;
+                LastError = "";
+            }
+            if (!switching && activeRoom != requestedRoom && LastError.Length == 0)
+                SwitchRoom();
+
+            if (!IsConnected || speaker == null || ears == null || Time.unscaledTime < nextPosition) return;
+            nextPosition = Time.unscaledTime + PositionInterval;
+            VivoxService.Instance.Set3DPosition(speaker.position, ears.position, ears.forward, ears.up, activeRoom);
         }
 
-        /// Явный старт для инстансов, созданных в рантайме (см. VoiceRuntime): решение «когда»
-        /// принимает вызывающий, а не Start этого компонента.
-        public void ConnectNow()
+        async void SwitchRoom()
         {
-            connectOnStart = false;
-            Kick();
-        }
-
-        async void Kick()
-        {
+            switching = true;
+            var room = requestedRoom;
             try
             {
-                await Connect();
+                if (activeRoom != null)
+                {
+                    await VivoxService.Instance.LeaveChannelAsync(activeRoom);
+                    activeRoom = null;
+                }
+                if (room == null || !this || room != requestedRoom) return;
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                    await UnityServices.InitializeAsync();
+                if (!AuthenticationService.Instance.IsSignedIn)
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
+
+                var voice = VivoxService.Instance;
+                await voice.InitializeAsync();
+                if (!voice.IsLoggedIn) await voice.LoginAsync();
+                if (resetChannels)
+                {
+                    await voice.LeaveAllChannelsAsync();
+                    resetChannels = false;
+                }
+                if (!this || room != requestedRoom) return;
+
+                // Apply the saved mute before joining so reconnects cannot briefly open a muted mic.
+                if (PlayerPrefs.GetInt(VoiceSettingsHud.PrefMuted, 0) != 0) voice.MuteInputDevice();
+                else voice.UnmuteInputDevice();
+                await voice.JoinPositionalChannelAsync(room, ChatCapability.AudioOnly,
+                    new Channel3DProperties());
+                if (!this)
+                {
+                    await voice.LeaveChannelAsync(room);
+                    return;
+                }
+                activeRoom = room;
+                nextPosition = 0f;
             }
             catch (Exception e)
             {
-                LastError = e.Message;
-                Debug.LogError($"[Voice] Vivox connect failed: {e}");
+                if (room == requestedRoom) LastError = e.Message;
+                Debug.LogWarning($"[Voice] Could not switch voice room: {e.Message}");
             }
-        }
-
-        public async Task Connect()
-        {
-            if (UnityServices.State == ServicesInitializationState.Uninitialized)
-                await UnityServices.InitializeAsync();
-            if (!AuthenticationService.Instance.IsSignedIn)
-                await AuthenticationService.Instance.SignInAnonymouslyAsync();
-
-            await VivoxService.Instance.InitializeAsync();
-
-            // fast play mode: VivoxService переживает выход из Play — сначала снять, потом подписать
-            VivoxService.Instance.ParticipantAddedToChannel -= OnParticipantAdded;
-            VivoxService.Instance.ParticipantAddedToChannel += OnParticipantAdded;
-            VivoxService.Instance.ParticipantRemovedFromChannel -= OnParticipantRemoved;
-            VivoxService.Instance.ParticipantRemovedFromChannel += OnParticipantRemoved;
-
-            if (!VivoxService.Instance.IsLoggedIn)
-                await VivoxService.Instance.LoginAsync();
-            if (echoChannel)
-                await VivoxService.Instance.JoinEchoChannelAsync(DevChannel + "-echo", ChatCapability.AudioOnly);
-            else
-                await VivoxService.Instance.JoinGroupChannelAsync(DevChannel, ChatCapability.AudioOnly);
-
-            IsConnected = true;
-            Debug.Log($"[Voice] Connected to Vivox, channel '{DevChannel}'" + (echoChannel ? " (echo)" : ""));
-        }
-
-        public void SetSelfMuted(bool muted)
-        {
-            if (muted) VivoxService.Instance.MuteInputDevice();
-            else VivoxService.Instance.UnmuteInputDevice();
-        }
-
-        void OnParticipantAdded(VivoxParticipant participant)
-        {
-            // в echo-канале «собеседник» — это ты сам, tap нужен и на себя
-            if ((participant.IsSelf && !echoChannel) || _taps.ContainsKey(participant.PlayerId)) return;
-
-            var tap = participant.CreateVivoxParticipantTap($"VoiceTap_{participant.DisplayName}");
-            tap.transform.SetParent(transform, false);
-            var source = PlayerVoiceChain.Apply(tap.gameObject);
-
-            _taps[participant.PlayerId] = tap.gameObject;
-            PlayerVoiceReady?.Invoke(participant.PlayerId, source);
-        }
-
-        void OnParticipantRemoved(VivoxParticipant participant)
-        {
-            if (!_taps.TryGetValue(participant.PlayerId, out var go)) return;
-            _taps.Remove(participant.PlayerId);
-            if (go != null) Destroy(go);
-            PlayerVoiceLost?.Invoke(participant.PlayerId);
+            finally
+            {
+                switching = false;
+            }
         }
 
         async void OnDestroy()
         {
-            _taps.Clear();
-            if (!IsConnected) return;
-            IsConnected = false;
-            try
-            {
-                VivoxService.Instance.ParticipantAddedToChannel -= OnParticipantAdded;
-                VivoxService.Instance.ParticipantRemovedFromChannel -= OnParticipantRemoved;
-                if (VivoxService.Instance.IsLoggedIn)
-                    await VivoxService.Instance.LogoutAsync();
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[Voice] Vivox logout failed: {e.Message}");
-            }
+            requestedRoom = null;
+            if (activeRoom == null || switching) return;
+            try { await VivoxService.Instance.LeaveChannelAsync(activeRoom); }
+            catch (Exception e) { Debug.LogWarning($"[Voice] Could not leave voice room: {e.Message}"); }
         }
     }
 }

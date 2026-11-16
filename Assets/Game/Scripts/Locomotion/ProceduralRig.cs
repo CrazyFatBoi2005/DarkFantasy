@@ -457,6 +457,9 @@ namespace DarkFantasy.Locomotion
         private Vector3 heldLeftFoot, heldLeftNormal, heldRightFoot, heldRightNormal;
 
         public RigMetrics Metrics => metrics;
+        [Header("Seated pose")]
+        [SerializeField, Range(1f, 3f)] private float seatedStanceScale = 2.25f;
+        [SerializeField, Range(0f, 30f)] private float seatedToeOut = 17f;
         public float? SeatedHipHeight { get; internal set; }
         private Transform carriedObject;
         private Vector3 carriedCentre;
@@ -898,8 +901,9 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             var patrol = source as PlatformPatrol;
-            bool wantsSneak = patrol != null ? patrol.Sneaking
-                : stealthTarget != null && stealthTarget.SneakRequested;
+            bool wantsSneak = !SeatedHipHeight.HasValue && (patrol != null ? patrol.Sneaking
+                : source is DarkFantasy.Net.RemoteLocomotionSource remote ? remote.Crawling
+                : stealthTarget != null && stealthTarget.SneakRequested);
             if (crawlItems == null) crawlItems = GetComponent<DarkFantasy.Items.ItemHands>();
             int occupiedHands = crawlItems != null && crawlItems.Held != null ? crawlItems.Held.HandCount : 0;
             wantsSneak &= DarkFantasy.Stealth.StealthTarget.CanCrawl(occupiedHands);
@@ -1136,12 +1140,14 @@ namespace DarkFantasy.Locomotion
                 Mathf.Lerp(tweenFromSway, heldSway, torsoT), authored);
             if (SeatedHipHeight is float seat)
             {
-                var hipsPosition=transform.position+Vector3.up*(seat-transform.position.y);
-                hipsBone.SetPositionAndRotation(hipsPosition,hipsBone.parent.rotation*hipsRestLocalRotation);
-                var ankles=transform.position+facing*(metrics.Thigh*.75f)+Vector3.up*metrics.AnkleHeight;
-                var stance=Vector3.Cross(Vector3.up,facing)*(metrics.StanceWidth*.5f);
-                ApplyLeg(ref leftLeg,ankles-stance,Vector3.up,facing);
-                ApplyLeg(ref rightLeg,ankles+stance,Vector3.up,facing);
+                var hipsPosition = transform.position + Vector3.up * (seat - transform.position.y);
+                hipsBone.SetPositionAndRotation(hipsPosition, hipsBone.parent.rotation * hipsRestLocalRotation);
+                var ankles = transform.position + facing * (metrics.Thigh * .75f) + Vector3.up * metrics.AnkleHeight;
+                var stance = Vector3.Cross(Vector3.up, facing) * (metrics.StanceWidth * seatedStanceScale * .5f);
+                ApplyLeg(ref leftLeg, ankles - stance, Vector3.up,
+                    Quaternion.AngleAxis(-seatedToeOut, Vector3.up) * facing);
+                ApplyLeg(ref rightLeg, ankles + stance, Vector3.up,
+                    Quaternion.AngleAxis(seatedToeOut, Vector3.up) * facing);
             }
             else
             {
@@ -1317,7 +1323,15 @@ namespace DarkFantasy.Locomotion
                 if (occupiedHands == 1)
                     ApplySneakArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, facing, right, amount);
             }
-            if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
+            if (!suppressed && SeatedHipHeight.HasValue && !ZoneWeight.Silences(bodyWeight))
+            {
+                bool heldInLeft = occupiedHands == 1 && crawlItems.UsesLeftHand;
+                if (occupiedHands == 0 || occupiedHands == 1 && !heldInLeft)
+                    RestSeatedHand(leftArmClearance, leftLeg, -right, facing);
+                if (occupiedHands == 0 || heldInLeft)
+                    RestSeatedHand(rightArmClearance, rightLeg, right, facing);
+            }
+            else if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
                 && leftUpperArm != null && rightUpperArm != null)
             {
                 Vector3 centre = (leftUpperArm.position + rightUpperArm.position) * .5f;
@@ -1400,6 +1414,15 @@ namespace DarkFantasy.Locomotion
         {
             // On a high step, stop lowering before the shorter leg can fold through itself.
             return Mathf.Min(baseHeight, Mathf.Max(baseHeight - Mathf.Max(0f, lowering), higherFoot + clearance));
+        }
+
+        private static void RestSeatedHand(ArmPoseClearance arm, LegBones leg, Vector3 outward, Vector3 facing)
+        {
+            if (arm == null || !leg.IsBound) return;
+            float thigh = Vector3.Distance(leg.Upper.position, leg.Lower.position);
+            var wrist = Vector3.Lerp(leg.Upper.position, leg.Lower.position, .65f)
+                + (Vector3.up * .20f + outward * .13f) * thigh;
+            arm.RestAt(wrist, outward * .6f - Vector3.up - facing * .3f);
         }
 
         private void ApplySneakArm(HumanBodyBones upperSlot, HumanBodyBones lowerSlot, HumanBodyBones handSlot,

@@ -168,6 +168,39 @@ namespace UHPA.Tests
         }
 
         [Test]
+        public void IgnoredCapsuleDoesNotReplaceTheFloor()
+        {
+            var floor = new GameObject("Crawl floor");
+            var actor = new GameObject("Overlapping player capsule");
+            try
+            {
+                var point = new Vector3(1000f, 0f, 0f);
+                floor.transform.position = point - Vector3.up * .1f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(4f, .2f, 4f);
+                actor.transform.position = point + Vector3.up * .4f;
+                var capsule = actor.AddComponent<CharacterController>();
+                capsule.height = .8f;
+                capsule.radius = .2f;
+                UnityEngine.Physics.SyncTransforms();
+
+                using var batch = new UHPASurfaceQueryBatch(UnityEngine.Physics.defaultPhysicsScene,
+                    ignoreCollider: hit => hit is CharacterController);
+                int owner = batch.RegisterOwner(null);
+                int slot = batch.Add(owner, Request(point));
+                batch.Schedule();
+                batch.Complete();
+                var result = batch.GetResult(slot);
+                Assert.That(result.Succeeded, Is.True, result.Failure.ToString());
+                Assert.That(result.Hit.Point.y, Is.EqualTo(point.y).Within(1e-4f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(actor);
+                UnityEngine.Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
         public void UsesTheSuppliedLocalPhysicsScene()
         {
             var scene = SceneManager.CreateScene("Owned surface batch local physics", new CreateSceneParameters(LocalPhysicsMode.Physics3D));

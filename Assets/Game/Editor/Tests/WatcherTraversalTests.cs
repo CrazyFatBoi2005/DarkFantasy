@@ -19,6 +19,26 @@ namespace DarkFantasy.EditorTests
         // ---- pure rules -------------------------------------------------------------------------------------------
 
         [Test]
+        public void RemoteMantleSamplesTheOwnersPlanAndReleasesAfterTheFinalContact()
+        {
+            var mantle = new DarkFantasy.Net.NetworkMantle { Started = 10 };
+            mantle.Plan.Valid = 1;
+            mantle.Plan.Duration = 2f;
+            mantle.Plan.EdgePoint = new Unity.Mathematics.float3(3, 2, 1);
+
+            Assert.That(mantle.Sample(9.99).Active, Is.Zero);
+            var halfway = mantle.Sample(11);
+            Assert.That(halfway.Active, Is.EqualTo(1));
+            Assert.That(halfway.Time, Is.EqualTo(.5f));
+            Assert.That(halfway.Plan.EdgePoint, Is.EqualTo(mantle.Plan.EdgePoint));
+            Assert.That(mantle.Sample(12.01).Time, Is.EqualTo(1f));
+            Assert.That(mantle.Sample(12.3).Active, Is.Zero);
+
+            mantle.Plan.ReferencePoses.Length = 33;
+            Assert.That(mantle.Sample(11).Active, Is.Zero);
+        }
+
+        [Test]
         public void TheContextKeyPrefersALedgeThenAWallThenAJump()
         {
             Assert.That(WatcherTraversal.Choose(true, true), Is.EqualTo(WatcherTraversal.Choice.Mantle));

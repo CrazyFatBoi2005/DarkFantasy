@@ -33,7 +33,8 @@ namespace DarkFantasy.Locomotion
             for(int i=0;i<count;i++)
             {
                 var h=hits[i];
-                if(h.distance>=nearest || h.normal.y<.35f || (owner && h.transform.IsChildOf(owner)))continue;
+                if(h.distance>=nearest || h.normal.y<.35f || (owner && h.transform.IsChildOf(owner))
+                    || WatcherSurfaceBatch.IgnorePlayerCapsule(h.collider))continue;
                 nearest=h.distance;result=new UHPAGroundHit{Valid=1,Point=h.point,Normal=h.normal};
             }
             return result;
