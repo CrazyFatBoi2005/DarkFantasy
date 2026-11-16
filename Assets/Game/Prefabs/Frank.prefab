@@ -714,7 +714,9 @@ MonoBehaviour:
   huntChestLean: 12
   huntNeckForward: 18
   huntHeadPitch: -8
-  huntArmHang: 14
+  huntArmHang: 0
+  armSpread: 30
+  huntExtraSpread: 10
   huntScanDegrees: 32
   huntScanPeriod: 3.4
   huntBlendSeconds: 0.5
