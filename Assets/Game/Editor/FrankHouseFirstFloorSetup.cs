@@ -28,6 +28,8 @@ namespace DarkFantasy.EditorTools
         const float StairRise = .17f;
         const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .85f, WindowLintel = 2.20f;
         const float WindowHalfWidth = 1.55f/(2*PlanScale), OfficeReturnStart = 7.30f;
+        const string OfficeExteriorName = "Office exterior with open window";
+        const string ClosedShutterName = "Closed window shutter";
         const string OfficeReturnName = "Office | window return";
         const string OfficeHallWall = "Office and nursery from hall";
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
@@ -70,9 +72,7 @@ namespace DarkFantasy.EditorTools
             Slab(shell, "Yard approach", 2.5f, 5.4f, YardZ, YardZ + 3, 0, floor);
 
             // Coordinates follow the author's plan from left to right or from entrance to yard.
-            Wall(shell, "Yard wall", false, YardZ, Left, Right, wall, (-2.75f,-1.22f,1.06f,2.1f), (.61f,2.28f,1.06f,2.1f), (3.2f,4.8f,0,2.25f));
-            Wall(shell, "Entry wall", false, BaseZ, Left, Right, wall, (3.15f,4.68f,0,2.25f));
-            Wall(shell, "Living room outside wall", true, Left, BaseZ, YardZ, wall, (-2.94f,-1.69f,1.06f,2.1f), (-.15f,1.17f,1.06f,2.1f), (2.28f,3.19f,1.06f,2.1f));
+            WindowWalls(shell,wall,false);
             Wall(shell, "Service outside wall", true, Right, BaseZ, YardZ, wall);
             Wall(partitions, "Living room and kitchen divider", true, Living, KitchenBottom, YardZ, wall, (-2.80f,-1.78f,0,2.15f), (3.13f,4.37f,0,2.15f));
             Wall(partitions, "Kitchen south", false, KitchenBottom, Living, Kitchen, wall);
@@ -287,7 +287,7 @@ namespace DarkFantasy.EditorTools
             foreach (var group in new[] { shell.Find("Entry wall"),shell.Find("Yard wall"),
                 shell.Find("Living room outside wall"),shell.Find("Service outside wall"),
                 upper.Find("Upper north exterior"),upper.Find("Upper south exterior"),
-                upper.Find("Upper west exterior"),upper.Find("Office exterior with open window") })
+                upper.Find("Upper west exterior"),upper.Find(OfficeExteriorName) })
             foreach (var mesh in group.GetComponentsInChildren<ProBuilderMesh>())
             {
                 if (mesh.GetComponent<MeshRenderer>().sharedMaterial != clay) continue;
@@ -375,16 +375,31 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        static void WindowWalls(Transform root, Material wall, bool upstairs)
+        {
+            if (upstairs)
+            {
+                Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall, (-6.88f,-5.64f,1.06f,2.10f));
+                Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall, (-3.42f,-2.18f,1.06f,2.10f));
+                Wall(root, OfficeExteriorName, true, Right, BaseZ, YardZ, wall,
+                    (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel), (.89f,2.13f,1.06f,2.10f));
+            }
+            else
+            {
+                Wall(root, "Yard wall", false, YardZ, Left, Right, wall, (-2.75f,-1.22f,1.06f,2.1f), (.61f,2.28f,1.06f,2.1f), (3.2f,4.8f,0,2.25f));
+                Wall(root, "Entry wall", false, BaseZ, Left, Right, wall, (-7.10f,-5.86f,1.06f,2.10f), (3.15f,4.68f,0,2.25f));
+                Wall(root, "Living room outside wall", true, Left, BaseZ, YardZ, wall, (-2.94f,-1.69f,1.06f,2.1f), (-.15f,1.17f,1.06f,2.1f), (2.28f,3.19f,1.06f,2.1f));
+            }
+        }
+
         static void UpperFloor(Transform root, Material floor, Material wall, Material stairs)
         {
             Slab(root, "Upper north floor", Left, Right, -3.23f, YardZ, 0, floor);
             Slab(root, "Upper southwest floor", Left, -1.86f, BaseZ, -3.23f, 0, floor);
             Slab(root, "Upper landing and office", 2.39f, Right, BaseZ, -3.23f, 0, floor);
 
-            Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall);
-            Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall);
+            WindowWalls(root,wall,true);
             Wall(root, "Upper west exterior", true, Left, BaseZ, YardZ, wall);
-            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel));
             WallAt(root, "Frank's bedroom", true, Living, .35f, YardZ, wall, WallHeight, true, (3.45f,4.52f,0,2.15f));
             Wall(root, "Bedroom and letter room north boundary", false, .35f, LetterWest, 2.39f, wall);
             Wall(root, "Key vestibule and north reserve", false, 2.7f, Living, Service, wall,
@@ -606,6 +621,14 @@ namespace DarkFantasy.EditorTools
                 Segment(lo,hi,0,c.sill);
                 Segment(lo,hi,lintel,height,true);
                 if (isDoor) PlaceDoor(wall,alongZ,axis,lo,hi,lintel,swingWest);
+                else if (name != OfficeExteriorName || !Mathf.Approximately(center,WindowZ))
+                {
+                    var y = (c.sill+lintel)*.5f;
+                    var position = alongZ ? new Vector3(axis,y,center) : new Vector3(center,y,axis);
+                    var size = new Vector3(alongZ ? .05f : hi-lo,lintel-c.sill,alongZ ? hi-lo : .05f);
+                    var oak = AssetDatabase.LoadAssetAtPath<Material>(DoorDirectory + "/Old_oak.mat");
+                    Block(wall,ClosedShutterName,position,size,oak);
+                }
                 cursor = hi;
             }
             Segment(cursor,end,0,height);
@@ -732,6 +755,17 @@ namespace DarkFantasy.EditorTools
                 })
                     if (!Physics.Raycast(PlanPoint(point),directionToWall,.45f))
                         throw new InvalidOperationException($"Open wall seam at {point}");
+                var shutters = Array.FindAll(UnityEngine.Object.FindObjectsByType<BoxCollider>(),
+                    box => box.name == ClosedShutterName);
+                if (shutters.Length != 9) throw new InvalidOperationException("Expected nine closed windows.");
+                foreach (var shutter in shutters)
+                {
+                    var center = shutter.bounds.center;
+                    var normal = shutter.size.x < shutter.size.z ? Vector3.right : Vector3.forward;
+                    if (!Physics.Raycast(center+normal*.3f,-normal,out var hit,.6f,~0,QueryTriggerInteraction.Ignore)
+                        || hit.collider != shutter)
+                        throw new InvalidOperationException("Ordinary window is open or obstructed: "+shutter.transform.parent.name);
+                }
                 bool WindowSolid(float y,float z) =>
                     Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+y,WindowZ+z)),Vector3.left,.5f,
                         ~0,QueryTriggerInteraction.Ignore);
