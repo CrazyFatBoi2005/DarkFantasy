@@ -17,3 +17,5 @@
 [Контур в полёте до исправления](sheep-outline-before.png) · [Контур после исправления](sheep-outline-after.png).
 
 [Прежний размер овцы](sheep-grip-side-after.png) · [Увеличенная овца в том же ракурсе](sheep-size-side.png).
+
+[Вид с лестницы при открытой двери: до](office-sightline-before.png) · [с простенком](office-sightline-after.png). От окна пройди вдоль простенка до свободного края, затем поверни к двери в коридор.

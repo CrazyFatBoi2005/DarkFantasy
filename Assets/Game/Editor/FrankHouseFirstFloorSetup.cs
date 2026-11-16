@@ -25,6 +25,9 @@ namespace DarkFantasy.EditorTools
         const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
         const float StairRise = .17f;
         const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f, WindowLintel = 2.43f;
+        const float WindowHalfWidth = .83f, OfficeReturnStart = 7.30f;
+        const string OfficeReturnName = "Office | window return";
+        const string OfficeHallWall = "Office and nursery from hall";
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
         const float PlanScale = 1.04f;
         const float DoorWidth = 1.20f, DoorHeight = 2.15f;
@@ -124,7 +127,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
             AssertLayout();
-            Debug.Log("[Frank house] PASS: all shell openings, window landing, basement reveal, and linked doors.");
+            Debug.Log("[Frank house] PASS: all shell openings, window landing, office sightline, basement reveal, and linked doors.");
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
             var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
             if (networkProblem != null) throw new InvalidOperationException(networkProblem);
@@ -164,7 +167,30 @@ namespace DarkFantasy.EditorTools
                 Quaternion.LookRotation(new Vector3(-5.0f,1.25f,2.3f)), false);
             Capture(camera, "letter-room", new Vector3(1.4f,Upper+1.62f,-2.65f),
                 Quaternion.LookRotation(new Vector3(-7.5f,-.33f,1.75f)), false);
+            CaptureOfficeSightline(upper, camera);
             UnityEngine.Object.DestroyImmediate(camera.gameObject);
+        }
+
+        static void CaptureOfficeSightline(Transform upper, Camera camera)
+        {
+            var screen = upper.Find(OfficeReturnName).gameObject;
+            var door = upper.Find(OfficeHallWall).GetComponentInChildren<DoorInteract>().transform;
+            var closed = door.localRotation;
+            var eye = new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ);
+            var rotation = Quaternion.LookRotation(new Vector3(Service,Upper+1.2f,-1.725f)-eye);
+            try
+            {
+                door.localRotation = closed * Quaternion.Euler(0,-90f,0);
+                screen.SetActive(false);
+                Capture(camera,"office-sightline-before",eye,rotation,false);
+                screen.SetActive(true);
+                Capture(camera,"office-sightline-after",eye,rotation,false);
+            }
+            finally
+            {
+                screen.SetActive(true);
+                door.localRotation = closed;
+            }
         }
 
         static void UpperFloor(Transform root, Material floor, Material wall, Material stairs)
@@ -176,7 +202,7 @@ namespace DarkFantasy.EditorTools
             Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall);
             Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall);
             Wall(root, "Upper west exterior", true, Left, BaseZ, YardZ, wall);
-            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-.83f,WindowZ+.83f,WindowSill,WindowLintel));
+            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel));
             WallAt(root, "Frank's bedroom", true, Living, .35f, YardZ, wall, WallHeight, true, (3.45f,4.52f,0,2.15f));
             Wall(root, "Bedroom and letter room north boundary", false, .35f, LetterWest, 2.39f, wall);
             Wall(root, "Key vestibule and north reserve", false, 2.7f, Living, Service, wall,
@@ -184,9 +210,11 @@ namespace DarkFantasy.EditorTools
             Wall(root, "Key vestibule east", true, -.8f, 2.7f, YardZ, wall);
             WallAt(root, "Letter room", true, 2.39f, -3.23f, .35f, wall, WallHeight, true, (-2.48f,-1.25f,0,2.15f));
             Wall(root, "Letter room west wall", true, LetterWest, BaseZ, .35f, wall);
-            Wall(root, "Office and nursery from hall", true, Service, BaseZ, YardZ, wall,
+            Wall(root, OfficeHallWall, true, Service, BaseZ, YardZ, wall,
                 (-2.14f,-1.31f,0,2.15f), (1.05f,2.35f,0,2.15f));
             Wall(root, "Office and nursery divider", false, -.8f, Service, Right, wall);
+            Wall(root, OfficeReturnName, false, WindowZ+WindowHalfWidth+Thickness*.5f,
+                OfficeReturnStart, Right, wall);
             Slab(root, "Office | ceiling", Service, Right, BaseZ, -.8f, WallHeight+.13f, floor);
 
             Block(root, "Stair opening guard north", new Vector3(.265f,.46f,-3.17f), new Vector3(4.25f,.92f,.09f), wall);
@@ -465,7 +493,19 @@ namespace DarkFantasy.EditorTools
                 Clear(new Vector3(3.25f,Upper+1.3f,1.60f),new Vector3(-2.13f,Upper+1.3f,1.60f));
                 Clear(new Vector3(-2.13f,Upper+1.3f,1.60f),new Vector3(-2.13f,Upper+1.3f,3.70f));
                 Clear(new Vector3(9.85f,Upper+1.3f,WindowZ),new Vector3(7.58f,Upper+1.3f,WindowZ));
-                Clear(new Vector3(7.58f,Upper+1.3f,-1.72f),new Vector3(4.39f,Upper+1.3f,-1.72f));
+                Clear(new Vector3(8.3f,Upper+1.3f,WindowZ),new Vector3(6.85f,Upper+1.3f,WindowZ));
+                Clear(new Vector3(6.85f,Upper+1.3f,WindowZ),new Vector3(6.85f,Upper+1.3f,-1.72f));
+                Clear(new Vector3(6.85f,Upper+1.3f,-1.72f),new Vector3(4.39f,Upper+1.3f,-1.72f));
+
+                // Shoot through the open doorway (panels disabled above), from the actual ladder approach.
+                var ladderEye = PlanPoint(new Vector3(Right+.69f,Upper+WindowSill+.08f+1.55f,WindowZ));
+                foreach (float z in new[] { -2.27f,-1.725f,-1.18f })
+                {
+                    var line = PlanPoint(new Vector3(Service,Upper+1.3f,z)) - ladderEye;
+                    if (!Physics.Raycast(ladderEye,line.normalized,out var cover,line.magnitude,~0,QueryTriggerInteraction.Ignore)
+                        || cover.collider.name != OfficeReturnName)
+                        throw new InvalidOperationException($"The open office door is visible from the ladder at z={z} ({cover.collider}).");
+                }
                 Clear(new Vector3(4.72f,Lower+1.25f,-4.25f),new Vector3(4.72f,Lower+1.25f,-.1f));
                 Clear(new Vector3(4.72f,Lower+1.25f,-.1f),new Vector3(6.7f,Lower+1.25f,-.1f));
                 Clear(new Vector3(2,Lower+1.25f,-1.9f),new Vector3(-.65f,Lower+1.25f,-1.9f));
