@@ -1,0 +1,20 @@
+[
+  {
+    "file": "reference-front.png",
+    "sha256": "019b28f62ec8dc9b7bbcfe87110e8cf3469f815b886552fc8203b21dfe17ff90",
+    "bytes": 1388204,
+    "source": "design\\concepts\\necromancer-raven\\master-v19\\reference-front.png"
+  },
+  {
+    "file": "reference-left.png",
+    "sha256": "cef3ec37b91b9eaa17bd4e4d77c3f19b8f72906bd8d647bbce994ad9c7e73bc2",
+    "bytes": 1332898,
+    "source": "design\\concepts\\necromancer-raven\\master-v19\\reference-left.png"
+  },
+  {
+    "file": "reference-back.png",
+    "sha256": "70a1ef9d2dbfdd17476306ce411c6b967890d3d5da198db7c5317a2298af52de",
+    "bytes": 1392958,
+    "source": "design\\concepts\\necromancer-raven\\master-v19\\reference-back.png"
+  }
+]

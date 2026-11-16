@@ -182,3 +182,6 @@ LightingData.asset     binary
 *.fspro text eol=lf
 Audio/FMOD/**/Metadata/*.xml text eol=lf
 Audio/FMOD/**/Metadata/**/*.xml text eol=lf
+
+# Keep exported raven report bytes stable for their SHA-256 manifests.
+output/necromancer-raven/meshy-three-eye-v19/**/*.json -text whitespace=cr-at-eol

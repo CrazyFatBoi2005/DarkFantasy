@@ -193,3 +193,7 @@ UI развивается на варианте B и общей AshenPanel: [к�
 ## 2026-11-11 — Equipment UI
 
 Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).
+
+## Ворон-посланник — актуализация 16 ноября 2026
+
+Пользователь заменил прежний образ на стройного чёрного ворона-пройдоху: гладкая голова, три естественных тёмных глаза и сломанный железный кандал на одной лапе. Татуировки, ошейник, очки и свечение глаз отменены. [Текущие требования и мастер](necromancer-raven-trickster-proposal.md). Выполнена новая генерация Meshy; исходник 1048 треугольников сохранён, отдельная локальная копия имеет 998. Это статический ассет: художественная приёмка сетки, новый риг с позами 8 fps и проверка в Unity ещё открыты. Старые лабораторные тесты не проверяют эту модель.
