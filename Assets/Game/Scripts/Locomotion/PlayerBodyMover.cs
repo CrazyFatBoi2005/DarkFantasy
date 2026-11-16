@@ -289,8 +289,11 @@ namespace DarkFantasy.Locomotion
         }
 
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
-        public float WalkSpeed => StrideLength * walkStridesPerSecond;
-        public float SprintSpeed => StrideLength * sprintStridesPerSecond;
+        private Vector2 scenePace = Vector2.one;
+        public float WalkSpeed => StrideLength * walkStridesPerSecond * scenePace.x;
+        public float SprintSpeed => StrideLength * sprintStridesPerSecond * scenePace.y;
+
+        public void SetScenePace(Vector2 walkAndSprint) => scenePace = walkAndSprint;
 
         public float TakeoffSpeed =>
             Mathf.Sqrt((metrics.IsValid ? metrics.Height * jumpHeightFactor : 1.1f) * -2f * gravity);

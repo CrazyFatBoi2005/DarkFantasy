@@ -11,12 +11,12 @@
 <g transform="translate(0 48)">
 <rect width="221" height="303" rx="8" fill="#33373e"/><rect x="50" y="49" width="121" height="130" fill="#101316" stroke="#aaa99d" stroke-width="3"/>
 <path d="M20 219H201" stroke="#82858b"/>
-<text x="23" y="249" font-size="16">Сейчас</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,73 × 1,86 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,57 м</text>
+<text x="23" y="249" font-size="16">Прежний проём</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,73 × 1,86 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,57 м</text>
 </g>
 <g transform="translate(239 48)">
 <rect width="221" height="303" rx="8" fill="#33373e"/><rect x="56" y="65" width="109" height="94.5" fill="#101316" stroke="#c7a879" stroke-width="3"/>
 <path d="M20 219H201" stroke="#82858b"/>
-<text x="23" y="249" font-size="16">Кандидат на примерку</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,55 × 1,35 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,85 м</text>
+<text x="23" y="249" font-size="16">Текущий проём</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,55 × 1,35 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,85 м</text>
 </g>
 </g>
 <g transform="translate(536 112)">
