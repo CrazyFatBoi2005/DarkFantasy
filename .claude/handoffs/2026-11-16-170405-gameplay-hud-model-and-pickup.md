@@ -7,7 +7,7 @@
 - Continues from: [UI publication](2026-11-14-ui-publication.md).
 
 ## Current State Summary
-Implemented the requested actual-game-model HUD thumbnail and eligible E — Взять prompt. Later user steering also requested minimal inventory decoration and stable player framing after a drop. All three changes now have real FranksConveyor Play captures. Fresh selected native EditMode tests passed43/43 and the solo Play review passed with zero collected runtime errors. Publication is being prepared; verify current Git/PR before resuming. Do not merge automatically.
+Implemented the requested actual-game-model HUD thumbnail and eligible E — Взять prompt. Later user steering also requested minimal inventory decoration and stable player framing after a drop. All three changes now have real FranksConveyor Play captures. Fresh selected native EditMode tests passed43/43 and the solo Play review passed with zero collected runtime errors. Source/evidence commit4cfbfb7ae is pushed. [Draft PR56](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/56) targets main. Do not merge automatically.
 
 ## Decisions Made
 Remove inventory rails, diamonds, connectors, double frames and ornate corners. Retain thin rectangular slots, attached captions, actual game meshes, seven visible cells and the unlabeled blank second hand. Exclude held/dropped props from character bounds and include installed external skeleton visuals by owner. Preserve gameplay eye camera, actor position, body scale, physical carry, palette C and 8-fps character poses. Other inventory/map work remains later roadmap work.
@@ -39,9 +39,9 @@ Evidence: docs/ui/evidence/2026-11-16/. Camera distance5.294m before /4.738m aft
 Limits: no second-client run, narrow-screen visual check or comparable current old-ornate inventory capture. Inventory pair verifies drop stability, not old/new decorative style. Keep PR draft until required evidence/integration checks complete. Historical14/17/128 counts do not validate this iteration.
 
 ## Immediate Next Steps
-1. Finish scoped commit/push and open draft PR against main. Include evidence and missing old-style inventory comparison; record PR URL here.
-2. Present actual inventory and HUD screenshots to user.
-3. For readiness capture comparable old/new inventory, test two clients and narrow screen, integrate later main changes and rerun affected checks.
+1. For PR readiness capture comparable old/new inventory, test two clients and narrow screen, integrate later main changes and rerun affected checks.
+2. Continue remaining inventory/map stages only when requested; current implementation/screenshots are published in PR56.
+3. Keep this checkout: PR remains unmerged and unrelated local files need preservation. Cleanup is blocked by those conditions, not forgotten.
 
 ## Environment State
 - Primary Unity PID3184 exited normally around19:29. Never force-kill editors.
