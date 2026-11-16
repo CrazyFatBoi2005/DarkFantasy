@@ -66,7 +66,7 @@ namespace DarkFantasy.Skeleton
         private const float ReleaseVisualSeconds = .14f;
         private float pullPhaseAt, pullInputUntil, releaseUntil;
         private float? pullVisualYaw;
-        private float lastPullVisualTime;
+        private float lastPullVisualTime, pullVisualExtension;
         internal Vector3 PullInput { get; private set; }
         internal bool HasPullInput => Time.time < pullInputUntil && PullInput.sqrMagnitude > .001f;
         internal float HopReadyAt { get; private set; }
@@ -85,6 +85,9 @@ namespace DarkFantasy.Skeleton
         {
             return current + Mathf.DeltaAngle(current, target) * (1f - Mathf.Exp(-16f * deltaSeconds));
         }
+
+        public static float StepPullExtension(float extension, bool active, float deltaSeconds) =>
+            Mathf.MoveTowards(extension, active ? 1f : 0f, deltaSeconds / (active ? .045f : .34f));
 
         internal void SetPullInput(Vector3 direction, float until) { PullInput = direction; pullInputUntil = until; }
         internal void QueueThreadHop(Vector3 direction, float readyAt)
@@ -416,12 +419,21 @@ namespace DarkFantasy.Skeleton
         }
         private void DrawSkullThreads()
         {
-            bool visible = Returning ? Time.unscaledTime - returnStarted <= .5f : PullPhase != SkullPullPhase.Idle;
-            if (Slot != SkeletonSlot.Skull || !visible || Location != PartLocation.World ||
+            float time = Time.unscaledTime;
+            if (Slot != SkeletonSlot.Skull || Location != PartLocation.World ||
                 (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
             {
-                if (Slot != SkeletonSlot.Skull || Location != PartLocation.World || Returning ||
-                    Time.unscaledTime - lastPullVisualTime > .2f) pullVisualYaw = null;
+                pullVisualYaw = null;
+                pullVisualExtension = 0f;
+                skullThreads?.Hide();
+                return;
+            }
+
+            if (Returning) pullVisualExtension = 0f;
+            else pullVisualExtension = StepPullExtension(pullVisualExtension, PullPhase != SkullPullPhase.Idle, Time.unscaledDeltaTime);
+            if (Returning ? time - returnStarted > .5f : pullVisualExtension <= 0f)
+            {
+                if (Returning || time - lastPullVisualTime > .2f) pullVisualYaw = null;
                 skullThreads?.Hide();
                 return;
             }
@@ -434,7 +446,6 @@ namespace DarkFantasy.Skeleton
             }
             var direction = Returning ? ReturnDirection : PullDirection;
             var tint = NecromancerHeadVfx.IdentityColor(original);
-            float time = Time.unscaledTime;
             if (Returning)
             {
                 pullVisualYaw = null;
@@ -447,9 +458,10 @@ namespace DarkFantasy.Skeleton
             {
                 float targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
                 pullVisualYaw = pullVisualYaw.HasValue ? EasePullYaw(pullVisualYaw.Value, targetYaw, Time.deltaTime) : targetYaw;
-                direction = Quaternion.Euler(0f, pullVisualYaw.Value, 0f) * Vector3.forward;
                 lastPullVisualTime = time;
             }
+            if (pullVisualYaw.HasValue)
+                direction = Quaternion.Euler(0f, pullVisualYaw.Value, 0f) * Vector3.forward;
 
             float phaseAge = Time.time - pullPhaseAt;
             var side = Vector3.Cross(Vector3.up, direction);
@@ -474,10 +486,12 @@ namespace DarkFantasy.Skeleton
                 glow = Mathf.Lerp(1.8f, .85f, settle);
             }
 
-            var root = tip + direction * reach + Vector3.up * height
+            float length = Mathf.SmoothStep(0f, 1f, pullVisualExtension);
+            var offset = direction * reach + Vector3.up * height
                 + side * (motion * .065f * Mathf.Sin(time * 13f));
-            skullThreads.Update(root, tip, true, true, time * 2.6f, tint, glow,
-                new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: motion);
+            skullThreads.Update(tip + offset * length, tip, true, true, time * 2.6f, tint, glow,
+                new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: motion * length,
+                opacity: Mathf.Clamp01(pullVisualExtension * 2f));
         }
 
         public bool Grounded(LayerMask mask)
