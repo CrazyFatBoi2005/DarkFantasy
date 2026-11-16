@@ -90,6 +90,7 @@ namespace DarkFantasy.FranksConveyor
             {
                 var p = start.position + start.rotation * Vector3.right * (nextSpawn++ * .9f);
                 member.PlayerObject.GetComponent<NetPlayer>().Teleport(p, start.rotation);
+                level.RecordArrivalSpawn(member.PlayerObject.transform, new Pose(p, start.rotation));
                 if (networkLantern) StartCoroutine(GiveLantern(member.PlayerObject));
             }
             if (id != manager.LocalClientId) return;

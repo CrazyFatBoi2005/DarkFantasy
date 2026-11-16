@@ -14,6 +14,7 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
+        private const string ExpeditionFailureNotice = "Вылазка провалена. Команда вернулась к последней контрольной точке.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
         private RuneFreightLift checkpointLift;
         private SkeletonWorld skeletonWorld;
@@ -107,6 +108,8 @@ namespace DarkFantasy.FranksConveyor
                 hands.Held && !checkpoint.Items.ContainsKey(hands.Held))
                 CaptureMemberItems(checkpoint, member);
         }
+
+        internal void RecordArrivalSpawn(Transform member, Pose pose) => partyCheckpoint.RecordArrivalSpawn(member, pose);
 
         void CheckCheckpointProgress()
         {
@@ -219,7 +222,7 @@ namespace DarkFantasy.FranksConveyor
                 RestoreCheckpointWorld(clientCheckpoint);
                 RestoreCheckpointItems(clientCheckpoint, localOnly: true);
                 restoringCheckpoint = null;
-                Say("Вылазка провалена. Команда вернулась к последней контрольной точке.");
+                Say(ExpeditionFailureNotice);
             }
         }
 
@@ -297,7 +300,7 @@ namespace DarkFantasy.FranksConveyor
                 restoringCheckpoint = null;
             }
             Physics.SyncTransforms();
-            Say(expeditionFailed ? "Вылазка провалена. Команда вернулась к последней контрольной точке." :
+            Say(expeditionFailed ? ExpeditionFailureNotice :
                 "Команда вернулась к последней контрольной точке.");
             if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);
             DarkFantasy.Castle.CastleHooks.CheckpointRestored();

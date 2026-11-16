@@ -55,6 +55,35 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void JoiningPlayerRestoresToAuthoredSpawnEvenBeforeTheirPositionReplicates()
+        {
+            var host = new GameObject("Host").transform;
+            var remote = new GameObject("Joining player at network origin").transform;
+            try
+            {
+                var party = new FarmPartyCheckpoint<string>();
+                party.Register(host);
+                party.Capture(FarmCheckpoint.Arrival, () => "arrival");
+                const BindingFlags nonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(FarmPartyCheckpoint<string>).GetMethod("Enroll", nonPublic)
+                    .Invoke(party, new object[] { remote });
+                var spawn = new Pose(new Vector3(-4, -6, -102), Quaternion.Euler(0, 90, 0));
+                typeof(FarmPartyCheckpoint<string>).GetMethod("RecordArrivalSpawn", nonPublic)
+                    .Invoke(party, new object[] { remote, spawn });
+                Assert.That(remote.position, Is.EqualTo(Vector3.zero));
+                Assert.That(party.Restore(remote, _ => {}, (actor, pose) =>
+                    actor.SetPositionAndRotation(pose.position, pose.rotation)), Is.True);
+                Assert.That(remote.position, Is.EqualTo(spawn.position));
+                Assert.That(Quaternion.Angle(remote.rotation, spawn.rotation), Is.LessThan(.01f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host.gameObject);
+                Object.DestroyImmediate(remote.gameObject);
+            }
+        }
+
+        [Test]
         public void FourthDeathRestoresWorldAndAllBodiesWhileThreeDeathsDoNot()
         {
             var scene = EditorSceneManager.NewPreviewScene();

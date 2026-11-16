@@ -9,11 +9,12 @@ namespace DarkFantasy.FranksConveyor
         Arrival, HouseEntered, YardDone, LowerLanding, DayBatchDone, SheepFreed, UpperLanding, BeforeEscapeHouse
     }
 
-    // This is a local world transaction. A networked farm must make its server the sole caller.
+    // A networked farm uses this transaction only on the server.
     public sealed class FarmPartyCheckpoint<TWorld> where TWorld : class
     {
         private readonly List<Transform> members = new();
         private readonly List<Pose> poses = new();
+        private readonly Dictionary<Transform, Pose> arrivalSpawns = new();
         private TWorld world;
         private bool restoring;
 
@@ -34,9 +35,22 @@ namespace DarkFantasy.FranksConveyor
             if (!HasCheckpoint) return Register(member);
             if (restoring || !member || members.Contains(member)) return false;
             members.Add(member);
-            poses.Add(new Pose(member.position, member.rotation));
+            poses.Add(SnapshotPose(member, Current));
             return true;
         }
+
+        internal void RecordArrivalSpawn(Transform member, Pose pose)
+        {
+            if (!member || (HasCheckpoint && Current != FarmCheckpoint.Arrival)) return;
+            arrivalSpawns[member] = pose;
+            if (!HasCheckpoint) return;
+            int index = members.IndexOf(member);
+            if (index >= 0) poses[index] = pose;
+        }
+
+        private Pose SnapshotPose(Transform member, FarmCheckpoint checkpoint) =>
+            member && checkpoint == FarmCheckpoint.Arrival && arrivalSpawns.TryGetValue(member, out var arrival) ? arrival :
+            member ? new Pose(member.position, member.rotation) : Pose.identity;
 
         public static bool IsWholeTeamDead(int present, int dead) => present == 4 && dead == present;
 
@@ -47,7 +61,7 @@ namespace DarkFantasy.FranksConveyor
             if (next == null) return false;
             poses.Clear();
             foreach (var member in members)
-                poses.Add(member ? new Pose(member.position, member.rotation) : Pose.identity);
+                poses.Add(SnapshotPose(member, checkpoint));
             world = next;
             Current = checkpoint;
             return true;
