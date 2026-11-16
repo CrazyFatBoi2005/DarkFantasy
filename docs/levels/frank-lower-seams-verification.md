@@ -14,7 +14,7 @@ Scope: FranksConveyor lower lift landing, cave-to-room thresholds, sleeping room
 - Unity 6000.5.10f1: scripts compiled; 10 EditMode tests passed, 0 failed/skipped (8 lift cargo tests, 2 new geometry regression cases). See media/frank-lower-seams/editmode.xml.
 - Hosted solo Play Mode: actual lift arrived at lower landing (0, -23.90, 89.50). Rear-wall rays hit the visible shaft wall; normal exit stayed accessible.
 - Automated movement with the real player CharacterController: lift to deck and back, both east room thresholds in both directions, inspection stairs up/down; 2818/2818 grounded steps, no blocked segments.
-- Matched Game View captures use the same camera locations and rendering settings before/after; captured at 866×419 with a 464×224 internal render target. Dithering remains enabled. Images are direct Unity captures.
+- Matched Game View captures use the same camera locations and rendering settings before/after; captured at 867×419 with a 464×224 internal render target. Dithering remains enabled. Images are direct Unity captures.
 - Visual inspection of lift, wooden floor joint, storeroom sign and both upper door corners. Mesh front-face ray audit found no exposed masonry in the checked doorway samples after repair.
 - No multiplayer client or standalone build validation in this repair. Existing Unity Search/UIElements indexing exception, account warnings and shadow-atlas warnings appeared during editor sessions; this is not a claim of a clean entire console.
 
