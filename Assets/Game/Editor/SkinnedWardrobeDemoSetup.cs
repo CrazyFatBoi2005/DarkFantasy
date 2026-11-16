@@ -139,7 +139,7 @@ namespace DarkFantasy.EditorTools
         private static void BuildScene()
         {
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
-            var player=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab"));
+            var player=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab"));
             player.name="Skinned Wardrobe Player";player.transform.SetPositionAndRotation(new Vector3(0,.02f,0),Quaternion.identity);
             foreach(var camera in player.GetComponentsInChildren<Camera>(true))camera.enabled=false;
             foreach(var listener in player.GetComponentsInChildren<AudioListener>(true))listener.enabled=false;

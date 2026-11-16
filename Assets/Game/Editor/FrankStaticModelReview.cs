@@ -234,7 +234,7 @@ namespace DarkFantasy.EditorTools
             SetLayer(root);
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             root.transform.position = new Vector3(.9f, 0, 0);
-            var watcher = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var watcher = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var rig = watcher ? watcher.GetComponent<DarkFantasy.Locomotion.WatcherUhpaLocomotion>() : null;
             if (!rig || !rig.Model) throw new InvalidOperationException("Actual Watcher comparison model unavailable");
             var neighbour = UnityEngine.Object.Instantiate(rig.Model.gameObject);

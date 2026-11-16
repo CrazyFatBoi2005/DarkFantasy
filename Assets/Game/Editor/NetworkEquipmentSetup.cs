@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
     {
         public const string Folder = "Assets/Game/Data/Equipment";
         public const string CatalogPath = Folder + "/EquipmentCatalog.asset";
-        public const string PlayerPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+        public const string PlayerPath = "Assets/Game/Prefabs/Player.prefab";
         public const string TestPlayerPath = Folder + "/NetworkTestPlayer.prefab";
         public const string TargetPath = Folder + "/ReadingTarget.prefab";
         public const string PickupPath = Folder + "/HatPickup.prefab";

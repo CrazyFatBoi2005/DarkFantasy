@@ -406,7 +406,7 @@ namespace DarkFantasy.EditorTools
         static void Player()
         {
             Group("10 | Existing playable Watcher and renderer");
-            player=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab"));player.name="Player";player.transform.position=new Vector3(0,.15f,-94);player.GetComponent<PlayerBodyMover>().HideDebugOverlay();
+            player=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab"));player.name="Player";player.transform.position=new Vector3(0,.15f,-94);player.GetComponent<PlayerBodyMover>().HideDebugOverlay();
             player.AddComponent<ConveyorPlayerInteraction>();var camera=player.GetComponentInChildren<Camera>();camera.farClipPlane=350;camera.clearFlags=CameraClearFlags.Skybox;
             var preview=camera.GetComponent<ReadableRendererPreview>();var so=new SerializedObject(preview);camera.GetUniversalAdditionalCameraData().SetRenderer(so.FindProperty("readableIndex").intValue);
             carry=new GameObject("Conveyor sheep carry").transform;carry.SetParent(camera.transform,false);

@@ -330,7 +330,7 @@ namespace DarkFantasy.EditorTools
 
         private static GameObject CreateNetworkPlayer(GameObject preview)
         {
-            const string path = Generated + "/FarmCoopPlayer.prefab";
+            const string path = SharedPlayer.Path;
             if (AssetDatabase.LoadAssetAtPath<GameObject>(path) is { } existing && existing) return existing;
             var clone = Object.Instantiate(preview);
             clone.transform.SetPositionAndRotation(Vector3.zero,Quaternion.identity);

@@ -85,13 +85,9 @@ namespace DarkFantasy.EditorTools
             try
             {
                 SceneManager.SetActiveScene(scene);
-                var player = MakePlayer("Map Player");
-                player.AddComponent<NetworkObject>();
-                player.AddComponent<NetPlayer>();
-                player.AddComponent<NetworkTransform>().AuthorityMode = NetworkTransform.AuthorityModes.Owner;
-                var prefab = PrefabUtility.SaveAsPrefabAsset(player, Root + "/MapPlayer.prefab");
-                Object.DestroyImmediate(player);
-                var offline = MakePlayer("Offline Player");
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SharedPlayer.Path);
+                var offline = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                offline.name = "Offline Player";
                 var network = new GameObject("Map Network").AddComponent<NetworkManager>();
                 network.NetworkConfig ??= new NetworkConfig();
                 network.NetworkConfig.NetworkTransport = network.gameObject.AddComponent<UnityTransport>();

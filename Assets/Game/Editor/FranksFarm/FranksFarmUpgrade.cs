@@ -18,7 +18,7 @@ namespace DarkFantasy.EditorTools
     {
         const string V3="output/franks-farm-v3";
         const string FarmSheep="Assets/Game/Prefabs/FranksFarm_WanderingSheep.prefab";
-        const string FarmPlayer="Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab";
+        const string FarmPlayer="Assets/Game/Prefabs/Player.prefab";
         const float RaisedHouse=.54f;
         static IEnumerable<GameObject> SceneObjects(Scene scene) => scene.GetRootGameObjects().SelectMany(r=>r.GetComponentsInChildren<Transform>(true)).Select(t=>t.gameObject);
         static Bounds VisualBounds(GameObject go)

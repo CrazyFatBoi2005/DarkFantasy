@@ -35,11 +35,7 @@ namespace DarkFantasy.EditorTools
                 listeners[i].Configure(channel, i != 1, NoiseKind.Impact, i == 2 ? .7f : 0);
             }
             lab.AddComponent<NoiseSourcesHud>().Configure(sources, listeners);
-            var player = new GameObject("Noise Lab Player");
-            player.AddComponent<NetworkObject>();
-            const string prefabPath = "Assets/Game/Scenes/Tests/NoiseLabPlayer.prefab";
-            var prefab = PrefabUtility.SaveAsPrefabAsset(player, prefabPath);
-            Object.DestroyImmediate(player);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(SharedPlayer.Path);
             var network = new GameObject("Noise Lab Network");
             var transport = network.AddComponent<UnityTransport>();
             var manager = network.AddComponent<NetworkManager>();

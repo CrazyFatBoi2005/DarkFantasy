@@ -502,7 +502,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void ThePlayerPrefabOfTheGameUsesTheClips()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             Assert.That(prefab, Is.Not.Null);
             var clips = prefab.GetComponentInChildren<WatcherClipAnimation>(true);
             Assert.That(clips, Is.Not.Null, "the player of the game has the clip animation, not only the lab scene");
@@ -542,7 +542,9 @@ namespace DarkFantasy.EditorTests
                 int start = Time.frameCount;
                 while (Time.frameCount < start + 60 && EditorApplication.timeSinceStartup < deadline) yield return null;
                 mover.enabled = false;
-                var source = clips.gameObject.AddComponent<DarkFantasy.Net.RemoteLocomotionSource>();
+                // The shared player already carries the network's source (switched off until a remote owner takes it).
+                var source = clips.GetComponent<DarkFantasy.Net.RemoteLocomotionSource>()
+                             ?? clips.gameObject.AddComponent<DarkFantasy.Net.RemoteLocomotionSource>();
                 source.enabled = true;
 
                 // Three seconds of travel at a walk, moved from outside as the network does, then two seconds of rest.

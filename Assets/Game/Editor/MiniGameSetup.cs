@@ -30,7 +30,7 @@ namespace DarkFantasy.EditorTools
     public static class MiniGameSetup
     {
         const string SourceScenePath = "Assets/Game/Scenes/Tests/DarkFantasy_Test.unity";
-        const string PlayerPrefabPath = "Assets/Game/Prefabs/NetPlayer.prefab";
+        const string PlayerPrefabPath = "Assets/Game/Prefabs/Player.prefab";
         const string MirrorShaderName = "DarkFantasy/PlanarMirror";
         const string MaterialFolder = "Assets/Game/Materials";
 

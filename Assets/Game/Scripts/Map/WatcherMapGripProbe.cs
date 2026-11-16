@@ -64,7 +64,7 @@ namespace DarkFantasy.EditorTools
                 EndWorkshop(false);
                 return;
             }
-            var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             bool valid = workshop.MapMode && workshop.MapPose.Grip == source.GetComponent<WatcherMapPose>().Grip &&
                 workshop.MapPose.GripError.x < .015f && workshop.MapPose.GripError.y < .015f;
             workshop.SetMapMode(false);
@@ -100,7 +100,7 @@ namespace DarkFantasy.EditorTools
             preview.gameObject.SetActive(false);
             foreach (var candidate in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) candidate.enabled = false;
             lab.enabled = false;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/FranksFarm_WatcherPlayer.prefab");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             player.name = "Gameplay Watcher · Map Probe";
             player.transform.SetPositionAndRotation(new Vector3(0, .04f, 0), Quaternion.identity);

@@ -221,7 +221,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a75e3017cdf8b4f9d9c482d5036cd9c9, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Map.WatcherMapPose
   grip: {fileID: 11400000, guid: 40dc6c48e386343e2a5ea87de1c349d9, type: 2}
   paper: {fileID: 2800000, guid: 8aa003f7a831d4bd6b3297c8f9e43c3f, type: 3}
@@ -290,7 +290,7 @@ MonoBehaviour:
   NetworkConfig:
     ProtocolVersion: 0
     NetworkTransport: {fileID: 72891163}
-    PlayerPrefab: {fileID: 6181732886889545267, guid: 7e43d17fb9bb94c179b84699c3e13da1, type: 3}
+    PlayerPrefab: {fileID: 6700890361504134044, guid: 0a1ac22dd2c2d42e289fa31e98c925fb, type: 3}
     Prefabs:
       NetworkPrefabsLists:
       - {fileID: 11400000, guid: c065aa31ce5025c4ebf77aeaf014102b, type: 2}

@@ -70,7 +70,7 @@ namespace DarkFantasy.EditorTools
             }
             if (GameObject.Find("Stone_Target_Zombie") == null)
             {
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetPlayer.prefab");
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
                 var target = (GameObject)PrefabUtility.InstantiatePrefab(model);
                 PrefabUtility.UnpackPrefabInstance(target, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 target.name = "Stone_Target_Zombie";
