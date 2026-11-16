@@ -1,0 +1,22 @@
+{
+  "shared": "Create ONE production game UI decoration asset with a genuinely transparent background and transparent cut-out interior. Use the attached approved Dark Cathedral mockup as the exact MATERIAL AND ORNAMENT STYLE reference: carved charcoal Gothic stone, pale ash bevels, dull worn pewter rim, lancet/trefoil/quatrefoil architectural relief, visible thickness and careful medium-scale sculpted patterns. Crisp relief, not photographic noisy microcracks. Neutral frontal orthographic UI artwork, perfectly centered, no perspective skew, no cast shadow outside the asset. No text, letters, glyphs, numbers, labels, characters, equipment, icons, candles or background scene. No white/black filled interior, no checkerboard baked into the artwork. Only the physical stone frame has pixels; all openings and surrounding empty space must have real alpha transparency. Match the selected mockup's dark stone with brighter ash edges, not gold or neon.",
+  "jobs": [
+    {
+      "key": "cathedral_slot",
+      "desc": "Square slot frame, 1024x1024. A thick square recessed Gothic carved stone rim, elaborate architectural carved corners with small trefoil tracery, pale chamfered raised inner edge, evenly straight center portions so it can be nine-sliced. All four sides around 12–15% of total width; center 65–70% is fully transparent. Flat bottom edge with no text plaque sticking inward. No pointy top crown. Maintain a clearly square opening for a game item thumbnail."
+    },
+    {
+      "key": "cathedral_panel",
+      "desc": "Rectangular panel frame, portrait 1024x1536. Rich layered carved Gothic stone frame matching the mockup's right-hand description panel: substantial layered corners, small restrained pointed crest in the top rim, bevels, carved lancet/trefoil patterns on the perimeter and bottom cornice. Keep the middle of the long straight sides stretchable for nine-slicing. Border 10–14% of width; the entire large central rectangular opening is truly transparent, no inner portrait window or internal dividers. No lettering."
+    },
+    {
+      "key": "cathedral_arch",
+      "desc": "Character portrait arch frame, portrait 1024x1536. Copy the main character arch's architectural design from the reference: tall pointed double Gothic arch with an ornate quatrefoil/trefoil crown, symmetrical bundled stone columns and capitals, crocketed finials, and a short 2-step stone plinth across the base. The arch ring and columns have substantial carved 3D thickness and pale worn bevels. Large uninterrupted transparent opening under the pointed arch, clear enough for a full standing character. Transparent around the outer silhouette as well. No solid back wall, floor beyond the narrow plinth, figures or character."
+    },
+    {
+      "key": "cathedral_outer",
+      "desc": "Full-screen rectangular outer UI frame, landscape 1920x1080, like the surrounding cathedral facade in the reference. Rich architectural corners, charcoal stone bundled side piers, bright carved ash rim, a shallow top cornice with an empty dark stone inset title plaque, and a shallow bottom rail. The rest of the entire wide central rectangle is truly transparent. Border only 5–7% of width/height. Do not include any character arch, slots, panels, text or controls inside; this is ONLY the outer perimeter, suited to nine-slicing. Top and bottom central portions mostly straight, with medium-sized repeated Gothic carving."
+    }
+  ],
+  "ref": "C:/Users/zakor/.codex/worktrees/ui-publish/Dark fantasy/output/ui-concepts/2026-11-16-stone-gothic/B-dark-cathedral.png"
+}

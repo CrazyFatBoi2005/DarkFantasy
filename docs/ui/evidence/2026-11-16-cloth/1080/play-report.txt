@@ -1,0 +1,20 @@
+Review=Cloth equipment 2026-11-16T18:39:52.2893269Z
+Scene=Assets/Game/Scenes/FranksConveyor.unity
+Player=Assets/Game/Prefabs/Player.prefab
+Actual held item=FarmNetworkLantern(Clone); meshes=3
+Model thumbnail: visible real mesh pixels PASS
+inventory-before-drop viewport=1920x1080 bodyOccupancy=0,5866666
+Inventory orthographic size before=1,56709 after=1,57574; dropped prop displaced 12m; actor unmoved PASS
+inventory-after-drop viewport=1920x1080 bodyOccupancy=0,5866667
+inventory-overview-return viewport=1920x1080 bodyOccupancy=0,5867001
+Frontal overview, six slot focus views, seven cells, Back and preserved gameplay gaze PASS
+Source unchanged / frozen replica: samples=599 maxPositionDrift=0 maxAngle=0 canonicalStanding=True PASS
+inventory-near-wall viewport=1920x1080 bodyOccupancy=0,5867001
+Actual player displaced 1.2m, solid wall .65m in front: portrait framing stable PASS
+inventory-final-overview viewport=1920x1080 bodyOccupancy=0,5867001
+inventory-reopened viewport=1920x1080 bodyOccupancy=0,5866666
+Eligible real pickup target and E prompt PASS
+Occluded item: no pickup target PASS
+Real pickup/occupied hand PASS
+Runtime errors=0
+PASS

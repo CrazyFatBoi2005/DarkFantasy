@@ -1,4 +1,22 @@
-# Gameplay HUD — first data-bound slice
+# Gameplay HUD
+
+## Current iteration — 2026-11-16
+
+Requested: a held-item slot using the actual game model, and an eligible-target prompt `E — Взять`. The slot uses the existing equipment mesh/material thumbnail renderer, never generated item art or a gameplay-prefab clone. The presenter retains at most the current item's preview and releases it on item/player changes or disable. Unknown identities retain the private caption and do not expose a revealing thumbnail.
+
+The existing Model/Presenter/View remains the only HUD owner. Pickup comes from `ItemHands.HudPickupTarget`; its binding comes from `InteractionKey`. The palm is reserved for pickup, while shared gameplay/window locks hide the HUD and release legacy-label ownership. Held models, physical carry, throwing and world rendering are unchanged.
+
+`Dark Fantasy → UI → Gameplay HUD → Install on Shared Player` builds the HUD and idempotently attaches an explicitly owner-bound nested HUD to `Assets/Game/Prefabs/Player.prefab` through Unity's prefab APIs. Remote-player HUDs remain hidden. Future installs use this entry point rather than manually editing scene or prefab YAML.
+
+The editor-only `GameplayHudLiveReview` accepts fixed `state`, `install`, `tests`, `play` and `stop` requests in `output/gameplay-hud-live/request.txt`. Start tests/play in Edit Mode. Play uses the real FranksConveyor solo-host launcher and its authored starting item; it captures the old held label, the model slot, inventory before/after drop and eligible pickup, then checks occlusion and real pickup. It does not save review-time item placement or the temporary occlusion cube into the scene. `state` writes timestamped playing/changing/compiling/updating flags; stale status files are not proof of current editor state.
+
+Fresh validation: **43/43 EditMode tests**, followed by a successful real-farm solo Play review with zero collected runtime errors. [Native screenshots, reports and limits](evidence/2026-11-16/README.md). A live second client, narrow screens and a comparable old ornate inventory capture remain unverified.
+
+Subsequent combined inventory/camera/still-pose verification: **54/54 EditMode**, actual solo Play pickup/occlusion and zero collected runtime errors. [Current Gothic inventory evidence](evidence/2026-11-16-gothic/README.md). The existing multiplayer and later-main integration limits remain.
+
+Design basis: [UI roadmap](ui-roadmap-2026-11-16.md), [accepted physical carry](../game-design/light-source-fitting.md), [palette C](../game-design/color-palette.md), and the [readability/learning notes](../../notes/01_геймдизайн.md#игрок-и-обучение). Keep urgent prompts immediate and concise rather than showing a persistent tutorial panel.
+
+## Historical first data-bound slice
 
 User requested player state, interactive objects and objects in hands, using accepted variant B and shared AshenPanel frame. Built on codex/ui-equipment-art; not yet merged into main or installed into a live gameplay scene.
 
@@ -13,7 +31,7 @@ User requested player state, interactive objects and objects in hands, using acc
 ## Supported scope / limits
 Physical pickup and existing InspectableItem inspection are supported. Doors, NPC dialogue, quests and arbitrary interactions need adapters to their actual eligibility APIs; this slice does not invent action availability. Current ItemHands supports one carried object with 1 or 2 hands, not two independent items. No unsupported left-hand inventory is implied.
 
-Main checkout contains newer uncommitted EventFocus, skeleton and artifact integrations absent from this worktree base. Integration must preserve their input gates and add status/action adapters there; this branch is not evidence that those systems are connected. Do not overwrite main ItemHands wholesale.
+The 2026-11-16 iteration was built on main snapshot `787a8ad59`. It preserves the existing EventFocus/gameplay input gate and skeleton controls, including the skeleton's use of R. The historical first-slice results below predate that integration and must not be used as proof of current multiplayer behavior.
 
 Russian HUD strings implemented; English localization, gamepad glyphs, configurable inspection bindings and small screens below ~600 logical pixels need further work. UI texts update only when changed, but no profiler claim is made.
 

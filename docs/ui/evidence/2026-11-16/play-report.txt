@@ -1,0 +1,10 @@
+Scene=Assets/Game/Scenes/FranksConveyor.unity
+Player=
+Actual held item=FarmNetworkLantern(Clone); meshes=3
+Model thumbnail: visible real mesh pixels PASS
+Inventory camera distance before=5,294337 after=4,737832; dropped prop displaced 12m; actor unmoved PASS
+Eligible real pickup target and E prompt PASS
+Occluded item: no pickup target PASS
+Real pickup/occupied hand PASS
+Runtime errors=0
+PASS

@@ -19,6 +19,31 @@ namespace DarkFantasy.EditorTests
         private GameObject actor, light;
         private EquipmentWorldView world;
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CachedDroppedOrHeldItemDoesNotChangeTheBodyFraming(bool heldItem)
+        {
+            var root = new GameObject("Framing owner");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            var prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                body.transform.SetParent(root.transform, false);
+                prop.transform.SetParent(root.transform, false);
+                prop.transform.localScale = heldItem ? Vector3.one * 20 : Vector3.one * .1f;
+                if (heldItem) prop.AddComponent<DarkFantasy.Items.HeldItem>();
+                var renderer = body.GetComponent<Renderer>();
+                var cached = new[] { renderer, prop.GetComponent<Renderer>() };
+                Assert.That(EquipmentWorldView.TryGetSubjectBounds(root.transform, cached, ~0, out var before), Is.True);
+                Assert.That(before, Is.EqualTo(renderer.bounds));
+                prop.transform.SetParent(null, true);
+                prop.transform.position = new Vector3(100, -20, 60);
+                Assert.That(EquipmentWorldView.TryGetSubjectBounds(root.transform, cached, ~0, out var after), Is.True);
+                Assert.That(after, Is.EqualTo(before), "A cached renderer dropped into the world must not change preview size or center.");
+            }
+            finally { Object.DestroyImmediate(prop); Object.DestroyImmediate(root); }
+        }
+
         [UnityTest] public IEnumerator FullBodyVisibilityLeasesRestoreTheFirstPersonHeadOnlyAfterTheLastRelease()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -119,15 +144,16 @@ namespace DarkFantasy.EditorTests
             Assert.That(world.IsOpen, Is.True);
             Assert.That(world.Texture, Is.Not.Null);
             Assert.That(shown, Is.SameAs(world.Texture));
-            Assert.That(head.localScale, Is.EqualTo(headScale));
+            Assert.That(head.localScale, Is.EqualTo(headScale * .0001f));
             Assert.That(actor.GetComponentsInChildren<SkinnedMeshRenderer>().Length,
                 Is.EqualTo(prefab.GetComponentsInChildren<SkinnedMeshRenderer>().Length), "The actor is not cloned for its view");
-            AssertBoundsInsideCenter(world.CaptureCamera, skin.bounds);
-            Color32[] visible = Capture(world.Texture, "equipment-existing-gloom-sprout.png");
-            skin.enabled = false;
+            Assert.That(world.PortraitTexture, Is.Not.Null);
+            Assert.That(world.Portrait.VisualRoot.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
+            Color32[] visible = Capture(world.PortraitTexture, "equipment-existing-gloom-sprout.png");
+            skin.enabled = false; world.Reframe();
             yield return null; yield return null;
             Assert.That(skin.enabled, Is.False, "The live camera must not clone or re-enable the subject");
-            Color32[] hidden = Capture(world.Texture, null);
+            Color32[] hidden = Capture(world.PortraitTexture, null);
             int changed = 0;
             for (int i = 0; i < visible.Length; i++)
                 if (visible[i].r != hidden[i].r || visible[i].g != hidden[i].g || visible[i].b != hidden[i].b) changed++;

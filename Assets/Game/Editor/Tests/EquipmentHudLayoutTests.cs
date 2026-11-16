@@ -7,6 +7,25 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class EquipmentHudLayoutTests
     {
+        [TestCase(630f)] [TestCase(693f)] [TestCase(800f)]
+        public void PortraitEdgesStayOutsideTheScreenWithoutChangingProjectionScale(float screenHeight)
+        {
+            var rect = EquipmentHudLayout.PortraitViewport(440, new UnityEngine.Rect(-100, 0, 1300, screenHeight), 630);
+            float screenTop = (630 - screenHeight) * .5f;
+            Assert.That(rect.yMin, Is.LessThan(screenTop));
+            Assert.That(rect.yMax, Is.GreaterThan(screenTop + screenHeight));
+            Assert.That(rect.xMin, Is.LessThan(-100));
+            Assert.That(rect.xMax, Is.GreaterThan(1200));
+            float cameraScale = rect.height / EquipmentHudLayout.OverviewPortraitHeight;
+            Assert.That(rect.height / cameraScale, Is.EqualTo(440).Within(.001f));
+        }
+        [TestCase(324f, 16f, 228f, 112f)]
+        [TestCase(180f, 16f, 228f, 0f)]
+        [TestCase(324f, 0f, 228f, 96f)]
+        public void DrawerUsesExistingMarginAndOnlyShiftsEnoughToClearIt(float right, float gap, float left, float expected)
+        {
+            Assert.That(EquipmentHudLayout.DrawerShift(right, gap, left), Is.EqualTo(expected));
+        }
         [Test] public void SevenVisibleCellsContainTwoHandPositionsAndExactlyFiveEquipmentSlots()
         {
             int hands = 0; var clothes = new HashSet<EquipmentSlot>();

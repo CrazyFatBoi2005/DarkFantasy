@@ -194,6 +194,22 @@ UI развивается на варианте B и общей AshenPanel: [к�
 
 Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).
 
+### 2026-11-16 — Gothic inventory and anatomical focus
+
+After reviewing the minimal version, the user chose more Gothic decoration on the outer window and around the character, while retaining simple readable slots. Inventory opens with a frontal character and subdued live location background. Explicit slot selection smoothly focuses its body region; Back returns overview. Presentation must preserve the actual gameplay gaze/body pose on close. [Approved design](../superpowers/specs/2026-11-16-gothic-equipment-focus-design.md); implementation/validation status belongs in the UI guide.
+
+The user additionally requested a still character without twitching. Inventory holds one calm standing presentation and stable framing bounds; only explicit camera transitions move. Gameplay animation, physics and global 8-fps pose cadence remain active.
+
+### 2026-11-16 — Selected Dark Cathedral presentation
+
+The user selected B — «Тёмный собор»: detailed carved stone frames and a substantial pale-edged character arch replace Gothic minimalism. Seven cells, real item models, compatible-item browsing and the retained right-side card remain accepted. The character must remain still, large and naturally articulated. The previous implementation's distant/broken closeups are rejected; use the [selected implementation contract](../superpowers/specs/2026-11-16-dark-cathedral-implementation.md). Runtime validation is tracked separately in the UI guide.
+
+Follow-up visual requirement: Gothic stone UI must match the setting's low-poly / PSX rendering. B supplies the architectural composition, while the current fine carving is a checkpoint awaiting that stylistic pass. User requested current screenshots now and continuation later.
+
+### 2026-11-16 — Approved cloth/open presentation supersedes the stone arch
+
+The selected final reference replaces the arch and heavy stone with slim charcoal cloth columns/title tab and open right-side information. Four clothing cells form one vertical column; amulet/hand/blank reserve form the other. No long header/footer rules. Frontal overview body occupies about58–60% of the viewport height; explicit anatomical browsing, wide compatible-item chooser, all-seven-cell visibility and separate inspection/equip semantics remain. Actual player/item/location rendering and global palette C are preserved. [Implementation contract](../superpowers/specs/2026-11-16-cloth-equipment-implementation.md); current verification remains in the UI guide.
+
 ## Ворон-посланник — актуализация 16 ноября 2026
 
 Пользователь заменил прежний образ на стройного чёрного ворона-пройдоху: гладкая голова, три естественных тёмных глаза и сломанный железный кандал на одной лапе. Татуировки, ошейник, очки и свечение глаз отменены. [Текущие требования и мастер](necromancer-raven-trickster-proposal.md). Выполнена новая генерация Meshy; исходник 1048 треугольников сохранён, отдельная локальная копия имеет 998. Это статический ассет: художественная приёмка сетки, новый риг с позами 8 fps и проверка в Unity ещё открыты. Старые лабораторные тесты не проверяют эту модель.
