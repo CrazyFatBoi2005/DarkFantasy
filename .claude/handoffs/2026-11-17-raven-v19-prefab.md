@@ -39,3 +39,7 @@ Isolated Unity proof project, scoped prefab/model/evidence files only in the PR.
 The farm now places one instance of the shared V19 prefab on a short oak post, 2.75 m forward and .72 m to the left of the first authored spawn. The existing farm E prompt starts the optional solo dialogue. A scene NetworkObject replicates one stepped head pose from the host: nearby players are watched in randomized order, with short looks away and more frequent sideways tilts. An active solo interlocutor has priority. No routes, quest flags or Player prefab were altered.
 
 Unity authored and saved the native scene. The final editor scripts and test fixture compile using the project's compiler references. The first auxiliary still selected the map camera; a corrected spawn capture and full host test are pending a free Unity editor slot. Full co-op verification is still pending. Worktree is retained while draft PR 69 is open. Unrelated Unity reimports to materials and fonts are excluded from the commit.
+
+## Arrival verification
+
+Captured the authored spawn eye position and closer view at 496×224 without the live host lantern. See `docs/game-design/references/raven-v19-prefab/arrival-validation.txt` for results. Two Edit Mode tests passed; the first no-graphics host run aborted before input because the farm camera requires a render texture. Rerun the E-input test with graphics before considering the draft ready.

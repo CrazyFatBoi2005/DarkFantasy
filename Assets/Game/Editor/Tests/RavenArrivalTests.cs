@@ -52,6 +52,8 @@ namespace DarkFantasy.EditorTests
         [UnityTest]
         public IEnumerator FarmHostCanStartOptionalRavenDialogue()
         {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Ignore("The farm Play Mode camera requires a graphics device.");
             var previous = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity");
             yield return new EnterPlayMode();

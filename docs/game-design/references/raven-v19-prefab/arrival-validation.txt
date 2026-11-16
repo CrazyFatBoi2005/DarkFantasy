@@ -1,0 +1,7 @@
+Unity 6000.5.10f1, FranksConveyor.
+Scene authored and saved with one shared V19 prefab, one oak perch and the existing solo dialogue source.
+Native scene captures at 496x224: spawn eye position and scripted closer view, in Edit Mode without host lantern.
+FarmHasOnePerchedRavenWithOptionalTalkInFrontOfSpawn: passed.
+TiltDoesNotChangeWhereTheHeadLooks: passed.
+FarmHostCanStartOptionalRavenDialogue: initial -nographics run failed before input when the farm camera attempted to create a RenderTexture. Graphics-enabled host test pending.
+Two-client gameplay not run.
