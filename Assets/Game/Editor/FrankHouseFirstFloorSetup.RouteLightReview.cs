@@ -16,7 +16,9 @@ namespace DarkFantasy.EditorTools
     public static partial class FrankHouseFirstFloorSetup
     {
         [MenuItem("Dark Fantasy/Review/Capture Frank House Route Light A-B")]
-        public static void CaptureRouteLight()
+        public static void CaptureRouteLight() => CaptureRouteLight(ScenePath);
+
+        static void CaptureRouteLight(string sourceScenePath)
         {
             const string copy = "Assets/Game/Scenes/Tests/FrankHouseRouteLightTemporary.unity";
             var original = SceneManager.GetActiveScene();
@@ -26,12 +28,14 @@ namespace DarkFantasy.EditorTools
             var scene = default(Scene);
             try
             {
-                if (!AssetDatabase.CopyAsset(ScenePath,copy)) throw new InvalidOperationException("Cannot duplicate saved house.");
+                if (!AssetDatabase.CopyAsset(sourceScenePath,copy)) throw new InvalidOperationException("Cannot duplicate saved house.");
                 scene = EditorSceneManager.OpenScene(copy,OpenSceneMode.Additive);
                 SceneManager.SetActiveScene(scene);
                 visible = original.GetRootGameObjects().Where(g=>g.activeSelf).ToArray();
                 foreach (var g in visible) g.SetActive(false);
                 var root = scene.GetRootGameObjects().Single(g=>g.name=="Frank's house | three-floor greybox").transform;
+                if (!root.Find("Stair corner | stone stove and chimney/Hearth | fire and grate"))
+                    throw new InvalidOperationException("The saved house is missing the reviewed hearth; open the current house revision before capturing.");
                 var sun = scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<Light>())
                     .Single(l=>l.name=="Review light"&&l.type==LightType.Directional);
                 var voxels = Group(root,"Route light | furniture proxies");
@@ -122,8 +126,9 @@ namespace DarkFantasy.EditorTools
                 RenderPipelineManager.beginCameraRendering+=WorldGrade;
                 try
                 {
-                    var porchFire=Fixture("Porch | hung ring lantern",new Vector3(EntryDoorX-.88f,1.91f,BaseZ-.37f),
-                        new Vector3(EntryDoorX-.95f,2.11f,BaseZ-.09f),2.68f,2.0f);
+                    const float porchLanternX = EntryDoorX-1.18f;
+                    var porchFire=Fixture("Porch | forged bracket lantern",new Vector3(porchLanternX,1.91f,BaseZ-.37f),
+                        new Vector3(porchLanternX,2.11f,BaseZ-.09f),2.68f,2.0f);
                     Fixture("Yard exit | wall lantern",new Vector3(4.89f,1.91f,4.23f),
                         new Vector3(5.105f,2.11f,4.23f),1.42f,.34f);
                     Fixture("Bottom stair | wall lantern",new Vector3(-1.13f,1.9f,-3.34f),
@@ -148,12 +153,13 @@ namespace DarkFantasy.EditorTools
                     const string flameFrames="output/frank-route-light/lantern";
                     Directory.CreateDirectory(flameFrames);
                     var porchEye=new Vector3(4.08f,1.69f,-6.39f);
-                    var porchAim=new Vector3(EntryDoorX-.88f,2.02f,BaseZ-.37f);
+                    var porchAim=new Vector3(porchLanternX,2.02f,BaseZ-.37f);
                     for (int i=0;i<24;i++)
                     {
                         porchFire.DrawMaterial.SetFloat("_StartedAt",Time.realtimeSinceStartup-i/12f);
                         RenderAt(porchEye,porchAim,$"{flameFrames}/{i:000}.png");
                     }
+                    RenderAt(new Vector3(1.42f,2.05f,BaseZ-1.27f),porchAim,Evidence+"route-lantern-mount-side.png");
                     Debug.Log($"[DarkFantasy] Captured five house route pairs with player renderer index {index}, {columns}×{lines}, PixelPresent dither {dither.x} / {dither.y}, palette {source.PaletteStrength}.");
                 }
                 finally
@@ -179,12 +185,26 @@ namespace DarkFantasy.EditorTools
                     var authoredFire=prop.GetComponentInChildren<Fire>(true);
                     var wick=prop.transform.InverseTransformPoint(authoredFire.transform.position);
                     var fixture=Group(voxels,name);
+                    var outward=Vector3.zero;
+                    bool exterior=at.z<BaseZ;
+                    if (mount.HasValue)
+                    {
+                        var projection=Vector3.ProjectOnPlane(at-mount.Value,Vector3.up);
+                        outward=projection.normalized;
+                        at+=outward*Mathf.Max(0,(exterior ? .32f : .19f)-projection.magnitude);
+                    }
                     fixture.localPosition=at;
+                    float crown=0;
                     // Use only the original rendered parts; mounted props never inherit carry or network behaviour.
                     foreach (var part in prop.GetComponentsInChildren<MeshFilter>(true))
                     {
                         if (!part.sharedMesh || !part.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+                        if (mount.HasValue && part.name=="RingHandle") continue;
                         var pose=prop.transform.worldToLocalMatrix*part.transform.localToWorldMatrix;
+                        var bounds=part.sharedMesh.bounds;
+                        for (int i=0;i<8;i++)
+                            crown=Mathf.Max(crown,pose.MultiplyPoint3x4(bounds.center+Vector3.Scale(bounds.extents,
+                                new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1))).y-wick.y);
                         var model=Group(fixture,part.name);
                         model.localPosition=(Vector3)pose.GetColumn(3)-wick;
                         model.localRotation=pose.rotation;
@@ -194,15 +214,33 @@ namespace DarkFantasy.EditorTools
                     }
                     if (mount.HasValue)
                     {
-                        var ringTop=prop.transform.InverseTransformPoint(prop.transform.Find("Grip").position)-wick;
-                        var hookTop=ringTop+Vector3.up*.065f;
                         var wall=mount.Value-at;
-                        wall.y=hookTop.y;
-                        var arm=wall-hookTop;
-                        Detail(fixture,"Wrought wall arm",hookTop+arm*.5f,new Vector3(.024f,.024f,arm.magnitude),iron)
-                            .localRotation=Quaternion.LookRotation(arm);
-                        Detail(fixture,"Hook into carrying ring",ringTop+Vector3.up*.024f,new Vector3(.025f,.084f,.026f),iron);
-                        Detail(fixture,"Wall plate",wall,new Vector3(.11f,.17f,.031f),iron).localRotation=Quaternion.LookRotation(arm);
+                        wall.y=0;
+                        float projection=wall.magnitude;
+                        float armY=crown+.104f, drop=exterior ? .45f : .34f;
+                        Vector3 At(float depth,float y)=>wall+outward*depth+Vector3.up*y;
+                        var pose=Quaternion.LookRotation(outward);
+                        Detail(fixture,"Vertical mounting strap",At(.018f,armY-drop*.39f),
+                            new Vector3(.091f,drop+.13f,.038f),iron).localRotation=pose;
+                        foreach (float y in new[] {armY+.043f,armY-drop+.036f})
+                            Detail(fixture,"Forged wall bolt",At(.043f,y),new Vector3(.040f,.041f,.022f),iron).localRotation=pose;
+                        Rod("Load bearing arm",At(.02f,armY),At(projection+.025f,armY),.038f);
+                        Rod("Short hanger from top cap",At(projection,crown-.009f),At(projection,armY),.044f);
+                        Detail(fixture,"Canopy hanger collar",At(projection,crown+.024f),new Vector3(.072f,.043f,.072f),iron);
+
+                        var brace=new[] {At(.024f,armY-drop+.043f),At(projection*.30f,armY-drop*.76f),
+                            At(projection*.60f,armY-drop*.52f),At(projection*.79f,armY-drop*.26f),At(projection*.83f,armY)};
+                        for (int i=1;i<brace.Length;i++) Rod("Curved structural brace",brace[i-1],brace[i],.027f);
+                        if (exterior)
+                        {
+                            var points=new[] {At(.035f,armY-.048f),At(.10f,armY-.062f),At(.128f,armY-.101f),
+                                At(.122f,armY-.142f),At(.093f,armY-.164f),At(.058f,armY-.155f),At(.049f,armY-.128f),
+                                At(.067f,armY-.108f),At(.086f,armY-.117f)};
+                            for (int i=1;i<points.Length;i++) Rod("Forged scroll",points[i-1],points[i],.023f);
+                        }
+                        void Rod(string label,Vector3 a,Vector3 b,float width) =>
+                            Detail(fixture,label,(a+b)*.5f,new Vector3(width,width,(b-a).magnitude+.009f),iron)
+                                .localRotation=Quaternion.LookRotation(b-a);
                     }
                     var lit=Group(fixture,"Visible flame and throw").gameObject;
                     lit.SetActive(false);
