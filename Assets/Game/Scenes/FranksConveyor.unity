@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 65
   m_LinearFogEnd: 210
-  m_AmbientSkyColor: {r: 0.3, g: 0.3, b: 0.34, a: 1}
-  m_AmbientEquatorColor: {r: 0.13, g: 0.135, b: 0.16, a: 1}
-  m_AmbientGroundColor: {r: 0.065, g: 0.065, b: 0.075, a: 1}
+  m_AmbientSkyColor: {r: 0.165, g: 0.165, b: 0.187, a: 1}
+  m_AmbientEquatorColor: {r: 0.054599997, g: 0.0567, b: 0.0672, a: 1}
+  m_AmbientGroundColor: {r: 0.025999999, g: 0.025999999, b: 0.030000001, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.41960785, g: 0.47843137, b: 0.627451, a: 1}
@@ -35,7 +35,7 @@ RenderSettings:
   m_DefaultReflectionMode: 0
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 0.35
+  m_ReflectionIntensity: 0.22
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 1303550741}
   m_UseRadianceAmbientProbe: 0
@@ -524280,7 +524280,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 0.86, g: 0.88, b: 0.94, a: 1}
-  m_Intensity: 0.605
+  m_Intensity: 0.4235
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082
@@ -524289,7 +524289,7 @@ Light:
     m_Type: 2
     m_Resolution: -1
     m_CustomResolution: -1
-    m_Strength: 0.55
+    m_Strength: 1
     m_Bias: 0.05
     m_NormalBias: 0.4
     m_NearPlane: 0.2
@@ -630546,15 +630546,16 @@ MonoBehaviour:
   enableTestKeys: 1
   showTestHint: 0
   balanceSkyReflections: 1
-  daySkyReflection: 0.35
+  daySkyReflection: 0.22
   nightSkyReflection: 0.04
   reflectionCaptured: 1
   baseReflectionIntensity: 1
-  balanceForestLighting: 0
+  balanceForestLighting: 1
+  daySunMultiplier: 0.7
   canopyShadowStrength: 1
-  skyFillMultiplier: 0.7
-  sideFillMultiplier: 0.45
-  groundFillMultiplier: 0.25
+  skyFillMultiplier: 0.55
+  sideFillMultiplier: 0.42
+  groundFillMultiplier: 0.4
   look: {fileID: 1276050714}
   sun: {fileID: 1303550741}
   fog: {fileID: 1556479272}
