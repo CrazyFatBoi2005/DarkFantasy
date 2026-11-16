@@ -213,6 +213,7 @@ namespace DarkFantasy.Locomotion
         [Header("Pose frequency")]
         [Tooltip("0 runs the pose live. See design/12 for what steps and what does not.")]
         [SerializeField] private int poseFps = 0;
+        public int PoseFps => poseFps;
 
         [Header("Debug")]
         [SerializeField] private bool drawGizmos = true;

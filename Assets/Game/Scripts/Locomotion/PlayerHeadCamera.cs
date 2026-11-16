@@ -296,11 +296,7 @@ namespace DarkFantasy.Locomotion
                 eyeWorld.y = groundHeight.Step(eyeWorld.y, body.position, mover.IsGrounded,
                     groundedHeightResponse, Time.deltaTime, watcher.AppliedSupportHeight);
             Vector3 anchor = CameraWallClamp.BodyAnchor(body, capsule, eyeWorld);
-            float near = lens != null ? lens.nearClipPlane : .03f;
-            float halfPlane = lens != null ? near * Mathf.Tan(lens.fieldOfView * Mathf.Deg2Rad * .5f)
-                * Mathf.Sqrt(1f + lens.aspect * lens.aspect) : .03f;
-            float radius = Mathf.Max(.04f, Mathf.Sqrt(near*near+halfPlane*halfPlane)+.005f);
-            eyeWorld = wallClamp.Resolve(body, anchor, eyeWorld, radius, obstructionMask);
+            eyeWorld = wallClamp.Resolve(body, anchor, eyeWorld, CameraWallClamp.NearPlaneRadius(lens), obstructionMask);
             Quaternion eyeRotation = LookRotation(body);
             if (handoverRemaining > 0f)
             {

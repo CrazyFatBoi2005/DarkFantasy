@@ -227,6 +227,7 @@ namespace DarkFantasy.Locomotion
             // The root may have moved in PreFrame: the input describes the body where it stands now.
             input.RootPosition = model.transform.position; input.RootRotation = model.transform.rotation;
             FeedTerrain(ref input);
+            gait.PoseFps = legacy.PoseFps;
             gait.SetInput(input);
             character.Tick(Time.deltaTime);
             character.Graph.Evaluate(Time.deltaTime);
