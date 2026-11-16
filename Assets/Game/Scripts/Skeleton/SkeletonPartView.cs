@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.VFX;
 using UnityEngine;
 
 namespace DarkFantasy.Skeleton
@@ -62,7 +63,10 @@ namespace DarkFantasy.Skeleton
         public Vector3 ReturnDirection { get; private set; }
         private float returnStarted, returnEnded = float.NegativeInfinity;
         private DarkFantasy.VFX.HeadBindingThreads skullThreads;
+        private const float ReleaseVisualSeconds = .14f;
         private float pullPhaseAt, pullInputUntil, releaseUntil;
+        private float? pullVisualYaw;
+        private float lastPullVisualTime;
         internal Vector3 PullInput { get; private set; }
         internal bool HasPullInput => Time.time < pullInputUntil && PullInput.sqrMagnitude > .001f;
         internal float HopReadyAt { get; private set; }
@@ -70,6 +74,17 @@ namespace DarkFantasy.Skeleton
         internal bool ShowingRelease => Time.time < releaseUntil;
         internal SkullPullPhase PullPhase { get; private set; }
         internal Vector3 PullDirection { get; private set; }
+
+        public static float WindupCompression(float progress)
+        {
+            float t = Mathf.Clamp01(progress);
+            return 1f - (1f - t) * (1f - t) * (1f - t);
+        }
+
+        public static float EasePullYaw(float current, float target, float deltaSeconds)
+        {
+            return current + Mathf.DeltaAngle(current, target) * (1f - Mathf.Exp(-16f * deltaSeconds));
+        }
 
         internal void SetPullInput(Vector3 direction, float until) { PullInput = direction; pullInputUntil = until; }
         internal void QueueThreadHop(Vector3 direction, float readyAt)
@@ -80,7 +95,7 @@ namespace DarkFantasy.Skeleton
         internal void ReleaseThreadHop()
         {
             HopReadyAt = 0f;
-            releaseUntil = Time.time + .14f;
+            releaseUntil = Time.time + ReleaseVisualSeconds;
             SetPullPresentation(SkullPullPhase.Release, PullDirection);
         }
         internal void ClearSkullPull()
@@ -405,6 +420,8 @@ namespace DarkFantasy.Skeleton
             if (Slot != SkeletonSlot.Skull || !visible || Location != PartLocation.World ||
                 (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
             {
+                if (Slot != SkeletonSlot.Skull || Location != PartLocation.World || Returning ||
+                    Time.unscaledTime - lastPullVisualTime > .2f) pullVisualYaw = null;
                 skullThreads?.Hide();
                 return;
             }
@@ -416,12 +433,51 @@ namespace DarkFantasy.Skeleton
                 skullThreads = new DarkFantasy.VFX.HeadBindingThreads(transform, material);
             }
             var direction = Returning ? ReturnDirection : PullDirection;
-            float reach = Returning ? .7f : PullPhase == SkullPullPhase.Windup
-                ? Mathf.Lerp(.7f, .18f, Mathf.Clamp01((Time.time - pullPhaseAt) / world.HopWindup))
-                : PullPhase == SkullPullPhase.Release ? .95f : .7f;
-            var root = tip + direction * reach + (Returning ? Vector3.zero : Vector3.up * (PullPhase == SkullPullPhase.Release ? .45f : .12f));
-            skullThreads.Update(root, tip, true, true, Time.unscaledTime,
-                new Color(.74f, .73f, .66f), 1f, new Bounds(tip, Vector3.one * .26f), gameObject.layer);
+            var tint = NecromancerHeadVfx.IdentityColor(original);
+            float time = Time.unscaledTime;
+            if (Returning)
+            {
+                pullVisualYaw = null;
+                skullThreads.Update(tip + direction * .7f, tip, false, true, time * 1.7f, tint, 1f,
+                    new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: .65f);
+                return;
+            }
+
+            if (direction.sqrMagnitude > .001f)
+            {
+                float targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+                pullVisualYaw = pullVisualYaw.HasValue ? EasePullYaw(pullVisualYaw.Value, targetYaw, Time.deltaTime) : targetYaw;
+                direction = Quaternion.Euler(0f, pullVisualYaw.Value, 0f) * Vector3.forward;
+                lastPullVisualTime = time;
+            }
+
+            float phaseAge = Time.time - pullPhaseAt;
+            var side = Vector3.Cross(Vector3.up, direction);
+            float reach = .76f + .085f * Mathf.Sin(time * 11f);
+            float height = .19f;
+            float motion = 1f;
+            float glow = 1f;
+            if (PullPhase == SkullPullPhase.Windup)
+            {
+                float squeeze = WindupCompression(phaseAge / world.HopWindup);
+                reach = Mathf.Lerp(1.05f, .09f, squeeze);
+                height = Mathf.Lerp(.36f, .07f, squeeze);
+                motion = Mathf.Lerp(1.3f, .08f, squeeze);
+                glow = Mathf.Lerp(.8f, 1.65f, squeeze);
+            }
+            else if (PullPhase == SkullPullPhase.Release)
+            {
+                float settle = Mathf.Clamp01(phaseAge / ReleaseVisualSeconds);
+                reach = Mathf.Lerp(1.25f, .75f, settle);
+                height = Mathf.Lerp(.50f, .24f, settle);
+                motion = Mathf.Lerp(1.15f, .35f, settle);
+                glow = Mathf.Lerp(1.8f, .85f, settle);
+            }
+
+            var root = tip + direction * reach + Vector3.up * height
+                + side * (motion * .065f * Mathf.Sin(time * 13f));
+            skullThreads.Update(root, tip, true, true, time * 2.6f, tint, glow,
+                new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: motion);
         }
 
         public bool Grounded(LayerMask mask)

@@ -44,6 +44,13 @@ namespace DarkFantasy.VFX
         {
             switch((index%4+4)%4){case 1:return new Color(.94f,.55f,.14f);case 2:return new Color(.68f,.34f,.92f);case 3:return new Color(.2f,.8f,.48f);default:return new Color(.12f,.72f,.76f);}
         }
+        public static Color IdentityColor(SkeletonBody identity)
+        {
+            if (!identity) return PlayerColor(0);
+            var manager = NetworkManager.Singleton;
+            return PlayerColor(identity.IsSpawned && manager && manager.IsListening
+                ? (int)(identity.OwnerClientId % 4) : (int)((identity.BodyId - 1) % 4));
+        }
         private void Awake()=>Initialize();
         public void Initialize()
         {
@@ -90,11 +97,7 @@ namespace DarkFantasy.VFX
             Color color=tint;
             if(usePlayerColor&&body){
                 var identity=part&&body.World?body.World.Body(part.Id/3):body;
-                if(!identity)identity=body;
-                int slot=(int)((identity.BodyId-1)%4);
-                var manager=NetworkManager.Singleton;
-                if(identity.IsSpawned&&manager&&manager.IsListening)slot=(int)(identity.OwnerClientId%4);
-                color=PlayerColor(slot);
+                color=IdentityColor(identity?identity:body);
             }
             RenderBinding(skull,installed,installed||part,CaptureTime>=0?CaptureTime:Time.time,color);
         }
