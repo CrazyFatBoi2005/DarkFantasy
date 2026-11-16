@@ -4,6 +4,7 @@ Skill paths below are relative to the repository root.
 
 ## Mandatory skill routing
 
+- **Texturing:** For texture or material work on an existing DarkFantasy mesh, use [`texturing`](.agents/skills/texturing/SKILL.md).
 - **Meshy:** Before generating a mesh, retexturing an existing model, or rigging or animating through Meshy, follow the official Meshy skill and the [project workflow](docs/game-design/mesh-generation-defaults.md#required-meshy-workflow). If the task requires local or free texturing, use the local route in the same guide.
 
 - For every game-design question, discussion, proposal, review, or task, read and apply `game-design-theory` before answering. This includes concept, core loop, combat, enemies, encounters, levels, progression, rewards, economy, difficulty, balance, player motivation, narrative gameplay, and game UX. Apply it to questions even when no code changes are requested.
