@@ -35,6 +35,9 @@ namespace DarkFantasy.EditorTools
         const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
         const float PlanScale = 1.04f;
         const float DoorWidth = 1.60f, DoorHeight = 2.30f;
+        const float EntryDoorX = (3.15f+4.68f)*.5f;
+        const float PorchHalfWidth = 5.6f/(2*PlanScale), PorchDepth = 2.5f/PlanScale;
+        const string PorchName = "Entry porch";
         const float Upper = 16 * StairRise, Lower = -15 * StairRise;
         const string DoorDirectory = "Assets/Game/Art/FranksFarmArchitecture";
         const string DoorPath = DoorDirectory + "/FrankHouseGreyboxDoor.prefab";
@@ -68,12 +71,11 @@ namespace DarkFantasy.EditorTools
 
             Slab(shell, "Living room and main floor", Left, Service, BaseZ, YardZ, 0, floor);
             Slab(shell, "East rooms", Service, Right, BasementStartZ, YardZ, 0, floor);
-            Slab(shell, "Front approach", 2.5f, 5.4f, BaseZ - 3, BaseZ, 0, floor);
+            Slab(shell, "Front approach", 2.5f, EntryDoorX+PorchHalfWidth, BaseZ-3, BaseZ-PorchDepth, 0, floor);
             Slab(shell, "Yard approach", 2.5f, 5.4f, YardZ, YardZ + 3, 0, floor);
 
             // Coordinates follow the author's plan from left to right or from entrance to yard.
             WindowWalls(shell,wall,false);
-            Wall(shell, "Service outside wall", true, Right, BaseZ, YardZ, wall);
             Wall(partitions, "Living room and kitchen divider", true, Living, KitchenBottom, YardZ, wall, (-2.80f,-1.78f,0,2.15f), (3.13f,4.37f,0,2.15f));
             Wall(partitions, "Kitchen south", false, KitchenBottom, Living, Kitchen, wall);
             Wall(partitions, "Kitchen north", false, KitchenTop, Living, Kitchen, wall);
@@ -111,6 +113,7 @@ namespace DarkFantasy.EditorTools
             upper.localPosition = Vector3.up * Upper;
             UpperFloor(upper, floor, wall, stairs);
             var roof = BuildRoof(root,slate,plaster,floor);
+            BuildPorch(root,slate);
             ApplyExteriorFinish(root,shell,upper,plaster,wall);
             var lower = Group(root, "Basement");
             lower.localPosition = Vector3.up * Lower;
@@ -152,6 +155,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
             AssertLayout();
+            AssertPorch(root.Find(PorchName));
             AssertRoof(roof);
             Debug.Log("[Frank house] PASS: full roof and ceiling, shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
@@ -375,21 +379,72 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        static void BuildPorch(Transform root, Material slate)
+        {
+            var porch = Group(root,PorchName);
+            var oak = AssetDatabase.LoadAssetAtPath<Material>(DoorDirectory + "/Old_oak.mat");
+            float front = BaseZ-PorchDepth;
+            Slab(porch,"Covered porch deck",EntryDoorX-PorchHalfWidth,EntryDoorX+PorchHalfWidth,front,BaseZ,0,oak);
+            const float low = 2.91f, rise = .48f, eave = .16f;
+            float run = PorchDepth+eave;
+            var canopy = Block(porch,"Porch | slate canopy",
+                new Vector3(EntryDoorX,low+rise*.5f,BaseZ-run*.5f),
+                new Vector3(2*(PorchHalfWidth+eave),.18f,Mathf.Sqrt(run*run+rise*rise)),slate);
+            canopy.transform.localRotation = Quaternion.Euler(-Mathf.Atan2(rise,run)*Mathf.Rad2Deg,0,0);
+            MapArchitectureUv(canopy,null);
+            foreach (var side in new[] { -1f,1f })
+                Block(porch,"Porch | oak post",
+                    new Vector3(EntryDoorX+side*(PorchHalfWidth-.15f),low*.5f,front+.13f),
+                    new Vector3(.18f,low,.18f),oak);
+            Block(porch,"Porch | front beam",new Vector3(EntryDoorX,low-.075f,front+.13f),
+                new Vector3(2*PorchHalfWidth,.15f,.20f),oak);
+        }
+
         static void WindowWalls(Transform root, Material wall, bool upstairs)
         {
+            var front = RegularWindow(-4.58f);
+            var yard = RegularWindow(-6.26f);
+            var east = RegularWindow(1.51f);
             if (upstairs)
             {
-                Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall, (-6.88f,-5.64f,1.06f,2.10f));
-                Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall, (-3.42f,-2.18f,1.06f,2.10f));
+                Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall, yard);
+                Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall, front);
                 Wall(root, OfficeExteriorName, true, Right, BaseZ, YardZ, wall,
-                    (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel), (.89f,2.13f,1.06f,2.10f));
+                    (WindowZ-WindowHalfWidth,WindowZ+WindowHalfWidth,WindowSill,WindowLintel), east);
             }
             else
             {
-                Wall(root, "Yard wall", false, YardZ, Left, Right, wall, (-2.75f,-1.22f,1.06f,2.1f), (.61f,2.28f,1.06f,2.1f), (3.2f,4.8f,0,2.25f));
-                Wall(root, "Entry wall", false, BaseZ, Left, Right, wall, (-7.10f,-5.86f,1.06f,2.10f), (3.15f,4.68f,0,2.25f));
-                Wall(root, "Living room outside wall", true, Left, BaseZ, YardZ, wall, (-2.94f,-1.69f,1.06f,2.1f), (-.15f,1.17f,1.06f,2.1f), (2.28f,3.19f,1.06f,2.1f));
+                Wall(root, "Yard wall", false, YardZ, Left, Right, wall, yard, RegularWindow(1.445f), (3.2f,4.8f,0,2.25f));
+                Wall(root, "Entry wall", false, BaseZ, Left, Right, wall, front, (3.15f,4.68f,0,2.25f));
+                Wall(root, "Living room outside wall", true, Left, BaseZ, YardZ, wall, RegularWindow(-2.02f), RegularWindow(2.02f));
+                Wall(root, "Service outside wall", true, Right, BaseZ, YardZ, wall, east);
             }
+
+            static (float,float,float,float) RegularWindow(float center)
+            {
+                const float halfWidth = 1.24f/(2*PlanScale);
+                return (center-halfWidth,center+halfWidth,1.06f,2.10f);
+            }
+        }
+
+        static void AssertPorch(Transform porch)
+        {
+            Physics.SyncTransforms();
+            var deck = porch.Find("Covered porch deck").GetComponent<BoxCollider>().bounds;
+            if (Mathf.Abs(deck.size.x-5.6f)>.005f || Mathf.Abs(deck.size.z-2.5f)>.005f)
+                throw new InvalidOperationException("Wrong covered porch footprint.");
+            var start = PlanPoint(new Vector3(EntryDoorX,1.1f,BaseZ-2.85f));
+            if (Physics.SphereCast(start,.52f,Vector3.forward,out _,2.05f,~0,QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("Blocked route into the covered porch.");
+            foreach (float x in new[] { EntryDoorX,EntryDoorX+PorchHalfWidth-.15f,Right+.35f })
+            {
+                var point = PlanPoint(new Vector3(x,1.5f,BaseZ-1.6f));
+                if (!Physics.Raycast(point,Vector3.down,out var ground,2f) || Mathf.Abs(ground.point.y)>.01f)
+                    throw new InvalidOperationException("Unwalkable seam between porch and side path.");
+            }
+            var east = PlanPoint(new Vector3(Right+.85f,1.05f,BaseZ-1.6f));
+            if (Physics.SphereCast(east,.5f,Vector3.forward,out _,2.14f,~0,QueryTriggerInteraction.Ignore))
+                throw new InvalidOperationException("Blocked exterior approach to the office ladder.");
         }
 
         static void UpperFloor(Transform root, Material floor, Material wall, Material stairs)
@@ -443,7 +498,7 @@ namespace DarkFantasy.EditorTools
         static void Outside(Transform root, Material floor, Material ladderMaterial, NoiseChannel noise)
         {
             var outside = Group(root, "Outer route");
-            Slab(outside, "Path from the front door", 5.4f, 14.8f, BaseZ-3, -5.35f, 0, floor);
+            Slab(outside, "Path from the front door", EntryDoorX+PorchHalfWidth, 14.8f, BaseZ-3, -5.35f, 0, floor);
             Slab(outside, "Ladder approach", Right, 14.8f, -5.35f, -2.20f, 0, floor);
             var ladder = Group(outside, "Vertical ladder into office");
             ladder.localPosition = new Vector3(Right+.17f,0,WindowZ);
