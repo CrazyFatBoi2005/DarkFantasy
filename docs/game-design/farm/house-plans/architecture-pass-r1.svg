@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="570" viewBox="0 0 1060 570">
+<defs>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#c7a879"/></marker>
+</defs>
+<rect width="1060" height="570" fill="#171a20"/>
+<g font-family="system-ui,sans-serif" fill="#eee6d7">
+<text x="40" y="52" font-size="28" font-weight="bold">Дом Фрэнка · что видно с порога</text>
+<text x="40" y="79" font-size="15" fill="#b6b3aa">Проектная схема: пропорции окна в масштабе, линии обзора условны.</text>
+<g transform="translate(40 112)">
+<text x="0" y="23" font-size="19" font-weight="bold">Окно кабинета</text>
+<g transform="translate(0 48)">
+<rect width="221" height="303" rx="8" fill="#33373e"/><rect x="50" y="49" width="121" height="130" fill="#101316" stroke="#aaa99d" stroke-width="3"/>
+<path d="M20 219H201" stroke="#82858b"/>
+<text x="23" y="249" font-size="16">Сейчас</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,73 × 1,86 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,57 м</text>
+</g>
+<g transform="translate(239 48)">
+<rect width="221" height="303" rx="8" fill="#33373e"/><rect x="56" y="65" width="109" height="94.5" fill="#101316" stroke="#c7a879" stroke-width="3"/>
+<path d="M20 219H201" stroke="#82858b"/>
+<text x="23" y="249" font-size="16">Кандидат на примерку</text><text x="23" y="270" font-size="13" fill="#c2bfb2">1,55 × 1,35 м</text><text x="23" y="289" font-size="13" fill="#c2bfb2">Подоконник 0,85 м</text>
+</g>
+</g>
+<g transform="translate(536 112)">
+<text x="0" y="23" font-size="19" font-weight="bold">Разделяем путь и видимость</text>
+<g transform="translate(0 54)">
+<text x="0" y="13" font-size="15">Второй этаж · ключ за поворотом</text>
+<path d="M31 131V55H290V117H443V52" fill="none" stroke="#414650" stroke-width="36" stroke-linejoin="round"/>
+<path d="M31 131V55H154" fill="none" stroke="#c7a879" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+<circle cx="440" cy="53" r="5" fill="#c7a879"/>
+<text x="26" y="160" font-size="13">лестница</text>
+<text x="409" y="34" font-size="13">ключ</text>
+</g>
+<g transform="translate(0 236)">
+<text x="0" y="13" font-size="15">Подвал · находка после обхода стены</text>
+<rect x="16" y="32" width="444" height="102" fill="#33373e"/>
+<path d="M285 37V105" stroke="#8f8d85" stroke-width="11"/>
+<path d="M37 86H218" fill="none" stroke="#c7a879" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+<circle cx="419" cy="59" r="5" fill="#c7a879"/>
+<text x="29" y="157" font-size="13">дверь</text><text x="376" y="157" font-size="13">находка</text>
+</g>
+</g>
+<text x="40" y="527" font-size="14" fill="#b6b3aa">Овцу перебрасываем с земли. Лестница доступна со свободными руками.</text>
+</g>
+</svg>

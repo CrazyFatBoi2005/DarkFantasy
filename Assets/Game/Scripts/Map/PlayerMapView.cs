@@ -166,7 +166,7 @@ namespace DarkFantasy.Map
         public void TryPingFromView()
         {
             if (IsOpen || !IsLocal || !ActorCanRead || session == null || session.Exploration == null ||
-                Cursor.lockState != CursorLockMode.Locked || !view) return;
+                !DarkFantasy.UI.GameplayCursor.Locked || !view) return;
             if (mapPose && mapPose.Playing) Close(false);
             session.RequestWorldPing(view.transform.position,view.transform.forward);
         }

@@ -13,6 +13,7 @@ namespace DarkFantasy.FranksConveyor
         private float degreesPerSecond = 120f;
         private Quaternion rest;
         public float Angle { get; private set; }
+        public Transform VisualRoot => pivot;
 
         private void Awake() => Configure(pivot);
 

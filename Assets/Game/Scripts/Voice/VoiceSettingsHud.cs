@@ -19,7 +19,7 @@ namespace DarkFantasy.Voice
     [DisallowMultipleComponent]
     public sealed class VoiceSettingsHud : MonoBehaviour
     {
-        const string PrefMuted = "voice.muted";
+        internal const string PrefMuted = "voice.muted";
         const string PrefInput = "voice.input";
         const string PrefOutput = "voice.output";
         const string PrefInputVolume = "voice.inputVolume";

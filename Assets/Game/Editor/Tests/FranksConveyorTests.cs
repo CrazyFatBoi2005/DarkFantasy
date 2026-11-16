@@ -6,6 +6,109 @@ namespace DarkFantasy.EditorTests
     public sealed class FranksConveyorTests
     {
         [Test]
+        public void SkullThreadsKeepPullHorizontalAndDiagonalSpeedBounded()
+        {
+            Vector3 pull = DarkFantasy.Skeleton.SkeletonWorld.PlanarPull(new Vector3(1, 3, 1));
+            Assert.That(pull.y, Is.Zero);
+            Assert.That(pull.magnitude, Is.EqualTo(1).Within(.0001));
+            Assert.That(pull.x, Is.EqualTo(pull.z));
+            Assert.That(DarkFantasy.Skeleton.SkeletonWorld.PlanarPull(Vector3.up), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
+        public void ThreadReturnSelectsAnUnoccupiedStaticLanding()
+        {
+            var floor = new GameObject("Landing floor");
+            var obstacle = new GameObject("Occupied landing");
+            var center = new Vector3(170, 200, 170);
+            var supportObject = new GameObject("Return support");
+            try
+            {
+                floor.transform.position = center - Vector3.up * .2f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(3f, .4f, 2f);
+                obstacle.transform.position = center + Vector3.up * .2f;
+                obstacle.AddComponent<SphereCollider>().radius = .19f;
+                supportObject.transform.position = center;
+                var support = supportObject.AddComponent<DarkFantasy.Skeleton.ThreadReturnSupport>();
+                var box = supportObject.GetComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = new Vector3(2f, 1f, 1f);
+                foreach (float x in new[] { 0f, -.75f, .75f })
+                {
+                    var point = new GameObject("Landing").transform;
+                    point.SetParent(supportObject.transform, false);
+                    point.localPosition = Vector3.right * x;
+                }
+                Physics.SyncTransforms();
+
+                Assert.That(support.TryLanding(out var landed), Is.True);
+                Assert.That(landed.x, Is.LessThan(center.x - .4f), "The occupied center must not be used.");
+
+                floor.AddComponent<Rigidbody>().isKinematic = true;
+                Physics.SyncTransforms();
+                Assert.That(support.TryLanding(out _), Is.False, "A moving platform is not a safe support.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(supportObject);
+                Object.DestroyImmediate(obstacle);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
+        public void ThreadReturnSpreadsSameTickLandingsInsideSupport()
+        {
+            var floor = new GameObject("Return floor");
+            var supportObject = new GameObject("Return support");
+            try
+            {
+                var center = new Vector3(180, 200, 180);
+                floor.transform.position = center - Vector3.up * .2f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(3f, .4f, 3f);
+                supportObject.transform.position = center;
+                var support = supportObject.AddComponent<DarkFantasy.Skeleton.ThreadReturnSupport>();
+                var box = supportObject.GetComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = Vector3.one * 1.1f;
+                var marker = new GameObject("One authored marker").transform;
+                marker.SetParent(supportObject.transform, false);
+                Physics.SyncTransforms();
+
+                Assert.That(support.TryLanding(out var first), Is.True);
+                Assert.That(support.TryLanding(out var second,
+                    p => (p - first).sqrMagnitude < .4f * .4f), Is.True);
+                Assert.That(Vector3.Distance(first, second), Is.GreaterThanOrEqualTo(.4f));
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, second), Is.True);
+
+                box.size = Vector3.one * .5f;
+                Assert.That(support.TryLanding(out _, p => (p - first).sqrMagnitude < .4f * .4f), Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(supportObject);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
+        public void ThreadReturnVolumeFollowsSceneTransformAndBoxSize()
+        {
+            var zone = new GameObject("Edited return volume");
+            try
+            {
+                zone.transform.SetPositionAndRotation(new Vector3(8, 3, 1), Quaternion.Euler(0, 45, 0));
+                zone.transform.localScale = new Vector3(2, 1, .5f);
+                var box = zone.AddComponent<BoxCollider>();
+                box.center = Vector3.right;
+                box.size = new Vector3(4, 2, 2);
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, zone.transform.TransformPoint(new Vector3(2.8f, 0, .9f))), Is.True);
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, zone.transform.TransformPoint(new Vector3(2f, 0, 1.1f))), Is.False);
+            }
+            finally { Object.DestroyImmediate(zone); }
+        }
+
+        [Test]
         public void FarmDoorUsesTheSameReachForAimAndUse()
         {
             var root = new GameObject("Interaction range test");

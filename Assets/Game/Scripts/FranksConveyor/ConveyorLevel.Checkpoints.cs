@@ -49,6 +49,7 @@ namespace DarkFantasy.FranksConveyor
                 skeletonWorld = root.GetComponentInChildren<SkeletonWorld>(true);
                 if (skeletonWorld) break;
             }
+            if (skeletonWorld && supports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
             if (skeletonWorld)
                 foreach (var member in partyCheckpoint.Members)
                     if (member && member.TryGetComponent<SkeletonBody>(out var body)) skeletonWorld.Register(body);
@@ -181,7 +182,14 @@ namespace DarkFantasy.FranksConveyor
             if (!partyCheckpoint.Restore(defeated, RestoreCheckpointWorld, PlaceCheckpointMember)) return false;
             if (restoringCheckpoint != null)
             {
-                if (skeletonWorld) skeletonWorld.RestoreCheckpoint(restoringCheckpoint.Skeleton);
+                if (skeletonWorld)
+                {
+                    foreach (var id in pendingReturn.Keys) skeletonWorld.EndSkullReturn(skeletonWorld.Part(id * 3), null);
+                    pendingReturn.Clear();
+                    visitedPierSupport.Clear();
+                    failedReturn.Clear();
+                    skeletonWorld.RestoreCheckpoint(restoringCheckpoint.Skeleton);
+                }
                 RestoreCheckpointItems(restoringCheckpoint);
                 restoringCheckpoint = null;
             }

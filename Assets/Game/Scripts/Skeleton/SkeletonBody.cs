@@ -39,6 +39,8 @@ namespace DarkFantasy.Skeleton
         private int savedCullingMask;
         private float yaw, pitch;
         private bool cameraFocus;
+        private float nextPullInput;
+        private Vector3 lastPullInput;
         private bool InputBlocked => cameraFocus || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this);
         public void SetEventFocusLook(Quaternion rotation)
         {
@@ -248,7 +250,7 @@ namespace DarkFantasy.Skeleton
         { if (slot == SkeletonSlot.Skull || slot == CarrySlot || (hands && hands.Held && hands.Held.HandCount == 2)) DropOrdinaryItem(); }
         public bool ConsumeInteraction()
         {
-            if (InputBlocked || !world || !Local || !viewCamera || Cursor.lockState != CursorLockMode.Locked) return false;
+            if (InputBlocked || !world || !Local || !viewCamera || !DarkFantasy.UI.GameplayCursor.Locked) return false;
             var skull = world.Part(BodyId * 3);
             var carried = world.Carried(BodyId);
             bool self = !AshDead && skull && skull.Location == PartLocation.World;
@@ -294,7 +296,7 @@ namespace DarkFantasy.Skeleton
                 {
                     var pointer = Mouse.current;
                     bool pressed = !InputBlocked && Time.timeScale > 0f &&
-                        (previewInput || Cursor.lockState == CursorLockMode.Locked) &&
+                        (previewInput || DarkFantasy.UI.GameplayCursor.Locked) &&
                         pointer != null && pointer.leftButton.isPressed;
                     if (pressed != reviveInput)
                     {
@@ -312,7 +314,7 @@ namespace DarkFantasy.Skeleton
                 }
             }
             if (InputBlocked || !world || !Local || !viewCamera || Time.timeScale <= 0 ||
-                (Cursor.lockState != CursorLockMode.Locked && !previewLook)) return;
+                (!DarkFantasy.UI.GameplayCursor.Locked && !previewLook)) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
             if (Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId)
             {
@@ -321,12 +323,18 @@ namespace DarkFantasy.Skeleton
                 var keys = Keyboard.current;
                 if (keys != null && skull.Location == PartLocation.World)
                 {
-                    if (keys.spaceKey.wasPressedThisFrame)
+                    var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
+                        (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+                    var heading = Quaternion.Euler(0, yaw, 0);
+                    var direction = heading * axis;
+                    if (Time.unscaledTime >= nextPullInput && (direction != Vector3.zero || lastPullInput != Vector3.zero))
                     {
-                        var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
-                            (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
-                        world.Hop(BodyId, Quaternion.Euler(0, yaw, 0) * axis);
+                        world.PullSkull(BodyId, direction);
+                        lastPullInput = direction;
+                        nextPullInput = Time.unscaledTime + .06f;
                     }
+                    if (keys.spaceKey.wasPressedThisFrame)
+                        world.Hop(BodyId, direction == Vector3.zero ? heading * Vector3.forward : direction);
                     if (keys.eKey.wasReleasedThisFrame) ConsumeInteraction();
                 }
             }
@@ -386,10 +394,21 @@ namespace DarkFantasy.Skeleton
         {
             if (!Local || !world) return;
             var skull = world.Part(BodyId * 3);
+            if (skull && skull.ReturnBlackout > 0f)
+            {
+                int depth = GUI.depth;
+                Color color = GUI.color;
+                GUI.depth = -1000;
+                GUI.color = new Color(0, 0, 0, skull.ReturnBlackout);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = color;
+                GUI.depth = depth;
+                return;
+            }
             if (skull && skull.Location != PartLocation.Installed)
                 GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
                     ? "Вас несут. Можно осматриваться; присоединяет напарник."
-                    : AshDead ? "Череп: WASD + пробел — прыжок." : "Череп: WASD + пробел — прыжок; E на тело — присоединиться.");
+                    : AshDead ? "Череп: WASD — тяга нитями, пробел — рывок." : "Череп: WASD — тяга, пробел — рывок; E на тело — присоединиться.");
             else if (skull && skull.Target != BodyId) GUI.Label(new Rect(20, 70, 650, 25), "Чужое тело: R — отсоединить свою голову.");
         }
     }

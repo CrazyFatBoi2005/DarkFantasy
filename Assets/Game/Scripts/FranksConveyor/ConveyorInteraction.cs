@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {
@@ -13,6 +13,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private ConveyorLevel level;
         [SerializeField] private RuneFreightLift lift;
         public FarmAction Action => action;
+        public Transform OutlineRoot => action == FarmAction.Crank
+            && TryGetComponent<WellCrank>(out var crank) && crank.VisualRoot ? crank.VisualRoot : transform;
         public RuneFreightLift Lift => lift;
         public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
         public string Label => TryGetComponent<DoorInteract>(out var door) ? door.Label : label;
@@ -23,6 +25,7 @@ namespace DarkFantasy.FranksConveyor
         public bool CanUse(ConveyorPlayerInteraction actor)
         {
             if (!isActiveAndEnabled || !Available) return false;
+            if (action == FarmAction.WindowLadder) return TryGetComponent<HouseWindowLadder>(out var ladder) && ladder.CanClimb(actor);
             if (action == FarmAction.Crank) return TryGetComponent<WellCrank>(out var crank) && crank.CanTurn(actor);
             if (TryGetComponent<FarmBenchSeat>(out var bench)) return bench.CanSit(actor);
             if (TryGetComponent<DoorInteract>(out var door)) return door.CanToggle(actor);
@@ -45,6 +48,11 @@ namespace DarkFantasy.FranksConveyor
         {
             if (action == FarmAction.Crank) return;
             if (!Available || (actor && !CanUse(actor))) return;
+            if (action == FarmAction.WindowLadder)
+            {
+                if (TryGetComponent<HouseWindowLadder>(out var ladder)) ladder.Climb(actor);
+                return;
+            }
             if (actor && TryGetComponent<FarmBenchSeat>(out var seat)) { seat.Toggle(actor); return; }
             if (TryGetComponent<DoorInteract>(out var door))
             {

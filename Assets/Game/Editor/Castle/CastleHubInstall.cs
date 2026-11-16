@@ -13,10 +13,17 @@ namespace DarkFantasy.EditorTools
         private const string HubPath = "Assets/Game/Scenes/Game/PortalFloor.unity";
 
         [MenuItem("Dark Fantasy/Castle/Install Tutorial And Dialogue Into Hub (saves scene)")]
-        public static void Run()
+        public static void Run() => Run(false);
+
+        private static void Run(bool rebuild)
         {
             var scene = EditorSceneManager.OpenScene(HubPath, OpenSceneMode.Single);
             bool present = GameObject.Find(CastleTutorialBuilder.RootName) != null;
+            if (present && rebuild)
+            {
+                CastleTutorialBuilder.Remove();
+                present = false;
+            }
             if (present && !CastleTutorialBuilder.HasCurrentLayout(scene))
             {
                 Debug.Log("[DarkFantasy] Castle tutorial in PortalFloor has an older layout: removing it and rebuilding.");
@@ -33,6 +40,10 @@ namespace DarkFantasy.EditorTools
             if (idProblem != null) throw new System.InvalidOperationException("PortalFloor network ids are not unique: " + idProblem);
             Debug.Log("[DarkFantasy] PortalFloor saved with castle tutorial and group dialogue.");
         }
+
+        /// <summary>Rebuilds the hub's tutorial from scratch (sizes follow the current player, the current watcher tuning), then saves.</summary>
+        [MenuItem("Dark Fantasy/Castle/Rebuild Tutorial In Hub (saves scene)")]
+        public static void Rebuild() => Run(true);
 
         public static void RunWithLab()
         {

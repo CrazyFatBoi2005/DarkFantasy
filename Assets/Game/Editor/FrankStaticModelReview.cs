@@ -189,7 +189,8 @@ namespace DarkFantasy.EditorTools
                 var importer = (TextureImporter)AssetImporter.GetAtPath(path);
                 importer.textureType = TextureImporterType.Default; importer.sRGBTexture = true;
                 importer.filterMode = FilterMode.Point; importer.wrapMode = TextureWrapMode.Clamp;
-                importer.mipmapEnabled = true; importer.maxTextureSize = 2048;
+                // Reduced atlas levels blend light skin and fur into the dark coat at UV seams.
+                importer.mipmapEnabled = false; importer.maxTextureSize = 2048;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
                 string materialPath = AssetRoot + "/Frank_Matte_" + i + ".mat";

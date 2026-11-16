@@ -37,7 +37,7 @@ namespace DarkFantasy.UI
             net = bound ? bound.GetComponent<NetPlayer>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
         }
-        private void LateUpdate() => Refresh(Cursor.lockState == CursorLockMode.Locked);
+        private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
         private void Refresh(bool gameplayInputActive)
         {
             var candidate = player;
@@ -76,10 +76,12 @@ namespace DarkFantasy.UI
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
                 Held = held ? GameplayHudModel.SafeItemName(held) : "Рука свободна",
                 Hands = held && held.HandCount == 2 ? "ОБЕ РУКИ" : bound.UsesLeftHand ? "ЛЕВАЯ РУКА" : "ПРАВАЯ РУКА",
-                HeldAction = !canAct || !held ? "" : held.HandCount == 2
+                HeldAction = !canAct || !held ? "" : held.IsBulkyThrowable
+                    ? (bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить" : key + " — отпустить · " + throwKey + " — бросить")
+                    : held.UsesHeavyPlacement
                     ? key + " — поставить\nКолесо — поворот · R — наклон"
                     : bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить"
-                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? throwKey + " — бросить · Ctrl — ползать"
+                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — положить · " + throwKey + " — бросить"
                     : key + " — положить\nУдерживать " + key + " — бросить",
                 Message = canAct ? bound.HudMessage : ""
             };

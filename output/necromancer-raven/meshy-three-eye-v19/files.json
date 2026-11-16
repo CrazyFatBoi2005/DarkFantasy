@@ -1,0 +1,47 @@
+[
+  {
+    "file": "provider\\model.fbx",
+    "bytes": 2774940,
+    "sha256": "72cd1137f1593a78c70fe907b92b7c6982ea3454d9454be68727af0b27b81bea"
+  },
+  {
+    "file": "provider\\model.glb",
+    "bytes": 2799132,
+    "sha256": "9edc0253d6274a70d5c41a7090367aa267a5b49a5051ca195950a0b414a6f1d0"
+  },
+  {
+    "file": "provider\\model.pre_remeshed.glb",
+    "bytes": 1576576,
+    "sha256": "188e4dde200bbdede8ed450edab8afdc6c05c5eecbd7a2ef0d4a090cf2dd96b4"
+  },
+  {
+    "file": "provider\\texture_0_base_color.png",
+    "bytes": 2706008,
+    "sha256": "3144ac081ee78319dff14a9f490e961aab0a159e20c3e34bd8e8ba8540023fbf"
+  },
+  {
+    "file": "provider\\thumbnail.png",
+    "bytes": 47241,
+    "sha256": "23fef464a355e3aec7dba2e6b50f826e4eff6e12f2e22bffc95476364a6750bc"
+  },
+  {
+    "file": "provider\\thumbnail_back.png",
+    "bytes": 41302,
+    "sha256": "54e33b96381f98a58abf03851b541b8ffd69a864c76f6d435b2e4b9a9cb8b922"
+  },
+  {
+    "file": "provider\\thumbnail_front.png",
+    "bytes": 47241,
+    "sha256": "23fef464a355e3aec7dba2e6b50f826e4eff6e12f2e22bffc95476364a6750bc"
+  },
+  {
+    "file": "provider\\thumbnail_left.png",
+    "bytes": 33977,
+    "sha256": "ac3ad0ae458e2a25d282652de31090f1c44056c283f993a92b6e7d57408fc871"
+  },
+  {
+    "file": "provider\\thumbnail_right.png",
+    "bytes": 37136,
+    "sha256": "5720822ff64665c3fcc56ad442ff04bc1c7f0e11e005b9d5e67baa50e1681e68"
+  }
+]

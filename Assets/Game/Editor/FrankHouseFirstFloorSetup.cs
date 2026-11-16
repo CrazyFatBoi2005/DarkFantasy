@@ -1,0 +1,543 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.ProBuilder;
+using UnityEngine.Rendering;
+using DarkFantasy.FranksConveyor;
+using DarkFantasy.Items;
+using DarkFantasy.Net;
+using DarkFantasy.Noise;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+
+namespace DarkFantasy.EditorTools
+{
+    public static class FrankHouseFirstFloorSetup
+    {
+        public const string ScenePath = "Assets/Game/Scenes/Tests/FrankHouseFirstFloor.unity";
+        const string MaterialPath = "Assets/Game/Materials/UniversalProcedureAnimationTest/";
+        const string Evidence = "docs/testing/frank-house-first-floor/";
+        const float WallHeight = 2.72f, Thickness = .17f, BaseZ = -4.88f, YardZ = 4.88f;
+        const float Hall = 4f, Left = -9f, Right = 9f, Living = -3.4f, Kitchen = 2.46f, Service = 5.2f;
+        const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
+        const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
+        const float StairRise = .17f;
+        const float LetterWest = -5.75f, WindowZ = -3.93f, WindowSill = .57f, WindowLintel = 2.43f;
+        const float SheepLength = 1.18f, SheepGripReferenceLength = 1.03f;
+        const float PlanScale = 1.04f;
+        const float DoorWidth = 1.20f, DoorHeight = 2.15f;
+        const float Upper = 16 * StairRise, Lower = -15 * StairRise;
+        const string DoorDirectory = "Assets/Game/Art/FranksFarmArchitecture";
+        const string DoorPath = DoorDirectory + "/FrankHouseGreyboxDoor.prefab";
+
+        [MenuItem("Dark Fantasy/Review/Open Frank House Greybox")]
+        public static void Open()
+        {
+            if (!EditorApplication.isPlaying && EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                EditorSceneManager.OpenScene(ScenePath);
+        }
+
+        public static void BuildAndCapture()
+        {
+            if (EditorApplication.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
+                throw new InvalidOperationException("Save the active scene and stop Play Mode first.");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("Frank's house | three-floor greybox").transform;
+            root.localScale = new Vector3(PlanScale, 1, PlanScale);
+            var floor = Material("StageFloor");
+            var wall = Material("StageGrid");
+            var stairs = Material("StageAxisZ");
+            var down = Material("StageAxisX");
+            EnsureDoorPrefab();
+            var shell = Group(root, "Shell");
+            var partitions = Group(root, "Rooms");
+            var circulation = Group(root, "Stairs and landings");
+
+            Slab(shell, "Living room and main floor", Left, Service, BaseZ, YardZ, 0, floor);
+            Slab(shell, "East rooms", Service, Right, BasementStartZ, YardZ, 0, floor);
+            Slab(shell, "Front approach", 2.5f, 5.4f, BaseZ - 3, BaseZ, 0, floor);
+            Slab(shell, "Yard approach", 2.5f, 5.4f, YardZ, YardZ + 3, 0, floor);
+
+            // Coordinates follow the author's plan from left to right or from entrance to yard.
+            Wall(shell, "Yard wall", false, YardZ, Left, Right, wall, (-2.75f,-1.22f,1.06f,2.1f), (.61f,2.28f,1.06f,2.1f), (3.2f,4.8f,0,2.25f));
+            Wall(shell, "Entry wall", false, BaseZ, Left, Right, wall, (3.15f,4.68f,0,2.25f));
+            Wall(shell, "Living room outside wall", true, Left, BaseZ, YardZ, wall, (-2.94f,-1.69f,1.06f,2.1f), (-.15f,1.17f,1.06f,2.1f), (2.28f,3.19f,1.06f,2.1f));
+            Wall(shell, "Service outside wall", true, Right, BaseZ, YardZ, wall);
+            Wall(partitions, "Living room and kitchen divider", true, Living, KitchenBottom, YardZ, wall, (-2.80f,-1.78f,0,2.15f), (3.13f,4.37f,0,2.15f));
+            Wall(partitions, "Kitchen south", false, KitchenBottom, Living, Kitchen, wall);
+            Wall(partitions, "Kitchen north", false, KitchenTop, Living, Kitchen, wall);
+            Wall(partitions, "Kitchen east", true, Kitchen, BaseZ, KitchenTop, wall);
+            Wall(partitions, "East rooms and basement entrance", true, Service, BaseZ, YardZ, wall, (-1.85f,-.48f,0,2.15f), (1.32f,2.52f,0,2.15f));
+            Wall(partitions, "Unnamed east room", false, .52f, Service, Right, wall);
+
+            Flight(circulation, "Upstairs", new Vector3(-1.86f, 0, -4.01f), Vector3.right, 4.25f, 1.56f, 16, StairRise, stairs);
+            Flight(circulation, "Basement south flight", new Vector3(8.04f,0,BasementStartZ), Vector3.back, 1.24f, 1.83f, 6, -StairRise, down);
+            Slab(circulation, "Basement turning landing", BasementTurnX, Right, BaseZ, BasementTurnZ, -6 * StairRise, down);
+            Flight(circulation, "Basement west flight", new Vector3(BasementTurnX,-6*StairRise,-4.26f), Vector3.left, 1.90f, 1.18f, 9, -StairRise, down);
+            Block(circulation, "Basement retaining wall north", new Vector3((Service+BasementTurnX)*.5f,-1.32f,BasementStartZ), new Vector3(BasementTurnX-Service,2.64f,.17f), wall);
+            Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
+            Block(circulation, "Stairwell guard east", new Vector3(BasementTurnX,-.08f,-3.02f), new Vector3(.09f,.95f,1.23f), wall);
+
+            var upper = Group(root, "Second floor");
+            upper.localPosition = Vector3.up * Upper;
+            UpperFloor(upper, floor, wall, stairs);
+            var lower = Group(root, "Basement");
+            lower.localPosition = Vector3.up * Lower;
+            Basement(lower, floor, wall);
+            var noise = new GameObject("Frank house | shared noise").AddComponent<NoiseChannel>();
+            var sleeper = Group(upper, "Frank's sleep").gameObject.AddComponent<FrankSleepDisturbance>();
+            sleeper.transform.localPosition = new Vector3(-6.3f,1.4f,2.3f);
+            var lamp = Group(sleeper.transform,"Bedroom wake light").gameObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 6;
+            lamp.intensity = 4;
+            lamp.color = new Color(1f,.66f,.35f);
+            lamp.enabled = false;
+            sleeper.Configure(noise,lamp);
+            Outside(root, floor, stairs, noise);
+
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
+            if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
+                || !player.GetComponent<ConveyorPlayerInteraction>() ||
+                !player.TryGetComponent<ConveyorAimHighlight>(out var highlight) ||
+                !new SerializedObject(highlight).FindProperty("outlineMaterial").objectReferenceValue)
+                throw new InvalidOperationException("The shared player prefab is missing gameplay or its interaction outline.");
+            var session = new GameObject("Frank house | local playtest");
+            session.transform.position = PlanPoint(new Vector3(Hall,.045f,BaseZ-1.8f));
+            var manager = session.AddComponent<NetworkManager>();
+            manager.NetworkConfig ??= new NetworkConfig();
+            var transport = session.AddComponent<UnityTransport>();
+            transport.SetConnectionData("127.0.0.1", 17944, "127.0.0.1");
+            manager.NetworkConfig.NetworkTransport = transport;
+            manager.NetworkConfig.PlayerPrefab = player;
+            manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Clear();
+            session.AddComponent<FrankHousePlaytest>().ConfigureNavigation(root);
+
+            var key = new GameObject("Review light").AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.transform.rotation = Quaternion.Euler(52,-37,0);
+            key.intensity = 1.5f;
+            key.shadows = LightShadows.Soft;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
+            AssertLayout();
+            Debug.Log("[Frank house] PASS: all shell openings, window landing, basement reveal, and linked doors.");
+            if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
+            var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
+            if (networkProblem != null) throw new InvalidOperationException(networkProblem);
+            foreach (var networkObject in UnityEngine.Object.FindObjectsByType<NetworkObject>())
+                if (PrefabUtility.IsPartOfPrefabInstance(networkObject))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save network identities.");
+            AssetDatabase.SaveAssets();
+
+            var outside = root.Find("Outer route");
+            var camera = new GameObject("Capture only", typeof(Camera)).GetComponent<Camera>();
+            camera.fieldOfView = 62;
+            camera.nearClipPlane = .03f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color32(44,45,53,255);
+            upper.gameObject.SetActive(false);
+            outside.gameObject.SetActive(false);
+            Capture(camera, "overview", new Vector3(0,24,0), Quaternion.Euler(90,0,0), true);
+            Capture(camera, "hall", new Vector3(Hall,1.665f,BaseZ-1.8f), Quaternion.identity, false);
+            Capture(camera, "stairs", new Vector3(-2.75f,1.7f,-4.0f),
+                Quaternion.LookRotation(new Vector3(5f,1.3f,0)), false);
+            Capture(camera, "basement", new Vector3(6.61f,1.7f,-1.05f),
+                Quaternion.LookRotation(new Vector3(1.10f,-.82f,-2.2f)), false);
+            shell.gameObject.SetActive(false);
+            partitions.gameObject.SetActive(false);
+            circulation.Find("Upstairs").gameObject.SetActive(false);
+            Capture(camera, "basement-seam", new Vector3(8.34f,-.63f,-3.72f),
+                Quaternion.LookRotation(new Vector3(.50f,.10f,-1)), false);
+            Capture(camera, "basement-overview", new Vector3(3.57f,.28f,-1.51f), Quaternion.Euler(90,0,0), true, 3.95f);
+            circulation.Find("Upstairs").gameObject.SetActive(true);
+            partitions.gameObject.SetActive(true);
+            shell.gameObject.SetActive(true);
+            upper.gameObject.SetActive(true);
+            outside.gameObject.SetActive(true);
+            Capture(camera, "upper-overview", new Vector3(2.85f,24,0), Quaternion.Euler(90,0,0), true, 7.02f);
+            Capture(camera, "window-approach", new Vector3(14.2f,2.05f,-6.2f),
+                Quaternion.LookRotation(new Vector3(-5.0f,1.25f,2.3f)), false);
+            Capture(camera, "letter-room", new Vector3(1.4f,Upper+1.62f,-2.65f),
+                Quaternion.LookRotation(new Vector3(-7.5f,-.33f,1.75f)), false);
+            UnityEngine.Object.DestroyImmediate(camera.gameObject);
+        }
+
+        static void UpperFloor(Transform root, Material floor, Material wall, Material stairs)
+        {
+            Slab(root, "Upper north floor", Left, Right, -3.23f, YardZ, 0, floor);
+            Slab(root, "Upper southwest floor", Left, -1.86f, BaseZ, -3.23f, 0, floor);
+            Slab(root, "Upper landing and office", 2.39f, Right, BaseZ, -3.23f, 0, floor);
+
+            Wall(root, "Upper north exterior", false, YardZ, Left, Right, wall);
+            Wall(root, "Upper south exterior", false, BaseZ, Left, Right, wall);
+            Wall(root, "Upper west exterior", true, Left, BaseZ, YardZ, wall);
+            Wall(root, "Office exterior with open window", true, Right, BaseZ, YardZ, wall, (WindowZ-.83f,WindowZ+.83f,WindowSill,WindowLintel));
+            WallAt(root, "Frank's bedroom", true, Living, .35f, YardZ, wall, WallHeight, true, (3.45f,4.52f,0,2.15f));
+            Wall(root, "Bedroom and letter room north boundary", false, .35f, LetterWest, 2.39f, wall);
+            Wall(root, "Key vestibule and north reserve", false, 2.7f, Living, Service, wall,
+                (-2.90f,-1.48f,0,2.15f), (1.05f,2.23f,0,2.15f));
+            Wall(root, "Key vestibule east", true, -.8f, 2.7f, YardZ, wall);
+            WallAt(root, "Letter room", true, 2.39f, -3.23f, .35f, wall, WallHeight, true, (-2.48f,-1.25f,0,2.15f));
+            Wall(root, "Letter room west wall", true, LetterWest, BaseZ, .35f, wall);
+            Wall(root, "Office and nursery from hall", true, Service, BaseZ, YardZ, wall,
+                (-2.14f,-1.31f,0,2.15f), (1.05f,2.35f,0,2.15f));
+            Wall(root, "Office and nursery divider", false, -.8f, Service, Right, wall);
+            Slab(root, "Office | ceiling", Service, Right, BaseZ, -.8f, WallHeight+.13f, floor);
+
+            Block(root, "Stair opening guard north", new Vector3(.265f,.46f,-3.17f), new Vector3(4.25f,.92f,.09f), wall);
+            Block(root, "Stair opening guard west", new Vector3(-1.90f,.46f,-4.05f), new Vector3(.09f,.92f,1.62f), wall);
+            Block(root, "Key marker | placeholder", new Vector3(-2.13f,.70f,4.14f), new Vector3(.25f,.28f,.25f), Material("StageAccent"));
+            Block(root, "Letter marker | placeholder", new Vector3(-2.43f,.25f,-1.45f), new Vector3(.62f,.5f,.39f), stairs);
+        }
+
+        static void Basement(Transform root, Material floor, Material wall)
+        {
+            const float west = -1.85f, north = 1.86f, passageWest = 4.1f, workshop = 5.82f;
+            const float ceiling = 2.33f;
+            Slab(root, "Basement slab and stair landing", west,Right,BaseZ,north,0,floor);
+            WallAt(root, "Basement exterior north", false,north,west,Right,wall,ceiling,false);
+            WallAt(root, "Basement exterior east", true,Right,BaseZ,north,wall,-Lower,false);
+            WallAt(root, "Basement exterior south", false,BaseZ,west,Right,wall,-Lower,false);
+            WallAt(root, "Basement exterior west", true,west,BaseZ,north,wall,ceiling,false);
+            WallAt(root, "Store and meat room doors", true,passageWest,BaseZ,north,wall,ceiling,true,
+                (-4.68f,-3.75f,0,2.10f), (-.86f,.4f,0,2.10f));
+            WallAt(root, "Store and meat divider", false,-2.37f,west,passageWest,wall,ceiling,false);
+            WallAt(root, "Sightline partition in store", true,.67f,-1.40f,north,wall,ceiling,false);
+            WallAt(root, "Workshop door", true,workshop,BasementStartZ,north,wall,ceiling,false,(-.65f,.55f,0,2.10f));
+            WallAt(root, "Workshop south", false,BasementStartZ,workshop,Right,wall,ceiling,false);
+
+            var accent = Material("StageAccent");
+            Block(root, "Discovery marker | placeholder", new Vector3(-.65f,.82f,1.68f), new Vector3(.35f,1.45f,.16f), accent);
+            Block(root, "Animal meat store marker | placeholder", new Vector3(.87f,.34f,-3.32f), new Vector3(1.4f,.68f,.64f), accent);
+            Block(root, "Workshop marker | placeholder", new Vector3(7.60f,.43f,.90f), new Vector3(1.55f,.86f,.56f), floor);
+        }
+
+        static void Outside(Transform root, Material floor, Material ladderMaterial, NoiseChannel noise)
+        {
+            var outside = Group(root, "Outer route");
+            Slab(outside, "Path from the front door", 5.4f, 14.8f, BaseZ-3, -5.35f, 0, floor);
+            Slab(outside, "Ladder approach", Right, 14.8f, -5.35f, -2.20f, 0, floor);
+            var ladder = Group(outside, "Vertical ladder into office");
+            ladder.localPosition = new Vector3(Right+.17f,0,WindowZ);
+            var top = Upper + WindowSill + .08f;
+            const float handhold = .68f;
+            var railHeight = top + handhold;
+            foreach (var z in new[] { -.38f, .38f })
+                Rung("Ladder rail", new Vector3(0,railHeight*.5f,z), new Vector3(.12f,railHeight,.10f));
+            for (float y = .24f; y < top; y += .29f)
+                Rung("Ladder rung", new Vector3(0,y,0), new Vector3(.10f,.07f,.76f));
+            var touch = ladder.gameObject.AddComponent<BoxCollider>();
+            touch.center = Vector3.up * .90f;
+            touch.size = new Vector3(.13f,1.8f,.85f);
+            var climb = ladder.gameObject.AddComponent<HouseWindowLadder>();
+            var grip = Group(ladder, "Upper interaction | side rail");
+            grip.localPosition = new Vector3(0,top+handhold*.5f,.38f);
+            var upperUse = grip.gameObject.AddComponent<BoxCollider>();
+            upperUse.size = new Vector3(.12f,handhold,.10f);
+            upperUse.isTrigger = true;
+            climb.Configure(new Vector3(.52f,.02f,0), new Vector3(.52f,top,0), new Vector3(-.77f,Upper+.02f,0), upperUse);
+            ladder.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.WindowLadder, "взяться за лестницу", null);
+            void Rung(string name, Vector3 position, Vector3 size)
+            {
+                Block(ladder,name,position,size,ladderMaterial);
+                var rung = ladder.GetChild(ladder.childCount-1);
+                UnityEngine.Object.DestroyImmediate(rung.GetComponent<BoxCollider>());
+            }
+
+            var sheep = new GameObject("Овца для проверки броска");
+            sheep.transform.SetPositionAndRotation(PlanPoint(new Vector3(12.4f,.05f,-3.05f)), Quaternion.identity);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/Sheep/GaitV4/AnimatedSheepV4.prefab");
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(model,sheep.transform);
+            var gait = visual.GetComponentInChildren<Animator>();
+            var bones = visual.GetComponentsInChildren<Transform>();
+            var head = Array.Find(bones, bone => bone.name == "head");
+            var hips = Array.Find(bones, bone => bone.name == "Hips");
+            if (!gait || !head || !hips) throw new InvalidOperationException("The sheep's shared walk rig is incomplete.");
+            var forward = Vector3.ProjectOnPlane(head.position - hips.position, Vector3.up);
+            visual.transform.localRotation = Quaternion.Inverse(Quaternion.LookRotation(forward));
+            var renderers = visual.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) throw new InvalidOperationException("Sheep visual has no renderers.");
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            float size = SheepLength / Mathf.Max(bounds.size.x,bounds.size.y,bounds.size.z);
+            visual.transform.localScale *= size;
+            visual.transform.localPosition -= (bounds.center - sheep.transform.position) * size;
+            sheep.transform.position += Vector3.up * (bounds.extents.y * size);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(visual.transform);
+            var collider = sheep.AddComponent<BoxCollider>();
+            collider.size = bounds.size * size;
+
+            var body = sheep.AddComponent<Rigidbody>();
+            body.mass = 4;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var item = new SerializedObject(sheep.AddComponent<HeldItem>());
+            item.FindProperty("displayName").stringValue = "Овца";
+            item.FindProperty("handCount").intValue = 2;
+            item.FindProperty("bulkyThrowable").boolValue = true;
+            var right = Group(sheep.transform,"Right palm under flank");
+            var left = Group(sheep.transform,"Left palm under chest");
+            float gripScale = SheepLength / SheepGripReferenceLength;
+            right.localPosition = new Vector3(-.10f,-.065f,-.23f) * gripScale;
+            left.localPosition = new Vector3(-.10f,-.055f,.20f) * gripScale;
+            right.localRotation = Quaternion.Euler(0,90,0);
+            item.FindProperty("grip").objectReferenceValue = right;
+            item.FindProperty("secondaryGrip").objectReferenceValue = left;
+            item.ApplyModifiedPropertiesWithoutUndo();
+            sheep.AddComponent<NetworkObject>();
+            sheep.AddComponent<NetworkArtifactCarry>();
+            var voice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Art/FranksConveyor/SheepBleat.ogg");
+            if (!voice) throw new InvalidOperationException("Sheep bleat audio is missing.");
+            sheep.AddComponent<HouseSheep>().Configure(noise,voice,gait,head);
+            var audio = sheep.GetComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1;
+            audio.maxDistance = 25;
+        }
+
+        static void EnsureDoorPrefab()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath)) return;
+            var hinge = new GameObject("FrankHouseGreyboxDoor");
+            try
+            {
+                var leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leaf.name = "Replaceable greybox panel";
+                leaf.transform.SetParent(hinge.transform, false);
+                leaf.transform.localPosition = new Vector3(.5f,.5f,0);
+                leaf.transform.localScale = new Vector3(1,1,.095f);
+                leaf.GetComponent<Renderer>().sharedMaterial = Material("StageAccent");
+                hinge.AddComponent<DoorInteract>().Configure(-90f);
+                hinge.AddComponent<ConveyorInteraction>().Configure(FarmAction.Door, "открыть дверь", null);
+                if (!PrefabUtility.SaveAsPrefabAsset(hinge, DoorPath))
+                    throw new InvalidOperationException("Could not save the greybox door prefab.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(hinge); }
+        }
+
+        static void PlaceDoor(Transform parent, bool alongZ, float axis, float lo, float hi, float height, bool swingWest)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(DoorPath);
+            var door = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+            door.name = parent.name + " | door";
+            door.transform.localPosition = alongZ ? new Vector3(axis,0,swingWest ? lo : hi) : new Vector3(lo,0,axis);
+            door.transform.localRotation = Quaternion.Euler(0, alongZ ? (swingWest ? -90 : 90) : 0, 0);
+            door.transform.localScale = new Vector3(hi-lo,height,1);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(door.transform);
+        }
+
+        static Transform Group(Transform parent, string name)
+        {
+            var child = new GameObject(name).transform;
+            child.SetParent(parent, false);
+            return child;
+        }
+
+        static Vector3 PlanPoint(Vector3 p) => new Vector3(p.x * PlanScale, p.y, p.z * PlanScale);
+
+        static Material Material(string name) => AssetDatabase.LoadAssetAtPath<Material>(MaterialPath + name + ".mat");
+
+        static void Block(Transform parent, string name, Vector3 position, Vector3 dimensions, Material material)
+        {
+            var mesh = ShapeGenerator.GenerateCube(PivotLocation.Center, dimensions);
+            mesh.name = name;
+            mesh.transform.SetParent(parent, false);
+            mesh.transform.localPosition = position;
+            mesh.GetComponent<MeshRenderer>().sharedMaterial = material;
+            if (mesh.TryGetComponent<MeshCollider>(out var authored)) UnityEngine.Object.DestroyImmediate(authored);
+            var box = mesh.GetComponent<BoxCollider>();
+            if (!box) box = mesh.gameObject.AddComponent<BoxCollider>();
+            box.size = dimensions;
+            box.center = Vector3.zero;
+        }
+
+        static void Slab(Transform parent, string name, float x0, float x1, float z0, float z1, float top, Material material) =>
+            Block(parent, name, new Vector3((x0+x1)*.5f,top-.11f,(z0+z1)*.5f), new Vector3(x1-x0,.22f,z1-z0), material);
+
+        static void Wall(Transform parent, string name, bool alongZ, float axis, float start, float end, Material material,
+            params (float lo, float hi, float sill, float lintel)[] cuts)
+        {
+            WallAt(parent,name,alongZ,axis,start,end,material,WallHeight,false,cuts);
+        }
+
+        static void WallAt(Transform parent, string name, bool alongZ, float axis, float start, float end, Material material,
+            float height, bool swingWest, params (float lo, float hi, float sill, float lintel)[] cuts)
+        {
+            var wall = Group(parent, name);
+            void Segment(float a, float b, float y0, float y1, bool lintel = false)
+            {
+                if (b <= a || y1 <= y0) return;
+                var length = b - a;
+                var mid = (a+b)*.5f;
+                var point = alongZ ? new Vector3(axis,(y0+y1)*.5f,mid) : new Vector3(mid,(y0+y1)*.5f,axis);
+                var size = alongZ ? new Vector3(Thickness,y1-y0,length) : new Vector3(length,y1-y0,Thickness);
+                Block(wall, lintel ? name + " | lintel" : name, point, size, material);
+            }
+            var cursor = start;
+            foreach (var c in cuts)
+            {
+                var isDoor = c.sill == 0;
+                var center = (c.lo+c.hi)*.5f;
+                var halfWidth = DoorWidth/(2*PlanScale);
+                var lo = isDoor ? center-halfWidth : c.lo;
+                var hi = isDoor ? center+halfWidth : c.hi;
+                var lintel = isDoor ? DoorHeight : c.lintel;
+                if (lo < cursor || hi > end || lintel >= height)
+                    throw new InvalidOperationException($"Opening does not fit in {name}.");
+                Segment(cursor,lo,0,height);
+                Segment(lo,hi,0,c.sill);
+                Segment(lo,hi,lintel,height,true);
+                if (isDoor) PlaceDoor(wall,alongZ,axis,lo,hi,lintel,swingWest);
+                cursor = hi;
+            }
+            Segment(cursor,end,0,height);
+        }
+
+        static void Flight(Transform parent, string name, Vector3 start, Vector3 direction, float run,
+            float width, int count, float rise, Material material)
+        {
+            var flight = Group(parent, name);
+            float tread = run / count;
+            for (int i = 0; i < count; i++)
+            {
+                var point = start + direction * ((i + .5f) * tread);
+                point.y += rise * (i + 1) - .105f;
+                var size = direction.x != 0 ? new Vector3(tread,.21f,width) : new Vector3(width,.21f,tread);
+                Block(flight, $"Tread {i+1}", point, size, material);
+            }
+        }
+
+        static void AssertLayout()
+        {
+            var doors = UnityEngine.Object.FindObjectsByType<DoorInteract>(FindObjectsSortMode.None);
+            if (doors.Length != 15) throw new InvalidOperationException("Expected 15 door prefab instances, found " + doors.Length);
+            var panels = Array.ConvertAll(doors, door =>
+            {
+                if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(door.gameObject) != DoorPath)
+                    throw new InvalidOperationException("Door lost its prefab link: " + door.name);
+                return door.GetComponentInChildren<BoxCollider>();
+            });
+            foreach (var panel in panels) panel.enabled = false;
+            try
+            {
+                Physics.SyncTransforms();
+                void Clear(Vector3 a, Vector3 b)
+                {
+                    a = PlanPoint(a);
+                    b = PlanPoint(b);
+                    var d=b-a;
+                    if (Physics.Raycast(a,d.normalized,out var hit,d.magnitude,~0,QueryTriggerInteraction.Ignore))
+                        throw new InvalidOperationException($"Blocked passage {a} to {b} by {hit.collider.name}");
+                }
+                void Height(float x,float z,float from,float expected)
+                {
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,from,z)),Vector3.down,out var hit,9,~0,QueryTriggerInteraction.Ignore)
+                        || Mathf.Abs(hit.point.y-expected)>.02f)
+                        throw new InvalidOperationException($"Wrong floor or tread at {x}, {z}, expected {expected}");
+                }
+                foreach (var panel in panels)
+                {
+                    var hinge = panel.transform.parent;
+                    var center = panel.transform.position;
+                    var widthAxis = hinge.right;
+                    var floor = hinge.position.y;
+                    bool WallAtOffset(float sideways, float height)
+                    {
+                        var point = new Vector3(center.x,floor+height,center.z)+widthAxis*sideways;
+                        var normal = hinge.forward;
+                        return Physics.Raycast(point-normal*.3f,normal,.6f,~0,QueryTriggerInteraction.Ignore);
+                    }
+                    var half = DoorWidth*.5f;
+                    if (WallAtOffset(-half+.01f,1.3f) || WallAtOffset(half-.01f,1.3f)
+                        || !WallAtOffset(-half-.01f,1.3f) || !WallAtOffset(half+.01f,1.3f)
+                        || WallAtOffset(0,DoorHeight-.01f) || !WallAtOffset(0,DoorHeight+.01f))
+                        throw new InvalidOperationException($"Doorway is not {DoorWidth:F2} × {DoorHeight:F2} m: {hinge.parent.name}");
+                }
+                Clear(new Vector3(Hall,1.25f,BaseZ-.4f),new Vector3(Hall,1.25f,YardZ+.4f));
+                Clear(new Vector3(-4,1.25f,3.68f),new Vector3(1,1.25f,3.68f));
+                Clear(new Vector3(-4,1.25f,-2.25f),new Vector3(-2.8f,1.25f,-2.25f));
+                Clear(new Vector3(4.8f,1.25f,-1.2f),new Vector3(7.65f,1.25f,-1.2f));
+                Clear(new Vector3(3.25f,Upper+1.3f,-4.02f),new Vector3(3.25f,Upper+1.3f,1.60f));
+                Clear(new Vector3(3.25f,Upper+1.3f,1.60f),new Vector3(-2.13f,Upper+1.3f,1.60f));
+                Clear(new Vector3(-2.13f,Upper+1.3f,1.60f),new Vector3(-2.13f,Upper+1.3f,3.70f));
+                Clear(new Vector3(9.85f,Upper+1.3f,WindowZ),new Vector3(7.58f,Upper+1.3f,WindowZ));
+                Clear(new Vector3(7.58f,Upper+1.3f,-1.72f),new Vector3(4.39f,Upper+1.3f,-1.72f));
+                Clear(new Vector3(4.72f,Lower+1.25f,-4.25f),new Vector3(4.72f,Lower+1.25f,-.1f));
+                Clear(new Vector3(4.72f,Lower+1.25f,-.1f),new Vector3(6.7f,Lower+1.25f,-.1f));
+                Clear(new Vector3(2,Lower+1.25f,-1.9f),new Vector3(-.65f,Lower+1.25f,-1.9f));
+                Clear(new Vector3(-.65f,Lower+1.25f,-1.9f),new Vector3(-.65f,Lower+1.25f,1.16f));
+                var fromDoor = PlanPoint(new Vector3(4,Lower+1.55f,-.1f));
+                var discovery = PlanPoint(new Vector3(-.65f,Lower+1.5f,1.68f));
+                var direction = discovery-fromDoor;
+                if (!Physics.Raycast(fromDoor,direction.normalized,out var blocker,direction.magnitude) ||
+                    blocker.collider.name != "Sightline partition in store")
+                    throw new InvalidOperationException("The store partition no longer conceals the discovery from the door.");
+                Height(-1.73f,-4.01f,2,StairRise);
+                Height(3.10f,-4.01f,4,Upper);
+                Height(8.04f,BasementStartZ-.04f,2,-StairRise);
+                Height(8.64f,-4.24f,2,-6*StairRise);
+                Height(5.30f,-4.25f,2,Lower);
+                foreach (var (point, directionToWall) in new[]
+                {
+                    (new Vector3(Right-.3f,-.10f,-4.25f), Vector3.right),
+                    (new Vector3(8.3f,-.10f,BaseZ+.3f), Vector3.back),
+                    (new Vector3(Right-.3f,Upper-.01f,0), Vector3.right)
+                })
+                    if (!Physics.Raycast(PlanPoint(point),directionToWall,.45f))
+                        throw new InvalidOperationException($"Open wall seam at {point}");
+                if (!Physics.Raycast(PlanPoint(new Vector3(Right+.25f,Upper+.4f,WindowZ)),Vector3.left,.5f))
+                    throw new InvalidOperationException("Office window has no sill.");
+            }
+            finally { foreach (var panel in panels) panel.enabled = true; }
+            Physics.SyncTransforms();
+            foreach (var panel in panels)
+            {
+                var center = panel.bounds.center;
+                var forward = panel.transform.forward;
+                if (!panel.Raycast(new Ray(center+forward*.25f,-forward),out _,.5f))
+                    throw new InvalidOperationException("Closed door is missing its panel collider.");
+            }
+        }
+
+        static void Capture(Camera camera, string name, Vector3 position, Quaternion rotation, bool overhead, float planSize = 5.55f)
+        {
+            var t = camera.transform;
+            var p = t.position;
+            var r = t.rotation;
+            var rt = new RenderTexture(1280,720,24);
+            var img = new Texture2D(1280,720,TextureFormat.RGB24,false);
+            var active = RenderTexture.active;
+            var lintels = Array.FindAll(UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None),
+                renderer => renderer.gameObject.name.EndsWith(" | lintel", StringComparison.Ordinal)
+                    || renderer.gameObject.name.EndsWith(" | ceiling", StringComparison.Ordinal));
+            try
+            {
+                t.SetPositionAndRotation(PlanPoint(position),rotation);
+                if (overhead) foreach (var lintel in lintels) lintel.enabled = false;
+                camera.orthographic = overhead;
+                camera.orthographicSize = planSize * PlanScale;
+                camera.targetTexture = rt;
+                camera.Render();
+                RenderTexture.active = rt;
+                img.ReadPixels(new Rect(0,0,1280,720),0,0);
+                img.Apply();
+                Directory.CreateDirectory(Evidence);
+                File.WriteAllBytes(Evidence+name+".png",img.EncodeToPNG());
+            }
+            finally
+            {
+                if (overhead) foreach (var lintel in lintels) lintel.enabled = true;
+                camera.targetTexture = null;
+                camera.orthographic = false;
+                t.SetPositionAndRotation(p,r);
+                RenderTexture.active = active;
+                UnityEngine.Object.DestroyImmediate(rt);
+                UnityEngine.Object.DestroyImmediate(img);
+            }
+        }
+    }
+}

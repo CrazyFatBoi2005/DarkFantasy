@@ -6,6 +6,10 @@ Scope: confirmed item interaction decisions from November 1 and world/hub direct
 
 Игрок — скелет, не зомби. Старые описания выбора зомби-модели ниже являются историей итераций и не определяют текущую идентичность игрока. ASCII-рендер выведен из использования по запросу пользователя; используется Readable renderer. Это не меняет лор существ и NPC, описанных как зомби.
 
+## Возврат в игровую область
+
+После необратимого падения тело рассыпается, а череп возвращается нитью на посещённую безопасную площадку. Опасные зоны, площадки посещения и точки посадки выставляются вручную в сцене каждой локации. [Правила разметки и проверки](thread-return-authoring.md).
+
 ## Item interaction
 
 The first-person player aims at nearby items. A small open-palm cursor appears only when the aimed item can be picked up with the available hand. The cursor and pickup share target eligibility. Walls block selection; occupied hands and currently unsupported two-handed items do not show a pickup cursor.
@@ -205,3 +209,7 @@ Follow-up visual requirement: Gothic stone UI must match the setting's low-poly 
 ### 2026-11-16 — Approved cloth/open presentation supersedes the stone arch
 
 The selected final reference replaces the arch and heavy stone with slim charcoal cloth columns/title tab and open right-side information. Four clothing cells form one vertical column; amulet/hand/blank reserve form the other. No long header/footer rules. Frontal overview body occupies about58–60% of the viewport height; explicit anatomical browsing, wide compatible-item chooser, all-seven-cell visibility and separate inspection/equip semantics remain. Actual player/item/location rendering and global palette C are preserved. [Implementation contract](../superpowers/specs/2026-11-16-cloth-equipment-implementation.md); current verification remains in the UI guide.
+
+## Ворон-посланник — актуализация 16 ноября 2026
+
+Пользователь заменил прежний образ на стройного чёрного ворона-пройдоху: гладкая голова, три естественных тёмных глаза и сломанный железный кандал на одной лапе. Татуировки, ошейник, очки и свечение глаз отменены. [Текущие требования и мастер](necromancer-raven-trickster-proposal.md). Выполнена новая генерация Meshy; исходник 1048 треугольников сохранён, отдельная локальная копия имеет 998. Это статический ассет: художественная приёмка сетки, новый риг с позами 8 fps и проверка в Unity ещё открыты. Старые лабораторные тесты не проверяют эту модель.

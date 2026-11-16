@@ -8,6 +8,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(1), Tooltip("Maximum reach for farm aim, prompts and use, in metres.")]
         private float reach = 4.5f;
         private const float ReachEyeHeight = 1.2f;
+        private static readonly RaycastHit[] AimHits = new RaycastHit[32];
         private static readonly RaycastHit[] SightHits = new RaycastHit[32];
         private Camera view;
         private ConveyorInteraction focus;
@@ -18,10 +19,27 @@ namespace DarkFantasy.FranksConveyor
         public Camera ViewCamera => view;
         public float Reach => reach;
 
+        private ConveyorInteraction RayTarget(Ray aim)
+        {
+            int count = Physics.RaycastNonAlloc(aim, AimHits, reach, ~0, QueryTriggerInteraction.Collide);
+            if (count == AimHits.Length) return null;
+            float nearest = float.PositiveInfinity;
+            Collider surface = null;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = AimHits[i];
+                if (hit.distance >= nearest) continue;
+                // The ladder handhold can be aimed at without intercepting throws through the window.
+                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>()) continue;
+                surface = hit.collider;
+                nearest = hit.distance;
+            }
+            return surface ? surface.GetComponentInParent<ConveyorInteraction>() : null;
+        }
+
         public ConveyorInteraction PickTarget(Ray aim)
         {
-            if (!Physics.Raycast(aim, out var hit, reach, ~0, QueryTriggerInteraction.Ignore)) return null;
-            var interaction = hit.collider.GetComponentInParent<ConveyorInteraction>();
+            var interaction = RayTarget(aim);
             return interaction && interaction.CanUse(this) ? interaction : null;
         }
 
@@ -43,6 +61,7 @@ namespace DarkFantasy.FranksConveyor
             return true;
         }
         public FarmBenchSeat Bench { get; internal set; }
+        public HouseWindowLadder Ladder { get; internal set; }
         void Awake()
         {
             var body=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
@@ -69,14 +88,18 @@ namespace DarkFantasy.FranksConveyor
             var skeleton=GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             var actionView=skeleton && skeleton.Controls?skeleton.ActionView:view;
             if (!actionView || !DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
-                || Cursor.lockState != CursorLockMode.Locked || Time.timeScale <= 0f || Keyboard.current == null)
+                || !DarkFantasy.UI.GameplayCursor.Locked || Time.timeScale <= 0f || Keyboard.current == null)
             {
                 progress = 0; previous = null;
                 return;
             }
-            focus = PickTarget(new Ray(actionView.transform.position, actionView.transform.forward));
-            if (focus && Keyboard.current.eKey.wasPressedThisFrame)
-                GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
+            var target = Ladder ? null : RayTarget(new Ray(actionView.transform.position, actionView.transform.forward));
+            focus = target && target.CanUse(this) ? target : null;
+            if (Keyboard.current.eKey.wasPressedThisFrame &&
+                TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands) &&
+                (Ladder || focus || hands.Held && target && target.Action == FarmAction.WindowLadder))
+                hands.ConsumeInteractionPress();
+            if (Ladder) return;
             if(focus!=previous){progress=0;previous=focus;}
             if (focus && focus.Action == FarmAction.Crank)
             {
@@ -98,6 +121,7 @@ namespace DarkFantasy.FranksConveyor
             if(style==null) style=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
             GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-8,15,20),"+");
             if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),"E — встать",style);
+            else if (Ladder) GUI.Box(new Rect(Screen.width/2-180,Screen.height-78,360,36),"W — вверх · S — вниз",style);
             else if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),"E — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
         }
     }

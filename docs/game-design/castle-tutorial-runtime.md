@@ -134,3 +134,32 @@ EditMode (`Castle*Tests`): every row of §8 of the card including the 11 Novembe
 - `Assets/Game/Scripts/Stealth/StealthTarget.cs`: a `bool? remoteSneaking` field, `SetRemoteSneaking(bool?)`, and `IsSneaking` returns it when set (8 lines changed).
 - `Assets/Game/Scripts/Equipment/PlayerEquipmentPanel.cs`: a `HintStripSuppressed` property and one `if` around the bottom-left key strip in `OnGUI`.
 - Unchanged since the first build and still in place: `Net/PortalSessionFlow.cs` (departure gate check and `Departed` in `Depart`, `ReturnToHub()`, `Departing = false` on hub load, runtime creation in `Bind`) and `Net/LobbyState.cs` (`ReopenForRetry`).
+
+## UX pass, 16 November 2026
+
+Owner feedback after a playtest: the texts read as machine-written, the stone could only be thrown, and the text and its plates looked bad. Changes:
+
+- **Put down works again.** The shared player uses the farm controls: E takes, Q throws (hold to aim, an arc shows the landing). A tap of E with a one-hand item now puts it down where the hand is; before, E did nothing with a one-hand item, so the pedestal stage could not be passed. The server already tells a put-down from a throw, so the pedestal check is unchanged. The tutorial names the throw key from `ItemHands.ThrowKey` (`CastleKeyNames.Throw`).
+- **Texts.** Every raven line, world text, shop and vote line was rewritten in plain spoken Russian: no dash in every sentence, no forced jokes, informal "ты", at most three sentences per raven line. The rules tests (`CastleCoreTests`, `CastleHintBridgeTests`) still hold.
+- **Look.** All tutorial text now uses the approved equipment window look (`AshenUi`): near-black panels with the thin paired frame, bone text, muted grey for labels, one warm accent for keys and amounts. Subtitles are a framed dark panel sized to the line instead of the pale paper strip. World texts lost the blurred dark underlay that read as a dirty plate; "Action: key" lines show the action in grey and the key in the accent, with a thin warm line under the phrase. The reward toast and balance are small framed plates. The orb shop is one framed window. Small text uses Inter, because the pixel font breaks into noise below about 22 px; the shop title keeps the pixel font.
+- **Review.** `Dark Fantasy → Castle → Capture Tutorial UI` (`CastleUiCapture`) renders the corridor texts, subtitle, toast, balance and shop in the real scene without Play Mode; images go to `output/castle-tutorial-ux/`.
+
+Not changed: the group dialogue windows still use the dialogue system's paper look; only the subtitle strip moved to the Ashen look.
+
+## Played through, 16 November 2026
+
+The tutorial is now played end to end by an automated playthrough (`CastleWalkthroughTests`): the lab's host and the shared player pass every lesson with real key presses on a virtual keyboard (W, Shift, Space, Ctrl, E, Q, F, Enter, R, Esc) and the real body physics, and the server pays each step: jump → crouch → take, put on the pedestal, throw at the target → skull off and back → sneak past the watcher → hall conversation → buy in the orb → inspect and wear → exit to the castle. A second test checks the design promises: a sprint without a jump falls into the gap, and an upright walk past the watcher is noticed.
+
+Bugs it found, now fixed:
+
+- **Put-down dropped at the hand.** E let go of the stone where the hand was, usually beside the pedestal, so the pedestal stage could not be passed. E now sets an item down on the surface under the crosshair within reach (one-hand items too). Over the network the owner asks the server (`NetworkArtifactCarry.RequestPlace`), which checks the reach and rests the item there; it counts as a put-down, not a throw.
+- **Esc out of the orb opened the pause menu.** The orb now reserves Esc (`NecromancerOrb.ReservesEscape`, checked by the pause menu).
+- **Inspecting the bought item was never reported.** The report aimed again after the inspection screen had opened and found nothing; it now uses the item the screen opened (`ItemInspectionInput.LastOpened`).
+- **The inspect check measured the wrong distance.** The server compared the player with the display's root object, 126 m from the item, so "inspect and wear" could never complete; it now measures to the item (`TutorialItemDisplay.ItemPosition`).
+- **The gap could be run across.** The builder read the player's speeds from a prefab whose rig had never been measured (default stride) and the step height from the controller, which the mover replaces every frame. It now measures the rig (`PlayerBodyMover.MeasureForTools`, `RuntimeStepHeight`), and the gap is wider than a sprint can carry a body before it sinks below the automatic step (`CastleDimensions.RunAcross`). With the shared player: sprint 6.55 m/s, step 0.72 m, gap 3.2 m.
+- **A jump from the very edge at a run was lost.** The Watcher's jump crouches for 0.12 s before take-off; running off the edge during that crouch cancelled the jump. The body now takes off at once when it leaves the ground during the crouch.
+- **The watcher let an upright walk through.** With five seconds to fill its meter, an upright player crossed its sight before it noticed. The teaching watcher fills in 1.2 s, so walking past fails and sneaking passes.
+
+The hub's tutorial (PortalFloor) and the lab were rebuilt with the new sizes (`Dark Fantasy → Castle → Rebuild Tutorial In Hub`). For automation, every first-person input gate reads `GameplayCursor.Locked`, which a playthrough can simulate (batch mode cannot capture the OS cursor).
+
+Still not verified: two real players over a network, and the visual look of the rebuilt greybox.
