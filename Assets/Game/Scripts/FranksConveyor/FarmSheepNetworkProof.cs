@@ -304,8 +304,14 @@ namespace DarkFantasy.FranksConveyor
                 if (!node.Waiting && node.Choices is { Length: > 0 })
                     dialogue.SendSoloChoice(node.RunId, node.Revision, node.Choices[0].Id);
             };
-            dialogue.RequestStart(FarmSheepRound.FrankId);
-            yield return Until(() => round.Briefed && !hinge.IsClosed && front.activeInHierarchy, "solo briefing swings door open");
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try { yield return Tap(keyboard, Key.E); }
+            finally { InputSystem.RemoveDevice(keyboard); }
+            yield return Until(() => round.Briefed && !hinge.IsClosed && front.activeInHierarchy, "E starts solo briefing with held lantern and swings door open");
             if (done) yield break;
             if (hands.Held != startingItem) { Fail("solo conversation dropped held item"); yield break; }
             foreach (float z in new[] { -1.7f, .2f, 2.1f, 8f, 13f, 19.55f })
