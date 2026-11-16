@@ -22,6 +22,7 @@ namespace DarkFantasy.EditorTools
             var oak = ExteriorMaterial("HouseOak64","Old_oak",Color.white,mipmaps:false);
             var darkWood = ExteriorMaterial("HouseShutter64","Old_oak",Color.white,mipmaps:false);
             var stone = ExteriorMaterial("HousePlinth64","Old_oak",Color.white,mipmaps:false);
+            var deck = ExteriorMaterial("HouseDeck64","Old_oak",Color.white,mipmaps:false);
             var iron = ExteriorMaterial("HouseIron64","Old_oak",Color.white,mipmaps:false);
             var slate = ExteriorMaterial("HouseReferenceSlate64","Slate_tiles",Color.white,mipmaps:false);
             foreach (var part in roof.GetComponentsInChildren<ProBuilderMesh>())
@@ -38,8 +39,13 @@ namespace DarkFantasy.EditorTools
             Side("West",shell.Find("Living room outside wall"),upper.Find("Upper west exterior"),roof.Find("West plaster gable"),true,-1);
             foreach (float x in new[] { -eastFace,eastFace })
             foreach (float z in new[] { -frontFace,frontFace })
+            {
                 Detail(decor,"Oak corner board",new Vector3(x,wallTop*.5f+plinthHeight*.5f,z),
                     new Vector3(.19f,wallTop-plinthHeight,.19f),oak);
+                Detail(decor,"Fieldstone corner block",
+                    new Vector3(x+Mathf.Sign(x)*.047f,.126f,z+Mathf.Sign(z)*.047f),
+                    new Vector3(.17f,.422f,.17f),stone);
+            }
 
             Frame(true,1,WindowZ,Upper+WindowSill,1.55f/PlanScale,WindowLintel-WindowSill,false);
             foreach (var child in house.Find(PorchName).GetComponentsInChildren<ProBuilderMesh>())
@@ -49,7 +55,7 @@ namespace DarkFantasy.EditorTools
                     child.GetComponent<MeshRenderer>().sharedMaterial = slate;
                     continue;
                 }
-                child.GetComponent<MeshRenderer>().sharedMaterial = oak;
+                child.GetComponent<MeshRenderer>().sharedMaterial = child.name=="Covered porch deck" ? deck : oak;
                 MapArchitectureUv(child,house);
                 if (child.name.Contains("post"))
                     Detail(decor,"Porch post stone foot",child.transform.localPosition-Vector3.up*(child.transform.localPosition.y-.12f),
@@ -61,13 +67,6 @@ namespace DarkFantasy.EditorTools
                     new Vector3(EntryDoorX+i*.70f,2.92f,BaseZ-PorchDepth-.08f),
                     new Vector3(.13f,.13f,.33f),oak);
                 bracket.localRotation = Quaternion.Euler(-10f,0,0);
-            }
-
-            var ladder = house.Find("Outer route/Vertical ladder into office");
-            foreach (var part in ladder.GetComponentsInChildren<ProBuilderMesh>())
-            {
-                part.GetComponent<MeshRenderer>().sharedMaterial = part.name.Contains("rail") ? oak : darkWood;
-                MapArchitectureUv(part,house);
             }
 
             void Side(string label, Transform lower, Transform higher, Transform gable, bool alongZ, float sign)
@@ -107,11 +106,21 @@ namespace DarkFantasy.EditorTools
                     foreach (float h in new[] { -.29f,.29f })
                         Detail(doorFacing,"Door hinge strap",new Vector3(-.26f,h,.595f*sign),
                             new Vector3(.44f,.035f,.06f),iron);
-                    Detail(doorFacing,"Door latch",new Vector3(.32f,0,.62f*sign),
-                        new Vector3(.09f,.05f,.06f),iron);
+                    foreach (float face in new[] { -sign,sign })
+                    {
+                        var pull = Group(doorFacing,"Forged pull handle");
+                        float normal = .565f*face;
+                        Detail(pull,"Handle backplate",new Vector3(.34f,0,normal),
+                            new Vector3(.067f,.13f,.14f),iron);
+                        foreach (float h in new[] { -.042f,.042f })
+                            Detail(pull,"Handle stand-off",new Vector3(.34f,h,normal+face*.53f),
+                                new Vector3(.034f,.024f,1.08f),iron);
+                        Detail(pull,"Forged hand grip",new Vector3(.34f,0,normal+face*1.07f),
+                            new Vector3(.036f,.106f,.35f),iron);
+                    }
                 }
 
-                float start = -extent*.5f, end = extent*.5f, opening = DoorWidth/(2*PlanScale);
+                float start = -extent*.5f-.108f, end = extent*.5f+.108f, opening = DoorWidth/(2*PlanScale);
                 if (mainDoor) { Plinth(start,doorCenter-opening); Plinth(doorCenter+opening,end); }
                 else Plinth(start,end);
                 if (alongZ)
@@ -201,6 +210,57 @@ namespace DarkFantasy.EditorTools
                 part.textures = uv;
                 part.GetComponent<MeshFilter>().sharedMesh.uv = uv;
             }
+        }
+
+        const string LadderPrefabPath = DoorDirectory + "/FrankWindowLadder.prefab";
+        const string LadderInstanceName = "Vertical ladder into office";
+        const float LadderOffset = .35f;
+
+        static Transform PlaceOfficeLadder(Transform outside)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LadderPrefabPath);
+            if (!prefab)
+            {
+                var origin = new GameObject("FrankWindowLadder").transform;
+                try
+                {
+                    const float top = Upper+WindowSill+.08f, handhold = .68f;
+                    const float railHeight = top+handhold;
+                    var oak = ExteriorMaterial("HouseOak64","Old_oak",Color.white,mipmaps:false);
+                    var darkWood = ExteriorMaterial("HouseShutter64","Old_oak",Color.white,mipmaps:false);
+                    foreach (float z in new[] { -.38f,.38f })
+                    {
+                        Detail(origin,"Ladder rail",new Vector3(0,railHeight*.5f,z),
+                            new Vector3(.12f,railHeight,.10f),oak);
+                        foreach(float y in new[] { .58f,top-.32f })
+                            Detail(origin,"Wall standoff",new Vector3(-.133f,y,z),
+                                new Vector3(.27f,.10f,.10f),darkWood);
+                    }
+                    for (float y=.24f; y<top; y+=.29f)
+                        Detail(origin,"Ladder rung",new Vector3(0,y,0),new Vector3(.10f,.07f,.76f),darkWood);
+                    var touch = origin.gameObject.AddComponent<BoxCollider>();
+                    touch.center = Vector3.up*.9f;
+                    touch.size = new Vector3(.13f,1.8f,.85f);
+                    var mount = Group(origin,"Upper interaction | side rail");
+                    mount.localPosition = new Vector3(0,top+handhold*.5f,.38f);
+                    var grip = mount.gameObject.AddComponent<BoxCollider>();
+                    grip.size = new Vector3(.12f,handhold,.10f);
+                    grip.isTrigger = true;
+                    const float delta = LadderOffset-.17f;
+                    origin.gameObject.AddComponent<DarkFantasy.FranksConveyor.HouseWindowLadder>().Configure(
+                        new Vector3(.52f,.02f,0),new Vector3(.52f,top,0),
+                        new Vector3(-.77f-delta,Upper+.02f,0),grip);
+                    origin.gameObject.AddComponent<DarkFantasy.FranksConveyor.ConveyorInteraction>().Configure(
+                        DarkFantasy.FranksConveyor.FarmAction.WindowLadder,"взяться за лестницу",null);
+                    prefab = PrefabUtility.SaveAsPrefabAsset(origin.gameObject,LadderPrefabPath);
+                    if (!prefab) throw new InvalidOperationException("Could not save the reusable office ladder.");
+                }
+                finally { Object.DestroyImmediate(origin.gameObject); }
+            }
+            var ladder = ((GameObject)PrefabUtility.InstantiatePrefab(prefab,outside)).transform;
+            ladder.name = LadderInstanceName;
+            ladder.localPosition = new Vector3(Right+LadderOffset,0,WindowZ);
+            return ladder;
         }
 
         static Vector3 At(bool alongZ,float axis,float a,float y)

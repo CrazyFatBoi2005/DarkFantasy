@@ -115,7 +115,6 @@ namespace DarkFantasy.EditorTools
             var roof = BuildRoof(root,slate,plaster,floor);
             BuildPorch(root,slate);
             ApplyExteriorFinish(root,shell,upper,plaster,wall);
-            FinishReferenceExterior(root);
             var lower = Group(root, "Basement");
             lower.localPosition = Vector3.up * Lower;
             Basement(lower, floor, wall);
@@ -129,7 +128,8 @@ namespace DarkFantasy.EditorTools
             lamp.color = new Color(1f,.66f,.35f);
             lamp.enabled = false;
             sleeper.Configure(noise,lamp);
-            Outside(root, floor, stairs, noise);
+            Outside(root, floor, noise);
+            FinishReferenceExterior(root);
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
@@ -444,7 +444,7 @@ namespace DarkFantasy.EditorTools
                 if (!Physics.Raycast(point,Vector3.down,out var ground,2f) || Mathf.Abs(ground.point.y)>.01f)
                     throw new InvalidOperationException("Unwalkable seam between porch and side path.");
             }
-            var east = PlanPoint(new Vector3(Right+.85f,1.05f,BaseZ-1.6f));
+            var east = PlanPoint(new Vector3(Right+1.02f,1.05f,BaseZ-1.6f));
             if (Physics.SphereCast(east,.5f,Vector3.forward,out _,2.14f,~0,QueryTriggerInteraction.Ignore))
                 throw new InvalidOperationException("Blocked exterior approach to the office ladder.");
         }
@@ -497,37 +497,12 @@ namespace DarkFantasy.EditorTools
             Block(root, "Workshop marker | placeholder", new Vector3(7.60f,.43f,.90f), new Vector3(1.55f,.86f,.56f), floor);
         }
 
-        static void Outside(Transform root, Material floor, Material ladderMaterial, NoiseChannel noise)
+        static void Outside(Transform root, Material floor, NoiseChannel noise)
         {
             var outside = Group(root, "Outer route");
             Slab(outside, "Path from the front door", EntryDoorX+PorchHalfWidth, 14.8f, BaseZ-3, -5.35f, 0, floor);
             Slab(outside, "Ladder approach", Right, 14.8f, -5.35f, -2.20f, 0, floor);
-            var ladder = Group(outside, "Vertical ladder into office");
-            ladder.localPosition = new Vector3(Right+.17f,0,WindowZ);
-            var top = Upper + WindowSill + .08f;
-            const float handhold = .68f;
-            var railHeight = top + handhold;
-            foreach (var z in new[] { -.38f, .38f })
-                Rung("Ladder rail", new Vector3(0,railHeight*.5f,z), new Vector3(.12f,railHeight,.10f));
-            for (float y = .24f; y < top; y += .29f)
-                Rung("Ladder rung", new Vector3(0,y,0), new Vector3(.10f,.07f,.76f));
-            var touch = ladder.gameObject.AddComponent<BoxCollider>();
-            touch.center = Vector3.up * .90f;
-            touch.size = new Vector3(.13f,1.8f,.85f);
-            var climb = ladder.gameObject.AddComponent<HouseWindowLadder>();
-            var grip = Group(ladder, "Upper interaction | side rail");
-            grip.localPosition = new Vector3(0,top+handhold*.5f,.38f);
-            var upperUse = grip.gameObject.AddComponent<BoxCollider>();
-            upperUse.size = new Vector3(.12f,handhold,.10f);
-            upperUse.isTrigger = true;
-            climb.Configure(new Vector3(.52f,.02f,0), new Vector3(.52f,top,0), new Vector3(-.77f,Upper+.02f,0), upperUse);
-            ladder.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.WindowLadder, "взяться за лестницу", null);
-            void Rung(string name, Vector3 position, Vector3 size)
-            {
-                Block(ladder,name,position,size,ladderMaterial);
-                var rung = ladder.GetChild(ladder.childCount-1);
-                UnityEngine.Object.DestroyImmediate(rung.GetComponent<BoxCollider>());
-            }
+            PlaceOfficeLadder(outside);
 
             var sheep = new GameObject("Овца для проверки броска");
             sheep.transform.SetPositionAndRotation(PlanPoint(new Vector3(12.4f,.05f,-3.05f)), Quaternion.identity);
