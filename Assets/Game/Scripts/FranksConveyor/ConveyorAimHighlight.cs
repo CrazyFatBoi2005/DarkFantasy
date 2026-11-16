@@ -81,7 +81,9 @@ namespace DarkFantasy.FranksConveyor
             if (ReferenceEquals(target, next)) return;
             ClearTarget();
             target = next;
-            if (target) target.GetComponentsInChildren(false, renderers);
+            if (!target) return;
+            var root = target is ConveyorInteraction interaction ? interaction.OutlineRoot : target.transform;
+            root.GetComponentsInChildren(false, renderers);
         }
 
         private void ClearTarget()
