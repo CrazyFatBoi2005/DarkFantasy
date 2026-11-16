@@ -1,0 +1,62 @@
+{
+  "source": "model.glb",
+  "sha256": "9edc0253d6274a70d5c41a7090367aa267a5b49a5051ca195950a0b414a6f1d0",
+  "triangles": 1048,
+  "uv_split_vertices": 2467,
+  "welded_vertices_rounded_6_decimals": 521,
+  "bounds_model_units": [
+    [
+      -0.9479920864105225,
+      -0.4300629794597626,
+      -0.42491698265075684
+    ],
+    [
+      0.942840039730072,
+      0.42914706468582153,
+      0.4231109619140625
+    ]
+  ],
+  "dimensions_model_units": [
+    1.8908321857452393,
+    0.8592100143432617,
+    0.8480279445648193
+  ],
+  "primitive_count": 1,
+  "material_count": 1,
+  "degenerate_triangles_area_le_1e-12": 0,
+  "welded_boundary_edges": 2,
+  "welded_nonmanifold_edges": 7,
+  "connected_components": 1,
+  "largest_component_triangle_counts": [
+    1048
+  ],
+  "normal_length_range": [
+    0.9999999403953552,
+    1.0
+  ],
+  "uv_ranges": [
+    [
+      [
+        0.00018699999782256782,
+        0.001470029354095459
+      ],
+      [
+        0.9999340176582336,
+        0.9999549984931946
+      ]
+    ]
+  ],
+  "images": [
+    {
+      "file": "embedded-base-color-0.png",
+      "size": [
+        2048,
+        2048
+      ],
+      "sha256": "3144ac081ee78319dff14a9f490e961aab0a159e20c3e34bd8e8ba8540023fbf"
+    }
+  ],
+  "skins": 0,
+  "animations": 0,
+  "scope": "Source structure and local rendering only; no Unity/rig/animation/gameplay checks."
+}

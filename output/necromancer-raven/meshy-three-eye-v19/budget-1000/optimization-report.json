@@ -1,0 +1,42 @@
+{
+  "source": "provider/model.glb",
+  "source_sha256": "9edc0253d6274a70d5c41a7090367aa267a5b49a5051ca195950a0b414a6f1d0",
+  "source_unchanged": true,
+  "triangles_before": 1048,
+  "triangles_after": 998,
+  "protected_vertices": 235,
+  "protected_regions": "Head/eyes; lower legs, feet, cuff/chain; primary tips; preexisting boundary/nonmanifold vertices",
+  "trials": [
+    {
+      "inverted_group": false,
+      "triangles": 998,
+      "protected_vertex_max_nearest_drift": 0.0
+    }
+  ],
+  "bounds_before": [
+    [
+      -0.9479920864105225,
+      -0.4231109619140625,
+      -0.4300629794597626
+    ],
+    [
+      0.942840039730072,
+      0.42491698265075684,
+      0.42914706468582153
+    ]
+  ],
+  "bounds_after": [
+    [
+      -0.9479920864105225,
+      -0.4231109619140625,
+      -0.4300629794597626
+    ],
+    [
+      0.942840039730072,
+      0.42491698265075684,
+      0.42914706468582153
+    ]
+  ],
+  "budget_glb_sha256": "1c949778c4b11182a9aa86929afa70ccd897145e6e86962ee354004aa70a6b62",
+  "scope": "Local Blender budget copy only. No repaint, rig, animation, paid task, production topology or native Unity verification."
+}
