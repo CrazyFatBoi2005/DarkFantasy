@@ -47,3 +47,7 @@ Captured the authored spawn eye position and closer view at 496×224 without the
 ## Dialogue variety and scale
 
 The host chooses among three opening lines and two possible name answers, sending the same selected line to the participant and observers. Road instructions and choices remain stable. Verified the prefab's existing size from mesh measurements: about .60 m tall, .73 m beak-to-tail and 1.32 m spread, against the 1.70 m skeleton. Three native checks passed and the local player successfully opened a dialogue via the normal request API; synthetic E remains unconfirmed. Next user-requested work is the raven VFX, after this dialogue and scale pass.
+
+## Size correction and VFX audition
+
+User found 60 cm too large. Unity saved the shared prefab at 50 cm and recalculated the visual origin so the feet remain at the same perch height. Matched 224-line size frames are in `docs/game-design/references/raven-v19-prefab/size-before.png` and `docs/game-design/references/raven-v19-prefab/size-after.png`. A and B are disposable scene renders using the project's necromancer thread shader and one matched preview lantern. The local loop is `output/raven-v19-vfx-preview/raven-v19-vfx-options.gif`. The existing prefab particle effect was not replaced. Await the user's visual choice before changing the persistent effect; no effect audio layer is approved.
