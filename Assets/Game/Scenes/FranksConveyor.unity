@@ -2307,14 +2307,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: InteractiveWell
       objectReference: {fileID: 0}
-    - target: {fileID: 8932693793878486503, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.9659259
-      objectReference: {fileID: 0}
-    - target: {fileID: 8932693793878486503, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.25881907
-      objectReference: {fileID: 0}
     - target: {fileID: 8962452579711454177, guid: e5cdeed92a04845cfbc11e485917989d, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4
