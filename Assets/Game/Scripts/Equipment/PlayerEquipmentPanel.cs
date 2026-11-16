@@ -88,6 +88,7 @@ namespace DarkFantasy.Equipment
                 if (worldView != null && view != null)
                 {
                     worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
+                    worldView.SetPortraitViewport(view.PortraitLogicalSize);
                     worldView.SetFocus(view.CameraFocus);
                 }
                 if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
@@ -146,6 +147,7 @@ namespace DarkFantasy.Equipment
             var hands = GetComponent<ItemHands>();
             var eye = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
             worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
+            worldView.SetPortraitViewport(view.PortraitLogicalSize);
             worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow, texture => { if (view != null) view.SetPortraitTexture(texture); });
         }
         public void HandleBack() { if (view == null || !view.Back()) CloseWindow(); }

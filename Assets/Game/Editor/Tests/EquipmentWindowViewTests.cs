@@ -78,6 +78,19 @@ namespace DarkFantasy.EditorTests
             view.Show(false); view.Show(true);
             Assert.That(view.CameraFocus, Is.Null);
         }
+        [Test] public void FocusAlsoControlsTheIsolatedDetailsCanvas()
+        {
+            view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => { }, _ => { });
+            view.SetFocused(false);
+            foreach (var group in root.GetComponentsInChildren<CanvasGroup>(true))
+            {
+                Assert.That(group.alpha, Is.Zero);
+                Assert.That(group.interactable || group.blocksRaycasts, Is.False);
+            }
+            view.SetFocused(true);
+            foreach (var group in root.GetComponentsInChildren<CanvasGroup>(true))
+                Assert.That(group.alpha == 1 && group.interactable && group.blocksRaycasts, Is.True);
+        }
         [Test] public void EmptyHudHasExactlySevenRealCellsAndNoInventedEquipment()
         {
             view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => Assert.Fail(), _ => Assert.Fail());
@@ -188,6 +201,7 @@ namespace DarkFantasy.EditorTests
             view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => { }, _ => { });
             Canvas.ForceUpdateCanvases();
             float beforeAxis = view.SubjectViewportX;
+            float titleLeft = WorldRect(Text("Equipment heading").rectTransform).xMin;
             var before = Enum.GetValues(typeof(EquipmentHudCell)).Cast<EquipmentHudCell>()
                 .ToDictionary(cell => cell, cell => WorldRect(Button("Cell " + cell).GetComponent<RectTransform>()));
             view.OpenInventory(EquipmentHudCell.Head);
@@ -196,6 +210,8 @@ namespace DarkFantasy.EditorTests
             var details = root.GetComponentsInChildren<RectTransform>().First(rect => rect.name == "Item details");
             Rect browserRect = WorldRect(browser), detailsRect = WorldRect(details);
             Assert.That(view.SubjectViewportX, Is.GreaterThan(beforeAxis), "The real rendered actor must move with its slots.");
+            Assert.That(WorldRect(Text("Equipment heading").rectTransform).xMin,
+                Is.EqualTo(titleLeft).Within(8), "Only paperdoll/slots move; the title stays at the safe screen edge.");
             foreach (EquipmentHudCell cell in Enum.GetValues(typeof(EquipmentHudCell)))
             {
                 var button = Button("Cell " + cell);
@@ -222,6 +238,29 @@ namespace DarkFantasy.EditorTests
             var corners = new Vector3[4]; transform.GetWorldCorners(corners);
             return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
+        [UnityTest] public IEnumerator CandidateRowsHaveReadableNamesAndScrollingRetainsAllOwnedItems()
+        {
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+            data.Owned = Enumerable.Range(1, 12).Select(id => new EquipmentWindowItem((ushort)id,
+                EquipmentSlot.Head, "Капюшон пепельного странника", false)).ToArray();
+            view.Render(data, _ => { }, _ => { }); view.OpenInventory(EquipmentHudCell.Head);
+            yield return null; Canvas.ForceUpdateCanvases();
+            var candidates = root.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Item ")).ToArray();
+            Assert.That(candidates.Length, Is.EqualTo(12));
+            var scroll = root.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height));
+            foreach (var button in candidates)
+            {
+                var label = button.GetComponentsInChildren<Text>().Single(text => text.name == "Candidate name");
+                Assert.That(label.rectTransform.rect.width, Is.GreaterThanOrEqualTo(170));
+                Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height + .1f));
+                Assert.That(button.GetComponent<RectTransform>().rect.width, Is.GreaterThanOrEqualTo(250));
+            }
+            scroll.verticalNormalizedPosition = 0; yield return null; Canvas.ForceUpdateCanvases();
+            var last = WorldRect(candidates.Last().GetComponent<RectTransform>());
+            Assert.That(last.Overlaps(WorldRect(scroll.viewport)), Is.True, "Last owned item must be reachable by scrolling.");
+            Assert.That(candidates.Last().interactable, Is.True);
+        }
         [Test] public void SerifStatRowsProduceVisibleGlyphsWithoutHeightClipping()
         {
             var data = new EquipmentWindowData { Ready = true, CanEdit = true, Characteristics = new[] { 2, -1, 0, 4, 0, 1 } };
@@ -233,6 +272,33 @@ namespace DarkFantasy.EditorTests
                     Assert.That(label.cachedTextGenerator.Populate(label.text, label.GetGenerationSettings(label.rectTransform.rect.size)), Is.True, name);
                     Assert.That(label.cachedTextGenerator.vertexCount, Is.GreaterThanOrEqualTo(4), name + " must contain visible glyph geometry");
                 }
+        }
+        [UnityTest] public IEnumerator CategoryChangesKeepStatGlyphUvsCurrent()
+        {
+            var data = new EquipmentWindowData { Ready = true, CanEdit = true };
+            data.Hands[0] = new EquipmentWindowHandItem(1, "Фонарь с кольцом", "", true, null);
+            view.Render(data, _ => { }, _ => { });
+            yield return null; Canvas.ForceUpdateCanvases();
+            view.OpenInventory(EquipmentHudCell.Torso);
+            yield return null; Canvas.ForceUpdateCanvases();
+            view.OpenInventory(EquipmentHudCell.HandPrimary); Button("Hand item 0").onClick.Invoke();
+            yield return null; Canvas.ForceUpdateCanvases();
+            for (int i = 0; i < 6; i++)
+            {
+                var label = Text("Stat " + i);
+                var mesh = label.canvasRenderer.GetMesh();
+                var candidates = new[] { label.font.fontSize, Mathf.FloorToInt(label.fontSize * label.canvas.scaleFactor),
+                    Mathf.RoundToInt(label.fontSize * label.canvas.scaleFactor), Mathf.CeilToInt(label.fontSize * label.canvas.scaleFactor) }.Distinct();
+                bool current = false;
+                foreach (int size in candidates)
+                {
+                    if (!label.font.GetCharacterInfo(label.text[0], out var info, size)) continue;
+                    var expected = new[] { info.uvBottomLeft, info.uvBottomRight, info.uvTopLeft, info.uvTopRight };
+                    if (mesh.uv.Take(4).All(uv => expected.Any(point => Vector2.Distance(point, uv) < .0001f))) current = true;
+                }
+                Assert.That(current, Is.True, label.text + " must use current glyph UVs at the actual raster point size. mesh="
+                    + string.Join(",", mesh.uv.Take(4).Select(uv => uv.ToString("F4"))));
+            }
         }
     }
 }

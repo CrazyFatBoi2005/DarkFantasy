@@ -26,6 +26,7 @@ namespace DarkFantasy.EditorTools
         private const string Armed = "DarkFantasy.GameplayHudLiveReview";
         private const string BackgroundOwned = Armed + ".BackgroundOwned";
         private const string PreviousBackground = Armed + ".PreviousBackground";
+        private const string PreviousGameSize = Armed + ".PreviousGameSize";
         private static readonly List<string> evidence = new List<string>();
         private static readonly List<string> errors = new List<string>();
         private static ItemHands hands;
@@ -76,6 +77,7 @@ namespace DarkFantasy.EditorTools
                 if (state != PlayModeStateChange.EnteredEditMode || !SessionState.GetBool(BackgroundOwned, false)) return;
                 Application.runInBackground = SessionState.GetBool(PreviousBackground, false);
                 SessionState.SetBool(BackgroundOwned, false);
+                RestoreGameSize();
             };
             Application.logMessageReceived += (message, trace, type) =>
             {
@@ -101,7 +103,7 @@ namespace DarkFantasy.EditorTools
             game.Show(); game.maximized = true; game.Focus();
             evidence.Clear(); errors.Clear(); stage = 0; launched = false; preparedGaze = false;
             probeBones = null; probePositions = null; probedPortrait = null; previewPoints = null; probeSamples = 0; maxPoseDrift = maxPoseAngle = 0;
-            evidence.Add("Review=Dark Cathedral " + DateTime.UtcNow.ToString("O"));
+            evidence.Add("Review=Cloth equipment " + DateTime.UtcNow.ToString("O"));
             timeout = EditorApplication.timeSinceStartup + 600;
             string failure = Output + "/failure.txt";
             if (File.Exists(failure)) File.Delete(failure);
@@ -126,6 +128,13 @@ namespace DarkFantasy.EditorTools
                     File.Delete(request);
                     if (command == "state") WriteEditorState("requested");
                     else if (command == "play") Run();
+                    else if (command == "play-1080") { SetGameSize(1920, 1080); Run(); }
+                    else if (command == "play-720") { SetGameSize(1280, 720); Run(); }
+                    else if (command == "size-1080")
+                    {
+                        SetGameSize(1920, 1080); SessionState.EraseInt(PreviousGameSize);
+                        File.WriteAllText(Output + "/resolution.txt", "1920x1080 fixed Game view selected " + DateTime.UtcNow.ToString("O"));
+                    }
                     else if (command == "install") GameplayHudBuilder.InstallOnPlayer();
                     else if (command == "tests") RunTests();
                     else throw new InvalidOperationException("Unknown HUD review request.");
@@ -207,7 +216,7 @@ namespace DarkFantasy.EditorTools
                         preparedGaze = true; Advance(11, .7); return;
                     }
                     equipment = hands.GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>();
-                    if (!equipment.OpenWindow())
+                    if (!equipment.IsOpen && !equipment.OpenWindow())
                     {
                         if (EditorApplication.timeSinceStartup < next + 10) return;
                         var network = hands.GetComponent<DarkFantasy.Equipment.NetworkEquipment>();
@@ -307,6 +316,7 @@ namespace DarkFantasy.EditorTools
                 {
                     var cell = FocusCells[stage - 50];
                     Require(equipmentWorld.Focus == cell && equipmentWorld.HasStandingPresentation, "Held portrait must use canonical standing data: " + cell);
+                    if (cell == EquipmentHudCell.Head) VerifyWholeSkull();
                     Capture("held-focus-" + cell.ToString().ToLowerInvariant());
                     Advance(stage + 10, .7); return;
                 }
@@ -315,8 +325,24 @@ namespace DarkFantasy.EditorTools
                     var view = equipment.GetComponentInChildren<EquipmentWindowView>();
                     int index = stage - 60;
                     if (index + 1 < FocusCells.Length) { view.OpenInventory(FocusCells[index + 1]); Advance(51 + index, .8); }
-                    else { Require(view.Back(), "Held focus Back"); Advance(21, 1); }
+                    else
+                    {
+                        var candidate = view.GetComponentsInChildren<Button>().Single(button => button.name == "Hand item 0");
+                        candidate.onClick.Invoke(); Advance(66, .8);
+                    }
                     return;
+                }
+                if (stage == 66)
+                {
+                    var view = equipment.GetComponentInChildren<EquipmentWindowView>();
+                    Require(view.GetComponentsInChildren<Text>().Any(label => label.name == "Item name" && label.text == item.DisplayName),
+                        "Inspecting the actual candidate must update the right description.");
+                    Capture("hand-list-inspected"); Advance(67, .7); return;
+                }
+                if (stage == 67)
+                {
+                    var view = equipment.GetComponentInChildren<EquipmentWindowView>();
+                    Require(view.Back(), "Held focus Back"); Advance(21, 1); return;
                 }
                 if (stage == 21)
                 {
@@ -346,6 +372,7 @@ namespace DarkFantasy.EditorTools
                 {
                     var cell = FocusCells[stage - 30];
                     Require(equipmentWorld.Focus == cell, "Camera must track the explicitly opened slot " + cell);
+                    if (cell == EquipmentHudCell.Head) VerifyWholeSkull();
                     Require(equipment.GetComponentsInChildren<Button>().Count(button => button.name.StartsWith("Cell ")) == 7,
                         "All seven slots must stay available during focused browsing.");
                     Capture("focus-" + cell.ToString().ToLowerInvariant());
@@ -416,7 +443,14 @@ namespace DarkFantasy.EditorTools
                     Physics.SyncTransforms(); Advance(72, .8); return;
                 }
                 if (stage == 72) { Capture("inventory-final-overview"); Advance(73, .7); return; }
-                if (stage == 73) { equipment.CloseWindow(); Advance(24, .7); return; }
+                if (stage == 73) { equipment.CloseWindow(); Advance(74, .7); return; }
+                if (stage == 74) { Require(equipment.OpenWindow(), "Reopen actual equipment"); Advance(75, 1); return; }
+                if (stage == 75)
+                {
+                    Require(equipmentWorld.Focus == null, "Reopen must restore overview.");
+                    Capture("inventory-reopened"); Advance(76, .7); return;
+                }
+                if (stage == 76) { equipment.CloseWindow(); Advance(24, .7); return; }
                 if (stage == 24)
                 {
                     Cursor.lockState = CursorLockMode.Locked;
@@ -473,7 +507,101 @@ namespace DarkFantasy.EditorTools
             mover.BeginRecoveryLook(look);
             mover.EndRecoveryLook();
         }
-        private static void Capture(string name) => ScreenCapture.CaptureScreenshot(Output + "/" + name + ".png");
+        private static void Capture(string name)
+        {
+            if (equipment && equipment.IsOpen && equipmentWorld && equipmentWorld.Portrait != null)
+            {
+                var view = equipment.GetComponentInChildren<EquipmentWindowView>();
+                Canvas.ForceUpdateCanvases();
+                var cells = view.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Cell ")).ToArray();
+                Require(cells.Length == 7, "All seven cells must be visible: " + name);
+                var browser = view.GetComponentsInChildren<RectTransform>().FirstOrDefault(rect => rect.name == "Slot inventory");
+                var details = view.GetComponentsInChildren<RectTransform>().Single(rect => rect.name == "Item details");
+                var portraitViewport = view.GetComponentsInChildren<RectTransform>().Single(rect => rect.name == "Character portrait viewport");
+                var portraitRect = UiRect(portraitViewport);
+                Require(portraitRect.yMin < 0 && portraitRect.yMax > Screen.height && portraitRect.xMin < 0 && portraitRect.xMax > Screen.width,
+                    "Portrait raster edges must stay outside the visible screen: " + name);
+                var glyphs = new System.Text.StringBuilder();
+                foreach (var label in details.GetComponentsInChildren<Text>().Where(label => label.name.StartsWith("Stat ") && label.text.Length > 0))
+                {
+                    var mesh = label.canvasRenderer.GetMesh();
+                    bool found = label.font.GetCharacterInfo(label.text[0], out var info, label.fontSize);
+                    glyphs.AppendLine(label.name + "=" + label.text + " vertices=" + (mesh ? mesh.vertexCount : 0)
+                        + " clipping=" + label.canvasRenderer.hasRectClipping + " fontTexture=" + label.font.material.mainTexture.width + "x" + label.font.material.mainTexture.height
+                        + " firstGlyph=" + found + " uv=" + info.uvBottomLeft + "/" + info.uvTopRight
+                        + " meshUV=" + (mesh && mesh.uv.Length > 0 ? string.Join(",", mesh.uv.Take(4).Select(uv => uv.ToString("F4"))) : "none"));
+                }
+                File.WriteAllText(Output + "/ui-glyphs-" + name + ".txt", glyphs.ToString());
+                foreach (var label in details.GetComponentsInChildren<Text>())
+                    Require(!label.canvasRenderer.hasRectClipping, "Unmasked right-card label inherited clipping: " + label.name);
+                foreach (var button in cells)
+                {
+                    var rect = UiRect(button.GetComponent<RectTransform>());
+                    Require(rect.xMin >= 0 && rect.xMax <= Screen.width && rect.yMin >= 0 && rect.yMax <= Screen.height, "Cell outside viewport: " + name);
+                    Require(!rect.Overlaps(UiRect(details)) && (!browser || !rect.Overlaps(UiRect(browser))), "Cell covered: " + name);
+                }
+                if (!view.InventoryOpen)
+                {
+                    var portrait = view.GetComponentsInChildren<RawImage>().Single(image => image.name == "Actual character portrait");
+                    float occupancy = UiRect(portrait.rectTransform).height / Screen.height
+                        * equipmentWorld.Portrait.BodyBounds.size.y / (2 * equipmentWorld.CaptureCamera.orthographicSize);
+                    evidence.Add(name + " viewport=" + Screen.width + "x" + Screen.height + " bodyOccupancy=" + occupancy);
+                    Require(occupancy > .54f && occupancy < .66f, "Overview body occupancy must match approved composition.");
+                }
+            }
+            ScreenCapture.CaptureScreenshot(Output + "/" + name + ".png");
+        }
+        private static Rect UiRect(RectTransform rect)
+        {
+            var corners = new Vector3[4]; rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+        private static void VerifyWholeSkull()
+        {
+            var bounds = equipmentWorld.Portrait.HeadBounds;
+            Require(bounds.HasValue, "Real modular skull must expose drawn bounds.");
+            var camera = equipmentWorld.CaptureCamera;
+            foreach (var point in new[] { bounds.Value.min, bounds.Value.max })
+            {
+                var viewport = camera.WorldToViewportPoint(point);
+                Require(viewport.x > .02f && viewport.x < .98f && viewport.y > .02f && viewport.y < .98f,
+                    "Head focus must contain the complete drawn skull: " + viewport);
+            }
+        }
+        private static void SetGameSize(int width, int height)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Set review resolution in Edit Mode.");
+            var assembly = typeof(EditorWindow).Assembly;
+            var type = assembly.GetType("UnityEditor.GameViewSizes");
+            var instance = typeof(ScriptableSingleton<>).MakeGenericType(type).GetProperty("instance").GetValue(null);
+            var groupType = assembly.GetType("UnityEditor.GameViewSizeGroupType");
+            var group = type.GetMethod("GetGroup").Invoke(instance, new[] { Enum.Parse(groupType, "Standalone") });
+            var sizeType = assembly.GetType("UnityEditor.GameViewSize");
+            var fixedType = assembly.GetType("UnityEditor.GameViewSizeType");
+            var size = Activator.CreateInstance(sizeType, Enum.Parse(fixedType, "FixedResolution"), width, height, "Equipment review " + width + "x" + height);
+            var getSize = group.GetType().GetMethod("GetGameViewSize");
+            int count = (int)group.GetType().GetMethod("GetTotalCount").Invoke(group, null);
+            int index = -1;
+            for (int i = 0; i < count; i++)
+            {
+                var existing = getSize.Invoke(group, new object[] { i });
+                if ((int)sizeType.GetProperty("width").GetValue(existing) == width
+                    && (int)sizeType.GetProperty("height").GetValue(existing) == height) { index = i; break; }
+            }
+            if (index < 0) { group.GetType().GetMethod("AddCustomSize").Invoke(group, new[] { size }); index = count; }
+            var game = EditorWindow.GetWindow(assembly.GetType("UnityEditor.GameView"));
+            var selected = game.GetType().GetProperty("selectedSizeIndex");
+            SessionState.SetInt(PreviousGameSize, (int)selected.GetValue(game));
+            selected.SetValue(game, index); game.Repaint();
+        }
+        private static void RestoreGameSize()
+        {
+            int previous = SessionState.GetInt(PreviousGameSize, -1);
+            if (previous < 0) return;
+            var game = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
+            game.GetType().GetProperty("selectedSizeIndex").SetValue(game, previous);
+            SessionState.EraseInt(PreviousGameSize); game.Repaint();
+        }
         private static Bounds ItemTargetBounds()
         {
             var solids = item.GetComponentsInChildren<Collider>().Where(value => value.enabled && !value.isTrigger).ToArray();
@@ -506,7 +634,7 @@ namespace DarkFantasy.EditorTools
         private static void WriteEditorState(string reason)
         {
             Directory.CreateDirectory(Output);
-            File.WriteAllText(Output + "/editor-state.txt", DateTime.UtcNow.ToString("O") + " dark-cathedral-v1 " + reason
+            File.WriteAllText(Output + "/editor-state.txt", DateTime.UtcNow.ToString("O") + " cloth-equipment-v1 " + reason
                 + " playing=" + EditorApplication.isPlaying + " changing=" + EditorApplication.isPlayingOrWillChangePlaymode
                 + " paused=" + EditorApplication.isPaused + " compiling=" + EditorApplication.isCompiling + " updating=" + EditorApplication.isUpdating);
         }

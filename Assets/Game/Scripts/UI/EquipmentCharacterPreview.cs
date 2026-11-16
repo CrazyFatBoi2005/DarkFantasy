@@ -22,8 +22,8 @@ namespace DarkFantasy.UI
         private readonly Camera camera;
         private readonly Light keyLight;
         private RenderTexture texture;
-        private Bounds bodyBounds, itemBounds;
-        private bool hasItem, seeded;
+        private Bounds bodyBounds, itemBounds, headBounds;
+        private bool hasItem, hasHead, seeded, drawRequired;
         private EquipmentHudCell? lastFocus;
         private Vector3 center;
         private float halfHeight;
@@ -31,6 +31,7 @@ namespace DarkFantasy.UI
         public Camera Camera => camera;
         public RenderTexture Texture => texture;
         public Bounds BodyBounds => bodyBounds;
+        public Bounds? HeadBounds => hasHead ? headBounds : (Bounds?)null;
         public Transform VisualRoot => root ? root.transform : null;
 
         public EquipmentCharacterPreview(Transform actor, Renderer[] renderers, int height = 640)
@@ -122,6 +123,11 @@ namespace DarkFantasy.UI
                 if (!copy) continue;
                 var bounds = GeometryBounds(copy);
                 if (!found) { bodyBounds = bounds; found = true; } else bodyBounds.Encapsulate(bounds);
+                var part = renderer.GetComponentInParent<SkeletonPartView>();
+                if (skull && renderer == skull.SkullRenderer || part && part.Slot == SkeletonSlot.Skull)
+                {
+                    if (!hasHead) { headBounds = bounds; hasHead = true; } else headBounds.Encapsulate(bounds);
+                }
             }
             foreach (var renderer in itemRenderers)
             {
@@ -142,7 +148,7 @@ namespace DarkFantasy.UI
             keyLight = MakeLight(new Vector3(28, 155, 0), 1.8f, new Color(.9f, .91f, 1));
             MakeLight(new Vector3(-15, -35, 0), .7f, new Color(1, .84f, .66f));
             int targetHeight = Mathf.Clamp(height, 256, 1024);
-            texture = new RenderTexture(Mathf.RoundToInt(targetHeight * .55f), targetHeight, 24, RenderTextureFormat.ARGB32)
+            texture = new RenderTexture(Mathf.RoundToInt(targetHeight * EquipmentHudLayout.PortraitAspect), targetHeight, 24, RenderTextureFormat.ARGB32)
             { name = "Actual player portrait", hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, antiAliasing = 1 };
             texture.Create(); camera.aspect = texture.width / (float)texture.height;
         }
@@ -223,17 +229,28 @@ namespace DarkFantasy.UI
         private static Bounds GeometryBounds(MeshRenderer renderer)
             => EquipmentWorldView.TransformBounds(renderer.GetComponent<MeshFilter>().sharedMesh.bounds, renderer.localToWorldMatrix);
         public Vector3? Locate(HumanBodyBones bone) => landmarks.TryGetValue(bone, out var target) && target ? target.position : (Vector3?)null;
-        public void Render(EquipmentHudCell? focus, bool leftHand, float deltaTime, float response)
+        public void SetViewportAspect(float aspect)
+        {
+            if (float.IsNaN(aspect) || float.IsInfinity(aspect) || aspect <= 0 || Mathf.Abs(camera.aspect - aspect) < .001f) return;
+            var replacement = new RenderTexture(Mathf.Clamp(Mathf.RoundToInt(texture.height * aspect), 128, 4096), texture.height, 24, RenderTextureFormat.ARGB32)
+            { name = texture.name, hideFlags = texture.hideFlags, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, antiAliasing = 1 };
+            if (!replacement.Create()) { Destroy(replacement); return; }
+            camera.targetTexture = null; texture.Release(); Destroy(texture); texture = replacement;
+            camera.aspect = aspect; drawRequired = true;
+        }
+        public void Render(EquipmentHudCell? focus, bool leftHand, float deltaTime, float response, float viewportScale = 1)
         {
             var bounds = bodyBounds;
             if (focus.HasValue && EquipmentFocusFraming.TryBounds(focus.Value, Locate, bodyBounds.size.y, leftHand, out var region))
             {
                 bounds = region;
+                // The floating skull can extend above the anatomical head pivot; fit its drawn geometry.
+                if (focus.Value == EquipmentHudCell.Head && hasHead) bounds = headBounds;
                 if (EquipmentHudLayout.IsHand(focus.Value) && hasItem) bounds.Encapsulate(itemBounds);
             }
             // The portrait has its own viewport, so scene walls and dropped objects cannot change its scale.
-            float targetHeight = Mathf.Max(bounds.extents.y / .84f, bounds.extents.x / (camera.aspect * .88f), .08f);
-            if (seeded && focus == lastFocus && Vector3.SqrMagnitude(center - bounds.center) < .00000001f
+            float targetHeight = Mathf.Max(bounds.extents.y / .84f, bounds.extents.x / (EquipmentHudLayout.PortraitAspect * .88f), .08f) * viewportScale;
+            if (!drawRequired && seeded && focus == lastFocus && Vector3.SqrMagnitude(center - bounds.center) < .00000001f
                 && Mathf.Abs(halfHeight - targetHeight) < .0001f) return;
             float blend = seeded ? EquipmentFocusFraming.Blend(deltaTime, response) : 1;
             center = Vector3.Lerp(center, bounds.center, blend); halfHeight = Mathf.Lerp(halfHeight, targetHeight, blend); seeded = true;
@@ -252,6 +269,7 @@ namespace DarkFantasy.UI
                 else { camera.targetTexture = texture; camera.Render(); }
             }
             finally { RenderSettings.sun = originalSun; root.SetActive(false); lighting.SetActive(false); }
+            drawRequired = false;
         }
         public static bool Visible(Renderer renderer) => renderer && renderer.enabled && !renderer.forceRenderingOff
             && renderer.gameObject.activeInHierarchy && renderer.shadowCastingMode != ShadowCastingMode.ShadowsOnly

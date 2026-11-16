@@ -7,6 +7,28 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class EquipmentPresentationPoseTests
     {
+        [Test] public void EnlargingTheRasterKeepsLogicalZoomAndFrozenGeometry()
+        {
+            var actor = new GameObject("Overscan actor");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(actor.transform, false); body.transform.localScale = new Vector3(.6f, 2, .4f);
+            EquipmentCharacterPreview preview = null;
+            try
+            {
+                preview = new EquipmentCharacterPreview(actor.transform, new[] { body.GetComponent<Renderer>() }, 256);
+                preview.Render(null, false, 1, .08f);
+                float zoom = preview.Camera.orthographicSize;
+                var bounds = preview.BodyBounds;
+                preview.SetViewportAspect(2);
+                preview.Render(null, false, 1, .08f);
+                Assert.That(preview.Texture.width, Is.EqualTo(preview.Texture.height * 2));
+                Assert.That(preview.Camera.aspect, Is.EqualTo(2));
+                Assert.That(preview.Camera.orthographicSize, Is.EqualTo(zoom).Within(.0001f));
+                Assert.That(preview.BodyBounds, Is.EqualTo(bounds));
+                Assert.That(preview.VisualRoot.gameObject.activeSelf, Is.False);
+            }
+            finally { preview?.Dispose(); Object.DestroyImmediate(actor); }
+        }
         [Test] public void PortraitCopiesOnlyVisualDataAndNeverChangesTheSourcePose()
         {
             var actor = new GameObject("Source actor");

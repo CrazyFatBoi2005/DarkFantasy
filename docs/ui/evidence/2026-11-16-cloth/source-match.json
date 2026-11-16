@@ -1,0 +1,87 @@
+[
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentWindowView.cs",
+    "sha256": "0c7894b12d81902dd197623456a8018dd1c099a7f7f95d92f11fa4198033eade",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentHudLayout.cs",
+    "sha256": "7124abb2b714e40d5ad95023a48254e835c354ee64ff6de93080c57322e1844d",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentBackdropGraphic.cs",
+    "sha256": "49bb674a213fb9c673d639adcd1a19907b6c8e3da192eb610c63955a724823bb",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentCharacterPreview.cs",
+    "sha256": "cae6dbb8ee3b364ed5f822e6cf1a211e2dc596d7407b463a97552f9851df0d42",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentGroundShadowGraphic.cs",
+    "sha256": "d1510bcc064cbad782d526fed0b586febf341c9955fd6b5d3a28d7515806d8e1",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/UI/EquipmentWorldView.cs",
+    "sha256": "38eccf05f42bb4f67ead492080e4a0ef5e4d52fcd2a26540a96fa506c6858020",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Scripts/Equipment/PlayerEquipmentPanel.cs",
+    "sha256": "3a629e2436149c26a1159e5785c99f4ffaff0c6f99c27d78093ac6d3e5bbb14a",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Editor/EquipmentClothArt.cs",
+    "sha256": "048817f99b3b1357f8e3c981000c01860b9c06e9d54b96d70df2e3762a84748c",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Editor/GameplayHudLiveReview.cs",
+    "sha256": "25fd37e34894b06f91dc5adf464250c2c2f2ce91346cb62e7f5ab5be2c6d8eb1",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Editor/Tests/EquipmentHudLayoutTests.cs",
+    "sha256": "e8397cb45b035e14a5e79f7ddec3747c0cda1d416b09fa370fc3a8f59e7c3d00",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Editor/Tests/EquipmentWindowViewTests.cs",
+    "sha256": "f6a01a2613bf37addc37f8b8b3a7137db9af77b476350030ed839bb92cb90f9d",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Editor/Tests/EquipmentPresentationPoseTests.cs",
+    "sha256": "36a98c5367e6508923c7dc86b01c267892c1e837aef42537c6da368e561e16f6",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Art/UI/AshenEquipment/Resources/UI/Cloth/Backing.png",
+    "sha256": "a24bf4df388e8d38df1eb4010aa3d240ad34703ef3b1545a159b617894cb6a29",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Art/UI/AshenEquipment/Resources/UI/Cloth/Backing.png.meta",
+    "sha256": "24937eb9e9e388935699456020c351e0ef68f557434bd0c802babba6e505cc0a",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Equipment.ttf",
+    "sha256": "a4951fade06ff8f09b7673aa81ffb65a8cd409e24d3289a6dc670bc4dda2557a",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Equipment.ttf.meta",
+    "sha256": "b8754b3e11759d1a1dda481cd253b76dee0daffe42da50f8566bdfaa8ba16c79",
+    "proofMatches": true
+  },
+  {
+    "path": "Assets/Game/Prefabs/Player.prefab",
+    "sha256": "95fd378b2435372f558859a385c1bd4438c5c7b65a77d0892163074e7261ec64",
+    "proofMatches": true
+  }
+]

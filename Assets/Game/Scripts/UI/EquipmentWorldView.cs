@@ -33,6 +33,8 @@ namespace DarkFantasy.UI
         private Action invalidated;
         private EquipmentHudCell? focus;
         private EquipmentCharacterPreview portrait;
+        private float portraitViewportScale = 1;
+        private float portraitViewportAspect = EquipmentHudLayout.PortraitAspect;
         public bool IsOpen => opened;
         public bool HasStandingPresentation => portrait != null && portrait.IsStanding;
         public EquipmentHudCell? Focus => focus;
@@ -83,6 +85,12 @@ namespace DarkFantasy.UI
         public void Reframe() => reframe = true;
         // Kept for the panel's public layout contract; portrait fitting belongs to its own viewport now.
         public void SetSubjectViewport(float x, float width = -1) { }
+        public void SetPortraitViewport(Vector2 size)
+        {
+            if (float.IsNaN(size.x) || float.IsNaN(size.y) || float.IsInfinity(size.x) || float.IsInfinity(size.y) || size.x <= 0 || size.y <= 0) return;
+            portraitViewportScale = size.y / EquipmentHudLayout.OverviewPortraitHeight;
+            portraitViewportAspect = size.x / size.y;
+        }
         public void SetFocus(EquipmentHudCell? cell)
             => focus = cell.HasValue && EquipmentHudLayout.IsValid(cell.Value) ? cell : null;
         private bool EnsureTarget()
@@ -154,7 +162,8 @@ namespace DarkFantasy.UI
             var skeleton = subject.GetComponent<SkeletonBody>();
             bool available = !skeleton || (!focus.HasValue || focus != EquipmentHudCell.Head || skeleton.HasHead)
                 && (!focus.HasValue || !(EquipmentHudLayout.IsHand(focus.Value) || focus == EquipmentHudCell.Bracers) || skeleton.ArmCount > 0);
-            portrait.Render(available ? focus : null, itemHands && itemHands.UsesLeftHand, Time.unscaledDeltaTime, focusResponse);
+            portrait.SetViewportAspect(portraitViewportAspect);
+            portrait.Render(available ? focus : null, itemHands && itemHands.UsesLeftHand, Time.unscaledDeltaTime, focusResponse, portraitViewportScale);
             presentPortrait?.Invoke(portrait.Texture);
         }
         public static bool TryGetSubjectBounds(Transform subject, Renderer[] renderers, int mask, out Bounds bounds)

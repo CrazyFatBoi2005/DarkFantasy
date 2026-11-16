@@ -7,7 +7,7 @@ namespace DarkFantasy.UI
     public sealed class EquipmentBackdropGraphic : MaskableGraphic
     {
         [SerializeField, Range(0, 1)] private float center = .35f;
-        [SerializeField, Range(0, 1)] private float edgeOpacity = .78f;
+        [SerializeField, Range(0, 1)] private float edgeOpacity = .46f;
         private float bottom = .1f, top = .9f;
         public void SetFrame(float value, float lower, float upper)
         {
@@ -29,7 +29,6 @@ namespace DarkFantasy.UI
                     float horizontal = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.065f, .27f, Mathf.Abs(u - center)));
                     float vertical = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.28f, .5f, Mathf.Abs(Mathf.InverseLerp(bottom, top, v) - .5f)));
                     float alpha = Mathf.Lerp(.04f, edgeOpacity, Mathf.Max(horizontal, vertical * .7f));
-                    if (y <= 1 || y >= rows + 1) alpha = 1;
                     mesh.AddVert(new Vector2(Mathf.Lerp(r.xMin, r.xMax, u), Mathf.Lerp(r.yMin, r.yMax, v)),
                         new Color(.018f, .021f, .028f, alpha), Vector2.zero);
                 }
