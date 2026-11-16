@@ -50,8 +50,6 @@ namespace DarkFantasy.EditorTools
                 root.Find("Second floor/Key marker | placeholder").gameObject.SetActive(false);
                 var brass = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 brass.SetColor("_BaseColor",new Color(.52f,.37f,.16f));
-                var flameGlass = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-                flameGlass.SetColor("_BaseColor",new Color(.93f,.57f,.24f));
                 var key = Group(voxels,"G01 | non-emissive key proxy");
                 key.localPosition = new Vector3(-2.20f,Upper+.663f,4.56f);
                 for (int i=0;i<8;i++)
@@ -124,17 +122,16 @@ namespace DarkFantasy.EditorTools
                 RenderPipelineManager.beginCameraRendering+=WorldGrade;
                 try
                 {
-                    Fixture("Porch | oil lantern",new Vector3(EntryDoorX-.88f,1.91f,BaseZ-.37f),
-                        new Vector3(EntryDoorX-.95f,2.11f,BaseZ-.09f),
-                        new Vector3(EntryDoorX-.16f,.22f,BaseZ-.92f),3.24f,9.2f,77f);
+                    var porchFire=Fixture("Porch | hung ring lantern",new Vector3(EntryDoorX-.88f,1.91f,BaseZ-.37f),
+                        new Vector3(EntryDoorX-.95f,2.11f,BaseZ-.09f),2.68f,2.0f);
                     Fixture("Yard exit | wall lantern",new Vector3(4.89f,1.91f,4.23f),
-                        new Vector3(5.105f,2.11f,4.23f),new Vector3(4.13f,1.21f,YardZ-.16f),1.64f,1.40f,65f);
+                        new Vector3(5.105f,2.11f,4.23f),1.42f,.34f);
                     Fixture("Bottom stair | wall lantern",new Vector3(-1.13f,1.9f,-3.34f),
-                        new Vector3(-1.13f,2.10f,-3.265f),new Vector3(-.63f,.63f,-4.05f),2.13f,2.6f,65f);
+                        new Vector3(-1.13f,2.10f,-3.265f),1.90f,.72f);
                     Fixture("Upper landing | wall lantern",new Vector3(3.04f,Upper+1.63f,-4.63f),
-                        new Vector3(3.04f,Upper+1.83f,-4.79f),new Vector3(1.43f,Upper-.45f,-4.02f),3.35f,4.35f,74f);
-                    Fixture("Key shelf | wall lantern",new Vector3(-2.73f,Upper+1.55f,4.72f),
-                        new Vector3(-2.73f,Upper+1.75f,4.79f),new Vector3(-2.15f,Upper+.64f,4.58f),1.34f,1.35f,62f);
+                        new Vector3(3.04f,Upper+1.83f,-4.79f),2.26f,.95f);
+                    Fixture("Key shelf | candle in holder",new Vector3(-2.32f,Upper+.85f,4.65f),
+                        null,.78f,.22f);
                     Draw("before");
                     var fill = new Color(.16f,.173f,.205f);
                     RenderSettings.ambientMode=AmbientMode.Flat;
@@ -146,6 +143,17 @@ namespace DarkFantasy.EditorTools
                     sun.color=new Color(.69f,.77f,.92f);
                     foreach (var lantern in lanterns) lantern.SetActive(true);
                     Draw("after");
+                    if (!porchFire.HasMaterial || !porchFire.IsLit)
+                        throw new InvalidOperationException("The shared lantern flame did not start.");
+                    const string flameFrames="output/frank-route-light/lantern";
+                    Directory.CreateDirectory(flameFrames);
+                    var porchEye=new Vector3(4.08f,1.69f,-6.39f);
+                    var porchAim=new Vector3(EntryDoorX-.88f,2.02f,BaseZ-.37f);
+                    for (int i=0;i<24;i++)
+                    {
+                        porchFire.DrawMaterial.SetFloat("_StartedAt",Time.realtimeSinceStartup-i/12f);
+                        RenderAt(porchEye,porchAim,$"{flameFrames}/{i:000}.png");
+                    }
                     Debug.Log($"[DarkFantasy] Captured five house route pairs with player renderer index {index}, {columns}×{lines}, PixelPresent dither {dither.x} / {dither.y}, palette {source.PaletteStrength}.");
                 }
                 finally
@@ -161,43 +169,57 @@ namespace DarkFantasy.EditorTools
                     Object.DestroyImmediate(output);
                     Object.DestroyImmediate(presenter);
                     Object.DestroyImmediate(brass);
-                    Object.DestroyImmediate(flameGlass);
                     Object.DestroyImmediate(camera.gameObject);
                 }
 
-                void Fixture(string name, Vector3 at, Vector3 mount, Vector3 aim, float range, float intensity, float angle)
+                Fire Fixture(string name, Vector3 at, Vector3? mount, float range, float intensity)
                 {
+                    string kind=mount.HasValue ? "RingLantern" : "Candle";
+                    var prop=AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Game/Art/LightSources/{kind}/{kind}_Fitting.prefab");
+                    var authoredFire=prop.GetComponentInChildren<Fire>(true);
+                    var wick=prop.transform.InverseTransformPoint(authoredFire.transform.position);
                     var fixture=Group(voxels,name);
                     fixture.localPosition=at;
-                    foreach (float y in new[] {-.056f,.123f})
-                        Detail(fixture,"Lantern cap",new Vector3(0,y,0),new Vector3(.18f,.031f,.18f),iron);
-                    foreach (float x in new[] {-.071f,.071f})
-                    foreach (float z in new[] {-.071f,.071f})
-                        Detail(fixture,"Corner post",new Vector3(x,.038f,z),new Vector3(.019f,.16f,.019f),iron);
-                    var bracket=mount-at-new Vector3(0,.139f,0);
-                    Detail(fixture,"Wall bracket",new Vector3(0,.139f,0)+bracket*.5f,
-                        new Vector3(.030f,.030f,bracket.magnitude),iron).localRotation=Quaternion.LookRotation(bracket);
+                    // Use only the original rendered parts; mounted props never inherit carry or network behaviour.
+                    foreach (var part in prop.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        if (!part.sharedMesh || !part.TryGetComponent<MeshRenderer>(out var renderer)) continue;
+                        var pose=prop.transform.worldToLocalMatrix*part.transform.localToWorldMatrix;
+                        var model=Group(fixture,part.name);
+                        model.localPosition=(Vector3)pose.GetColumn(3)-wick;
+                        model.localRotation=pose.rotation;
+                        model.localScale=pose.lossyScale;
+                        model.gameObject.AddComponent<MeshFilter>().sharedMesh=part.sharedMesh;
+                        model.gameObject.AddComponent<MeshRenderer>().sharedMaterials=renderer.sharedMaterials;
+                    }
+                    if (mount.HasValue)
+                    {
+                        var ringTop=prop.transform.InverseTransformPoint(prop.transform.Find("Grip").position)-wick;
+                        var hookTop=ringTop+Vector3.up*.065f;
+                        var wall=mount.Value-at;
+                        wall.y=hookTop.y;
+                        var arm=wall-hookTop;
+                        Detail(fixture,"Wrought wall arm",hookTop+arm*.5f,new Vector3(.024f,.024f,arm.magnitude),iron)
+                            .localRotation=Quaternion.LookRotation(arm);
+                        Detail(fixture,"Hook into carrying ring",ringTop+Vector3.up*.024f,new Vector3(.025f,.084f,.026f),iron);
+                        Detail(fixture,"Wall plate",wall,new Vector3(.11f,.17f,.031f),iron).localRotation=Quaternion.LookRotation(arm);
+                    }
                     var lit=Group(fixture,"Visible flame and throw").gameObject;
                     lit.SetActive(false);
                     lanterns.Add(lit);
-                    Detail(lit.transform,"Amber flame core",new Vector3(0,.014f,0),new Vector3(.051f,.073f,.050f),flameGlass);
-                    var flame=Group(lit.transform,"Candle flame");
-                    flame.localPosition=new Vector3(0,.016f,0);
-                    flame.localScale=new Vector3(1.65f,1.65f,1f);
+                    var flame=Group(lit.transform,"Wick flame");
+                    flame.localScale=(prop.transform.worldToLocalMatrix*authoredFire.transform.localToWorldMatrix).lossyScale;
                     var fire=flame.gameObject.AddComponent<Fire>();
-                    var fireSettings=new SerializedObject(fire);
-                    fireSettings.FindProperty("profile").objectReferenceValue=AssetDatabase.LoadAssetAtPath<AnimatedBillboardProfile>(
-                        "Assets/Game/Art/LightSources/Fire/CandleFireProfile.asset");
-                    fireSettings.ApplyModifiedPropertiesWithoutUndo();
-                    var light=Group(lit.transform,"Lantern spot").gameObject.AddComponent<Light>();
-                    light.transform.rotation=Quaternion.LookRotation(PlanPoint(aim)-PlanPoint(at));
-                    light.type=LightType.Spot;
-                    light.range=range;
-                    light.intensity=intensity;
-                    light.spotAngle=angle;
-                    light.innerSpotAngle=angle*.66f;
-                    light.color=new Color(1f,.73f,.47f);
+                    var light=Group(lit.transform,"Short point light from wick").gameObject.AddComponent<Light>();
+                    light.type=LightType.Point;
                     light.shadows=LightShadows.None;
+                    var fireSettings=new SerializedObject(fire);
+                    fireSettings.FindProperty("profile").objectReferenceValue=authoredFire.Profile;
+                    fireSettings.FindProperty("sourceLight").objectReferenceValue=light;
+                    fireSettings.FindProperty("lightIntensity").floatValue=intensity;
+                    fireSettings.FindProperty("lightRange").floatValue=range;
+                    fireSettings.ApplyModifiedPropertiesWithoutUndo();
+                    return fire;
                 }
                 void Draw(string state)
                 {
@@ -208,12 +230,7 @@ namespace DarkFantasy.EditorTools
                     View("05-key",new Vector3(-2.10f,Upper+1.53f,2.23f),new Vector3(-2.19f,Upper+.95f,4.48f));
                     void View(string id, Vector3 pos, Vector3 aim)
                     {
-                        camera.transform.SetPositionAndRotation(PlanPoint(pos),Quaternion.LookRotation(PlanPoint(aim-pos)));
-                        camera.Render();
-                        var file=Evidence+"route-light-"+id+"-"+state+".png";
-                        presenter.SetVector("_WorldDither",dither);
-                        Graphics.Blit(target,display,presenter);
-                        Save(file);
+                        RenderAt(pos,aim,Evidence+"route-light-"+id+"-"+state+".png");
                         if (!checkedDither && state=="after" && id=="03-hearth")
                         {
                             var enabled=output.EncodeToPNG();
@@ -225,6 +242,14 @@ namespace DarkFantasy.EditorTools
                             checkedDither=true;
                         }
                     }
+                }
+                void RenderAt(Vector3 pos,Vector3 aim,string path)
+                {
+                    camera.transform.SetPositionAndRotation(PlanPoint(pos),Quaternion.LookRotation(PlanPoint(aim-pos)));
+                    camera.Render();
+                    presenter.SetVector("_WorldDither",dither);
+                    Graphics.Blit(target,display,presenter);
+                    Save(path);
                 }
                 void ReadDisplay()
                 {
