@@ -458,9 +458,10 @@ namespace DarkFantasy.Locomotion
 
         public RigMetrics Metrics => metrics;
         [Header("Seated pose")]
-        [SerializeField, Range(1f, 3f)] private float seatedStanceScale = 2.25f;
-        [SerializeField, Range(0f, 30f)] private float seatedToeOut = 17f;
-        public float? SeatedHipHeight { get; internal set; }
+        [SerializeField, Range(1f, 3f)] private float seatedStanceScale = 2.65f;
+        [SerializeField, Range(0f, 30f)] private float seatedToeOut = 27f;
+        internal float? SeatedSurfaceHeight { get; set; }
+        public float? SeatedHipHeight => SeatedSurfaceHeight + .10f;
         private Transform carriedObject;
         private Vector3 carriedCentre;
         private float carriedRadius;
@@ -845,10 +846,14 @@ namespace DarkFantasy.Locomotion
             {
                 leftUpperArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftUpperArm);
                 rightUpperArm = DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightUpperArm);
+                var leftHand = CharacterBones.Resolve(animator, HumanBodyBones.LeftHand);
+                var rightHand = CharacterBones.Resolve(animator, HumanBodyBones.RightHand);
                 leftArmClearance = new ArmPoseClearance(leftUpperArm,
-                    DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerArm), DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.LeftHand));
+                    CharacterBones.Resolve(animator, HumanBodyBones.LeftLowerArm), leftHand,
+                    CrawlHands.PalmBasis(animator, leftHand, true));
                 rightArmClearance = new ArmPoseClearance(rightUpperArm,
-                    DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm), DarkFantasy.Locomotion.CharacterBones.Resolve(animator, HumanBodyBones.RightHand));
+                    CharacterBones.Resolve(animator, HumanBodyBones.RightLowerArm), rightHand,
+                    CrawlHands.PalmBasis(animator, rightHand, false));
             }
             leftArmClearance?.RestoreOwnOutput();
             rightArmClearance?.RestoreOwnOutput();
@@ -1323,13 +1328,21 @@ namespace DarkFantasy.Locomotion
                 if (occupiedHands == 1)
                     ApplySneakArm(HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, facing, right, amount);
             }
-            if (!suppressed && SeatedHipHeight.HasValue && !ZoneWeight.Silences(bodyWeight))
+            if (!suppressed && SeatedSurfaceHeight is float seatSurface && !ZoneWeight.Silences(bodyWeight))
             {
+                // Shift the shoulders over the rear palm targets to keep them within arm reach.
+                if (CharacterBones.Resolve(animator, HumanBodyBones.Spine) is Transform spine)
+                {
+                    var lean = Quaternion.AngleAxis(-16f, right);
+                    spine.rotation = lean * spine.rotation;
+                    if (CharacterBones.Resolve(animator, HumanBodyBones.Head) is Transform head)
+                        head.rotation = Quaternion.Inverse(lean) * head.rotation;
+                }
                 bool heldInLeft = occupiedHands == 1 && crawlItems.UsesLeftHand;
                 if (occupiedHands == 0 || occupiedHands == 1 && !heldInLeft)
-                    RestSeatedHand(leftArmClearance, leftLeg, -right, facing);
+                    RestSeatedHand(leftArmClearance, seatSurface, -right, facing);
                 if (occupiedHands == 0 || heldInLeft)
-                    RestSeatedHand(rightArmClearance, rightLeg, right, facing);
+                    RestSeatedHand(rightArmClearance, seatSurface, right, facing);
             }
             else if (!suppressed && !ZoneWeight.Silences(bodyWeight) && armSpreadDegrees > 0f
                 && leftUpperArm != null && rightUpperArm != null)
@@ -1416,13 +1429,11 @@ namespace DarkFantasy.Locomotion
             return Mathf.Min(baseHeight, Mathf.Max(baseHeight - Mathf.Max(0f, lowering), higherFoot + clearance));
         }
 
-        private static void RestSeatedHand(ArmPoseClearance arm, LegBones leg, Vector3 outward, Vector3 facing)
+        private void RestSeatedHand(ArmPoseClearance arm, float surface, Vector3 outward, Vector3 facing)
         {
-            if (arm == null || !leg.IsBound) return;
-            float thigh = Vector3.Distance(leg.Upper.position, leg.Lower.position);
-            var wrist = Vector3.Lerp(leg.Upper.position, leg.Lower.position, .65f)
-                + (Vector3.up * .20f + outward * .13f) * thigh;
-            arm.RestAt(wrist, outward * .6f - Vector3.up - facing * .3f);
+            var wrist = hipsBone.position + (outward * .82f - facing * .42f) * metrics.Thigh;
+            wrist.y = surface + .025f;
+            arm?.RestAt(wrist, outward * .6f - facing, (facing + outward * .15f).normalized);
         }
 
         private void ApplySneakArm(HumanBodyBones upperSlot, HumanBodyBones lowerSlot, HumanBodyBones handSlot,

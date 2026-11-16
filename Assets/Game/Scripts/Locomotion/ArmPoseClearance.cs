@@ -6,11 +6,13 @@ namespace DarkFantasy.Locomotion
     public sealed class ArmPoseClearance
     {
         private readonly Transform upper, elbow, hand;
+        private readonly Quaternion? palmBasis;
         private Quaternion input, output, correction = Quaternion.identity;
         private bool written;
-        public ArmPoseClearance(Transform upper, Transform elbow, Transform hand)
+        public ArmPoseClearance(Transform upper, Transform elbow, Transform hand, Quaternion? palmBasis = null)
         {
             this.upper = upper; this.elbow = elbow; this.hand = hand;
+            this.palmBasis = palmBasis;
         }
 
         public void RestoreOwnOutput()
@@ -22,11 +24,16 @@ namespace DarkFantasy.Locomotion
 
         public void Reset() { written = false; correction = Quaternion.identity; }
 
-        internal void RestAt(Vector3 wrist, Vector3 pole)
+        internal void RestAt(Vector3 wrist, Vector3 pole, Vector3 fingers)
         {
             if (upper == null || elbow == null || hand == null) return;
             correction = Quaternion.identity;
             DarkFantasy.Items.ItemCarryPose.SolveArm(upper, elbow, hand, wrist, pole);
+            if (palmBasis is Quaternion basis)
+            {
+                var rotation = Quaternion.LookRotation(fingers, Vector3.up) * Quaternion.Inverse(basis);
+                DarkFantasy.Items.ItemCarryPose.ShareWristTwist(elbow, hand, rotation, .35f);
+            }
         }
 
         public void Apply(Vector3 outward, Vector3 torsoUp, Vector3 torsoForward,
