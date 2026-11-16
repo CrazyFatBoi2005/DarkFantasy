@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using DarkFantasy.Dialogue;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Rendering;
 using UnityEditor;
@@ -26,6 +25,7 @@ namespace DarkFantasy.EditorTools
         static List<(string file, Action prepare)> frames;
         static int index, readyFrame;
         static double next;
+        static bool? previousBackground;
 
         static PlayerLightingStudy()
         {
@@ -59,6 +59,11 @@ namespace DarkFantasy.EditorTools
             {
                 if (!camera)
                 {
+                    if (!previousBackground.HasValue)
+                    {
+                        previousBackground = Application.runInBackground;
+                        Application.runInBackground = true;
+                    }
                     if (Time.frameCount < 30) return;
                     StartAudit();
                 }
@@ -93,6 +98,11 @@ namespace DarkFantasy.EditorTools
         static void ResetCapture()
         {
             SessionState.EraseBool(Pending);
+            if (previousBackground.HasValue)
+            {
+                Application.runInBackground = previousBackground.Value;
+                previousBackground = null;
+            }
             camera = null;
             frames = null;
             index = readyFrame = 0;
@@ -100,17 +110,24 @@ namespace DarkFantasy.EditorTools
 
         static void StartAudit()
         {
-            var player = GameObject.Find("Player");
-            camera = player.GetComponent<WorkerDialogueInteractor>().ViewCamera;
-            pixels = camera.GetComponent<ReadablePixelCanvas>();
-            var data = camera.GetUniversalAdditionalCameraData();
             var look = Object.FindAnyObjectByType<FranksConveyorLook>();
+            if (!look) throw new InvalidOperationException("No FranksConveyorLook in " + SceneManager.GetActiveScene().path);
+            pixels = new SerializedObject(look).FindProperty("playerCanvas").objectReferenceValue as ReadablePixelCanvas;
+            if (!pixels) throw new InvalidOperationException("FranksConveyorLook has no player camera binding.");
+            camera = pixels.GetComponent<Camera>();
+            var data = camera.GetUniversalAdditionalCameraData();
             var fog = Object.FindAnyObjectByType<FogController>();
             var sun = RenderSettings.sun;
             if (!pixels || !data.renderPostProcessing || pixels.PaletteStrength <= 0 || !look || !sun || !fog)
                 throw new InvalidOperationException("The farm camera is missing its expected render stack.");
-            player.GetComponent<PlayerBodyMover>().enabled = false;
-            foreach (var head in player.GetComponentsInChildren<PlayerHeadCamera>(true)) head.enabled = false;
+            var player = camera.GetComponentInParent<PlayerBodyMover>();
+            if (player)
+            {
+                player.enabled = false;
+                foreach (var head in player.GetComponentsInChildren<PlayerHeadCamera>(true)) head.enabled = false;
+            }
+            var cameraDriver = camera.GetComponent<PlayerHeadCamera>();
+            if (cameraDriver) cameraDriver.enabled = false;
             camera.transform.SetParent(null, true);
 
             var sky = RenderSettings.ambientSkyColor;
@@ -125,7 +142,7 @@ namespace DarkFantasy.EditorTools
             var far = Physics.RaycastAll(new Vector3(0, 60, -35), Vector3.down, 120)
                 .Where(h => h.collider.name.ToLowerInvariant().Contains("terrain")).OrderByDescending(h => h.point.y).First();
             var lower = GameObject.Find(LowerBunkerPass.RootName).transform.position;
-            var room = LowerBunkerPass.Viewpoints()[0];
+            var room = LowerBunkerPass.Viewpoints()[5];
             File.WriteAllText(Output + "/runtime.txt",
                 $"camera={camera.name}; FOV={camera.fieldOfView}; pipeline={GraphicsSettings.currentRenderPipeline.name}; palette={palette}; exposure={look.exposure}; " +
                 $"contrast={look.contrast}; saturation={look.saturation}; bloom={look.bloomIntensity}/{look.bloomThreshold}\n" +
@@ -208,10 +225,14 @@ namespace DarkFantasy.EditorTools
                 new Vector3(-.75f,.54f,1.45f), Quaternion.Euler(0,180,0));
             if (!watcher.GetComponentsInChildren<Renderer>().Any()) throw new InvalidOperationException("Watcher did not import.");
             var threshold = Spot("Shielded threshold light", new Vector3(0,2.8f,-.35f), new Vector3(0,0,-.45f), 4, 70, 5);
-            var rim = Spot("Corner-side rim", new Vector3(-1.4f,2.65f,2.55f), new Vector3(-.75f,1.1f,1.4f), 3, 47, 3.2f);
+            var rim = Spot("Corner-side rim", new Vector3(.45f,2.8f,.72f), new Vector3(-.75f,1.42f,1.4f), 3, 49, 4.2f);
             var source = Spot("Hidden work light", new Vector3(4.65f,2.65f,5.9f), new Vector3(4.8f,.55f,5.9f), 3.3f, 55, 4.5f);
             var housing = new Material(wood) { color = new Color(.42f,.28f,.15f) };
-            Box("Hidden light housing", source.transform.position + Vector3.up * .15f, new Vector3(.36f,.16f,.36f), housing);
+            Box("Hidden light housing", source.transform.position + Vector3.up * .2f, new Vector3(.38f,.23f,.38f), housing);
+            var lens = new Material(housing);
+            lens.EnableKeyword("_EMISSION");
+            lens.SetColor("_EmissionColor", new Color(.75f,.39f,.15f));
+            Box("Hidden light lens", source.transform.position + Vector3.up * .05f, new Vector3(.28f,.07f,.28f), lens);
             Box("Bench at source", new Vector3(4.8f,.93f,6), new Vector3(1.4f,.15f,.65f), wood);
             Physics.SyncTransforms();
             Route(76);
@@ -226,8 +247,13 @@ namespace DarkFantasy.EditorTools
             if (!lanternLight) throw new InvalidOperationException("Ring lantern has no light.");
             lantern.transform.SetParent(camera.transform, false);
             lantern.transform.localPosition = new Vector3(.44f,-.57f,.76f);
+            lantern.transform.localRotation = Quaternion.identity;
             foreach (var script in lantern.GetComponentsInChildren<MonoBehaviour>(true)) script.enabled = false;
-            foreach (var body in lantern.GetComponentsInChildren<Rigidbody>(true)) body.isKinematic = true;
+            // A Rigidbody can keep its pose in world space while the camera moves.
+            foreach (var body in lantern.GetComponentsInChildren<Rigidbody>(true)) Object.DestroyImmediate(body);
+            var heldLightPosition = camera.transform.InverseTransformPoint(lanternLight.transform.position);
+            // The fitting is saved unlit; the lab has no ignition or fuel simulation.
+            lanternLight.enabled = true;
 
             foreach (var candidate in new[] {false,true})
             foreach (var held in new[] {false,true})
@@ -237,9 +263,9 @@ namespace DarkFantasy.EditorTools
                 {
                     sun.intensity = intensity * (candidate ? .55f : 1);
                     sun.shadowStrength = candidate ? 1 : shadowStrength;
-                    RenderSettings.ambientSkyColor = sky * (candidate ? .30f : 1);
-                    RenderSettings.ambientEquatorColor = side * (candidate ? .22f : 1);
-                    RenderSettings.ambientGroundColor = ground * (candidate ? .22f : 1);
+                    RenderSettings.ambientSkyColor = sky * (candidate ? .37f : 1);
+                    RenderSettings.ambientEquatorColor = side * (candidate ? .32f : 1);
+                    RenderSettings.ambientGroundColor = ground * (candidate ? .32f : 1);
                     RenderSettings.reflectionIntensity = reflection * (candidate ? .25f : 1);
                     threshold.enabled = rim.enabled = candidate;
                     lantern.SetActive(held);
@@ -248,7 +274,13 @@ namespace DarkFantasy.EditorTools
                 for (int i = 0; i <= 160; i++)
                 {
                     var sample = i;
-                    frames.Add(($"{prefix}-{sample:D03}", () => Route(sample)));
+                    frames.Add(($"{prefix}-{sample:D03}", () =>
+                    {
+                        Route(sample);
+                        if (held && (!lanternLight.isActiveAndEnabled ||
+                            (camera.transform.InverseTransformPoint(lanternLight.transform.position) - heldLightPosition).sqrMagnitude > .0001f))
+                            throw new InvalidOperationException("The light is off or moved relative to the camera.");
+                    }));
                 }
             }
         }
@@ -258,7 +290,7 @@ namespace DarkFantasy.EditorTools
             var eyes = new[] { new Vector3(0,1.65f,-5.2f), new Vector3(0,1.65f,-1.55f),
                 new Vector3(0,2.19f,.8f), new Vector3(.15f,2.19f,4.15f), new Vector3(1.85f,2.19f,5.4f), new Vector3(3.15f,2.19f,5.55f) };
             var looks = new[] { new Vector3(0,1.35f,0), new Vector3(-.1f,1.23f,1.4f),
-                new Vector3(-.25f,1.43f,3), new Vector3(1.3f,1.48f,5.25f), new Vector3(4.7f,1.35f,5.65f), new Vector3(4.9f,1.3f,5.8f) };
+                new Vector3(-.25f,1.43f,3), new Vector3(1.3f,1.48f,5.25f), new Vector3(4.7f,1.35f,5.65f), new Vector3(4.9f,1.91f,5.8f) };
             var t = frame / 32f;
             var i = Mathf.Min(4, Mathf.FloorToInt(t));
             Aim(Vector3.Lerp(eyes[i], eyes[i+1], t-i), Vector3.Lerp(looks[i], looks[i+1], t-i));
@@ -287,15 +319,26 @@ namespace DarkFantasy.EditorTools
         {
             var target = pixels.WorldTarget;
             var old = RenderTexture.active;
+            var writingSrgb = GL.sRGBWrite;
+            var srgb = RenderTexture.GetTemporary(target.width, target.height, 0,
+                RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var image = new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
             try
             {
-                RenderTexture.active = target;
+                GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                Graphics.Blit(target, srgb);
+                RenderTexture.active = srgb;
                 image.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
                 image.Apply();
                 File.WriteAllBytes(Path.Combine(Output,file+".png"),image.EncodeToPNG());
             }
-            finally { RenderTexture.active = old; Object.Destroy(image); }
+            finally
+            {
+                RenderTexture.active = old;
+                GL.sRGBWrite = writingSrgb;
+                RenderTexture.ReleaseTemporary(srgb);
+                Object.Destroy(image);
+            }
         }
     }
 }

@@ -12,7 +12,7 @@
 
 ## Current State Summary
 
-A read-only source audit of FranksConveyor found separate knobs for sun, ambient fill and reflection, two independent fog paths, URP processing and the camera's Ashen Night pass. The isolated Play Mode capture harness is in the draft PR. Both Unity editor slots were in use; no captures, clip or listening test were produced in this state.
+A read-only source audit of FranksConveyor found separate knobs for sun, ambient fill and reflection, two independent fog paths, URP processing and the camera's Ashen Night pass. Once a slot was freed, the isolated Unity 6000.5.10f1 Play Mode capture completed: 658 frames, including 14 farm audit frames and four matched lab takes. The clip and panels are in the draft PR. No listening test has been performed.
 
 ## Codebase Understanding
 
@@ -30,7 +30,7 @@ A read-only source audit of FranksConveyor found separate knobs for sun, ambient
 
 - Created independent draft PR before its Herdr workspace; hydrated LFS in that workspace.
 - Implemented diagnostic switches and 4 matched A/B and lantern captures. Ran the Unity bundled C# compiler against cached Unity and project assemblies, with no errors or warnings in the new file. This did not open the Unity Editor.
-- Includes line-of-sight assertions for the hidden source before and after the turn; they run as part of capture and have not yet been executed.
+- Unity checks passed for line of sight before and after the turn and for the held light’s enabled state and camera-relative pose across both lantern takes.
 - Checked the dirty original checkout without writing its files. No changes to farm or house assets, player prefab, shaders or pipeline.
 
 ## Decisions Made
@@ -41,10 +41,10 @@ A read-only source audit of FranksConveyor found separate knobs for sun, ambient
 
 ## Immediate Next Steps
 
-1. Count top-level Unity instances machine-wide, excluding child workers. Once a slot is free, run Unity 6000.5.10f1 on this worktree and choose Dark Fantasy → Lighting → Capture player lighting study. Batch mode is also an editor slot.
-2. Check the capture output and log. Compare source isolation shots from the road and lower level; examine per-region contrast on the steps, Watcher and before the corner. Check for spill through the partition. Revise B if the visual acceptance checks fail.
-3. Assemble matched panels for empty hand and lantern, and a 20 fps A/B clip. Verify the published assets from the GitHub PR as a reviewer. Keep draft if visual evidence is absent. Do not close the worktree before merge.
-4. Test the hidden source with an approved positional cue before the visible reveal, including voice and footsteps. Document timing and any absent sound asset separately.
+1. Review the recorded A/B and the two audit sheets in the draft PR. The road is most sensitive to the directional light; the lower pens are sensitive to both directional and fill. Do not generalize to all maps.
+2. If a Unity rerun is needed, count top-level editors first; keep the worktree editor in the foreground if Game View stalls. Run Dark Fantasy → Lighting → Capture player lighting study. `output/player-lighting-study/done.txt` should report 658 captures.
+3. Select or author an approved positional cue for the concealed source; verify it is heard from the correct side before visibility, including overlap with voice and footsteps. Evaluate no-lantern turn readability on target displays. Profile GPU if requested.
+4. Leave the production scenes and global renderer unchanged until a separate decision. Clean up the worktree only after integration into the pushed target and review of locally generated files.
 
 ## Important Context
 
@@ -52,7 +52,7 @@ The user authorized only a lighting study. Do not change PR #57, working scenes,
 
 ## Environment State
 
-Unity 6000.5.10f1. At preparation the two editor processes were on `main` and the Frank house worktree. Do not close another session's editor. The lighting worktree has an isolated copy of the import cache; it is not tracked. Cleanup remains pending until review, merge and verification.
+Unity 6000.5.10f1. The user freed an editor slot, allowing the separate study checkout to capture without interrupting Frank’s editor. Do not close another session's editor. The lighting worktree has an isolated copy of the import cache; it is not tracked. Cleanup remains pending until review, merge and verification.
 
 ## Related Resources
 
