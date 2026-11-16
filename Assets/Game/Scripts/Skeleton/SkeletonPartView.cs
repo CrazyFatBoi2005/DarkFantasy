@@ -61,14 +61,46 @@ namespace DarkFantasy.Skeleton
         public bool Returning { get; private set; }
         public Vector3 ReturnDirection { get; private set; }
         private float returnStarted, returnEnded = float.NegativeInfinity;
-        private DarkFantasy.VFX.HeadBindingThreads returnThreads;
+        private DarkFantasy.VFX.HeadBindingThreads skullThreads;
+        private float pullPhaseAt, pullInputUntil, releaseUntil;
+        internal Vector3 PullInput { get; private set; }
+        internal bool HasPullInput => Time.time < pullInputUntil && PullInput.sqrMagnitude > .001f;
+        internal float HopReadyAt { get; private set; }
+        internal bool HopPending => HopReadyAt > 0f;
+        internal bool ShowingRelease => Time.time < releaseUntil;
+        internal SkullPullPhase PullPhase { get; private set; }
+        internal Vector3 PullDirection { get; private set; }
+
+        internal void SetPullInput(Vector3 direction, float until) { PullInput = direction; pullInputUntil = until; }
+        internal void QueueThreadHop(Vector3 direction, float readyAt)
+        {
+            HopReadyAt = readyAt;
+            SetPullPresentation(SkullPullPhase.Windup, direction);
+        }
+        internal void ReleaseThreadHop()
+        {
+            HopReadyAt = 0f;
+            releaseUntil = Time.time + .14f;
+            SetPullPresentation(SkullPullPhase.Release, PullDirection);
+        }
+        internal void ClearSkullPull()
+        {
+            HopReadyAt = releaseUntil = pullInputUntil = 0f;
+            SetPullPresentation(SkullPullPhase.Idle, Vector3.zero);
+        }
+        internal void SetPullPresentation(SkullPullPhase phase, Vector3 direction)
+        {
+            if (PullPhase != phase) pullPhaseAt = Time.time;
+            PullPhase = phase;
+            PullDirection = direction;
+        }
         internal void SetReturning(bool value, Vector3 direction)
         {
             if (value == Returning) return;
             Returning = value;
             ReturnDirection = direction;
             if (value) returnStarted = Time.unscaledTime;
-            else { returnEnded = Time.unscaledTime; returnThreads?.Hide(); }
+            else { returnEnded = Time.unscaledTime; skullThreads?.Hide(); }
         }
 
         public float ReturnBlackout
@@ -203,6 +235,7 @@ namespace DarkFantasy.Skeleton
             if (!authority)
             {
                 SetReturning(value.Returning, value.ReturnDirection);
+                SetPullPresentation(value.PullPhase, value.PullDirection);
                 deathFlight = value.DeathStage != 0;
                 DeathLanded = value.DeathStage == 2;
                 if (value.Location == PartLocation.World) transform.SetPositionAndRotation(value.Position, value.Rotation);
@@ -295,7 +328,7 @@ namespace DarkFantasy.Skeleton
             if (!initialized || !applied) return;
             UpdatePose(); FollowEquipment(); RefreshSkullLayer();
             if (reviveVisual) reviveVisual.Evaluate(SampledReviveProgress, transform.position);
-            DrawReturnThreads();
+            DrawSkullThreads();
         }
         private void UpdatePose()
         {
@@ -366,22 +399,28 @@ namespace DarkFantasy.Skeleton
                 }
             }
         }
-        private void DrawReturnThreads()
+        private void DrawSkullThreads()
         {
-            if (!Returning || Time.unscaledTime - returnStarted > .5f || Location != PartLocation.World ||
+            bool visible = Returning ? Time.unscaledTime - returnStarted <= .5f : PullPhase != SkullPullPhase.Idle;
+            if (Slot != SkeletonSlot.Skull || !visible || Location != PartLocation.World ||
                 (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
             {
-                returnThreads?.Hide();
+                skullThreads?.Hide();
                 return;
             }
             var tip = transform.position;
-            if (returnThreads == null)
+            if (skullThreads == null)
             {
                 var material = Resources.Load<Material>("VFX/HeadBindingThreads");
                 if (!material) return;
-                returnThreads = new DarkFantasy.VFX.HeadBindingThreads(transform, material);
+                skullThreads = new DarkFantasy.VFX.HeadBindingThreads(transform, material);
             }
-            returnThreads.Update(tip + ReturnDirection * .7f, tip, true, true, Time.unscaledTime,
+            var direction = Returning ? ReturnDirection : PullDirection;
+            float reach = Returning ? .7f : PullPhase == SkullPullPhase.Windup
+                ? Mathf.Lerp(.7f, .18f, Mathf.Clamp01((Time.time - pullPhaseAt) / world.HopWindup))
+                : PullPhase == SkullPullPhase.Release ? .95f : .7f;
+            var root = tip + direction * reach + (Returning ? Vector3.zero : Vector3.up * (PullPhase == SkullPullPhase.Release ? .45f : .12f));
+            skullThreads.Update(root, tip, true, true, Time.unscaledTime,
                 new Color(.74f, .73f, .66f), 1f, new Bounds(tip, Vector3.one * .26f), gameObject.layer);
         }
 

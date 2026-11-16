@@ -6,6 +6,16 @@ namespace DarkFantasy.EditorTests
     public sealed class FranksConveyorTests
     {
         [Test]
+        public void SkullThreadsKeepPullHorizontalAndDiagonalSpeedBounded()
+        {
+            Vector3 pull = DarkFantasy.Skeleton.SkeletonWorld.PlanarPull(new Vector3(1, 3, 1));
+            Assert.That(pull.y, Is.Zero);
+            Assert.That(pull.magnitude, Is.EqualTo(1).Within(.0001));
+            Assert.That(pull.x, Is.EqualTo(pull.z));
+            Assert.That(DarkFantasy.Skeleton.SkeletonWorld.PlanarPull(Vector3.up), Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
         public void ThreadReturnSelectsAnUnoccupiedStaticLanding()
         {
             var floor = new GameObject("Landing floor");

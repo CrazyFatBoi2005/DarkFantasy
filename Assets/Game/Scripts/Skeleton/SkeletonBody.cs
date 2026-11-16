@@ -39,6 +39,8 @@ namespace DarkFantasy.Skeleton
         private int savedCullingMask;
         private float yaw, pitch;
         private bool cameraFocus;
+        private float nextPullInput;
+        private Vector3 lastPullInput;
         private bool InputBlocked => cameraFocus || DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this);
         public void SetEventFocusLook(Quaternion rotation)
         {
@@ -321,12 +323,18 @@ namespace DarkFantasy.Skeleton
                 var keys = Keyboard.current;
                 if (keys != null && skull.Location == PartLocation.World)
                 {
-                    if (keys.spaceKey.wasPressedThisFrame)
+                    var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
+                        (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+                    var heading = Quaternion.Euler(0, yaw, 0);
+                    var direction = heading * axis;
+                    if (Time.unscaledTime >= nextPullInput && (direction != Vector3.zero || lastPullInput != Vector3.zero))
                     {
-                        var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
-                            (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
-                        world.Hop(BodyId, Quaternion.Euler(0, yaw, 0) * axis);
+                        world.PullSkull(BodyId, direction);
+                        lastPullInput = direction;
+                        nextPullInput = Time.unscaledTime + .06f;
                     }
+                    if (keys.spaceKey.wasPressedThisFrame)
+                        world.Hop(BodyId, direction == Vector3.zero ? heading * Vector3.forward : direction);
                     if (keys.eKey.wasReleasedThisFrame) ConsumeInteraction();
                 }
             }
@@ -400,7 +408,7 @@ namespace DarkFantasy.Skeleton
             if (skull && skull.Location != PartLocation.Installed)
                 GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
                     ? "Вас несут. Можно осматриваться; присоединяет напарник."
-                    : AshDead ? "Череп: WASD + пробел — прыжок." : "Череп: WASD + пробел — прыжок; E на тело — присоединиться.");
+                    : AshDead ? "Череп: WASD — тяга нитями, пробел — рывок." : "Череп: WASD — тяга, пробел — рывок; E на тело — присоединиться.");
             else if (skull && skull.Target != BodyId) GUI.Label(new Rect(20, 70, 650, 25), "Чужое тело: R — отсоединить свою голову.");
         }
     }

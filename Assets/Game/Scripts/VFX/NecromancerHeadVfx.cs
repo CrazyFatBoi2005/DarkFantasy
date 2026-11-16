@@ -68,17 +68,18 @@ namespace DarkFantasy.VFX
         public void Evaluate()
         {
             if(!volumeRenderer||!floating)return;
+            if(body&&body.AshDead){volumeRenderer.enabled=false;threads?.Hide();lastPart=null;return;}
             source=floating.SkullRenderer;if(!source){volumeRenderer.enabled=false;threads?.Hide();return;}
             var part=body&&body.World?body.World.Installed(body.BodyId,SkeletonSlot.Skull):null;
             bool installed=!body||!body.World||part;
             if(!part&&body&&body.World){
                 // Keep the actual detached head as the target; distance changes appearance, not identity.
-                if(lastPart&&lastPart.Location!=PartLocation.Installed)part=lastPart;
-                if(!part){var own=body.World.Part(body.BodyId*3);if(own&&own.Location!=PartLocation.Installed)part=own;}
+                if(CanReachDetached(lastPart))part=lastPart;
+                if(!part){var own=body.World.Part(body.BodyId*3);if(CanReachDetached(own))part=own;}
                 if(!part){
                     float closest=nearbyDistance*nearbyDistance;Vector3 origin=neck?neck.position:transform.position;
                     foreach(var candidate in body.World.Parts){
-                        if(!candidate||candidate.Slot!=SkeletonSlot.Skull||candidate.Location==PartLocation.Installed)continue;
+                        if(!CanReachDetached(candidate))continue;
                         float distance=(candidate.transform.position-origin).sqrMagnitude;
                         if(distance<closest){closest=distance;part=candidate;}
                     }
@@ -96,6 +97,12 @@ namespace DarkFantasy.VFX
                 color=PlayerColor(slot);
             }
             RenderBinding(skull,installed,installed||part,CaptureTime>=0?CaptureTime:Time.time,color);
+        }
+        private bool CanReachDetached(SkeletonPartView part)
+        {
+            if(!part||part.Slot!=SkeletonSlot.Skull||part.Location==PartLocation.Installed)return false;
+            var owner=body.World.Body(part.OriginalBodyId);
+            return !owner||!owner.AshDead;
         }
         public void EvaluatePreview(Renderer skull,bool attached,float time)
         {
