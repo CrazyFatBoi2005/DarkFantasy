@@ -6,31 +6,42 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
-        private Bounds lowerFallArea;
-        private Bounds[] pierSupports = System.Array.Empty<Bounds>();
+        [Header("Thread return")]
+        [SerializeField, Tooltip("Trigger boxes that mark irrecoverable falls.")]
+        private BoxCollider[] threadFallAreas = System.Array.Empty<BoxCollider>();
+        [SerializeField, Tooltip("Parent of the authored return supports. Direct children of a support mark landing points.")]
+        private Transform threadReturnSupports;
 
-        private void ConfigureLowerReturns()
+        private ThreadReturnSupport[] supports = System.Array.Empty<ThreadReturnSupport>();
+        private const float ReturnSeconds = .65f;
+
+        private void LoadThreadReturnSupports()
         {
-            if (gameObject.scene.name != "FranksConveyor") return;
-            foreach (var root in gameObject.scene.GetRootGameObjects())
-            {
-                if (root.name != "Lower bunker | north bypass and south shift" || !root.activeSelf) continue;
-                var lower = root.transform.position;
-                // shortcut: bounds follow the current bunker layout; move them into scene anchors when covering the next sector.
-                pierSupports = new[]
-                {
-                    new Bounds(lower + new Vector3(0, .35f, 7.62f), new Vector3(2.1f, 1.1f, 1.1f)),
-                    new Bounds(lower + new Vector3(30, .35f, 18.83f), new Vector3(1.4f, 1.1f, 2f)),
-                    new Bounds(lower + new Vector3(30, .35f, 31.58f), new Vector3(1.4f, 1.1f, 2f)),
-                    new Bounds(lower + new Vector3(18, .35f, 44.75f), new Vector3(2.4f, 1.1f, 1.5f)),
-                };
-                lowerFallArea.SetMinMax(lower + new Vector3(-40, -1000, -5), lower + new Vector3(43, -1.25f, 66));
-                break;
-            }
+            if (threadReturnSupports) supports = threadReturnSupports.GetComponentsInChildren<ThreadReturnSupport>(true);
         }
 
-        private const float ReturnSeconds = .65f;
-        private const float SkullRadius = .16f;
+        private bool IsInThreadFallArea(Vector3 position)
+        {
+            foreach (var area in threadFallAreas)
+                if (ThreadReturnSupport.Contains(area, position)) return true;
+            return false;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            var matrix = Gizmos.matrix;
+            var color = Gizmos.color;
+            Gizmos.color = Color.red;
+            foreach (var area in threadFallAreas)
+            {
+                if (!area) continue;
+                Gizmos.matrix = area.transform.localToWorldMatrix;
+                Gizmos.DrawWireCube(area.center, area.size);
+            }
+            Gizmos.matrix = matrix;
+            Gizmos.color = color;
+        }
+
         private readonly Dictionary<ulong, List<int>> visitedPierSupport = new();
         private readonly Dictionary<ulong, float> pendingReturn = new();
         private readonly HashSet<ulong> failedReturn = new();
@@ -39,13 +50,13 @@ namespace DarkFantasy.FranksConveyor
         private bool LegacyWaterReturnApplies()
         {
             if (player.TryGetComponent<SkeletonBody>(out var body) && body.AshDead) return false;
-            if (!lowerFallArea.Contains(player.position) || !body || !skeletonWorld) return true;
+            if (!IsInThreadFallArea(player.position) || !body || !skeletonWorld) return true;
             return skeletonWorld.Authority && !visitedPierSupport.ContainsKey(body.BodyId);
         }
 
         void FixedUpdate()
         {
-            if (!skeletonWorld || !skeletonWorld.Authority || pierSupports.Length == 0) return;
+            if (!skeletonWorld || !skeletonWorld.Authority || supports.Length == 0) return;
             foreach (var body in skeletonWorld.Bodies)
             {
                 if (!body || !body.gameObject.activeInHierarchy) continue;
@@ -61,7 +72,7 @@ namespace DarkFantasy.FranksConveyor
                 var position = body.transform.position;
                 if (body.TryGetComponent<CharacterController>(out var controller) && controller.enabled)
                     RememberSupportsAt(body.BodyId, position, controller.isGrounded);
-                if (!lowerFallArea.Contains(position) || !visitedPierSupport.ContainsKey(body.BodyId)) continue;
+                if (!IsInThreadFallArea(position) || !visitedPierSupport.ContainsKey(body.BodyId)) continue;
                 if (!TryPierLanding(body.BodyId, out _)) ReportBlockedReturn(body.BodyId);
                 else if (body.TryDie()) TryReturnPierSkull(skull);
             }
@@ -81,7 +92,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnEnable()
         {
-            if (skeletonWorld && pierSupports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
+            if (skeletonWorld && supports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
         }
 
         private void OnDisable()
@@ -94,7 +105,7 @@ namespace DarkFantasy.FranksConveyor
 
         private bool TryReturnPierSkull(SkeletonPartView skull)
         {
-            if (!isActiveAndEnabled || !lowerFallArea.Contains(skull.transform.position) || !visitedPierSupport.ContainsKey(skull.OriginalBodyId))
+            if (!isActiveAndEnabled || !IsInThreadFallArea(skull.transform.position) || !visitedPierSupport.ContainsKey(skull.OriginalBodyId))
                 return false;
             if (pendingReturn.ContainsKey(skull.OriginalBodyId)) return true;
             if (!TryPierLanding(skull.OriginalBodyId, out var destination))
@@ -119,12 +130,12 @@ namespace DarkFantasy.FranksConveyor
 
         private void RememberSupportsAt(ulong bodyId, Vector3 position, bool grounded = false)
         {
-            for (int i = 0; i < pierSupports.Length; i++)
+            for (int i = 0; i < supports.Length; i++)
             {
-                if (!pierSupports[i].Contains(position)) continue;
+                if (!supports[i] || !supports[i].Contains(position)) continue;
                 // The owner's grounded flag is not replicated to the host.
                 if (grounded || Physics.Raycast(position + Vector3.up * .08f, Vector3.down,
-                    out var floor, .3f, ~0, QueryTriggerInteraction.Ignore) && IsStationaryFloor(floor))
+                    out var floor, .3f, ~0, QueryTriggerInteraction.Ignore) && ThreadReturnSupport.IsStationaryFloor(floor))
                     RememberSupport(bodyId, i);
             }
         }
@@ -143,32 +154,9 @@ namespace DarkFantasy.FranksConveyor
             position = default;
             if (!visitedPierSupport.TryGetValue(bodyId, out var visited)) return false;
             for (int i = visited.Count - 1; i >= 0; i--)
-                if (TryLanding(pierSupports[visited[i]], out position)) return true;
+                if (supports[visited[i]] && supports[visited[i]].TryLanding(out position, IsInThreadFallArea)) return true;
             return false;
         }
 
-        private static bool IsStationaryFloor(RaycastHit floor) =>
-            floor.normal.y >= .85f && !floor.rigidbody && !floor.collider.GetComponentInParent<RuneFreightLift>() &&
-            !floor.collider.GetComponentInParent<CharacterController>();
-
-        public static bool TryLanding(Bounds support, out Vector3 position)
-        {
-            // Three separate spots let simultaneous returns land without sharing a collider.
-            for (int slot = 0; slot < 3; slot++)
-            {
-                var origin = support.center;
-                origin.x += (slot == 0 ? 0 : slot == 1 ? -1 : 1) * support.extents.x * .75f;
-                origin.y = support.max.y;
-                if (!Physics.Raycast(origin, Vector3.down, out var floor, support.size.y, ~0, QueryTriggerInteraction.Ignore)
-                    || floor.point.y > support.center.y - .15f || !IsStationaryFloor(floor)) continue;
-                var landing = floor.point + Vector3.up * (SkullRadius + .045f);
-                if (Physics.CheckSphere(landing, SkullRadius + .018f, ~0, QueryTriggerInteraction.Ignore)) continue;
-                position = landing;
-                return true;
-            }
-
-            position = default;
-            return false;
-        }
     }
 }

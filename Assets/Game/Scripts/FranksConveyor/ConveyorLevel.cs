@@ -50,7 +50,7 @@ namespace DarkFantasy.FranksConveyor
         {sorting=conveyor;player=actor;carryAnchor=held;hubSpawn=hub;ritualSpot=ritual;frontDoor=door;key=keyObject;frank=owner;windowLight=warning;sun=daylight;daySky=skyDay;nightSky=skyNight;ingredient=jar;bell=signal;}
         void Start()
         {
-            ConfigureLowerReturns();
+            LoadThreadReturnSupports();
             interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;

@@ -11,27 +11,56 @@ namespace DarkFantasy.EditorTests
             var floor = new GameObject("Landing floor");
             var obstacle = new GameObject("Occupied landing");
             var center = new Vector3(170, 200, 170);
+            var supportObject = new GameObject("Return support");
             try
             {
                 floor.transform.position = center - Vector3.up * .2f;
                 floor.AddComponent<BoxCollider>().size = new Vector3(3f, .4f, 2f);
                 obstacle.transform.position = center + Vector3.up * .2f;
                 obstacle.AddComponent<SphereCollider>().radius = .19f;
-                var support = new Bounds(center + Vector3.up * .25f, new Vector3(2f, 1f, 1f));
+                supportObject.transform.position = center;
+                var support = supportObject.AddComponent<DarkFantasy.Skeleton.ThreadReturnSupport>();
+                var box = supportObject.GetComponent<BoxCollider>();
+                box.isTrigger = true;
+                box.size = new Vector3(2f, 1f, 1f);
+                foreach (float x in new[] { 0f, -.75f, .75f })
+                {
+                    var point = new GameObject("Landing").transform;
+                    point.SetParent(supportObject.transform, false);
+                    point.localPosition = Vector3.right * x;
+                }
                 Physics.SyncTransforms();
 
-                Assert.That(ConveyorLevel.TryLanding(support, out var landed), Is.True);
+                Assert.That(support.TryLanding(out var landed), Is.True);
                 Assert.That(landed.x, Is.LessThan(center.x - .4f), "The occupied center must not be used.");
 
                 floor.AddComponent<Rigidbody>().isKinematic = true;
                 Physics.SyncTransforms();
-                Assert.That(ConveyorLevel.TryLanding(support, out _), Is.False, "A moving platform is not a safe support.");
+                Assert.That(support.TryLanding(out _), Is.False, "A moving platform is not a safe support.");
             }
             finally
             {
+                Object.DestroyImmediate(supportObject);
                 Object.DestroyImmediate(obstacle);
                 Object.DestroyImmediate(floor);
             }
+        }
+
+        [Test]
+        public void ThreadReturnVolumeFollowsSceneTransformAndBoxSize()
+        {
+            var zone = new GameObject("Edited return volume");
+            try
+            {
+                zone.transform.SetPositionAndRotation(new Vector3(8, 3, 1), Quaternion.Euler(0, 45, 0));
+                zone.transform.localScale = new Vector3(2, 1, .5f);
+                var box = zone.AddComponent<BoxCollider>();
+                box.center = Vector3.right;
+                box.size = new Vector3(4, 2, 2);
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, zone.transform.TransformPoint(new Vector3(2.8f, 0, .9f))), Is.True);
+                Assert.That(DarkFantasy.Skeleton.ThreadReturnSupport.Contains(box, zone.transform.TransformPoint(new Vector3(2f, 0, 1.1f))), Is.False);
+            }
+            finally { Object.DestroyImmediate(zone); }
         }
 
         [Test]

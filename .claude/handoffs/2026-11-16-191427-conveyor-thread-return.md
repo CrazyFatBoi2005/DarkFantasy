@@ -43,3 +43,9 @@ Check collision geometry around all four anchors, the bounds above water, access
 2. Check that the skull can progress beyond the lower bypass in solo, and attach labeled visual evidence from the game to the draft PR before requesting review.
 3. Extend authored coverage to the yard/coast and other hazards after the lower section is validated. Convert inline route bounds to clearly visible scene anchors when expanding coverage.
 4. Herdr cleanup waits for verified integration into pushed main. Do not remove this worktree or the remote branch while the draft is open.
+
+## Follow-up: editable scene authoring
+
+The user approved editable scene objects as the common contract for future locations and asked to move the four existing supports and fall volume into FranksConveyor and update PR #54. The contract is recorded in [thread-return-authoring.md](../../docs/game-design/thread-return-authoring.md). Each support is a trigger box with child landing transforms; fall volumes are separate trigger boxes. The narrow runtime safety checks stay in place, including rejecting landings inside a fall volume.
+
+The follow-up runtime and editor sources compiled. Unity 6000.5.10f1 serialized the fall box, four support boxes and their twelve landing markers into the real FranksConveyor scene; an editor physics query found at least one usable static floor on all four supports. The migration was a one-time editor action. Preserve unrelated importer changes in this checkout. The PR remains a draft for visual and co-op verification.

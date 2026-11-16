@@ -49,7 +49,7 @@ namespace DarkFantasy.FranksConveyor
                 skeletonWorld = root.GetComponentInChildren<SkeletonWorld>(true);
                 if (skeletonWorld) break;
             }
-            if (skeletonWorld && pierSupports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
+            if (skeletonWorld && supports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
             if (skeletonWorld)
                 foreach (var member in partyCheckpoint.Members)
                     if (member && member.TryGetComponent<SkeletonBody>(out var body)) skeletonWorld.Register(body);
