@@ -81,7 +81,7 @@ namespace DarkFantasy.Castle
         {
             var font = Resolve(extraSamples);
             Prewarm(CurrentCanvasScale());
-            foreach (var text in root.GetComponentsInChildren<UnityEngine.UI.Text>(true)) if (text.font != font) text.font = font;
+            foreach (var text in root.GetComponentsInChildren<UnityEngine.UI.Text>(true)) if (text.font != font && text.font != DarkFantasy.UI.AshenUi.BodyFont) text.font = font;   // the smooth body font is chosen on purpose
         }
     }
 }

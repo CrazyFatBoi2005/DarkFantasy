@@ -108,7 +108,7 @@ namespace DarkFantasy.EditorTests
             foreach (string text in CastleText.AllFixedStrings())
                 foreach (string formal in new[] { "вы ", "вам", "ваш", "выберите", "вас " })
                     StringAssert.DoesNotContain(formal, text.ToLowerInvariant() + " ", "Informal \"ты\" everywhere: " + text);
-            Assert.AreEqual("Возьми одну вещь. Без неё не выпущу.", CastleText.ShopMandatory);
+            Assert.AreEqual("Выбери одну вещь. Без неё я тебя не выпущу.", CastleText.ShopMandatory);
             StringAssert.Contains("(Esc)", CastleText.ShopDone, "The orb menu closes with Esc");
             StringAssert.Contains(CastleControls.Name(CastleControls.EquipmentKey), CastleText.ShopDone, "The equipment panel opens with Tab");
             Assert.AreEqual("Tab", CastleControls.Name(CastleControls.EquipmentKey));

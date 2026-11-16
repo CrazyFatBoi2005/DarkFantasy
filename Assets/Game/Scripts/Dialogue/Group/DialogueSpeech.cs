@@ -170,8 +170,7 @@ namespace DarkFantasy.Dialogue
     internal sealed class DialogueSpeechOverlay : MonoBehaviour
     {
         private Canvas canvas;
-        private RectTransform strip;
-        private Text speaker, body;
+        private SubtitleStripView view;
         private int shownId;
 
         private void Update()
@@ -184,32 +183,83 @@ namespace DarkFantasy.Dialogue
         public void Refresh()
         {
             var active = DialogueSpeech.Queue.Active;
-            if (active == null) { if (strip != null) strip.gameObject.SetActive(false); shownId = 0; return; }
-            EnsureUi();
+            if (active == null) { if (view != null) view.Root.gameObject.SetActive(false); shownId = 0; return; }
+            if (canvas == null)
+            {
+                canvas = DialogueUi.MakeCanvas(transform, "Dialogue subtitles", 230);
+                view = SubtitleStripView.Build(canvas.transform);
+            }
             if (shownId != active.Id)
             {
                 shownId = active.Id;
-                speaker.text = (active.Speaker ?? "").ToUpperInvariant();
-                speaker.gameObject.SetActive(!string.IsNullOrEmpty(active.Speaker));
-                body.text = active.Text;
+                view.Set(active.Speaker, active.Text);
             }
-            strip.gameObject.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+            view.Root.gameObject.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// The subtitle strip: speaker and line at the bottom of the screen, in the equipment window's look. A near-black,
+    /// slightly transparent panel with the thin paired frame, sized to the line (short lines get a short panel), the
+    /// speaker in small warm capitals above bone-coloured text. It replaced the pale paper strip, which glared against
+    /// the dark Ashen Night palette. Public so editor captures can draw it without a running conversation.
+    /// </summary>
+    public sealed class SubtitleStripView
+    {
+        public const float MaxTextWidth = 900f, MinPanelWidth = 340f, PadX = 34f, PadTop = 14f, PadBottom = 16f, Gap = 4f, Bottom = 96f;
+        public RectTransform Root { get; private set; }
+        public Text Speaker { get; private set; }
+        public Text Body { get; private set; }
+
+        public static SubtitleStripView Build(Transform canvas)
+        {
+            var v = new SubtitleStripView();
+            v.Root = DialogueUi.Rect("Subtitle", canvas);
+            v.Root.anchorMin = v.Root.anchorMax = v.Root.pivot = new Vector2(.5f, 0f);
+            v.Root.anchoredPosition = new Vector2(0f, Bottom);
+            var fill = v.Root.gameObject.AddComponent<Image>();
+            fill.color = new Color(DarkFantasy.UI.AshenUi.Panel.r, DarkFantasy.UI.AshenUi.Panel.g, DarkFantasy.UI.AshenUi.Panel.b, .82f);
+            fill.raycastTarget = false;
+            DarkFantasy.UI.AshenUi.AddFrame(v.Root, new Color(DarkFantasy.UI.AshenUi.Rule.r, DarkFantasy.UI.AshenUi.Rule.g, DarkFantasy.UI.AshenUi.Rule.b, .7f), 6f);
+            v.Speaker = DialogueUi.Label(Top(DialogueUi.Rect("Speaker", v.Root)), 17, DarkFantasy.UI.AshenUi.Ember, TextAnchor.UpperCenter, false);
+            v.Body = DialogueUi.Label(Top(DialogueUi.Rect("Text", v.Root)), 27, DarkFantasy.UI.AshenUi.Bone, TextAnchor.UpperCenter, true);
+            v.Body.lineSpacing = 1.05f;
+            v.Body.verticalOverflow = VerticalWrapMode.Overflow; v.Speaker.verticalOverflow = VerticalWrapMode.Overflow;
+            var shadow = v.Body.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, .6f); shadow.effectDistance = new Vector2(1f, -1f);
+            v.Root.gameObject.SetActive(false);
+            return v;
         }
 
-        private void EnsureUi()
+        private static RectTransform Top(RectTransform r)
         {
-            if (canvas != null) return;
-            canvas = DialogueUi.MakeCanvas(transform, "Dialogue subtitles", 230);
-            strip = DialogueUi.Rect("Subtitle", canvas.transform);
-            strip.anchorMin = strip.anchorMax = strip.pivot = new Vector2(.5f, 0f);
-            strip.sizeDelta = new Vector2(1100f, 90f); strip.anchoredPosition = new Vector2(0f, 150f);
-            DialogueUi.Paper(strip, DialogueLook.Paper);
-            DialogueUi.VerticalLayout(strip, new RectOffset(32, 32, 14, 16), 4f, true);
-            speaker = DialogueUi.Label(DialogueUi.Rect("Speaker", strip), 22, DialogueLook.SpeakerInk, TextAnchor.MiddleCenter, true);
-            body = DialogueUi.Label(DialogueUi.Rect("Text", strip), 32, DialogueLook.Ink, TextAnchor.MiddleCenter, true);
-            body.verticalOverflow = VerticalWrapMode.Overflow; speaker.verticalOverflow = VerticalWrapMode.Overflow;
-            strip.gameObject.SetActive(false);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, 1f);
+            return r;
+        }
+
+        /// <summary>Shows a line and fits the panel to it.</summary>
+        public void Set(string speaker, string text)
+        {
+            bool hasSpeaker = !string.IsNullOrEmpty(speaker);
+            // Letter-spaced capitals read as a label, not as part of the sentence.
+            Speaker.text = hasSpeaker ? string.Join(" ", speaker.ToUpperInvariant().ToCharArray()).Replace("   ", "  ") : string.Empty;
+            Speaker.gameObject.SetActive(hasSpeaker);
+            Body.text = text ?? string.Empty;
+
+            float textWidth = Mathf.Min(MaxTextWidth, Body.preferredWidth + 2f);
+            if (hasSpeaker) textWidth = Mathf.Max(textWidth, Mathf.Min(MaxTextWidth, Speaker.preferredWidth + 2f));
+            var settings = Body.GetGenerationSettings(new Vector2(textWidth, 0f));
+            float bodyHeight = Body.cachedTextGeneratorForLayout.GetPreferredHeight(Body.text, settings) / Mathf.Max(.01f, Body.pixelsPerUnit);
+            float speakerHeight = hasSpeaker ? Speaker.preferredHeight : 0f;
+
+            float y = -PadTop;
+            Speaker.rectTransform.sizeDelta = new Vector2(textWidth, speakerHeight);
+            Speaker.rectTransform.anchoredPosition = new Vector2(0f, y);
+            if (hasSpeaker) y -= speakerHeight + Gap;
+            Body.rectTransform.sizeDelta = new Vector2(textWidth, bodyHeight);
+            Body.rectTransform.anchoredPosition = new Vector2(0f, y);
+            y -= bodyHeight + PadBottom;
+            Root.sizeDelta = new Vector2(Mathf.Max(MinPanelWidth, textWidth + PadX * 2f), -y);
         }
     }
 }

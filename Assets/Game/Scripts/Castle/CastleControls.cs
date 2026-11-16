@@ -9,12 +9,12 @@ namespace DarkFantasy.Castle
     /// <summary>Key names as shown to the player. Plain strings so the lines table can be tested without Unity.</summary>
     public struct CastleKeyNames
     {
-        public string Move, Jump, Sprint, Crouch, Take, Skeleton, Inspect, Equipment, Orb, Dialogue, VoteYes, VoteNo, Skip;
+        public string Move, Jump, Sprint, Crouch, Take, Throw, Skeleton, Inspect, Equipment, Orb, Dialogue, VoteYes, VoteNo, Skip;
 
         /// <summary>Default names used by tests and as a fallback; they equal the project's bindings.</summary>
         public static CastleKeyNames Default => new CastleKeyNames
         {
-            Move = "W A S D", Jump = "Пробел", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Skeleton = "E", Inspect = "R",
+            Move = "W A S D", Jump = "Пробел", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Throw = "Q", Skeleton = "E", Inspect = "R",
             Equipment = "Tab", Orb = "F", Dialogue = "F", VoteYes = "Enter", VoteNo = "Backspace", Skip = "X",
         };
     }
@@ -77,11 +77,26 @@ namespace DarkFantasy.Castle
             }
         }
 
+        /// <summary>The throw key of the local body: its separate throw key, or the take key when throwing shares it.</summary>
+        public static Key Throw
+        {
+            get
+            {
+                var local = NetPlayer.Local;
+                var hands = local != null ? local.GetComponent<ItemHands>() : null;
+                if (hands == null) return ThrowFallback;
+                return hands.ThrowKey != Key.None ? hands.ThrowKey : hands.InteractionKey;
+            }
+        }
+
+        /// <summary>The shared player's throw key (ItemHands.throwKey on Player.prefab), used only when no local body exists.</summary>
+        public const Key ThrowFallback = Key.Q;
+
         public static Key Skip { get { var d = HintDirector.Instance; return d != null ? d.SkipKey : Key.X; } }
 
         public static CastleKeyNames Current() => new CastleKeyNames
         {
-            Move = "W A S D", Jump = Name(JumpKey), Sprint = Name(SprintKey), Crouch = Name(CrouchKey), Take = Name(Take),
+            Move = "W A S D", Jump = Name(JumpKey), Sprint = Name(SprintKey), Crouch = Name(CrouchKey), Take = Name(Take), Throw = Name(Throw),
             Skeleton = Name(SkeletonKey), Inspect = Name(InspectKey), Equipment = Name(EquipmentKey), Orb = Name(OrbKey),
             Dialogue = Name(DialogueKey), VoteYes = Name(VoteYesKey), VoteNo = Name(VoteNoKey), Skip = Name(Skip),
         };

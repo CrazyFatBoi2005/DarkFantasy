@@ -174,7 +174,7 @@ namespace DarkFantasy.Hints
                 skipStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, font = font, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             }
             skipStyle.fontSize = size;
-            string label = run.LocalVoted ? "вы за пропуск" : "пропустить";
+            string label = run.LocalVoted ? "твой голос: пропустить" : "пропустить";
             if (run.IsTeam) label += "  " + run.Votes + "/" + run.Listeners;
             string key = skipKey.ToString().ToUpperInvariant();
             float cap = size * 1.7f, gap = size * .5f;
@@ -184,16 +184,16 @@ namespace DarkFantasy.Hints
             var capRect = new Rect(x, y, cap, cap);
             var old = GUI.color;
             // dark plate with a thin warm rim: readable on any background, no bright fill
-            GUI.color = new Color(.78f, .62f, .36f, run.LocalVoted ? .5f : .95f); GUI.DrawTexture(capRect, Texture2D.whiteTexture);
+            GUI.color = new Color(.46f, .43f, .38f, run.LocalVoted ? .5f : .9f); GUI.DrawTexture(capRect, Texture2D.whiteTexture);
             var inner = new Rect(capRect.x + 2f, capRect.y + 2f, capRect.width - 4f, capRect.height - 4f);
-            GUI.color = new Color(.07f, .06f, .05f, .96f); GUI.DrawTexture(inner, Texture2D.whiteTexture);
+            GUI.color = new Color(.035f, .032f, .030f, .96f); GUI.DrawTexture(inner, Texture2D.whiteTexture);
             GUI.color = old;
-            skipStyle.alignment = TextAnchor.MiddleCenter; skipStyle.normal.textColor = new Color(.96f, .92f, .8f, 1f);
+            skipStyle.alignment = TextAnchor.MiddleCenter; skipStyle.normal.textColor = new Color(.92f, .72f, .42f, 1f);
             GUI.Label(capRect, key, skipStyle);
             var labelRect = new Rect(x + cap + gap, y, labelWidth + 4f, cap);
             skipStyle.alignment = TextAnchor.MiddleLeft;
             skipStyle.normal.textColor = new Color(0f, 0f, 0f, .85f); GUI.Label(new Rect(labelRect.x + 2f, labelRect.y + 2f, labelRect.width, labelRect.height), label, skipStyle);
-            skipStyle.normal.textColor = new Color(.96f, .92f, .8f, 1f); GUI.Label(labelRect, label, skipStyle);
+            skipStyle.normal.textColor = new Color(.82f, .79f, .70f, 1f); GUI.Label(labelRect, label, skipStyle);
         }
     }
 }

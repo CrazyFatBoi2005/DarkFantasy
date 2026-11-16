@@ -340,8 +340,9 @@ namespace DarkFantasy.Items
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (!skeleton || !skeleton.ConsumeInteraction())
                 {
+                    // With a separate throw key, a tap of the take key puts down whatever is held, one hand or two.
                     if (!held) TryTake();
-                    else if (held.HandCount == 2) Place();
+                    else Place();
                 }
             }
             var key = keyboard[throwKey == Key.None ? takeKey : throwKey];

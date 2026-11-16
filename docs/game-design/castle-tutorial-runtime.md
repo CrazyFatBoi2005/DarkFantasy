@@ -134,3 +134,14 @@ EditMode (`Castle*Tests`): every row of §8 of the card including the 11 Novembe
 - `Assets/Game/Scripts/Stealth/StealthTarget.cs`: a `bool? remoteSneaking` field, `SetRemoteSneaking(bool?)`, and `IsSneaking` returns it when set (8 lines changed).
 - `Assets/Game/Scripts/Equipment/PlayerEquipmentPanel.cs`: a `HintStripSuppressed` property and one `if` around the bottom-left key strip in `OnGUI`.
 - Unchanged since the first build and still in place: `Net/PortalSessionFlow.cs` (departure gate check and `Departed` in `Depart`, `ReturnToHub()`, `Departing = false` on hub load, runtime creation in `Bind`) and `Net/LobbyState.cs` (`ReopenForRetry`).
+
+## UX pass, 16 November 2026
+
+Owner feedback after a playtest: the texts read as machine-written, the stone could only be thrown, and the text and its plates looked bad. Changes:
+
+- **Put down works again.** The shared player uses the farm controls: E takes, Q throws (hold to aim, an arc shows the landing). A tap of E with a one-hand item now puts it down where the hand is; before, E did nothing with a one-hand item, so the pedestal stage could not be passed. The server already tells a put-down from a throw, so the pedestal check is unchanged. The tutorial names the throw key from `ItemHands.ThrowKey` (`CastleKeyNames.Throw`).
+- **Texts.** Every raven line, world text, shop and vote line was rewritten in plain spoken Russian: no dash in every sentence, no forced jokes, informal "ты", at most three sentences per raven line. The rules tests (`CastleCoreTests`, `CastleHintBridgeTests`) still hold.
+- **Look.** All tutorial text now uses the approved equipment window look (`AshenUi`): near-black panels with the thin paired frame, bone text, muted grey for labels, one warm accent for keys and amounts. Subtitles are a framed dark panel sized to the line instead of the pale paper strip. World texts lost the blurred dark underlay that read as a dirty plate; "Action: key" lines show the action in grey and the key in the accent, with a thin warm line under the phrase. The reward toast and balance are small framed plates. The orb shop is one framed window. Small text uses Inter, because the pixel font breaks into noise below about 22 px; the shop title keeps the pixel font.
+- **Review.** `Dark Fantasy → Castle → Capture Tutorial UI` (`CastleUiCapture`) renders the corridor texts, subtitle, toast, balance and shop in the real scene without Play Mode; images go to `output/castle-tutorial-ux/`.
+
+Not changed: the group dialogue windows still use the dialogue system's paper look; only the subtitle strip moved to the Ashen look.
