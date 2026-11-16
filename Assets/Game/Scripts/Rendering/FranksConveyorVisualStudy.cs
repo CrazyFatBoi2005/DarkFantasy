@@ -24,6 +24,8 @@ namespace DarkFantasy.Rendering
         [Header("Forest lighting balance")]
         [Tooltip("Full canopy shadows and reduced indirect fill. Does not change the palette or exposure.")]
         public bool balanceForestLighting;
+        [SerializeField, Range(0,1), Tooltip("Daytime directional multiplier when forest lighting balance is enabled.")]
+        float daySunMultiplier=1f;
         [Range(0,1)] public float canopyShadowStrength=1f;
         [Range(0,1)] public float skyFillMultiplier=.70f;
         [Range(0,1)] public float sideFillMultiplier=.45f;
@@ -107,6 +109,7 @@ namespace DarkFantasy.Rendering
             if(!night&&study==Study.ReferenceGray){RenderSettings.ambientSkyColor=new Color(.28f,.27f,.30f);RenderSettings.ambientEquatorColor=new Color(.16f,.145f,.155f);RenderSettings.ambientGroundColor=new Color(.075f,.07f,.075f);}
             if(balanceForestLighting)
             {
+                if(!night)sun.intensity*=daySunMultiplier;
                 sun.shadowStrength=Mathf.Clamp01(canopyShadowStrength);
                 RenderSettings.ambientSkyColor=ScaleFill(RenderSettings.ambientSkyColor,skyFillMultiplier);
                 RenderSettings.ambientEquatorColor=ScaleFill(RenderSettings.ambientEquatorColor,sideFillMultiplier);
