@@ -33,7 +33,7 @@ The level suppresses stale fall poses briefly after placing a remote checkpoint 
 
 ## Immediate Next Steps
 
-Complete the Unity regression suite and merge PR #67 as requested. The follow-up is the fall camera and ragdoll prototype in docs/game-design/fall-feedback.md; those visual changes are outside this PR.
+The scoped Unity suite passed all 48 tests and the user authorized merging PR #67 after verification. The follow-up is the fall camera and ragdoll prototype in docs/game-design/fall-feedback.md; those visual changes are outside this PR.
 
 ## Fall speed and camera follow-up
 
