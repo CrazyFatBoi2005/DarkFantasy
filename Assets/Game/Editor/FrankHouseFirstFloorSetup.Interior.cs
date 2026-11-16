@@ -85,6 +85,8 @@ namespace DarkFantasy.EditorTools
                 }
                 if (!changed) continue;
                 renderer.sharedMaterials = slots;
+                // Gable rim vertices share the exterior projection; interior plaster must not flatten it.
+                if (group=="House | full roof" && plasterSlots.Count!=0) continue;
                 if (slots.Length==1 && !plasterSlots.Contains(0))
                 {
                     MapArchitectureUv(block,house);

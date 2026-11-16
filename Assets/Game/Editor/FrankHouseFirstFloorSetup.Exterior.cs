@@ -33,10 +33,11 @@ namespace DarkFantasy.EditorTools
             const float gableRise = 3.45f;
             const float plinthHeight = .32f;
             float eastFace = Right+Thickness*.5f, frontFace = YardZ+Thickness*.5f;
-            Side("Front",shell.Find("Entry wall"),upper.Find("Upper south exterior"),null,false,-1);
-            Side("Yard",shell.Find("Yard wall"),upper.Find("Upper north exterior"),null,false,1);
-            Side("East",shell.Find("Service outside wall"),upper.Find(OfficeExteriorName),roof.Find("East plaster gable"),true,1);
-            Side("West",shell.Find("Living room outside wall"),upper.Find("Upper west exterior"),roof.Find("West plaster gable"),true,-1);
+            Side("Front",shell.Find("Entry wall"),upper.Find("Upper south exterior"),false,-1);
+            Side("Yard",shell.Find("Yard wall"),upper.Find("Upper north exterior"),false,1);
+            Side("East",shell.Find("Service outside wall"),upper.Find(OfficeExteriorName),true,1);
+            Side("West",shell.Find("Living room outside wall"),upper.Find("Upper west exterior"),true,-1);
+            FinishGableBoarding(house);
             foreach (float x in new[] { -eastFace,eastFace })
             foreach (float z in new[] { -frontFace,frontFace })
             {
@@ -69,7 +70,7 @@ namespace DarkFantasy.EditorTools
                 bracket.localRotation = Quaternion.Euler(-10f,0,0);
             }
 
-            void Side(string label, Transform lower, Transform higher, Transform gable, bool alongZ, float sign)
+            void Side(string label, Transform lower, Transform higher, bool alongZ, float sign)
             {
                 float axis = sign*(alongZ ? eastFace : frontFace);
                 float extent = alongZ ? ends : Right-Left;
@@ -85,9 +86,8 @@ namespace DarkFantasy.EditorTools
                         float baseY = house.InverseTransformPoint(part.transform.position).y-box.size.y*.5f;
                         Frame(alongZ,sign,middle,baseY,alongZ ? box.size.z : box.size.x,box.size.y,true);
                     }
-                    else PaintOuterFace(part,boards,alongZ,axis,extent,height,alongZ ? sign : -sign);
+                    else PaintOuterFace(house,part,boards,alongZ,axis,extent,height,alongZ ? sign : -sign);
                 }
-                if (gable) PaintOuterFace(gable.GetComponent<ProBuilderMesh>(),boards,alongZ,axis,extent,height,sign);
 
                 var mainDoor = lower.GetComponentInChildren<DarkFantasy.FranksConveyor.DoorInteract>();
                 float doorCenter = 1000f;
@@ -180,35 +180,47 @@ namespace DarkFantasy.EditorTools
                     Size(alongZ,width,.055f,.085f),oak);
             }
 
-            void PaintOuterFace(ProBuilderMesh part, Material paint,bool alongZ,float axis,float extent,float height,float direction)
+        }
+
+        static void FinishGableBoarding(Transform house)
+        {
+            var roof = house.Find("House | full roof");
+            foreach (var (side,sign) in new[] { ("East",1f),("West",-1f) })
             {
-                var inv = house.worldToLocalMatrix*part.transform.localToWorldMatrix;
-                var vertices = part.positions;
-                var faces = new List<Face>();
-                foreach (var face in part.faces)
-                {
-                    bool outer = true;
-                    foreach (int i in face.indexes)
-                    {
-                        var point = inv.MultiplyPoint3x4(vertices[i]);
-                        if (Mathf.Abs((alongZ ? point.x : point.z)-axis)>.004f) { outer = false; break; }
-                    }
-                    if (outer) faces.Add(face);
-                }
-                if (faces.Count == 0) return;
-                var uv = new List<Vector2>(part.textures).ToArray();
-                foreach (var face in faces)
+                var mesh = roof.Find(side+" plaster gable").GetComponent<ProBuilderMesh>();
+                var boards = ExteriorMaterial("HouseBoards"+side+"64","Old_oak",Color.white,TextureWrapMode.Clamp,mipmaps:false);
+                PaintOuterFace(house,mesh,boards,true,sign*(Right+Thickness*.5f),YardZ*2,Upper+WallHeight+3.45f,sign);
+            }
+        }
+
+        static void PaintOuterFace(Transform house,ProBuilderMesh part, Material paint,bool alongZ,float axis,float extent,float height,float direction)
+        {
+            var inv = house.worldToLocalMatrix*part.transform.localToWorldMatrix;
+            var vertices = part.positions;
+            var faces = new List<Face>();
+            foreach (var face in part.faces)
+            {
+                bool outer = true;
                 foreach (int i in face.indexes)
                 {
                     var point = inv.MultiplyPoint3x4(vertices[i]);
-                    uv[i] = new Vector2(.5f+(alongZ ? point.z : point.x)*direction/extent,point.y/height);
+                    if (Mathf.Abs((alongZ ? point.x : point.z)-axis)>.004f) { outer = false; break; }
                 }
-                part.SetMaterial(faces,paint);
-                part.ToMesh();
-                part.Refresh();
-                part.textures = uv;
-                part.GetComponent<MeshFilter>().sharedMesh.uv = uv;
+                if (outer) faces.Add(face);
             }
+            if (faces.Count == 0) return;
+            var uv = new List<Vector2>(part.textures).ToArray();
+            foreach (var face in faces)
+            foreach (int i in face.indexes)
+            {
+                var point = inv.MultiplyPoint3x4(vertices[i]);
+                uv[i] = new Vector2(.5f+(alongZ ? point.z : point.x)*direction/extent,point.y/height);
+            }
+            part.SetMaterial(faces,paint);
+            part.ToMesh();
+            part.Refresh();
+            part.textures = uv;
+            part.GetComponent<MeshFilter>().sharedMesh.uv = uv;
         }
 
         const string LadderPrefabPath = DoorDirectory + "/FrankWindowLadder.prefab";
