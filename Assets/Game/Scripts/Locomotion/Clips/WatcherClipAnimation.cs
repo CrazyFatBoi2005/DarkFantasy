@@ -226,12 +226,13 @@ namespace DarkFantasy.Locomotion
         public WatcherMotionSet MotionSet => motionSet;
         public Animator ClipAnimator => clipAnimator;
         public bool HasStandingPresentation => standingPresentationReady;
-        // Consumers must restore the visual transforms afterwards; no animation clock or gameplay state is changed.
-        public bool TryApplyStandingPresentation()
+        // Inventory receives pose data on its visual-only replica; the possessed rig is never rewritten.
+        public bool CopyStandingPresentation(IReadOnlyDictionary<Transform, Transform> destinations)
         {
             if (!standingPresentationReady || bodyBones == null) return false;
             for (int i = 0; i < bodyBones.Length; i++)
-                if (bodyBones[i]) bodyBones[i].SetLocalPositionAndRotation(standingPositions[i], standingRotations[i]);
+                if (bodyBones[i] && destinations.TryGetValue(bodyBones[i], out var destination) && destination)
+                    destination.SetLocalPositionAndRotation(standingPositions[i], standingRotations[i]);
             return true;
         }
         public float MasterWeight { get => masterWeight; set => masterWeight = Mathf.Clamp01(value); }

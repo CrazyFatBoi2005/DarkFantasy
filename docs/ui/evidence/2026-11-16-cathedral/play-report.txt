@@ -1,0 +1,14 @@
+Review=Dark Cathedral 2026-11-16T16:23:36.3286098Z
+Scene=Assets/Game/Scenes/FranksConveyor.unity
+Player=Assets/Game/Prefabs/Player.prefab
+Actual held item=FarmNetworkLantern(Clone); meshes=3
+Model thumbnail: visible real mesh pixels PASS
+Inventory orthographic size before=0,9936089 after=0,9996254; dropped prop displaced 12m; actor unmoved PASS
+Frontal overview, six slot focus views, seven cells, Back and preserved gameplay gaze PASS
+Source unchanged / frozen replica: samples=566 maxPositionDrift=0 maxAngle=0 canonicalStanding=True PASS
+Actual player displaced 1.2m, solid wall .65m in front: portrait framing stable PASS
+Eligible real pickup target and E prompt PASS
+Occluded item: no pickup target PASS
+Real pickup/occupied hand PASS
+Runtime errors=0
+PASS

@@ -144,15 +144,16 @@ namespace DarkFantasy.EditorTests
             Assert.That(world.IsOpen, Is.True);
             Assert.That(world.Texture, Is.Not.Null);
             Assert.That(shown, Is.SameAs(world.Texture));
-            Assert.That(head.localScale, Is.EqualTo(headScale));
+            Assert.That(head.localScale, Is.EqualTo(headScale * .0001f));
             Assert.That(actor.GetComponentsInChildren<SkinnedMeshRenderer>().Length,
                 Is.EqualTo(prefab.GetComponentsInChildren<SkinnedMeshRenderer>().Length), "The actor is not cloned for its view");
-            AssertBoundsInsideCenter(world.CaptureCamera, skin.bounds);
-            Color32[] visible = Capture(world.Texture, "equipment-existing-gloom-sprout.png");
-            skin.enabled = false;
+            Assert.That(world.PortraitTexture, Is.Not.Null);
+            Assert.That(world.Portrait.VisualRoot.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
+            Color32[] visible = Capture(world.PortraitTexture, "equipment-existing-gloom-sprout.png");
+            skin.enabled = false; world.Reframe();
             yield return null; yield return null;
             Assert.That(skin.enabled, Is.False, "The live camera must not clone or re-enable the subject");
-            Color32[] hidden = Capture(world.Texture, null);
+            Color32[] hidden = Capture(world.PortraitTexture, null);
             int changed = 0;
             for (int i = 0; i < visible.Length; i++)
                 if (visible[i].r != hidden[i].r || visible[i].g != hidden[i].g || visible[i].b != hidden[i].b) changed++;

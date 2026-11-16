@@ -7,68 +7,64 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class EquipmentPresentationPoseTests
     {
-        [Test] public void FrozenViewIgnoresSubsequentAnimationAndRestoresNestedLiveTransforms()
+        [Test] public void PortraitCopiesOnlyVisualDataAndNeverChangesTheSourcePose()
         {
-            var actor = new GameObject("Actor");
+            var actor = new GameObject("Source actor");
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.transform.SetParent(actor.transform, false); mesh.transform.localPosition = Vector3.up;
+            mesh.transform.localScale = new Vector3(.6f, 2, .4f);
+            actor.AddComponent<Animator>(); actor.AddComponent<CharacterController>();
+            var sourcePosition = mesh.transform.localPosition; var sourceScale = mesh.transform.localScale;
+            EquipmentCharacterPreview preview = null;
             try
             {
-                var model = new GameObject("Visual model"); model.transform.SetParent(actor.transform, false);
-                model.AddComponent<Animator>();
-                var parent = new GameObject("Bone").transform; parent.SetParent(model.transform, false);
-                var child = new GameObject("Child bone").transform; child.SetParent(parent, false);
-                child.localPosition = Vector3.up;
-                var pose = new EquipmentPresentationPose(actor.transform);
-                pose.Apply(); pose.Restore();
-                parent.localRotation = Quaternion.Euler(20, 40, 10);
-                child.localPosition = new Vector3(.2f, 1.4f, .3f); child.localScale = Vector3.one * .7f;
-                var liveRotation = parent.localRotation; var livePosition = child.localPosition;
-                var liveWorld = child.position;
-                pose.Apply();
-                Assert.That(Quaternion.Angle(parent.localRotation, Quaternion.identity), Is.LessThan(.001f));
-                Assert.That(child.localPosition, Is.EqualTo(Vector3.up));
-                Assert.That(child.localScale, Is.EqualTo(Vector3.one));
-                pose.Restore();
-                Assert.That(Quaternion.Angle(parent.localRotation, liveRotation), Is.LessThan(.001f));
-                Assert.That(child.localPosition, Is.EqualTo(livePosition));
-                Assert.That(child.localScale, Is.EqualTo(Vector3.one * .7f));
-                Assert.That(Vector3.Distance(child.position, liveWorld), Is.LessThan(.00001f));
+                preview = new EquipmentCharacterPreview(actor.transform, new[] { mesh.GetComponent<Renderer>() }, 256);
+                Assert.That(preview.VisualRoot.GetComponentsInChildren<MonoBehaviour>(true), Is.Empty);
+                Assert.That(preview.VisualRoot.GetComponentsInChildren<Collider>(true), Is.Empty);
+                Assert.That(preview.VisualRoot.GetComponentsInChildren<Animator>(true), Is.Empty);
+                Assert.That(preview.VisualRoot.gameObject.activeSelf, Is.False);
+                var originalBounds = preview.BodyBounds;
+                mesh.transform.localPosition += Vector3.one * 15;
+                actor.transform.position = new Vector3(50, 20, -90);
+                preview.Render(null, false, .1f, .08f);
+                Assert.That(preview.BodyBounds, Is.EqualTo(originalBounds), "Live animation/position must not resize frozen geometry.");
+                Assert.That(mesh.transform.localPosition, Is.EqualTo(sourcePosition + Vector3.one * 15));
+                Assert.That(mesh.transform.localScale, Is.EqualTo(sourceScale));
+                Assert.That(actor.transform.position, Is.EqualTo(new Vector3(50, 20, -90)));
+                Assert.That(preview.VisualRoot.gameObject.activeSelf, Is.False, "No replica can leak into a subsequent world/thumbnail draw.");
+                Assert.That(originalBounds.size.y, Is.EqualTo(2).Within(.01f));
+                var renderer = preview.VisualRoot.GetComponentInChildren<MeshRenderer>(true);
+                Assert.That(renderer.sharedMaterials[0], Is.SameAs(mesh.GetComponent<MeshRenderer>().sharedMaterials[0]));
+                Assert.That(renderer.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(mesh.GetComponent<MeshFilter>().sharedMesh));
+                var top = preview.Camera.WorldToViewportPoint(originalBounds.max);
+                var bottom = preview.Camera.WorldToViewportPoint(originalBounds.min);
+                Assert.That(Mathf.Abs(top.y - bottom.y), Is.InRange(.80f, .86f));
             }
-            finally { Object.DestroyImmediate(actor); }
+            finally { preview?.Dispose(); Object.DestroyImmediate(actor); }
         }
-        [Test] public void PresentationNeverFreezesTheActorOrItsController()
+        [Test] public void ImportedSkinScaleIsAppliedOnceAndUnusedPartVerticesDoNotResizeThePortrait()
         {
-            var actor = new GameObject("Actor");
+            var actor = new GameObject("Imported scale actor");
+            var scaled = new GameObject("Importer x100"); scaled.transform.SetParent(actor.transform, false); scaled.transform.localScale = Vector3.one * 100;
+            var bone = new GameObject("Skin bone"); bone.transform.SetParent(scaled.transform, false);
+            var skin = scaled.AddComponent<SkinnedMeshRenderer>();
+            var mesh = new Mesh();
+            mesh.vertices = new[] { new Vector3(-.005f, 0, 0), new Vector3(.005f, 0, 0), new Vector3(0, .01f, 0), Vector3.one * 50 };
+            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.boneWeights = new[] { Weight(), Weight(), Weight(), Weight() };
+            mesh.bindposes = new[] { bone.transform.worldToLocalMatrix * scaled.transform.localToWorldMatrix };
+            mesh.RecalculateNormals(); mesh.RecalculateBounds(); skin.sharedMesh = mesh; skin.bones = new[] { bone.transform }; skin.rootBone = bone.transform;
+            EquipmentCharacterPreview preview = null;
             try
             {
-                var model = new GameObject("Visual model"); model.transform.SetParent(actor.transform, false);
-                model.AddComponent<Animator>();
-                var pose = new EquipmentPresentationPose(actor.transform);
-                pose.Apply(); pose.Restore();
-                actor.transform.SetPositionAndRotation(new Vector3(5, 2, 8), Quaternion.Euler(0, 70, 0));
-                pose.Apply(); pose.Restore();
-                Assert.That(actor.transform.position, Is.EqualTo(new Vector3(5, 2, 8)));
-                Assert.That(Quaternion.Angle(actor.transform.rotation, Quaternion.Euler(0, 70, 0)), Is.LessThan(.001f));
+                preview = new EquipmentCharacterPreview(actor.transform, new[] { skin }, 256);
+                Assert.That(preview.BodyBounds.size.y, Is.EqualTo(1).Within(.01f));
+                Assert.That(preview.BodyBounds.size.x, Is.EqualTo(1).Within(.01f));
+                Assert.That(scaled.transform.localScale, Is.EqualTo(Vector3.one * 100));
             }
-            finally { Object.DestroyImmediate(actor); }
+            finally { preview?.Dispose(); Object.DestroyImmediate(actor); Object.DestroyImmediate(mesh); }
         }
-        [Test] public void PlayerRootAnimatorDoesNotFreezeItsCameraOrUi()
-        {
-            var actor = new GameObject("Actor"); actor.AddComponent<Animator>();
-            try
-            {
-                var visual = GameObject.CreatePrimitive(PrimitiveType.Cube); visual.transform.SetParent(actor.transform, false);
-                var camera = new GameObject("Gameplay camera", typeof(Camera)); camera.transform.SetParent(actor.transform, false);
-                var ui = new GameObject("UI", typeof(RectTransform), typeof(Canvas)); ui.transform.SetParent(actor.transform, false);
-                var pose = new EquipmentPresentationPose(actor.transform);
-                pose.Apply(); pose.Restore();
-                camera.transform.localPosition = new Vector3(0, 1.7f, .2f); ui.transform.localPosition = new Vector3(3, 4, 5);
-                pose.Apply();
-                Assert.That(camera.transform.localPosition, Is.EqualTo(new Vector3(0, 1.7f, .2f)));
-                Assert.That(ui.transform.localPosition, Is.EqualTo(new Vector3(3, 4, 5)));
-                pose.Restore();
-            }
-            finally { Object.DestroyImmediate(actor); }
-        }
+        private static BoneWeight Weight() => new BoneWeight { boneIndex0 = 0, weight0 = 1 };
         [Test] public void RotatedScaledFramingBoundsContainEveryOriginalCorner()
         {
             var bounds = new Bounds(new Vector3(.1f, 1, -.2f), new Vector3(.5f, 2, .7f));

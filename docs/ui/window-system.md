@@ -2,7 +2,19 @@
 
 Bloodborne-inspired Ashen Cabinet built on the existing authoritative equipment state.
 
-## Gothic framing and slot camera — 2026-11-16
+## Selected Dark Cathedral — 2026-11-16
+
+The user selected B — «Тёмный собор»: carved dark stone, pale bevels, architectural tracery, substantial character arch and matching cells/panels. Decorative RGBA frames live in Resources/UI/Cathedral; Cyrillic labels, statistics and actions remain native UI. Sprite imports are idempotently configured by EquipmentCathedralArt. The four clothing cells and three equipment cells remain functional and shift with the character when the compatible inventory opens. Reserve remains blank when empty. [Selected contract](../superpowers/specs/2026-11-16-dark-cathedral-implementation.md).
+
+EquipmentCharacterPreview copies actual visible meshes, materials, render bones and installed owned parts. It receives the settled standing data from WatcherClipAnimation on its own transforms, restores the copied head scale and mounts the real external skull and held item. Skins are baked on the replica only. BakeMesh(false) output receives no second importer scale (Watcher uses x100); bounds use drawn triangle indices rather than unused modular-part vertices. Explicit mesh-to-world bounds also work while the replica is inactive. No gameplay controller, collider, network object or Animator is cloned. The live rig is never temporarily posed. Portrait lights/camera are separate owned resources; all replica visuals/lights are inactive except during their synchronous render request, so they cannot leak into the world or item thumbnails.
+
+The transparent portrait has its own stable orthographic viewport inside the arch. It fits frozen geometry independently of scene walls, world position and discarded items. Explicit category confirmation smoothly focuses copied anatomical landmarks; missing parts fall back to overview. Back/reopen restores overview and retains the inspected card. Once a focus settles, the frozen portrait reuses its texture. Actual equipment/hand/part changes rebuild visual data. A separate subdued location capture stays at the real eye position with a level horizon; it does not reuse a downward inspection gaze or reset the actual gameplay look. Closing restores the eye mask and releases all owned resources. Global world palette C, animation clocks and 8-fps character pose cadence are unchanged.
+
+Final native focused result: **53/53 passed** at21:22:45. Actual FranksConveyor solo review passed at16:23:36Z with566 source/replica samples, zero transform drift and runtime errors0. Real drop, source gaze, held/empty six-category focus, all seven cells, Back, pickup and a second actual player position near a wall were checked. [Screenshots, reports and explicit limits](evidence/2026-11-16-cathedral/README.md).
+
+This is a checkpoint, not final artistic acceptance. The user's latest direction is to make the detailed stone UI match the game's **low-poly / PSX** style; show current images now and continue that pass later. Some browsing screenshots reveal intermittent clipping/missing strips in UI labels/frame geometry despite passing logic tests. That visual/render integration issue remains open and the PR stays draft.
+
+## Earlier rejected Gothic implementation — 2026-11-16
 
 The user approved more Gothic decoration after finding the minimal version too empty. A pointed architectural arch surrounds the character, with an outer double rule and shaped corner tracery. Individual cells retain thin simple borders and captions. A peripheral vignette subdues the live location without changing global grading, lights or materials. [Approved design](../superpowers/specs/2026-11-16-gothic-equipment-focus-design.md).
 
@@ -14,7 +26,7 @@ Standing bounds are cached in actor space for the window, updating only when bod
 
 The live world is contained between the heading/footer and subdued at the periphery. Validated player/camera availability replaces the old hardcoded scene-name whitelist; no separate scene implementation is authored.
 
-Fresh focused EditMode result: **54/54 passed**. [Current native screenshots, Play report and limits](evidence/2026-11-16-gothic/README.md). The 43-test result and screenshots below belong to the earlier minimal revision.
+Historical focused EditMode result: **54/54 passed**; subsequent user screenshots reproduced tiny scale and broken head/arm poses, so this is not acceptance evidence. [Current native screenshots, Play report and limits](evidence/2026-11-16-gothic/README.md). The 43-test result and screenshots below belong to the earlier minimal revision.
 
 ## Earlier minimal revision — 2026-11-16
 

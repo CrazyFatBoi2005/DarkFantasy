@@ -1,3 +1,5 @@
+> Superseded by [Dark Cathedral checkpoint](2026-11-16-212101-dark-cathedral-portrait.md): user selected B; the live-rig pose override was replaced. Follow the newer validation and open visual issues.
+
 # Handoff: Gothic inventory, slot focus and still presentation
 
 ## Session Metadata
@@ -73,4 +75,10 @@ Preserve unrelated dirty FarmNetworkLantern prefab, ArcticSentinel/PolarBear/Sub
 
 ## Deferred Items
 Two-client, narrow screen, later-main integration and every-level Play not claimed. Additional UI art iterations may follow user feedback. No new map/equipment mechanics. Branch/worktree cleanup waits for verified merge and preservation of unrelated files.
+
+## Superseding user feedback — detailed stone design first
+
+The user subsequently reproduced a very distant character and broken head/arms in real gameplay screenshots. Do not treat the prior54 tests /782-frame fixture as proof those actual scenarios work. Camera scale, anatomical focus and pose restoration remain unresolved. The user rejected Gothic minimalism and explicitly requested detailed sculpted stone frames/patterns and a larger/brighter character frame. **Show design options, wait for selection, then implement.**
+
+Two built-in image_gen proposals are preserved under output/ui-concepts/2026-11-16-stone-gothic/: A-stone-reliquary.png and B-dark-cathedral.png, with prompt metadata/README. They are concept images, not fixed Unity screenshots or replacement character/item assets. B is the suggested direction; neither selected yet. This design-only turn did not change C#/Assets, operate Unity, or push art to PR56. Current user instruction supersedes the previous completion claims/next steps above.
 

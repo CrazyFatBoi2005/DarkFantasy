@@ -9,8 +9,8 @@ namespace DarkFantasy.UI
     public sealed class EquipmentWindowView : MonoBehaviour
     {
         [Header("Equipment canvas")]
-        [SerializeField, Min(640f)] private float referenceWidth = 800f;
-        [SerializeField, Min(400f)] private float referenceHeight = 448f;
+        [SerializeField, Min(640f)] private float referenceWidth = 1120f;
+        [SerializeField, Min(400f)] private float referenceHeight = 630f;
         [SerializeField] private Font equipmentFont;
         [Header("Ashen cabinet")]
         [SerializeField] private Color panelColor = new Color(.035f, .032f, .030f, .94f);
@@ -19,9 +19,9 @@ namespace DarkFantasy.UI
         [SerializeField] private Color ruleColor = new Color(.46f, .43f, .38f);
         [SerializeField] private Color selectionColor = new Color(.072f, .063f, .050f, .96f);
         [Header("Paperdoll layout")]
-        [SerializeField] private float bodyAxis = 273f;
-        [SerializeField, Min(100)] private float columnDistance = 124f;
-        [SerializeField, Min(0)] private float inventoryGap = 12f;
+        [SerializeField] private float bodyAxis = 430f;
+        [SerializeField, Min(100)] private float columnDistance = 236f;
+        [SerializeField, Min(0)] private float inventoryGap = 16f;
         private RectTransform ornament, headerRule, footerRule;
         private float InventoryShift => inventoryOpen && inventory != null ? inventory.rect.width + inventoryGap : 0f;
         private float LayoutWidth => referenceWidth + InventoryShift;
@@ -38,7 +38,7 @@ namespace DarkFantasy.UI
         private RectTransform frame, loadout, rightPanel, inventory, ownedArea, ownedContent;
         private Text itemName, itemState, description, status, portraitEmpty, inventoryTitle, inventoryCount, emptyInventory;
         private Image itemIcon;
-        private RawImage worldImage;
+        private RawImage worldImage, characterImage;
         private Image shade;
         private EquipmentBackdropGraphic backdrop;
         private Button action, close, back;
@@ -78,57 +78,59 @@ namespace DarkFantasy.UI
             MenuUi.Stretch(backdrop.rectTransform); backdrop.raycastTarget = false;
             frame = At(canvas.transform, "Ashen Cabinet", 0, 0, referenceWidth, referenceHeight);
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f);
-            var surround = At(frame, "Gothic cabinet surround", 0, 0, referenceWidth, referenceHeight);
+            var surround = Stone(frame, "Cathedral facade", "Outer", 0, 0, referenceWidth, referenceHeight, 25);
             MenuUi.Stretch(surround);
-            surround.gameObject.AddComponent<EquipmentGothicGraphic>().Configure(ruleColor, false);
-            Label(frame, "Equipment heading", "ЭКИПИРОВКА", 22, 32, 8, 500, 34, boneColor);
-            headerRule = Rule(frame, "Header rule", 220, 32, 562);
-            loadout = At(frame, "Character equipment", 18, 50, 510, 346);
-            float axis = bodyAxis - 18;
-            float left = axis - columnDistance - 32, right = axis + columnDistance - 32;
-            var arch = At(loadout, "Character pointed arch", axis - 91, 3, 182, 337);
-            arch.gameObject.AddComponent<EquipmentGothicGraphic>().Configure(ruleColor * .72f, true);
-            ornament = At(loadout, "Equipment headings", 0, 0, 510, 346);
-            var leftTitle = Label(ornament, "Clothing heading", "ОБЛАЧЕНИЕ", 9, left - 20, 3, 104, 18, mutedColor);
-            var rightTitle = Label(ornament, "Equipment heading", "СНАРЯЖЕНИЕ", 9, right - 20, 3, 104, 18, mutedColor);
+            Label(frame, "Equipment heading", "ЭКИПИРОВКА", 31, 66, 22, 500, 44, boneColor);
+            headerRule = Rule(frame, "Header rule", 470, 52, 590);
+            loadout = At(frame, "Character equipment", 20, 65, 740, 520);
+            float axis = bodyAxis - 20;
+            float left = axis - columnDistance - 50, right = axis + columnDistance - 50;
+            var portraitMask = At(loadout, "Character portrait viewport", axis - 106, 112, 212, 390);
+            portraitMask.gameObject.AddComponent<RectMask2D>();
+            characterImage = At(portraitMask, "Actual character portrait", 0, 0, 212, 390).gameObject.AddComponent<RawImage>();
+            characterImage.raycastTarget = false; characterImage.gameObject.SetActive(false);
+            Stone(loadout, "Character pointed arch", "Arch", axis - 180, -12, 360, 540, 0);
+            ornament = At(loadout, "Equipment headings", 0, 0, 740, 520);
+            var leftTitle = Label(ornament, "Clothing heading", "ОБЛАЧЕНИЕ", 13, left - 15, 10, 130, 24, boneColor);
+            var rightTitle = Label(ornament, "Equipment heading", "СНАРЯЖЕНИЕ", 13, right - 15, 10, 130, 24, boneColor);
             leftTitle.alignment = rightTitle.alignment = TextAnchor.MiddleCenter;
-            for (int i = 0; i < 4; i++) BuildCell((EquipmentHudCell)(i + 2), left, 24 + i * 76, 64, 68);
-            BuildCell(EquipmentHudCell.Amulet, right, 24, 64, 68);
-            BuildCell(EquipmentHudCell.HandPrimary, right, 100, 64, 68);
-            BuildCell(EquipmentHudCell.HandReserve, right, 176, 64, 68);
-            rightPanel = Panel(frame, "Item details", 540, 50, 242, 346);
-            Border(rightPanel, "Portrait frame", 22, 8, 198, 98, ruleColor * .6f, 1);
-            itemIcon = At(rightPanel, "Item portrait", 65, 8, 112, 98).gameObject.AddComponent<Image>();
+            for (int i = 0; i < 4; i++) BuildCell((EquipmentHudCell)(i + 2), left, 42 + i * 118, 100, 104);
+            BuildCell(EquipmentHudCell.Amulet, right, 42, 100, 104);
+            BuildCell(EquipmentHudCell.HandPrimary, right, 160, 100, 104);
+            BuildCell(EquipmentHudCell.HandReserve, right, 278, 100, 104);
+            rightPanel = Panel(frame, "Item details", 780, 82, 320, 500);
+            Border(rightPanel, "Portrait frame", 38, 35, 244, 130, ruleColor * .6f, 1);
+            itemIcon = At(rightPanel, "Item portrait", 80, 36, 160, 126).gameObject.AddComponent<Image>();
             CenterAspectImage(itemIcon);
-            portraitEmpty = Label(rightPanel, "No item portrait", "Нет предмета", 11, 12, 42, 218, 28, mutedColor);
+            portraitEmpty = Label(rightPanel, "No item portrait", "Нет предмета", 15, 38, 87, 244, 30, mutedColor);
             portraitEmpty.alignment = TextAnchor.MiddleCenter;
-            itemName = Label(rightPanel, "Item name", "Голова", 20, 12, 110, 218, 28, boneColor);
-            Rule(rightPanel, "Item divider", 12, 140, 218);
-            itemState = Label(rightPanel, "Equipped state", "", 11, 12, 144, 218, 20, mutedColor);
-            description = Label(rightPanel, "Description", "", 10, 12, 166, 218, 30, mutedColor);
-            Rule(rightPanel, "Stat divider", 12, 198, 218);
-            Label(rightPanel, "Stat heading", "БОНУСЫ ПРЕДМЕТА", 12, 12, 202, 218, 22, mutedColor);
+            itemName = Label(rightPanel, "Item name", "Голова", 25, 38, 174, 244, 38, boneColor);
+            Rule(rightPanel, "Item divider", 38, 215, 244);
+            itemState = Label(rightPanel, "Equipped state", "", 15, 38, 220, 244, 25, mutedColor);
+            description = Label(rightPanel, "Description", "", 14, 38, 252, 244, 52, mutedColor);
+            Rule(rightPanel, "Stat divider", 38, 310, 244);
+            Label(rightPanel, "Stat heading", "БОНУСЫ ПРЕДМЕТА", 16, 38, 316, 244, 28, boneColor);
             for (int i = 0; i < totalLabels.Length; i++)
             {
-                Label(rightPanel, "Stat " + i, StatNames[i], 10, 15, 225 + i * 15, 170, 20, boneColor);
-                totalLabels[i] = Label(rightPanel, "Total " + i, "—", 10, 195, 225 + i * 15, 32, 20, boneColor);
+                Label(rightPanel, "Stat " + i, StatNames[i], 14, 40, 347 + i * 19, 190, 25, boneColor);
+                totalLabels[i] = Label(rightPanel, "Total " + i, "—", 14, 245, 347 + i * 19, 35, 25, boneColor);
                 totalLabels[i].alignment = TextAnchor.MiddleRight;
-                Rule(rightPanel, "Stat rule " + i, 12, 240 + i * 15, 218);
+                Rule(rightPanel, "Stat rule " + i, 38, 367 + i * 19, 244);
             }
-            action = Button(rightPanel, "Equipment action", "НАДЕТЬ", 12, 321, 218, 20, ApplySelected);
-            inventory = Panel(frame, "Slot inventory", 18, 50, 195, 346);
-            back = Button(inventory, "Back to equipment", "‹ Назад", 12, 9, 76, 22, () => Back());
-            inventoryTitle = Label(inventory, "Inventory category", "ГОЛОВА", 16, 12, 40, 171, 26, boneColor);
-            inventoryCount = Label(inventory, "Inventory count", "", 10, 12, 67, 171, 20, mutedColor);
-            Rule(inventory, "Inventory divider", 12, 90, 171);
-            ownedArea = At(inventory, "Owned items viewport", 12, 98, 171, 226);
+            action = Button(rightPanel, "Equipment action", "НАДЕТЬ", 38, 467, 244, 24, ApplySelected);
+            inventory = Panel(frame, "Slot inventory", 20, 82, 240, 500);
+            back = Button(inventory, "Back to equipment", "‹ Назад", 30, 35, 100, 28, () => Back());
+            inventoryTitle = Label(inventory, "Inventory category", "ГОЛОВА", 21, 30, 78, 180, 32, boneColor);
+            inventoryCount = Label(inventory, "Inventory count", "", 14, 30, 114, 180, 26, mutedColor);
+            Rule(inventory, "Inventory divider", 30, 145, 180);
+            ownedArea = At(inventory, "Owned items viewport", 30, 158, 180, 304);
             ownedContent = Scroll(ownedArea, "Owned items");
-            emptyInventory = Label(inventory, "Empty inventory", "Подходящих предметов пока нет.", 12, 18, 125, 159, 84, mutedColor);
+            emptyInventory = Label(inventory, "Empty inventory", "Подходящих предметов пока нет.", 16, 34, 210, 172, 110, mutedColor);
             emptyInventory.alignment = TextAnchor.MiddleCenter;
             inventory.gameObject.SetActive(false);
-            footerRule = Rule(frame, "Footer rule", 18, 414, 764);
-            status = Label(frame, "Window status", "", 10, 20, 420, 520, 20, mutedColor);
-            close = Button(frame, "Close", "ESC — закрыть", 610, 420, 172, 20, () => { if (!Back()) onClose?.Invoke(); });
+            footerRule = Rule(frame, "Footer rule", 40, 597, 1040);
+            status = Label(frame, "Window status", "", 14, 42, 600, 760, 25, boneColor);
+            close = Button(frame, "Close", "ESC — закрыть", 880, 598, 200, 26, () => { if (!Back()) onClose?.Invoke(); });
             LayoutWindow();
         }
         private void BuildCell(EquipmentHudCell cell, float x, float y, float width, float height)
@@ -136,21 +138,21 @@ namespace DarkFantasy.UI
             int i = (int)cell;
             var button = Button(loadout, "Cell " + cell, "", x, y, width, height, () => OpenInventory(cell));
             cellButtons[i] = button;
-            var icon = At(button.transform, "Item icon", 4, 4, width - 8, cell == EquipmentHudCell.HandReserve ? height - 8 : height - 28).gameObject.AddComponent<Image>();
+            var icon = At(button.transform, "Item icon", 18, 17, width - 36, cell == EquipmentHudCell.HandReserve ? height - 34 : height - 48).gameObject.AddComponent<Image>();
             CenterAspectImage(icon); cellIcons[i] = icon;
             if (cell != EquipmentHudCell.HandReserve)
             {
-                var captionBand = At(button.transform, "Slot caption band", 1, height - 20, width - 2, 19).gameObject.AddComponent<Image>();
+                var captionBand = At(button.transform, "Slot caption band", 19, height - 38, width - 38, 22).gameObject.AddComponent<Image>();
                 captionBand.color = new Color(.012f, .011f, .010f, .65f); captionBand.raycastTarget = false;
-                Rule(button.transform, "Slot caption divider", 5, height - 20, width - 10);
+                Rule(button.transform, "Slot caption divider", 20, height - 38, width - 40);
             }
-            cellCaptions[i] = Label(button.transform, "Slot label", cell == EquipmentHudCell.HandReserve ? "" : EquipmentHudLayout.Name(cell), 9, 2, height - 19, width - 4, 17, boneColor);
+            cellCaptions[i] = Label(button.transform, "Slot label", cell == EquipmentHudCell.HandReserve ? "" : EquipmentHudLayout.Name(cell), 12, 17, height - 35, width - 34, 22, boneColor);
             cellCaptions[i].alignment = TextAnchor.MiddleCenter;
             selectedFrames[i] = Border(button.transform, "Selected", 0, 0, width, height, boneColor, 1);
             selectedFrames[i].gameObject.SetActive(false);
             if (i < 2)
             {
-                activeMarks[i] = At(button.transform, "Active hand", 5, height - 22, width - 10, .5f).gameObject.AddComponent<Image>();
+                activeMarks[i] = At(button.transform, "Active hand", 23, height - 40, width - 46, 1f).gameObject.AddComponent<Image>();
                 activeMarks[i].color = boneColor; activeMarks[i].raycastTarget = false;
             }
         }
@@ -316,7 +318,12 @@ namespace DarkFantasy.UI
         {
             if (worldImage == null) return;
             worldImage.texture = texture; worldImage.gameObject.SetActive(texture != null);
-            shade.color = new Color(.015f, .02f, .025f, texture != null ? .12f : .52f);
+            shade.color = new Color(.008f, .011f, .016f, texture != null ? .76f : .94f);
+        }
+        public void SetPortraitTexture(Texture texture)
+        {
+            if (characterImage == null) return;
+            characterImage.texture = texture; characterImage.gameObject.SetActive(texture != null);
         }
         public void Show(bool show)
         {
@@ -343,12 +350,12 @@ namespace DarkFantasy.UI
             float height = safe.height > 0 ? safe.height : Mathf.Max(Screen.height, referenceHeight);
             float shift = InventoryShift;
             frame.sizeDelta = new Vector2(LayoutWidth, referenceHeight);
-            SetRect(loadout, 18 + shift, 50, 510, 346);
-            SetRect(rightPanel, 540 + shift, 50, 242, 346);
-            SetRect(headerRule, 220, 32, 562 + shift, .5f);
-            SetRect(footerRule, 18, 414, 764 + shift, .5f);
-            SetRect(close.GetComponent<RectTransform>(), 610 + shift, 420, 172, 20);
-            status.rectTransform.sizeDelta = new Vector2(520 + shift, 20);
+            SetRect(loadout, 20 + shift, 65, 740, 520);
+            SetRect(rightPanel, 780 + shift, 82, 320, 500);
+            SetRect(headerRule, 470, 52, 590 + shift, .5f);
+            SetRect(footerRule, 40, 597, 1040 + shift, .5f);
+            SetRect(close.GetComponent<RectTransform>(), 880 + shift, 598, 200, 26);
+            status.rectTransform.sizeDelta = new Vector2(760 + shift, 25);
             float fit = Mathf.Min(width / LayoutWidth, height / referenceHeight);
             float scale = fit >= 2 ? Mathf.Floor(fit) : Mathf.Max(.1f, fit);
             scaler.scaleFactor = canvas.scaleFactor = scale;
@@ -357,8 +364,8 @@ namespace DarkFantasy.UI
             if (backdrop != null)
             {
                 float y = frame.anchoredPosition.y + referenceHeight * .5f;
-                float lower = .5f + (y - 396) * scale / Mathf.Max(1, Screen.height);
-                float upper = .5f + (y - 50) * scale / Mathf.Max(1, Screen.height);
+                float lower = .5f + (y - 585) * scale / Mathf.Max(1, Screen.height);
+                float upper = .5f + (y - 65) * scale / Mathf.Max(1, Screen.height);
                 backdrop.SetFrame(SubjectViewportX, lower, upper);
             }
         }
@@ -382,8 +389,17 @@ namespace DarkFantasy.UI
         {
             var image = At(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
             image.color = panelColor; image.raycastTarget = true;
-            var border = Border(image.transform, "Frame", 0, 0, width, height, ruleColor, 1);
+            var border = Stone(image.transform, "Frame", "Panel", 0, 0, width, height, 28);
             MenuUi.Stretch(border);
+            return image.rectTransform;
+        }
+        private RectTransform Stone(Transform parent, string name, string asset, float x, float y, float width, float height, float border)
+        {
+            var image = At(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
+            image.sprite = Resources.Load<Sprite>("UI/Cathedral/" + asset);
+            image.color = Color.white; image.raycastTarget = false;
+            image.type = border > 0 ? Image.Type.Sliced : Image.Type.Simple;
+            if (image.sprite && border > 0) image.pixelsPerUnitMultiplier = Mathf.Max(image.sprite.border.x, image.sprite.border.y) / border;
             return image.rectTransform;
         }
         private RectTransform Rule(Transform parent, string name, float x, float y, float width)
@@ -413,7 +429,8 @@ namespace DarkFantasy.UI
         {
             var image = At(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
             image.color = panelColor; image.raycastTarget = true;
-            var border = Border(image.transform, "Frame", 0, 0, width, height, ruleColor, 1);
+            var border = name.StartsWith("Cell ") ? Stone(image.transform, "Frame", "Slot", 0, 0, width, height, 19)
+                : Border(image.transform, "Frame", 0, 0, width, height, ruleColor, 1);
             MenuUi.Stretch(border);
             var label = Label(image.transform, "Label", text, 10, 5, 2, width - 10f, height - 4f, boneColor);
             MenuUi.Stretch(label.rectTransform);

@@ -43,6 +43,8 @@ namespace DarkFantasy.EditorTools
         private static EquipmentWorldView equipmentWorld;
         private static Vector3 actorPosition;
         private static float inventoryDistance;
+        private static EquipmentCharacterPreview probedPortrait;
+        private static Vector3[] previewPoints;
         private static bool preparedGaze;
         private static Quaternion savedGameLook;
         private static float savedPitch, savedYaw;
@@ -70,6 +72,7 @@ namespace DarkFantasy.EditorTools
             {
                 WriteEditorState(state.ToString());
                 if (state == PlayModeStateChange.EnteredEditMode) RenderPipelineManager.beginCameraRendering -= ProbeStillPose;
+                RenderPipelineManager.endCameraRendering -= VerifySourcePose;
                 if (state != PlayModeStateChange.EnteredEditMode || !SessionState.GetBool(BackgroundOwned, false)) return;
                 Application.runInBackground = SessionState.GetBool(PreviousBackground, false);
                 SessionState.SetBool(BackgroundOwned, false);
@@ -97,8 +100,8 @@ namespace DarkFantasy.EditorTools
             var game = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
             game.Show(); game.maximized = true; game.Focus();
             evidence.Clear(); errors.Clear(); stage = 0; launched = false; preparedGaze = false;
-            probeBones = null; probePositions = null; probeSamples = 0; maxPoseDrift = maxPoseAngle = 0;
-            evidence.Add("Review=" + DateTime.UtcNow.ToString("O"));
+            probeBones = null; probePositions = null; probedPortrait = null; previewPoints = null; probeSamples = 0; maxPoseDrift = maxPoseAngle = 0;
+            evidence.Add("Review=Dark Cathedral " + DateTime.UtcNow.ToString("O"));
             timeout = EditorApplication.timeSinceStartup + 600;
             string failure = Output + "/failure.txt";
             if (File.Exists(failure)) File.Delete(failure);
@@ -278,14 +281,42 @@ namespace DarkFantasy.EditorTools
                         return;
                     }
                     actorPosition = hands.transform.position;
-                    inventoryDistance = Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, actorPosition);
+                    inventoryDistance = equipmentWorld.CaptureCamera.orthographicSize;
                     var model = hands.GetComponent<SkeletonBody>().Model;
                     probeBones = new[] { HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.RightHand }
                         .Select(bone => DarkFantasy.Locomotion.CharacterBones.Resolve(model, bone)).Where(bone => bone != null).ToArray();
                     Require(probeBones.Length == 3, "Still-pose probe requires real head, pelvis and hand bones.");
                     RenderPipelineManager.beginCameraRendering -= ProbeStillPose;
+                RenderPipelineManager.endCameraRendering -= VerifySourcePose;
                     RenderPipelineManager.beginCameraRendering += ProbeStillPose;
-                    Capture("inventory-before-drop"); Advance(21, .7); return;
+                    RenderPipelineManager.endCameraRendering += VerifySourcePose;
+                    var preview = equipmentWorld.Portrait;
+                    File.WriteAllText(Output + "/portrait-geometry.txt", "body=" + preview.BodyBounds + " camera=" + preview.Camera.transform.position + " size=" + preview.Camera.orthographicSize
+                        + "\n" + string.Join("\n", probeBones.Select(bone => bone.name + " source=" + bone.position + " scale=" + bone.lossyScale))
+                        + "\n" + string.Join("\n", new[] { HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.RightHand }.Select(bone => bone + " clone=" + preview.Locate(bone)))
+                        + "\n" + string.Join("\n", preview.VisualRoot.GetComponentsInChildren<MeshFilter>(true).Select(filter => filter.transform.parent.name + " mesh=" + filter.sharedMesh.bounds + " scale=" + filter.transform.lossyScale
+                            + " geometry=" + EquipmentWorldView.TransformBounds(filter.sharedMesh.bounds, filter.transform.localToWorldMatrix))));
+                    Capture("inventory-before-drop"); Advance(49, .7); return;
+                }
+                if (stage == 49)
+                {
+                    equipment.GetComponentInChildren<EquipmentWindowView>().OpenInventory(FocusCells[0]);
+                    Advance(50, .8); return;
+                }
+                if (stage >= 50 && stage <= 55)
+                {
+                    var cell = FocusCells[stage - 50];
+                    Require(equipmentWorld.Focus == cell && equipmentWorld.HasStandingPresentation, "Held portrait must use canonical standing data: " + cell);
+                    Capture("held-focus-" + cell.ToString().ToLowerInvariant());
+                    Advance(stage + 10, .7); return;
+                }
+                if (stage >= 60 && stage <= 65)
+                {
+                    var view = equipment.GetComponentInChildren<EquipmentWindowView>();
+                    int index = stage - 60;
+                    if (index + 1 < FocusCells.Length) { view.OpenInventory(FocusCells[index + 1]); Advance(51 + index, .8); }
+                    else { Require(view.Back(), "Held focus Back"); Advance(21, 1); }
+                    return;
                 }
                 if (stage == 21)
                 {
@@ -299,11 +330,11 @@ namespace DarkFantasy.EditorTools
                     Require(hands.Held == null && !item.IsHeld, "The real item must be dropped while the inventory stays open.");
                     Require(equipmentWorld.IsOpen && equipmentWorld.CaptureCamera, "Inventory camera closed during drop: panel="
                         + equipment.IsOpen + " focused=" + Application.isFocused + " actor=" + hands.transform.position);
-                    float after = Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, hands.transform.position);
+                    float after = equipmentWorld.CaptureCamera.orthographicSize;
                     Require(after < inventoryDistance * 1.25f && after > inventoryDistance * .7f, "Dropping a prop must keep the character's framing stable.");
                     Require(Mathf.Abs(after - inventoryDistance) < .03f, "Frozen standing pose must not resize its overview after dropping an item.");
                     Require(Vector3.Distance(actorPosition, hands.transform.position) < .05f, "Inventory framing must not move the actual player.");
-                    evidence.Add("Inventory camera distance before=" + inventoryDistance + " after=" + after + "; dropped prop displaced 12m; actor unmoved PASS");
+                    evidence.Add("Inventory orthographic size before=" + inventoryDistance + " after=" + after + "; dropped prop displaced 12m; actor unmoved PASS");
                     Capture("inventory-after-drop"); Advance(23, .7); return;
                 }
                 if (stage == 23)
@@ -319,7 +350,7 @@ namespace DarkFantasy.EditorTools
                         "All seven slots must stay available during focused browsing.");
                     Capture("focus-" + cell.ToString().ToLowerInvariant());
                     if (stage == 30)
-                        Require(Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, hands.transform.position + Vector3.up * 1.5f) < inventoryDistance,
+                        Require(equipmentWorld.CaptureCamera.orthographicSize < inventoryDistance * .65f,
                             "Head focus must move closer than the full-body overview.");
                     Advance(stage + 10, .7); return;
                 }
@@ -352,10 +383,40 @@ namespace DarkFantasy.EditorTools
                     Require(Vector3.Distance(actorPosition, hands.transform.position) < .05f, "Focus must not move the actual player.");
                     evidence.Add("Frontal overview, six slot focus views, seven cells, Back and preserved gameplay gaze PASS");
                     Require(probeSamples > 30 && maxPoseDrift < .0001f && maxPoseAngle < .01f, "Inventory rendered bones must stay still across animation ticks.");
-                    evidence.Add("Still render pose: samples=" + probeSamples + " maxPositionDrift=" + maxPoseDrift
+                    evidence.Add("Source unchanged / frozen replica: samples=" + probeSamples + " maxPositionDrift=" + maxPoseDrift
                         + " maxAngle=" + maxPoseAngle + " canonicalStanding=" + equipmentWorld.HasStandingPresentation + " PASS");
-                    equipment.CloseWindow(); Advance(24, .7); return;
+                    var controller = hands.GetComponent<CharacterController>();
+                    bool enabled = controller && controller.enabled;
+                    if (enabled) controller.enabled = false;
+                    hands.transform.position = actorPosition + hands.transform.right * 1.2f;
+                    if (enabled) controller.enabled = true;
+                    obstruction = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    obstruction.name = "Temporary portrait wall regression";
+                    obstruction.transform.position = hands.transform.position + hands.transform.forward * .65f + Vector3.up;
+                    obstruction.transform.rotation = Quaternion.LookRotation(hands.transform.forward);
+                    obstruction.transform.localScale = new Vector3(2, 3, .1f);
+                    Physics.SyncTransforms(); Advance(70, .8); return;
                 }
+                if (stage == 70)
+                {
+                    Require(Vector3.Distance(hands.transform.position, actorPosition) > .8f, "Second actual player position must differ from spawn.");
+                    Require(Mathf.Abs(equipmentWorld.CaptureCamera.orthographicSize - inventoryDistance) < .03f, "Nearby scene wall/player displacement must not resize the portrait.");
+                    Capture("inventory-near-wall");
+                    evidence.Add("Actual player displaced 1.2m, solid wall .65m in front: portrait framing stable PASS");
+                    Advance(71, .7); return;
+                }
+                if (stage == 71)
+                {
+                    Object.DestroyImmediate(obstruction); obstruction = null;
+                    var controller = hands.GetComponent<CharacterController>();
+                    bool enabled = controller && controller.enabled;
+                    if (enabled) controller.enabled = false;
+                    hands.transform.position = actorPosition;
+                    if (enabled) controller.enabled = true;
+                    Physics.SyncTransforms(); Advance(72, .8); return;
+                }
+                if (stage == 72) { Capture("inventory-final-overview"); Advance(73, .7); return; }
+                if (stage == 73) { equipment.CloseWindow(); Advance(24, .7); return; }
                 if (stage == 24)
                 {
                     Cursor.lockState = CursorLockMode.Locked;
@@ -385,20 +446,24 @@ namespace DarkFantasy.EditorTools
         private static void ProbeStillPose(ScriptableRenderContext context, Camera camera)
         {
             if (equipmentWorld == null || !equipmentWorld.IsOpen || camera != equipmentWorld.CaptureCamera || probeBones == null) return;
-            if (probePositions == null)
-            {
-                probePositions = probeBones.Select(bone => bone.localPosition).ToArray();
-                probeRotations = probeBones.Select(bone => bone.localRotation).ToArray();
-                File.WriteAllText(Output + "/pose-probe.txt", "actor=" + hands.transform.position + " model=" + hands.GetComponent<SkeletonBody>().Model.name
-                    + " camera=" + camera.transform.position + " standing=" + equipmentWorld.HasStandingPresentation + "\n"
-                    + string.Join("\n", probeBones.Select(bone => bone.name + " world=" + bone.position + " local=" + bone.localPosition)));
-            }
+            probePositions = probeBones.Select(bone => bone.localPosition).ToArray();
+            probeRotations = probeBones.Select(bone => bone.localRotation).ToArray();
+            var preview = equipmentWorld.Portrait;
+            var points = new[] { HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.RightHand }.Select(bone => preview.Locate(bone).Value).ToArray();
+            if (probedPortrait != preview) { probedPortrait = preview; previewPoints = points; }
+            for (int i = 0; i < points.Length; i++)
+                maxPoseDrift = Mathf.Max(maxPoseDrift, Vector3.Distance(points[i], previewPoints[i]));
+            Require(preview.VisualRoot.GetComponentsInChildren<MonoBehaviour>(true).Length == 0, "Replica cannot contain gameplay scripts.");
+            probeSamples++;
+        }
+        private static void VerifySourcePose(ScriptableRenderContext context, Camera camera)
+        {
+            if (equipmentWorld == null || !equipmentWorld.IsOpen || camera != equipmentWorld.CaptureCamera || probePositions == null) return;
             for (int i = 0; i < probeBones.Length; i++)
             {
                 maxPoseDrift = Mathf.Max(maxPoseDrift, Vector3.Distance(probePositions[i], probeBones[i].localPosition));
                 maxPoseAngle = Mathf.Max(maxPoseAngle, Quaternion.Angle(probeRotations[i], probeBones[i].localRotation));
             }
-            probeSamples++;
         }
         private static void AimAtPickup(Quaternion look)
         {
@@ -441,7 +506,7 @@ namespace DarkFantasy.EditorTools
         private static void WriteEditorState(string reason)
         {
             Directory.CreateDirectory(Output);
-            File.WriteAllText(Output + "/editor-state.txt", DateTime.UtcNow.ToString("O") + " minimal-hud-v2 " + reason
+            File.WriteAllText(Output + "/editor-state.txt", DateTime.UtcNow.ToString("O") + " dark-cathedral-v1 " + reason
                 + " playing=" + EditorApplication.isPlaying + " changing=" + EditorApplication.isPlayingOrWillChangePlaymode
                 + " paused=" + EditorApplication.isPaused + " compiling=" + EditorApplication.isCompiling + " updating=" + EditorApplication.isUpdating);
         }

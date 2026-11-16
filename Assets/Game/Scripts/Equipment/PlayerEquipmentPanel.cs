@@ -146,7 +146,7 @@ namespace DarkFantasy.Equipment
             var hands = GetComponent<ItemHands>();
             var eye = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
             worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
-            worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow);
+            worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow, texture => { if (view != null) view.SetPortraitTexture(texture); });
         }
         public void HandleBack() { if (view == null || !view.Back()) CloseWindow(); }
         public void CloseForMenu() => CloseWindow();

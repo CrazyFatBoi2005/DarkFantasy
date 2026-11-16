@@ -195,3 +195,9 @@ Seven cells (four clothing, amulet, two switchable hand positions), actual playe
 After reviewing the minimal version, the user chose more Gothic decoration on the outer window and around the character, while retaining simple readable slots. Inventory opens with a frontal character and subdued live location background. Explicit slot selection smoothly focuses its body region; Back returns overview. Presentation must preserve the actual gameplay gaze/body pose on close. [Approved design](../superpowers/specs/2026-11-16-gothic-equipment-focus-design.md); implementation/validation status belongs in the UI guide.
 
 The user additionally requested a still character without twitching. Inventory holds one calm standing presentation and stable framing bounds; only explicit camera transitions move. Gameplay animation, physics and global 8-fps pose cadence remain active.
+
+### 2026-11-16 — Selected Dark Cathedral presentation
+
+The user selected B — «Тёмный собор»: detailed carved stone frames and a substantial pale-edged character arch replace Gothic minimalism. Seven cells, real item models, compatible-item browsing and the retained right-side card remain accepted. The character must remain still, large and naturally articulated. The previous implementation's distant/broken closeups are rejected; use the [selected implementation contract](../superpowers/specs/2026-11-16-dark-cathedral-implementation.md). Runtime validation is tracked separately in the UI guide.
+
+Follow-up visual requirement: Gothic stone UI must match the setting's low-poly / PSX rendering. B supplies the architectural composition, while the current fine carving is a checkpoint awaiting that stylistic pass. User requested current screenshots now and continuation later.
