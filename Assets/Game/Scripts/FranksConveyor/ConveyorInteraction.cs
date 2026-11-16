@@ -13,6 +13,8 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private ConveyorLevel level;
         [SerializeField] private RuneFreightLift lift;
         public FarmAction Action => action;
+        public Transform OutlineRoot => action == FarmAction.Crank
+            && TryGetComponent<WellCrank>(out var crank) && crank.VisualRoot ? crank.VisualRoot : transform;
         public RuneFreightLift Lift => lift;
         public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
         public string Label => TryGetComponent<DoorInteract>(out var door) ? door.Label : label;

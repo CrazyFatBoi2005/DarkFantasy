@@ -1,6 +1,7 @@
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.UI;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace DarkFantasy.EditorTests
@@ -73,6 +74,22 @@ namespace DarkFantasy.EditorTests
                 Assert.That(crank.Angle, Is.EqualTo(30f).Within(.001f));
             }
             finally { Object.DestroyImmediate(root); }
+        }
+
+        [Test]
+        public void SharedPlayerOutlineUsesOnlyTheAuthoredMovingHandle()
+        {
+            var player = AssetDatabase.LoadAssetAtPath<GameObject>(EditorTools.SharedPlayer.Path);
+            Assert.That(player.GetComponent<ConveyorAimHighlight>().enabled, Is.True);
+            var well = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/InteractiveWell/InteractiveWell.prefab");
+            var crank = well.GetComponentInChildren<WellCrank>();
+            var interaction = crank.GetComponent<ConveyorInteraction>();
+            var outlineRoot = interaction.OutlineRoot;
+            Assert.That(outlineRoot, Is.Not.SameAs(interaction.transform));
+            Assert.That(outlineRoot.parent, Is.SameAs(interaction.transform.parent));
+            var renderers = outlineRoot.GetComponentsInChildren<MeshRenderer>();
+            Assert.That(renderers, Is.Not.Empty);
+            Assert.That(renderers.Length, Is.LessThan(well.GetComponentsInChildren<MeshRenderer>().Length));
         }
 
         private static ConveyorInteraction MakeCrank(Transform parent, out WellCrank crank, out Transform pivot)
