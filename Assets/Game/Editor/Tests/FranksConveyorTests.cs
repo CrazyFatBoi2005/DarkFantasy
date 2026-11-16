@@ -6,6 +6,35 @@ namespace DarkFantasy.EditorTests
     public sealed class FranksConveyorTests
     {
         [Test]
+        public void ThreadReturnSelectsAnUnoccupiedStaticLanding()
+        {
+            var floor = new GameObject("Landing floor");
+            var obstacle = new GameObject("Occupied landing");
+            var center = new Vector3(170, 200, 170);
+            try
+            {
+                floor.transform.position = center - Vector3.up * .2f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(3f, .4f, 2f);
+                obstacle.transform.position = center + Vector3.up * .2f;
+                obstacle.AddComponent<SphereCollider>().radius = .19f;
+                var support = new Bounds(center + Vector3.up * .25f, new Vector3(2f, 1f, 1f));
+                Physics.SyncTransforms();
+
+                Assert.That(ConveyorLevel.TryLanding(support, out var landed), Is.True);
+                Assert.That(landed.x, Is.LessThan(center.x - .4f), "The occupied center must not be used.");
+
+                floor.AddComponent<Rigidbody>().isKinematic = true;
+                Physics.SyncTransforms();
+                Assert.That(ConveyorLevel.TryLanding(support, out _), Is.False, "A moving platform is not a safe support.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(obstacle);
+                Object.DestroyImmediate(floor);
+            }
+        }
+
+        [Test]
         public void FarmDoorUsesTheSameReachForAimAndUse()
         {
             var root = new GameObject("Interaction range test");

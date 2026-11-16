@@ -1,0 +1,45 @@
+# Handoff: Conveyor thread return
+
+## Current State Summary
+
+First lower bunker slice implemented on Herdr workspace wCD, branch codex/conveyor-thread-return from origin/main at d09c61de. Shared player prefab and scene geometry are intact. The main checkout contains unrelated work and was not edited. Runtime acceptance remains pending.
+
+## Important Context
+
+The design source is the main checkout's docs/game-design/thread-return-spec.md (11 Nov, including the overriding approved ash and ally revive rules). It was absent from origin/main. The user explicitly selected staying in skull form after landing in solo. Approvals cover body ash, individual return and initial level work. Do not replace the common player prefab or the team's checkpoint rules.
+
+## Work Completed
+
+Integrated lower hazard handling into ConveyorLevel and the existing SkeletonWorld snapshot relay. Reuse original death, skull physics, input, and thread material. Preserve actual visited support history; recheck static floor and occupancy at placement. Added one EditMode test of static clear landing versus occupied and moving support. Updated the game design index and linked the slice documentation.
+
+## Decisions Made
+
+- The first region is the lower bunker bypass, anchored to the existing current route rather than the retired straight pier.
+- In sole-player mode the skull can move after landing; body revival remains the existing ally mechanic.
+- Individual returns leave the world state in place. Team checkpoint restore cancels pending individual placements and clears visits.
+- Existing player prefab is shared; only the farm level installs the lost-skull handler.
+
+## Critical Files
+
+- Assets/Game/Scripts/FranksConveyor/ConveyorLevel.ThreadReturn.cs
+- Assets/Game/Scripts/FranksConveyor/ConveyorLevel.Checkpoints.cs
+- Assets/Game/Scripts/Skeleton/SkeletonWorld.cs
+- Assets/Game/Scripts/Skeleton/SkeletonPartView.cs
+- Assets/Game/Scripts/Skeleton/SkeletonBody.cs
+- Assets/Game/Editor/Tests/FranksConveyorTests.cs
+- docs/game-design/conveyor-thread-return.md
+
+## Validation Performed
+
+Runtime sources compiled with the Unity 6000.5.10f1 C# compiler and installed assembly references. git diff --check passed. Unity scene, test runner, visual effect and two-client proof require an editor slot. Two distinct live projects occupy the slots; do not close another checkout's editor. The proof must exercise the real farm lobby prefab.
+
+## Blockers and Open Questions
+
+Check collision geometry around all four anchors, the bounds above water, access by a skull, timing for a remote owner, and the occupied-landing case. No confirmed reserved emergency area if every visited landing is blocked. Missing VFX/audio acceptance and visual evidence keep the PR in draft. Carried-skull release, required cargo return and full upper level coverage remain separate follow-up work.
+
+## Immediate Next Steps
+
+1. Once a slot is available, run FranksConveyorTests and the real-scene fall and repeat-fall proof. Test remote owner and simultaneous landings when a second slot is available.
+2. Check that the skull can progress beyond the lower bypass in solo, and attach labeled visual evidence from the game to the draft PR before requesting review.
+3. Extend authored coverage to the yard/coast and other hazards after the lower section is validated. Convert inline route bounds to clearly visible scene anchors when expanding coverage.
+4. Herdr cleanup waits for verified integration into pushed main. Do not remove this worktree or the remote branch while the draft is open.

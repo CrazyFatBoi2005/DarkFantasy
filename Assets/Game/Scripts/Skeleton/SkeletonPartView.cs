@@ -58,6 +58,38 @@ namespace DarkFantasy.Skeleton
         private Vector3? deathLaunch;
         private bool deathFlight;
         public bool DeathLanded { get; private set; }
+        public bool Returning { get; private set; }
+        public Vector3 ReturnDirection { get; private set; }
+        private float returnStarted, returnEnded = float.NegativeInfinity;
+        private DarkFantasy.VFX.HeadBindingThreads returnThreads;
+        internal void SetReturning(bool value, Vector3 direction)
+        {
+            if (value == Returning) return;
+            Returning = value;
+            ReturnDirection = direction;
+            if (value) returnStarted = Time.unscaledTime;
+            else { returnEnded = Time.unscaledTime; returnThreads?.Hide(); }
+        }
+
+        public float ReturnBlackout
+        {
+            get
+            {
+                float elapsed = Time.unscaledTime - returnStarted;
+                // Time out locally if the connection drops before the completion snapshot.
+                if (Returning) return elapsed < 2f ? Mathf.Clamp01((elapsed - .18f) / .16f) : 0f;
+                return Mathf.Clamp01(1f - (Time.unscaledTime - returnEnded) / .22f);
+            }
+        }
+
+        internal void LandFromReturn(Vector3 position)
+        {
+            transform.position = PhysicsBody.position = position;
+            PhysicsBody.linearVelocity = PhysicsBody.angularVelocity = Vector3.zero;
+            safePosition = position;
+            if (deathFlight) DeathLanded = true;
+        }
+
         public bool DeathFlightPending => deathFlight && !DeathLanded;
         internal Renderer ArmVisual => skin;
         internal void PrepareDeathFlight(Vector3 velocity) { deathFlight = true; deathLaunch = velocity; }
@@ -170,6 +202,7 @@ namespace DarkFantasy.Skeleton
             }
             if (!authority)
             {
+                SetReturning(value.Returning, value.ReturnDirection);
                 deathFlight = value.DeathStage != 0;
                 DeathLanded = value.DeathStage == 2;
                 if (value.Location == PartLocation.World) transform.SetPositionAndRotation(value.Position, value.Rotation);
@@ -262,6 +295,7 @@ namespace DarkFantasy.Skeleton
             if (!initialized || !applied) return;
             UpdatePose(); FollowEquipment(); RefreshSkullLayer();
             if (reviveVisual) reviveVisual.Evaluate(SampledReviveProgress, transform.position);
+            DrawReturnThreads();
         }
         private void UpdatePose()
         {
@@ -332,6 +366,25 @@ namespace DarkFantasy.Skeleton
                 }
             }
         }
+        private void DrawReturnThreads()
+        {
+            if (!Returning || Time.unscaledTime - returnStarted > .5f || Location != PartLocation.World ||
+                (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
+            {
+                returnThreads?.Hide();
+                return;
+            }
+            var tip = transform.position;
+            if (returnThreads == null)
+            {
+                var material = Resources.Load<Material>("VFX/HeadBindingThreads");
+                if (!material) return;
+                returnThreads = new DarkFantasy.VFX.HeadBindingThreads(transform, material);
+            }
+            returnThreads.Update(tip + ReturnDirection * .7f, tip, true, true, Time.unscaledTime,
+                new Color(.74f, .73f, .66f), 1f, new Bounds(tip, Vector3.one * .26f), gameObject.layer);
+        }
+
         public bool Grounded(LayerMask mask)
         {
             foreach (var hit in Physics.RaycastAll(transform.position + Vector3.up * .04f, Vector3.down, .3f, mask, QueryTriggerInteraction.Ignore))
