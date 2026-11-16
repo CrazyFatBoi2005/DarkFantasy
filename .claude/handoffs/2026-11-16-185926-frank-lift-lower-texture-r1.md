@@ -13,15 +13,15 @@
 
 ## Current State Summary
 
-The user edits the backyard in their own main while this worktree handles sublevel art. The current pass uses new color maps in three dedicated existing materials; the scene, collision, game logic, and global lighting and grading are unchanged. The asset base color was prepared locally from project sources; the live Blender connector was unavailable. There was no Meshy usage.
+The user edits the backyard in their own main while this worktree handles sublevel art. The current pass uses new color maps in three dedicated existing materials; only four shaft renderers and mesh references changed in the scene. Collision, game logic, global lighting and grading are unchanged. The asset base color was prepared locally from project sources; the live Blender connector was unavailable. There was no Meshy usage.
 
 ## Codebase Understanding
 
-The farm's material instances are already assigned to distinct zones. Keeping their GUIDs and changing their base maps allows scene edits to merge without a Unity scene conflict. The lift and lower corridor share one masonry material; the cabin, gates and lift shell reuse a UV atlas. The shaft roof and floor magic retain their existing materials. The server lift replicates a trip start and duration and currently maps them to a linear cabin displacement; this pass does not adjust that behavior.
+The farm's material instances are already assigned to distinct zones. The new maps are 64×64. All four shaft walls use one material and continuous meter-scale UVs. The eight scene reference edits are confined to the shaft; a separately edited live scene still needs a Git merge. The lift and lower corridor share one masonry material; the cabin, gates and lift shell reuse a UV atlas. The shaft roof and floor magic retain their existing materials. The server lift replicates a trip start and duration and currently maps them to a linear cabin displacement; this pass does not adjust that behavior.
 
 ## Files Modified
 
-- `Assets/Game/Art/FarmSublevelTextureR1/`: two 128×128 tiled color maps and one 256×256 cabin atlas.
+- `Assets/Game/Art/FarmSublevelTextureR1/`: two 64×64 tiled color maps, one 64×64 cabin atlas, one shaft material and four UV-only mesh copies.
 - Existing materials `Bunker corridor masonry.mat`, `Worn flags.mat` and `StoneLift_PaintedStone.mat`.
 - [Plan and evidence](../../docs/levels/franks-lift-and-lower-review.md).
 
@@ -39,11 +39,11 @@ Keep the user-approved dark bunker plan and floor magic. Use a consistent hewn s
 
 ## Validation
 
-Matched comparison frames use the existing first-person camera and 224-line world render. The in-shaft camera is staged at a reference elevation for material review; it does not validate motion or multiplayer. No scene changes are included in the texture branch. EditMode: 10/10 targeted tests in RuneFreightLiftCargoTests and FarmArrivalRegressionTests.
+Matched comparison frames use the existing first-person camera and 224-line world render. The in-shaft camera is staged at a reference elevation for material review; it does not validate motion or multiplayer. The two shaft corners were verified in the 224-line Game view; positions and triangles and the scene’s 1306 inspected physics component records were unchanged. Before the UV-only correction, EditMode: 10/10 targeted tests in RuneFreightLiftCargoTests and FarmArrivalRegressionTests.
 
 ## Important Context
 
-Keep this branch free of changes to the scene file so the user can continue editing the yard. The proposed lift easing needs separate engineering and a two-player verification.
+Keep scene edits confined to the four wall references in the shaft so the user can continue editing the yard. The proposed lift easing needs separate engineering and a two-player verification.
 
 ## Environment State
 
