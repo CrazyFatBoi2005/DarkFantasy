@@ -19,6 +19,8 @@ namespace DarkFantasy.EditorTools
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
         const float BasementTurnX = 7.10f, BasementStartZ = -2.41f, BasementTurnZ = -3.65f;
         const float StairRise = .17f;
+        const float PlanScale = 1.04f;
+        const float DoorWidth = 1.20f, DoorHeight = 2.15f;
         const float Upper = 16 * StairRise, Lower = -15 * StairRise;
         const string DoorDirectory = "Assets/Game/Art/FranksFarmArchitecture";
         const string DoorPath = DoorDirectory + "/FrankHouseGreyboxDoor.prefab";
@@ -37,6 +39,7 @@ namespace DarkFantasy.EditorTools
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Frank's house | three-floor greybox").transform;
+            root.localScale = new Vector3(PlanScale, 1, PlanScale);
             var floor = Material("StageFloor");
             var wall = Material("StageGrid");
             var stairs = Material("StageAxisZ");
@@ -85,7 +88,7 @@ namespace DarkFantasy.EditorTools
             Slab(outside, "Window landing", Right, 9.13f, -4.60f,-3.60f,Upper,stairs);
 
             var player = new GameObject("Player");
-            player.transform.position = new Vector3(Hall,.045f,BaseZ-1.8f);
+            player.transform.position = PlanPoint(new Vector3(Hall,.045f,BaseZ-1.8f));
             var camera = new GameObject("Player camera").AddComponent<Camera>();
             camera.transform.SetParent(player.transform, false);
             camera.transform.localPosition = Vector3.up * 1.62f;
@@ -122,7 +125,7 @@ namespace DarkFantasy.EditorTools
             upper.gameObject.SetActive(false);
             outside.gameObject.SetActive(false);
             Capture(camera, "overview", new Vector3(0,24,0), Quaternion.Euler(90,0,0), true);
-            Capture(camera, "hall", camera.transform.position, camera.transform.rotation, false);
+            Capture(camera, "hall", new Vector3(Hall,1.665f,BaseZ-1.8f), Quaternion.identity, false);
             Capture(camera, "stairs", new Vector3(-2.75f,1.7f,-4.0f),
                 Quaternion.LookRotation(new Vector3(5f,1.3f,0)), false);
             Capture(camera, "basement", new Vector3(6.61f,1.7f,-1.05f),
@@ -228,6 +231,8 @@ namespace DarkFantasy.EditorTools
             return child;
         }
 
+        static Vector3 PlanPoint(Vector3 p) => new Vector3(p.x * PlanScale, p.y, p.z * PlanScale);
+
         static Material Material(string name) => AssetDatabase.LoadAssetAtPath<Material>(MaterialPath + name + ".mat");
 
         static void Block(Transform parent, string name, Vector3 position, Vector3 dimensions, Material material)
@@ -269,11 +274,19 @@ namespace DarkFantasy.EditorTools
             var cursor = start;
             foreach (var c in cuts)
             {
-                Segment(cursor,c.lo,0,height);
-                Segment(c.lo,c.hi,0,c.sill);
-                Segment(c.lo,c.hi,c.lintel,height,true);
-                if (c.sill == 0) PlaceDoor(wall,alongZ,axis,c.lo,c.hi,c.lintel,swingWest);
-                cursor = c.hi;
+                var isDoor = c.sill == 0;
+                var center = (c.lo+c.hi)*.5f;
+                var halfWidth = DoorWidth/(2*PlanScale);
+                var lo = isDoor ? center-halfWidth : c.lo;
+                var hi = isDoor ? center+halfWidth : c.hi;
+                var lintel = isDoor ? DoorHeight : c.lintel;
+                if (lo < cursor || hi > end || lintel >= height)
+                    throw new InvalidOperationException($"Opening does not fit in {name}.");
+                Segment(cursor,lo,0,height);
+                Segment(lo,hi,0,c.sill);
+                Segment(lo,hi,lintel,height,true);
+                if (isDoor) PlaceDoor(wall,alongZ,axis,lo,hi,lintel,swingWest);
+                cursor = hi;
             }
             Segment(cursor,end,0,height);
         }
@@ -308,15 +321,35 @@ namespace DarkFantasy.EditorTools
                 Physics.SyncTransforms();
                 void Clear(Vector3 a, Vector3 b)
                 {
+                    a = PlanPoint(a);
+                    b = PlanPoint(b);
                     var d=b-a;
                     if (Physics.Raycast(a,d.normalized,out var hit,d.magnitude,~0,QueryTriggerInteraction.Ignore))
                         throw new InvalidOperationException($"Blocked passage {a} to {b} by {hit.collider.name}");
                 }
                 void Height(float x,float z,float from,float expected)
                 {
-                    if (!Physics.Raycast(new Vector3(x,from,z),Vector3.down,out var hit,9,~0,QueryTriggerInteraction.Ignore)
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,from,z)),Vector3.down,out var hit,9,~0,QueryTriggerInteraction.Ignore)
                         || Mathf.Abs(hit.point.y-expected)>.02f)
                         throw new InvalidOperationException($"Wrong floor or tread at {x}, {z}, expected {expected}");
+                }
+                foreach (var panel in panels)
+                {
+                    var hinge = panel.transform.parent;
+                    var center = panel.transform.position;
+                    var widthAxis = hinge.right;
+                    var floor = hinge.position.y-.015f;
+                    bool WallAtOffset(float sideways, float height)
+                    {
+                        var point = new Vector3(center.x,floor+height,center.z)+widthAxis*sideways;
+                        var normal = hinge.forward;
+                        return Physics.Raycast(point-normal*.3f,normal,.6f,~0,QueryTriggerInteraction.Ignore);
+                    }
+                    var half = DoorWidth*.5f;
+                    if (WallAtOffset(-half+.01f,1.3f) || WallAtOffset(half-.01f,1.3f)
+                        || !WallAtOffset(-half-.01f,1.3f) || !WallAtOffset(half+.01f,1.3f)
+                        || WallAtOffset(0,DoorHeight-.01f) || !WallAtOffset(0,DoorHeight+.01f))
+                        throw new InvalidOperationException($"Doorway is not {DoorWidth:F2} × {DoorHeight:F2} m: {hinge.parent.name}");
                 }
                 Clear(new Vector3(Hall,1.25f,BaseZ-.4f),new Vector3(Hall,1.25f,YardZ+.4f));
                 Clear(new Vector3(-4,1.25f,3.68f),new Vector3(1,1.25f,3.68f));
@@ -331,8 +364,8 @@ namespace DarkFantasy.EditorTools
                 Clear(new Vector3(4.72f,Lower+1.25f,-.1f),new Vector3(6.7f,Lower+1.25f,-.1f));
                 Clear(new Vector3(2,Lower+1.25f,-1.9f),new Vector3(-.65f,Lower+1.25f,-1.9f));
                 Clear(new Vector3(-.65f,Lower+1.25f,-1.9f),new Vector3(-.65f,Lower+1.25f,1.16f));
-                var fromDoor = new Vector3(4,Lower+1.55f,-.1f);
-                var discovery = new Vector3(-.65f,Lower+1.5f,1.68f);
+                var fromDoor = PlanPoint(new Vector3(4,Lower+1.55f,-.1f));
+                var discovery = PlanPoint(new Vector3(-.65f,Lower+1.5f,1.68f));
                 var direction = discovery-fromDoor;
                 if (!Physics.Raycast(fromDoor,direction.normalized,out var blocker,direction.magnitude) ||
                     blocker.collider.name != "Sightline partition in store")
@@ -367,10 +400,10 @@ namespace DarkFantasy.EditorTools
                 renderer => renderer.gameObject.name.EndsWith(" | lintel", StringComparison.Ordinal));
             try
             {
-                t.SetPositionAndRotation(position,rotation);
+                t.SetPositionAndRotation(PlanPoint(position),rotation);
                 if (overhead) foreach (var lintel in lintels) lintel.enabled = false;
                 camera.orthographic = overhead;
-                camera.orthographicSize = planSize;
+                camera.orthographicSize = planSize * PlanScale;
                 camera.targetTexture = rt;
                 camera.Render();
                 RenderTexture.active = rt;
