@@ -58,3 +58,7 @@ Unity 6000.5.10f1. The user freed an editor slot, allowing the separate study ch
 
 - [Game design notes: readability](../../notes/01_геймдизайн.md#уровни-пейсинг-читаемость)
 - [Shared prefab and scene rules](../../docs/team/shared-prefabs-and-scenes.md)
+
+## Follow-up: Accepted B applied to the Conveyor daytime scene
+
+The user explicitly preferred B, authorized the first lighting pass in FranksConveyor only, and deferred sound polish. The saved scene uses its existing visual study controller: 0.4235 directional intensity, full directional shadow strength, reduced ambient and reflection, existing task lights; palette, fog, and exposure unchanged. Captured matching road and lower pen camera views and verified the authored Rest → NightDelivery transition in Play Mode by advancing directly to Rest. No full mission playthrough or night visibility test. Review the [production scene comparison](../../docs/testing/player-lighting/conveyor-day.png) in PR #66. The house worktree remains independent. Remove the worktree only after merge and a check for outputs worth preserving.
