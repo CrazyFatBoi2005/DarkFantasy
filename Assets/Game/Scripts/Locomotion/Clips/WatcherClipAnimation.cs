@@ -159,6 +159,7 @@ namespace DarkFantasy.Locomotion
             return false;
         }
         private WatcherUhpaLocomotion procedural;
+        private ProceduralRig postureRig;
         private PlayerRagdoll ragdoll;
         private StealthTarget stealth;
         private WatcherLegLoss legLoss;
@@ -245,8 +246,8 @@ namespace DarkFantasy.Locomotion
         /// an action without clips is under way or the body moves in a direction no clip covers.
         /// </summary>
         public static bool ClipsOwnPose(bool physicsPose, bool crawling, bool climbing, bool legMissing, bool poseFading,
-            bool directionCovered)
-            => !physicsPose && !crawling && !climbing && !legMissing && !poseFading && directionCovered;
+            bool directionCovered, bool seated = false)
+            => !seated && !physicsPose && !crawling && !climbing && !legMissing && !poseFading && directionCovered;
 
         /// <summary>
         /// Where a jump clip is during the flight. <paramref name="verticalSpeed"/> falls from the take-off speed to
@@ -287,6 +288,7 @@ namespace DarkFantasy.Locomotion
             mover = GetComponent<PlayerBodyMover>();
             source = mover;
             procedural = GetComponent<WatcherUhpaLocomotion>();
+            postureRig = GetComponent<ProceduralRig>();
             ragdoll = GetComponent<PlayerRagdoll>();
             stealth = GetComponent<StealthTarget>();
             controller = GetComponent<CharacterController>();
@@ -988,11 +990,14 @@ namespace DarkFantasy.Locomotion
             if (!FindSource() || (!remote && mover.ExternalMotion)) return false;
             if (legLoss == null) legLoss = GetComponent<WatcherLegLoss>();
             bool physicsPose = ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising);
-            bool crawling = (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
+            bool seated = postureRig != null && postureRig.SeatedHipHeight.HasValue;
+            bool crawling = (source is DarkFantasy.Net.RemoteLocomotionSource measured && measured.Crawling)
+                            || (stealth != null && (stealth.SneakRequested || stealth.CrawlIntent))
                             || (procedural != null && procedural.CrawlWeight > 0f);
             // The ledge climb and the vault have no clips yet; the jump has.
             var stage = procedural != null && procedural.Traversal != null ? procedural.Traversal.Current : WatcherTraversal.Stage.None;
-            bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun;
+            bool climbing = stage == WatcherTraversal.Stage.MantleClimb || stage == WatcherTraversal.Stage.VaultRun
+                            || (procedural != null && procedural.RemoteMantling);
             bool fading = procedural != null && procedural.PoseFading;
             Vector3 local = transform.InverseTransformDirection(source.WorldVelocity);
             var planar = new Vector2(local.x, local.z);
@@ -1001,7 +1006,7 @@ namespace DarkFantasy.Locomotion
             bool covered = action != Action.Move
                 ? motionSet.Idle != null
                 : motionSet.AngleToNearestClip(planar) <= coveredAngle || motionSet.Brackets(planar);
-            return ClipsOwnPose(physicsPose, crawling, climbing, legLoss != null && legLoss.AnyMissing, fading, covered);
+            return ClipsOwnPose(physicsPose, crawling, climbing, legLoss != null && legLoss.AnyMissing, fading, covered, seated);
         }
 
         private static float Smooth(float t) => t * t * (3f - 2f * t);

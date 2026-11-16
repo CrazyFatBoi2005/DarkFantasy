@@ -27,6 +27,8 @@ namespace DarkFantasy.EditorTests
         public void ClipsOwnThePoseOnlyForAnUprightHealthyBody()
         {
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, false, false, false, true), Is.True);
+            Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, false, false, false, true, seated: true),
+                Is.False, "an idle clip must leave the seated hips and legs alone");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(true, false, false, false, false, true), Is.False, "ragdoll");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, true, false, false, false, true), Is.False, "crawl");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, true, false, false, true), Is.False, "ledge climb, vault");

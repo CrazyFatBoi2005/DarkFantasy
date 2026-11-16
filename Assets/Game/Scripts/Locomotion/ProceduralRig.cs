@@ -898,8 +898,9 @@ namespace DarkFantasy.Locomotion
             WrongnessProfile wrongness = Wrongness.Evaluate(source.Wrongness);
             if (stealthTarget == null) stealthTarget = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             var patrol = source as PlatformPatrol;
-            bool wantsSneak = patrol != null ? patrol.Sneaking
-                : stealthTarget != null && stealthTarget.SneakRequested;
+            bool wantsSneak = !SeatedHipHeight.HasValue && (patrol != null ? patrol.Sneaking
+                : source is DarkFantasy.Net.RemoteLocomotionSource remote ? remote.Crawling
+                : stealthTarget != null && stealthTarget.SneakRequested);
             if (crawlItems == null) crawlItems = GetComponent<DarkFantasy.Items.ItemHands>();
             int occupiedHands = crawlItems != null && crawlItems.Held != null ? crawlItems.Held.HandCount : 0;
             wantsSneak &= DarkFantasy.Stealth.StealthTarget.CanCrawl(occupiedHands);

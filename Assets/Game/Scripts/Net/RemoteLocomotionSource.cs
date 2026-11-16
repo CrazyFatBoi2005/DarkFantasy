@@ -1,4 +1,5 @@
 using DarkFantasy.Locomotion;
+using UHPA.Gait;
 using UnityEngine;
 
 namespace DarkFantasy.Net
@@ -9,9 +10,7 @@ namespace DarkFantasy.Net
     /// so leaving it on would have every client walking every other client's zombie — which leaves
     /// the rig with a dead source and the character glides frozen in its last pose.
     ///
-    /// Everything here is differentiated from the transform NetworkTransform replicates. That is
-    /// the whole trick: the rig only ever asked for velocity, facing and a ground plane, and a
-    /// replicated transform carries all three. Nothing about the gait needs to go over the wire.
+    /// Continuous movement comes from the replicated transform; crawl and mantle come from the owner.
     ///
     /// Runs in FixedUpdate-independent Update and smooths acceleration the same way the mover
     /// does, because raw frame-to-frame deltas off an interpolated transform are noise.
@@ -35,6 +34,10 @@ namespace DarkFantasy.Net
 
         [SerializeField] private float takeoffSpeed = 3f;
         [SerializeField] private float terminalSpeed = -13f;
+
+        private NetPlayer player;
+        internal bool Crawling => player != null && player.Crawling;
+        internal UHPAMantleCommand Mantle => player != null && player.IsSpawned ? player.RemoteMantle : default;
 
         private Vector3 previousPosition;
         private Vector3 velocity;
@@ -79,6 +82,7 @@ namespace DarkFantasy.Net
 
         private void Awake()
         {
+            player = GetComponent<NetPlayer>();
             if (controller == null) controller = GetComponent<CharacterController>();
         }
 

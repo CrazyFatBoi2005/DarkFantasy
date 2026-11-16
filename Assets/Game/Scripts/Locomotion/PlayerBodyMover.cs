@@ -71,6 +71,8 @@ namespace DarkFantasy.Locomotion
 
         [Tooltip("Degrees the HEAD may lead the body. Inside it the mouse turns only the gaze — the body stands; past it the body is dragged along, staying at this limit. The character looks first, then turns the body.")]
         [SerializeField] private float headYawLimit = 55f;
+        [Tooltip("Maximum left/right gaze relative to the bench while seated.")]
+        [SerializeField, Range(0f, 90f)] private float seatedYawLimit = 55f;
 
         [Tooltip("Degrees per second the body turns to catch the gaze — always while moving (you walk where you look, body trailing), only past Head Yaw Limit while standing.")]
         [SerializeField] private float bodyCatchUpSpeed = 320f;
@@ -410,6 +412,9 @@ namespace DarkFantasy.Locomotion
             {
                 if (!inputBlocked) Look(Mouse.current,dt);
                 else lookVelocity = lookAcceleration = Vector2.zero;
+                float limited = Mathf.Clamp(lookYaw, -seatedYawLimit, seatedYawLimit);
+                if (lookYaw != limited) lookVelocity.x = lookAcceleration.x = 0f;
+                lookYaw = limited;
                 return;
             }
 
