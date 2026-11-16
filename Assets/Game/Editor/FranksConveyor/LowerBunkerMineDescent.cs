@@ -171,6 +171,52 @@ namespace DarkFantasy.EditorTools
             flags.sharedMesh=mesh;
         }
 
+        [MenuItem("Dark Fantasy/Franks Conveyor/Seal Lower Lift Rear Wall")]
+        public static void RepairShaftWall()
+        {
+            var scene=EditorSceneManager.GetActiveScene();
+            if(scene.path!=FranksConveyorBuilder.ScenePath||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Open the saved FranksConveyor scene in Edit Mode.");
+            var lift=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<RuneFreightLift>(true)).Single();
+            Undo.IncrementCurrentGroup();
+            int undo=Undo.GetCurrentGroup();
+            try
+            {
+                if(!SealUnusedLowerOpening(lift))return;
+                EditorSceneManager.MarkSceneDirty(scene);
+                if(!EditorSceneManager.SaveScene(scene))
+                    throw new InvalidOperationException("Could not save the lower shaft wall.");
+                Undo.CollapseUndoOperations(undo);
+            }
+            catch { Undo.RevertAllDownToGroup(undo); throw; }
+        }
+
+        static bool SealUnusedLowerOpening(RuneFreightLift lift)
+        {
+            var wall=Require(lift.transform.parent,"Shaft enclosure | south stonework");
+            var collider=wall.GetComponent<BoxCollider>();
+            var renderer=wall.GetComponent<MeshRenderer>();
+            if(!renderer||!renderer.enabled)
+                throw new InvalidOperationException("The shaft wall must be visible.");
+            var dock=new SerializedObject(lift).FindProperty("lower").vector3Value;
+            var obsoleteGate=lift.transform.parent.Find("Lower landing rear gate/Lower landing front gate");
+            float extension=renderer.bounds.min.y-(dock.y-.55f);
+            if(extension>.01f)
+            {
+                Undo.RecordObject(wall,"Extend the shaft below the landing floor");
+                var scale=wall.localScale;
+                scale.y*=1f+extension/renderer.bounds.size.y;
+                wall.localScale=scale;
+                wall.position-=Vector3.up*(extension*.5f);
+            }
+            bool changed=extension>.01f||!collider||obsoleteGate;
+            if(!collider)collider=Undo.AddComponent<BoxCollider>(wall.gameObject);
+            if(obsoleteGate)Undo.DestroyObjectImmediate(obsoleteGate.gameObject);
+            if(!collider.enabled||collider.isTrigger||renderer.bounds.min.y>=dock.y)
+                throw new InvalidOperationException("The unused lower opening must be covered by solid stone.");
+            return changed;
+        }
+
         static void RaiseLanding(Transform bunker,RuneFreightLift lift,Material rock)
         {
             var liftRoom=lift.transform.parent;
@@ -196,6 +242,7 @@ namespace DarkFantasy.EditorTools
                     t.position+=Vector3.up*LandingRise*.5f;
                 }
             }
+            SealUnusedLowerOpening(lift);
             var mine=Require(bunker,DescentName+"/01 | S bends from the raised landing");
             var side=new Faces();
             // Cover the exposed foundation below the raised sill and join the larger stone gate to the smaller drift.
