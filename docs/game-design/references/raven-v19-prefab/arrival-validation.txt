@@ -11,3 +11,5 @@ Dialogue and scale update:
 - Three native Edit Mode checks passed: greeting variants, scene wiring, and head tilt.
 - In a graphics-enabled Unity run the injected keyboard input did not start the dialogue. A separate real-host run using DialogueSource.RequestStart did start the raven session for the right participant. That run failed only after exiting Play Mode while restoring an empty initial editor scene setup; cleanup now checks for a restorable scene.
 - Physical E input and two-client presentation still require manual validation.
+
+Final graphics-enabled focused run: 4/4 passed, including the normal local-host dialogue request.
