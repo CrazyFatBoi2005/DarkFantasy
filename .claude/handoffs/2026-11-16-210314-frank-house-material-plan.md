@@ -7,7 +7,7 @@
 
 ## Current State Summary
 
-The house test scene now has six first-floor windows and four second-floor windows. Nine shutters block the regular windows; the 1.55 × 1.35 m office opening and its vertical ladder stay usable. E no longer releases the held sheep. Short Q releases with no launch; held Q throws. The three floors are documented at one scale, with exterior choices A/B/C and four interior material sketches. The user approved the aligned facade diagram and the enlarged porch. The scene now has a 5.6 × 2.5 m covered porch, three vertical window pairs and a retained ladder route. The user approved the two-view exterior master in `design/concepts/frank-house-exterior.png`. Final texturing has not started.
+The house test scene now has six first-floor windows and four second-floor windows. Nine shutters block the regular windows; the 1.55 × 1.35 m office opening and its vertical ladder stay usable. E no longer releases the held sheep. Short Q releases with no launch; held Q throws. The three floors are documented at one scale, with exterior choices A/B/C and four interior material sketches. The user approved the aligned facade diagram and the enlarged porch. The scene now has a 5.6 × 2.5 m covered porch, three vertical window pairs and a retained ladder route. The user approved the two-view exterior master in `design/concepts/frank-house-exterior.png`. The test scene exterior now uses nine new 64×64 maps and the approved trim, plinth, shutters, hardware, porch and ladder details.
 
 ## Codebase Understanding
 
@@ -40,7 +40,7 @@ FrankHouseFirstFloorSetup authors the three floors, doors, exterior finishes and
 
 ## Immediate Next Steps
 
-1. Finish the selected direction with separate 64×64 samples: weathered horizontal boards, timber trim, stone plinth, plaster and slate. Keep the accepted interior and doors; compare the same game camera at 224 lines with and without a lantern.
+1. Review the house exterior in the saved Unity test scene before integrating it into the farm. Matched before/after shots and 224p/day/lantern views are in the house review folder. Scene assertions confirmed the same physics colliders and working openings; courtyard dressing and production scene lighting were not changed.
 2. After team review, check integration of [house PR #57](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/57) (stacked on [#48](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/48)) and [world scale PR #59](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/59) (codex/world-metric-scale). Keep both Herdr worktrees until merged and until their local files are accounted for. Then follow AGENTS.md closeout.
 3. Verify the selected approach in the production map separately; this change shipped to the house test scene only.
 

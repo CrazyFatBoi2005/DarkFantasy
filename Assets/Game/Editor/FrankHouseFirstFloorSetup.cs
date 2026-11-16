@@ -14,7 +14,7 @@ using Unity.Netcode.Transports.UTP;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class FrankHouseFirstFloorSetup
+    public static partial class FrankHouseFirstFloorSetup
     {
         public const string ScenePath = "Assets/Game/Scenes/Tests/FrankHouseFirstFloor.unity";
         const string MaterialPath = "Assets/Game/Materials/UniversalProcedureAnimationTest/";
@@ -115,6 +115,7 @@ namespace DarkFantasy.EditorTools
             var roof = BuildRoof(root,slate,plaster,floor);
             BuildPorch(root,slate);
             ApplyExteriorFinish(root,shell,upper,plaster,wall);
+            FinishReferenceExterior(root);
             var lower = Group(root, "Basement");
             lower.localPosition = Vector3.up * Lower;
             Basement(lower, floor, wall);
@@ -211,16 +212,17 @@ namespace DarkFantasy.EditorTools
             UnityEngine.Object.DestroyImmediate(camera.gameObject);
         }
 
-        static Material ExteriorMaterial(string tile, string template, Color? tint = null)
+        static Material ExteriorMaterial(string tile, string template, Color? tint = null, TextureWrapMode wrap = TextureWrapMode.Repeat, bool mipmaps = true)
         {
             var texturePath = ExteriorArt + tile + ".png";
             var importer = AssetImporter.GetAtPath(texturePath) as TextureImporter;
             if (!importer) throw new InvalidOperationException("Missing house texture " + texturePath);
-            if (importer.filterMode != FilterMode.Point || importer.wrapMode != TextureWrapMode.Repeat ||
+            if (importer.filterMode != FilterMode.Point || importer.wrapMode != wrap || importer.mipmapEnabled != mipmaps ||
                 importer.textureCompression != TextureImporterCompression.Uncompressed)
             {
                 importer.filterMode = FilterMode.Point;
-                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.wrapMode = wrap;
+                importer.mipmapEnabled = mipmaps;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
             }

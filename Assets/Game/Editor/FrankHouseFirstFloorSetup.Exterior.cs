@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.ProBuilder;
+using Object = UnityEngine.Object;
+
+namespace DarkFantasy.EditorTools
+{
+    public static partial class FrankHouseFirstFloorSetup
+    {
+        const string ExteriorDetailsName = "Reference exterior details";
+
+        static void FinishReferenceExterior(Transform house)
+        {
+            var old = house.Find(ExteriorDetailsName);
+            if (old) Object.DestroyImmediate(old.gameObject);
+            var decor = Group(house,ExteriorDetailsName);
+            var shell = house.Find("Shell");
+            var upper = house.Find("Second floor");
+            var roof = house.Find("House | full roof");
+            var oak = ExteriorMaterial("HouseOak64","Old_oak",Color.white,mipmaps:false);
+            var darkWood = ExteriorMaterial("HouseShutter64","Old_oak",Color.white,mipmaps:false);
+            var stone = ExteriorMaterial("HousePlinth64","Old_oak",Color.white,mipmaps:false);
+            var iron = ExteriorMaterial("HouseIron64","Old_oak",Color.white,mipmaps:false);
+            var slate = ExteriorMaterial("HouseReferenceSlate64","Slate_tiles",Color.white,mipmaps:false);
+            foreach (var part in roof.GetComponentsInChildren<ProBuilderMesh>())
+                if (part.name.EndsWith("slate slope",StringComparison.Ordinal) || part.name=="Slate ridge")
+                    part.GetComponent<MeshRenderer>().sharedMaterial = slate;
+            var ends = YardZ*2;
+            float wallTop = Upper+WallHeight;
+            const float gableRise = 3.45f;
+            const float plinthHeight = .32f;
+            float eastFace = Right+Thickness*.5f, frontFace = YardZ+Thickness*.5f;
+            Side("Front",shell.Find("Entry wall"),upper.Find("Upper south exterior"),null,false,-1);
+            Side("Yard",shell.Find("Yard wall"),upper.Find("Upper north exterior"),null,false,1);
+            Side("East",shell.Find("Service outside wall"),upper.Find(OfficeExteriorName),roof.Find("East plaster gable"),true,1);
+            Side("West",shell.Find("Living room outside wall"),upper.Find("Upper west exterior"),roof.Find("West plaster gable"),true,-1);
+            foreach (float x in new[] { -eastFace,eastFace })
+            foreach (float z in new[] { -frontFace,frontFace })
+                Detail(decor,"Oak corner board",new Vector3(x,wallTop*.5f+plinthHeight*.5f,z),
+                    new Vector3(.19f,wallTop-plinthHeight,.19f),oak);
+
+            Frame(true,1,WindowZ,Upper+WindowSill,1.55f/PlanScale,WindowLintel-WindowSill,false);
+            foreach (var child in house.Find(PorchName).GetComponentsInChildren<ProBuilderMesh>())
+            {
+                if (child.name.Contains("canopy"))
+                {
+                    child.GetComponent<MeshRenderer>().sharedMaterial = slate;
+                    continue;
+                }
+                child.GetComponent<MeshRenderer>().sharedMaterial = oak;
+                MapArchitectureUv(child,house);
+                if (child.name.Contains("post"))
+                    Detail(decor,"Porch post stone foot",child.transform.localPosition-Vector3.up*(child.transform.localPosition.y-.12f),
+                        new Vector3(.27f,.24f,.27f),stone);
+            }
+            for (int i = -3; i <= 3; i++)
+            {
+                var bracket = Detail(decor,"Porch rafter end",
+                    new Vector3(EntryDoorX+i*.70f,2.92f,BaseZ-PorchDepth-.08f),
+                    new Vector3(.13f,.13f,.33f),oak);
+                bracket.localRotation = Quaternion.Euler(-10f,0,0);
+            }
+
+            var ladder = house.Find("Outer route/Vertical ladder into office");
+            foreach (var part in ladder.GetComponentsInChildren<ProBuilderMesh>())
+            {
+                part.GetComponent<MeshRenderer>().sharedMaterial = part.name.Contains("rail") ? oak : darkWood;
+                MapArchitectureUv(part,house);
+            }
+
+            void Side(string label, Transform lower, Transform higher, Transform gable, bool alongZ, float sign)
+            {
+                float axis = sign*(alongZ ? eastFace : frontFace);
+                float extent = alongZ ? ends : Right-Left;
+                float height = alongZ ? wallTop+gableRise : wallTop;
+                var boards = ExteriorMaterial("HouseBoards"+label+"64","Old_oak",Color.white,TextureWrapMode.Clamp,mipmaps:false);
+                foreach (var wall in new[] { lower,higher })
+                foreach (var part in wall.GetComponentsInChildren<ProBuilderMesh>())
+                {
+                    if (part.name == ClosedShutterName)
+                    {
+                        var box = part.GetComponent<BoxCollider>();
+                        float middle = alongZ ? part.transform.localPosition.z : part.transform.localPosition.x;
+                        float baseY = house.InverseTransformPoint(part.transform.position).y-box.size.y*.5f;
+                        Frame(alongZ,sign,middle,baseY,alongZ ? box.size.z : box.size.x,box.size.y,true);
+                    }
+                    else PaintOuterFace(part,boards,alongZ,axis,extent,height,alongZ ? sign : -sign);
+                }
+                if (gable) PaintOuterFace(gable.GetComponent<ProBuilderMesh>(),boards,alongZ,axis,extent,height,sign);
+
+                var mainDoor = lower.GetComponentInChildren<DarkFantasy.FranksConveyor.DoorInteract>();
+                float doorCenter = 1000f;
+                if (mainDoor)
+                {
+                    var leaf = mainDoor.transform.GetComponentInChildren<BoxCollider>().transform;
+                    doorCenter = house.InverseTransformPoint(leaf.position).x;
+                    Frame(alongZ,sign,doorCenter,0,DoorWidth/PlanScale,DoorHeight,false);
+                    Detail(decor,"Worn oak threshold",At(alongZ,axis+sign*.035f,doorCenter,-.022f),
+                        Size(alongZ,DoorWidth/PlanScale,.055f,.25f),oak);
+                    var previous = leaf.Find("Reference moving exterior");
+                    if (previous) Object.DestroyImmediate(previous.gameObject);
+                    var doorFacing = Group(leaf,"Reference moving exterior");
+                    Detail(doorFacing,"Exterior oak door facing",new Vector3(0,0,.537f*sign),
+                        new Vector3(1f,1f,.07f),darkWood);
+                    foreach (float h in new[] { -.29f,.29f })
+                        Detail(doorFacing,"Door hinge strap",new Vector3(-.26f,h,.595f*sign),
+                            new Vector3(.44f,.035f,.06f),iron);
+                    Detail(doorFacing,"Door latch",new Vector3(.32f,0,.62f*sign),
+                        new Vector3(.09f,.05f,.06f),iron);
+                }
+
+                float start = -extent*.5f, end = extent*.5f, opening = DoorWidth/(2*PlanScale);
+                if (mainDoor) { Plinth(start,doorCenter-opening); Plinth(doorCenter+opening,end); }
+                else Plinth(start,end);
+                if (alongZ)
+                {
+                    foreach (float endSign in new[] { -1f,1f })
+                    {
+                        float run = ends*.5f;
+                        var bar = Detail(decor,"Gable rake board",new Vector3(axis+sign*.14f,wallTop+gableRise*.5f,endSign*run*.5f),
+                            new Vector3(.14f,.16f,Mathf.Sqrt(run*run+gableRise*gableRise)),oak);
+                        bar.localRotation = Quaternion.Euler(endSign*Mathf.Atan2(gableRise,run)*Mathf.Rad2Deg,0,0);
+                    }
+                }
+                else
+                {
+                    Detail(decor,"Oak eave fascia",At(false,axis+sign*.15f,0,wallTop-.09f),
+                        Size(false,extent+.36f,.18f,.23f),darkWood);
+                    for (float x = -8.4f; x < 8.5f; x += 1.24f)
+                        Detail(decor,"Exposed rafter tail",At(false,axis+sign*.13f,x,wallTop-.22f),
+                            Size(false,.15f,.15f,.36f),oak);
+                }
+
+                void Plinth(float a, float b)
+                {
+                    const float buried = .085f;
+                    var plinth = Block(decor,"Fieldstone plinth",At(alongZ,axis+sign*.047f,(a+b)*.5f,(plinthHeight-buried)*.5f),
+                        Size(alongZ,b-a,plinthHeight+buried,.11f),stone);
+                    Object.DestroyImmediate(plinth.GetComponent<BoxCollider>());
+                    MapArchitectureUv(plinth,house);
+                }
+            }
+
+            void Frame(bool alongZ,float sign,float c,float bottom,float width,float height,bool shutters)
+            {
+                float axis = sign*(alongZ ? eastFace : frontFace);
+                const float trim = .11f;
+                var middle = bottom+height*.5f;
+                foreach (float side in new[] { -1f,1f })
+                    Detail(decor,"Oak jamb",At(alongZ,axis+sign*.03f,c+side*(width+trim)*.5f,middle),
+                        Size(alongZ,trim,height,.13f),oak);
+                Detail(decor,"Oak lintel trim",At(alongZ,axis+sign*.04f,c,bottom+height+trim*.5f),
+                    Size(alongZ,width+trim*2.25f,trim,.17f),oak);
+                if (bottom > 0f)
+                    Detail(decor,"Projecting oak sill",At(alongZ,axis+sign*.075f,c,bottom-trim*.36f),
+                        Size(alongZ,width+trim*2.4f,trim*.72f,.26f),oak);
+                if (!shutters) return;
+                foreach (float side in new[] { -1f,1f })
+                {
+                    var x = c+side*width*.25f;
+                    Detail(decor,"Recessed shutter leaf",At(alongZ,axis-sign*.022f,x,middle),
+                        Size(alongZ,width*.48f,height*.92f,.05f),darkWood);
+                    foreach (float lay in new[] { -.29f,.29f })
+                    {
+                        Detail(decor,"Shutter batten",At(alongZ,axis+sign*.014f,x,middle+height*lay),
+                            Size(alongZ,width*.48f,.085f,.045f),oak);
+                        Detail(decor,"Shutter iron strap",At(alongZ,axis+sign*.039f,x+side*width*.16f,middle+height*lay),
+                            Size(alongZ,width*.13f,.042f,.014f),iron);
+                    }
+                }
+            }
+
+            void PaintOuterFace(ProBuilderMesh part, Material paint,bool alongZ,float axis,float extent,float height,float direction)
+            {
+                var inv = house.worldToLocalMatrix*part.transform.localToWorldMatrix;
+                var vertices = part.positions;
+                var faces = new List<Face>();
+                foreach (var face in part.faces)
+                {
+                    bool outer = true;
+                    foreach (int i in face.indexes)
+                    {
+                        var point = inv.MultiplyPoint3x4(vertices[i]);
+                        if (Mathf.Abs((alongZ ? point.x : point.z)-axis)>.004f) { outer = false; break; }
+                    }
+                    if (outer) faces.Add(face);
+                }
+                if (faces.Count == 0) return;
+                var uv = new List<Vector2>(part.textures).ToArray();
+                foreach (var face in faces)
+                foreach (int i in face.indexes)
+                {
+                    var point = inv.MultiplyPoint3x4(vertices[i]);
+                    uv[i] = new Vector2(.5f+(alongZ ? point.z : point.x)*direction/extent,point.y/height);
+                }
+                part.SetMaterial(faces,paint);
+                part.ToMesh();
+                part.Refresh();
+                part.textures = uv;
+                part.GetComponent<MeshFilter>().sharedMesh.uv = uv;
+            }
+        }
+
+        static Vector3 At(bool alongZ,float axis,float a,float y)
+            => alongZ ? new Vector3(axis,y,a) : new Vector3(a,y,axis);
+
+        static Vector3 Size(bool alongZ,float span,float height,float depth)
+            => alongZ ? new Vector3(depth,height,span) : new Vector3(span,height,depth);
+
+        static Transform Detail(Transform parent,string label,Vector3 point,Vector3 size,Material material)
+        {
+            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = label;
+            cube.transform.SetParent(parent,false);
+            cube.transform.localPosition = point;
+            cube.transform.localScale = size;
+            cube.GetComponent<MeshRenderer>().sharedMaterial = material;
+            Object.DestroyImmediate(cube.GetComponent<BoxCollider>());
+            return cube.transform;
+        }
+    }
+}
