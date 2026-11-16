@@ -52,7 +52,7 @@ namespace DarkFantasy.FranksConveyor
             member && checkpoint == FarmCheckpoint.Arrival && arrivalSpawns.TryGetValue(member, out var arrival) ? arrival :
             member ? new Pose(member.position, member.rotation) : Pose.identity;
 
-        public static bool IsWholeTeamDead(int present, int dead) => present == 4 && dead == present;
+        public static bool IsWholeTeamDead(int present, int dead) => present > 0 && dead == present;
 
         public bool Capture(FarmCheckpoint checkpoint, Func<TWorld> capture)
         {

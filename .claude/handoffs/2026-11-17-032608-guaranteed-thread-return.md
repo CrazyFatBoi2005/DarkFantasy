@@ -2,7 +2,7 @@
 
 ## Current State Summary
 
-The user corrected the return explainer: ordinary landing areas can be unavailable because they have not been visited or were closed by level rules. A full landing area and a message instead of return must not be player-facing outcomes. The visualization and accepted authoring rule were updated. The user then approved implementation in Frank’s Conveyor: explicit return reserves and a full checkpoint rewind when all four players die.
+The user corrected the return explainer: ordinary landing areas can be unavailable because they have not been visited or were closed by level rules. A full landing area and a message instead of return must not be player-facing outcomes. The visualization and accepted authoring rule were updated. The user then approved implementation in Frank’s Conveyor: explicit return reserves and a full checkpoint rewind when the last living player dies. The user clarified the rule applies to any group size, including solo.
 
 ## Important Context
 
@@ -10,11 +10,11 @@ For each reachable route phase, guarantee an already accessible protected reserv
 
 ## Work Completed
 
-Updated the interactive explainer to show unvisited, rules-closed, previous open, and guaranteed reserve cases. Recorded the invariant in the authoring guide, GDD and dated decisions. Bound the arrival-fence and lower lift reserves in Unity. Moved the lower lift reserve to the current stationary floor. Added a four-death server check before allowing individual return, and restored the existing checkpoint across the connected party, including body state, items, gear, and level progress.
+Updated the interactive explainer to show unvisited, rules-closed, previous open, and guaranteed reserve cases. Recorded the invariant in the authoring guide, GDD and dated decisions. Bound the arrival-fence and lower lift reserves in Unity. Moved the lower lift reserve to the current stationary floor. Added a no-living-members server check before allowing individual return, and restored the existing checkpoint across the connected party, including body state, items, gear, and level progress.
 
 ## Decisions Made
 
-Prefer the most recent visited open support, then earlier visited open supports, then the reserve. Unvisited ordinary supports do not qualify. Lack of reserve is a content/configuration defect to catch before play, not a valid result of a fall. Do not cap landing locations at three. If all four party members are dead at the same time, fail the expedition and roll back to the latest checkpoint. This is a separate party rule with priority over individual returns; an unavailable landing spot never triggers party rollback.
+Prefer the most recent visited open support, then earlier visited open supports, then the reserve. Unvisited ordinary supports do not qualify. Lack of reserve is a content/configuration defect to catch before play, not a valid result of a fall. Do not cap landing locations at three. If no member of the active party is alive, fail the expedition and roll back to the latest checkpoint. This is a separate party rule with priority over individual returns; an unavailable landing spot never triggers party rollback.
 
 ## Critical Files
 

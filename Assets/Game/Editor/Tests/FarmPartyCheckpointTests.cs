@@ -83,18 +83,21 @@ namespace DarkFantasy.EditorTests
             }
         }
 
-        [Test]
-        public void FourthDeathRestoresWorldAndAllBodiesWhileThreeDeathsDoNot()
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void LastDeathRestoresWorldAndAllBodies(int partySize)
         {
             var scene = EditorSceneManager.NewPreviewScene();
-            var root = new GameObject("Four player checkpoint");
+            var root = new GameObject("Expedition checkpoint");
             SceneManager.MoveGameObjectToScene(root, scene);
             var world = root.AddComponent<SkeletonWorld>();
             const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
             try
             {
-                var bodies = new SkeletonBody[4];
-                var initial = new Vector3[4];
+                var bodies = new SkeletonBody[partySize];
+                var initial = new Vector3[partySize];
                 for (int i = 0; i < bodies.Length; i++)
                 {
                     var actor = new GameObject("Player " + i);
@@ -129,7 +132,7 @@ namespace DarkFantasy.EditorTests
                     bodies[i].transform.position += Vector3.up * 30;
                     Assert.That(bodies[i].TryDie(), Is.True);
                     typeof(ConveyorLevel).GetMethod("FixedUpdate", fields).Invoke(level, null);
-                    if (i < 3) Assert.That(level.HasKey, Is.True);
+                    if (i < partySize - 1) Assert.That(level.HasKey, Is.True);
                 }
 
                 Assert.That(key.activeSelf, Is.True);

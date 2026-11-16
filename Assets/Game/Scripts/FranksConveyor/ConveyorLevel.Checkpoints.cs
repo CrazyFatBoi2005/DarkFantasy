@@ -254,7 +254,6 @@ namespace DarkFantasy.FranksConveyor
             frankCatches.TryGetValue(body.BodyId, out int count);
             frankCatches[body.BodyId] = count + 1;
             if (TryResetDeadParty()) return true;
-            if (!ClosestLivingCheckpointMember(frank.transform.position)) return ResetCaughtParty(member);
             Say("Фрэнк поймал напарника. Подбери его череп и удерживай ЛКМ для восстановления.");
             return false;
         }
