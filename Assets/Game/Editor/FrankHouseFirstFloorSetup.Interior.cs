@@ -27,7 +27,7 @@ namespace DarkFantasy.EditorTools
         static void BuildStairCornerHearth(Transform house)
         {
             var hearth = Group(house,"Stair corner | stone stove and chimney");
-            var stone = AssetDatabase.LoadAssetAtPath<Material>(ExteriorArt+"HouseInteriorStone64.mat");
+            var stone = ExteriorMaterial("HouseStoveBrick64","Old_oak",Color.white,mipmaps:false);
             var iron = AssetDatabase.LoadAssetAtPath<Material>(ExteriorArt+"HouseIron64.mat");
             const float x = 6.20f, rear = -2.385f, front = -1.90f, middle = (rear+front)*.5f;
             void Piece(string label, Vector3 center, Vector3 size, Material material)
