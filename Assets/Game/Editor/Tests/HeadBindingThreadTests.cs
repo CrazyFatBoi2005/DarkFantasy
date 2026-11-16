@@ -10,6 +10,19 @@ namespace DarkFantasy.EditorTests
   [TearDown] public void Cleanup(){Object.DestroyImmediate(root);Object.DestroyImmediate(material);}
   void Step(bool attached,bool nearby,float t,Vector3 target){effect.Update(Vector3.zero,target,attached,nearby,t,Color.cyan,1,new Bounds(target+Vector3.up*.1f,Vector3.one*.1f),0);}
   [Test]
+  public void SkullThreadsFadeOutAndRecoverFromTheCurrentOpacity()
+  {
+   float Fade(float opacity, bool active, float seconds) =>
+    DarkFantasy.Skeleton.SkeletonPartView.StepPullOpacity(opacity, active, seconds);
+
+   float halfway = Fade(1f, false, .09f);
+   Assert.That(halfway, Is.EqualTo(.5f).Within(.001f));
+   Assert.That(Fade(1f, false, .2f), Is.Zero);
+   Assert.That(Fade(halfway, true, .01f), Is.InRange(.51f, .99f));
+   Assert.That(Fade(halfway, true, .045f), Is.EqualTo(1f));
+  }
+
+  [Test]
   public void SkullThreadTurnCrossesAngleWrapWithoutSnappingAndIsFrameRateIndependent()
   {
    float Turn(float start, float target, float seconds) =>

@@ -52,7 +52,7 @@ namespace DarkFantasy.VFX
         public void Hide(){IsVisible=false;foreach(var line in lines)if(line)line.enabled=false;if(particleRenderer)particleRenderer.enabled=false;}
         public static Color GradientColor(Color tint,float level,float whiteFlash)
             =>Color.Lerp(Color.Lerp(Color.black,tint,Mathf.Clamp01(level)),Color.white,Mathf.Clamp01(whiteFlash));
-        public void Update(Vector3 root,Vector3 tip,bool attached,bool hasTarget,float time,Color tint,float glow,Bounds head,int layer,float minimumSpread=.012f,float maximumSpread=.22f,float diffuseDistance=3f,float motion=0f)
+        public void Update(Vector3 root,Vector3 tip,bool attached,bool hasTarget,float time,Color tint,float glow,Bounds head,int layer,float minimumSpread=.012f,float maximumSpread=.22f,float diffuseDistance=3f,float motion=0f,float opacity=1f)
         {
             Phase=attached?HeadBindingPhase.Attached:hasTarget?HeadBindingPhase.Reaching:HeadBindingPhase.Dormant;
             if(Phase==HeadBindingPhase.Dormant){Hide();return;}
@@ -91,7 +91,7 @@ namespace DarkFantasy.VFX
                     points[j]=p;
                 }
                 line.SetPositions(points);
-                Color strandTint=tint;strandTint.a=visibility;props.SetColor("_Tint",strandTint);props.SetFloat("_Glow",glow*1.6f);
+                Color strandTint=tint;strandTint.a=visibility*opacity;props.SetColor("_Tint",strandTint);props.SetFloat("_Glow",glow*1.6f);
                 props.SetFloat("_VisualTime",time);props.SetFloat("_Dissolve",0);props.SetFloat("_Seed",k*3.71f);
                 props.SetFloat("_Reach",0);props.SetFloat("_Scatter",Scatter);
                 props.SetVector("_HeadBoundsMin",head.min);props.SetVector("_HeadBoundsMax",head.max);
@@ -111,7 +111,7 @@ namespace DarkFantasy.VFX
                 float fade=Mathf.Sin(life*Mathf.PI)*survival;
                 float level=.5f+.5f*Mathf.Sin(life*6.28318f+i*.37f);
                 float flash=i%9==0?Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*2.8f+i*.73f)),36):0;
-                Color color=GradientColor(tint,level,flash);color.a=fade*.85f*Mathf.Lerp(1,.35f,Scatter);
+                Color color=GradientColor(tint,level,flash);color.a=fade*.85f*Mathf.Lerp(1,.35f,Scatter)*opacity;
                 motes[count++]=new ParticleSystem.Particle{position=pos,startColor=color,startSize=(i%8==0?.026f:.012f+(i%3)*.003f)*Mathf.Sqrt(Mathf.Max(0,fade)),startLifetime=2,remainingLifetime=1,randomSeed=(uint)(i+1)};
             }
             particles.SetParticles(motes,count);
