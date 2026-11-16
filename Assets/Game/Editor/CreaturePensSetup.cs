@@ -197,7 +197,12 @@ namespace DarkFantasy.EditorTools
         }
 
         private static void ConfigureWatcher(GameObject model)
-            => Loop(model, "Watcher", Clip(Art + "Watcher/Motion/Review/Walk_8FPS.fbx"));
+        {
+            // The FBX avatar treats lowered arms as its T-pose, crossing the wrists on humanoid clips.
+            var animator = model.GetComponentInChildren<Animator>(true);
+            animator.avatar = Load<Avatar>(WatcherClipAnimationBuilder.AvatarPath);
+            Loop(model, "Watcher", Clip(Art + "Watcher/Motion/Review/Walk_8FPS.fbx"));
+        }
 
         private static void ConfigureRender(Camera camera)
         {
