@@ -40,6 +40,7 @@ namespace DarkFantasy.UI
         private Image itemIcon;
         private RawImage worldImage;
         private Image shade;
+        private EquipmentBackdropGraphic backdrop;
         private Button action, close, back;
         private EquipmentWindowData data;
         private EquipmentHudCell selectedCell = EquipmentHudCell.Head, inspectedCell = EquipmentHudCell.Head;
@@ -53,9 +54,12 @@ namespace DarkFantasy.UI
         public EquipmentHudCell SelectedCell => selectedCell;
         public EquipmentHudCell InspectedCell => inspectedCell;
         public bool InventoryOpen => inventoryOpen;
+        public EquipmentHudCell? CameraFocus => inventoryOpen ? selectedCell : (EquipmentHudCell?)null;
         public int CellCount => cellButtons.Length;
         public float SubjectViewportX => canvas == null || Screen.width <= 0 ? .5f :
             (Screen.width * .5f + (frame.anchoredPosition.x + bodyAxis + InventoryShift - LayoutWidth * .5f) * canvas.scaleFactor) / Screen.width;
+        public float SubjectViewportWidth => canvas == null || Screen.width <= 0 ? .2f :
+            Mathf.Clamp((columnDistance * 2 - 84) * canvas.scaleFactor / Screen.width, .1f, .4f);
 
         public void Build(Action onClose)
         {
@@ -70,13 +74,20 @@ namespace DarkFantasy.UI
             MenuUi.Stretch(worldImage.rectTransform); worldImage.raycastTarget = false; worldImage.gameObject.SetActive(false);
             shade = MenuUi.Panel(canvas.transform, "Backdrop", Vector2.zero, Vector2.zero, new Color(.015f, .02f, .025f, .52f));
             MenuUi.Stretch(shade.rectTransform); shade.raycastTarget = true;
+            backdrop = At(canvas.transform, "Location vignette", 0, 0, 0, 0).gameObject.AddComponent<EquipmentBackdropGraphic>();
+            MenuUi.Stretch(backdrop.rectTransform); backdrop.raycastTarget = false;
             frame = At(canvas.transform, "Ashen Cabinet", 0, 0, referenceWidth, referenceHeight);
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f);
+            var surround = At(frame, "Gothic cabinet surround", 0, 0, referenceWidth, referenceHeight);
+            MenuUi.Stretch(surround);
+            surround.gameObject.AddComponent<EquipmentGothicGraphic>().Configure(ruleColor, false);
             Label(frame, "Equipment heading", "ЭКИПИРОВКА", 22, 32, 8, 500, 34, boneColor);
             headerRule = Rule(frame, "Header rule", 220, 32, 562);
             loadout = At(frame, "Character equipment", 18, 50, 510, 346);
             float axis = bodyAxis - 18;
             float left = axis - columnDistance - 32, right = axis + columnDistance - 32;
+            var arch = At(loadout, "Character pointed arch", axis - 91, 3, 182, 337);
+            arch.gameObject.AddComponent<EquipmentGothicGraphic>().Configure(ruleColor * .72f, true);
             ornament = At(loadout, "Equipment headings", 0, 0, 510, 346);
             var leftTitle = Label(ornament, "Clothing heading", "ОБЛАЧЕНИЕ", 9, left - 20, 3, 104, 18, mutedColor);
             var rightTitle = Label(ornament, "Equipment heading", "СНАРЯЖЕНИЕ", 9, right - 20, 3, 104, 18, mutedColor);
@@ -307,7 +318,16 @@ namespace DarkFantasy.UI
             worldImage.texture = texture; worldImage.gameObject.SetActive(texture != null);
             shade.color = new Color(.015f, .02f, .025f, texture != null ? .12f : .52f);
         }
-        public void Show(bool show) { if (canvas != null) canvas.gameObject.SetActive(show); }
+        public void Show(bool show)
+        {
+            if (canvas == null) return;
+            if (show && !canvas.gameObject.activeSelf)
+            {
+                inventoryOpen = false;
+                if (initialized) RenderSelection();
+            }
+            canvas.gameObject.SetActive(show);
+        }
         public void SetFocused(bool value)
         {
             focused = value;
@@ -334,6 +354,13 @@ namespace DarkFantasy.UI
             scaler.scaleFactor = canvas.scaleFactor = scale;
             frame.anchoredPosition = safe.width > 0 && safe.height > 0
                 ? new Vector2(Mathf.Round((safe.center.x - Screen.width * .5f) / scale), Mathf.Round((safe.center.y - Screen.height * .5f) / scale)) : Vector2.zero;
+            if (backdrop != null)
+            {
+                float y = frame.anchoredPosition.y + referenceHeight * .5f;
+                float lower = .5f + (y - 396) * scale / Mathf.Max(1, Screen.height);
+                float upper = .5f + (y - 50) * scale / Mathf.Max(1, Screen.height);
+                backdrop.SetFrame(SubjectViewportX, lower, upper);
+            }
         }
         private static string Signed(int value) => value.ToString("+0;-0;0");
         private static void CenterAspectImage(Image image)

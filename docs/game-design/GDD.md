@@ -189,3 +189,9 @@ UI развивается на варианте B и общей AshenPanel: [к�
 ## 2026-11-11 — Equipment UI
 
 Seven cells (four clothing, amulet, two switchable hand positions), actual player/model thumbnails and pre-hub class assignment. Slot choice opens owned compatible items, shifts the entire paperdoll right and keeps all seven slots visible. The last inspected card stays on the right; equipping is separate and Back restores base composition. [Implementation and evidence](../ui/window-system.md).
+
+### 2026-11-16 — Gothic inventory and anatomical focus
+
+After reviewing the minimal version, the user chose more Gothic decoration on the outer window and around the character, while retaining simple readable slots. Inventory opens with a frontal character and subdued live location background. Explicit slot selection smoothly focuses its body region; Back returns overview. Presentation must preserve the actual gameplay gaze/body pose on close. [Approved design](../superpowers/specs/2026-11-16-gothic-equipment-focus-design.md); implementation/validation status belongs in the UI guide.
+
+The user additionally requested a still character without twitching. Inventory holds one calm standing presentation and stable framing bounds; only explicit camera transitions move. Gameplay animation, physics and global 8-fps pose cadence remain active.

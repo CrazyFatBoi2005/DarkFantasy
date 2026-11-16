@@ -12,6 +12,8 @@ The editor-only `GameplayHudLiveReview` accepts fixed `state`, `install`, `tests
 
 Fresh validation: **43/43 EditMode tests**, followed by a successful real-farm solo Play review with zero collected runtime errors. [Native screenshots, reports and limits](evidence/2026-11-16/README.md). A live second client, narrow screens and a comparable old ornate inventory capture remain unverified.
 
+Subsequent combined inventory/camera/still-pose verification: **54/54 EditMode**, actual solo Play pickup/occlusion and zero collected runtime errors. [Current Gothic inventory evidence](evidence/2026-11-16-gothic/README.md). The existing multiplayer and later-main integration limits remain.
+
 Design basis: [UI roadmap](ui-roadmap-2026-11-16.md), [accepted physical carry](../game-design/light-source-fitting.md), [palette C](../game-design/color-palette.md), and the [readability/learning notes](../../notes/01_геймдизайн.md#игрок-и-обучение). Keep urgent prompts immediate and concise rather than showing a persistent tutorial panel.
 
 ## Historical first data-bound slice

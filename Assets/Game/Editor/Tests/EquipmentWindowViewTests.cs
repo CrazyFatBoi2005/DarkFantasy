@@ -63,6 +63,21 @@ namespace DarkFantasy.EditorTests
             }
             finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(sprite); }
         }
+        [Test] public void CameraFocusRequiresOpeningASlotAndReturnsToOverviewOnBackOrReopen()
+        {
+            view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => { }, _ => { });
+            view.SelectCell(EquipmentHudCell.HandPrimary);
+            Assert.That(view.CameraFocus, Is.Null);
+            view.OpenInventory(EquipmentHudCell.Head);
+            Assert.That(view.CameraFocus, Is.EqualTo(EquipmentHudCell.Head));
+            Assert.That(view.InspectedCell, Is.EqualTo(EquipmentHudCell.HandPrimary));
+            view.OpenInventory(EquipmentHudCell.Pants);
+            Assert.That(view.CameraFocus, Is.EqualTo(EquipmentHudCell.Pants));
+            Assert.That(view.Back(), Is.True); Assert.That(view.CameraFocus, Is.Null);
+            view.OpenInventory(EquipmentHudCell.Amulet);
+            view.Show(false); view.Show(true);
+            Assert.That(view.CameraFocus, Is.Null);
+        }
         [Test] public void EmptyHudHasExactlySevenRealCellsAndNoInventedEquipment()
         {
             view.Render(new EquipmentWindowData { Ready = true, CanEdit = true }, _ => Assert.Fail(), _ => Assert.Fail());

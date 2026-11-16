@@ -22,15 +22,17 @@ namespace DarkFantasy.UI
         [Header("Framing")]
         [SerializeField, Range(.2f, .6f), Tooltip("Fraction of the full frame visible between the equipment panels.")]
         private float centerFraction = .34f;
-        [SerializeField, Range(1f, 1.5f)] private float framingMargin = 1.12f;
+        [SerializeField, Range(1f, 1.5f)] private float framingMargin = 1.06f;
         [SerializeField, Range(.55f, .95f), Tooltip("Vertical screen area reserved for the character between the heading and footer.")]
-        private float verticalFraction = .8f;
-        [SerializeField, Range(-60f, 60f)] private float frontAngle = 18f;
+        private float verticalFraction = .86f;
+        [SerializeField, Range(-60f, 60f)] private float frontAngle;
         [SerializeField, Range(-.2f, .4f)] private float elevation = .08f;
+        [SerializeField, Min(.01f), Tooltip("Unscaled response time of the inventory focus camera; independent of animation pose sampling.")]
+        private float focusResponse = .085f;
         [Header("Walls")]
         [SerializeField, Min(.02f)] private float clearanceRadius = .12f;
         [SerializeField] private LayerMask obstructionMask = ~0;
-        private static readonly float[] AngleOffsets = { 0f, -36f, 36f, -72f, 72f };
+        private static readonly float[] AngleOffsets = { 0f };
         private readonly CameraWallClamp wallClamp = new CameraWallClamp();
         private Transform subject;
         private Camera source, capture;
@@ -39,11 +41,24 @@ namespace DarkFantasy.UI
         private int originalMask;
         private bool ownsMask, opened, reframe;
         private float subjectViewportX = .5f;
+        private float subjectViewportWidth;
         private Vector3 localCenter, extent;
         private Renderer[] subjectRenderers;
         private Action<Texture> present;
         private Action invalidated;
+        private EquipmentHudCell? focus;
+        private Animator model;
+        private ItemHands hands;
+        private EquipmentPresentationPose presentationPose;
+        private Vector3 displayedCenter, displayedExtent;
+        private bool poseSeeded;
+        private Func<HumanBodyBones, Vector3?> locateBone;
+        private Bounds standingBounds;
+        private bool boundsReady;
+        private int boundsRevision = -1;
         public bool IsOpen => opened;
+        public bool HasStandingPresentation => presentationPose != null && presentationPose.IsStanding;
+        public EquipmentHudCell? Focus => focus;
         public Camera CaptureCamera => capture;
         public Camera SourceCamera => source;
         public RenderTexture Texture => texture;
@@ -60,6 +75,10 @@ namespace DarkFantasy.UI
             originalMask = eye.cullingMask;
             try
             {
+                model = player.GetComponentInChildren<Animator>(); hands = player.GetComponent<ItemHands>();
+                presentationPose = new EquipmentPresentationPose(player);
+                boundsReady = false; boundsRevision = -1;
+                locateBone = LocateBone; poseSeeded = false; focus = null;
                 var root = new GameObject("Equipment world camera") { hideFlags = HideFlags.DontSave };
                 capture = root.AddComponent<Camera>();
                 if (player.gameObject.scene.IsValid()) SceneManager.MoveGameObjectToScene(root, player.gameObject.scene);
@@ -103,6 +122,7 @@ namespace DarkFantasy.UI
                 // Keep the eye logically alive for ragdoll/ownership, without a second world draw.
                 eye.cullingMask = 0;
                 ownsMask = true;
+                RenderPipelineManager.beginCameraRendering += BeginRender;
                 RenderPipelineManager.endCameraRendering += Rendered;
                 capture.enabled = true;
                 return true;
@@ -116,7 +136,19 @@ namespace DarkFantasy.UI
         }
 
         public void Reframe() => reframe = true;
-        public void SetSubjectViewport(float x) => subjectViewportX = Mathf.Clamp(x, .2f, .8f);
+        public void SetSubjectViewport(float x, float width = -1)
+        {
+            subjectViewportX = Mathf.Clamp(x, .2f, .8f);
+            subjectViewportWidth = width > 0 ? Mathf.Clamp(width, .1f, .4f) : centerFraction;
+        }
+        public void SetFocus(EquipmentHudCell? cell)
+            => focus = cell.HasValue && EquipmentHudLayout.IsValid(cell.Value) ? cell : null;
+
+        private Vector3? LocateBone(HumanBodyBones bone)
+        {
+            var value = CharacterBones.Resolve(model, bone);
+            return value ? value.position : (Vector3?)null;
+        }
 
         private bool EnsureTarget()
         {
@@ -161,6 +193,12 @@ namespace DarkFantasy.UI
 
         private void UpdatePose()
         {
+            try { presentationPose?.Apply(); UpdateFramingPose(); }
+            finally { presentationPose?.Restore(); }
+        }
+
+        private void UpdateFramingPose()
+        {
             if (reframe)
             {
                 var renderers = new HashSet<Renderer>(subject.GetComponentsInChildren<Renderer>(true));
@@ -169,28 +207,70 @@ namespace DarkFantasy.UI
                     foreach (var part in skeleton.World.Parts)
                         if (part && part.Location == PartLocation.Installed && part.Target == skeleton.BodyId)
                             foreach (var renderer in part.GetComponentsInChildren<Renderer>(true)) renderers.Add(renderer);
+                renderers.RemoveWhere(renderer => !BelongsToSubject(renderer, subject, skeleton, ~0));
+                bool changed = subjectRenderers == null || subjectRenderers.Length != renderers.Count;
+                if (!changed) foreach (var renderer in subjectRenderers) if (!renderers.Contains(renderer)) { changed = true; break; }
+                if (changed) boundsReady = false;
                 subjectRenderers = new Renderer[renderers.Count]; renderers.CopyTo(subjectRenderers);
                 foreach (var renderer in subjectRenderers) if (renderer) capture.cullingMask |= 1 << renderer.gameObject.layer;
                 reframe = false;
             }
-            bool found = TryGetSubjectBounds(subject, subjectRenderers, capture.cullingMask, out var bounds);
-            if (!found)
+            if (!boundsReady || boundsRevision != presentationPose.Revision)
             {
-                var capsule = subject.GetComponent<CharacterController>();
-                bounds = capsule != null ? capsule.bounds : new Bounds(subject.position + Vector3.up, new Vector3(1, 2, 1));
+                if (TryGetSubjectBounds(subject, subjectRenderers, capture.cullingMask, out var bodyBounds))
+                    standingBounds = TransformBounds(bodyBounds, subject.worldToLocalMatrix);
+                else
+                {
+                    var capsule = subject.GetComponent<CharacterController>();
+                    standingBounds = capsule ? TransformBounds(capsule.bounds, subject.worldToLocalMatrix)
+                        : new Bounds(Vector3.up, new Vector3(1, 2, 1));
+                }
+                boundsReady = true; boundsRevision = presentationPose.Revision;
             }
-            // Animated poses and actor rotation can change world bounds while the window stays open.
-            localCenter = subject.InverseTransformPoint(bounds.center);
-            extent = new Vector3(Mathf.Max(.2f, bounds.extents.x), Mathf.Max(.4f, bounds.extents.y), Mathf.Max(.2f, bounds.extents.z));
-            var center = subject.TransformPoint(localCenter);
+            var bounds = TransformBounds(standingBounds, subject.localToWorldMatrix);
+            if (focus.HasValue)
+            {
+                var body = subject.GetComponent<SkeletonBody>();
+                bool available = !body || (focus != EquipmentHudCell.Head || body.HasHead)
+                    && (!(EquipmentHudLayout.IsHand(focus.Value) || focus == EquipmentHudCell.Bracers) || body.ArmCount > 0);
+                if (available && EquipmentFocusFraming.TryBounds(focus.Value, locateBone, bounds.size.y,
+                    hands && hands.UsesLeftHand, out var focusedBounds))
+                {
+                    if (focus == EquipmentHudCell.Head && body && body.World)
+                    {
+                        var skull = body.World.Installed(body.BodyId, SkeletonSlot.Skull);
+                        if (skull)
+                            foreach (var renderer in skull.GetComponentsInChildren<Renderer>())
+                                if ((renderer is MeshRenderer || renderer is SkinnedMeshRenderer) && renderer.enabled && !renderer.forceRenderingOff)
+                                    focusedBounds.Encapsulate(renderer.bounds);
+                    }
+                    if (EquipmentHudLayout.IsHand(focus.Value) && hands && hands.Held)
+                    {
+                        var loadout = subject.GetComponent<HandItemLoadout>();
+                        if (!loadout || loadout.ActiveIndex == (int)focus.Value)
+                            foreach (var renderer in hands.Held.GetComponentsInChildren<MeshRenderer>())
+                                if (renderer.enabled && !renderer.forceRenderingOff) focusedBounds.Encapsulate(renderer.bounds);
+                    }
+                    bounds = focusedBounds;
+                }
+            }
+            float blend = EquipmentFocusFraming.Blend(Time.unscaledDeltaTime, focusResponse);
+            displayedCenter = poseSeeded ? Vector3.Lerp(displayedCenter, bounds.center, blend) : bounds.center;
+            displayedExtent = poseSeeded ? Vector3.Lerp(displayedExtent, bounds.extents, blend) : bounds.extents;
+            poseSeeded = true;
+            localCenter = subject.InverseTransformPoint(displayedCenter);
+            extent = new Vector3(Mathf.Max(.12f, displayedExtent.x), Mathf.Max(.18f, displayedExtent.y), Mathf.Max(.12f, displayedExtent.z));
+            var center = displayedCenter;
             var anchor = CameraWallClamp.BodyAnchor(subject, subject.GetComponent<CharacterController>(), center);
             Vector3 best = center;
             float bestScore = -1f;
             float fittedDistance = 1f;
-            float horizontalExtent = new Vector2(extent.x, extent.z).magnitude;
+            float halfWidth = Mathf.Abs(subject.right.x) * extent.x + Mathf.Abs(subject.right.z) * extent.z;
+            float halfDepth = Mathf.Abs(subject.forward.x) * extent.x + Mathf.Abs(subject.forward.z) * extent.z;
             float halfHeight = extent.y / Mathf.Clamp(verticalFraction, .55f, .95f);
-            float distance = EquipmentCameraMath.DistanceToFit(horizontalExtent, halfHeight, horizontalExtent,
-                fieldOfView, capture.aspect, centerFraction, framingMargin);
+            float widthFraction = subjectViewportWidth > 0 ? subjectViewportWidth : centerFraction;
+            float distance = EquipmentCameraMath.DistanceToFit(halfWidth, halfHeight, halfDepth,
+                fieldOfView, capture.aspect, widthFraction, framingMargin);
             foreach (float offset in AngleOffsets)
             {
                 var front = Quaternion.AngleAxis(frontAngle + offset, Vector3.up) * subject.forward;
@@ -204,8 +284,8 @@ namespace DarkFantasy.UI
             var direction = center - best;
             if (direction.sqrMagnitude < .0001f) direction = -subject.forward;
             capture.transform.SetPositionAndRotation(best, Quaternion.LookRotation(direction, Vector3.up));
-            capture.fieldOfView = EquipmentCameraMath.FovToFit(horizontalExtent, halfHeight, horizontalExtent, fittedDistance,
-                capture.aspect, centerFraction, framingMargin, fieldOfView, maximumFieldOfView);
+            capture.fieldOfView = EquipmentCameraMath.FovToFit(halfWidth, halfHeight, halfDepth, fittedDistance,
+                capture.aspect, widthFraction, framingMargin, fieldOfView, maximumFieldOfView);
             capture.ResetProjectionMatrix();
             var projection = capture.projectionMatrix;
             projection.m02 += 1f - subjectViewportX * 2f;
@@ -220,30 +300,52 @@ namespace DarkFantasy.UI
             var body = subject.GetComponent<SkeletonBody>();
             foreach (var renderer in renderers)
             {
-                if (!renderer || !renderer.gameObject.activeInHierarchy || !renderer.enabled || renderer.forceRenderingOff ||
-                    (!(renderer is SkinnedMeshRenderer) && !(renderer is MeshRenderer)) ||
-                    renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly || (mask & (1 << renderer.gameObject.layer)) == 0 ||
-                    renderer.GetComponentInParent<HeldItem>() != null) continue;
-                var part = renderer.GetComponentInParent<SkeletonPartView>();
-                bool installed = body && part && part.Location == PartLocation.Installed && part.Target == body.BodyId;
-                // Cached renderers can outlive attachment: a dropped item must never pull the camera after it.
-                if (!renderer.transform.IsChildOf(subject) && !installed) continue;
-                if (part && !installed) continue;
+                if (!BelongsToSubject(renderer, subject, body, mask)) continue;
                 if (!found) { bounds = renderer.bounds; found = true; }
                 else bounds.Encapsulate(renderer.bounds);
             }
             return found;
         }
 
+        private static bool BelongsToSubject(Renderer renderer, Transform subject, SkeletonBody body, int mask)
+        {
+            if (!renderer || !renderer.gameObject.activeInHierarchy || !renderer.enabled || renderer.forceRenderingOff ||
+                (!(renderer is SkinnedMeshRenderer) && !(renderer is MeshRenderer)) ||
+                renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly || (mask & (1 << renderer.gameObject.layer)) == 0 ||
+                renderer.GetComponentInParent<HeldItem>() != null) return false;
+            var part = renderer.GetComponentInParent<SkeletonPartView>();
+            bool installed = body && part && part.Location == PartLocation.Installed && part.Target == body.BodyId;
+            return (renderer.transform.IsChildOf(subject) || installed) && (!part || installed);
+        }
+        public static Bounds TransformBounds(Bounds value, Matrix4x4 matrix)
+        {
+            var x = matrix.MultiplyVector(Vector3.right * value.extents.x);
+            var y = matrix.MultiplyVector(Vector3.up * value.extents.y);
+            var z = matrix.MultiplyVector(Vector3.forward * value.extents.z);
+            var extent = new Vector3(Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y), Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
+            return new Bounds(matrix.MultiplyPoint3x4(value.center), extent * 2);
+        }
+
+        private void BeginRender(ScriptableRenderContext context, Camera camera)
+        {
+            if (!opened || camera != capture) return;
+            try { presentationPose?.Apply(); }
+            catch { presentationPose?.Restore(); throw; }
+        }
         private void Rendered(ScriptableRenderContext context, Camera camera)
         {
-            if (opened && camera == capture) present?.Invoke(texture);
+            if (camera != capture) return;
+            presentationPose?.Restore();
+            if (opened) present?.Invoke(texture);
         }
 
         public void Close()
         {
             opened = false;
+            RenderPipelineManager.beginCameraRendering -= BeginRender;
             RenderPipelineManager.endCameraRendering -= Rendered;
+            presentationPose?.Restore(); presentationPose = null;
             if (capture != null) capture.enabled = false;
             var notify = present;
             if (ownsMask && source != null && source.cullingMask == 0) source.cullingMask = originalMask;
@@ -253,6 +355,8 @@ namespace DarkFantasy.UI
             if (capture != null) { capture.targetTexture = null; DestroyOwned(capture.gameObject); }
             if (texture != null) { texture.Release(); DestroyOwned(texture); }
             subject = null; source = null; capture = null; texture = null; subjectRenderers = null;
+            model = null; hands = null; locateBone = null; poseSeeded = false; focus = null;
+            boundsReady = false; boundsRevision = -1;
             present = null; invalidated = null;
             notify?.Invoke(null);
         }

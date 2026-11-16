@@ -85,7 +85,11 @@ namespace DarkFantasy.Equipment
             }
             if (open)
             {
-                if (worldView != null && view != null) worldView.SetSubjectViewport(view.SubjectViewportX);
+                if (worldView != null && view != null)
+                {
+                    worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
+                    worldView.SetFocus(view.CameraFocus);
+                }
                 if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
                 return;
             }
@@ -139,11 +143,9 @@ namespace DarkFantasy.Equipment
             if (view != null) view.SetFocused(focused);
             if (worldView == null) return;
             if (!focused || !open) { worldView.Close(); return; }
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (scene != DarkFantasy.Net.PortalSessionFlow.HubScene && scene != "NetworkEquipmentLab" && scene != "FranksFarm" && scene != "FranksConveyor") return;
             var hands = GetComponent<ItemHands>();
             var eye = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
-            worldView.SetSubjectViewport(view.SubjectViewportX);
+            worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
             worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow);
         }
         public void HandleBack() { if (view == null || !view.Back()) CloseWindow(); }

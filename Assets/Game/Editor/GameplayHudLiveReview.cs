@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -42,6 +43,16 @@ namespace DarkFantasy.EditorTools
         private static EquipmentWorldView equipmentWorld;
         private static Vector3 actorPosition;
         private static float inventoryDistance;
+        private static bool preparedGaze;
+        private static Quaternion savedGameLook;
+        private static float savedPitch, savedYaw;
+        private static Transform[] probeBones;
+        private static Vector3[] probePositions;
+        private static Quaternion[] probeRotations;
+        private static int probeSamples;
+        private static float maxPoseDrift, maxPoseAngle;
+        private static readonly EquipmentHudCell[] FocusCells = { EquipmentHudCell.Head, EquipmentHudCell.Torso,
+            EquipmentHudCell.Bracers, EquipmentHudCell.Pants, EquipmentHudCell.Amulet, EquipmentHudCell.HandPrimary };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void KeepReviewRendering()
@@ -58,6 +69,7 @@ namespace DarkFantasy.EditorTools
             EditorApplication.playModeStateChanged += state =>
             {
                 WriteEditorState(state.ToString());
+                if (state == PlayModeStateChange.EnteredEditMode) RenderPipelineManager.beginCameraRendering -= ProbeStillPose;
                 if (state != PlayModeStateChange.EnteredEditMode || !SessionState.GetBool(BackgroundOwned, false)) return;
                 Application.runInBackground = SessionState.GetBool(PreviousBackground, false);
                 SessionState.SetBool(BackgroundOwned, false);
@@ -84,10 +96,13 @@ namespace DarkFantasy.EditorTools
                 EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity");
             var game = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
             game.Show(); game.maximized = true; game.Focus();
-            evidence.Clear(); errors.Clear(); stage = 0; launched = false;
+            evidence.Clear(); errors.Clear(); stage = 0; launched = false; preparedGaze = false;
+            probeBones = null; probePositions = null; probeSamples = 0; maxPoseDrift = maxPoseAngle = 0;
+            evidence.Add("Review=" + DateTime.UtcNow.ToString("O"));
             timeout = EditorApplication.timeSinceStartup + 600;
             string failure = Output + "/failure.txt";
             if (File.Exists(failure)) File.Delete(failure);
+            if (File.Exists(Output + "/play-report.txt")) File.Delete(Output + "/play-report.txt");
             SessionState.SetBool(Armed, true);
             EditorApplication.EnterPlaymode();
         }
@@ -152,7 +167,7 @@ namespace DarkFantasy.EditorTools
                     item = hands.Held;
                     Require(item != null, "Use the authored starting item; do not grant a generated review item.");
                     evidence.Add("Scene=" + SceneManager.GetActiveScene().path);
-                    evidence.Add("Player=" + PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(hands.gameObject));
+                    evidence.Add("Player=" + AssetDatabase.GetAssetPath(Unity.Netcode.NetworkManager.Singleton.NetworkConfig.PlayerPrefab));
                     evidence.Add("Actual held item=" + item.name + "; meshes=" + item.GetComponentsInChildren<MeshFilter>(true).Length);
                     presenter.enabled = false; Advance(1, 2); return;
                 }
@@ -163,6 +178,13 @@ namespace DarkFantasy.EditorTools
                 if (stage == 10) { presenter.enabled = true; Advance(2, 2); return; }
                 if (stage == 2)
                 {
+                    if (Cursor.lockState != CursorLockMode.Locked || AdaptiveMainMenu.IsOpen)
+                    {
+                        var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
+                        if (menu) menu.SetSessionMenu(false);
+                        Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+                        next = EditorApplication.timeSinceStartup + .7; return;
+                    }
                     Require(presenter.GetComponent<GameplayHudView>().IsVisible, "Owner HUD must be visible in real gameplay.");
                     var graphic = presenter.GetComponentsInChildren<Image>().Single(value => value.name == "Real item model");
                     Require(graphic.enabled && graphic.sprite != null, "Held object must have its rendered model thumbnail.");
@@ -171,6 +193,16 @@ namespace DarkFantasy.EditorTools
                 }
                 if (stage == 11)
                 {
+                    if (!preparedGaze)
+                    {
+                        var body = hands.GetComponent<SkeletonBody>();
+                        var look = Quaternion.Euler(40, hands.transform.eulerAngles.y + 25, 0);
+                        if (body) body.SetEventFocusLook(look);
+                        AimAtPickup(look); savedGameLook = body ? body.SkullLook : look;
+                        var mover = hands.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
+                        savedPitch = mover.LookPitch; savedYaw = mover.LookYaw;
+                        preparedGaze = true; Advance(11, .7); return;
+                    }
                     equipment = hands.GetComponent<DarkFantasy.Equipment.PlayerEquipmentPanel>();
                     if (!equipment.OpenWindow())
                     {
@@ -234,9 +266,25 @@ namespace DarkFantasy.EditorTools
                 if (stage == 20)
                 {
                     equipmentWorld = hands.GetComponent<EquipmentWorldView>();
-                    Require(equipment.IsOpen && equipmentWorld && equipmentWorld.IsOpen, "Real equipment window and character camera must open.");
+                    if (!equipment.IsOpen || !equipmentWorld || !equipmentWorld.IsOpen)
+                    {
+                        if (EditorApplication.timeSinceStartup > next + 10)
+                            throw new InvalidOperationException("Equipment view readiness: panel=" + equipment.IsOpen
+                                + " world=" + (equipmentWorld && equipmentWorld.IsOpen) + " focused=" + Application.isFocused
+                                + " eye=" + (hands.OwnerViewCamera ? hands.OwnerViewCamera.name : "none")
+                                + " gate=" + GameplayInputGate.IsBlocked + " windows=" + WindowRouter.HasOpenWindows);
+                        if (!equipment.IsOpen) equipment.OpenWindow();
+                        else if (WindowRouter.IsTop(equipment)) equipment.SetWindowFocus(true);
+                        return;
+                    }
                     actorPosition = hands.transform.position;
                     inventoryDistance = Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, actorPosition);
+                    var model = hands.GetComponent<SkeletonBody>().Model;
+                    probeBones = new[] { HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.RightHand }
+                        .Select(bone => DarkFantasy.Locomotion.CharacterBones.Resolve(model, bone)).Where(bone => bone != null).ToArray();
+                    Require(probeBones.Length == 3, "Still-pose probe requires real head, pelvis and hand bones.");
+                    RenderPipelineManager.beginCameraRendering -= ProbeStillPose;
+                    RenderPipelineManager.beginCameraRendering += ProbeStillPose;
                     Capture("inventory-before-drop"); Advance(21, .7); return;
                 }
                 if (stage == 21)
@@ -249,14 +297,63 @@ namespace DarkFantasy.EditorTools
                 if (stage == 22)
                 {
                     Require(hands.Held == null && !item.IsHeld, "The real item must be dropped while the inventory stays open.");
+                    Require(equipmentWorld.IsOpen && equipmentWorld.CaptureCamera, "Inventory camera closed during drop: panel="
+                        + equipment.IsOpen + " focused=" + Application.isFocused + " actor=" + hands.transform.position);
                     float after = Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, hands.transform.position);
                     Require(after < inventoryDistance * 1.25f && after > inventoryDistance * .7f, "Dropping a prop must keep the character's framing stable.");
+                    Require(Mathf.Abs(after - inventoryDistance) < .03f, "Frozen standing pose must not resize its overview after dropping an item.");
                     Require(Vector3.Distance(actorPosition, hands.transform.position) < .05f, "Inventory framing must not move the actual player.");
                     evidence.Add("Inventory camera distance before=" + inventoryDistance + " after=" + after + "; dropped prop displaced 12m; actor unmoved PASS");
                     Capture("inventory-after-drop"); Advance(23, .7); return;
                 }
                 if (stage == 23)
                 {
+                    equipment.GetComponentInChildren<EquipmentWindowView>().OpenInventory(FocusCells[0]);
+                    Advance(30, .8); return;
+                }
+                if (stage >= 30 && stage <= 35)
+                {
+                    var cell = FocusCells[stage - 30];
+                    Require(equipmentWorld.Focus == cell, "Camera must track the explicitly opened slot " + cell);
+                    Require(equipment.GetComponentsInChildren<Button>().Count(button => button.name.StartsWith("Cell ")) == 7,
+                        "All seven slots must stay available during focused browsing.");
+                    Capture("focus-" + cell.ToString().ToLowerInvariant());
+                    if (stage == 30)
+                        Require(Vector3.Distance(equipmentWorld.CaptureCamera.transform.position, hands.transform.position + Vector3.up * 1.5f) < inventoryDistance,
+                            "Head focus must move closer than the full-body overview.");
+                    Advance(stage + 10, .7); return;
+                }
+                if (stage >= 40 && stage <= 45)
+                {
+                    var view = equipment.GetComponentInChildren<EquipmentWindowView>();
+                    int index = stage - 40;
+                    if (index + 1 < FocusCells.Length)
+                    {
+                        view.OpenInventory(FocusCells[index + 1]); Advance(31 + index, .8);
+                    }
+                    else
+                    {
+                        Require(view.Back(), "Back must return from slot browsing."); Advance(37, .8);
+                    }
+                    return;
+                }
+                if (stage == 37)
+                {
+                    Require(equipmentWorld.Focus == null, "Back must restore overview focus.");
+                    Capture("inventory-overview-return"); Advance(38, .7); return;
+                }
+                if (stage == 38)
+                {
+                    var body = hands.GetComponent<SkeletonBody>();
+                    var mover = hands.GetComponent<DarkFantasy.Locomotion.PlayerBodyMover>();
+                    Require(!body || Quaternion.Angle(savedGameLook, body.SkullLook) < .1f, "Inventory must preserve the real skull gaze.");
+                    Require(Mathf.Abs(savedPitch - mover.LookPitch) < .1f && Mathf.Abs(savedYaw - mover.LookYaw) < .1f,
+                        "Inventory must preserve the actual gameplay look angles.");
+                    Require(Vector3.Distance(actorPosition, hands.transform.position) < .05f, "Focus must not move the actual player.");
+                    evidence.Add("Frontal overview, six slot focus views, seven cells, Back and preserved gameplay gaze PASS");
+                    Require(probeSamples > 30 && maxPoseDrift < .0001f && maxPoseAngle < .01f, "Inventory rendered bones must stay still across animation ticks.");
+                    evidence.Add("Still render pose: samples=" + probeSamples + " maxPositionDrift=" + maxPoseDrift
+                        + " maxAngle=" + maxPoseAngle + " canonicalStanding=" + equipmentWorld.HasStandingPresentation + " PASS");
                     equipment.CloseWindow(); Advance(24, .7); return;
                 }
                 if (stage == 24)
@@ -284,6 +381,24 @@ namespace DarkFantasy.EditorTools
         {
             stage = value; next = EditorApplication.timeSinceStartup + delay;
             timeout = next + 120;
+        }
+        private static void ProbeStillPose(ScriptableRenderContext context, Camera camera)
+        {
+            if (equipmentWorld == null || !equipmentWorld.IsOpen || camera != equipmentWorld.CaptureCamera || probeBones == null) return;
+            if (probePositions == null)
+            {
+                probePositions = probeBones.Select(bone => bone.localPosition).ToArray();
+                probeRotations = probeBones.Select(bone => bone.localRotation).ToArray();
+                File.WriteAllText(Output + "/pose-probe.txt", "actor=" + hands.transform.position + " model=" + hands.GetComponent<SkeletonBody>().Model.name
+                    + " camera=" + camera.transform.position + " standing=" + equipmentWorld.HasStandingPresentation + "\n"
+                    + string.Join("\n", probeBones.Select(bone => bone.name + " world=" + bone.position + " local=" + bone.localPosition)));
+            }
+            for (int i = 0; i < probeBones.Length; i++)
+            {
+                maxPoseDrift = Mathf.Max(maxPoseDrift, Vector3.Distance(probePositions[i], probeBones[i].localPosition));
+                maxPoseAngle = Mathf.Max(maxPoseAngle, Quaternion.Angle(probeRotations[i], probeBones[i].localRotation));
+            }
+            probeSamples++;
         }
         private static void AimAtPickup(Quaternion look)
         {
@@ -344,7 +459,8 @@ namespace DarkFantasy.EditorTools
                 "DarkFantasy.EditorTests.GameplayHudTests", "DarkFantasy.Tests.HeldItemPresentationTests",
                 "DarkFantasy.EditorTests.ItemHandsTargetTests", "DarkFantasy.EditorTests.EquipmentItemPreviewTests",
                 "DarkFantasy.EditorTests.EquipmentWorldViewTests", "DarkFantasy.EditorTests.EquipmentCameraMathTests",
-                "DarkFantasy.EditorTests.EquipmentWindowViewTests", "DarkFantasy.EditorTests.EquipmentHudLayoutTests"
+                "DarkFantasy.EditorTests.EquipmentWindowViewTests", "DarkFantasy.EditorTests.EquipmentHudLayoutTests",
+                "DarkFantasy.EditorTests.EquipmentFocusFramingTests", "DarkFantasy.EditorTests.EquipmentPresentationPoseTests"
             }}));
         }
         private sealed class Results : ICallbacks
