@@ -35,7 +35,7 @@ namespace DarkFantasy.Items
             string interact = hands.InteractionKey.ToString();
             string action = hands.Held.HandCount == 2 ? interact + " — поставить"
                 : hands.ThrowKey != UnityEngine.InputSystem.Key.None
-                    ? hands.ThrowKey + " — бросить · Ctrl — ползать"
+                    ? interact + " — положить · " + hands.ThrowKey + " — бросить"
                     : interact + " — положить · удерживать " + interact + " — бросить";
             GUI.Label(box, "В руке: " + CaptionFor(hands.Held) + "\n" + action, labelStyle);
         }
