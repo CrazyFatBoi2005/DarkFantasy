@@ -24,7 +24,7 @@ FranksConveyor points to Assets/Game/Prefabs/Player.prefab on the current main; 
 ## Validation Performed
 - Compiled the updated runtime and editor C# assemblies against Unity 6000.5.10f1 references using Unity's compiler. Executed the two relevant NUnit methods outside the editor: remote mantle clock and seated pose priority; both passed.
 - Captured matched Play Mode screenshots on Frank’s farm using the actual shared prefab. Two independent NGO peers ran over loopback in one Editor; the guest entered crawl and the host replica's crawl weight changed from 0.00 on the base revision to 1.00 on the PR. The bench pair uses the host's player and the existing bench pose. On the same 120° yaw request, the measured seated gaze changed from 120° to 55°.
-- [PR #53](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/53) embeds the crawl, bench and view comparisons. The capture-only harness was removed after restoring the PR sources. Live microphone, mantle Play Mode capture and the regular Unity test runner are pending.
+- [PR #53](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/53) embeds the crawl, bench and view comparisons. The capture-only harness was removed after restoring the PR sources. Live microphone verification remains pending. The focused capsule exclusion test passed in the Unity Play Mode runner.
 - Ran the Tasks board suite and verified that the live board parser returns the new card under nxvermind with todo status. The team copy will see it after PR #51 is merged and the board checkout is updated.
 
 ## Posture follow-up
@@ -34,7 +34,9 @@ The shared seated pose uses the existing arm solver to put the free wrists forwa
 
 The user then requested the wider, slightly cocky seated stance. The shared procedural pose now spreads the ankles and angles the knees and toes outward. The matched farm capture measured feet 0.251 → 0.565 m and knees 0.185 → 0.377 m apart, with unchanged ankle heights. Sitting and standing again passed in the host fixture. This stance-only follow-up did not repeat the two-peer test.
 
+The mantle evidence uses two loopback peers in the regular farm scene, with a temporary ledge that was never saved. At phases 0.40 and 0.44 the same host observer was captured before and after consuming the already-received plan. Only the second frame shows the climb pose; the guest made it on top. The user explicitly authorized merging PR #53 and launching the regular farm from main.
+
 ## Immediate Next Steps
-1. With a free Unity slot, run the two relevant fixtures normally. Verify mantle on host and guest, and record comparable before/after frames. Check a joined player sitting and standing via the replicated farm bench.
+1. Check a joined player sitting and standing via the replicated farm bench during the next live co-op session.
 2. In the real farm session, verify near/far voice and left/right direction, microphone mute, self echo, leaving/rejoining and two concurrent rooms. Do not claim live results from unit checks.
-3. Keep the gameplay PR in draft until the visual evidence is attached and verified. After authorized merge, verify both PRs on origin/main and inspect both worktrees before Herdr cleanup. Workspaces wCC and wCE remain while the PRs are open; wCE also has local board dependencies. Do not discard any other work.
+3. Verify the authorized gameplay merge on origin/main and inspect workspace wCC before cleanup. Preserve editor-generated local changes and files if cleanup is blocked. The Tasks card workspace wCE is separate; do not merge it or discard its dependencies as part of the gameplay request.
