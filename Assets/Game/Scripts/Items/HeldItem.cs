@@ -108,6 +108,11 @@ namespace DarkFantasy.Items
 
 
         public int HandCount => handCount;
+        [SerializeField, Tooltip("Bulky item: needs both hands, but can be lifted and thrown without the heavy-lift ability.")]
+        private bool bulkyThrowable;
+        public bool IsBulkyThrowable => handCount == 2 && bulkyThrowable;
+        public bool CanThrow => handCount == 1 || IsBulkyThrowable;
+        public bool UsesHeavyPlacement => handCount == 2 && !IsBulkyThrowable;
         [Tooltip("Left-hand contact point for a heavy object; the ordinary Grip is the right-hand contact.")]
         [SerializeField] private Transform secondaryGrip;
         public Transform SecondaryGrip => secondaryGrip;
