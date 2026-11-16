@@ -37,7 +37,7 @@ namespace DarkFantasy.Items
             string action = hands.Held.IsBulkyThrowable ? release + " — отпустить · удерживать " + release + " — бросить"
                 : hands.Held.UsesHeavyPlacement ? interact + " — поставить"
                 : hands.ThrowKey != UnityEngine.InputSystem.Key.None
-                    ? hands.ThrowKey + " — бросить · Ctrl — ползать"
+                    ? interact + " — положить · " + hands.ThrowKey + " — бросить"
                     : interact + " — положить · удерживать " + interact + " — бросить";
             GUI.Label(box, "В руке: " + CaptionFor(hands.Held) + "\n" + action, labelStyle);
         }

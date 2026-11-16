@@ -36,7 +36,12 @@ namespace DarkFantasy.Frank
         [SerializeField, Range(0f, 45f)] private float huntChestLean = 12f;
         [SerializeField, Range(0f, 45f)] private float huntNeckForward = 18f;
         [SerializeField, Range(-30f, 30f)] private float huntHeadPitch = -8f;
-        [SerializeField, Range(0f, 40f)] private float huntArmHang = 14f;
+        [Tooltip("Extra forward swing of the hanging arms while hunting. 0 lets them hang straight down from the bent body.")]
+        [SerializeField, Range(0f, 40f)] private float huntArmHang = 0f;
+        [Header("Body shape")]
+        [Tooltip("Library clips are recorded on a slim body; Frank's coat is wide. The upper arms are turned out by this much so the hands stay outside the coat.")]
+        [SerializeField, Range(0f, 45f)] private float armSpread = 30f;
+        [SerializeField, Range(0f, 30f)] private float huntExtraSpread = 10f;
         [SerializeField, Range(0f, 60f)] private float huntScanDegrees = 32f;
         [SerializeField, Min(.1f)] private float huntScanPeriod = 3.4f;
         [SerializeField, Min(.05f)] private float huntBlendSeconds = .5f;
@@ -116,6 +121,7 @@ namespace DarkFantasy.Frank
 
         private void LateUpdate()
         {
+            SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplyHuntPose();
             DetectSteps();
         }
@@ -128,6 +134,42 @@ namespace DarkFantasy.Frank
         }
 
         private void ApplyHuntPose() => ApplyHuntPose(HuntWeight, Time.time);
+
+        /// <summary>Editor captures: the arm spread at a given hunt weight, without Play Mode.</summary>
+        public void PreviewArmSpread(float huntWeight)
+        {
+            if (animator == null) Awake();
+            SpreadArms(armSpread + huntExtraSpread * huntWeight);
+        }
+
+        // Turns each upper arm away from the body's middle, whatever pose the clip gave it.
+        private void SpreadArms(float degrees)
+        {
+            if (degrees <= 0f || animator == null || !animator.isHuman) return;
+            // "Outward" is taken from where each shoulder really is: the rig's left/right names do not say which side faces +X here.
+            Vector3 centre = spine != null ? spine.position : transform.position;
+            Turn(leftArm, animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), Side(leftArm, centre), degrees);
+            Turn(rightArm, animator.GetBoneTransform(HumanBodyBones.RightLowerArm), Side(rightArm, centre), degrees);
+        }
+
+        private Vector3 Side(Transform shoulder, Vector3 centre)
+        {
+            if (shoulder == null) return transform.right;
+            return Vector3.Dot(shoulder.position - centre, transform.right) >= 0f ? transform.right : -transform.right;
+        }
+
+        private static void Turn(Transform upper, Transform lower, Vector3 outward, float degrees)
+        {
+            if (upper == null || lower == null) return;
+            Vector3 arm = (lower.position - upper.position).normalized;
+            Vector3 axis = Vector3.Cross(arm, outward);
+            if (axis.sqrMagnitude < 1e-6f) return;
+            // Rotating the arm direction toward "outward" about this axis: Unity's AngleAxis turns a vector toward Cross(axis, vector),
+            // so the sign is checked rather than assumed.
+            var q = Quaternion.AngleAxis(degrees, axis.normalized);
+            if (Vector3.Dot(q * arm, outward) < Vector3.Dot(arm, outward)) q = Quaternion.Inverse(q);
+            upper.rotation = q * upper.rotation;
+        }
 
         // A thin layer over the clip: a few degrees on the spine, the neck and the arms, in the body's own frame.
         private void ApplyHuntPose(float w, float time)
@@ -142,7 +184,7 @@ namespace DarkFantasy.Frank
             Bend(neck, up, scan * .4f);
             Bend(head, up, scan * .6f);
             // The arms hang straight down from the bent body and a little forward, instead of swinging back with the lean.
-            float hang = -((huntSpineLean + huntChestLean) * .8f + huntArmHang) * w;
+            float hang = -((huntSpineLean + huntChestLean) * .9f + huntArmHang) * w;
             Bend(leftArm, right, hang);
             Bend(rightArm, right, hang);
         }

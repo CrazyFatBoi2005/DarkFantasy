@@ -26,21 +26,23 @@ namespace DarkFantasy.Locomotion
                     Lower=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftLowerArm:HumanBodyBones.RightLowerArm),
                     Hand=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftHand:HumanBodyBones.RightHand)
                 };
-                var finger=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftMiddleProximal:HumanBodyBones.RightMiddleProximal);
-                var index=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftIndexProximal:HumanBodyBones.RightIndexProximal);
-                var little=DarkFantasy.Locomotion.CharacterBones.Resolve(animator, left?HumanBodyBones.LeftLittleProximal:HumanBodyBones.RightLittleProximal);
-                arm.Basis=Quaternion.identity;
-                if(arm.Hand!=null && finger!=null && index!=null && little!=null)
-                {
-                    Vector3 forward=arm.Hand.InverseTransformDirection(finger.position-arm.Hand.position);
-                    Vector3 normal=Vector3.Cross(index.position-arm.Hand.position,little.position-arm.Hand.position);
-                    if(left)normal=-normal;
-                    if(forward.sqrMagnitude>.000001f && normal.sqrMagnitude>.000001f)
-                        arm.Basis=Quaternion.LookRotation(forward,arm.Hand.InverseTransformDirection(normal));
-                }
+                arm.Basis = PalmBasis(animator, arm.Hand, left) ?? Quaternion.identity;
                 arms[i]=arm;
             }
         }
+        internal static Quaternion? PalmBasis(Animator animator, Transform hand, bool left)
+        {
+            var middle = CharacterBones.Resolve(animator, left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+            var index = CharacterBones.Resolve(animator, left ? HumanBodyBones.LeftIndexProximal : HumanBodyBones.RightIndexProximal);
+            var little = CharacterBones.Resolve(animator, left ? HumanBodyBones.LeftLittleProximal : HumanBodyBones.RightLittleProximal);
+            if (hand == null || middle == null || index == null || little == null) return null;
+            Vector3 forward = hand.InverseTransformDirection(middle.position - hand.position);
+            Vector3 normal = Vector3.Cross(index.position - hand.position, little.position - hand.position);
+            if (left) normal = -normal;
+            return forward.sqrMagnitude > .000001f && normal.sqrMagnitude > .000001f
+                ? Quaternion.LookRotation(forward, hand.InverseTransformDirection(normal)) : null;
+        }
+
         public void Reset() { foreach(var arm in arms) {arm.Seeded=false;arm.Moving=false;arm.WasFootSwing=false;} }
         public void Apply(float dt,float weight,Vector3 facing,Vector3 ground,Vector3 velocity,
             bool leftFootSwing,bool rightFootSwing,LayerMask mask,float palmLift,float stepSeconds,int occupiedHands)

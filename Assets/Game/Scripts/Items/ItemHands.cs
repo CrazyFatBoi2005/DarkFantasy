@@ -797,7 +797,7 @@ namespace DarkFantasy.Items
             if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
                 GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
                     ? throwKey + " — отпустить · удерживать " + throwKey + " — бросить"
-                    : throwKey + " — бросить · Ctrl — ползать");
+                    : takeKey + " — положить · " + throwKey + " — бросить");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null

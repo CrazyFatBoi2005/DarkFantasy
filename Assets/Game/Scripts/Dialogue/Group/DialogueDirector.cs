@@ -236,6 +236,33 @@ namespace DarkFantasy.Dialogue
             foreach (var key in doomed) flagSets.Remove(key);
         }
 
+        internal sealed class LevelCheckpoint
+        {
+            internal string Playthrough;
+            internal GroupCheckpoint[] Answers;
+            internal readonly Dictionary<string, HashSet<string>> Flags = new();
+        }
+
+        internal LevelCheckpoint CaptureLevelCheckpoint()
+        {
+            if (!IsServer) return null;
+            var id = playthroughId ?? "";
+            var state = new LevelCheckpoint { Playthrough = id, Answers = checkpoints.Capture(id) };
+            foreach (var pair in flagSets)
+                if (pair.Key.StartsWith(id + "|", StringComparison.Ordinal))
+                    state.Flags.Add(pair.Key, new HashSet<string>(pair.Value));
+            return state;
+        }
+
+        internal void RestoreLevelCheckpoint(LevelCheckpoint state)
+        {
+            if (!IsServer || state == null) return;
+            CancelAll();
+            ResetPlaythrough(state.Playthrough);
+            foreach (var answer in state.Answers) checkpoints.TryCommit(answer.Copy());
+            foreach (var pair in state.Flags) flagSets[pair.Key] = new HashSet<string>(pair.Value);
+        }
+
         // ------------------------------------------------------------------ group sessions
 
         private bool StartGroup(ulong initiator, DialogueSource source, DialogueGraph graph, List<PlayerPresence> roster)

@@ -1,5 +1,7 @@
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
+using UHPA.Gait;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,6 +13,24 @@ namespace DarkFantasy.Net
         Monster = 1,
     }
 
+    public struct NetworkMantle : INetworkSerializeByMemcpy
+    {
+        public UHPAMantlePlan Plan;
+        public double Started;
+
+        // Let the final contact reach the solver before its release, even if the observer skipped a frame.
+        private const double FinishWindow = .05;
+
+        public UHPAMantleCommand Sample(double time)
+        {
+            double elapsed = time - Started;
+            if (Plan.Valid != 1 || !(Plan.Duration > 0f && Plan.Duration < 30f) ||
+                !(elapsed >= 0 && elapsed < Plan.Duration + FinishWindow) || (uint)Plan.ReferencePoses.Length > 32)
+                return default;
+            return new UHPAMantleCommand { Active = 1, Time = Mathf.Clamp01((float)(elapsed / Plan.Duration)), Plan = Plan };
+        }
+    }
+
     /// <summary>
     /// The one thing that turns the existing single-player player body into a networked one.
     /// It does exactly two jobs:
@@ -19,7 +39,7 @@ namespace DarkFantasy.Net
     ///    is switched off on the copies of this body that live on other machines. What stays on is
     ///    the visual half — <see cref="ProceduralRig"/> and its springs — driven by
     ///    <see cref="RemoteLocomotionSource"/> off the replicated transform, so a remote zombie
-    ///    walks with the same gait as a local one without a byte of animation crossing the wire.
+    ///    walks with the same gait as a local one. Crawl and mantle need explicit state.
     ///
     /// 2. Role look. The monster is scaled up and its attached torch, if present, is tinted red.
     ///
@@ -63,6 +83,46 @@ namespace DarkFantasy.Net
             new NetworkVariable<bool>(false,
                 NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<bool> crawling = new(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<NetworkMantle> mantle = new(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private readonly NetworkVariable<FixedString64Bytes> voiceRoom = new();
+        private static FixedString64Bytes serverVoiceRoom;
+        private float previousMantleTime = -1f;
+
+        internal bool Crawling => crawling.Value;
+        internal UHPAMantleCommand RemoteMantle => mantle.Value.Sample(NetworkManager.ServerTime.Time);
+        internal string VoiceRoom => voiceRoom.Value.ToString();
+
+        internal void PublishMantle(in UHPAMantleCommand command)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            if (command.Active != 0)
+            {
+                // Send the ledge plan once; sample its clock against the same server timeline as the root.
+                if (previousMantleTime < 0 || command.Time < previousMantleTime)
+                    mantle.Value = new NetworkMantle { Plan = command.Plan,
+                        Started = NetworkManager.LocalTime.Time - command.Time * command.Plan.Duration };
+                previousMantleTime = command.Time;
+            }
+            else if (previousMantleTime >= 0)
+            {
+                if (previousMantleTime < 1f) mantle.Value = default;
+                previousMantleTime = -1f;
+            }
+        }
+
+        private static void ClearVoiceRoom(bool _) => serverVoiceRoom = default;
+
+        private void LateUpdate()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            crawling.Value = stealth != null && (stealth.SneakRequested || stealth.WantsToCrawl)
+                && DarkFantasy.Stealth.StealthTarget.CanCrawl(stealth.OccupiedHands);
+        }
+
+        private DarkFantasy.Stealth.StealthTarget stealth;
         private CharacterController body;
         private PlayerBodyMover mover;
         private RemoteLocomotionSource remoteSource;
@@ -83,6 +143,7 @@ namespace DarkFantasy.Net
         {
             All.Clear();
             Local = null;
+            serverVoiceRoom = default;
         }
 
         private void Awake()
@@ -90,6 +151,7 @@ namespace DarkFantasy.Net
             body = GetComponent<CharacterController>();
             mover = GetComponent<PlayerBodyMover>();
             rig = GetComponent<ProceduralRig>();
+            stealth = GetComponent<DarkFantasy.Stealth.StealthTarget>();
             remoteSource = GetComponent<RemoteLocomotionSource>();
             if (remoteSource == null) remoteSource = gameObject.AddComponent<RemoteLocomotionSource>();
             remoteSource.enabled = false;
@@ -113,6 +175,16 @@ namespace DarkFantasy.Net
                 if (mover != null) mover.HideDebugOverlay();
             }
             if (!All.Contains(this)) All.Add(this);
+            if (IsServer && NetworkObject.IsPlayerObject)
+            {
+                if (serverVoiceRoom.IsEmpty)
+                {
+                    serverVoiceRoom = new FixedString64Bytes(System.Guid.NewGuid().ToString("N"));
+                    NetworkManager.OnServerStopped -= ClearVoiceRoom;
+                    NetworkManager.OnServerStopped += ClearVoiceRoom;
+                }
+                voiceRoom.Value = serverVoiceRoom;
+            }
 
             ApplyOwnership();
 
@@ -128,6 +200,7 @@ namespace DarkFantasy.Net
             GetComponent<DarkFantasy.EventFocus.EventFocusPlayer>()?.Cancel();
             role.OnValueChanged -= OnRoleChanged;
             caught.OnValueChanged -= OnCaughtChanged;
+            previousMantleTime = -1f;
             All.Remove(this);
             if (Local == this) Local = null;
         }
@@ -217,6 +290,9 @@ namespace DarkFantasy.Net
             bool had = body != null && body.enabled;
             if (had) body.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
             if (had) body.enabled = true;
         }
 

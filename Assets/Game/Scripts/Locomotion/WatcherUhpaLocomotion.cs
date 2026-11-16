@@ -27,6 +27,8 @@ namespace DarkFantasy.Locomotion
         [SerializeField] private bool useUhpa = true;
         private PlayerBodyMover mover;
         private DarkFantasy.Net.RemoteLocomotionSource remote;
+        private DarkFantasy.Net.NetPlayer net;
+        internal bool RemoteMantling { get; private set; }
         private ProceduralRig legacy;
         private PlayerRagdoll ragdoll;
         private StealthTarget stealth;
@@ -102,6 +104,7 @@ namespace DarkFantasy.Locomotion
         {
             mover = GetComponent<PlayerBodyMover>();
             remote = GetComponent<DarkFantasy.Net.RemoteLocomotionSource>();
+            net = GetComponent<DarkFantasy.Net.NetPlayer>();
             legacy = GetComponent<ProceduralRig>();
             ragdoll = GetComponent<PlayerRagdoll>();
             stealth = GetComponent<StealthTarget>();
@@ -176,11 +179,14 @@ namespace DarkFantasy.Locomotion
             if (mover == null || legacy == null || model == null || anatomy == null) return;
             bool isRemote = remote && remote.isActiveAndEnabled;
             ILocomotionSource source = isRemote ? remote : mover;
-            bool traversing = !isRemote && traversal != null && traversal.KeepsPose;
+            var remoteMantle = isRemote ? remote.Mantle : default;
+            RemoteMantling = remoteMantle.Active != 0;
+            bool traversing = RemoteMantling || !isRemote && traversal != null && traversal.KeepsPose;
             bool eligible = useUhpa && !failed && !legacy.SeatedHipHeight.HasValue &&
                 (isRemote || mover.enabled) && CanUseUhpa(source.IsGrounded || traversing, PhysicsOwnsPose);
             if (!eligible)
             {
+                net?.PublishMantle(default);
                 Release();
                 return;
             }
@@ -211,7 +217,8 @@ namespace DarkFantasy.Locomotion
                 LeftLegMissing = (byte)(legLoss != null && legLoss.LeftMissing ? 1 : 0),
                 RightLegMissing = (byte)(legLoss != null && legLoss.RightMissing ? 1 : 0),
                 CrawlImmediate = (byte)(Time.time < immediateUntil ? 1 : 0),
-                CrawlRequested = CrawlRequest(stealth != null && stealth.SneakRequested, stealth != null && stealth.CrawlIntent),
+                CrawlRequested = isRemote ? CrawlRequest(remote.Crawling, false) :
+                    CrawlRequest(stealth != null && stealth.SneakRequested, stealth != null && stealth.CrawlIntent),
                 Running = (byte)(Vector3.ProjectOnPlane(source.WorldVelocity, Vector3.up).magnitude > mover.WalkSpeed * 1.15f ? 1 : 0)
             };
             if (!isRemote && traversal != null)
@@ -226,7 +233,14 @@ namespace DarkFantasy.Locomotion
             }
             // The root may have moved in PreFrame: the input describes the body where it stands now.
             input.RootPosition = model.transform.position; input.RootRotation = model.transform.rotation;
+            if (RemoteMantling)
+            {
+                input.Mantle = remoteMantle;
+                input.Grounded = 1;
+                input.GroundNormal = Vector3.up;
+            }
             FeedTerrain(ref input);
+            if (!isRemote) net?.PublishMantle(input.Mantle);
             gait.PoseFps = legacy.PoseFps;
             gait.SetInput(input);
             character.Tick(Time.deltaTime);
@@ -349,7 +363,7 @@ namespace DarkFantasy.Locomotion
                 model.transform.position, model.transform.rotation, bodyHeight, in gait.MantlePlan);
             traversal?.Collect(batch);
             // Wall avoidance (arms and legs keep clear of a close wall); a mantle or vault owns the wall it climbs.
-            bool wallsAllowed = traversal == null || !traversal.OwnsBody;
+            bool wallsAllowed = input.Mantle.Active == 0 && (traversal == null || !traversal.OwnsBody);
             wallProbes ??= new UHPAWallProbes(GetComponentsInChildren<Collider>(true));
             if (wallsAllowed)
                 wallProbes.Collect(batch, gait.Body, gait.Settings, model.transform.position, model.transform.rotation, mover.GroundPoint);
@@ -408,7 +422,7 @@ namespace DarkFantasy.Locomotion
             wallProbes = null;
             styleRevision=-1;
             character.SetMotionSource(gait);
-            if (batch != null && controller != null)
+            if (batch != null && controller != null && (remote == null || !remote.isActiveAndEnabled))
             {
                 traversal = new WatcherTraversal(mover, controller, model.transform, gait, groundMask);
                 mover.JumpRouted = true;
@@ -474,10 +488,16 @@ namespace DarkFantasy.Locomotion
         private static int users;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { shared = null; users = 0; }
+        // Other players may overlap a replica during interpolation. Their capsules are not terrain.
+        internal static bool IgnorePlayerCapsule(Collider collider)
+            => collider is CharacterController && collider.TryGetComponent<DarkFantasy.Net.NetPlayer>(out _);
+
         public static UHPASurfaceQueryBatch Acquire()
         {
             if (shared == null || shared.IsDisposed)
-                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene, UHPATerrainProbes.MaximumProbes + UHPAWallProbes.MaximumProbes + WatcherTraversal.MaximumProbes);
+                shared = new UHPASurfaceQueryBatch(Physics.defaultPhysicsScene,
+                    UHPATerrainProbes.MaximumProbes + UHPAWallProbes.MaximumProbes + WatcherTraversal.MaximumProbes,
+                    ignoreCollider: IgnorePlayerCapsule);
             users++;
             return shared;
         }

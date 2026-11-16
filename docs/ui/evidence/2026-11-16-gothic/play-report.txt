@@ -1,0 +1,13 @@
+Review=2026-11-16T15:34:44.4552465Z
+Scene=Assets/Game/Scenes/FranksConveyor.unity
+Player=Assets/Game/Prefabs/Player.prefab
+Actual held item=FarmNetworkLantern(Clone); meshes=3
+Model thumbnail: visible real mesh pixels PASS
+Inventory camera distance before=5,36276 after=5,36276; dropped prop displaced 12m; actor unmoved PASS
+Frontal overview, six slot focus views, seven cells, Back and preserved gameplay gaze PASS
+Still render pose: samples=782 maxPositionDrift=0 maxAngle=0 canonicalStanding=True PASS
+Eligible real pickup target and E prompt PASS
+Occluded item: no pickup target PASS
+Real pickup/occupied hand PASS
+Runtime errors=0
+PASS

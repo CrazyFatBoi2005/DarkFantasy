@@ -1,0 +1,37 @@
+{
+  "asset": "Slick black THREE-eyed raven with left ankle broken iron cuff",
+  "version": "meshy-three-eye-v19",
+  "authorization": "User explicitly requested Meshy generation from these three V19 views on 16 November 2026; one cheapest suitable textured generation, 1000 target triangles. No paid reruns/rigging/animation/extra stages.",
+  "estimated_cost_credits": 15,
+  "estimate_source": "https://docs.meshy.ai/en/api/pricing",
+  "verified_on": "2026-11-16",
+  "resource": "multi-image-to-3d",
+  "operation_id": "raven-three-eye-v19-20261116",
+  "inputs": [
+    "reference-front.png",
+    "reference-left.png",
+    "reference-back.png"
+  ],
+  "settings": {
+    "ai_model": "meshy-6-lite",
+    "texture_model": "meshy-n1",
+    "texture_resolution": "2k",
+    "should_texture": true,
+    "enable_pbr": false,
+    "should_remesh": true,
+    "target_polycount": 1000,
+    "topology": "triangle",
+    "save_pre_remeshed_model": true,
+    "target_formats": [
+      "glb",
+      "fbx"
+    ],
+    "multi_view_thumbnails": true
+  },
+  "choice": "Multi-image as explicitly requested; single-image smart-topology does not accept the three geometry views. API multi-image supports meshy-6-lite. Target is advisory; measure actual exported triangles. N1 textures from input views; no texture prompt or remove-lighting field.",
+  "status": "SUCCEEDED_DOWNLOADED_BUDGET_COPY_VERIFIED",
+  "task_id": "01a1e581-b68e-75ae-b411-64b54966a614",
+  "consumed_credits": 15,
+  "source_triangles": 1048,
+  "delivered_triangles": 998
+}

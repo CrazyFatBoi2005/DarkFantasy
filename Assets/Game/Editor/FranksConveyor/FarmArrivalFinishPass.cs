@@ -58,6 +58,7 @@ namespace DarkFantasy.EditorTools
             var seated=Group(root,"Seat body anchor",GroundAt(seat.center+root.forward*.21f)+Vector3.up*.03f,root.rotation);
             var standing=Group(root,"Stand clear of the front boards",GroundAt(seat.center+root.forward*.97f)+Vector3.up*.08f,root.rotation);
             root.gameObject.AddComponent<FarmBenchSeat>().Configure(seated,standing,surface);
+            FitBench(root,seated,surface);
             root.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.Rest,"сесть на скамейку",null);
             Physics.SyncTransforms();
 
@@ -111,6 +112,25 @@ namespace DarkFantasy.EditorTools
         {
             var t=new GameObject(name).transform;
             t.SetParent(parent,false);t.SetPositionAndRotation(p,rotation);return t;
+        }
+
+        internal static void FitBench(Transform root, Transform seated, BoxCollider seat)
+        {
+            var piers = root.Cast<Transform>().Where(child => child.GetComponent<BoxCollider>() != null);
+            float bottom = piers.Min(pier => pier.localPosition.y - pier.localScale.y * .5f);
+            float top = seat.center.y + seat.size.y * .5f;
+            float topForWatcher = root.InverseTransformPoint(seated.position + Vector3.up * .47f).y;
+            var factor = new Vector3(1.72f / seat.size.x, (topForWatcher - bottom) / (top - bottom), .45f / seat.size.z);
+
+            foreach (Transform child in root)
+            {
+                if (!child.TryGetComponent<MeshRenderer>(out _)) continue;
+                Vector3 fromGround = child.localPosition - Vector3.up * bottom;
+                child.localPosition = Vector3.up * bottom + Vector3.Scale(fromGround, factor);
+                child.localScale = Vector3.Scale(child.localScale, factor);
+            }
+            seat.center = Vector3.up * bottom + Vector3.Scale(seat.center - Vector3.up * bottom, factor);
+            seat.size = Vector3.Scale(seat.size, factor);
         }
 
         private static Transform Block(Transform parent,string name,Vector3 local,Vector3 size,Material material,bool solid,Quaternion rotation=default)

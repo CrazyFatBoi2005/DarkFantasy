@@ -27,6 +27,8 @@ namespace DarkFantasy.EditorTests
         public void ClipsOwnThePoseOnlyForAnUprightHealthyBody()
         {
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, false, false, false, true), Is.True);
+            Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, false, false, false, true, seated: true),
+                Is.False, "an idle clip must leave the seated hips and legs alone");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(true, false, false, false, false, true), Is.False, "ragdoll");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, true, false, false, false, true), Is.False, "crawl");
             Assert.That(WatcherClipAnimation.ClipsOwnPose(false, false, true, false, false, true), Is.False, "ledge climb, vault");
@@ -420,6 +422,42 @@ namespace DarkFantasy.EditorTests
                     Assert.That(WorstSlide(probe, i, .5f), Is.LessThan(.02f), "the feet rest in the stand");
                 }
             });
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator FallingPastThePoseReferenceStillAcceleratesAndStopsAtTheFloor()
+        {
+            yield return new EnterPlayMode();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var actor = new GameObject("Fall acceleration probe");
+            try
+            {
+                var start = new Vector3(310f, 270f, 310f);
+                floor.transform.position = start - Vector3.up * 30f;
+                floor.transform.localScale = new Vector3(8f, 1f, 8f);
+                actor.transform.position = start;
+                var mover = actor.AddComponent<PlayerBodyMover>();
+                mover.Autopilot = true;
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (mover.VerticalSpeed > mover.TerminalSpeed - 1f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(mover.TerminalSpeed - .9f));
+                float firstSpeed = mover.VerticalSpeed;
+                while (mover.VerticalSpeed > firstSpeed - 4f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(firstSpeed - 3.9f));
+                while (!mover.IsGrounded && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.IsGrounded, Is.True);
+                yield return null;
+                Assert.That(mover.VerticalSpeed, Is.GreaterThan(mover.TerminalSpeed));
+            }
+            finally
+            {
+                Object.Destroy(actor);
+                Object.Destroy(floor);
+            }
+            yield return new ExitPlayMode();
         }
 
         [UnityTest, Timeout(900000)]

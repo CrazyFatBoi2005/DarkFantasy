@@ -2,19 +2,29 @@ using DarkFantasy.EventFocus;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Skeleton;
 using DarkFantasy.Items;
+using DarkFantasy.Equipment;
+using DarkFantasy.Net;
+using DarkFantasy.Dialogue;
 using System.Collections;
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
+        private const string ExpeditionFailureNotice = "Вылазка провалена. Команда вернулась к последней контрольной точке.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
         private RuneFreightLift checkpointLift;
         private SkeletonWorld skeletonWorld;
+        private DialogueDirector checkpointDialogue;
         private CheckpointWorld restoringCheckpoint;
+        private CheckpointWorld clientCheckpoint;
+        private FarmCheckpoint clientCheckpointId;
         private readonly Dictionary<ulong, int> frankCatches = new();
+        private readonly Dictionary<ulong, (Pose pose, float until)> checkpointFallGrace = new();
+        private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
         public FarmCheckpoint LastCheckpoint => partyCheckpoint.Current;
 
@@ -31,8 +41,13 @@ namespace DarkFantasy.FranksConveyor
             public Material Sky;
             public ConveyorSorting.Checkpoint Sorting;
             public SkeletonWorld.Checkpoint Skeleton;
+            public FarmSheepRound.Checkpoint Intake;
+            public DialogueDirector.LevelCheckpoint Dialogue;
             public readonly Dictionary<HeldItem, (Transform Parent, Pose Pose, bool Active)> Items = new();
             public readonly Dictionary<ItemHands, HeldItem> Held = new();
+            public readonly Dictionary<NetworkEquipment, EquipmentSnapshot> Gear = new();
+            public readonly Dictionary<DoorInteract, bool> Doors = new();
+            public readonly Dictionary<ulong, List<int>> Visited = new();
         }
 
         // Additional local participants are registered before Start. There is no farm network roster yet.
@@ -49,6 +64,8 @@ namespace DarkFantasy.FranksConveyor
                 skeletonWorld = root.GetComponentInChildren<SkeletonWorld>(true);
                 if (skeletonWorld) break;
             }
+            if (skeletonWorld && supports.Length > 0) skeletonWorld.RecoverLostSkull = TryReturnPierSkull;
+            checkpointDialogue = FindFirstObjectByType<DialogueDirector>();
             if (skeletonWorld)
                 foreach (var member in partyCheckpoint.Members)
                     if (member && member.TryGetComponent<SkeletonBody>(out var body)) skeletonWorld.Register(body);
@@ -57,6 +74,7 @@ namespace DarkFantasy.FranksConveyor
                 checkpointLift = root.GetComponentInChildren<RuneFreightLift>(true);
                 if (checkpointLift) break;
             }
+            if (sheepRound) sheepRound.BindCheckpointLevel(this);
             if (Application.isPlaying && skeletonWorld) StartCoroutine(CaptureArrivalAfterEquipment());
             else SaveCheckpoint(FarmCheckpoint.Arrival, true);
         }
@@ -64,12 +82,41 @@ namespace DarkFantasy.FranksConveyor
         IEnumerator CaptureArrivalAfterEquipment()
         {
             yield return null;
+            SyncCheckpointMembers();
             SaveCheckpoint(FarmCheckpoint.Arrival, true);
         }
+
+        void SyncCheckpointMembers()
+        {
+            if (!skeletonWorld || !skeletonWorld.Authority || !skeletonWorld.Online) return;
+            var manager = NetworkManager.Singleton;
+            foreach (var client in manager.ConnectedClientsList)
+            {
+                var member = client.PlayerObject;
+                if (!member || !member.IsSpawned || !member.TryGetComponent<SkeletonBody>(out var body) || !body.IsSpawned) continue;
+                skeletonWorld.Register(body);
+                if (!partyCheckpoint.Enroll(body.transform) || !partyCheckpoint.HasCheckpoint) continue;
+                var checkpoint = partyCheckpoint.World;
+                skeletonWorld.CaptureJoiningBody(checkpoint.Skeleton, body);
+                CaptureMemberItems(checkpoint, body.transform);
+            }
+        }
+
+        internal void RecordStartingEquipment(Transform member)
+        {
+            SyncCheckpointMembers();
+            var checkpoint = partyCheckpoint.World;
+            if (checkpoint != null && member && member.TryGetComponent<ItemHands>(out var hands) &&
+                hands.Held && !checkpoint.Items.ContainsKey(hands.Held))
+                CaptureMemberItems(checkpoint, member);
+        }
+
+        internal void RecordArrivalSpawn(Transform member, Pose pose) => partyCheckpoint.RecordArrivalSpawn(member, pose);
 
         void CheckCheckpointProgress()
         {
             if (!player || !partyCheckpoint.HasCheckpoint) return;
+            if (skeletonWorld && !skeletonWorld.Authority) return;
             var p = player.position;
             if (phase == ConveyorPhase.Arrival)
             {
@@ -103,17 +150,22 @@ namespace DarkFantasy.FranksConveyor
 
         void SaveCheckpoint(FarmCheckpoint id, bool atAuthoredSpawn = false)
         {
+            if (skeletonWorld && !skeletonWorld.Authority) return;
             if (partyCheckpoint.HasCheckpoint && id <= partyCheckpoint.Current) return;
-            if (checkpointLift && checkpointLift.IsMoving) return;
+            if (checkpointLift && checkpointLift.IsMoving || FarmLiftNetwork.Active && FarmLiftNetwork.Active.Moving) return;
             if (!atAuthoredSpawn)
             {
                 foreach (var member in partyCheckpoint.Members)
                 {
-                    if (!member || (member.TryGetComponent<CharacterController>(out var controller) &&
-                        (!controller.enabled || !controller.isGrounded))) return;
+                    if (!member) continue;
+                    if ((member.TryGetComponent<SkeletonBody>(out var body) && body.AshDead) ||
+                        (member.TryGetComponent<CharacterController>(out var controller) &&
+                         (!controller.enabled || !controller.isGrounded))) return;
                 }
             }
-            if (partyCheckpoint.Capture(id, CaptureCheckpointWorld)) DarkFantasy.Castle.CastleHooks.CheckpointSaved(id.ToString());
+            if (!partyCheckpoint.Capture(id, CaptureCheckpointWorld)) return;
+            DarkFantasy.Castle.CastleHooks.CheckpointSaved(id.ToString());
+            if (sheepRound) sheepRound.SendCheckpoint(id, false);
         }
 
         CheckpointWorld CaptureCheckpointWorld()
@@ -133,13 +185,47 @@ namespace DarkFantasy.FranksConveyor
                 AmbientGround=RenderSettings.ambientGroundColor, Sky=RenderSettings.skybox,
                 Sorting=sorting ? sorting.CaptureCheckpoint() : null,
                 Skeleton=skeletonWorld ? skeletonWorld.CaptureCheckpoint() : null,
+                Intake=sheepRound ? sheepRound.CaptureCheckpoint() : null,
+                Dialogue=checkpointDialogue ? checkpointDialogue.CaptureLevelCheckpoint() : null,
             };
             foreach (var item in SceneItems())
                 snapshot.Items.Add(item, (item.transform.parent, new Pose(item.transform.position, item.transform.rotation), item.gameObject.activeSelf));
             foreach (var member in partyCheckpoint.Members)
-                if (member && member.TryGetComponent<ItemHands>(out var hands) && hands.Held)
-                    snapshot.Held[hands] = hands.Held;
+                if (member) CaptureMemberItems(snapshot, member);
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+                foreach (var door in root.GetComponentsInChildren<DoorInteract>(true))
+                    snapshot.Doors[door] = door.Open;
+            foreach (var visit in visitedPierSupport)
+                snapshot.Visited.Add(visit.Key, new List<int>(visit.Value));
             return snapshot;
+        }
+
+        static void CaptureMemberItems(CheckpointWorld checkpoint, Transform member)
+        {
+            if (member.TryGetComponent<ItemHands>(out var hands) && hands.Held)
+            {
+                var item = hands.Held;
+                checkpoint.Held[hands] = item;
+                checkpoint.Items.TryAdd(item, (item.transform.parent, new Pose(item.transform.position, item.transform.rotation), item.gameObject.activeSelf));
+            }
+            if (member.TryGetComponent<NetworkEquipment>(out var gear) && gear.HasClass)
+                checkpoint.Gear[gear] = gear.Snapshot;
+        }
+
+        internal void ReceiveCheckpoint(FarmCheckpoint id, bool restore)
+        {
+            if (!restore)
+            {
+                clientCheckpointId = id;
+                clientCheckpoint = CaptureCheckpointWorld();
+            }
+            else if (clientCheckpoint != null && clientCheckpointId == id)
+            {
+                RestoreCheckpointWorld(clientCheckpoint);
+                RestoreCheckpointItems(clientCheckpoint, localOnly: true);
+                restoringCheckpoint = null;
+                Say(ExpeditionFailureNotice);
+            }
         }
 
         IEnumerable<HeldItem> SceneItems()
@@ -169,24 +255,55 @@ namespace DarkFantasy.FranksConveyor
                 !body.TryDie()) return false;
             frankCatches.TryGetValue(body.BodyId, out int count);
             frankCatches[body.BodyId] = count + 1;
-            if (!ClosestLivingCheckpointMember(frank.transform.position)) return ResetCaughtParty(member);
+            if (TryResetDeadParty()) return true;
             Say("Фрэнк поймал напарника. Подбери его череп и удерживай ЛКМ для восстановления.");
             return false;
         }
 
         public int FrankCatchCount(ulong playerId) => frankCatches.TryGetValue(playerId, out int count) ? count : 0;
 
-        bool ResetCaughtParty(Transform defeated)
+        bool TryResetDeadParty()
+        {
+            if (!partyCheckpoint.HasCheckpoint || !skeletonWorld || !skeletonWorld.Authority) return false;
+            int present = 0, dead = 0;
+            Transform defeated = null;
+            foreach (var member in partyCheckpoint.Members)
+            {
+                if (!member || !member.gameObject.activeInHierarchy) continue;
+                if (skeletonWorld.Online && (!member.TryGetComponent<NetworkObject>(out var net) ||
+                    !net.IsSpawned || !NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId))) continue;
+                present++;
+                if (!member.TryGetComponent<SkeletonBody>(out var body) || !body.AshDead) continue;
+                dead++;
+                defeated = member;
+            }
+            return FarmPartyCheckpoint<CheckpointWorld>.IsWholeTeamDead(present, dead) && ResetCaughtParty(defeated, true);
+        }
+
+        bool ResetCaughtParty(Transform defeated, bool expeditionFailed = false)
         {
             if (!partyCheckpoint.Restore(defeated, RestoreCheckpointWorld, PlaceCheckpointMember)) return false;
             if (restoringCheckpoint != null)
             {
-                if (skeletonWorld) skeletonWorld.RestoreCheckpoint(restoringCheckpoint.Skeleton);
+                if (skeletonWorld)
+                {
+                    foreach (var id in pendingReturn.Keys) skeletonWorld.EndSkullReturn(skeletonWorld.Part(id * 3), null);
+                    pendingReturn.Clear();
+                    visitedPierSupport.Clear();
+                    foreach (var visit in restoringCheckpoint.Visited)
+                        visitedPierSupport.Add(visit.Key, new List<int>(visit.Value));
+                    failedReturn.Clear();
+                    skeletonWorld.RestoreCheckpoint(restoringCheckpoint.Skeleton);
+                }
                 RestoreCheckpointItems(restoringCheckpoint);
+                foreach (var gear in restoringCheckpoint.Gear)
+                    if (gear.Key && gear.Key.IsSpawned) gear.Key.ServerRestore(gear.Value);
                 restoringCheckpoint = null;
             }
             Physics.SyncTransforms();
-            Say("Команда вернулась к последней контрольной точке.");
+            Say(expeditionFailed ? ExpeditionFailureNotice :
+                "Команда вернулась к последней контрольной точке.");
+            if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);
             DarkFantasy.Castle.CastleHooks.CheckpointRestored();
             return true;
         }
@@ -194,15 +311,25 @@ namespace DarkFantasy.FranksConveyor
         void RestoreCheckpointWorld(CheckpointWorld state)
         {
             restoringCheckpoint = state;
+            checkpointFallGrace.Clear();
+            if (checkpointDialogue) checkpointDialogue.RestoreLevelCheckpoint(state.Dialogue);
             if (checkpointLift)
             {
-                checkpointLift.CancelTrip();
-                if (checkpointLift.AtUpper != state.LiftUpper && checkpointLift.Request(state.LiftUpper))
-                    checkpointLift.Tick(float.MaxValue);
+                var networkLift = FarmLiftNetwork.Active;
+                if (networkLift && networkLift.IsSpawned && networkLift.Lift == checkpointLift)
+                    networkLift.RestoreLanding(state.LiftUpper);
+                else
+                {
+                    checkpointLift.CancelTrip();
+                    checkpointLift.SetLanding(state.LiftUpper);
+                }
             }
 
             phase=state.Phase; fed=state.Fed; pumped=state.Pumped; brushed=state.Brushed;
             hasKey=state.HasKey; doorOpen=state.DoorOpen; sheep=state.Sheep;
+            foreach (var door in state.Doors)
+                if (door.Key) door.Key.SetOpen(door.Value);
+            if (sheepRound) sheepRound.RestoreCheckpoint(state.Intake);
             if (sorting && state.Sorting != null) sorting.RestoreCheckpoint(state.Sorting);
             if (frontDoor) frontDoor.SetActive(state.DoorActive);
             if (key)
@@ -232,19 +359,38 @@ namespace DarkFantasy.FranksConveyor
             ignoreChaseUntil=Time.time+Mathf.Max(.75f,loudSeconds);
         }
 
-        private void RestoreCheckpointItems(CheckpointWorld checkpoint)
+        private void RestoreCheckpointItems(CheckpointWorld checkpoint, bool localOnly = false)
         {
+            var currentItems = new List<HeldItem>();
+            foreach (var item in SceneItems())
+                if (!localOnly || !item.TryGetComponent<NetworkObject>(out var net) || !net.IsSpawned)
+                    currentItems.Add(item);
+            foreach (var item in currentItems)
+                if (item && item.TryGetComponent<NetworkArtifactCarry>(out var carry) && carry.IsSpawned) carry.ServerRelease();
             foreach (var member in partyCheckpoint.Members)
-                if (member && member.TryGetComponent<ItemHands>(out var hands)) hands.DropForAssembly();
+                if (member && member.TryGetComponent<ItemHands>(out var hands) &&
+                    (!localOnly || !hands.Held || !hands.Held.TryGetComponent<NetworkArtifactCarry>(out var networkCarry) || !networkCarry.IsSpawned))
+                    hands.DropForAssembly();
 
-            foreach (var item in new List<HeldItem>(SceneItems()))
-                if (!checkpoint.Items.ContainsKey(item)) item.gameObject.SetActive(false);
+            foreach (var item in currentItems)
+            {
+                if (!item || checkpoint.Items.ContainsKey(item)) continue;
+                if (item.TryGetComponent<NetworkObject>(out var net) && !localOnly && net.IsSpawned && !net.InScenePlaced)
+                    net.Despawn();
+                else item.gameObject.SetActive(false);
+            }
 
             foreach (var pair in checkpoint.Items)
             {
                 var item = pair.Key;
                 if (!item) continue;
                 var saved = pair.Value;
+                if (item.TryGetComponent<NetworkArtifactCarry>(out var carry) && carry.IsSpawned)
+                {
+                    if (!localOnly) carry.ServerRestoreCheckpointPose(saved.Pose);
+                    continue;
+                }
+                if (localOnly && item.TryGetComponent<NetworkObject>(out var net) && net.IsSpawned) continue;
                 item.transform.SetParent(saved.Parent, true);
                 item.transform.SetPositionAndRotation(saved.Pose.position, saved.Pose.rotation);
                 if (item.TryGetComponent<Rigidbody>(out var rigid))
@@ -255,12 +401,25 @@ namespace DarkFantasy.FranksConveyor
                 item.gameObject.SetActive(saved.Active);
             }
             foreach (var pair in checkpoint.Held)
-                if (pair.Key && pair.Value) pair.Key.EquipForPreview(pair.Value);
+            {
+                if (!pair.Key || !pair.Value) continue;
+                if (pair.Value.TryGetComponent<NetworkArtifactCarry>(out var carry) && carry.IsSpawned)
+                {
+                    if (!localOnly) carry.ServerGive(pair.Key.GetComponent<NetworkObject>());
+                }
+                else pair.Key.EquipForPreview(pair.Value);
+            }
         }
 
-        static void PlaceCheckpointMember(Transform member, Pose pose)
+        void PlaceCheckpointMember(Transform member, Pose pose)
         {
             member.GetComponent<EventFocusPlayer>()?.Cancel();
+            if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
+            {
+                net.Teleport(pose.position, pose.rotation);
+                if (!net.IsOwner && member.TryGetComponent<SkeletonBody>(out var skeleton))
+                    checkpointFallGrace[skeleton.BodyId] = (pose, Time.unscaledTime + CheckpointFallGraceSeconds);
+            }
             var controller=member.GetComponent<CharacterController>();
             bool controllerActive=controller && controller.enabled;
             if (controllerActive) controller.enabled=false;
@@ -272,6 +431,17 @@ namespace DarkFantasy.FranksConveyor
                 mover.EndRecoveryLook();
                 mover.ResetMotionAfterRecovery();
             }
+        }
+
+        private bool GuardCheckpointFall(SkeletonBody body)
+        {
+            if (!checkpointFallGrace.TryGetValue(body.BodyId, out var grace)) return false;
+            if (Time.unscaledTime < grace.until) return true;
+            checkpointFallGrace.Remove(body.BodyId);
+            // A pose sent by the owner just before the rewind can arrive after the server teleport.
+            if (!FindThreadFallArea(body.transform.position)) return false;
+            PlaceCheckpointMember(body.transform, grace.pose);
+            return true;
         }
     }
 }

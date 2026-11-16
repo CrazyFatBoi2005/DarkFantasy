@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.VFX;
 using UnityEngine;
 
 namespace DarkFantasy.Skeleton
@@ -58,6 +59,95 @@ namespace DarkFantasy.Skeleton
         private Vector3? deathLaunch;
         private bool deathFlight;
         public bool DeathLanded { get; private set; }
+        public bool Returning { get; private set; }
+        public Vector3 ReturnDirection { get; private set; }
+        private float returnStarted, returnEnded = float.NegativeInfinity;
+        private DarkFantasy.VFX.HeadBindingThreads skullThreads;
+        private const float ReleaseVisualSeconds = .14f;
+        private float pullPhaseAt, pullInputUntil, releaseUntil;
+        private float? pullVisualYaw;
+        private float lastPullVisualTime, pullVisualExtension;
+        internal Vector3 PullInput { get; private set; }
+        internal bool HasPullInput => Time.time < pullInputUntil && PullInput.sqrMagnitude > .001f;
+        internal float HopReadyAt { get; private set; }
+        internal bool HopPending => HopReadyAt > 0f;
+        internal bool ShowingRelease => Time.time < releaseUntil;
+        internal SkullPullPhase PullPhase { get; private set; }
+        internal Vector3 PullDirection { get; private set; }
+
+        public static float WindupCompression(float progress)
+        {
+            float t = Mathf.Clamp01(progress);
+            return 1f - (1f - t) * (1f - t) * (1f - t);
+        }
+
+        public static float EasePullYaw(float current, float target, float deltaSeconds)
+        {
+            return current + Mathf.DeltaAngle(current, target) * (1f - Mathf.Exp(-16f * deltaSeconds));
+        }
+
+        public static float StepPullExtension(float extension, bool active, float deltaSeconds) =>
+            Mathf.MoveTowards(extension, active ? 1f : 0f, deltaSeconds / (active ? .045f : .34f));
+
+        internal void SetPullInput(Vector3 direction, float until) { PullInput = direction; pullInputUntil = until; }
+        internal void QueueThreadHop(Vector3 direction, float readyAt)
+        {
+            HopReadyAt = readyAt;
+            SetPullPresentation(SkullPullPhase.Windup, direction);
+        }
+        internal void ReleaseThreadHop()
+        {
+            HopReadyAt = 0f;
+            releaseUntil = Time.time + ReleaseVisualSeconds;
+            SetPullPresentation(SkullPullPhase.Release, PullDirection);
+        }
+        internal void ClearSkullPull()
+        {
+            HopReadyAt = releaseUntil = pullInputUntil = 0f;
+            SetPullPresentation(SkullPullPhase.Idle, Vector3.zero);
+        }
+        internal void SetPullPresentation(SkullPullPhase phase, Vector3 direction)
+        {
+            if (PullPhase != phase) pullPhaseAt = Time.time;
+            PullPhase = phase;
+            PullDirection = direction;
+        }
+        internal void SetReturning(bool value, Vector3 direction)
+        {
+            if (value == Returning) return;
+            Returning = value;
+            ReturnDirection = direction;
+            if (value) returnStarted = Time.unscaledTime;
+            else { returnEnded = Time.unscaledTime; skullThreads?.Hide(); }
+        }
+
+        public float ReturnBlackout
+        {
+            get
+            {
+                float elapsed = Time.unscaledTime - returnStarted;
+                // Time out locally if the connection drops before the completion snapshot.
+                if (Returning) return elapsed < 2f ? Mathf.Clamp01((elapsed - .18f) / .16f) : 0f;
+                return Mathf.Clamp01(1f - (Time.unscaledTime - returnEnded) / .22f);
+            }
+        }
+
+        internal void LandFromReturn(Vector3 position, Collider[] transientOverlaps)
+        {
+            transform.position = PhysicsBody.position = position;
+            PhysicsBody.linearVelocity = PhysicsBody.angularVelocity = Vector3.zero;
+            safePosition = position;
+            if (deathFlight) DeathLanded = true;
+            // A reserve never ejects other players or items. Collision resumes as soon as the skull clears them.
+            if (transientOverlaps == null || !shape || !shape.enabled) return;
+            foreach (var other in transientOverlaps)
+            {
+                if (!other || other == shape || Physics.GetIgnoreCollision(shape, other)) continue;
+                Physics.IgnoreCollision(shape, other, true);
+                ignoredBodyShapes.Add((shape, other));
+            }
+        }
+
         public bool DeathFlightPending => deathFlight && !DeathLanded;
         internal Renderer ArmVisual => skin;
         internal void PrepareDeathFlight(Vector3 velocity) { deathFlight = true; deathLaunch = velocity; }
@@ -170,6 +260,8 @@ namespace DarkFantasy.Skeleton
             }
             if (!authority)
             {
+                SetReturning(value.Returning, value.ReturnDirection);
+                SetPullPresentation(value.PullPhase, value.PullDirection);
                 deathFlight = value.DeathStage != 0;
                 DeathLanded = value.DeathStage == 2;
                 if (value.Location == PartLocation.World) transform.SetPositionAndRotation(value.Position, value.Rotation);
@@ -262,6 +354,7 @@ namespace DarkFantasy.Skeleton
             if (!initialized || !applied) return;
             UpdatePose(); FollowEquipment(); RefreshSkullLayer();
             if (reviveVisual) reviveVisual.Evaluate(SampledReviveProgress, transform.position);
+            DrawSkullThreads();
         }
         private void UpdatePose()
         {
@@ -332,6 +425,83 @@ namespace DarkFantasy.Skeleton
                 }
             }
         }
+        private void DrawSkullThreads()
+        {
+            float time = Time.unscaledTime;
+            if (Slot != SkeletonSlot.Skull || Location != PartLocation.World ||
+                (Application.isBatchMode && SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null))
+            {
+                pullVisualYaw = null;
+                pullVisualExtension = 0f;
+                skullThreads?.Hide();
+                return;
+            }
+
+            if (Returning) pullVisualExtension = 0f;
+            else pullVisualExtension = StepPullExtension(pullVisualExtension, PullPhase != SkullPullPhase.Idle, Time.unscaledDeltaTime);
+            if (Returning ? time - returnStarted > .5f : pullVisualExtension <= 0f)
+            {
+                if (Returning || time - lastPullVisualTime > .2f) pullVisualYaw = null;
+                skullThreads?.Hide();
+                return;
+            }
+            var tip = transform.position;
+            if (skullThreads == null)
+            {
+                var material = Resources.Load<Material>("VFX/HeadBindingThreads");
+                if (!material) return;
+                skullThreads = new DarkFantasy.VFX.HeadBindingThreads(transform, material);
+            }
+            var direction = Returning ? ReturnDirection : PullDirection;
+            var tint = NecromancerHeadVfx.IdentityColor(original);
+            if (Returning)
+            {
+                pullVisualYaw = null;
+                skullThreads.Update(tip + direction * .7f, tip, false, true, time * 1.7f, tint, 1f,
+                    new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: .65f);
+                return;
+            }
+
+            if (direction.sqrMagnitude > .001f)
+            {
+                float targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+                pullVisualYaw = pullVisualYaw.HasValue ? EasePullYaw(pullVisualYaw.Value, targetYaw, Time.deltaTime) : targetYaw;
+                lastPullVisualTime = time;
+            }
+            if (pullVisualYaw.HasValue)
+                direction = Quaternion.Euler(0f, pullVisualYaw.Value, 0f) * Vector3.forward;
+
+            float phaseAge = Time.time - pullPhaseAt;
+            var side = Vector3.Cross(Vector3.up, direction);
+            float reach = .76f + .085f * Mathf.Sin(time * 11f);
+            float height = .19f;
+            float motion = 1f;
+            float glow = 1f;
+            if (PullPhase == SkullPullPhase.Windup)
+            {
+                float squeeze = WindupCompression(phaseAge / world.HopWindup);
+                reach = Mathf.Lerp(1.05f, .09f, squeeze);
+                height = Mathf.Lerp(.36f, .07f, squeeze);
+                motion = Mathf.Lerp(1.3f, .08f, squeeze);
+                glow = Mathf.Lerp(.8f, 1.65f, squeeze);
+            }
+            else if (PullPhase == SkullPullPhase.Release)
+            {
+                float settle = Mathf.Clamp01(phaseAge / ReleaseVisualSeconds);
+                reach = Mathf.Lerp(1.25f, .75f, settle);
+                height = Mathf.Lerp(.50f, .24f, settle);
+                motion = Mathf.Lerp(1.15f, .35f, settle);
+                glow = Mathf.Lerp(1.8f, .85f, settle);
+            }
+
+            float length = Mathf.SmoothStep(0f, 1f, pullVisualExtension);
+            var offset = direction * reach + Vector3.up * height
+                + side * (motion * .065f * Mathf.Sin(time * 13f));
+            skullThreads.Update(tip + offset * length, tip, true, true, time * 2.6f, tint, glow,
+                new Bounds(tip, Vector3.one * .26f), gameObject.layer, motion: motion * length,
+                opacity: Mathf.Clamp01(pullVisualExtension * 2f));
+        }
+
         public bool Grounded(LayerMask mask)
         {
             foreach (var hit in Physics.RaycastAll(transform.position + Vector3.up * .04f, Vector3.down, .3f, mask, QueryTriggerInteraction.Ignore))

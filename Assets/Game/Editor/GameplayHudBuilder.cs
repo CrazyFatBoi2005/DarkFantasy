@@ -48,5 +48,27 @@ namespace DarkFantasy.EditorTools
             Build();var go=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
             Undo.RegisterCreatedObjectUndo(go,"Add gameplay HUD");Selection.activeGameObject=go;
         }
+        [MenuItem("Dark Fantasy/UI/Gameplay HUD/Install on Shared Player")]
+        public static void InstallOnPlayer()
+        {
+            const string playerPath="Assets/Game/Prefabs/Player.prefab";
+            Build();
+            var player=PrefabUtility.LoadPrefabContents(playerPath);
+            try
+            {
+                var presenter=player.GetComponentInChildren<GameplayHudPresenter>(true);
+                if(presenter==null)
+                {
+                    var hud=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath),player.transform);
+                    presenter=hud.GetComponent<GameplayHudPresenter>();
+                }
+                var data=new SerializedObject(presenter);
+                data.FindProperty("player").objectReferenceValue=player.GetComponent<DarkFantasy.Items.ItemHands>();
+                data.ApplyModifiedPropertiesWithoutUndo();
+                PrefabUtility.SaveAsPrefabAsset(player,playerPath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(player); }
+            Debug.Log("[DarkFantasy] Installed 1 owner-bound gameplay HUD on the shared Player prefab.");
+        }
     }
 }

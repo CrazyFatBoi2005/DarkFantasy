@@ -50,6 +50,7 @@ namespace DarkFantasy.FranksConveyor
         {sorting=conveyor;player=actor;carryAnchor=held;hubSpawn=hub;ritualSpot=ritual;frontDoor=door;key=keyObject;frank=owner;windowLight=warning;sun=daylight;daySky=skyDay;nightSky=skyNight;ingredient=jar;bell=signal;}
         void Start()
         {
+            LoadThreadReturnSupports();
             interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
@@ -164,7 +165,7 @@ namespace DarkFantasy.FranksConveyor
                     if(HandleFrankCatch(member))return;
                 }
             }
-            if(player.position.y< -38){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
+            if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
         }
         void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=new Vector3(0,.5f+houseFloorOffset,15);windowLight.enabled=true;Say("В окне свет. Фрэнк проснулся. БЕГИТЕ!",8);}
         void ToggleMic()
@@ -181,13 +182,16 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
+            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (Time.time < messageUntil && message == ExpeditionFailureNotice)
+                GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body ?? GUI.skin.box);
             if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
             // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
             if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
             if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=17,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(14,14,12,12)};title=new GUIStyle(body){fontSize=20};}
             GUI.Box(new Rect(18,18,420,58),"КОНВЕЕР ФРЭНКА · "+PhaseLabel(),title);
             if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,82,420,48),"Корм "+(fed?"✓":"—")+"   Вода "+(pumped?"✓":"—")+"   Шерсть "+(brushed?"✓":"—"),body);
-            if(Time.time<messageUntil && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body);
+            if(Time.time<messageUntil && message!=ExpeditionFailureNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body);
             var focus=interactor!=null?interactor.Focus:null;
             if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(Screen.width-420,90,400,110),quoits.Status,body);
             if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(Screen.width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);

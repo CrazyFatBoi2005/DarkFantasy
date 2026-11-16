@@ -281,6 +281,72 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
         }
 
+        /// <summary>Review shot: the stone held in first person (the grip is checked by eye, not by numbers).</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator CaptureTheHeldStone()
+        {
+            EditorSceneManager.OpenScene(CastleTutorialBuilder.LabScenePath);
+            LogAssert.ignoreFailingMessages = true;
+            yield return new EnterPlayMode();
+            for (int i = 0; i < 900 && !Application.isPlaying; i++) yield return null;
+            savedEditorBehavior = InputSystem.settings.editorInputBehaviorInPlayMode; savedBackground = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            keyboard = InputSystem.AddDevice<Keyboard>("Capture keyboard"); keyboard.MakeCurrent();
+            mouse = InputSystem.AddDevice<Mouse>("Capture mouse"); mouse.MakeCurrent();
+            Time.captureFramerate = 60; DarkFantasy.UI.GameplayCursor.SimulateLocked = true;
+            try
+            {
+                var manager = NetworkManager.Singleton;
+                var transport = manager.GetComponent<UnityTransport>();
+                if (transport != null) transport.SetConnectionData("127.0.0.1", 18433, "0.0.0.0");
+                Assert.IsTrue(manager.StartHost());
+                yield return Until(() => NetPlayer.Local != null && CastleTutorialController.Instance != null && CastleTutorialController.Instance.IsSpawned, 30f, "spawn");
+                player = NetPlayer.Local; mover = player.GetComponent<PlayerBodyMover>(); controller = CastleTutorialController.Instance; me = manager.LocalClientId;
+                yield return Until(() => controller.CorridorOf(me) >= 0, 15f, "corridor");
+                for (int i = 0; i < 480; i++) yield return null;   // past the controller's spawn grace, which pulls a far body back to its spawn
+                foreach (var done in new[] { TutorialStep.Jump, TutorialStep.Crouch }) controller.ServerReportStep(me, done);
+                var hintDirector = DarkFantasy.Hints.HintDirector.Instance;
+                foreach (var gate in new[] { CastleHintIds.Gate(controller.CorridorOf(me), TutorialStep.Jump), CastleHintIds.Gate(controller.CorridorOf(me), TutorialStep.Crouch) })
+                    if (hintDirector != null) yield return Until(() => hintDirector.Model.Barrier(gate).Has(me), 10f, "the passed lessons' barriers open");
+                for (int i = 0; i < 30; i++) yield return null;
+                var o = Obstacle<PickupThrowObstacle>(controller.CorridorOf(me));
+                var stone = Field<NetworkArtifactCarry>(o, "stone").transform;
+                yield return TakeStone(stone, Field<Transform>(o, "start").position + Vector3.up * .1f);
+                Look(Vector3.ProjectOnPlane(player.transform.forward, Vector3.up));   // level gaze, as a player walks with it
+                for (int i = 0; i < 60; i++) yield return null;
+                var eye = player.GetComponentInChildren<Camera>();
+                System.IO.Directory.CreateDirectory("output/castle-tutorial-ux");
+                var rt = RenderTexture.GetTemporary(1280, 720, 24);
+                var before = eye.targetTexture; eye.targetTexture = rt; eye.Render(); eye.targetTexture = before;
+                RenderTexture.active = rt; var shot = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                shot.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); shot.Apply(); RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt);
+                System.IO.File.WriteAllBytes("output/castle-tutorial-ux/held-stone.png", shot.EncodeToPNG());
+                // Second view from the side, at the hand, to judge the grip itself.
+                var side = new GameObject("Grip side camera").AddComponent<Camera>();
+                Vector3 hand = Hands.Held != null ? Hands.Held.transform.position : player.transform.position + Vector3.up;
+                side.transform.position = hand + player.transform.right * .55f + player.transform.forward * .35f + Vector3.up * .1f;
+                side.transform.LookAt(hand); side.fieldOfView = 45f; side.nearClipPlane = .02f;
+                var rt2 = RenderTexture.GetTemporary(800, 800, 24);
+                side.targetTexture = rt2; side.Render(); side.targetTexture = null;
+                RenderTexture.active = rt2; var shot2 = new Texture2D(800, 800, TextureFormat.RGB24, false);
+                shot2.ReadPixels(new Rect(0, 0, 800, 800), 0, 0); shot2.Apply(); RenderTexture.active = null; RenderTexture.ReleaseTemporary(rt2);
+                System.IO.File.WriteAllBytes("output/castle-tutorial-ux/held-stone-side.png", shot2.EncodeToPNG());
+                Object.Destroy(side.gameObject);
+                var held = Hands.Held;
+                Debug.Log($"[Walkthrough] held stone: profile {(held != null ? held.GetType().GetField("gripProfile", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(held) : null)}");
+            }
+            finally
+            {
+                Time.captureFramerate = 0; DarkFantasy.UI.GameplayCursor.SimulateLocked = false;
+                InputSystem.settings.editorInputBehaviorInPlayMode = savedEditorBehavior; InputSystem.settings.backgroundBehavior = savedBackground;
+                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+                if (mouse != null) InputSystem.RemoveDevice(mouse);
+                if (NetworkManager.Singleton != null) NetworkManager.Singleton.Shutdown();
+            }
+            yield return new ExitPlayMode();
+        }
+
         private IEnumerator Jump(JumpObstacle jump)
         {
             Assert.IsNotNull(jump, "jump obstacle in the corridor");

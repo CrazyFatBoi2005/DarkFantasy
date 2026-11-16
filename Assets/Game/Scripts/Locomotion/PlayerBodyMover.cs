@@ -55,6 +55,7 @@ namespace DarkFantasy.Locomotion
         [Header("Jump — factors of the rig, like the bench")]
         [SerializeField] private float jumpHeightFactor = 0.6f;
         [SerializeField] private float gravity = -14f;
+        [Tooltip("Reference speed for the fall pose and ground contact. Free fall can exceed it.")]
         [SerializeField] private float terminalVelocityFactor = -13f;
         [Range(0f, 1f)]
         [SerializeField] private float groundStickFactor = 0.05f;
@@ -71,6 +72,8 @@ namespace DarkFantasy.Locomotion
 
         [Tooltip("Degrees the HEAD may lead the body. Inside it the mouse turns only the gaze — the body stands; past it the body is dragged along, staying at this limit. The character looks first, then turns the body.")]
         [SerializeField] private float headYawLimit = 55f;
+        [Tooltip("Maximum left/right gaze relative to the bench while seated.")]
+        [SerializeField, Range(0f, 90f)] private float seatedYawLimit = 55f;
 
         [Tooltip("Degrees per second the body turns to catch the gaze — always while moving (you walk where you look, body trailing), only past Head Yaw Limit while standing.")]
         [SerializeField] private float bodyCatchUpSpeed = 320f;
@@ -413,6 +416,9 @@ namespace DarkFantasy.Locomotion
             {
                 if (!inputBlocked) Look(Mouse.current,dt);
                 else lookVelocity = lookAcceleration = Vector2.zero;
+                float limited = Mathf.Clamp(lookYaw, -seatedYawLimit, seatedYawLimit);
+                if (lookYaw != limited) lookVelocity.x = lookAcceleration.x = 0f;
+                lookYaw = limited;
                 return;
             }
 
@@ -527,14 +533,12 @@ namespace DarkFantasy.Locomotion
 
             horizontal = Vector3.MoveTowards(horizontal, wanted, StrideLength * steering * dt);
 
-            float terminal = TerminalSpeed;
-
             bool groundedBefore = IsGrounded;
             if (groundedBefore && vertical < 0f)
             {
                 // Seating bias, rig-sized — see DebugMover.groundStickFactor for what a human
                 // constant here does to LandingImpact on a 0.52 m leg.
-                vertical = terminal * Mathf.Clamp01(groundStickFactor);
+                vertical = TerminalSpeed * Mathf.Clamp01(groundStickFactor);
             }
 
             if (jumpDelayLeft >= 0f)
@@ -560,7 +564,7 @@ namespace DarkFantasy.Locomotion
                 vertical = Mathf.Sqrt(apex * -2f * gravity);
             }
 
-            vertical = Mathf.Max(vertical + gravity * dt, terminal);
+            vertical += gravity * dt;
 
             Vector3 velocity = horizontal + Vector3.up * vertical;
             float verticalBeforeMove = vertical;

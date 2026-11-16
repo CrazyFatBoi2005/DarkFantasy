@@ -40,6 +40,7 @@ namespace DarkFantasy.EditorTools
                 for (int i = 0; i < 8; i++)
                 {
                     Pose(animator, FrankCharacter.WalkState, i / 8f);
+                    character.PreviewArmSpread(row);
                     if (row == 1) character.PreviewHuntPose(1f, 0f);
                     Side(cam);
                     Blit(cam, sheet, i * Tile, (1 - row) * TileH);
@@ -47,10 +48,10 @@ namespace DarkFantasy.EditorTools
             Save(sheet, "walk-calm-top-hunt-bottom.png");
 
             var front = new Texture2D(Tile * 3, TileH, TextureFormat.RGB24, false);
-            Pose(animator, FrankCharacter.IdleState, .3f); Front(cam); Blit(cam, front, 0, 0);
-            Pose(animator, FrankCharacter.IdleState, .3f); talk.PreviewTilt(13f); Front(cam); Blit(cam, front, Tile, 0);
-            Pose(animator, FrankCharacter.WalkState, .25f); character.PreviewHuntPose(1f, .85f); Front(cam); Blit(cam, front, Tile * 2, 0);
-            Save(front, "idle-talk-tilt-hunt-front.png");
+            Pose(animator, FrankCharacter.IdleState, .3f); character.PreviewArmSpread(0f); Front(cam); Blit(cam, front, 0, 0);
+            Pose(animator, FrankCharacter.WalkState, .25f); character.PreviewArmSpread(0f); Front(cam); Blit(cam, front, Tile, 0);
+            Pose(animator, FrankCharacter.WalkState, .25f); character.PreviewArmSpread(1f); character.PreviewHuntPose(1f, .85f); Front(cam); Blit(cam, front, Tile * 2, 0);
+            Save(front, "idle-walk-hunt-front.png");
 
             var close = new Texture2D(Tile * 3, TileH, TextureFormat.RGB24, false);
             foreach (var (tilt, slot) in new[] { (-16f, 0), (0f, 1), (16f, 2) })

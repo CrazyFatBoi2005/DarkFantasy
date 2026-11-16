@@ -1,0 +1,7 @@
+Stat heading=БОНУСЫ ПРЕДМЕТА vertices=56 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.2715, 0.5488),(0.3262, 0.5488),(0.3262, 0.6211),(0.2715, 0.6211)
+Stat 0=Сила vertices=16 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.6934, 0.2148),(0.7500, 0.2148),(0.7500, 0.2891),(0.6934, 0.2891)
+Stat 1=Ловкость vertices=32 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.4512, 0.4375),(0.5176, 0.4375),(0.5176, 0.5098),(0.4512, 0.5098)
+Stat 2=Телосложение vertices=48 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.5723, 0.3711),(0.6328, 0.3711),(0.6328, 0.4414),(0.5723, 0.4414)
+Stat 3=Интеллект vertices=36 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.2051, 0.6348),(0.2754, 0.6348),(0.2754, 0.7051),(0.2051, 0.7051)
+Stat 4=Мудрость vertices=32 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.9590, 0.0820),(0.9590, 0.0000),(0.8887, 0.0000),(0.8887, 0.0820)
+Stat 5=Харизма vertices=28 clipping=False fontTexture=512x512 firstGlyph=False uv=(0.00, 0.00)/(0.00, 0.00) meshUV=(0.7500, 0.2148),(0.8164, 0.2148),(0.8164, 0.2852),(0.7500, 0.2852)

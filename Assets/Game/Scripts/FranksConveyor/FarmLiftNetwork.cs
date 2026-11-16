@@ -20,7 +20,16 @@ namespace DarkFantasy.FranksConveyor
         public static FarmLiftNetwork Active { get; private set; }
         public RuneFreightLift Lift => lift;
         public string LastRefusal { get; private set; }
-        public bool Moving => trip.Value.Id != 0 && NetworkManager && NetworkManager.ServerTime.Time < trip.Value.Start + trip.Value.Duration;
+        public bool Moving => trip.Value.Id != 0 && trip.Value.Duration > 0 && NetworkManager &&
+            NetworkManager.ServerTime.Time < trip.Value.Start + trip.Value.Duration;
+
+        internal void RestoreLanding(bool upper)
+        {
+            if (!IsSpawned || !IsServer) return;
+            trip.Value = new Trip { Id = trip.Value.Id + 1, Up = upper, Start = NetworkManager.ServerTime.Time };
+            lift.CancelTrip();
+            lift.SetLanding(upper);
+        }
 
         private struct Trip : INetworkSerializable, IEquatable<Trip>
         {
@@ -104,11 +113,16 @@ namespace DarkFantasy.FranksConveyor
             if (applied != value.Id) { applied = value.Id; onDeparture = false; }
             var now = NetworkManager.ServerTime.Time;
             if (now < value.Start) return;
-            var t = TripProgress(now,value.Start,value.Duration);
+            var t = value.Duration > 0 ? TripProgress(now,value.Start,value.Duration) : 1f;
             if (!onDeparture)
             {
                 onDeparture = true;
-                if (t >= 1f) { lift.SetLanding(value.Up); return; }
+                if (t >= 1f)
+                {
+                    if (value.Duration <= 0) lift.CancelTrip();
+                    lift.SetLanding(value.Up);
+                    return;
+                }
                 lift.BeginTrip(value.Up);
             }
             if (lift.IsMoving) lift.MoveCabin(Vector3.Lerp(lift.Landing(!value.Up),lift.Landing(value.Up),t));

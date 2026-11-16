@@ -1,0 +1,76 @@
+{
+  "asset": "Necromancer hint raven",
+  "version": "master-v19",
+  "status": "REFERENCES_APPROVED_FOR_GENERATION_TASK_SUCCEEDED",
+  "user_required_identity": [
+    "Slick close-feathered black head; no crest",
+    "Three natural corvid eyes; no human whites or glow",
+    "Broken iron shackle on one leg",
+    "No tattoos anywhere",
+    "Low-poly PSX; future displayed character poses 8 fps"
+  ],
+  "authoring_choices": {
+    "third_eye": "Centered on forehead above normal pair; shown as a proposed concrete placement",
+    "shackle_side": "Anatomical left. Viewer-right in front; viewer-left in back; foreground in left profile.",
+    "pose": "Neutral standing, open symmetric down-angled A/T wings, head straight. No folded profile.",
+    "axes": {
+      "up": "+Y",
+      "forward": "+Z",
+      "anatomical_left": "-X"
+    },
+    "origin": "Foot ground/contact plane for eventual authored asset; image has no metric origin",
+    "dimensions_m": "NOT_APPROVED; do not infer actual metres from pixels or inherit old lab 0.6m as canon"
+  },
+  "files": {
+    "master": "reference-front.png",
+    "additional_views": [
+      "reference-left.png",
+      "reference-back.png"
+    ],
+    "object_source": "../three-eye-v18/concept.png",
+    "style": "references/project-skeleton-style.png",
+    "material": "references/metal-style-belt.png",
+    "project_readability": "references/accepted-gameplay-c.png",
+    "user_photo": "references/user-raven-photo.png"
+  },
+  "reference_roles": {
+    "style": "Skeleton family: broad economical 3D planes and painted patches, not skeletal anatomy",
+    "metal": "Belt is a material-language reference only; cuff must be dark iron, not brass/leather",
+    "photo": "Slick feather silhouette/eyes only, not dramatic light",
+    "project_frame": "Existing gameplay/pixel/contrast check reference; not a new Unity capture and not a Meshy multi-view input"
+  },
+  "geometry_requirements": [
+    "Separate wing/torso negative space and toe gaps",
+    "Visible upper/lower beak seam for future speech",
+    "Three eyes must remain readable at gameplay scale",
+    "Real open cuff break and chain-link holes, not a painted crack",
+    "Do not fuse cuff/chain with ankle or join the legs",
+    "Preserve wing shoulder/elbow/wrist deformation regions"
+  ],
+  "budgets": {
+    "base_target_triangles": 1000,
+    "accessory": "Separate measured mesh/material; record its actual triangles and attachment. No new paid accessory generation implied.",
+    "body_atlas_candidate": "128–256 nearest diffuse, choose minimum readable after actual import",
+    "prop_atlas_default": "64x64 if accessory atlas is separate, per supplied texturing skill",
+    "provider_texture": "Native Meshy resolution/model/pricing must be checked only when generation is requested; do not call these images a native 128 output"
+  },
+  "scope": "Reference preparation completed; one explicitly requested Meshy task succeeded. Actual model and local 998-triangle copy delivered; no new rig/native Unity integration yet.",
+  "generation_brief": "Slick black three-eyed raven con-artist with dark iron broken shackle on anatomical left ankle. Use front/left/back of this ONE character; neutral matching pose, matte broad painted planes, preserve silhouette/eye triangle, wing roots, beak seam, toe gaps and cuff/chain openings. No tattoos, crest, scars, missing eye, collar, glow, shiny PBR or dense noisy feather geometry.",
+  "excluded_uploads": "Upload only reference-front.png, reference-left.png, reference-back.png as the chosen single character's views. Do not upload style/reference folder, different concepts or a comparison collage.",
+  "pending": [
+    "Metric scale/hatch fit",
+    "Actual generated counts, topology, eyes, accessory gaps and deformation",
+    "Native matched 224p and lantern review next to canonical skeleton",
+    "User assessment of the actual generated asset; rig/native Unity integration not yet done"
+  ],
+  "generation": {
+    "resource": "multi-image-to-3d",
+    "task_id": "01a1e581-b68e-75ae-b411-64b54966a614",
+    "ai_model": "meshy-6-lite",
+    "texture_model": "meshy-n1",
+    "consumed_credits": 15,
+    "source_triangles": 1048,
+    "local_budget_copy_triangles": 998,
+    "report": "../../../../output/necromancer-raven/meshy-three-eye-v19/README.md"
+  }
+}

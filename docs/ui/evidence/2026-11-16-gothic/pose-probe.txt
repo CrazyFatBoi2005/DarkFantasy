@@ -1,0 +1,4 @@
+actor=(-4.00, -5.96, -101.05) model=Watcher camera=(1.30, -5.19, -101.23) standing=True
+mixamorig:Head world=(-3.93, -4.52, -101.18) local=(0.00, 0.00, 0.00)
+mixamorig:Hips world=(-4.00, -5.08, -101.15) local=(0.00, 0.01, 0.00)
+mixamorig:RightHand world=(-3.93, -5.15, -101.41) local=(0.00, 0.00, 0.00)
