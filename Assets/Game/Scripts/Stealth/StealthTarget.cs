@@ -39,8 +39,12 @@ namespace DarkFantasy.Stealth
         /// <summary>Crawling that is not a choice (a lost leg): the body stays down whatever Ctrl does.</summary>
         public bool ForcedCrawl { get; set; }
         public bool SneakRequested => form != null && form.FormActive ? WantsToCrawl : crawlCapsule != null ? crawlCapsule.IsLowered : WantsToCrawl;
-        public bool IsSneaking => SneakRequested && speed <= SneakSpeedLimit
-            && (capsule == null || capsule.isGrounded);
+        // Castle tutorial: a remote player's copy on the server has no input, no lowered capsule and no ground contact,
+        // so the owner reports its own sneaking state and the server copy uses it. Null keeps the normal local rule.
+        private bool? remoteSneaking;
+        public void SetRemoteSneaking(bool? value) { remoteSneaking = value; }
+        public bool IsSneaking => remoteSneaking ?? (SneakRequested && speed <= SneakSpeedLimit
+            && (capsule == null || capsule.isGrounded));
         public float MovementMultiplier => movementMultiplier * CrawlSpeedFactor(OccupiedHands, oneHandSpeedFactor);
         public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;
