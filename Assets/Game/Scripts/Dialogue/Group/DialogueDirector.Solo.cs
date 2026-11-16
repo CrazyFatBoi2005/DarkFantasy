@@ -33,6 +33,14 @@ namespace DarkFantasy.Dialogue
         private readonly Dictionary<int, SoloRun> solos = new Dictionary<int, SoloRun>();
         private readonly List<SoloRun> soloScratch = new List<SoloRun>();
 
+        public bool TryGetSoloParticipant(string sourceId, out ulong clientId)
+        {
+            foreach (var run in solos.Values)
+                if (run.SourceId == sourceId) { clientId = run.Player; return true; }
+            clientId = default;
+            return false;
+        }
+
         private bool StartSolo(ulong initiator, DialogueSource source, DialogueGraph graph)
         {
             if (!registry.TryReserve(source.SourceId, new[] { initiator }, out int id)) return false;
