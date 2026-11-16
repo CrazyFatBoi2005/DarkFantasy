@@ -91,7 +91,8 @@ namespace DarkFantasy.UI
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
                 keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
                 && !WindowRouter.HasOpenWindows && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape
-                && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape)
+                && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape
+                && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape)
                 SetSessionMenu(true);
             if (inLobby) sessionMenu = false;
             bool visible = NetworkManager.Singleton != null && (inLobby || sessionMenu);

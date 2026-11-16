@@ -431,7 +431,7 @@ namespace DarkFantasy.Castle
             if (manager.IsServer && (Application.isEditor || Debug.isDebugBuild) && keyboard.f9Key.wasPressedThisFrame)
                 ServerReportTeamDown();
             if (!(ViewInSortie || (manager.IsServer && State != null && State.InSortie))) return;
-            if (Cursor.lockState != CursorLockMode.Locked) return;
+            if (!DarkFantasy.UI.GameplayCursor.Locked) return;
             var local = NetPlayer.Local;
             if (local != null && PlayerActionLocks.Blocks(local)) return;
             if (keyboard[CastleControls.VoteYesKey].wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) RequestVote(true);

@@ -512,13 +512,39 @@ namespace DarkFantasy.Items
             return Vector3.Distance(view.transform.position, item.transform.position) <= Reach();
         }
 
-        /// <summary>Set the held item down where the hand is.</summary>
+        /// <summary>
+        /// Set the held item down on the surface under the crosshair, within reach. A one-hand item without a free surface there
+        /// (looking at the sky, a wall too far) is set down where the hand is, as before; a two-hand item needs a valid spot.
+        /// </summary>
         public bool Place()
         {
             if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
-            if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
+            if (held == null) return Drop(Vector3.zero);
+            if (held.HandCount == 1)
+                return TryFindPlacement(out Vector3 spot, out Quaternion turn) ? PlaceAt(spot, turn) : Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
             { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
+            return PlaceAt(position, rotation);
+        }
+
+        /// <summary>The free, supported spot under the crosshair where the held item would rest, for any item.</summary>
+        private bool TryFindPlacement(out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero; rotation = Quaternion.identity;
+            if (held == null) return false;
+            if (heavyPlacement == null) heavyPlacement = new HeavyPlacement(transform, gameObject.layer);
+            return heavyPlacement.Find(held, ViewCamera, placementReach, out position, out rotation, out _, out _, PlacementRotationDegrees);
+        }
+
+        /// <summary>Releases the held item at a pose. Over the network the server checks the reach and moves the item there.</summary>
+        private bool PlaceAt(Vector3 position, Quaternion rotation)
+        {
+            var networkCarry = held.GetComponent<NetworkArtifactCarry>();
+            if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
+            {
+                CancelCharge();
+                return networkCarry.IsServer ? networkCarry.ServerPlace(position, rotation) : networkCarry.RequestPlace(this, position, rotation);
+            }
             held.transform.SetPositionAndRotation(position, rotation);
             return Drop(Vector3.zero);
         }
@@ -757,7 +783,7 @@ namespace DarkFantasy.Items
             if (skeleton && skeleton.Controls) return skeleton.Controls.InputEnabled(skeleton);
             Camera view = ViewCamera;
             return !DarkFantasy.UI.GameplayInputGate.Blocks(this) && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
-                && Cursor.lockState == CursorLockMode.Locked;
+                && DarkFantasy.UI.GameplayCursor.Locked;
         }
 
         private void OnGUI()

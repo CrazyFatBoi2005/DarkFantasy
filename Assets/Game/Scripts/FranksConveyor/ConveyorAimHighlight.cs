@@ -43,7 +43,7 @@ namespace DarkFantasy.FranksConveyor
             var artifact = GetComponent<ArtifactAimFeedback>();
             bool available = outlineMaterial && DarkFantasy.Rendering.GameplayView.IsGameplayView(view)
                 && (!net || !net.IsSpawned || net.IsOwner)
-                && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0
+                && DarkFantasy.UI.GameplayCursor.Locked && Time.timeScale > 0
                 && !DarkFantasy.UI.GameplayInputGate.Blocks(this) && SkeletonBody.AllowsBodyInput(this)
                 && !DarkFantasy.UI.AdaptiveMainMenu.IsOpen && (!artifact || !artifact.CanActivate);
             var next = ResolveTarget(available, dialogue && dialogue.isActiveAndEnabled ? dialogue.AimedNpc : null,

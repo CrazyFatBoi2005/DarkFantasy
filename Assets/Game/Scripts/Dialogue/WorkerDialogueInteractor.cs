@@ -84,7 +84,7 @@ namespace DarkFantasy.Dialogue
                 if(choice>=0){inputDispatch=true;try{ChooseIndex(choice);}finally{inputDispatch=false;}return;}
                 if(!npc.Refresh(this,session,selection))Close();return;
             }
-            if(PlayerActionLocks.Blocks(this)||Phase==null||Cursor.lockState!=CursorLockMode.Locked||Time.timeScale<=0||
+            if(PlayerActionLocks.Blocks(this)||Phase==null||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return;
             if(Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore))
             {
@@ -102,7 +102,7 @@ namespace DarkFantasy.Dialogue
         }
         public bool Open(WorkerDialogueNpc target)
         {
-            if(!target||!target.isActiveAndEnabled||!isActiveAndEnabled||!LocalOwner||IsTalking||releaseGuard!=null||PlayerActionLocks.Blocks(this)||Phase==null||!view||!view.isActiveAndEnabled||Cursor.lockState!=CursorLockMode.Locked||Time.timeScale<=0||
+            if(!target||!target.isActiveAndEnabled||!isActiveAndEnabled||!LocalOwner||IsTalking||releaseGuard!=null||PlayerActionLocks.Blocks(this)||Phase==null||!view||!view.isActiveAndEnabled||!DarkFantasy.UI.GameplayCursor.Locked||Time.timeScale<=0||
                 DarkFantasy.UI.AdaptiveMainMenu.IsOpen||!DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(this))return false;
             if(!Physics.Raycast(view.transform.position,view.transform.forward,out var hit,reach,~0,QueryTriggerInteraction.Ignore)||hit.collider.GetComponentInParent<WorkerDialogueNpc>()!=target)return false;
             if(!target.TryClaim(this,Phase,flags,out var opened))return false;
