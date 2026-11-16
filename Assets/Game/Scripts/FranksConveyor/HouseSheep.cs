@@ -1,4 +1,5 @@
 using DarkFantasy.Items;
+using DarkFantasy.Locomotion;
 using DarkFantasy.Noise;
 using Unity.Netcode;
 using UnityEngine;
@@ -6,12 +7,15 @@ using UnityEngine.AI;
 
 namespace DarkFantasy.FranksConveyor
 {
+    [DefaultExecutionOrder(190)]
     [RequireComponent(typeof(Rigidbody), typeof(NetworkArtifactCarry), typeof(AudioSource))]
     public sealed class HouseSheep : NetworkBehaviour
     {
         [SerializeField] private NoiseChannel noise;
         [SerializeField] private AudioClip bleat;
         [SerializeField, Min(.1f)] private float impactSpeed = 4.8f;
+        [SerializeField, Min(.1f), Tooltip("Normal impact speed while carried. Walking is quiet; sprinting into a wall can make noise.")]
+        private float carriedImpactSpeed = 4.55f;
         [Header("Presentation")]
         [SerializeField] private Animator gait;
         [SerializeField] private Transform head;
@@ -33,6 +37,15 @@ namespace DarkFantasy.FranksConveyor
         private int corner;
         private bool released, settled;
         private float nextPath, nextBleat;
+        private BoxCollider carryShape;
+        private NetworkArtifactCarry carry;
+        private readonly Collider[] overlaps = new Collider[24];
+        private readonly RaycastHit[] sweeps = new RaycastHit[24];
+        private Transform sampledHolder;
+        private Vector3 previousCarryCenter, previousHolderPosition;
+        private Quaternion previousCarryRotation;
+        private float carryArmedAt;
+        private bool touchingWhileHeld;
 
         public void Configure(NoiseChannel channel, AudioClip voice, Animator walk, Transform headBone)
         { noise = channel; bleat = voice; gait = walk; head = headBone; }
@@ -40,7 +53,9 @@ namespace DarkFantasy.FranksConveyor
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
-            shape = GetComponent<Collider>();
+            carryShape = GetComponent<BoxCollider>();
+            shape = carryShape;
+            carry = GetComponent<NetworkArtifactCarry>();
             item = GetComponent<HeldItem>();
             path = new NavMeshPath();
             if (gait)
@@ -109,6 +124,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void LateUpdate()
         {
+            if (IsSpawned && IsServer) CheckHeldImpact();
             var state = item.IsHeld ? Motion.CarriedOrAirborne : motion.Value;
             if (gait) gait.speed = state == Motion.Walking ? walkPlaybackSpeed : 0;
             if (!head) return;
@@ -160,14 +176,98 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        private void CheckHeldImpact()
+        {
+            var holder = item.IsHeld ? carry.Holder() : null;
+            if (!holder)
+            {
+                sampledHolder = null;
+                touchingWhileHeld = false;
+                return;
+            }
+
+            var center = transform.TransformPoint(carryShape.center);
+            var rotation = transform.rotation;
+            var carrier = holder.transform;
+            if (sampledHolder != carrier)
+            {
+                sampledHolder = carrier;
+                previousCarryCenter = center;
+                previousCarryRotation = rotation;
+                previousHolderPosition = carrier.position;
+                carryArmedAt = Time.time + .45f;
+                touchingWhileHeld = false;
+                return;
+            }
+
+            // The shared hold rig disables item colliders so the animal cannot push its own carrier.
+            // Sample the original body shape after the two-hand pose is resolved.
+            Physics.SyncTransforms();
+            var size = Vector3.Scale(carryShape.size, transform.lossyScale);
+            var half = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z)) * .5f;
+            var travel = center - previousCarryCenter;
+            int nearby = Physics.OverlapBoxNonAlloc(center, half, overlaps, rotation, ~0, QueryTriggerInteraction.Ignore);
+            Collider contact = null;
+            for (int i = 0; i < nearby; i++)
+                if (CanHit(overlaps[i], carrier)) { contact = overlaps[i]; break; }
+
+            var carrierTravel = carrier.position - previousHolderPosition;
+            if (!touchingWhileHeld && Time.time >= carryArmedAt && Time.deltaTime > 0 && carrierTravel.sqrMagnitude < 1f)
+            {
+                float reach = travel.magnitude;
+                RaycastHit closest = default;
+                if (reach > .001f)
+                {
+                    int hits = Physics.BoxCastNonAlloc(previousCarryCenter, half, travel / reach, sweeps,
+                        previousCarryRotation, reach, ~0, QueryTriggerInteraction.Ignore);
+                    for (int i = 0; i < hits; i++)
+                        if (CanHit(sweeps[i].collider, carrier) &&
+                            (!closest.collider || sweeps[i].distance < closest.distance)) closest = sweeps[i];
+                }
+
+                // Use the carrier's pace; pose bobbing near the wall must not turn an ordinary walk into a sprint.
+                var velocity = holder.IsOwner && carrier.TryGetComponent<PlayerBodyMover>(out var mover)
+                    ? mover.WorldVelocity : carrierTravel / Time.deltaTime;
+                velocity += Vector3.ClampMagnitude((travel - carrierTravel) / Time.deltaTime, .45f);
+                if (closest.collider)
+                {
+                    var other = closest.rigidbody ? closest.rigidbody.GetPointVelocity(closest.point) : Vector3.zero;
+                    ReportImpact(Vector3.Dot(velocity - other, -closest.normal), carriedImpactSpeed);
+                }
+                else if (contact)
+                {
+                    var point = contact.ClosestPoint(center);
+                    var towards = point - center;
+                    if (towards.sqrMagnitude < .0001f) towards = travel;
+                    var turnTravel = point - center - previousCarryRotation * Quaternion.Inverse(rotation) * (point - center);
+                    var other = contact.attachedRigidbody ? contact.attachedRigidbody.GetPointVelocity(point) : Vector3.zero;
+                    ReportImpact(Vector3.Dot(velocity + turnTravel / Time.deltaTime - other, towards.normalized), carriedImpactSpeed);
+                }
+            }
+
+            touchingWhileHeld = contact;
+            previousCarryCenter = center;
+            previousCarryRotation = rotation;
+            previousHolderPosition = carrier.position;
+        }
+
+        private bool CanHit(Collider other, Transform carrier) =>
+            other && other != carryShape && !other.transform.IsChildOf(carrier) && !other.transform.IsChildOf(transform)
+            && !Physics.GetIgnoreLayerCollision(carryShape.gameObject.layer, other.gameObject.layer);
+
         private void OnCollisionEnter(Collision collision)
         {
-            if (!IsSpawned || !IsServer || item.IsHeld || Time.time < nextBleat ||
-                collision.relativeVelocity.sqrMagnitude < impactSpeed * impactSpeed) return;
+            if (IsSpawned && IsServer && !item.IsHeld)
+                ReportImpact(collision.relativeVelocity.magnitude, impactSpeed);
+        }
+
+        private void ReportImpact(float speed, float minimumSpeed)
+        {
+            if (speed < minimumSpeed || Time.time < nextBleat) return;
             nextBleat = Time.time + 1.1f;
             BleatRpc();
             if (noise) noise.Confirm(new NoiseEvent(name, transform.position, NetworkManager.ServerTime.Time,
-                Mathf.Clamp01(.56f + (collision.relativeVelocity.magnitude - impactSpeed) * .06f), NoiseKind.Creature));
+                Mathf.Clamp01(.56f + (speed - minimumSpeed) * .06f), NoiseKind.Creature));
         }
 
         [Rpc(SendTo.ClientsAndHost)]
