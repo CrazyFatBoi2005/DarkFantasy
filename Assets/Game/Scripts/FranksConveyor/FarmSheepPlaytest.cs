@@ -19,6 +19,7 @@ namespace DarkFantasy.FranksConveyor
         private int nextSpawn;
         private string address = "127.0.0.1";
         private bool starting;
+        private const int FarmPacketQueueCapacity = 512;
 
         public void Configure(ConveyorLevel farm, GameObject offline, Camera camera)
         { level = farm; preview = offline; previewCamera = camera; }
@@ -66,6 +67,8 @@ namespace DarkFantasy.FranksConveyor
             manager.NetworkConfig.ConnectionApproval = solo;
             manager.ConnectionApprovalCallback = solo ? ApproveSolo : null;
             var transport = GetComponent<UnityTransport>();
+            // Late join receives the authored scene and all player replicas together.
+            transport.MaxPacketQueueSize = Mathf.Max(transport.MaxPacketQueueSize, FarmPacketQueueCapacity);
             ushort port = 17843;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             var args = System.Environment.GetCommandLineArgs();

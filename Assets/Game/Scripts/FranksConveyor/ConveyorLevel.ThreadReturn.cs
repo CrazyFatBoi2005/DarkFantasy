@@ -65,7 +65,7 @@ namespace DarkFantasy.FranksConveyor
             if (supports.Length == 0) return;
             foreach (var body in skeletonWorld.Bodies)
             {
-                if (!body || !body.gameObject.activeInHierarchy) continue;
+                if (!body || !body.gameObject.activeInHierarchy || GuardCheckpointFall(body)) continue;
                 var skull = skeletonWorld.Part(body.BodyId * 3);
                 if (!skull || skull.Returning) continue;
                 if (skull.Location == PartLocation.World)

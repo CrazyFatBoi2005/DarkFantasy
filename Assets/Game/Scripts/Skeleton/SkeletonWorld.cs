@@ -71,6 +71,7 @@ namespace DarkFantasy.Skeleton
         [SerializeField, Min(.05f)] private float hopWindup = .16f;
         internal float HopWindup => hopWindup;
         private NetworkList<SkeletonPartSnapshot> snapshots;
+        private bool snapshotsChanged;
         private readonly SkeletonAssemblyState state = new SkeletonAssemblyState();
         private readonly Dictionary<ulong, SkeletonBody> bodies = new Dictionary<ulong, SkeletonBody>();
         private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
@@ -120,6 +121,8 @@ namespace DarkFantasy.Skeleton
         {
             snapshots.OnListChanged -= Changed;
             if (NetworkManager) NetworkManager.OnClientDisconnectCallback -= Disconnected;
+            snapshotsChanged = false;
+            appliedCheckpointRevision.Clear();
             foreach (var view in views.Values) if (view) { view.Restore(); Destroy(view.gameObject); }
             foreach (var body in bodies.Values) if (body) body.Unbind();
             views.Clear(); bodies.Clear(); state.Clear(); hops.Clear(); revives.Clear();
@@ -150,29 +153,42 @@ namespace DarkFantasy.Skeleton
             }
             else ApplySnapshots();
         }
-        private void Changed(NetworkListEvent<SkeletonPartSnapshot> change) => ApplySnapshots();
+        private void Changed(NetworkListEvent<SkeletonPartSnapshot> change)
+        {
+            if (!Authority) snapshotsChanged = true;
+        }
+        private void LateUpdate()
+        {
+            if (!snapshotsChanged) return;
+            snapshotsChanged = false;
+            ApplySnapshots();
+        }
         private void ApplySnapshots()
         {
             if (Authority) return;
             for (int i = 0; i < snapshots.Count; i++)
-            {
-                var snapshot = snapshots[i];
-                if (!views.TryGetValue(snapshot.Id, out var view)) continue;
-                var body = snapshot.Slot == SkeletonSlot.Skull ? Body(snapshot.OriginalBody) : null;
-                if (body)
-                {
-                    body.Health = snapshot.Health;
-                    if (snapshot.DeathStage == 1) body.CaptureDeathAsh(snapshot.DeathVelocity);
-                    if (snapshot.DeathStage == 0 && body.AshDead)
-                        body.FinishRevive(snapshot.RevivePosition, snapshot.ReviveRotation);
-                }
-                view.Apply(snapshot, false);
-                view.SetRevivePreview(snapshot.ReviveStart, snapshot.RevivePosition, snapshot.ReviveRotation);
-                if (body && snapshot.DeathStage != 0) body.ApplyDeath();
-            }
+                ApplyRemoteSnapshot(snapshots[i]);
             foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
         }
-        private void Publish()
+        private void ApplyRemoteSnapshot(SkeletonPartSnapshot snapshot, bool checkpoint = false)
+        {
+            if (!views.TryGetValue(snapshot.Id, out var view) || snapshot.Revision < view.Revision) return;
+            var body = snapshot.Slot == SkeletonSlot.Skull ? Body(snapshot.OriginalBody) : null;
+            if (body)
+            {
+                body.Health = snapshot.Health;
+                if (snapshot.DeathStage == 1) body.CaptureDeathAsh(snapshot.DeathVelocity);
+                if (snapshot.DeathStage == 0)
+                {
+                    if (checkpoint) body.RestoreCheckpointPose(snapshot.RevivePosition, snapshot.ReviveRotation);
+                    else if (body.AshDead) body.FinishRevive(snapshot.RevivePosition, snapshot.ReviveRotation);
+                }
+            }
+            view.Apply(snapshot, false);
+            view.SetRevivePreview(snapshot.ReviveStart, snapshot.RevivePosition, snapshot.ReviveRotation);
+            if (body && snapshot.DeathStage != 0) body.ApplyDeath();
+        }
+        private void Publish(bool replicate = true, Dictionary<ulong, SkeletonPartSnapshot> checkpointFrame = null)
         {
             foreach (var p in state.Parts)
             {
@@ -203,11 +219,13 @@ namespace DarkFantasy.Skeleton
                     }
                     view.SetRevivePreview(value.ReviveStart, value.RevivePosition, value.ReviveRotation);
                 }
-                if (Online && IsSpawned)
+                if (replicate && Online && IsSpawned)
                 {
-                    int index = -1;
-                    for (int i = 0; i < snapshots.Count; i++) if (snapshots[i].Id == p.Id) { index = i; break; }
-                    if (index < 0) snapshots.Add(value); else if (!snapshots[index].Equals(value)) snapshots[index] = value;
+                    checkpointFrame?.Add(p.Id, value);
+                    int index = 0;
+                    while (index < snapshots.Count && snapshots[index].Id != p.Id) index++;
+                    if (index == snapshots.Count) snapshots.Add(value);
+                    else if (!snapshots[index].Equals(value)) snapshots[index] = value;
                 }
             }
             foreach (var body in bodies.Values) if (body) body.ApplyAssembly();

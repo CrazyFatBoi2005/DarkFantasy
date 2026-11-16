@@ -23,6 +23,8 @@ namespace DarkFantasy.FranksConveyor
         private CheckpointWorld clientCheckpoint;
         private FarmCheckpoint clientCheckpointId;
         private readonly Dictionary<ulong, int> frankCatches = new();
+        private readonly Dictionary<ulong, (Pose pose, float until)> checkpointFallGrace = new();
+        private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
         public FarmCheckpoint LastCheckpoint => partyCheckpoint.Current;
 
@@ -309,6 +311,7 @@ namespace DarkFantasy.FranksConveyor
         void RestoreCheckpointWorld(CheckpointWorld state)
         {
             restoringCheckpoint = state;
+            checkpointFallGrace.Clear();
             if (checkpointDialogue) checkpointDialogue.RestoreLevelCheckpoint(state.Dialogue);
             if (checkpointLift)
             {
@@ -408,11 +411,15 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
-        static void PlaceCheckpointMember(Transform member, Pose pose)
+        void PlaceCheckpointMember(Transform member, Pose pose)
         {
             member.GetComponent<EventFocusPlayer>()?.Cancel();
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
+            {
                 net.Teleport(pose.position, pose.rotation);
+                if (!net.IsOwner && member.TryGetComponent<SkeletonBody>(out var skeleton))
+                    checkpointFallGrace[skeleton.BodyId] = (pose, Time.unscaledTime + CheckpointFallGraceSeconds);
+            }
             var controller=member.GetComponent<CharacterController>();
             bool controllerActive=controller && controller.enabled;
             if (controllerActive) controller.enabled=false;
@@ -424,6 +431,17 @@ namespace DarkFantasy.FranksConveyor
                 mover.EndRecoveryLook();
                 mover.ResetMotionAfterRecovery();
             }
+        }
+
+        private bool GuardCheckpointFall(SkeletonBody body)
+        {
+            if (!checkpointFallGrace.TryGetValue(body.BodyId, out var grace)) return false;
+            if (Time.unscaledTime < grace.until) return true;
+            checkpointFallGrace.Remove(body.BodyId);
+            // A pose sent by the owner just before the rewind can arrive after the server teleport.
+            if (!FindThreadFallArea(body.transform.position)) return false;
+            PlaceCheckpointMember(body.transform, grace.pose);
+            return true;
         }
     }
 }

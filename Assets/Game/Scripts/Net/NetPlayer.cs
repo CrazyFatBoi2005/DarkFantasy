@@ -300,6 +300,9 @@ namespace DarkFantasy.Net
             bool had = body != null && body.enabled;
             if (had) body.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
             if (had) body.enabled = true;
         }
 
