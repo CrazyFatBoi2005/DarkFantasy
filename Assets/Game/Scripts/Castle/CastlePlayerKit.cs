@@ -78,7 +78,7 @@ namespace DarkFantasy.Castle
                 bool open = viewer.IsOpen;
                 if (open && !lastViewerOpen && inspection != null)
                 {
-                    var item = inspection.Target();
+                    var item = inspection.LastOpened != null ? inspection.LastOpened : inspection.Target();
                     if (item != null) LocalInspected?.Invoke(item);
                 }
                 lastViewerOpen = open;

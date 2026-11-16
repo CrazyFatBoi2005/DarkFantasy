@@ -99,7 +99,7 @@ namespace DarkFantasy.Skeleton
         public bool CanAct(SkeletonBody body) => body && Route(body).CanAct && !body.Blocked
             && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(body);
         public bool InputEnabled(SkeletonBody body) => body.Local && CanAct(body) && !releaseRequired.Contains(body.BodyId)
-            && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
+            && DarkFantasy.UI.GameplayCursor.Locked && Time.timeScale > 0f;
         public Quaternion ReferenceRotation(SkeletonBody body)
         {
             ulong player = Route(body).ReferencePlayer;
@@ -153,7 +153,7 @@ namespace DarkFantasy.Skeleton
                 }
                 if (KeysReleased()) releaseRequired.Remove(body.BodyId);
                 if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame
-                    && Cursor.lockState == CursorLockMode.Locked && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(body))
+                    && DarkFantasy.UI.GameplayCursor.Locked && !DarkFantasy.EventFocus.PlayerActionLocks.Blocks(body))
                     { ResetInput(body); releaseRequired.Add(body.BodyId); world.ReleaseOwnSkull(body.BodyId); }
             }
         }

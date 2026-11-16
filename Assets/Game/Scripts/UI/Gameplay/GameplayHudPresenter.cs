@@ -33,7 +33,7 @@ namespace DarkFantasy.UI
             net = bound ? bound.GetComponent<NetPlayer>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
         }
-        private void LateUpdate() => Refresh(Cursor.lockState == CursorLockMode.Locked);
+        private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
         private void Refresh(bool gameplayInputActive)
         {
             var candidate = player;

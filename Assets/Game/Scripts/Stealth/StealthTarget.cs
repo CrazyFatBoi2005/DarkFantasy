@@ -91,7 +91,7 @@ namespace DarkFantasy.Stealth
             }
             var keyboard = Keyboard.current;
             intent = !DarkFantasy.UI.GameplayInputGate.Blocks(this) && keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
-                && Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f;
+                && DarkFantasy.UI.GameplayCursor.Locked && Time.timeScale > 0f;
         }
         private void LateUpdate()
         {

@@ -89,7 +89,7 @@ namespace DarkFantasy.EditorTools
             if (idProblem != null) throw new System.InvalidOperationException("[Castle] Lab scene network ids are not unique: " + idProblem);
             Debug.Log($"[DarkFantasy] Castle tutorial lab saved: {LabScenePath}. Player prefab: {AssetDatabase.GetAssetPath(player)} " +
                       (composite ? "(Watcher body with skeleton system, network layer composed by the builder: UNVERIFIED in Play)" : "(zombie NetPlayer: no skeleton system, so the disassembly obstacle is skipped and deaths are simulated)") +
-                      $". Capabilities: height {caps.StandingHeight:F2}, radius {caps.Radius:F2}, walk {caps.WalkSpeed:F2}, jump takeoff {caps.TakeoffSpeed:F2}, gravity {caps.Gravity:F1}. {context.Pieces} pieces, {context.Obstacles.Count} obstacles.");
+                      $". Capabilities: height {caps.StandingHeight:F2}, radius {caps.Radius:F2}, walk {caps.WalkSpeed:F2}, sprint {caps.SprintSpeed:F2}, step {caps.StepHeight:F2}, jump takeoff {caps.TakeoffSpeed:F2}, gravity {caps.Gravity:F1}, gap {CastleDimensions.GapWidth(caps):F1}. {context.Pieces} pieces, {context.Obstacles.Count} obstacles.");
         }
 
         private static void AddToBuildSettings(string path)
@@ -235,7 +235,11 @@ namespace DarkFantasy.EditorTools
                 var mover = contents.GetComponent<PlayerBodyMover>();
                 if (mover != null)
                 {
+                    // The stored rig measurement of a prefab that never ran can be empty; measure it as the game does, or the speeds are a default stride's.
+                    if (!mover.Metrics.IsValid) mover.MeasureForTools();
                     caps.WalkSpeed = mover.WalkSpeed; caps.SprintSpeed = mover.SprintSpeed; caps.TakeoffSpeed = mover.TakeoffSpeed;
+                    // The mover replaces the controller's step offset every frame with its own rule; the prefab's stored value is not what plays.
+                    caps.StepHeight = Mathf.Max(caps.StepHeight, mover.RuntimeStepHeight);
                     var gravity = new SerializedObject(mover).FindProperty("gravity");
                     if (gravity != null) caps.Gravity = Mathf.Abs(gravity.floatValue);
                     if (mover.Metrics.IsValid) caps.EyeHeight = mover.Metrics.Height * .93f;

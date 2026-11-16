@@ -55,9 +55,22 @@ namespace DarkFantasy.Castle
         {
             float floor = 4f * c.Radius;
             float comfortable = .7f * JumpRangeWalk(c);
-            float width = Math.Max(floor + .2f, comfortable);
-            width = Math.Min(width, .9f * JumpRangeWalk(c));
-            return (float)Math.Round(width * 10f) / 10f;
+            float width = Math.Max(Math.Max(floor + .2f, comfortable), RunAcross(c) + .3f);
+            // A walking jump clears it when the run-across limit allows; otherwise a sprint jump does, never a bare run.
+            width = Math.Min(width, Math.Max(.9f * JumpRangeWalk(c), Math.Min(RunAcross(c) + .3f, .85f * JumpRangeSprint(c))));
+            return (float)Math.Ceiling(width * 10f) / 10f;
+        }
+
+        /// <summary>
+        /// The widest gap a body can cross by running straight over it at sprint speed, without a jump: while it is over the gap it falls
+        /// for as long as it takes to sink below the automatic step, and then it lands on the far edge only if it got there first. The
+        /// capsule's own width counts on both sides. Found by an automated playthrough on 16 November 2026: the first rule (four radii)
+        /// let a sprint carry the shared player straight across the jump lesson.
+        /// </summary>
+        public static float RunAcross(PlayerCapabilities c)
+        {
+            float sinkTime = (float)Math.Sqrt(2f * Math.Max(.05f, c.StepHeight) / c.Gravity);
+            return c.SprintSpeed * sinkTime + 2f * c.Radius;
         }
 
         /// <summary>

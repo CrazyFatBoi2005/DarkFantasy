@@ -625,11 +625,17 @@ namespace DarkFantasy.EditorTools
             var lamp = lampGo.AddComponent<Light>();
             lamp.type = LightType.Spot; lamp.spotAngle = 90f; lamp.range = 12f; lamp.intensity = 6f; lamp.color = Cold; lamp.shadows = LightShadows.None;
             root.AddComponent<TutorialWatcher>();
-            root.AddComponent<NpcVision>();
+            var vision = root.AddComponent<NpcVision>();
+            // A teaching watcher: an upright body in its sight is caught in about a second, so walking past it fails and sneaking is the
+            // lesson. With the default five seconds an upright walk crossed its view before the meter filled (automated playthrough, 16 Nov).
+            var so = new SerializedObject(vision);
+            so.FindProperty("fillSeconds").floatValue = TutorialWatcherFillSeconds;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return root;
         }
 
         private const float NicheLength = 3f, NicheWidth = 3.2f;
+        public const float TutorialWatcherFillSeconds = 1.2f;
 
         /// <summary>
         /// Secret niche on the east side of the corridor, reached by jumping onto a ledge (higher than the automatic step, lower than a
