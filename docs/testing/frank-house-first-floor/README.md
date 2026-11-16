@@ -21,3 +21,5 @@
 [Вид с лестницы при открытой двери: до](office-sightline-before.png) · [с простенком](office-sightline-after.png). От окна пройди вдоль простенка до свободного края, затем поверни к двери в коридор.
 
 [Поворот спуска в подвал: до](basement-stair-side-before.png) · [после закрытия бокового проёма](basement-stair-side-after.png).
+
+[Крыша и фасады от входа](house-exterior-entry-after.png) · [со двора](house-exterior-yard-after.png). Это первая примерка сланца и штукатурки: интерьер, двери и мебель пока остаются в блок-ауте.
