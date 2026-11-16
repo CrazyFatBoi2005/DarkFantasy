@@ -74,7 +74,7 @@ namespace DarkFantasy.UI
                     : held.UsesHeavyPlacement
                     ? key + " — поставить\nКолесо — поворот · R — наклон"
                     : bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить"
-                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? throwKey + " — бросить · Ctrl — ползать"
+                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — положить · " + throwKey + " — бросить"
                     : key + " — положить\nУдерживать " + key + " — бросить",
                 Message = canAct ? bound.HudMessage : ""
             };
