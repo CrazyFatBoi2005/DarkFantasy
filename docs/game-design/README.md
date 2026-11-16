@@ -169,3 +169,4 @@ This index records decisions supported by the current project and the item/throw
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)
+- [Обучение в замке — список объектов с референсом](castle-tutorial/object-list.md) · [список звуков](../audio/castle-tutorial-sound-list.md)
