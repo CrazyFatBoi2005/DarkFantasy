@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &731755262411126085
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6948490981618259083, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8043500737809578578, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      propertyPath: m_Name
+      value: TutorialStone
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8043500737809578578, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3721729098868865068}
+    - targetCorrespondingSourceObject: {fileID: 8043500737809578578, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7771905210717473024}
+    - targetCorrespondingSourceObject: {fileID: 8043500737809578578, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2490992983694448077}
+  m_SourcePrefab: {fileID: 100100000, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+--- !u!1 &7316087453124841239 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8043500737809578578, guid: 7aab8ff2424424c0a8f19ea356206659, type: 3}
+  m_PrefabInstance: {fileID: 731755262411126085}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &3721729098868865068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7316087453124841239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &7771905210717473024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7316087453124841239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bb08f2f3d7d4eb48be07f7dad1c198a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.NetworkArtifactCarry
+  ShowTopMostFoldoutHeaderGroup: 1
+  pickupRange: 3
+  snapshotInterval: 0.05
+  maximumThrowSpeed: 25
+  obstacles:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &2490992983694448077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7316087453124841239}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2b278734c6624233b4e3ed1821dae28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Castle.TutorialStoneTracker

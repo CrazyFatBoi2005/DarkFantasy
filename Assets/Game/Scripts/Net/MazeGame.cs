@@ -175,6 +175,7 @@ namespace DarkFantasy.Net
                     // The clock running out is the monster's win: anybody still in the corridors
                     // never made it out.
                     phase.Value = RoundPhase.MonsterWon;
+                    DarkFantasy.Castle.CastleHooks.ReportTeamDown();
                     return;
                 }
             }
@@ -232,6 +233,7 @@ namespace DarkFantasy.Net
 
             if (survivors == 0 || running > 0) return;
             phase.Value = escaped > 0 ? RoundPhase.SurvivorsWon : RoundPhase.MonsterWon;
+            if (escaped > 0) DarkFantasy.Castle.CastleHooks.ReportSortieSucceeded(); else DarkFantasy.Castle.CastleHooks.ReportTeamDown();
         }
 
         /// <summary>Server only. Called by <see cref="EscapeZone"/>.</summary>

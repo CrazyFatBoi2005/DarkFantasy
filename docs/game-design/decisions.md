@@ -328,3 +328,12 @@ Seven cells (four clothing, amulet, two switchable hand positions), actual playe
 ### FranksConveyor — кони до дома Фрэнка, 16 ноября 2026
 
 Бурый конь тянет существующую повозку на дороге мимо портала. Светлый конь гуляет снаружи на подходе к дому, в стороне от колеи; он не заходит в дом или в задний двор. Оба используют общий цикл с частотой смены поз 8 fps.
+
+
+## 2026-11-13 — Дизеринг № 3 для общего пиксельного рендера
+
+Утверждён вариант D / № 3: сила 0.85, 40 интервалов яркости, упорядоченная сетка 4×4. Применяется по умолчанию на камерах с ReadablePixelCanvas при выводе кадра мира. В глубоких тенях эффект плавно затухает. Палитра C, свет, внутреннее разрешение и интерфейс сохраняются. На отдельной камере эффект можно отключить через Disable Dithering.
+
+## 2026-11-16 — Interactive well prototype
+
+Use the approved 64×64 well and crank in an isolated review scene. The shaft mouth stays open. The prototype turns the crank while the player aims at the hub and holds E, with visible rotation as immediate feedback. Release or loss of focus stops the turn at the current angle. What turning causes is an open design question; no farm objectives or game state are attached. See the [review scene and video](../testing/interactive-well/README.md).

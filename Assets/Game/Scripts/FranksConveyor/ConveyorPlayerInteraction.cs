@@ -78,6 +78,11 @@ namespace DarkFantasy.FranksConveyor
             if (focus && Keyboard.current.eKey.wasPressedThisFrame)
                 GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
             if(focus!=previous){progress=0;previous=focus;}
+            if (focus && focus.Action == FarmAction.Crank)
+            {
+                if (Keyboard.current.eKey.isPressed) focus.UseHeld(this, Time.deltaTime);
+                return;
+            }
             bool hold=focus!=null&&(focus.Action==FarmAction.Feed||focus.Action==FarmAction.Pump||focus.Action==FarmAction.Brush);
             if(hold)
             {

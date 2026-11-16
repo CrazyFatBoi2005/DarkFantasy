@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {
@@ -23,6 +23,7 @@ namespace DarkFantasy.FranksConveyor
         public bool CanUse(ConveyorPlayerInteraction actor)
         {
             if (!isActiveAndEnabled || !Available) return false;
+            if (action == FarmAction.Crank) return TryGetComponent<WellCrank>(out var crank) && crank.CanTurn(actor);
             if (TryGetComponent<FarmBenchSeat>(out var bench)) return bench.CanSit(actor);
             if (TryGetComponent<DoorInteract>(out var door)) return door.CanToggle(actor);
             if (!lift) return true;
@@ -33,9 +34,16 @@ namespace DarkFantasy.FranksConveyor
 
         public void Configure(FarmAction value, string text, ConveyorLevel owner, RuneFreightLift freight = null)
         { action=value; label=text; level=owner; lift=freight; }
+        public void UseHeld(ConveyorPlayerInteraction actor, float seconds)
+        {
+            if (action == FarmAction.Crank && isActiveAndEnabled && Available && TryGetComponent<WellCrank>(out var crank))
+                crank.TryTurn(actor, seconds);
+        }
+
         public void Use() => Use(null);
         public void Use(ConveyorPlayerInteraction actor)
         {
+            if (action == FarmAction.Crank) return;
             if (!Available || (actor && !CanUse(actor))) return;
             if (actor && TryGetComponent<FarmBenchSeat>(out var seat)) { seat.Toggle(actor); return; }
             if (TryGetComponent<DoorInteract>(out var door))
