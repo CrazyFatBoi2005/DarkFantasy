@@ -77,7 +77,11 @@ namespace DarkFantasy.EditorTests
             typeof(HeldItem).GetField("handCount", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(item, handCount);
             // The Watcher cannot lift a heavy two-handed item through the normal pickup (no heavy permission and no
             // paired grips), so that state is forced; what is under test is how crawl reacts to it.
-            if (handCount == 2) typeof(ItemHands).GetField("held", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Hands, item);
+            if (handCount == 2)
+            {
+                item.AttachTo(Hands.RightSocket);
+                typeof(ItemHands).GetField("held", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Hands, item);
+            }
             else Hands.ApplyNetworkHeldItem(item, true);
             return item;
         }

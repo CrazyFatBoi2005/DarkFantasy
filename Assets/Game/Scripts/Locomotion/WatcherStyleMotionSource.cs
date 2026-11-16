@@ -51,11 +51,11 @@ namespace DarkFantasy.Locomotion
             if(pelvisSeeded && math.distance(value.RootPosition,input.RootPosition+carried)>1f)
             {pelvisSeeded=false;kneesSeeded=false;kneeHistorySeconds=0;}
             input=value;
+            if (value.HasSupportTransport != 0) GroundProbe?.TranslateCache(carried);
             // A terrain batch already supplied every contact (feet, soles, palms, knees); only a host without one
             // falls back to the two per-foot rays.
             if(GroundProbe!=null && input.HasTerrainProbeSample==0)
             {
-                GroundProbe.TranslateCache(carried);
                 var state=gait.State;
                 float3 left=gait.Output.LeftFoot.Weight>0
                     ? (state.LeftFoot.Planted!=0?state.LeftFoot.ContactPosition:state.LeftFoot.LandingTarget)+carried

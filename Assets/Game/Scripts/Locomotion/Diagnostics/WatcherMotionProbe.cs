@@ -80,6 +80,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
         private int savedCaptureFramerate;
         private InputSettings.EditorInputBehaviorInPlayMode savedEditorBehavior;
         private bool settingsSaved;
+        private PlayerBodyMover mover;
         private InputSettings.BackgroundBehavior savedBackgroundBehavior;
         private bool savedRunInBackground;
         private LayerMask groundMask = ~0;
@@ -191,6 +192,7 @@ namespace DarkFantasy.Locomotion.Diagnostics
         private void Setup(Transform playerRoot, string outputDirectory, string scenario, int imageEveryFrames, int size)
         {
             player = playerRoot;
+            mover = player.GetComponent<PlayerBodyMover>();
             OutputDirectory = outputDirectory;
             imageEvery = imageEveryFrames;
             imageSize = size;
@@ -313,12 +315,13 @@ namespace DarkFantasy.Locomotion.Diagnostics
             // The event is read by the Input System at the start of the next frame, like a real key press.
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(segment.Keys));
             var mouse = Mouse.current;
-            if (mouse != null && Mathf.Abs(segment.YawDegreesPerSecond) > 1e-4f)
-            {
-                // PlayerBodyMover turns the gaze by delta * lookSensitivity (0.08 degrees per unit).
-                float units = segment.YawDegreesPerSecond * Time.deltaTime / .08f;
-                InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(units, 0f));
-            }
+            if (Mathf.Abs(segment.YawDegreesPerSecond) <= 1e-4f) return;
+            float degrees = segment.YawDegreesPerSecond * Time.deltaTime;
+            // Batch-mode macOS has no captured mouse. Drive the same view angle without faking a body turn.
+            if (Application.isBatchMode && mover)
+                mover.SetEventFocusLook(Quaternion.AngleAxis(degrees, Vector3.up) * mover.RecoveryViewRotation);
+            else if (mouse != null)
+                InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(degrees / .08f, 0f));
         }
 
         private void LateUpdate()

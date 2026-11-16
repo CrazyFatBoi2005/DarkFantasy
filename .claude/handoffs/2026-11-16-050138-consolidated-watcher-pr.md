@@ -6,7 +6,7 @@
 - Branch: codex/reconcile-local-watcher
 
 ## Current State Summary
-The remaining local team integration and Watcher/UHPA history are consolidated into one PR candidate against current origin/main. Shared player merge conflicts are resolved. The PR must remain a draft until the combined Unity project passes verification and matched visuals are attached.
+The remaining local team integration and Watcher/UHPA history are consolidated into one PR candidate against current origin/main. Shared player merge conflicts are resolved. The candidate includes the later #23/#25 workflow docs, #30 well, and #32 lift shaft. Unity verification found and corrected a lift integration regression and two diagnostic fixture problems.
 
 ## Work Completed
 - Resolved the shared player prefab, remote pose, action input, head camera, ragdoll and UHPA merge conflicts. Preserved current lift support, seated pose, map and farm scene changes. Kept the valid local map lab transport guard.
@@ -21,15 +21,14 @@ Never open more than two Unity Editor instances on this computer, including batc
 Do not treat local main as the team's main. It is an older checkout and its dirty files were intentionally not published. The candidate includes its committed history and must keep the latest farm and hub content from origin/main.
 
 ## Testing and Validation
-Checked that there were no unresolved entries or conflict markers in the changed files and that the player prefab's 401 serialized object IDs were unique. Git whitespace check passed when ignoring trailing empty Unity YAML values. The candidate Unity batch run was stopped before results to comply with the new machine-wide editor limit; there is no claimed Unity pass for the combined PR.
+Checked that there were no unresolved entries or conflict markers in the changed files and that the player prefab's 401 serialized object IDs were unique. Git whitespace check passed when ignoring trailing empty Unity YAML values. The first combined run compiled and passed 1186 of 1188 selected tests. Fixed the two failing fixtures (batch camera yaw and the held flag on a forced two-handed item); the subsequent targeted suite passed 34/34, including both prior failures. In the farm’s solo session the new terrain sampler originally let the hips lag by 45 cm on descent, now about 1 cm in a repeat ride after carrying the foot filter state in both probe paths. The rise and room traversal were also checked. See [matching frames](../../docs/game-design/references/watcher-reconciliation/farm-lift.jpg).
 
 ## Immediate Next Steps
-1. Wait for a free editor slot or reuse a suitable existing editor. Count editor processes immediately before launch, including batch mode.
-2. Compile and run Watcher/UHPA, lift, map and farm arrival tests. Verify loaded movement, carry, sitting, map and remote pose on the shared player prefab. Attach comparable before/after Unity captures.
-3. Mark the draft ready and merge after verification; open the working scene from the merged revision when the limit permits.
+1. Verify PR #31 is present in origin/main after merging.
+2. Keep the two-editor limit for later manual team playtests.
 
 ## Blockers/Open Questions
-Four unrelated editor sessions were still running during the last count. None were closed on behalf of this work. Final Unity tests and before/after movement captures are outstanding.
+Live co-op and a manual seat interaction were not run. Network-facing and map tests ran in Unity. No unrelated editor was closed.
 
 ## Environment State
 The main project checkout is dirty from previous work. The consolidated candidate is a separate Herdr worktree. Local files outside the commit history remain untouched.

@@ -423,7 +423,7 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest, Timeout(900000)]
-        public IEnumerator TurnsInPlaceFallsAndJumpsUnderRealInput()
+        public IEnumerator TurnsInPlaceFallsAndJumpsWithScriptedViewAndRealKeys()
         {
             // The body starts on a block 1.6 m high: the run forward ends in a drop.
             const string scenario = "none:1.5;none:1.2:90;none:3;W:2.2;none:1.5;Space:0.1;none:2.6;W:1;W+Space:0.1;W:1.4;none:1.5";
