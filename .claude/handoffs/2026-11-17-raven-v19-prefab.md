@@ -43,3 +43,7 @@ Unity authored and saved the native scene. The final editor scripts and test fix
 ## Arrival verification
 
 Captured the authored spawn eye position and closer view at 496×224 without the live host lantern. See `docs/game-design/references/raven-v19-prefab/arrival-validation.txt` for results. Two Edit Mode tests passed; the first no-graphics host run aborted before input because the farm camera requires a render texture. Rerun the E-input test with graphics before considering the draft ready.
+
+## Dialogue variety and scale
+
+The host chooses among three opening lines and two possible name answers, sending the same selected line to the participant and observers. Road instructions and choices remain stable. Verified the prefab's existing size from mesh measurements: about .60 m tall, .73 m beak-to-tail and 1.32 m spread, against the 1.70 m skeleton. Three native checks passed and the local player successfully opened a dialogue via the normal request API; synthetic E remains unconfirmed. Next user-requested work is the raven VFX, after this dialogue and scale pass.

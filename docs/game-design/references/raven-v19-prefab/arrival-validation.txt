@@ -5,3 +5,9 @@ FarmHasOnePerchedRavenWithOptionalTalkInFrontOfSpawn: passed.
 TiltDoesNotChangeWhereTheHeadLooks: passed.
 FarmHostCanStartOptionalRavenDialogue: initial -nographics run failed before input when the farm camera attempted to create a RenderTexture. Graphics-enabled host test pending.
 Two-client gameplay not run.
+
+Dialogue and scale update:
+- V19 scale retained: about 0.60 m tall on the perch, 0.73 m from beak to tail, and 1.32 m across the spread wings, compared against the 1.70 m player specification.
+- Three native Edit Mode checks passed: greeting variants, scene wiring, and head tilt.
+- In a graphics-enabled Unity run the injected keyboard input did not start the dialogue. A separate real-host run using DialogueSource.RequestStart did start the raven session for the right participant. That run failed only after exiting Play Mode while restoring an empty initial editor scene setup; cleanup now checks for a restorable scene.
+- Physical E input and two-client presentation still require manual validation.
