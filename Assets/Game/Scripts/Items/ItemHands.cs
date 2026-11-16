@@ -794,7 +794,7 @@ namespace DarkFantasy.Items
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");
             if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
-                GUI.Label(new Rect(16f, Screen.height - 42f, 290f, 30f), throwKey + " — бросить · Ctrl — ползать");
+                GUI.Label(new Rect(16f, Screen.height - 42f, 290f, 30f), takeKey + " — положить · " + throwKey + " — бросить");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null
