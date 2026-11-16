@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class LowerBunkerMineCorridorPass
+    public static partial class LowerBunkerMineCorridorPass
     {
         public const string RootName = "11 | Mine corridor from the lift";
         const string Art = "Assets/Game/Art/LowerBunkerMineCorridor";
@@ -23,6 +23,7 @@ namespace DarkFantasy.EditorTools
             if (scene.path != FranksConveyorBuilder.ScenePath || scene.isDirty || EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Open the saved FranksConveyor scene in Edit Mode.");
             var bunker = scene.GetRootGameObjects().Single(g => g.name == LowerBunkerPass.RootName).transform;
+            if (bunker.Find(DescentName)) return;
             var installed = bunker.Find(RootName);
             if (installed)
             {
@@ -432,10 +433,10 @@ namespace DarkFantasy.EditorTools
                 Quad(a,e,f,b);Quad(b,f,g,c);Quad(c,g,h,d);Quad(d,h,e,a);Quad(e,h,g,f);Quad(d,a,b,c);
             }
 
-            public void Beam(Vector3 from,Vector3 to,float width,float depth,int seed)
+            public void Beam(Vector3 from,Vector3 to,float width,float depth,int seed,Vector3? acrossHint=null)
             {
                 var axis=(to-from).normalized;
-                var across=Vector3.Cross(axis, Vector3.forward);
+                var across=acrossHint??Vector3.Cross(axis, Vector3.forward);
                 if(across.sqrMagnitude<.04f)across=Vector3.Cross(axis,Vector3.up);
                 across=across.normalized*width*.5f;
                 var side=Vector3.Cross(across,axis).normalized*depth*.5f;
