@@ -69,6 +69,10 @@ All branch creation goes through `herdr worktree create --branch codex/<task> --
 ## CodeGraph
 When .codegraph exists at the repository root, use CodeGraph before code searches. Otherwise do not index automatically.
 
+## World scale — metric
+
+**1 Unity world unit = 1 metre.** The shared uncostumed player skeleton is the 1.70 m (1.70-unit) standing reference. Author scene geometry and imported assets in metres and verify actual world dimensions in Unity. Size doors, stairs, rooms and interaction clearances for the actors and carried objects that must fit, including larger actors such as Frank. Follow [the world scale guide](docs/game-design/world-scale.md).
+
 ## Approved render palette — PALETTE_C_REFERENCE
 
 Before work on rendering, lighting, environment colours or visual references, read [docs/game-design/color-palette.md](docs/game-design/color-palette.md). The accepted palette is **C / Ashen Night (Пепельная ночь)**, approved 2026-11-07 after a matched Unity capture with Watcher. That document contains exact sRGB values, the palette image, the comparison and implementation paths.
