@@ -25,7 +25,7 @@ Prefer the most recent visited open support, then earlier visited open supports,
 
 ## Validation Performed
 
-Unity editor scene verification found four non-overlapping stationary landings on each of the two authored reserves. The scoped EditMode run passed 21 of 21, including a reserve covered by a movable item and the actual fourth-death checkpoint code path. A development build was started for a separate four-client smoke test.
+Unity editor scene verification found four non-overlapping stationary landings on each of the two authored reserves. The final scoped EditMode run passed 25 of 25, including a reserve covered by a movable item, checkpoint spawn before position replication, and the last-death checkpoint path for party sizes 1, 2, 3 and 4. In a real scene with one host and three clients, the host confirmed the first fall returned to the reserve, three deaths preserved key progress, and the last death restored all four positions, bodies, key progress and held items. The independent client assertions did not pass in that run; further diagnostic output is pending.
 
 ## Blockers and Open Questions
 
