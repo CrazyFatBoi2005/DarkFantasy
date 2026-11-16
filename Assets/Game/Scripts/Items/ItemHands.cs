@@ -122,7 +122,7 @@ namespace DarkFantasy.Items
         private bool snapPlacement;
         public Vector3 PlacementRotationDegrees => snapPlacement ? HeavyPlacement.ResolveAngles(placementAngles, true) : visiblePlacementAngles;
         private bool SkullReleaseUsesR => GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls != null;
-        public bool IsRotatingHeavyPlacement => !SkullReleaseUsesR && isActiveAndEnabled && held != null && held.HandCount == 2
+        public bool IsRotatingHeavyPlacement => !SkullReleaseUsesR && isActiveAndEnabled && held != null && held.UsesHeavyPlacement
             && Keyboard.current != null && Keyboard.current.rKey.isPressed && CanShowCursor() && Time.timeScale > 0f;
         private float nextPlacementAt;
         private string interactionMessage;
@@ -135,7 +135,7 @@ namespace DarkFantasy.Items
         public float CurrentThrowPower => pressedAt >= 0f
             ? ThrowMath.PowerFraction(Time.time - pressedAt, throwPeriod) : 0f;
 
-        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held && held.HandCount == 1;
+        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held && held.CanThrow;
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
@@ -312,7 +312,7 @@ namespace DarkFantasy.Items
                 return;
             }
 
-            if (held != null && held.HandCount == 2)
+            if (held != null && held.UsesHeavyPlacement)
             {
                 Mouse mouse = Mouse.current;
                 bool snap = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
@@ -347,7 +347,7 @@ namespace DarkFantasy.Items
             var key = keyboard[throwKey == Key.None ? takeKey : throwKey];
             if (key == null) { CancelCharge(); return; }
             if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
-            if (key.wasPressedThisFrame && (throwKey == Key.None ? !interactionPressConsumed : held && held.HandCount == 1)) BeginPress();
+            if (key.wasPressedThisFrame && (throwKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
                 // Resolve after the rig and head camera have updated, using this frame's pose.
@@ -381,7 +381,7 @@ namespace DarkFantasy.Items
                 return;
             }
             if (!sameItem) return;
-            if (held.HandCount == 2) { Place(); return; }
+            if (held.UsesHeavyPlacement) { Place(); return; }
             if (throwKey != Key.None || HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
             {
                 float power = Mathf.Max(throwKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
@@ -515,7 +515,7 @@ namespace DarkFantasy.Items
         public bool Place()
         {
             if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
-            if (held == null || held.HandCount == 1) return Drop(Vector3.zero);
+            if (held == null || !held.UsesHeavyPlacement) return Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
             { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
             held.transform.SetPositionAndRotation(position, rotation);
@@ -531,12 +531,12 @@ namespace DarkFantasy.Items
             if (skeleton != null && (!skeleton.CanInteract || (skeleton.World && skeleton.World.Carried(skeleton.BodyId)))) return false;
             var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
             if(item.HandCount == 2 && posture != null && posture.IsLowered) return false;
-            return CanCarry(item.HandCount, heroStats != null && heroStats.CanLiftHeavyObjects, item.HasTwoHandGrips);
+            return CanCarry(item.HandCount, item.IsBulkyThrowable || (heroStats != null && heroStats.CanLiftHeavyObjects), item.HasTwoHandGrips);
         }
         public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)
         {
             if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return;
-            if (held == null || held.HandCount != 2) return;
+            if (held == null || !held.UsesHeavyPlacement) return;
             placementAngles = new Vector3(Mathf.Repeat(placementAngles.x + deltaDegrees.x + 180f, 360f) - 180f,
                 Mathf.Repeat(placementAngles.y + deltaDegrees.y + 180f, 360f) - 180f,
                 Mathf.Repeat(placementAngles.z + deltaDegrees.z + 180f, 360f) - 180f);
@@ -548,7 +548,7 @@ namespace DarkFantasy.Items
             out Vector3 centre, out Vector3 half)
         {
             position = centre = half = Vector3.zero; rotation = Quaternion.identity;
-            if (held == null || held.HandCount != 2) return false;
+            if (held == null || !held.UsesHeavyPlacement) return false;
             if (heavyPlacement == null) heavyPlacement = new HeavyPlacement(transform, gameObject.layer);
             return heavyPlacement.Find(held, ViewCamera, placementReach, out position, out rotation, out centre, out half,
                 PlacementRotationDegrees);
@@ -595,7 +595,7 @@ namespace DarkFantasy.Items
         public bool TryGetThrowLaunch(float powerFraction, out ThrowLaunch launch)
         {
             Camera view = ViewCamera;
-            if (held == null || held.HandCount != 1 || view == null)
+            if (held == null || !held.CanThrow || view == null)
             {
                 launch = default;
                 return false;
@@ -632,7 +632,7 @@ namespace DarkFantasy.Items
         private bool ThrowWithPower(float powerFraction)
         {
             if (DarkFantasy.UI.GameplayInputGate.Blocks(this)) return false;
-            if (held == null || held.HandCount != 1 || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
+            if (held == null || !held.CanThrow || !TryGetThrowLaunch(powerFraction, out ThrowLaunch launch)) return false;
             var networkCarry = held.GetComponent<NetworkArtifactCarry>();
             if (!applyingNetworkCarry && networkCarry && networkCarry.NetworkActive)
             { CancelCharge(); return networkCarry.RequestRelease(this, launch); }
@@ -720,7 +720,7 @@ namespace DarkFantasy.Items
                 || (pressStartedWithItem && pressedItem != held)) CancelCharge();
             if (releasePending) ResolveRelease();
             focusedItem = CanShowCursor() ? GetPickupTarget() : null;
-            if (held != null && held.HandCount == 2 && CanShowCursor() && Time.timeScale > 0f)
+            if (held != null && held.UsesHeavyPlacement && CanShowCursor() && Time.timeScale > 0f)
             {
                 throwPreview?.Hide();
                 if (Time.time >= nextPlacementAt)
@@ -762,10 +762,10 @@ namespace DarkFantasy.Items
         private void OnGUI()
         {
             if (HudPresentationOwner != null) return;
-            if (held != null && held.HandCount == 2 && CanShowCursor())
+            if (held != null && held.UsesHeavyPlacement && CanShowCursor())
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");
-            if (held && held.HandCount == 1 && throwKey != Key.None && CanShowCursor())
+            if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
                 GUI.Label(new Rect(16f, Screen.height - 42f, 290f, 30f), throwKey + " — бросить · Ctrl — ползать");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);

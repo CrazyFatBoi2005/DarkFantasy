@@ -8,6 +8,7 @@ using UnityEngine.Rendering;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Items;
 using DarkFantasy.Net;
+using DarkFantasy.Noise;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 
@@ -85,7 +86,17 @@ namespace DarkFantasy.EditorTools
             var lower = Group(root, "Basement");
             lower.localPosition = Vector3.up * Lower;
             Basement(lower, floor, wall);
-            Outside(root, floor, stairs);
+            var noise = new GameObject("Frank house | shared noise").AddComponent<NoiseChannel>();
+            var sleeper = Group(upper, "Frank's sleep").gameObject.AddComponent<FrankSleepDisturbance>();
+            sleeper.transform.localPosition = new Vector3(-6.3f,1.4f,2.3f);
+            var lamp = Group(sleeper.transform,"Bedroom wake light").gameObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 6;
+            lamp.intensity = 4;
+            lamp.color = new Color(1f,.66f,.35f);
+            lamp.enabled = false;
+            sleeper.Configure(noise,lamp);
+            Outside(root, floor, stairs, noise);
 
             var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             if (!player || !player.GetComponent<NetPlayer>() || !player.GetComponent<ItemHands>()
@@ -102,7 +113,7 @@ namespace DarkFantasy.EditorTools
             manager.NetworkConfig.NetworkTransport = transport;
             manager.NetworkConfig.PlayerPrefab = player;
             manager.NetworkConfig.Prefabs.NetworkPrefabsLists.Clear();
-            session.AddComponent<FrankHousePlaytest>();
+            session.AddComponent<FrankHousePlaytest>().ConfigureNavigation(root);
 
             var key = new GameObject("Review light").AddComponent<Light>();
             key.type = LightType.Directional;
@@ -205,7 +216,7 @@ namespace DarkFantasy.EditorTools
             Block(root, "Workshop marker | placeholder", new Vector3(7.60f,.43f,.90f), new Vector3(1.55f,.86f,.56f), floor);
         }
 
-        static void Outside(Transform root, Material floor, Material ladderMaterial)
+        static void Outside(Transform root, Material floor, Material ladderMaterial, NoiseChannel noise)
         {
             var outside = Group(root, "Outer route");
             Slab(outside, "Path from the front door", 5.4f, 14.8f, BaseZ-3, -5.35f, 0, floor);
@@ -251,9 +262,25 @@ namespace DarkFantasy.EditorTools
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             var item = new SerializedObject(sheep.AddComponent<HeldItem>());
             item.FindProperty("displayName").stringValue = "Овца";
+            item.FindProperty("handCount").intValue = 2;
+            item.FindProperty("bulkyThrowable").boolValue = true;
+            var gripX = collider.size.x*.42f;
+            var right = Group(sheep.transform,"Right grip");
+            var left = Group(sheep.transform,"Left grip");
+            right.localPosition = new Vector3(gripX,-.12f,0);
+            left.localPosition = new Vector3(-gripX,-.12f,0);
+            item.FindProperty("grip").objectReferenceValue = right;
+            item.FindProperty("secondaryGrip").objectReferenceValue = left;
             item.ApplyModifiedPropertiesWithoutUndo();
             sheep.AddComponent<NetworkObject>();
             sheep.AddComponent<NetworkArtifactCarry>();
+            var voice = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Game/Art/FranksConveyor/SheepBleat.ogg");
+            if (!voice) throw new InvalidOperationException("Sheep bleat audio is missing.");
+            sheep.AddComponent<HouseSheep>().Configure(noise,voice);
+            var audio = sheep.GetComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1;
+            audio.maxDistance = 25;
         }
 
         static void EnsureDoorPrefab()
