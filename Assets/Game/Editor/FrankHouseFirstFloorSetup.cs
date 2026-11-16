@@ -155,11 +155,14 @@ namespace DarkFantasy.EditorTools
             key.shadows = LightShadows.Soft;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
+            InstallHouseLighting(root,key);
             AssertLayout();
             AssertPorch(root.Find(PorchName));
             AssertRoof(roof);
             AssertStairCorner();
             Debug.Log("[Frank house] PASS: full roof and ceiling, shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
+            foreach (var fire in root.Find(MountedLightingName).GetComponentsInChildren<DarkFantasy.Rendering.Fire>())
+                fire.SuspendGeneratedVisual();
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
             var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
             if (networkProblem != null) throw new InvalidOperationException(networkProblem);
