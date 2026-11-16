@@ -45,6 +45,7 @@ namespace DarkFantasy.EditorTools
             const float cap = 8.39f, flueZ = -2.56f;
             Piece("Masonry flue to roof",new Vector3(x,(.98f+cap)*.5f,flueZ),new Vector3(.52f,cap-.98f,.49f),stone);
             Piece("Chimney cap",new Vector3(x,cap+.06f,flueZ),new Vector3(.64f,.12f,.61f),stone);
+            InstallHearthEffects(hearth);
         }
 
         static void AssertStairCorner()

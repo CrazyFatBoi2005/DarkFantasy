@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace DarkFantasy.EditorTools
 {
-    public static class FrankHearthVfxReview
+    public static partial class FrankHouseFirstFloorSetup
     {
         const string Proof = "Assets/Game/Scenes/Tests/FrankHearthReviewTemporary.unity";
         const string Output = "output/frank-hearth-vfx/frames";
@@ -44,6 +44,9 @@ namespace DarkFantasy.EditorTools
                 var door = hearth.Find("Soot-dark firebox door");
                 var latch = hearth.Find("Firebox latch");
                 if (!cap || !door || !latch) throw new InvalidOperationException("The saved hearth is missing its expected pieces.");
+                foreach (var name in new[] {"Hearth | fire and grate","Chimney | volume smoke"})
+                    if (hearth.Find(name) is Transform installed && installed) Object.DestroyImmediate(installed.gameObject);
+                door.GetComponent<MeshRenderer>().enabled = latch.GetComponent<MeshRenderer>().enabled = true;
 
                 var camera = new GameObject("Matched hearth camera").AddComponent<Camera>();
                 camera.nearClipPlane = .025f;
@@ -55,8 +58,7 @@ namespace DarkFantasy.EditorTools
                 Directory.CreateDirectory(Output);
                 Pose(new Vector3(7.92f,1.33f,-.08f),new Vector3(6.20f,.63f,-2.05f),54);
                 Snap("fire-before");
-                foreach (var piece in new[] {door,latch}) piece.GetComponent<MeshRenderer>().enabled = false;
-                var flames = BuildFire(hearth,door.GetComponent<MeshRenderer>().sharedMaterial);
+                var flames = OpenLitFirebox(hearth);
                 if (flames.Any(f => !f.HasMaterial || !f.IsLit))
                     throw new InvalidOperationException("The shared torch visual is missing or unlit.");
 
@@ -73,7 +75,7 @@ namespace DarkFantasy.EditorTools
                 sheet = SmokeMaterial(mask);
                 meshMaterial = SmokeMaterial(Texture2D.whiteTexture);
                 cloud = CloudMesh();
-                var origin = cap.GetComponent<BoxCollider>().bounds.center + Vector3.up*(cap.GetComponent<BoxCollider>().bounds.extents.y+.025f);
+                var origin = SmokeOutlet(cap);
                 foreach (bool blocks in new[] {false,true})
                 {
                     var particles = BuildSmoke(origin,blocks,blocks ? meshMaterial : sheet,cloud);
@@ -115,21 +117,68 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        static void InstallHearthEffects(Transform hearth)
+        {
+            foreach (var fire in OpenLitFirebox(hearth)) fire.SuspendGeneratedVisual();
+
+            const string materialPath = ExteriorArt+"HouseChimneySmoke.mat";
+            const string meshPath = ExteriorArt+"HouseChimneySmokePuff.asset";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (!material)
+            {
+                material = SmokeMaterial(null);
+                material.name = "House chimney smoke";
+                AssetDatabase.CreateAsset(material,materialPath);
+            }
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (!mesh)
+            {
+                mesh = CloudMesh();
+                AssetDatabase.CreateAsset(mesh,meshPath);
+            }
+            var smoke = BuildSmoke(SmokeOutlet(hearth.Find("Chimney cap")),true,material,mesh);
+            smoke.name = "Chimney | volume smoke";
+            smoke.transform.SetParent(hearth,true);
+            var main = smoke.main;
+            main.playOnAwake = true;
+            main.prewarm = true;
+        }
+
+        static Vector3 SmokeOutlet(Transform cap)
+        {
+            var box = cap.GetComponent<BoxCollider>();
+            return cap.TransformPoint(box.center+Vector3.up*(box.size.y*.5f+.025f));
+        }
+
+        static Fire[] OpenLitFirebox(Transform hearth)
+        {
+            var door = hearth.Find("Soot-dark firebox door").GetComponent<MeshRenderer>();
+            door.enabled = false;
+            hearth.Find("Firebox latch").GetComponent<MeshRenderer>().enabled = false;
+            return BuildFire(Group(hearth,"Hearth | fire and grate"),door.sharedMaterial);
+        }
+
         static Fire[] BuildFire(Transform hearth, Material iron)
         {
             var profile = AssetDatabase.LoadAssetAtPath<AnimatedBillboardProfile>(
                 "Assets/Game/Art/LightSources/Fire/TorchFireProfile.asset");
             if (!profile) throw new InvalidOperationException("TorchFireProfile is missing.");
-            for (int i=0;i<5;i++)
+            var gate = Group(hearth,"Hinged iron firebox door");
+            gate.localPosition = new Vector3(5.923f,.53f,-1.91f);
+            void Iron(string name,Vector3 center,Vector3 size)
             {
-                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                bar.name = "Iron stove grate";
-                Object.DestroyImmediate(bar.GetComponent<BoxCollider>());
-                bar.transform.SetParent(hearth,false);
-                bar.transform.localPosition = new Vector3(5.985f+i*.107f,.53f,-1.916f);
-                bar.transform.localScale = new Vector3(.021f,.43f,.028f);
-                bar.GetComponent<MeshRenderer>().sharedMaterial = iron;
+                Detail(gate,name,center,size,iron);
             }
+            foreach (float y in new[] {-.207f,.207f})
+                Iron("Door frame rail",new Vector3(.276f,y,0),new Vector3(.584f,.035f,.035f));
+            foreach (float x in new[] {0,.552f})
+                Iron("Door frame stile",new Vector3(x,0,0),new Vector3(.032f,.379f,.035f));
+            for (int i=1;i<=5;i++)
+                Iron("Grate bar",new Vector3(.092f*i,0,0),new Vector3(.019f,.38f,.026f));
+            foreach (float y in new[] {-.132f,.132f})
+                Iron("Outer hinge barrel",new Vector3(-.017f,y,.031f),new Vector3(.034f,.092f,.045f));
+            Iron("Latch backing",new Vector3(.532f,0,.019f),new Vector3(.13f,.072f,.025f));
+            Iron("Latch grip",new Vector3(.503f,0,.053f),new Vector3(.109f,.032f,.034f));
             var result = new Fire[3];
             for (int i=0;i<result.Length;i++)
             {
@@ -145,17 +194,46 @@ namespace DarkFantasy.EditorTools
                 {
                     var glow = new GameObject("Hearth light").AddComponent<Light>();
                     glow.transform.SetParent(hearth,false);
-                    glow.transform.localPosition = new Vector3(6.20f,.43f,-1.82f);
-                    glow.type = LightType.Point;
+                    glow.transform.localPosition = new Vector3(6.20f,.49f,-2.11f);
+                    glow.transform.localRotation = Quaternion.Euler(25,0,0);
+                    glow.type = LightType.Spot;
+                    glow.spotAngle = 120;
+                    glow.innerSpotAngle = 105;
+                    glow.cookie = HearthApertureCookie();
                     glow.shadows = LightShadows.None;
                     data.FindProperty("sourceLight").objectReferenceValue = glow;
-                    data.FindProperty("lightIntensity").floatValue = .95f;
+                    data.FindProperty("lightIntensity").floatValue = 1.4f;
                     data.FindProperty("lightRange").floatValue = 1.95f;
                 }
                 data.ApplyModifiedPropertiesWithoutUndo();
                 fire.RefreshVisual();
             }
             return result;
+        }
+
+        static Texture2D HearthApertureCookie()
+        {
+            const string path = ExteriorArt+"HouseHearthAperture.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (existing) return existing;
+            const int size = 64;
+            var mask = new Texture2D(size,size,TextureFormat.RGBA32,false,true)
+                {name="Hearth aperture",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var pixels = new Color32[size*size];
+            for (int y=0;y<size;y++)
+            for (int x=0;x<size;x++)
+            {
+                float dx = Mathf.Abs((x+.5f)/size-.5f);
+                float dy = Mathf.Abs((y+.5f)/size-.5f);
+                float power = (1-Mathf.SmoothStep(.0f,1f,Mathf.InverseLerp(.20f,.36f,dx)))
+                    *(1-Mathf.SmoothStep(.0f,1f,Mathf.InverseLerp(.15f,.31f,dy)));
+                byte value = (byte)Mathf.RoundToInt(power*255);
+                pixels[y*size+x] = new Color32(value,value,value,value);
+            }
+            mask.SetPixels32(pixels);
+            mask.Apply(false,true);
+            AssetDatabase.CreateAsset(mask,path);
+            return mask;
         }
 
         static ParticleSystem BuildSmoke(Vector3 origin,bool blocks, Material material, Mesh cloud)
