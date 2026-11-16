@@ -83,7 +83,7 @@ namespace DarkFantasy.EditorTools
             Wall(partitions, "East rooms and basement entrance", true, Service, BaseZ, YardZ, wall, (-1.85f,-.48f,0,2.15f), (1.32f,2.52f,0,2.15f));
             Wall(partitions, "Unnamed east room", false, .52f, Service, Right, wall);
 
-            Flight(circulation, "Upstairs", new Vector3(-1.86f, 0, -4.01f), Vector3.right, 4.25f, 1.56f, 16, StairRise, stairs);
+            Flight(circulation, "Upstairs", new Vector3(MainStairStart, 0, MainStairCenterZ), Vector3.right, MainStairRun, 1.56f, 16, StairRise, stairs);
             Flight(circulation, "Basement south flight", new Vector3(8.04f,0,BasementStartZ), Vector3.back, 1.24f, 1.83f, 6, -StairRise, down);
             Slab(circulation, "Basement turning landing", BasementTurnX, Right, BaseZ, BasementTurnZ, -6 * StairRise, down);
             Flight(circulation, "Basement west flight", new Vector3(BasementTurnX,-6*StairRise,-4.26f), Vector3.left, 1.90f, 1.18f, 9, -StairRise, down);
@@ -763,6 +763,15 @@ namespace DarkFantasy.EditorTools
                 if (!Physics.Raycast(fromDoor,direction.normalized,out var blocker,direction.magnitude) ||
                     blocker.collider.name != "Sightline partition in store")
                     throw new InvalidOperationException("The store partition no longer conceals the discovery from the door.");
+                foreach (float y in new[] {Upper+1.24f,Upper+2.3f})
+                    if (!Physics.Raycast(PlanPoint(new Vector3(.58f,y,-3.52f)),Vector3.forward,out var stairSide,.55f)
+                        || stairSide.collider.name!=UpperStairSide)
+                        throw new InvalidOperationException("The letter room is visible from the main stairs.");
+                foreach (float x in new[] {5.42f,6.12f,6.94f})
+                foreach (float y in new[] {.12f,1.10f,2.15f})
+                    if (!Physics.Raycast(PlanPoint(new Vector3(x,y,-3.84f)),Vector3.forward,out var closed,.43f)
+                        || closed.collider.name!=BasementFlightClosure)
+                        throw new InvalidOperationException("Unclosed masonry above the basement stair flight.");
                 Height(-1.73f,-4.01f,2,StairRise);
                 Height(3.10f,-4.01f,4,Upper);
                 Clear(new Vector3(8.04f,.75f,BasementStartZ+.25f),new Vector3(8.04f,.75f,-4.26f));

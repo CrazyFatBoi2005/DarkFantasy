@@ -9,9 +9,12 @@ namespace DarkFantasy.EditorTools
     public static partial class FrankHouseFirstFloorSetup
     {
         const string BasementFlightWallName = "Basement wall beside the lower flight";
+        const string BasementFlightClosure = "Basement stair | continuous masonry above flight";
         const string InteriorDetailsName = "Interior architectural finish";
         const string StairCornerNorth = "Stairwell north enclosure";
         const string StairCornerEast = "Stairwell east enclosure";
+        const string UpperStairSide = "Upper stairs | enclosed north wall";
+        const float MainStairStart = -1.86f, MainStairRun = 4.25f, MainStairCenterZ = -4.01f;
 
         static void BuildStairCornerWalls(Transform stairs)
         {
@@ -41,11 +44,47 @@ namespace DarkFantasy.EditorTools
             Piece("Stone stove mantle",new Vector3(x,.91f,middle),new Vector3(1.18f,.16f,front-rear+.04f),stone);
             Piece("Soot-dark firebox door",new Vector3(x,.53f,front-.040f),new Vector3(.57f,.43f,.036f),iron);
             Piece("Firebox latch",new Vector3(x+.15f,.54f,front-.005f),new Vector3(.11f,.055f,.055f),iron);
-            // Carry the flue through the partition so it clears the upstairs office doorway.
-            const float cap = 8.39f, flueZ = -2.56f;
-            Piece("Masonry flue to roof",new Vector3(x,(.98f+cap)*.5f,flueZ),new Vector3(.52f,cap-.98f,.49f),stone);
-            Piece("Chimney cap",new Vector3(x,cap+.06f,flueZ),new Vector3(.64f,.12f,.61f),stone);
+            BuildStairCornerFlue(hearth,stone);
             InstallHearthEffects(hearth);
+        }
+
+        static void BuildStairCornerFlue(Transform hearth, Material brick)
+        {
+            const float flueZ = -3.08f, cap = 7.64f;
+            var lowerJoint = new Vector3(6.20f,2.04f,-2.385f);
+            var upperJoint = new Vector3(Service,2.55f,flueZ);
+            Piece("Stove flue | lower riser",(new Vector3(6.20f,.96f,-2.385f)+lowerJoint)*.5f,
+                new Vector3(.43f,lowerJoint.y-.96f+.12f,.36f));
+            var offset = upperJoint-lowerJoint;
+            var connector = Block(hearth,"Stove flue | angled connector",(upperJoint+lowerJoint)*.5f,
+                new Vector3(.35f,offset.magnitude+.13f,.34f),brick);
+            connector.transform.localRotation = Quaternion.FromToRotation(Vector3.up,offset);
+            MapArchitectureUv(connector,hearth.parent);
+            Piece("Stove flue | against office partition",new Vector3(Service,(upperJoint.y+cap)*.5f,flueZ),
+                new Vector3(.47f,cap-upperJoint.y,.44f));
+            Piece("Chimney cap",new Vector3(Service,cap+.06f,flueZ),new Vector3(.61f,.12f,.58f));
+
+            void Piece(string name, Vector3 center, Vector3 size) =>
+                MapArchitectureUv(Block(hearth,name,center,size,brick),hearth.parent);
+        }
+
+        static ProBuilderMesh CloseUpperStairSide(Transform upper, Material material) =>
+            Block(upper,UpperStairSide,new Vector3(MainStairStart+MainStairRun*.5f,WallHeight*.5f,-3.17f),
+                new Vector3(MainStairRun,WallHeight,.09f),material);
+
+        static void TrimMainStairJoints(Transform house, Material oak)
+        {
+            var finish=house.Find(InteriorDetailsName);
+            foreach(float z in new[] { BaseZ+Thickness*.5f, KitchenBottom-Thickness*.5f })
+            {
+                var foot=new Vector3(MainStairStart,.135f,z);
+                var top=new Vector3(MainStairStart+MainStairRun,Upper+.135f,z);
+                var trim=Block(finish,"Main stairs | fitted oak stringer",(foot+top)*.5f,
+                    new Vector3((top-foot).magnitude,.31f,.095f),oak);
+                trim.transform.localRotation=Quaternion.FromToRotation(Vector3.right,top-foot);
+                UnityEngine.Object.DestroyImmediate(trim.GetComponent<BoxCollider>());
+                MapArchitectureUv(trim,house);
+            }
         }
 
         static void AssertStairCorner()
@@ -72,6 +111,14 @@ namespace DarkFantasy.EditorTools
             Block(stairs,BasementFlightWallName,new Vector3((Service+BasementTurnX)*.5f,Lower*.5f,
                 BasementTurnZ-.02f+Thickness*.5f),new Vector3(BasementTurnX-Service,-Lower,Thickness),
                 Material("StageGrid"));
+            CloseBasementFlightTop(stairs,Material("StageGrid"));
+        }
+
+        static ProBuilderMesh CloseBasementFlightTop(Transform stairs, Material stone)
+        {
+            const float top = Upper-.034f;
+            return Block(stairs,BasementFlightClosure,new Vector3((Service+BasementTurnX)*.5f,top*.5f,
+                BasementTurnZ-.02f+Thickness*.5f),new Vector3(BasementTurnX-Service,top,Thickness),stone);
         }
 
         static Material HouseGlass()
@@ -167,7 +214,11 @@ namespace DarkFantasy.EditorTools
                 block.textures = uv;
                 mesh.uv = uv;
             }
-            RecessFirstFloorWallCaps(house.Find("Rooms"));
+            RecessWallCaps(house.Find("Rooms").GetComponentsInChildren<ProBuilderMesh>());
+            var stairs = house.Find("Stairs and landings");
+            RecessWallCaps(new[] { stairs.Find(StairCornerNorth).GetComponent<ProBuilderMesh>(),
+                stairs.Find(StairCornerEast).GetComponent<ProBuilderMesh>() });
+            TrimMainStairJoints(house,oak);
             foreach (var door in house.GetComponentsInChildren<DarkFantasy.FranksConveyor.DoorInteract>())
                 door.GetComponentInChildren<BoxCollider>().GetComponent<MeshRenderer>().sharedMaterial = doors;
             foreach (float z in new[] {-2.82f,-.3f,2.25f})
@@ -175,14 +226,14 @@ namespace DarkFantasy.EditorTools
                     new Vector3(Service-Kitchen,.16f,.15f),doors);
         }
 
-        static void RecessFirstFloorWallCaps(Transform rooms)
+        static void RecessWallCaps(IEnumerable<ProBuilderMesh> blocks)
         {
             const float inset = .034f;
             Physics.SyncTransforms();
-            foreach (var block in rooms.GetComponentsInChildren<ProBuilderMesh>())
+            foreach (var block in blocks)
             {
                 var box = block.GetComponent<BoxCollider>();
-                if (!box || Mathf.Abs(box.bounds.max.y-(rooms.position.y+Upper))>.002f) continue;
+                if (!box || Mathf.Abs(box.bounds.max.y-Upper)>.002f) continue;
                 var points = new List<Vector3>(block.positions);
                 float cap = box.center.y+box.size.y*.5f;
                 // Partition caps run into the upper boards; recess them so the two faces cannot fight.
