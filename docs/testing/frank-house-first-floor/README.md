@@ -19,3 +19,5 @@
 [Прежний размер овцы](sheep-grip-side-after.png) · [Увеличенная овца в том же ракурсе](sheep-size-side.png).
 
 [Вид с лестницы при открытой двери: до](office-sightline-before.png) · [с простенком](office-sightline-after.png). От окна пройди вдоль простенка до свободного края, затем поверни к двери в коридор.
+
+[Поворот спуска в подвал: до](basement-stair-side-before.png) · [после закрытия бокового проёма](basement-stair-side-after.png).

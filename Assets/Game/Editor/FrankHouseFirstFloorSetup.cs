@@ -19,6 +19,8 @@ namespace DarkFantasy.EditorTools
         public const string ScenePath = "Assets/Game/Scenes/Tests/FrankHouseFirstFloor.unity";
         const string MaterialPath = "Assets/Game/Materials/UniversalProcedureAnimationTest/";
         const string Evidence = "docs/testing/frank-house-first-floor/";
+        const string BasementStairSide = "Basement wall below east stair guard";
+        const string BasementLandingFace = "Basement wall below turning landing";
         const float WallHeight = 2.72f, Thickness = .17f, BaseZ = -4.88f, YardZ = 4.88f;
         const float Hall = 4f, Left = -9f, Right = 9f, Living = -3.4f, Kitchen = 2.46f, Service = 5.2f;
         const float KitchenBottom = -3.19f, KitchenTop = 2.82f;
@@ -82,7 +84,19 @@ namespace DarkFantasy.EditorTools
             Flight(circulation, "Basement west flight", new Vector3(BasementTurnX,-6*StairRise,-4.26f), Vector3.left, 1.90f, 1.18f, 9, -StairRise, down);
             Block(circulation, "Basement retaining wall north", new Vector3((Service+BasementTurnX)*.5f,-1.32f,BasementStartZ), new Vector3(BasementTurnX-Service,2.64f,.17f), wall);
             Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
-            Block(circulation, "Stairwell guard east", new Vector3(BasementTurnX,-.08f,-3.02f), new Vector3(.09f,.95f,1.23f), wall);
+            const float guardBottom = -.555f, guardTop = .395f;
+            const float sideRun = BasementStartZ-BasementTurnZ, sideMiddle = (BasementStartZ+BasementTurnZ)*.5f;
+            Block(circulation, "Stairwell guard east",
+                new Vector3(BasementTurnX,(guardBottom+guardTop)*.5f,sideMiddle),
+                new Vector3(.09f,guardTop-guardBottom,sideRun),wall);
+            var belowStairs = Group(circulation, "Basement stair enclosure");
+            Block(belowStairs, BasementStairSide,
+                new Vector3(BasementTurnX,(Lower+guardBottom)*.5f,sideMiddle),
+                new Vector3(.09f,guardBottom-Lower,sideRun),wall);
+            const float landingTop = -6*StairRise;
+            Block(belowStairs, BasementLandingFace,
+                new Vector3(BasementTurnX+.045f,(Lower+landingTop)*.5f,(BasementTurnZ+BaseZ)*.5f),
+                new Vector3(.09f,landingTop-Lower,BasementTurnZ-BaseZ),wall);
 
             var upper = Group(root, "Second floor");
             upper.localPosition = Vector3.up * Upper;
@@ -127,7 +141,7 @@ namespace DarkFantasy.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.38f,.39f,.42f);
             AssertLayout();
-            Debug.Log("[Frank house] PASS: all shell openings, window landing, office sightline, basement reveal, and linked doors.");
+            Debug.Log("[Frank house] PASS: all shell openings, window landing, office sightline, basement stair side and reveal, and linked doors.");
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new InvalidOperationException("Could not save house blockout.");
             var networkProblem = CastleTutorialBuilder.FinalizeNetworkIds(scene);
             if (networkProblem != null) throw new InvalidOperationException(networkProblem);
@@ -168,6 +182,13 @@ namespace DarkFantasy.EditorTools
             Capture(camera, "letter-room", new Vector3(1.4f,Upper+1.62f,-2.65f),
                 Quaternion.LookRotation(new Vector3(-7.5f,-.33f,1.75f)), false);
             CaptureOfficeSightline(upper, camera);
+            var stairSide = circulation.Find("Basement stair enclosure").gameObject;
+            var stairEye = new Vector3(6.23f,Lower+1.45f,-3.60f);
+            var stairLook = Quaternion.LookRotation(new Vector3(1,-.25f,.52f));
+            stairSide.SetActive(false);
+            Capture(camera,"basement-stair-side-before",stairEye,stairLook,false);
+            stairSide.SetActive(true);
+            Capture(camera,"basement-stair-side-after",stairEye,stairLook,false);
             UnityEngine.Object.DestroyImmediate(camera.gameObject);
         }
 
@@ -518,9 +539,26 @@ namespace DarkFantasy.EditorTools
                     throw new InvalidOperationException("The store partition no longer conceals the discovery from the door.");
                 Height(-1.73f,-4.01f,2,StairRise);
                 Height(3.10f,-4.01f,4,Upper);
+                Clear(new Vector3(8.04f,.75f,BasementStartZ+.25f),new Vector3(8.04f,.75f,-4.26f));
+                Clear(new Vector3(8.04f,-.48f,-4.26f),new Vector3(Service+.14f,-.48f,-4.26f));
                 Height(8.04f,BasementStartZ-.04f,2,-StairRise);
                 Height(8.64f,-4.24f,2,-6*StairRise);
                 Height(5.30f,-4.25f,2,Lower);
+                foreach (float z in new[] { -3.50f,-3.05f,-2.58f })
+                foreach (float height in new[] { Lower+.08f,-1.45f,-.64f })
+                {
+                    var eye = PlanPoint(new Vector3(BasementTurnX-.35f,height,z));
+                    if (!Physics.Raycast(eye,Vector3.right,out var side,.62f,~0,QueryTriggerInteraction.Ignore)
+                        || side.collider.name != BasementStairSide)
+                        throw new InvalidOperationException($"Open side beneath basement stair guard at y={height}, z={z}.");
+                }
+                foreach (float z in new[] { -4.72f,-4.26f,-3.72f })
+                {
+                    var eye = PlanPoint(new Vector3(BasementTurnX-.35f,Lower+.12f,z));
+                    if (!Physics.Raycast(eye,Vector3.right,out var support,.62f,~0,QueryTriggerInteraction.Ignore)
+                        || support.collider.name != BasementLandingFace)
+                        throw new InvalidOperationException($"Open side beneath basement landing at z={z}.");
+                }
                 foreach (var (point, directionToWall) in new[]
                 {
                     (new Vector3(Right-.3f,-.10f,-4.25f), Vector3.right),
