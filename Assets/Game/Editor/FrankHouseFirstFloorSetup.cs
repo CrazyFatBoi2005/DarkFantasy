@@ -67,7 +67,7 @@ namespace DarkFantasy.EditorTools
             Slab(circulation, "Bottom of visible stairwell", Service, BasementTurnX, BasementTurnZ, BasementStartZ, -15 * StairRise, floor);
             Block(circulation, "Basement retaining wall east", new Vector3(Right,-1.32f,-3.645f), new Vector3(.17f,2.64f,2.47f), wall);
             Block(circulation, "Basement retaining wall south", new Vector3(6.55f,-1.32f,BaseZ), new Vector3(4.9f,2.64f,.17f), wall);
-            Block(circulation, "Basement retaining wall north", new Vector3(6.55f,-1.32f,BasementStartZ), new Vector3(4.9f,2.64f,.17f), wall);
+            Block(circulation, "Basement retaining wall north", new Vector3((Service+BasementTurnX)*.5f,-1.32f,BasementStartZ), new Vector3(BasementTurnX-Service,2.64f,.17f), wall);
             Block(circulation, "Stairwell guard north", new Vector3(6.15f,.48f,BasementStartZ), new Vector3(1.9f,.96f,.09f), wall);
             Block(circulation, "Stairwell guard east", new Vector3(BasementTurnX,-.08f,-3.02f), new Vector3(.09f,.95f,1.23f), wall);
             Block(circulation, "Upper landing east guard", new Vector3(4.13f,3.15f,-4.03f), new Vector3(.08f,.86f,1.62f), wall);
@@ -198,6 +198,7 @@ namespace DarkFantasy.EditorTools
             Clear(new Vector3(4.8f,1.25f,-1.2f),new Vector3(7.65f,1.25f,-1.2f));
             Height(-1.73f,-4.01f,StairRise);
             Height(3.10f,-4.01f,16*StairRise);
+            Height(8.04f,BasementStartZ-.04f,-StairRise);
             Height(8.64f,-4.24f,-6*StairRise);
             Height(5.30f,-4.25f,-15*StairRise);
             Debug.Log("[Frank house] PASS: clear corridor and three doorways, both stair directions and landings.");
