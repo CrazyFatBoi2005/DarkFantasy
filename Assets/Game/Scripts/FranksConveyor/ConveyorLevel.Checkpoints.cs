@@ -108,7 +108,7 @@ namespace DarkFantasy.FranksConveyor
 
         static void EnableFallFeedback(Transform member)
         {
-            if (member && member.TryGetComponent<PlayerRagdoll>(out var ragdoll)) ragdoll.FallEnabled = true;
+            if (member && member.TryGetComponent<PlayerRagdoll>(out var ragdoll)) ragdoll.FallFeedbackEnabled = true;
         }
 
         internal void RecordStartingEquipment(Transform member)

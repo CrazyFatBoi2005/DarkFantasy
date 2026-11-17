@@ -342,9 +342,7 @@ namespace DarkFantasy.Skeleton
         {
             if (!appearance || Slot != SkeletonSlot.Skull) return;
             bool closeDeathView = original.AshDead && original.DeathCameraBlend < .2f;
-            bool observerSeesHead = original.TryGetComponent<DarkFantasy.Locomotion.PlayerRagdoll>(out var ragdoll) &&
-                ragdoll.FallObserverShowsHead;
-            int layer = original.Local && !observerSeesHead && (closeDeathView ||
+            int layer = original.Local && (closeDeathView ||
                 (Location == PartLocation.Installed && (Target == original.BodyId || original.Controls)))
                 ? source.gameObject.layer : 0;
             if (skullLayer == layer) return;

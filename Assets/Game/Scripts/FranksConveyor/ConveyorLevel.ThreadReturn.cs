@@ -54,7 +54,7 @@ namespace DarkFantasy.FranksConveyor
         private bool LegacyWaterReturnApplies()
         {
             if (!player.TryGetComponent<SkeletonBody>(out var body)) return true;
-            return !body.AshDead && !body.IsRagdollFalling && !FindThreadFallArea(player.position);
+            return !body.AshDead && !FindThreadFallArea(player.position);
         }
 
         void FixedUpdate()
@@ -75,7 +75,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 if (skull.Location != PartLocation.Installed || skull.Target != body.BodyId || body.AshDead) continue;
 
-                var position = body.FallPosition;
+                var position = body.transform.position;
                 if (body.TryGetComponent<CharacterController>(out var controller) && controller.enabled)
                     RememberSupportsAt(body.BodyId, position, controller.isGrounded);
                 var area = FindThreadFallArea(position);

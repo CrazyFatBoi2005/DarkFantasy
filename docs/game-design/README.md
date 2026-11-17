@@ -23,7 +23,7 @@
 
 - [Reference-driven box climb](../uhpa/specs/climb.md): accepted two-hand, right-sole-outside-hands sequence; HOLD I7 attribution, extracted poses, adaptation and validation status.
 
-- [Падение Watcher: скорость и камера](fall-feedback.md) — ускорение без предела и проект перехода в ragdoll.
+- [Падение Watcher: скорость и камера](fall-feedback.md) — ускорение без предела и эффекты от первого лица.
 
 ## Руководство для чтения
 
