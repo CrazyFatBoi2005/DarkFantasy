@@ -20,25 +20,19 @@
 <path d="M137 459q17 5 19 18l-8 11 6 18-11 15-7-9z" fill="#a08768" stroke="#ddba8e" stroke-width="1.4" stroke-dasharray="4 2"/>
 <rect x="255.6" y="254.0" width="58.8" height="117.7" fill="#ad7c59" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
 <rect x="259.6" y="258.0" width="50.8" height="109.7" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
-<rect x="216.3" y="326.7" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<path d="M220.3 332.7h23.4" stroke="#493c2f" stroke-width="2"/>
-<rect x="216.3" y="268.2" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<path d="M220.3 274.2h23.4" stroke="#493c2f" stroke-width="2"/>
+<rect x="216.3" y="306.3" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M220.3 312.3h23.4" stroke="#493c2f" stroke-width="2"/>
 <rect x="322.3" y="326.7" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
 <path d="M326.3 332.7h23.4" stroke="#493c2f" stroke-width="2"/>
-<rect x="322.3" y="268.2" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<path d="M326.3 274.2h23.4" stroke="#493c2f" stroke-width="2"/>
 <rect x="269.6" y="210.8" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
 <path d="M273.6 216.8h22.7" stroke="#493c2f" stroke-width="2"/>
-<rect x="269.6" y="383.5" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<path d="M273.6 389.5h22.7" stroke="#493c2f" stroke-width="2"/>
-<rect x="174.0" y="502.7" width="58.8" height="55.6" fill="#9c694b" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<rect x="178.0" y="506.7" width="50.8" height="47.6" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
-<rect x="286.6" y="569.1" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<path d="M290.6 575.1h22.7" stroke="#493c2f" stroke-width="2"/>
+<rect x="169.1" y="497.7" width="68.7" height="65.4" fill="#9c694b" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="173.1" y="501.7" width="60.7" height="57.4" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="179.1" y="506.7" width="48.7" height="48.4" fill="#876f56" stroke="#d2ad84" stroke-width="1.2" rx="7"/>
+<path d="M175.1 510.7v44.4 M231.7 510.7v44.4" stroke="#dab38c" stroke-width="3" stroke-linecap="round"/>
 <rect x="252.1" y="612.4" width="19.6" height="19.6" fill="#a98357" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<rect x="243.7" y="522.2" width="28.1" height="30.1" fill="#ad7c59" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
-<rect x="247.7" y="526.2" width="20.1" height="22.1" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="250.5" y="522.2" width="28.1" height="30.1" fill="#ad7c59" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="254.5" y="526.2" width="20.1" height="22.1" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
 <rect x="142.2" y="399.4" width="32.7" height="62.1" fill="#88694d" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
 <rect x="146.2" y="403.4" width="24.7" height="54.1" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
 <rect x="147.2" y="406.4" width="22.7" height="7.0" fill="#b4a18c" rx="2"/>
@@ -52,7 +46,6 @@
 <circle cx="270.0" cy="340.0" r="4" fill="#c4b791" stroke="#655442"/>
 <circle cx="302.7" cy="340.0" r="4" fill="#c4b791" stroke="#655442"/>
 <circle cx="270.0" cy="285.6" r="4" fill="#c4b791" stroke="#655442"/>
-<circle cx="302.7" cy="285.6" r="4" fill="#c4b791" stroke="#655442"/>
 <circle cx="285.0" cy="265.2" r="6" fill="#c4b791" stroke="#655442"/>
 <circle cx="284.3" cy="311.5" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
 <text x="284.3" y="315.7" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">1</text>
@@ -77,11 +70,11 @@
 <text x="538" y="744" font-size="16" fill="#b9c9a6" >К лестнице</text>
 <text x="544" y="146" font-size="23" fill="#ebe4d6" font-weight="700">Что в комнате</text>
 <text x="550" y="260" font-size="16" fill="#e3c4a2" font-weight="700">1</text>
-<text x="573" y="260" font-size="16" fill="#ece4d5" font-weight="600">Стол и шесть стульев</text>
+<text x="573" y="260" font-size="16" fill="#ece4d5" font-weight="600">Стол и три стула</text>
 <text x="573" y="278" font-size="13" fill="#afb8c3" >Посуда, кувшин, сложенная дорожка.</text>
 <text x="550" y="304" font-size="16" fill="#e3c4a2" font-weight="700">2</text>
-<text x="573" y="304" font-size="16" fill="#ece4d5" font-weight="600">Кресло Фрэнка</text>
-<text x="573" y="322" font-size="13" fill="#afb8c3" >Низкий столик и обычный стул рядом.</text>
+<text x="573" y="304" font-size="16" fill="#ece4d5" font-weight="600">Мягкое кресло Фрэнка</text>
+<text x="573" y="322" font-size="13" fill="#afb8c3" >Глубокая подушка, мягкие подлокотники.</text>
 <text x="550" y="348" font-size="16" fill="#e3c4a2" font-weight="700">3</text>
 <text x="573" y="348" font-size="16" fill="#ece4d5" font-weight="600">Детская табуретка</text>
 <text x="573" y="366" font-size="13" fill="#afb8c3" >Стоит у края ковра.</text>
