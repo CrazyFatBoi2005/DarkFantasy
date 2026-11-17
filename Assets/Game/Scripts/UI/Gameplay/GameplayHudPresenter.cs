@@ -77,7 +77,7 @@ namespace DarkFantasy.UI
                 Held = held ? GameplayHudModel.SafeItemName(held) : "Рука свободна",
                 Hands = held && held.HandCount == 2 ? "ОБЕ РУКИ" : bound.UsesLeftHand ? "ЛЕВАЯ РУКА" : "ПРАВАЯ РУКА",
                 HeldAction = !canAct || !held ? "" : held.IsBulkyThrowable
-                    ? (bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить" : key + " — отпустить · " + throwKey + " — бросить")
+                    ? (bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить" : throwKey + " — отпустить · удерживать " + throwKey + " — бросить")
                     : held.UsesHeavyPlacement
                     ? key + " — поставить\nКолесо — поворот · R — наклон"
                     : bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить"

@@ -15,8 +15,6 @@ namespace DarkFantasy.FranksConveyor
         private readonly HashSet<ulong> watched = new();
         private readonly System.Random random = new();
         private NetworkObject target;
-        private bool watchedAPlayer;
-        private Vector3 wandering;
         private float targetAt, tiltAt, tilt;
         private long lastSample = -1;
 
@@ -28,7 +26,7 @@ namespace DarkFantasy.FranksConveyor
             {
                 float now = Time.unscaledTime;
                 lastSample = sample;
-                if (now >= targetAt || (target && !target.IsSpawned))
+                if (now >= targetAt || !target || !target.IsSpawned)
                 {
                     targetAt = now + Range(.58f, 1.08f);
                     ChooseTarget();
@@ -45,7 +43,7 @@ namespace DarkFantasy.FranksConveyor
                     subject = member.PlayerObject;
                 var direction = subject && subject.IsSpawned
                     ? transform.InverseTransformDirection(subject.transform.position + Vector3.up * 1.4f - swivel.position)
-                    : wandering;
+                    : Vector3.forward;
                 pose.Value = Angles(direction, tilt);
             }
 
@@ -58,32 +56,27 @@ namespace DarkFantasy.FranksConveyor
         private void ChooseTarget()
         {
             candidates.Clear();
-            if (!watchedAPlayer || random.NextDouble() >= .18)
+            foreach (var member in NetworkManager.ConnectedClientsList)
             {
-                foreach (var member in NetworkManager.ConnectedClientsList)
-                {
-                    var body = member.PlayerObject;
-                    if (body && body.IsSpawned && (body.transform.position - transform.position).sqrMagnitude <= 64)
-                        candidates.Add(body);
-                }
-
-                bool available = candidates.Exists(body => !watched.Contains(body.OwnerClientId));
-                if (candidates.Count > 0 && !available)
-                {
-                    watched.Clear();
-                    if (target && candidates.Count > 1) watched.Add(target.OwnerClientId);
-                }
-                if (candidates.Count > 0)
-                {
-                    candidates.RemoveAll(body => watched.Contains(body.OwnerClientId));
-                    target = candidates[random.Next(candidates.Count)];
-                    watched.Add(target.OwnerClientId);
-                    watchedAPlayer = true;
-                    return;
-                }
+                var body = member.PlayerObject;
+                if (body && body.IsSpawned)
+                    candidates.Add(body);
             }
-            target = null;
-            wandering = Quaternion.Euler(Range(-14, 14), Range(-76, 76), 0) * Vector3.forward;
+
+            if (candidates.Count == 0)
+            {
+                target = null;
+                watched.Clear();
+                return;
+            }
+            if (!candidates.Exists(body => !watched.Contains(body.OwnerClientId)))
+            {
+                watched.Clear();
+                if (target && candidates.Count > 1) watched.Add(target.OwnerClientId);
+            }
+            candidates.RemoveAll(body => watched.Contains(body.OwnerClientId));
+            target = candidates[random.Next(candidates.Count)];
+            watched.Add(target.OwnerClientId);
         }
 
         private float Range(float min, float max) => min + (max - min) * (float)random.NextDouble();
@@ -92,7 +85,7 @@ namespace DarkFantasy.FranksConveyor
         {
             float yaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
             float pitch = -Mathf.Atan2(direction.y, new Vector2(direction.x, direction.z).magnitude) * Mathf.Rad2Deg;
-            return new Vector3(Mathf.Clamp(pitch, -43, 43), Mathf.Clamp(yaw, -110, 110), tilt);
+            return new Vector3(Mathf.Clamp(pitch, -43, 43), yaw, tilt);
         }
 
         public static Quaternion Rotation(Vector3 angles)

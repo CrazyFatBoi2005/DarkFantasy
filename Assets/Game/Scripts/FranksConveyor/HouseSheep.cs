@@ -23,6 +23,11 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Range(0f, 40f)] private float glanceDegrees = 23f;
         [SerializeField, Min(.1f)] private float glanceSeconds = 1.3f;
         [SerializeField] private Vector2 glanceInterval = new Vector2(2.4f, 5f);
+        [Header("Office window")]
+        [SerializeField] private Transform window;
+        [SerializeField] private Vector3 openingHalf;
+        [SerializeField, Min(.1f)] private float sillJamSeconds = .55f;
+        private float sillJamTime;
         private enum Motion : byte { Idle, Walking, CarriedOrAirborne }
         private readonly NetworkVariable<Motion> motion = new NetworkVariable<Motion>();
         private readonly System.Random glances = new System.Random();
@@ -50,6 +55,9 @@ namespace DarkFantasy.FranksConveyor
         public void Configure(NoiseChannel channel, AudioClip voice, Animator walk, Transform headBone)
         { noise = channel; bleat = voice; gait = walk; head = headBone; }
 
+        public void ConfigureWindow(Transform centre, Vector3 halfSize)
+        { window = centre; openingHalf = halfSize; }
+
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
@@ -69,9 +77,55 @@ namespace DarkFantasy.FranksConveyor
         private void FixedUpdate()
         {
             if (!IsSpawned || !IsServer) return;
-            var walking = StepNavigation();
+            var walking = !ClearStalledWindow() && StepNavigation();
             motion.Value = walking ? Motion.Walking :
                 item.IsHeld || released && !settled ? Motion.CarriedOrAirborne : Motion.Idle;
+        }
+
+        private bool ClearStalledWindow()
+        {
+            if (!window || !released || item.IsHeld || body.isKinematic ||
+                body.linearVelocity.sqrMagnitude > .16f ||
+                !shape.bounds.Intersects(new Bounds(window.position,Vector3.Scale(2f*openingHalf,window.lossyScale))))
+            {
+                sillJamTime = 0f;
+                return false;
+            }
+
+            sillJamTime += Time.fixedDeltaTime;
+            if (sillJamTime < sillJamSeconds) return true;
+
+            // The sill isn't walkable. Unwedge only a stopped sheep, on the side its centre reached.
+            var location = window.InverseTransformPoint(body.worldCenterOfMass);
+            float side = location.x < 0f ? -1f : 1f;
+            var facing = Quaternion.LookRotation(side*window.right,Vector3.up);
+            var scale = transform.lossyScale;
+            var half = Vector3.Scale(carryShape.size*.5f,scale);
+            var offset = facing*Vector3.Scale(carryShape.center,scale);
+            for (int attempt=0;attempt<2;attempt++)
+            {
+                var destination = window.TransformPoint(new Vector3(side*(1.25f+attempt*.90f),
+                    location.y,0f));
+                int count = Physics.OverlapBoxNonAlloc(destination+offset,half,overlaps,facing,~0,
+                    QueryTriggerInteraction.Ignore);
+                if (count == overlaps.Length) continue;
+                bool free = true;
+                for (int i=0;i<count;i++)
+                    if (overlaps[i] && !overlaps[i].transform.IsChildOf(transform) &&
+                        !Physics.GetIgnoreLayerCollision(gameObject.layer,overlaps[i].gameObject.layer))
+                    { free = false; break; }
+                if (!free) continue;
+
+                body.position = destination;
+                body.rotation = facing;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                settled = false;
+                corners = null;
+                sillJamTime = 0f;
+                return true;
+            }
+            return true;
         }
 
         private bool StepNavigation()

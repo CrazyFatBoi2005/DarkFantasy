@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DarkFantasy.Net;
+using DarkFantasy.Locomotion;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -10,6 +11,8 @@ namespace DarkFantasy.FranksConveyor
     public sealed class FrankHousePlaytest : MonoBehaviour
     {
         [SerializeField] private Transform house;
+        [SerializeField, Tooltip("Pace for this house playtest, as fractions of the shared player's walk and sprint speeds.")]
+        private Vector2 movementPace = new Vector2(.75f,.90f);
         private NavMeshData navigation;
         private NavMeshDataInstance navigationInstance;
         public void ConfigureNavigation(Transform geometry) => house = geometry;
@@ -53,7 +56,10 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             if (manager.LocalClient?.PlayerObject is { } player)
+            {
+                player.GetComponent<PlayerBodyMover>().SetScenePace(movementPace);
                 player.GetComponent<NetPlayer>().Teleport(transform.position, transform.rotation);
+            }
         }
     }
 }

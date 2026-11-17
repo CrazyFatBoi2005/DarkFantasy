@@ -80,6 +80,29 @@ namespace DarkFantasy.EditorTests
             Assert.That(ThrowMath.PowerFraction(seconds, 1.6f), Is.EqualTo(expected).Within(.0001f));
 
         [Test]
+        public void BulkyBoxPreviewFitsThroughLowOpeningButHitsTheLintelWhenAimedTooHigh()
+        {
+            var prop = Make("Bulky box", Vector3.zero);
+            var shape = prop.AddComponent<BoxCollider>();
+            shape.size = new Vector3(.82f,.90f,1.18f);
+            shape.enabled = false;
+            prop.AddComponent<Rigidbody>().isKinematic = true;
+            var bulky = prop.AddComponent<HeldItem>();
+            Set(bulky,"handCount",2);
+            Set(bulky,"bulkyThrowable",true);
+            foreach (float side in new[] { -1f,1f })
+                Make("Window surround",new Vector3(0,side*1.175f,2f))
+                    .AddComponent<BoxCollider>().size = new Vector3(3f,1f,.15f);
+
+            var trajectory = new ThrowTrajectory();
+            var launch = new ThrowLaunch(origin,Vector3.forward*6f,Vector3.zero,0f,.85f);
+            Assert.That(trajectory.Trace(launch,hands.transform,null,.02f,.75f).HasHit,Is.True);
+            Assert.That(trajectory.Trace(launch,hands.transform,bulky.transform,.02f,.75f).HasHit,Is.False);
+            var high = new ThrowLaunch(origin+Vector3.up*.30f,launch.Velocity,Vector3.zero,0f,.85f);
+            Assert.That(trajectory.Trace(high,hands.transform,bulky.transform,.02f,.75f).HasHit,Is.True);
+        }
+
+        [Test]
         public void WaveStaysWithinNormalisedRange()
         {
             for (int i = 0; i < 10000; i++)

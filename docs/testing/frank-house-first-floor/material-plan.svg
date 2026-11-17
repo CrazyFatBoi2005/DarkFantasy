@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1080" viewBox="0 0 1536 1080">
+<defs><marker id="a" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7z" fill="#b85746"/></marker></defs>
+<rect width="1536" height="1080" fill="#f2efe6"/>
+<text x="54" y="57" text-anchor="start" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#263440">Дом Фрэнка · схема к концепту</text>
+<text x="55" y="92" text-anchor="start" font-family="Arial, sans-serif" font-size="20" font-weight="400" fill="#263440">Геометрия текущей сцены · одинаковый масштаб · десять окон и крытое крыльцо</text>
+<text x="55" y="149" text-anchor="start" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#263440">Первый этаж</text>
+<text x="613" y="149" text-anchor="end" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#263440">±0,00 м</text>
+<rect x="55.00" y="181.00" width="558.00" height="302.56" fill="#e6e3d8" stroke="#adb2ad" stroke-dasharray="5 4"/>
+<rect x="276.34" y="432.41" width="131.75" height="48.36" fill="#eddbd5" stroke="#b85746" />
+<line x1="284.57" x2="284.57" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="292.81" x2="292.81" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="301.04" x2="301.04" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="309.28" x2="309.28" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="317.51" x2="317.51" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="325.75" x2="325.75" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="333.98" x2="333.98" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="342.22" x2="342.22" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="350.45" x2="350.45" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="358.68" x2="358.68" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="366.92" x2="366.92" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="375.15" x2="375.15" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="383.39" x2="383.39" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="391.62" x2="391.62" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="399.86" x2="399.86" y1="480.77" y2="432.41" stroke="#bb8173" stroke-width="1" />
+<line x1="285.02" x2="396.62" y1="456.59" y2="456.59" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<rect x="554.10" y="445.43" width="58.90" height="38.13" fill="#eddbd5" stroke="#b85746" />
+<rect x="554.88" y="406.99" width="56.73" height="38.44" fill="#eddbd5" stroke="#b85746" />
+<line x1="554.88" x2="611.60" y1="439.02" y2="439.02" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="432.62" y2="432.62" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="426.21" y2="426.21" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="419.80" y2="419.80" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="413.40" y2="413.40" stroke="#bb8173" stroke-width="1" />
+<line x1="583.24" x2="583.24" y1="411.02" y2="465.58" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<rect x="495.20" y="446.05" width="58.90" height="36.58" fill="#eddbd5" stroke="#b85746" />
+<line x1="501.74" x2="501.74" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="508.29" x2="508.29" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="514.83" x2="514.83" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="521.38" x2="521.38" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="527.92" x2="527.92" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="534.47" x2="534.47" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="541.01" x2="541.01" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="547.56" x2="547.56" y1="482.63" y2="446.05" stroke="#bb8173" stroke-width="1" />
+<line x1="582.00" x2="502.95" y1="464.34" y2="464.34" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<line x1="228.60" x2="228.60" y1="431.17" y2="427.12" stroke="#27333f" stroke-width="5" />
+<line x1="228.60" x2="228.60" y1="427.12" y2="379.42" stroke="#b48337" stroke-width="6" />
+<line x1="228.60" x2="228.60" y1="379.42" y2="239.88" stroke="#27333f" stroke-width="5" />
+<line x1="228.60" x2="228.60" y1="239.88" y2="192.18" stroke="#b48337" stroke-width="6" />
+<line x1="228.60" x2="228.60" y1="192.18" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="228.60" x2="410.26" y1="431.17" y2="431.17" stroke="#27333f" stroke-width="5" />
+<line x1="228.60" x2="410.26" y1="244.86" y2="244.86" stroke="#27333f" stroke-width="5" />
+<line x1="410.26" x2="410.26" y1="483.56" y2="244.86" stroke="#27333f" stroke-width="5" />
+<line x1="495.20" x2="495.20" y1="483.56" y2="392.24" stroke="#27333f" stroke-width="5" />
+<line x1="495.20" x2="495.20" y1="392.24" y2="344.55" stroke="#b48337" stroke-width="6" />
+<line x1="495.20" x2="495.20" y1="344.55" y2="296.61" stroke="#27333f" stroke-width="5" />
+<line x1="495.20" x2="495.20" y1="296.61" y2="248.91" stroke="#b48337" stroke-width="6" />
+<line x1="495.20" x2="495.20" y1="248.91" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="495.20" x2="613.00" y1="316.16" y2="316.16" stroke="#27333f" stroke-width="5" />
+<line x1="55.00" x2="121.46" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="121.46" x2="158.42" y1="181.00" y2="181.00" stroke="#217a9a" stroke-width="8" />
+<line x1="158.42" x2="360.31" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="360.31" x2="397.28" y1="181.00" y2="181.00" stroke="#217a9a" stroke-width="8" />
+<line x1="397.28" x2="434.15" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="434.15" x2="481.85" y1="181.00" y2="181.00" stroke="#b48337" stroke-width="6" />
+<line x1="481.85" x2="613.00" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="55.00" x2="173.54" y1="483.56" y2="483.56" stroke="#27333f" stroke-width="5" />
+<line x1="173.54" x2="210.50" y1="483.56" y2="483.56" stroke="#217a9a" stroke-width="8" />
+<line x1="210.50" x2="431.52" y1="483.56" y2="483.56" stroke="#27333f" stroke-width="5" />
+<line x1="431.52" x2="479.21" y1="483.56" y2="483.56" stroke="#b48337" stroke-width="6" />
+<line x1="479.21" x2="613.00" y1="483.56" y2="483.56" stroke="#27333f" stroke-width="5" />
+<line x1="55.00" x2="55.00" y1="483.56" y2="413.38" stroke="#27333f" stroke-width="5" />
+<line x1="55.00" x2="55.00" y1="413.38" y2="376.42" stroke="#217a9a" stroke-width="8" />
+<line x1="55.00" x2="55.00" y1="376.42" y2="288.14" stroke="#27333f" stroke-width="5" />
+<line x1="55.00" x2="55.00" y1="288.14" y2="251.18" stroke="#217a9a" stroke-width="8" />
+<line x1="55.00" x2="55.00" y1="251.18" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="613.00" x2="613.00" y1="483.56" y2="303.95" stroke="#27333f" stroke-width="5" />
+<line x1="613.00" x2="613.00" y1="303.95" y2="266.99" stroke="#217a9a" stroke-width="8" />
+<line x1="613.00" x2="613.00" y1="266.99" y2="181.00" stroke="#27333f" stroke-width="5" />
+<text x="141.8" y="327.63" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Гостиная</text>
+<text x="320.05" y="333.83" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Кухня</text>
+<text x="337.09999999999997" y="212.93" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Коридор</text>
+<text x="452.73" y="369.48" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#263440">Коридор</text>
+<text x="555.34" y="248.57999999999998" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Восточная</text>
+<text x="555.34" y="269.35" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">комната</text>
+<text x="553.48" y="372.58" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">К спуску</text>
+<text x="343.3" y="443.26000000000005" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#934e40">Вверх</text>
+<rect x="371.90" y="483.56" width="166.92" height="74.52" fill="#d8e3d9" stroke="#418362" />
+<text x="455.36499999999995" y="522.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#325b46">Крытое крыльцо</text>
+<text x="455.36499999999995" y="543.0799999999999" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#325b46">5,6 × 2,5 м</text>
+<text x="459.55" y="171.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="400" fill="#263440">Двор</text>
+<text x="696" y="149" text-anchor="start" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#263440">Второй этаж</text>
+<text x="1254" y="149" text-anchor="end" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#263440">+2,72 м</text>
+<rect x="696.00" y="181.00" width="558.00" height="302.56" fill="#e6e3d8" stroke="#adb2ad" stroke-dasharray="5 4"/>
+<rect x="917.34" y="432.41" width="131.75" height="51.15" fill="#e4d6d0" stroke="#b85746" stroke-dasharray="4 3"/>
+<text x="982.44" y="458.14" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#934e40">Проём лестницы</text>
+<line x1="696.00" x2="696.00" y1="483.56" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="869.60" x2="869.60" y1="321.43" y2="232.59" stroke="#27333f" stroke-width="5" />
+<line x1="869.60" x2="869.60" y1="232.59" y2="184.90" stroke="#b48337" stroke-width="6" />
+<line x1="869.60" x2="869.60" y1="184.90" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="796.75" x2="1049.09" y1="321.43" y2="321.43" stroke="#27333f" stroke-width="5" />
+<line x1="869.60" x2="883.26" y1="248.58" y2="248.58" stroke="#27333f" stroke-width="5" />
+<line x1="883.26" x2="930.96" y1="248.58" y2="248.58" stroke="#b48337" stroke-width="6" />
+<line x1="930.96" x2="1001.99" y1="248.58" y2="248.58" stroke="#27333f" stroke-width="5" />
+<line x1="1001.99" x2="1049.69" y1="248.58" y2="248.58" stroke="#b48337" stroke-width="6" />
+<line x1="1049.69" x2="1136.20" y1="248.58" y2="248.58" stroke="#27333f" stroke-width="5" />
+<line x1="950.20" x2="950.20" y1="248.58" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="1049.09" x2="1049.09" y1="432.41" y2="413.94" stroke="#27333f" stroke-width="5" />
+<line x1="1049.09" x2="1049.09" y1="413.94" y2="366.25" stroke="#b48337" stroke-width="6" />
+<line x1="1049.09" x2="1049.09" y1="366.25" y2="321.43" stroke="#27333f" stroke-width="5" />
+<line x1="796.75" x2="796.75" y1="483.56" y2="321.43" stroke="#27333f" stroke-width="5" />
+<line x1="1136.20" x2="1136.20" y1="483.56" y2="409.60" stroke="#27333f" stroke-width="5" />
+<line x1="1136.20" x2="1136.20" y1="409.60" y2="361.91" stroke="#b48337" stroke-width="6" />
+<line x1="1136.20" x2="1136.20" y1="361.91" y2="303.43" stroke="#27333f" stroke-width="5" />
+<line x1="1136.20" x2="1136.20" y1="303.43" y2="255.73" stroke="#b48337" stroke-width="6" />
+<line x1="1136.20" x2="1136.20" y1="255.73" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="1136.20" x2="1254.00" y1="357.08" y2="357.08" stroke="#27333f" stroke-width="5" />
+<line x1="1201.30" x2="1251.37" y1="428.37" y2="428.37" stroke="#27333f" stroke-width="5" />
+<line x1="696.00" x2="762.46" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="762.46" x2="799.42" y1="181.00" y2="181.00" stroke="#217a9a" stroke-width="8" />
+<line x1="799.42" x2="1254.00" y1="181.00" y2="181.00" stroke="#27333f" stroke-width="5" />
+<line x1="696.00" x2="814.54" y1="483.56" y2="483.56" stroke="#27333f" stroke-width="5" />
+<line x1="814.54" x2="851.50" y1="483.56" y2="483.56" stroke="#217a9a" stroke-width="8" />
+<line x1="851.50" x2="1254.00" y1="483.56" y2="483.56" stroke="#27333f" stroke-width="5" />
+<line x1="1254.00" x2="1254.00" y1="483.56" y2="477.21" stroke="#27333f" stroke-width="5" />
+<line x1="1254.00" x2="1254.00" y1="477.21" y2="431.01" stroke="#217a9a" stroke-width="8" />
+<line x1="1254.00" x2="1254.00" y1="431.01" y2="303.95" stroke="#27333f" stroke-width="5" />
+<line x1="1254.00" x2="1254.00" y1="303.95" y2="266.99" stroke="#217a9a" stroke-width="8" />
+<line x1="1254.00" x2="1254.00" y1="266.99" y2="181.00" stroke="#27333f" stroke-width="5" />
+<text x="782.8" y="250.13" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Спальня Фрэнка</text>
+<text x="909.28" y="215.72" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">Ключ</text>
+<text x="1041.65" y="217.89" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">Северный резерв</text>
+<text x="906.18" y="377.23" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Комната с письмом</text>
+<text x="984.3" y="283.3" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Коридор</text>
+<text x="1192.0" y="248.57999999999998" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Детская</text>
+<text x="1196.65" y="386.53" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Кабинет</text>
+<text x="1200.06" y="442.33" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="600" fill="#217a9a">Окно побега</text>
+<line x1="1262.68" x2="1262.68" y1="476.74" y2="431.48" stroke="#b85746" stroke-width="4" stroke-dasharray="3 3"/>
+<text x="55" y="593" text-anchor="start" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#263440">Подвал</text>
+<text x="613" y="593" text-anchor="end" font-family="Arial, sans-serif" font-size="19" font-weight="400" fill="#263440">−2,55 м</text>
+<rect x="55.00" y="625.00" width="558.00" height="302.56" fill="none" stroke="#adb2ad" stroke-dasharray="5 4"/>
+<rect x="554.10" y="889.43" width="58.90" height="38.13" fill="#eddbd5" stroke="#b85746" />
+<rect x="554.88" y="850.99" width="56.73" height="38.44" fill="#eddbd5" stroke="#b85746" />
+<line x1="554.88" x2="611.60" y1="883.02" y2="883.02" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="876.62" y2="876.62" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="870.21" y2="870.21" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="863.80" y2="863.80" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="857.40" y2="857.40" stroke="#bb8173" stroke-width="1" />
+<line x1="583.24" x2="583.24" y1="855.02" y2="909.58" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<rect x="495.20" y="890.05" width="58.90" height="36.58" fill="#eddbd5" stroke="#b85746" />
+<line x1="501.74" x2="501.74" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="508.29" x2="508.29" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="514.83" x2="514.83" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="521.38" x2="521.38" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="527.92" x2="527.92" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="534.47" x2="534.47" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="541.01" x2="541.01" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="547.56" x2="547.56" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="582.00" x2="502.95" y1="908.34" y2="908.34" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<rect x="276.65" y="718.62" width="336.35" height="208.94" fill="#e6e3d8" stroke="none" />
+<rect x="554.10" y="889.43" width="58.90" height="38.13" fill="#eddbd5" stroke="#b85746" />
+<rect x="554.88" y="850.99" width="56.73" height="38.44" fill="#eddbd5" stroke="#b85746" />
+<line x1="554.88" x2="611.60" y1="883.02" y2="883.02" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="876.62" y2="876.62" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="870.21" y2="870.21" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="863.80" y2="863.80" stroke="#bb8173" stroke-width="1" />
+<line x1="554.88" x2="611.60" y1="857.40" y2="857.40" stroke="#bb8173" stroke-width="1" />
+<line x1="583.24" x2="583.24" y1="855.02" y2="909.58" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<rect x="495.20" y="890.05" width="58.90" height="36.58" fill="#eddbd5" stroke="#b85746" />
+<line x1="501.74" x2="501.74" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="508.29" x2="508.29" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="514.83" x2="514.83" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="521.38" x2="521.38" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="527.92" x2="527.92" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="534.47" x2="534.47" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="541.01" x2="541.01" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="547.56" x2="547.56" y1="926.63" y2="890.05" stroke="#bb8173" stroke-width="1" />
+<line x1="582.00" x2="502.95" y1="908.34" y2="908.34" stroke="#b85746" stroke-width="2" marker-end="url(#a)"/>
+<line x1="276.65" x2="613.00" y1="718.62" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="613.00" x2="613.00" y1="927.56" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="276.65" x2="613.00" y1="927.56" y2="927.56" stroke="#27333f" stroke-width="5" />
+<line x1="276.65" x2="276.65" y1="927.56" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="461.10" x2="461.10" y1="927.56" y2="923.51" stroke="#27333f" stroke-width="5" />
+<line x1="461.10" x2="461.10" y1="923.51" y2="875.81" stroke="#b48337" stroke-width="6" />
+<line x1="461.10" x2="461.10" y1="875.81" y2="807.26" stroke="#27333f" stroke-width="5" />
+<line x1="461.10" x2="461.10" y1="807.26" y2="759.56" stroke="#b48337" stroke-width="6" />
+<line x1="461.10" x2="461.10" y1="759.56" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="276.65" x2="461.10" y1="849.75" y2="849.75" stroke="#27333f" stroke-width="5" />
+<line x1="354.77" x2="354.77" y1="819.68" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="514.42" x2="514.42" y1="850.99" y2="801.68" stroke="#27333f" stroke-width="5" />
+<line x1="514.42" x2="514.42" y1="801.68" y2="753.98" stroke="#b48337" stroke-width="6" />
+<line x1="514.42" x2="514.42" y1="753.98" y2="718.62" stroke="#27333f" stroke-width="5" />
+<line x1="514.42" x2="613.00" y1="850.99" y2="850.99" stroke="#27333f" stroke-width="5" />
+<text x="396.0" y="762.95" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">Кладовая</text>
+<text x="313.84999999999997" y="736.29" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#263440">Находка</text>
+<text x="366.23999999999995" y="886.3299999999999" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" font-weight="600" fill="#263440">Мясная</text>
+<text x="487.45" y="784.96" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#263440">Проход</text>
+<text x="564.3299999999999" y="751.48" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#263440">Мастерская</text>
+<text x="557.8199999999999" y="868.97" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="600" fill="#934e40">Спуск</text>
+<line x1="554.10" x2="554.10" y1="927.56" y2="850.99" stroke="#8b786e" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="710" y="614" text-anchor="start" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#263440">Как читать</text>
+<line x1="712.00" x2="753.00" y1="650.00" y2="650.00" stroke="#27333f" stroke-width="5" />
+<text x="772" y="655" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#263440">Стена</text>
+<line x1="712.00" x2="753.00" y1="688.00" y2="688.00" stroke="#b48337" stroke-width="5" />
+<text x="772" y="693" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#263440">Дверь · 1,60 × 2,30 м</text>
+<line x1="712.00" x2="753.00" y1="726.00" y2="726.00" stroke="#217a9a" stroke-width="5" />
+<text x="772" y="731" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#263440">Окно · в кабинете открыто</text>
+<line x1="712.00" x2="753.00" y1="764.00" y2="764.00" stroke="#418362" stroke-width="5" />
+<text x="772" y="769" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#263440">Крытое крыльцо · 5,6 × 2,5 м</text>
+<line x1="712.00" x2="753.00" y1="802.00" y2="802.00" stroke="#b85746" stroke-width="5" />
+<text x="772" y="807" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="400" fill="#263440">Лестница / проём</text>
+<text x="710" y="853" text-anchor="start" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#263440">По осям наружных стен: 18,72 × 10,15 м</text>
+<text x="710" y="883" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#263440">Подоконник окна побега: +0,85 м от пола кабинета</text>
+<text x="710" y="911" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#263440">Снаружи в дом можно залезть только через окно кабинета.</text>
+<line x1="711.00" x2="770.62" y1="960.00" y2="960.00" stroke="#263440" stroke-width="3" />
+<line x1="711.00" x2="711.00" y1="954.00" y2="966.00" stroke="#263440" stroke-width="2" />
+<line x1="770.62" x2="770.62" y1="954.00" y2="966.00" stroke="#263440" stroke-width="2" />
+<text x="787" y="967" text-anchor="start" font-family="Arial, sans-serif" font-size="17" font-weight="400" fill="#263440">2 м</text>
+<text x="55" y="1030" text-anchor="start" font-family="Arial, sans-serif" font-size="16" font-weight="400" fill="#59616a">Исходник: FrankHouseFirstFloorSetup.cs · показаны проёмы и перегородки без мебели и отделки</text>
+</svg>

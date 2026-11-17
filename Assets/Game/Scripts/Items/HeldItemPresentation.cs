@@ -33,7 +33,9 @@ namespace DarkFantasy.Items
             Rect box = new Rect(safe.xMax - width - 12f, Screen.height - safe.yMin - 86f, width, 62f);
             GUI.Box(box, GUIContent.none);
             string interact = hands.InteractionKey.ToString();
-            string action = hands.Held.HandCount == 2 ? interact + " — поставить"
+            var release = hands.ThrowKey == UnityEngine.InputSystem.Key.None ? interact : hands.ThrowKey.ToString();
+            string action = hands.Held.IsBulkyThrowable ? release + " — отпустить · удерживать " + release + " — бросить"
+                : hands.Held.UsesHeavyPlacement ? interact + " — поставить"
                 : hands.ThrowKey != UnityEngine.InputSystem.Key.None
                     ? interact + " — положить · " + hands.ThrowKey + " — бросить"
                     : interact + " — положить · удерживать " + interact + " — бросить";

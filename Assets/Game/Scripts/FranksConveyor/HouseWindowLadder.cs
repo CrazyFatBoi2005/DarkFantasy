@@ -1,6 +1,7 @@
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Skeleton;
+using DarkFantasy.Stealth;
 using DarkFantasy.UI;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace DarkFantasy.FranksConveyor
 
         private PlayerBodyMover climber;
         private CharacterController body;
+        private StealthTarget stance;
         private Vector3 mount;
         private float alignTime;
 
@@ -42,6 +44,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!CanClimb(actor) || !actor.TryGetComponent(out body) || !body.enabled) return;
             climber = actor.GetComponent<PlayerBodyMover>();
+            stance = actor.GetComponent<StealthTarget>();
             actor.Ladder = this;
             climber.ExternalMotion = true;
             climber.CancelJump();
@@ -57,6 +60,13 @@ namespace DarkFantasy.FranksConveyor
             { Release(); return; }
             if (GameplayInputGate.Blocks(climber) || !GameplayCursor.Locked) return;
             var position = body.transform.position;
+            Vector3 head = transform.TransformPoint(top);
+            Vector3 upperEnd = transform.TransformPoint(inside);
+            upperEnd.y = head.y;
+            bool acrossSill = Vector3.Dot(position - head, upperEnd - head) >
+                Arrival * Vector3.Distance(upperEnd, head);
+            if (stance) stance.TraversalCrawl = position.y >= head.y-.30f || acrossSill &&
+                position.y > transform.TransformPoint(foot).y+(top.y-foot.y)*.5f;
             var step = climbSpeed * Time.deltaTime;
             if (alignTime > 0f)
             {
@@ -68,17 +78,14 @@ namespace DarkFantasy.FranksConveyor
 
             float direction = climber.MoveInput.y;
             if (Mathf.Abs(direction) < .01f) return;
-            Vector3 lowerEnd = transform.TransformPoint(foot), head = transform.TransformPoint(top);
-            Vector3 upperEnd = transform.TransformPoint(inside);
-            upperEnd.y = head.y;
-            // While crossing the sill, S can take you back onto the ladder.
-            bool acrossSill = Vector3.Dot(position - head, upperEnd - head) >
-                Arrival * Vector3.Distance(upperEnd, head);
+            Vector3 lowerEnd = transform.TransformPoint(foot);
             bool belowSill = position.y < head.y - Arrival;
             Vector3 target;
             if (direction > 0f) target = belowSill && !acrossSill ? head : upperEnd;
             else if (acrossSill) target = belowSill ? upperEnd : head;
             else target = lowerEnd;
+            // Let the existing crawl system lower the capsule and the rig before moving under the lintel.
+            if (stance && target != lowerEnd && !belowSill && !stance.SneakRequested) return;
             body.Move(Vector3.ClampMagnitude(target - position, step * Mathf.Abs(direction)));
             if ((direction > 0f ? target == upperEnd : target == lowerEnd) &&
                 (target - body.transform.position).sqrMagnitude <= Arrival * Arrival) Release();
@@ -94,6 +101,8 @@ namespace DarkFantasy.FranksConveyor
                 climber.ExternalMotion = false;
                 climber.ResetMotionAfterRecovery();
             }
+            if (stance) stance.TraversalCrawl = false;
+            stance = null;
             climber = null;
         }
     }

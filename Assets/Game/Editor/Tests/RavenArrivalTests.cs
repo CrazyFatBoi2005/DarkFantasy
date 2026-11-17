@@ -27,6 +27,14 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void RavenCanTrackAPlayerBehindThePerch()
+        {
+            var direction = new Vector3(-.1f, .2f, -1).normalized;
+            var rotation = RavenArrivalLook.Rotation(RavenArrivalLook.Angles(direction, 18));
+            Assert.That(Vector3.Angle(rotation * Vector3.forward, direction), Is.LessThan(.1f));
+        }
+
+        [Test]
         public void ArrivalGreetingHasThreeDistinctLinesWithTheSameChoices()
         {
             var data = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Game/Data/FarmRavenArrival.json");

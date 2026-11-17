@@ -38,6 +38,7 @@ namespace DarkFantasy.Cadence
         private readonly PoseClock clock = new PoseClock(CharacterPoseCadence.Fps);
         private Transform[] held;
         private Rigidbody[] bodies;
+        private PlayerRagdoll ragdoll;
         private Vector3[] heldPosition, freshPosition;
         private Quaternion[] heldRotation, freshRotation;
         private bool primed, showing;
@@ -48,6 +49,7 @@ namespace DarkFantasy.Cadence
 
         private void OnEnable()
         {
+            ragdoll = GetComponentInParent<PlayerRagdoll>();
             Collect();
             primed = false;
             Hook();
@@ -88,6 +90,12 @@ namespace DarkFantasy.Cadence
         {
             if (held == null) return;
             Restore();
+            // Player ragdoll drives a separate physics skeleton, so the visible bones have no Rigidbody to detect.
+            if (ragdoll && ragdoll.FallActive && !ragdoll.Rising)
+            {
+                primed = false;
+                return;
+            }
             bool tick = clock.Tick(Time.time) || !primed;
             for (int i = 0; i < held.Length; i++)
             {

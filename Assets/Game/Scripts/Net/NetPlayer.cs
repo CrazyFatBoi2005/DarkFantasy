@@ -41,9 +41,7 @@ namespace DarkFantasy.Net
     ///    <see cref="RemoteLocomotionSource"/> off the replicated transform, so a remote zombie
     ///    walks with the same gait as a local one. Crawl and mantle need explicit state.
     ///
-    /// 2. Role look. The monster has to be readable across a dark corridor at a glance, so it is
-    ///    scaled up and carries a red lantern; survivors get a weak warm one. That is deliberately
-    ///    crude — it is signage for a playtest, not art (see design/README on obvious hints).
+    /// 2. Role look. The monster is scaled up and its attached torch, if present, is tinted red.
     ///
     /// Role is a NetworkVariable written by the server only: whoever assigns roles
     /// (<see cref="MazeGame"/>) is the single authority, and a late joiner picks the value up on
@@ -66,16 +64,9 @@ namespace DarkFantasy.Net
         [Header("Monster look")]
         [SerializeField] private float monsterScale = 1.55f;
         [SerializeField] private Color monsterLight = new Color(1f, 0.11f, 0.05f);
-        [SerializeField] private float monsterLightRange = 18f;
-        [SerializeField] private float monsterLightIntensity = 7f;
 
         [Header("Survivor look")]
         [SerializeField] private Color survivorLight = new Color(1f, 0.62f, 0.3f);
-        [SerializeField] private float survivorLightRange = 6f;
-        [SerializeField] private float survivorLightIntensity = 1.4f;
-
-        /// <summary>Where the lantern hangs, in body-local metres before the monster rescale.</summary>
-        [SerializeField] private Vector3 lanternOffset = new Vector3(0.35f, 1.35f, 0.25f);
 
         private readonly NetworkVariable<PlayerRole> role =
             new NetworkVariable<PlayerRole>(PlayerRole.Survivor,
@@ -136,7 +127,6 @@ namespace DarkFantasy.Net
         private PlayerBodyMover mover;
         private RemoteLocomotionSource remoteSource;
         private ProceduralRig rig;
-        private Light lantern;
         private Vector3 restScale = Vector3.one;
 
         public PlayerRole Role => role.Value;
@@ -300,8 +290,45 @@ namespace DarkFantasy.Net
             bool had = body != null && body.enabled;
             if (had) body.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
             if (had) body.enabled = true;
         }
+
+        internal void ReportDangerousFall(Vector3 velocity)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            if (IsServer) AcceptDangerousFall(velocity, transform.position);
+            else RequestDangerousFallRpc(velocity, transform.position);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestDangerousFallRpc(Vector3 velocity, Vector3 observedPosition)
+            => AcceptDangerousFall(velocity, observedPosition);
+
+        private void AcceptDangerousFall(Vector3 velocity, Vector3 observedPosition)
+        {
+            // Ordinary motion is owner-driven; the server accepts the hand-off only for this
+            // player's current fall, near its replicated pose, never for another actor.
+            float error = (transform.position - observedPosition).sqrMagnitude;
+            if (!IsServer || Caught || Escaped || !float.IsFinite(error) || error > 36f ||
+                !TryGetComponent<PlayerRagdoll>(out var ragdoll) || !ragdoll.CanBeginFall(velocity)) return;
+            BeginDangerousFallRpc(velocity);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BeginDangerousFallRpc(Vector3 velocity)
+            => GetComponent<PlayerRagdoll>()?.BeginFall(velocity);
+
+        internal void ConfirmFallRecovery(Vector3 placement)
+        {
+            if (IsSpawned && IsServer) RecoverDangerousFallRpc(placement);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void RecoverDangerousFallRpc(Vector3 placement)
+            => GetComponent<PlayerRagdoll>()?.BeginFallRecovery(placement);
 
         /// <summary>Projectiles are currently local props; replicate accepted target impacts.</summary>
         public void ReportStoneImpact(Vector3 velocity, Vector3 point, bool head)
@@ -397,51 +424,27 @@ namespace DarkFantasy.Net
             bool monster = value == PlayerRole.Monster;
             transform.localScale = monster ? restScale * monsterScale : restScale;
 
-            if (lantern == null)
-            {
-                var go = new GameObject("Lantern");
-                go.transform.SetParent(transform, false);
-                lantern = go.AddComponent<Light>();
-                lantern.type = LightType.Point;
-                lantern.shadows = LightShadows.None;
-            }
-
-            lantern.transform.localPosition = lanternOffset;
-            lantern.color = monster ? monsterLight : survivorLight;
-            lantern.range = monster ? monsterLightRange : survivorLightRange;
-            lantern.intensity = monster ? monsterLightIntensity : survivorLightIntensity;
-
             TintHeldTorch(monster);
         }
 
-        /// <summary>
-        /// The torch already in the zombie's hand goes red on the monster. It is the thing everyone
-        /// actually sees coming down a corridor — the body reads as a silhouette at that distance,
-        /// the light does not — so the role has to be readable off the light first and the size
-        /// second. Ordinary survivors keep the warm one.
-        /// </summary>
+        // Tint only lights already present on the body; an empty-handed avatar has no fill light.
         private void TintHeldTorch(bool monster)
         {
             foreach (var light in GetComponentsInChildren<Light>(true))
             {
-                if (light == lantern) continue;
                 light.color = monster ? monsterLight : survivorLight;
             }
         }
 
         private void ApplyCaught(bool value)
         {
-            // Caught survivors stop moving but stay lit and visible — a body standing in the
-            // corridor is the clearest signal the others get that the round is turning.
             bool frozen = value && !IsMonster;
             if (IsOwner)
             {
                 var ragdoll = GetComponent<PlayerRagdoll>();
                 SetEnabled(mover, !frozen && (ragdoll == null || !ragdoll.Dead));
             }
-            if (lantern != null) lantern.intensity = frozen
-                ? survivorLightIntensity * 0.25f
-                : (IsMonster ? monsterLightIntensity : survivorLightIntensity);
+
         }
     }
 }

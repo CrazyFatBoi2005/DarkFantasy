@@ -70,7 +70,11 @@ namespace DarkFantasy.Skeleton
         private bool deathCaptured;
         private float deathCameraBlend;
         public float DeathCameraBlend => deathCameraBlend;
-        public bool TryDie() => world && world.TryKill(BodyId, mover ? mover.WorldVelocity : Vector3.zero);
+        public bool IsRagdollFalling => TryGetComponent<PlayerRagdoll>(out var fall) && fall.FallActive;
+        public Vector3 FallPosition => TryGetComponent<PlayerRagdoll>(out var fall) && fall.FallActive ? fall.PelvisPosition : transform.position;
+        public bool TryDie() => world && world.TryKill(BodyId,
+            TryGetComponent<PlayerRagdoll>(out var fall) && fall.FallActive ? fall.FallVelocity :
+            mover ? mover.WorldVelocity : Vector3.zero);
         internal IEnumerable<Renderer> InstalledArms()
         {
             for (int i = 1; i < 3; i++)
@@ -91,6 +95,7 @@ namespace DarkFantasy.Skeleton
         internal void ApplyDeath()
         {
             if (AshDead) return;
+            if (TryGetComponent<PlayerRagdoll>(out var fall)) fall.CancelFallForDeath();
             AshDead = true;
             if (Model)
                 foreach (var renderer in Model.GetComponentsInChildren<Renderer>()) HideForDeath(renderer);
@@ -113,6 +118,28 @@ namespace DarkFantasy.Skeleton
             var rig = GetComponent<ProceduralRig>();
             if (rig) rig.SampleRecoveryIdle(Array.Empty<Transform>(), Array.Empty<Vector3>(),
                 Array.Empty<Quaternion>(), floor);
+        }
+
+        internal void RestoreCheckpointPose(Vector3 position, Quaternion rotation)
+        {
+            LastRevivePosition = position;
+            LastReviveRotation = rotation;
+            if (AshDead)
+            {
+                FinishRevive(position, rotation);
+                return;
+            }
+            // The final death and the rewind can occur in the same server frame.
+            // A replica that never saw the ash state still needs the checkpoint pose.
+            var controller = GetComponent<CharacterController>();
+            bool wasEnabled = controller && controller.enabled;
+            if (wasEnabled) controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            var sync = GetComponent<Unity.Netcode.Components.NetworkTransform>();
+            if (sync && sync.IsSpawned && sync.CanCommitToTransform)
+                sync.Teleport(position, rotation, transform.localScale);
+            if (wasEnabled) controller.enabled = true;
+            if (mover) mover.ResetMotionAfterRecovery();
         }
 
         internal void FinishRevive(Vector3 position, Quaternion rotation)
@@ -342,6 +369,7 @@ namespace DarkFantasy.Skeleton
         private void LateUpdate()
         {
             if (!world || !Local || !viewCamera) return;
+            if (IsRagdollFalling) return;
             var skull = world.Part(BodyId * 3); if (!skull) return;
             bool detached = Controls || IsReviving || skull.Location != PartLocation.Installed || skull.Target != BodyId;
             if (detached && !alternateView)

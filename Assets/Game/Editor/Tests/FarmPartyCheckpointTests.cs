@@ -1,5 +1,6 @@
 using System.Reflection;
 using DarkFantasy.FranksConveyor;
+using DarkFantasy.Skeleton;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEditor.SceneManagement;
@@ -50,6 +51,105 @@ namespace DarkFantasy.EditorTests
                 Object.DestroyImmediate(a.gameObject);
                 Object.DestroyImmediate(b.gameObject);
                 Object.DestroyImmediate(outsider.gameObject);
+            }
+        }
+
+        [Test]
+        public void JoiningPlayerRestoresToAuthoredSpawnEvenBeforeTheirPositionReplicates()
+        {
+            var host = new GameObject("Host").transform;
+            var remote = new GameObject("Joining player at network origin").transform;
+            try
+            {
+                var party = new FarmPartyCheckpoint<string>();
+                party.Register(host);
+                party.Capture(FarmCheckpoint.Arrival, () => "arrival");
+                const BindingFlags nonPublic = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(FarmPartyCheckpoint<string>).GetMethod("Enroll", nonPublic)
+                    .Invoke(party, new object[] { remote });
+                var spawn = new Pose(new Vector3(-4, -6, -102), Quaternion.Euler(0, 90, 0));
+                typeof(FarmPartyCheckpoint<string>).GetMethod("RecordArrivalSpawn", nonPublic)
+                    .Invoke(party, new object[] { remote, spawn });
+                Assert.That(remote.position, Is.EqualTo(Vector3.zero));
+                Assert.That(party.Restore(remote, _ => {}, (actor, pose) =>
+                    actor.SetPositionAndRotation(pose.position, pose.rotation)), Is.True);
+                Assert.That(remote.position, Is.EqualTo(spawn.position));
+                Assert.That(Quaternion.Angle(remote.rotation, spawn.rotation), Is.LessThan(.01f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host.gameObject);
+                Object.DestroyImmediate(remote.gameObject);
+            }
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        public void LastDeathRestoresWorldAndAllBodies(int partySize)
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            var root = new GameObject("Expedition checkpoint");
+            SceneManager.MoveGameObjectToScene(root, scene);
+            var world = root.AddComponent<SkeletonWorld>();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            try
+            {
+                var bodies = new SkeletonBody[partySize];
+                var initial = new Vector3[partySize];
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    var actor = new GameObject("Player " + i);
+                    actor.transform.SetParent(root.transform);
+                    initial[i] = actor.transform.position = Vector3.right * (i + 1);
+                    var skeleton = actor.AddComponent<SkeletonBody>();
+                    var parts = new SkeletonBody.PartBinding[3];
+                    for (int slot = 0; slot < parts.Length; slot++)
+                    {
+                        var socket = new GameObject("Socket " + slot).transform;
+                        socket.SetParent(actor.transform, false);
+                        parts[slot] = new SkeletonBody.PartBinding();
+                        typeof(SkeletonBody.PartBinding).GetField("socket", fields).SetValue(parts[slot], socket);
+                    }
+                    typeof(SkeletonBody).GetField("parts", fields).SetValue(skeleton, parts);
+                    world.Register(skeleton);
+                    bodies[i] = skeleton;
+                }
+
+                var key = new GameObject("Farm key");
+                key.transform.SetParent(root.transform);
+                var level = root.AddComponent<ConveyorLevel>();
+                level.Configure(null, bodies[0].transform, null, null, null, null, key, null, null, null, null, null, null, null);
+                foreach (var body in bodies)
+                    Assert.That(level.RegisterCheckpointMember(body.transform), Is.True);
+                typeof(ConveyorLevel).GetMethod("StartCheckpoints", fields).Invoke(level, null);
+                typeof(ConveyorLevel).GetField("phase", fields).SetValue(level, ConveyorPhase.Escape);
+                level.Interact(FarmAction.Key);
+                Assert.That(level.HasKey, Is.True);
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    bodies[i].transform.position += Vector3.up * 30;
+                    Assert.That(bodies[i].TryDie(), Is.True);
+                    typeof(ConveyorLevel).GetMethod("FixedUpdate", fields).Invoke(level, null);
+                    if (i < partySize - 1) Assert.That(level.HasKey, Is.True);
+                }
+
+                Assert.That(key.activeSelf, Is.True);
+                Assert.That(level.HasKey, Is.False);
+                Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.Arrival));
+                for (int i = 0; i < bodies.Length; i++)
+                {
+                    Assert.That(bodies[i].AshDead, Is.False);
+                    Assert.That(bodies[i].Health, Is.EqualTo(100));
+                    Assert.That(bodies[i].transform.position, Is.EqualTo(initial[i]));
+                    Assert.That(world.Part(bodies[i].BodyId * 3).Location, Is.EqualTo(PartLocation.Installed));
+                }
+            }
+            finally
+            {
+                foreach (var part in world.Parts) if (part) Object.DestroyImmediate(part.gameObject);
+                EditorSceneManager.ClosePreviewScene(scene);
             }
         }
 

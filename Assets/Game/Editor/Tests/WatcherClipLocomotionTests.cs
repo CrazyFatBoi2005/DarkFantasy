@@ -425,6 +425,124 @@ namespace DarkFantasy.EditorTests
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator DangerousFallUsesTheFullSpeedAndReturnsControlAfterLanding()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            yield return new EnterPlayMode();
+            Assert.That(Application.isPlaying, Is.True);
+            var origin = new Vector3(410f, 340f, 410f);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = origin - Vector3.up * .5f;
+            floor.transform.localScale = new Vector3(24f, 1f, 24f);
+            GameObject actor = null;
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
+                actor = Object.Instantiate(prefab, origin + Vector3.up * 14f, Quaternion.identity);
+                var mover = actor.GetComponent<PlayerBodyMover>();
+                var ragdoll = actor.GetComponent<PlayerRagdoll>();
+                var camera = actor.GetComponentInChildren<Camera>();
+                var clips = actor.GetComponent<WatcherClipAnimation>();
+                Assert.That(ragdoll.CanRagdoll, Is.True);
+                mover.Autopilot = true;
+                ragdoll.FallEnabled = true;
+                float firstPersonFov = camera.fieldOfView;
+                float deadline = Time.realtimeSinceStartup + 35f;
+                float warningWhileControllable = 0f;
+                float clipWeightBeforeFall = 0f;
+                while (!ragdoll.FallActive && Time.realtimeSinceStartup < deadline)
+                {
+                    warningWhileControllable = Mathf.Max(warningWhileControllable, camera.fieldOfView - firstPersonFov);
+                    clipWeightBeforeFall = Mathf.Max(clipWeightBeforeFall, clips.Weight);
+                    yield return null;
+                }
+                Assert.That(ragdoll.FallActive, Is.True);
+                Assert.That(warningWhileControllable, Is.GreaterThan(.1f));
+                Assert.That(clipWeightBeforeFall, Is.GreaterThan(.1f));
+                Assert.That(mover.enabled, Is.False);
+                Assert.That(ragdoll.FallVelocity.y, Is.LessThanOrEqualTo(-12f));
+                float entryVelocity = ragdoll.FallVelocity.y;
+                float outsideDistance = 0f;
+                float shoulderClearance = 0f;
+                var right = actor.transform.right;
+                float cameraExitDeadline = Time.unscaledTime + .3f;
+                int enteredFrame = Time.frameCount;
+                float deepestVelocity = entryVelocity;
+                while (ragdoll.FallActive && Time.realtimeSinceStartup < deadline)
+                {
+                    var cameraOffset = camera.transform.position - ragdoll.PelvisPosition;
+                    outsideDistance = Mathf.Max(outsideDistance, Vector3.ProjectOnPlane(cameraOffset, Vector3.up).magnitude);
+                    if (Time.unscaledTime < cameraExitDeadline)
+                        shoulderClearance = Mathf.Max(shoulderClearance, Mathf.Abs(Vector3.Dot(cameraOffset, right)));
+                    if (Time.frameCount > enteredFrame)
+                        Assert.That(clips.Weight, Is.Zero, "the jump clip must stop posing the body once ragdoll takes over");
+                    deepestVelocity = Mathf.Min(deepestVelocity, ragdoll.FallVelocity.y);
+                    yield return null;
+                }
+                Assert.That(outsideDistance, Is.GreaterThan(1.5f));
+                Assert.That(shoulderClearance, Is.GreaterThan(.75f), "the camera goes around the shoulder instead of through the chest");
+                Assert.That(deepestVelocity, Is.LessThan(entryVelocity - 2f));
+                ragdoll.MaxBoneSpeeds(out float linear, out float angular);
+                Assert.That(ragdoll.FallActive, Is.False,
+                    $"the body should recover on the floor; pelvis {ragdoll.PelvisPosition}, bones {linear:F2} m/s and {angular:F2} rad/s");
+                Assert.That(mover.enabled, Is.True);
+                Assert.That(actor.transform.position.y, Is.InRange(origin.y - .1f, origin.y + .5f));
+                Assert.That(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor.transform), Is.False);
+            }
+            finally
+            {
+                if (actor) Object.Destroy(actor);
+                Object.Destroy(floor);
+            }
+            yield return new ExitPlayMode();
+        }
+
+        [TestCase(-7f, false, false)]
+        [TestCase(-12f, true, false)]
+        [TestCase(-12f, false, true)]
+        [TestCase(12f, false, false)]
+        public void OnlyAirborneDownwardSpeedTransfersControl(float speed, bool grounded, bool expected)
+        {
+            Assert.That(PlayerRagdoll.ShouldEnterFall(speed, 12f, grounded), Is.EqualTo(expected));
+        }
+
+        [UnityTest, Timeout(900000)]
+        public IEnumerator FallingPastThePoseReferenceStillAcceleratesAndStopsAtTheFloor()
+        {
+            yield return new EnterPlayMode();
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var actor = new GameObject("Fall acceleration probe");
+            try
+            {
+                var start = new Vector3(310f, 270f, 310f);
+                floor.transform.position = start - Vector3.up * 30f;
+                floor.transform.localScale = new Vector3(8f, 1f, 8f);
+                actor.transform.position = start;
+                var mover = actor.AddComponent<PlayerBodyMover>();
+                mover.Autopilot = true;
+                float deadline = Time.realtimeSinceStartup + 20f;
+                while (mover.VerticalSpeed > mover.TerminalSpeed - 1f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(mover.TerminalSpeed - .9f));
+                float firstSpeed = mover.VerticalSpeed;
+                while (mover.VerticalSpeed > firstSpeed - 4f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.VerticalSpeed, Is.LessThan(firstSpeed - 3.9f));
+                while (!mover.IsGrounded && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(mover.IsGrounded, Is.True);
+                yield return null;
+                Assert.That(mover.VerticalSpeed, Is.GreaterThan(mover.TerminalSpeed));
+            }
+            finally
+            {
+                Object.Destroy(actor);
+                Object.Destroy(floor);
+            }
+            yield return new ExitPlayMode();
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator TurnsInPlaceFallsAndJumpsWithScriptedViewAndRealKeys()
         {
             // The body starts on a block 1.6 m high: the run forward ends in a drop.
