@@ -1,0 +1,59 @@
+{
+  "files": [
+    {
+      "file": "reference-front.png",
+      "source_generated_file": "exec-e49a402c-ebef-4443-ad61-b6ec11aba0bb.png",
+      "width": 1774,
+      "height": 887,
+      "bytes": 1388204,
+      "sha256": "019b28f62ec8dc9b7bbcfe87110e8cf3469f815b886552fc8203b21dfe17ff90",
+      "dark_feather_claw_bounds_pixels": [
+        106,
+        23,
+        1667,
+        862
+      ]
+    },
+    {
+      "file": "reference-left.png",
+      "source_generated_file": "exec-599fbe98-7d4c-4ef2-9431-77624ec7895e.png",
+      "width": 1774,
+      "height": 887,
+      "bytes": 1332898,
+      "sha256": "cef3ec37b91b9eaa17bd4e4d77c3f19b8f72906bd8d647bbce994ad9c7e73bc2",
+      "dark_feather_claw_bounds_pixels": [
+        560,
+        21,
+        1256,
+        864
+      ]
+    },
+    {
+      "file": "reference-back.png",
+      "source_generated_file": "exec-f53e9578-b654-4979-9112-2d688f6fec90.png",
+      "width": 1774,
+      "height": 887,
+      "bytes": 1392958,
+      "sha256": "70a1ef9d2dbfdd17476306ce411c6b967890d3d5da198db7c5317a2298af52de",
+      "dark_feather_claw_bounds_pixels": [
+        106,
+        21,
+        1666,
+        859
+      ]
+    }
+  ],
+  "tool": "built-in image_gen",
+  "same_canvas": true,
+  "head_top_spread_px": 2,
+  "lowest_dark_claw_spread_px": 5,
+  "measurement_caveat": "Dark/chromatic pixel bounding boxes are a rough alignment check, not exact silhouette/engineering dimensions. Image generation does not establish metres or polygon count.",
+  "visual_checks": [
+    "three eyes front; near lateral and forehead eye in profile; no eyes on back",
+    "smooth crown, no tattoos or other accessories",
+    "left anatomical cuff consistent across views",
+    "profile revised to edge-on open wings; initial broad-wing draft excluded",
+    "front/back open-wing pose and feet visually compared"
+  ],
+  "scope": "Images only, no paid job, actual topology, native Unity or 224p test."
+}

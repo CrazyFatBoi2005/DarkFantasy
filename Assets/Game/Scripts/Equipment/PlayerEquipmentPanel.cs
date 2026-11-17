@@ -85,7 +85,12 @@ namespace DarkFantasy.Equipment
             }
             if (open)
             {
-                if (worldView != null && view != null) worldView.SetSubjectViewport(view.SubjectViewportX);
+                if (worldView != null && view != null)
+                {
+                    worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
+                    worldView.SetPortraitViewport(view.PortraitLogicalSize);
+                    worldView.SetFocus(view.CameraFocus);
+                }
                 if (dirty || Time.unscaledTimeAsDouble >= nextRefresh) Refresh();
                 return;
             }
@@ -139,12 +144,11 @@ namespace DarkFantasy.Equipment
             if (view != null) view.SetFocused(focused);
             if (worldView == null) return;
             if (!focused || !open) { worldView.Close(); return; }
-            string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-            if (scene != DarkFantasy.Net.PortalSessionFlow.HubScene && scene != "NetworkEquipmentLab" && scene != "FranksFarm" && scene != "FranksConveyor") return;
             var hands = GetComponent<ItemHands>();
             var eye = hands != null ? hands.OwnerViewCamera : GetComponentInChildren<Camera>();
-            worldView.SetSubjectViewport(view.SubjectViewportX);
-            worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow);
+            worldView.SetSubjectViewport(view.SubjectViewportX, view.SubjectViewportWidth);
+            worldView.SetPortraitViewport(view.PortraitLogicalSize);
+            worldView.Open(transform, eye, texture => { if (view != null) view.SetWorldTexture(texture); }, CloseWindow, texture => { if (view != null) view.SetPortraitTexture(texture); });
         }
         public void HandleBack() { if (view == null || !view.Back()) CloseWindow(); }
         public void CloseForMenu() => CloseWindow();
@@ -168,6 +172,8 @@ namespace DarkFantasy.Equipment
         private void OnGUI()
         {
             if (HintStripSuppressed || open || binding == null || !binding.IsLocal || GameplayInputGate.IsBlocked) return;
+            var hands = GetComponent<DarkFantasy.Items.ItemHands>();
+            if (hands != null && hands.HudPresentationOwner != null) return;
             GUI.Label(new Rect(18, Screen.height - 45, 650, 30), network.HasClass
                 ? "TAB — character and equipment · F — inspect / pick up" : "Class is assigned before entering the hub · TAB — equipment");
         }

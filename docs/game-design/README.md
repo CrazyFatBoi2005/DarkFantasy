@@ -23,6 +23,8 @@
 
 - [Reference-driven box climb](../uhpa/specs/climb.md): accepted two-hand, right-sole-outside-hands sequence; HOLD I7 attribution, extracted poses, adaptation and validation status.
 
+- [Падение Watcher: скорость и камера](fall-feedback.md) — ускорение без предела и эффекты от первого лица.
+
 ## Руководство для чтения
 
 - [Полный дизайн документ для нового участника](../onboarding/books/DarkFantasy-Game-Design.pdf): 44 страницы, последовательное описание игры, механик, мира, сюжета и текущих ограничений. [Браузерная версия](../onboarding/books/DarkFantasy-Game-Design.html).
@@ -159,7 +161,7 @@ This index records decisions supported by the current project and the item/throw
 - [Возврат нитью на нижнем обходе Конвейера Фрэнка](conveyor-thread-return.md) — первый участок и сценарии проверки.
 - [Разметка возврата нитью для новых локаций](thread-return-authoring.md) — утверждённый контракт для зон и точек посадки.
 
-- [Ворон некроманта: выбранный образ А, ошейник и виды](necromancer-raven-art.md) — решение пользователя 14 ноября, исходный Meshy-ассет и история подготовки.
+- [Ворон некроманта: прежний образ А и история](necromancer-raven-art.md) — решение пользователя 14 ноября, исходный Meshy-ассет и история подготовки.
 
 - [Ворон: лаборатория полёта и GIF](necromancer-raven-flight-lab.md) — плавность переработана 15 ноября при 8 fps; 13 целевых тестов и Play Mode пройдены, художественная приёмка открыта.
 
@@ -172,3 +174,5 @@ This index records decisions supported by the current project and the item/throw
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)
 - [Обучение в замке — список объектов с референсом](castle-tutorial/object-list.md) · [список звуков](../audio/castle-tutorial-sound-list.md)
+
+- [Текущий ворон-пройдоха: три глаза и кандал на лапе](necromancer-raven-trickster-proposal.md) — мастер V19, Meshy-исходники и статическая копия 998 треугольников; новый риг и Unity-проверка впереди.

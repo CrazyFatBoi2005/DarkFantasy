@@ -17,6 +17,7 @@ namespace DarkFantasy.Dialogue
         public int[] Weights = Array.Empty<int>();
         public string[] VoterChoiceIds = Array.Empty<string>();
         public bool EffectApplied;
+        internal GroupCheckpoint Copy() => (GroupCheckpoint)MemberwiseClone();
     }
 
     /// <summary>Server-side store keyed by (playthrough, dialogue, node). Lives as long as its owner; not persisted.</summary>
@@ -24,6 +25,13 @@ namespace DarkFantasy.Dialogue
     {
         private readonly Dictionary<(string, string, string), GroupCheckpoint> items = new Dictionary<(string, string, string), GroupCheckpoint>();
         public int Count => items.Count;
+        internal GroupCheckpoint[] Capture(string playthrough)
+        {
+            var entries = new List<GroupCheckpoint>();
+            foreach (var pair in items)
+                if (pair.Key.Item1 == playthrough) entries.Add(pair.Value.Copy());
+            return entries.ToArray();
+        }
         public bool TryGet(string playthroughId, string dialogueId, string nodeId, out GroupCheckpoint checkpoint)
             => items.TryGetValue((playthroughId ?? "", dialogueId ?? "", nodeId ?? ""), out checkpoint);
         /// <summary>First commit wins: a second writer can never replace an answer that was already shown.</summary>

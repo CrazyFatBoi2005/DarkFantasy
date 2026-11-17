@@ -308,6 +308,8 @@ namespace DarkFantasy.Locomotion
                 eyeRotation = Quaternion.Slerp(handoverRotation, eyeRotation, t);
             }
             transform.position = eyeWorld;
+            if (mover.TryGetComponent<PlayerRagdoll>(out var fall))
+                eyeRotation *= fall.FallCameraShake();
             transform.rotation = eyeRotation;
         }
 

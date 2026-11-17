@@ -7,6 +7,18 @@ namespace DarkFantasy.UI
     public static class EquipmentHudLayout
     {
         public const int CellCount = 7;
+        public const float OverviewPortraitHeight = 440f;
+        public const float PortraitAspect = .7f;
+        public static UnityEngine.Rect PortraitViewport(float axis, UnityEngine.Rect logicalScreen, float referenceHeight)
+        {
+            // Keep its raster edges outside the visible screen, including width-fitted browser layouts.
+            float height = logicalScreen.height + 64;
+            float width = UnityEngine.Mathf.Max(axis - logicalScreen.xMin, logicalScreen.xMax - axis) * 2 + 64;
+            return new UnityEngine.Rect(axis - width * .5f, (referenceHeight - height) * .5f + 5, width, height);
+        }
+        // Use the free left margin before expanding the whole composition for the drawer.
+        public static float DrawerShift(float drawerRight, float gap, float clothingLeft)
+            => UnityEngine.Mathf.Max(0, drawerRight + gap - clothingLeft);
         public static bool IsHand(EquipmentHudCell cell) => cell == EquipmentHudCell.HandPrimary || cell == EquipmentHudCell.HandReserve;
         public static bool TryEquipmentSlot(EquipmentHudCell cell, out EquipmentSlot slot)
         {

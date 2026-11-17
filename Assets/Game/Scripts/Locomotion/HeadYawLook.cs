@@ -64,6 +64,13 @@ namespace DarkFantasy.Locomotion
             if (mover != null && mover.RecoveryLookActive) ApplyGaze();
         }
 
+        public bool TryGetNeutralPresentation(out Transform bone, out Quaternion localRotation)
+        {
+            bone = head;
+            localRotation = hasWritten ? baseLocalRotation : head ? head.localRotation : Quaternion.identity;
+            return head != null;
+        }
+
         private void LateUpdate()
         {
             if (mover == null || head == null || (!mover.isActiveAndEnabled && !(skeleton && skeleton.Controls)))

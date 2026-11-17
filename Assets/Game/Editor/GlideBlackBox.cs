@@ -103,6 +103,13 @@ namespace DarkFantasy.EditorTools
             }
 
             int id = rig.GetEntityId().GetHashCode();
+            sourceField ??= typeof(ProceduralRig).GetField("source", BindingFlags.NonPublic | BindingFlags.Instance);
+            var source = sourceField?.GetValue(rig) as ILocomotionSource ?? rig.GetComponent<ILocomotionSource>();
+            if (source != null && !source.IsGrounded)
+            {
+                tracks.Remove(id);
+                return;
+            }
             Vector3 body = rig.transform.position;
 
             if (!tracks.TryGetValue(id, out Track last))

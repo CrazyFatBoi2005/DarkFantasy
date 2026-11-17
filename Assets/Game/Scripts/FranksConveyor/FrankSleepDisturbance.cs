@@ -1,4 +1,5 @@
 using DarkFantasy.Noise;
+using DarkFantasy.Rendering;
 using UnityEngine;
 
 namespace DarkFantasy.FranksConveyor
@@ -7,6 +8,7 @@ namespace DarkFantasy.FranksConveyor
     {
         [SerializeField] private NoiseChannel channel;
         [SerializeField] private Light bedroomLight;
+        [SerializeField] private Fire bedroomFire;
         private float wakeUntil;
         public float WakeChance { get; private set; }
         public bool IsAwake { get; private set; }
@@ -30,7 +32,8 @@ namespace DarkFantasy.FranksConveyor
             WakeChance = Mathf.Min(.90f, WakeChance + audible * .42f);
             if (Random.value >= WakeChance) return;
             IsAwake = true;
-            if (bedroomLight) bedroomLight.enabled = true;
+            if (bedroomFire) bedroomFire.Ignite();
+            else if (bedroomLight) bedroomLight.enabled = true;
             wakeUntil = Time.time + 5f;
         }
 

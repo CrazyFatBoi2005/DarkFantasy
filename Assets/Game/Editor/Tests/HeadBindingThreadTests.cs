@@ -9,6 +9,39 @@ namespace DarkFantasy.EditorTests
   [SetUp] public void Setup(){root=new GameObject("Thread test");material=new Material(Shader.Find("DarkFantasy/Head Binding Threads"));effect=new HeadBindingThreads(root.transform,material);}
   [TearDown] public void Cleanup(){Object.DestroyImmediate(root);Object.DestroyImmediate(material);}
   void Step(bool attached,bool nearby,float t,Vector3 target){effect.Update(Vector3.zero,target,attached,nearby,t,Color.cyan,1,new Bounds(target+Vector3.up*.1f,Vector3.one*.1f),0);}
+  [Test]
+  public void SkullThreadsRetractAndResumeFromTheCurrentLength()
+  {
+   float Step(float length, bool active, float seconds) =>
+    DarkFantasy.Skeleton.SkeletonPartView.StepPullExtension(length, active, seconds);
+
+   float halfway = Step(1f, false, .17f);
+   Assert.That(halfway, Is.EqualTo(.5f).Within(.001f));
+   Assert.That(Step(1f, false, .34f), Is.Zero);
+   Assert.That(Step(halfway, true, .01f), Is.InRange(.51f, .99f));
+   Assert.That(Step(halfway, true, .045f), Is.EqualTo(1f));
+  }
+
+  [Test]
+  public void SkullThreadTurnCrossesAngleWrapWithoutSnappingAndIsFrameRateIndependent()
+  {
+   float Turn(float start, float target, float seconds) =>
+    DarkFantasy.Skeleton.SkeletonPartView.EasePullYaw(start, target, seconds);
+
+   float first = Turn(170f, -170f, .016f);
+   Assert.That(first, Is.InRange(170.01f, 189.99f));
+   Assert.That(Turn(first, -170f, .016f), Is.EqualTo(Turn(170f, -170f, .032f)).Within(.001f));
+   Assert.That(Turn(0f, 180f, .016f), Is.InRange(.01f, 179.99f));
+  }
+
+  [Test]
+  public void SkullWindupClosesQuicklyAndClampsAtEitherEnd()
+  {
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(-1f), Is.Zero);
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(.5f), Is.GreaterThan(.8f));
+   Assert.That(DarkFantasy.Skeleton.SkeletonPartView.WindupCompression(2f), Is.EqualTo(1f));
+  }
+
   [Test] public void DetachmentTracksMovingSkullImmediately(){Step(true,true,0,Vector3.up*.3f);for(int i=1;i<=20;i++){Vector3 target=Vector3.right*i*.15f;Step(false,true,i*.1f,target);Assert.AreEqual(HeadBindingPhase.Reaching,effect.Phase);foreach(var line in root.GetComponentsInChildren<LineRenderer>())if(line.enabled)Assert.Less(Vector3.Distance(line.GetPosition(line.positionCount-1),target),.015f);}}
   [Test] public void MissingTargetLeavesNoPersistentLines(){Step(true,true,0,Vector3.up);Step(false,false,.1f,Vector3.right*4);Step(false,false,2,Vector3.right*4);Assert.AreEqual(HeadBindingPhase.Dormant,effect.Phase);foreach(var line in root.GetComponentsInChildren<LineRenderer>())Assert.IsFalse(line.enabled);}
   [Test] public void ReachingConnectsToTargetWithoutChangingAssemblyState(){Step(false,true,1,Vector3.right);foreach(var line in root.GetComponentsInChildren<LineRenderer>()){if(!line.enabled)continue;var end=line.GetPosition(line.positionCount-1);Assert.That(end.x,Is.InRange(.99f,1.01f));Assert.Less(Mathf.Abs(end.z),.06f);}Assert.AreEqual(HeadBindingPhase.Reaching,effect.Phase);}

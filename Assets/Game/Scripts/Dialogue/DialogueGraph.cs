@@ -33,9 +33,13 @@ namespace DarkFantasy.Dialogue
     [Serializable] public sealed class DialogueNode
     {
         [SerializeField] private string id, speaker, text;
-        [SerializeField] private string[] on_enter_set_flags, intellect_lines;
+        [SerializeField] private string[] on_enter_set_flags, intellect_lines, alternate_texts;
         [SerializeField] private DialogueChoice[] choices;
         public string Id => id; public string Speaker => speaker; public string Text => text;
+        public int TextVariantCount => 1 + (alternate_texts?.Length ?? 0);
+        public string TextVariant(int index) => index == 0 ? Text : alternate_texts[index - 1];
+        internal bool HasValidAlternateTexts => alternate_texts == null ||
+            Array.TrueForAll(alternate_texts, line => !string.IsNullOrWhiteSpace(line));
         public bool HasIntellectLines => intellect_lines != null && intellect_lines.Length != 0;
         public string LineForIntellect(int tier) => HasIntellectLines ? intellect_lines[tier] : Text;
         internal bool HasCompleteIntellectLines => !HasIntellectLines ||
@@ -74,6 +78,8 @@ namespace DarkFantasy.Dialogue
                 if (n == null || string.IsNullOrEmpty(n.Id) || n.Id == "END" || !ids.Add(n.Id)) throw new ArgumentException("Invalid/duplicate node");
             foreach (var n in nodes)
             {
+                if (!n.HasValidAlternateTexts || (n.TextVariantCount > 1 && Mode != DialogueMode.Solo))
+                    throw new ArgumentException("Expected non-empty alternate text on solo node " + n.Id);
                 if (!n.HasCompleteIntellectLines || (n.HasIntellectLines && Mode != DialogueMode.Group))
                     throw new ArgumentException("Expected three non-empty intellect lines on group node " + n.Id);
                 foreach (var c in n.Choices)

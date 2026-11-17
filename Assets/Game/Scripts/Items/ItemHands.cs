@@ -135,7 +135,8 @@ namespace DarkFantasy.Items
         public float CurrentThrowPower => pressedAt >= 0f
             ? ThrowMath.PowerFraction(Time.time - pressedAt, throwPeriod) : 0f;
 
-        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held && held.CanThrow;
+        public bool IsChargingThrow => pressedAt >= 0f && pressedItem != null && pressedItem == held && held.CanThrow
+            && (!held.IsBulkyThrowable || Time.time - pressedAt >= throwHoldSeconds);
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
@@ -340,9 +341,8 @@ namespace DarkFantasy.Items
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (!skeleton || !skeleton.ConsumeInteraction())
                 {
-                    // With a separate throw key, a tap of the take key puts down whatever is held, one hand or two.
                     if (!held) TryTake();
-                    else Place();
+                    else if (!held.IsBulkyThrowable) Place();
                 }
             }
             var key = keyboard[throwKey == Key.None ? takeKey : throwKey];
@@ -383,7 +383,8 @@ namespace DarkFantasy.Items
             }
             if (!sameItem) return;
             if (held.UsesHeavyPlacement) { Place(); return; }
-            if (throwKey != Key.None || HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
+            if ((throwKey != Key.None && !held.IsBulkyThrowable) ||
+                HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
             {
                 float power = Mathf.Max(throwKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
                 if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
@@ -794,7 +795,9 @@ namespace DarkFantasy.Items
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Aim at a surface · E — put down\nWheel — rotate · R + mouse — tilt · Shift — 15° step");
             if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
-                GUI.Label(new Rect(16f, Screen.height - 42f, 290f, 30f), takeKey + " — put down · " + throwKey + " — throw");
+                GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
+                    ? throwKey + " — release · hold " + throwKey + " — throw"
+                    : takeKey + " — put down · " + throwKey + " — throw");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null

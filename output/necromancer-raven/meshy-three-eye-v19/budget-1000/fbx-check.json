@@ -1,0 +1,17 @@
+{
+  "mesh_objects": 1,
+  "triangles_after_reimport": 998,
+  "uvs_present": true,
+  "images": [
+    {
+      "name": "Image_0",
+      "size": [
+        2048,
+        2048
+      ],
+      "packed": true
+    }
+  ],
+  "passed": true,
+  "scope": "FBX structure and texture round-trip, not native Unity or animation."
+}

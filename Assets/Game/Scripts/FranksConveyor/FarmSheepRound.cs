@@ -33,6 +33,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly NetworkVariable<byte> stage = new();
         private readonly NetworkList<SheepState> flock = new();
         private readonly NetworkVariable<bool> closeCage = new();
+        private readonly NetworkVariable<byte> savedCheckpoint = new(byte.MaxValue);
         private readonly HashSet<CharacterController> knownControllers = new();
         private readonly HashSet<ulong> throughDoor = new();
         private ulong[] party = Array.Empty<ulong>();
@@ -53,6 +54,78 @@ namespace DarkFantasy.FranksConveyor
         private bool focusedLead;
         private bool focusedCage;
         private DoorInteract entranceDoor;
+        internal ConveyorLevel CheckpointLevel { get; set; }
+
+        internal sealed class Checkpoint
+        {
+            internal byte Stage;
+            internal bool CageClosed;
+            internal Pose Frank;
+            internal ulong[] Party;
+            internal ulong[] ThroughDoor;
+            internal SheepState[] Flock;
+            internal Pose[] Animals;
+        }
+
+        internal Checkpoint CaptureCheckpoint()
+        {
+            if (!IsSpawned || !IsServer) return null;
+            var state = new Checkpoint
+            {
+                Stage = stage.Value, CageClosed = closeCage.Value, Party = (ulong[])party.Clone(),
+                ThroughDoor = new List<ulong>(throughDoor).ToArray(),
+                Frank = new Pose(frankActor.position, frankActor.rotation),
+                Flock = new SheepState[flock.Count], Animals = new Pose[flock.Count]
+            };
+            for (int i = 0; i < flock.Count; i++)
+            {
+                state.Flock[i] = flock[i];
+                var animal = animals[i].transform;
+                state.Animals[i] = new Pose(animal.position, animal.rotation);
+            }
+            return state;
+        }
+
+        internal void RestoreCheckpoint(Checkpoint state)
+        {
+            if (!IsSpawned || !IsServer || state == null) return;
+            stage.Value = state.Stage;
+            closeCage.Value = state.CageClosed;
+            party = (ulong[])state.Party.Clone();
+            throughDoor.Clear();
+            throughDoor.UnionWith(state.ThroughDoor);
+            frankActor.SetPositionAndRotation(state.Frank.position, state.Frank.rotation);
+            for (int i = 0; i < state.Flock.Length; i++)
+            {
+                flock[i] = state.Flock[i];
+                animals[i].StopFollowing();
+                var pose = state.Animals[i];
+                var sync = animals[i].GetComponent<Unity.Netcode.Components.NetworkTransform>();
+                if (sync && sync.IsSpawned) sync.Teleport(pose.position, pose.rotation, animals[i].transform.localScale);
+                else animals[i].transform.SetPositionAndRotation(pose.position, pose.rotation);
+            }
+        }
+
+        internal void SendCheckpoint(FarmCheckpoint id, bool restore)
+        {
+            if (!IsSpawned || !IsServer) return;
+            if (!restore) savedCheckpoint.Value = (byte)id;
+            CheckpointRpc((byte)id, restore);
+        }
+
+        internal void BindCheckpointLevel(ConveyorLevel level)
+        {
+            CheckpointLevel = level;
+            if (IsSpawned && !IsServer && savedCheckpoint.Value != byte.MaxValue)
+                level.ReceiveCheckpoint((FarmCheckpoint)savedCheckpoint.Value, false);
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void CheckpointRpc(byte id, bool restore)
+        {
+            if (!CheckpointLevel) CheckpointLevel = FindFirstObjectByType<ConveyorLevel>();
+            if (CheckpointLevel) CheckpointLevel.ReceiveCheckpoint((FarmCheckpoint)id, restore);
+        }
 
         public bool Briefed => stage.Value >= 1;
         public bool HouseClosed => stage.Value >= 3;
@@ -422,6 +495,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnGUI()
         {
+            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };

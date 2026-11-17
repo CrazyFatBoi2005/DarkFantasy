@@ -27,10 +27,18 @@ namespace DarkFantasy.EditorTests
                 data.FindProperty("displayName").stringValue="Secret artifact";data.ApplyModifiedPropertiesWithoutUndo();
                 var identity=go.AddComponent<ItemIdentity>();identity.SetKnown(false);
                 Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Unknown item"));
+                Assert.That(GameplayHudModel.CanPreview(item),Is.False,"A thumbnail must not disclose an unknown identity.");
                 identity.SetKnown(true);Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Secret artifact"));
+                Assert.That(GameplayHudModel.CanPreview(item),Is.True);
+                Assert.That(GameplayHudModel.CanPreview(null),Is.False);
             }
             finally{Object.DestroyImmediate(go);}
         }
+        [TestCase("E","E — Take")]
+        [TestCase("F","F — Take")]
+        [TestCase("","")]
+        public void PickupPromptUsesTheActualInteractionBinding(string key,string expected)
+            => Assert.That(GameplayHudModel.PickupAction(key),Is.EqualTo(expected));
         [UnityTest]
         public IEnumerator LocalBindingReleasesLegacyHudAndRendersPixelView()
         {
@@ -50,6 +58,11 @@ namespace DarkFantasy.EditorTests
                 // Batch mode refuses OS cursor capture; inject only that environmental signal.
                 typeof(GameplayHudPresenter).GetMethod("Refresh",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(presenter,new object[]{true});
                 Assert.That(hands.HudPresentationOwner,Is.EqualTo(presenter), $"view={view.isActiveAndEnabled} cam={hands.OwnerViewCamera} enabled={camera.isActiveAndEnabled} cursor={Cursor.lockState} menu={AdaptiveMainMenu.IsOpen}");Assert.That(view.IsVisible,Is.True);
+                using(GameplayInputGate.Acquire())
+                {
+                    typeof(GameplayHudPresenter).GetMethod("Refresh",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(presenter,new object[]{true});
+                    Assert.That(view.IsVisible,Is.False);Assert.That(hands.HudPresentationOwner,Is.Null);
+                }
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
                 var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
                 view.Present(model);

@@ -33,6 +33,14 @@ namespace DarkFantasy.Dialogue
         private readonly Dictionary<int, SoloRun> solos = new Dictionary<int, SoloRun>();
         private readonly List<SoloRun> soloScratch = new List<SoloRun>();
 
+        public bool TryGetSoloParticipant(string sourceId, out ulong clientId)
+        {
+            foreach (var run in solos.Values)
+                if (run.SourceId == sourceId) { clientId = run.Player; return true; }
+            clientId = default;
+            return false;
+        }
+
         private bool StartSolo(ulong initiator, DialogueSource source, DialogueGraph graph)
         {
             if (!registry.TryReserve(source.SourceId, new[] { initiator }, out int id)) return false;
@@ -55,16 +63,17 @@ namespace DarkFantasy.Dialogue
         private void PublishNode(SoloRun run, double now)
         {
             var node = run.Session.Current; run.Waiting = false; run.Terminal = node.IsTerminal;
+            string text = node.TextVariant(node.TextVariantCount > 1 ? UnityEngine.Random.Range(0, node.TextVariantCount) : 0);
             var choices = new ChoiceMsg[node.Choices.Count];
             for (int i = 0; i < choices.Length; i++) choices[i] = new ChoiceMsg { Id = node.Choices[i].Id, Text = node.Choices[i].Text };
             SendSoloNode(run, new SoloNodeMsg
             {
                 RunId = run.Id, Revision = run.Session.Revision, SourceId = run.SourceId,
-                Speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, Text = node.Text, Choices = choices,
+                Speaker = string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, Text = text, Choices = choices,
                 Waiting = run.Terminal, Closing = run.Terminal
             });
-            SetLine(run, false, string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, node.Text, now);
-            if (run.Terminal) { run.Waiting = true; run.Deadline = now + Reading(node.Text); } // spoken, then the run completes by itself
+            SetLine(run, false, string.IsNullOrEmpty(node.Speaker) ? run.SpeakerName : node.Speaker, text, now);
+            if (run.Terminal) { run.Waiting = true; run.Deadline = now + Reading(text); } // spoken, then the run completes by itself
         }
 
         // Observers get the spoken line only; the participant has its own panel, so it is excluded to avoid a duplicate.

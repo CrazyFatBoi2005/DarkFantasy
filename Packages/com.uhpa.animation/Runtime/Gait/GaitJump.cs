@@ -87,6 +87,7 @@ namespace UHPA.Gait
             switch (jump.Phase)
             {
                 case UHPAJumpPhase.None:
+                case UHPAJumpPhase.Land:
                     if (input.JumpRequested != 0)
                     {
                         // Retain only the depth that fits the accepted input window relative to the
@@ -112,6 +113,9 @@ namespace UHPA.Gait
                         if (airborne) EnterFlight(ref state, body, s, input);
                     }
                     else if (fell) EnterFlight(ref state, body, s, input);
+                    else if (jump.Phase == UHPAJumpPhase.Land && jump.Seconds * jump.Omega >= 4f
+                        && math.abs(jump.Offset) < 1e-3f * length && math.abs(jump.OffsetVelocity) < 1e-2f * math.sqrt(s.Gravity * length))
+                        jump.Phase = UHPAJumpPhase.None;
                     break;
                 case UHPAJumpPhase.Crouch:
                     if (airborne) EnterFlight(ref state, body, s, input);
@@ -140,11 +144,6 @@ namespace UHPA.Gait
                         jump.RootVerticalVelocity = rootVelocity;
                     }
                     else if (reported) Land(ref state, body, s, input);
-                    break;
-                case UHPAJumpPhase.Land:
-                    if (fell) EnterFlight(ref state, body, s, input);
-                    else if (jump.Seconds * jump.Omega >= 4f && math.abs(jump.Offset) < 1e-3f * length && math.abs(jump.OffsetVelocity) < 1e-2f * math.sqrt(s.Gravity * length))
-                        jump.Phase = UHPAJumpPhase.None;
                     break;
             }
             // The response window is deliberately shorter than a human maximal jump. Reverse the

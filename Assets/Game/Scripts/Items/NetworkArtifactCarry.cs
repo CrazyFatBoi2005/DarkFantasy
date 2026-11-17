@@ -159,6 +159,20 @@ namespace DarkFantasy.Items
             if (!Registry.Release(NetworkObjectId, state.Carrier, state.Revision)) return false;
             Publish(velocity); return true;
         }
+        public void ServerRestoreCheckpointPose(Pose pose)
+        {
+            if (!IsSpawned || !IsServer) return;
+            ServerRelease();
+            pendingLaunch = null;
+            transform.SetPositionAndRotation(pose.position, pose.rotation);
+            if (body)
+            {
+                body.position = pose.position;
+                body.rotation = pose.rotation;
+                if (!body.isKinematic) body.linearVelocity = body.angularVelocity = Vector3.zero;
+            }
+            Publish(Vector3.zero);
+        }
         public bool ServerGive(NetworkObject recipient)
         {
             if (!IsServer || !Eligible(recipient, true) || !Registry.Take(NetworkObjectId,recipient.NetworkObjectId,snapshot.Value.Revision)) return false;

@@ -1,0 +1,97 @@
+[
+  {
+    "file": "budget-1000/budget-front-unlit.png",
+    "bytes": 128357,
+    "sha256": "f7b328f3ffcece5ed00df0db2069a93697b0c5ec600e136c52e7dc41032987ce"
+  },
+  {
+    "file": "budget-1000/fbx-check.json",
+    "bytes": 329,
+    "sha256": "079b257ca524a37a31f94c5f2baefbcc0e5605e74f4e0fb3895de63ce43c518f"
+  },
+  {
+    "file": "budget-1000/optimization-report.json",
+    "bytes": 1177,
+    "sha256": "a0f9c5d239506d899d8d98fcfad760e06d59165b819a735e8584494c66d4b68c"
+  },
+  {
+    "file": "budget-1000/preview-front.png",
+    "bytes": 124179,
+    "sha256": "39c9f15e1030518e401e636838de3f9263686523633ef4997805954a9a7820c5"
+  },
+  {
+    "file": "budget-1000/preview-head.png",
+    "bytes": 98942,
+    "sha256": "529e0c4ae0f3c73f256e6920f7661e06ad77e68fef11a089d5c9f553ade889f1"
+  },
+  {
+    "file": "budget-1000/preview-threequarter.png",
+    "bytes": 122555,
+    "sha256": "e66acc826a645ec6c27b96d3fa28dc9ad121a764f73296aad4d921e51f3f8860"
+  },
+  {
+    "file": "budget-1000/Raven_Albedo_2K.png",
+    "bytes": 2706008,
+    "sha256": "3144ac081ee78319dff14a9f490e961aab0a159e20c3e34bd8e8ba8540023fbf"
+  },
+  {
+    "file": "budget-1000/Raven_ThreeEye_PSX.blend",
+    "bytes": 3198971,
+    "sha256": "e30a7c84ce0fa78f8fbe2fd220e6c2eca572d02f1420eac1fef254d20a3e9a33"
+  },
+  {
+    "file": "budget-1000/Raven_ThreeEye_PSX_1000.fbx",
+    "bytes": 2772796,
+    "sha256": "f41be5640603cccb15d1354b43b6eb3552fe054d6c87a7d1766ddd4e224eaee4"
+  },
+  {
+    "file": "budget-1000/Raven_ThreeEye_PSX_1000.glb",
+    "bytes": 2780372,
+    "sha256": "1c949778c4b11182a9aa86929afa70ccd897145e6e86962ee354004aa70a6b62"
+  },
+  {
+    "file": "budget-1000/source-front-unlit.png",
+    "bytes": 128285,
+    "sha256": "657ad84ac317a311a9f5d11738b417d028cf527bb53b24eb852535fe58229cee"
+  },
+  {
+    "file": "budget-1000/visual-comparison.json",
+    "bytes": 259,
+    "sha256": "2f7ce7dc373e006161430b8140c8a26f56f86ab00cbabded47bad4faf3eac924"
+  },
+  {
+    "file": "budget-1000/inspection/actual-back.png",
+    "bytes": 70252,
+    "sha256": "f42f366d19035379595543ee6f748b8085fd203d5de85613404e591404eeb250"
+  },
+  {
+    "file": "budget-1000/inspection/actual-front.png",
+    "bytes": 79806,
+    "sha256": "7baab5c4442febe66540b473d0207b5667b48bfcef32d41df2cec350dac26fee"
+  },
+  {
+    "file": "budget-1000/inspection/actual-left.png",
+    "bytes": 48999,
+    "sha256": "9b765db5d48b42b426df942f7b50289e45168aef3107e6e3d91e824e28ae48d8"
+  },
+  {
+    "file": "budget-1000/inspection/actual-threequarter.png",
+    "bytes": 77338,
+    "sha256": "68320cebbc45243858acf1e89a95a719d11fdd1b0b8f7194a4a0003682037861"
+  },
+  {
+    "file": "budget-1000/inspection/embedded-base-color-0.png",
+    "bytes": 2706008,
+    "sha256": "3144ac081ee78319dff14a9f490e961aab0a159e20c3e34bd8e8ba8540023fbf"
+  },
+  {
+    "file": "budget-1000/inspection/inspection.json",
+    "bytes": 1439,
+    "sha256": "e83768c8e82e5716ab45021eee9c5403bd319a5134dcf4ce4312321f4ec4d7ea"
+  },
+  {
+    "file": "budget-1000/inspection/source-renders.json",
+    "bytes": 818,
+    "sha256": "838dad26ccd4d573b993d29f1f39516890052eb96332249f70967363cb3ed76e"
+  }
+]

@@ -166,6 +166,9 @@ namespace DarkFantasy.Locomotion
         private Animator clipAnimator;
         private Transform clipRoot;
         private Transform[] clipBones, bodyBones;
+        private Vector3[] standingPositions;
+        private Quaternion[] standingRotations;
+        private bool standingPresentationReady;
         private int hipsIndex = -1;
         private int[] spineIndices;
         private Transform[] characterBones;
@@ -223,6 +226,16 @@ namespace DarkFantasy.Locomotion
         public string Problem { get; private set; }
         public WatcherMotionSet MotionSet => motionSet;
         public Animator ClipAnimator => clipAnimator;
+        public bool HasStandingPresentation => standingPresentationReady;
+        // Inventory receives pose data on its visual-only replica; the possessed rig is never rewritten.
+        public bool CopyStandingPresentation(IReadOnlyDictionary<Transform, Transform> destinations)
+        {
+            if (!standingPresentationReady || bodyBones == null) return false;
+            for (int i = 0; i < bodyBones.Length; i++)
+                if (bodyBones[i] && destinations.TryGetValue(bodyBones[i], out var destination) && destination)
+                    destination.SetLocalPositionAndRotation(standingPositions[i], standingRotations[i]);
+            return true;
+        }
         public float MasterWeight { get => masterWeight; set => masterWeight = Mathf.Clamp01(value); }
         public float FootPlantingWeight { get => footPlantingWeight; set => footPlantingWeight = Mathf.Clamp01(value); }
         public float ChestFacingWeight { get => chestFacingWeight; set => chestFacingWeight = Mathf.Clamp01(value); }
@@ -303,6 +316,7 @@ namespace DarkFantasy.Locomotion
         // A bones-only copy of the model, in the same place under the player, with its own Animator.
         private void BuildClipSkeleton()
         {
+            standingPresentationReady = false;
             Animator model = null;
             foreach (var candidate in GetComponentsInChildren<Animator>())
                 if (candidate.GetComponentInChildren<SkinnedMeshRenderer>() != null) { model = candidate; break; }
@@ -903,6 +917,20 @@ namespace DarkFantasy.Locomotion
             }
             FaceChest(w);
             ApplyCharacter(w, dt);
+            if (action == Action.Stand && !moving && source.IsGrounded && w >= .999f && actionSeconds >= .25f)
+            {
+                if (standingPositions == null || standingPositions.Length != bodyBones.Length)
+                {
+                    standingPositions = new Vector3[bodyBones.Length];
+                    standingRotations = new Quaternion[bodyBones.Length];
+                }
+                for (int i = 0; i < bodyBones.Length; i++)
+                {
+                    standingPositions[i] = bodyBones[i].localPosition;
+                    standingRotations[i] = bodyBones[i].localRotation;
+                }
+                standingPresentationReady = true;
+            }
         }
 
         /// <summary>Elbow bend in degrees that the library clips already have in a relaxed stand.</summary>
