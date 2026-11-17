@@ -443,7 +443,6 @@ namespace DarkFantasy.EditorTests
                 var camera = actor.GetComponentInChildren<Camera>();
                 var eye = camera.GetComponent<PlayerHeadCamera>();
                 mover.Autopilot = true;
-                ragdoll.FallFeedbackEnabled = true;
                 float baseFov = camera.fieldOfView;
                 float fastest = 0f, expandedFov = baseFov;
                 float deadline = Time.realtimeSinceStartup + 20f;

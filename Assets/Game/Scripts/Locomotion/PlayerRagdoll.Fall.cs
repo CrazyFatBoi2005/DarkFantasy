@@ -13,8 +13,6 @@ namespace DarkFantasy.Locomotion
         private float warningAmount, appliedFieldOfView, windTravel;
         private Texture2D windStreak;
 
-        public bool FallFeedbackEnabled { get; set; }
-
         public static float FallWarningIntensity(float verticalSpeed, float warningSpeed, float fullEffectSpeed)
             => Mathf.InverseLerp(warningSpeed, fullEffectSpeed, -verticalSpeed);
 
@@ -32,7 +30,7 @@ namespace DarkFantasy.Locomotion
             if (!eyeCamera || !GameplayView.IsGameplayView(eyeCamera)) { ResetFallWarning(); return; }
             var walker = mover as PlayerBodyMover;
             float vertical = 0f;
-            if (FallFeedbackEnabled && !Dead && walker && walker.isActiveAndEnabled && !walker.IsGrounded) vertical = walker.VerticalSpeed;
+            if (!Dead && walker && walker.isActiveAndEnabled && !walker.IsGrounded) vertical = walker.VerticalSpeed;
             float want = FallWarningIntensity(vertical, fallWarningSpeed, fullFallFeedbackSpeed);
             warningAmount = Mathf.MoveTowards(warningAmount, want, Time.unscaledDeltaTime / (want > warningAmount ? .12f : .2f));
             windTravel = Mathf.Repeat(windTravel + Time.unscaledDeltaTime * (.75f + .65f * warningAmount), 4f);
