@@ -1,0 +1,195 @@
+using DarkFantasy.FranksConveyor;
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.RenderGraphModule.Util;
+using UnityEngine.Rendering.Universal;
+
+namespace DarkFantasy.Rendering
+{
+    public sealed class RavenAuraFeature : ScriptableRendererFeature
+    {
+        [SerializeField] Shader shader;
+        [SerializeField] Texture2D cracks;
+        [SerializeField] Mesh sphere, quad;
+        Material material;
+        Mesh strip;
+        AuraPass pass;
+
+        public override void Create()
+        {
+            Dispose(true);
+            if (!shader || !cracks || !sphere || !quad) return;
+            material = CoreUtils.CreateEngineMaterial(shader);
+            material.SetTexture("_CrackMap", cracks);
+            strip = MakeStrip();
+            pass = new AuraPass(material, sphere, quad, strip)
+            {
+                // The colour copy must include the Readable grading and post-process billboards.
+                renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing + 5,
+                requiresIntermediateTexture = true,
+            };
+        }
+
+        public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
+        {
+            var raven = RavenArrivalLook.VisibleRaven;
+            var camera = data.cameraData.camera;
+            if (pass == null || !raven || !raven.Head || !raven.VisualRoot || camera.cameraType != CameraType.Game
+                || (camera.cullingMask & (1 << raven.gameObject.layer)) == 0)
+                return;
+            var center = raven.VisualRoot.position + Vector3.up * .245f;
+            var view = camera.WorldToViewportPoint(center);
+            if (view.z <= .35f + camera.nearClipPlane || view.z > camera.farClipPlane) return;
+            renderer.EnqueuePass(pass);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            CoreUtils.Destroy(material);
+            CoreUtils.Destroy(strip);
+            material = null;
+            strip = null;
+            pass = null;
+        }
+
+        static Mesh MakeStrip()
+        {
+            const int segments = 7;
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uv = new Vector2[vertices.Length];
+            var indices = new int[segments * 6];
+            for (int i = 0; i <= segments; i++)
+            {
+                int v = i * 2;
+                uv[v] = new Vector2((float)i / segments, 0);
+                uv[v + 1] = new Vector2((float)i / segments, 1);
+                if (i == segments) break;
+                int j = i * 6;
+                indices[j] = v; indices[j + 1] = v + 1; indices[j + 2] = v + 2;
+                indices[j + 3] = v + 2; indices[j + 4] = v + 1; indices[j + 5] = v + 3;
+            }
+            var mesh = new Mesh { name = "Raven eye thread", hideFlags = HideFlags.HideAndDontSave, vertices = vertices, uv = uv, triangles = indices };
+            mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        sealed class AuraPass : ScriptableRenderPass
+        {
+            static readonly int Scene = Shader.PropertyToID("_RavenAuraScene");
+            static readonly int Mask = Shader.PropertyToID("_RavenAuraMask");
+            static readonly int EyeStart = Shader.PropertyToID("_EyeStart");
+            static readonly int EyeSide = Shader.PropertyToID("_EyeSide");
+            static readonly int EyeForward = Shader.PropertyToID("_EyeForward");
+            static readonly int Thread = Shader.PropertyToID("_Thread");
+            static readonly Vector3[] Eyes =
+            {
+                new(.0703f, .121f, .139f), new(-.0737f, .121f, .134f), new(-.0017f, .169f, .163f),
+            };
+            readonly Material material;
+            readonly Mesh sphere, quad, strip;
+            readonly MaterialPropertyBlock properties = new();
+            readonly Plane[] planes = new Plane[6];
+
+            public AuraPass(Material material, Mesh sphere, Mesh quad, Mesh strip)
+            {
+                this.material = material;
+                this.sphere = sphere;
+                this.quad = quad;
+                this.strip = strip;
+            }
+
+            sealed class Data
+            {
+                public AuraPass pass;
+                public RavenArrivalLook raven;
+                public Camera camera;
+                public Vector3 center;
+                public TextureHandle scene, mask;
+            }
+
+            public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
+            {
+                var raven = RavenArrivalLook.VisibleRaven;
+                if (!raven) return;
+                var camera = frame.Get<UniversalCameraData>().camera;
+                var center = raven.VisualRoot.position + Vector3.up * .245f;
+                GeometryUtility.CalculateFrustumPlanes(camera, planes);
+                if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(center, Vector3.one * .70f))) return;
+                var resources = frame.Get<UniversalResourceData>();
+                var color = resources.activeColorTexture;
+                var depth = resources.activeDepthTexture;
+                if (resources.isActiveTargetBackBuffer || !depth.IsValid()) return;
+
+                var desc = graph.GetTextureDesc(color);
+                desc.name = "Raven aura scene colour";
+                var scene = graph.CreateTexture(desc);
+                graph.AddCopyPass(color, scene, "Copy scene colour for raven aura");
+
+                desc.name = "Raven feather matte";
+                desc.colorFormat = GraphicsFormat.R8_UNorm;
+                desc.clearBuffer = true;
+                desc.clearColor = Color.clear;
+                var mask = graph.CreateTexture(desc);
+                using (var builder = graph.AddRasterRenderPass<Data>("Mask visible raven feathers", out var data))
+                {
+                    data.pass = this;
+                    data.raven = raven;
+                    builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
+                    builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
+                    builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
+                    {
+                        foreach (var mesh in d.raven.FeatherMeshes)
+                            if (mesh && mesh.enabled && mesh.gameObject.activeInHierarchy)
+                                ctx.cmd.DrawRenderer(mesh, d.pass.material, 0, 0);
+                    });
+                }
+                using (var builder = graph.AddRasterRenderPass<Data>("Raven inversion and eye magic", out var data))
+                {
+                    data.pass = this;
+                    data.raven = raven;
+                    data.camera = camera;
+                    data.center = center;
+                    data.scene = scene;
+                    data.mask = mask;
+                    builder.UseTexture(scene);
+                    builder.UseTexture(mask);
+                    builder.SetRenderAttachment(color, 0, AccessFlags.ReadWrite);
+                    builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
+                    builder.AllowGlobalStateModification(true);
+                    builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) => d.pass.Draw(d, ctx.cmd));
+                }
+            }
+
+            void Draw(Data data, RasterCommandBuffer cmd)
+            {
+                var head = data.raven.Head;
+                var camera = data.camera.transform;
+                var body = data.raven.VisualRoot;
+                cmd.SetGlobalTexture(Scene, data.scene);
+                cmd.SetGlobalTexture(Mask, data.mask);
+                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * .70f), material, 0, 1);
+                float frame = Mathf.Floor(Time.unscaledTime * 8);
+                for (int i = 0; i < Eyes.Length; i++)
+                {
+                    var eye = head.TransformPoint(Eyes[i]);
+                    var front = (camera.position - eye).normalized * .006f;
+                    cmd.DrawMesh(quad, Matrix4x4.TRS(eye + front, camera.rotation, Vector3.one * (i == 2 ? .041f : .034f)), material, 0, 2);
+                    var side = head.right * (i == 0 ? 1 : -1);
+                    for (int j = 0; j < 2; j++)
+                    {
+                        float phase = Mathf.Repeat(frame * (.145f + i * .013f) + j * .47f + i * .37f, 1);
+                        var spark = eye + front + side * (.075f * phase) - head.forward * (.09f * phase) - Vector3.up * (.075f * phase * phase);
+                        cmd.DrawMesh(quad, Matrix4x4.TRS(spark, camera.rotation, Vector3.one * Mathf.Lerp(.013f, .003f, phase)), material, 0, 2);
+                        properties.SetVector(EyeStart, eye + front);
+                        properties.SetVector(EyeSide, side);
+                        properties.SetVector(EyeForward, head.forward);
+                        properties.SetVector(Thread, new Vector4(j == 0 ? .0062f : .0048f, i * 13 + j * 3, j, frame));
+                        cmd.DrawMesh(strip, Matrix4x4.identity, material, 0, 3, properties);
+                    }
+                }
+            }
+        }
+    }
+}
