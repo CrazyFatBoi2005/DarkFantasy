@@ -64,6 +64,7 @@ Shader "Hidden/DarkFantasy/RavenAura"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            float _EnvelopeOpacity;
             half4 Frag(MeshOutput i) : SV_Target
             {
                 uint2 pixel = uint2(i.position.xy);
@@ -85,7 +86,8 @@ Shader "Hidden/DarkFantasy/RavenAura"
                 float3 reflection = normalize(view + float3(-.48, .58, 0));
                 float sheen = .035 * smoothstep(.87, .985, dot(n, reflection));
                 float3 through = lerp(negative, scene, bird * (1 - sheen));
-                return half4(through * inner * (1 - .84 * smoothstep(.22, .64, crack)), 1);
+                float3 shell = through * inner * (1 - .84 * smoothstep(.22, .64, crack));
+                return half4(lerp(scene, shell, _EnvelopeOpacity), 1);
             }
             ENDHLSL
         }

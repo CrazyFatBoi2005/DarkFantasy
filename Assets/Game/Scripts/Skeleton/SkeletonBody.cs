@@ -427,6 +427,7 @@ namespace DarkFantasy.Skeleton
                 GUI.depth = depth;
                 return;
             }
+            if (InputBlocked) return;
             if (skull && skull.Location != PartLocation.Installed)
                 GUI.Label(new Rect(20, 70, 650, 25), skull.Location == PartLocation.Carried
                     ? "Вас несут. Можно осматриваться; присоединяет напарник."

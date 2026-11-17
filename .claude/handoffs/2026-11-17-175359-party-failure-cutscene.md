@@ -32,7 +32,7 @@ Read the PR diff for the canonical changes. Unity-generated material, registry a
 
 ## Decisions Made
 
-Use the live scene raven model and shared eye coordinates. Give the player an explicit failure caption and impact during the first half second. The two synthesized lines are placeholders for separately choosing text and voice.
+Use the live scene raven model and shared eye coordinates. Use the impact and a complete blackout during the first half second; the user removed the failure caption. Ease the reveal from black, frame the perched raven from farther away, and use the actual scene inversion pass on the portrait camera. The user approved retaining the two synthesized lines for now.
 
 ## Assumptions Made
 

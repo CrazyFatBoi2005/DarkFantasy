@@ -1,4 +1,4 @@
-Unity 6000.5.10f1, FranksConveyor, macOS Development build with capture instrumentation.
+Unity 6000.5.10f1, FranksConveyor, macOS Development build. Wider raven framing with the existing inversion pass and a clean blackout.
 
 [normal / host]
 READY: two network players

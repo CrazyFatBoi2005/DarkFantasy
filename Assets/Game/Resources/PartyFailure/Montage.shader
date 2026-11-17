@@ -14,6 +14,7 @@ Shader "Hidden/DarkFantasy/PartyFailure"
             #include "UnityCG.cginc"
 
             sampler2D _MainTex;
+            float4 _MainTex_TexelSize;
             float _Elapsed, _Aspect;
             float4 _Eyes[3];
 
@@ -60,10 +61,9 @@ Shader "Hidden/DarkFantasy/PartyFailure"
             fixed4 frag(v2f_img i) : SV_Target
             {
                 float2 p = (float2(i.uv.x, 1-i.uv.y) - .5) * float2(_Aspect,1);
-                // The square portrait is centered at the height of the viewport.
-                float2 uv = p + .5;
+                float2 uv = float2(p.x * _MainTex_TexelSize.w / _MainTex_TexelSize.z, p.y) + .5;
                 float3 raven = tex2D(_MainTex, float2(uv.x, 1-uv.y)).rgb *
-                    (1-smoothstep(.48,.5,abs(p.x)));
+                    (1-smoothstep(.48,.5,abs(uv.x - .5)));
                 float vignette = 1 - smoothstep(.26, .88, length(p));
                 raven *= vignette * (1 - smoothstep(7.8,8.8,_Elapsed));
 
@@ -83,7 +83,7 @@ Shader "Hidden/DarkFantasy/PartyFailure"
                 raven += ember * (ring * streak + .19 * Glow(p,0,.18)) * smoothstep(8.4,9,_Elapsed);
 
                 if (_Elapsed < 2)
-                    raven *= smoothstep(.5,.58,_Elapsed) *
+                    raven *= smoothstep(.58,1.84,_Elapsed) *
                         (1 - BlackFragment(p * 9, saturate((_Elapsed - .5) / 1.47)));
                 return fixed4(raven, 1-smoothstep(9,12,_Elapsed));
             }

@@ -1,5 +1,6 @@
 using System;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Rendering;
 using DarkFantasy.UI;
 using Unity.Netcode;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace DarkFantasy.FranksConveyor
     internal sealed class PartyFailureCutscene : MonoBehaviour
     {
         internal const float Blackout = .5f;
+        private const float FadeToBlackSeconds = .36f;
         internal const float Return = 9f;
         internal const float Duration = 12f;
 
@@ -66,7 +68,7 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             float t = Elapsed;
-            AudioListener.volume = volume * (t < Blackout ? 1 - Mathf.SmoothStep(0, 1, t / Blackout) :
+            AudioListener.volume = volume * (t < Blackout ? 1 - 1 - Mathf.Pow(1 - Mathf.Clamp01(t / FadeToBlackSeconds), 2) :
                 Mathf.SmoothStep(0, 1, (t - Return) / (Duration - Return)));
             if (t >= 0 && sound.clip && t < sound.clip.length && !sound.isPlaying)
             {
@@ -100,19 +102,19 @@ namespace DarkFantasy.FranksConveyor
             }
             else
             {
-                float alpha = t < Blackout ? Mathf.SmoothStep(0, 1, t / Blackout) :
+                float alpha = t < Blackout ? 1 - Mathf.Pow(1 - Mathf.Clamp01(t / FadeToBlackSeconds), 2) :
                     1 - Mathf.SmoothStep(0, 1, (t - Return) / (Duration - Return));
                 GUI.color = new Color(0, 0, 0, alpha);
                 GUI.DrawTexture(rect, Texture2D.whiteTexture);
             }
-            caption ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            caption.fontSize = Mathf.Max(18, Screen.height / (t < .95f ? 25 : 34));
-            GUI.color = new Color(.945f, .902f, .8f);
-            if (t < .95f)
-                GUI.Label(rect, "ВЫЛАЗКА ПРОВАЛЕНА", caption);
-            else if (t >= 2 && t < 7)
+            if (t >= 2 && t < 7)
+            {
+                caption ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                caption.fontSize = Mathf.Max(18, Screen.height / 34);
+                GUI.color = new Color(.945f, .902f, .8f);
                 GUI.Label(new Rect(0, rect.height * .83f, rect.width, rect.height * .12f),
                     t < 4.45f ? "Все нити оборвались." : "Начните с последней опоры.", caption);
+            }
             GUI.color = oldColor;
             GUI.depth = oldDepth;
         }
@@ -140,7 +142,8 @@ namespace DarkFantasy.FranksConveyor
             // Use the equipment preview layer; this stage is active only inside its isolated render.
             private const int Layer = 30;
             private readonly GameObject stage;
-            private readonly Transform head;
+            private readonly Transform visual, head;
+            private readonly Renderer[] feathers;
             private readonly Animation pose;
             private readonly Camera view;
             private readonly Light key;
@@ -152,6 +155,7 @@ namespace DarkFantasy.FranksConveyor
                 stage.transform.position = Vector3.down * 500;
                 stage.SetActive(false);
                 var model = Instantiate(source.VisualRoot.gameObject, stage.transform, false);
+                visual = model.transform;
                 model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 foreach (var node in model.GetComponentsInChildren<Transform>(true))
                     node.gameObject.layer = Layer;
@@ -159,6 +163,8 @@ namespace DarkFantasy.FranksConveyor
                     particles.enabled = false;
                 foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                     skin.updateWhenOffscreen = true;
+                feathers = Array.FindAll(model.GetComponentsInChildren<Renderer>(true),
+                    renderer => renderer is MeshRenderer or SkinnedMeshRenderer);
                 head = Array.Find(model.GetComponentsInChildren<Transform>(true), node => node.name == source.Head.name);
                 pose = model.GetComponentInChildren<Animation>(true);
 
@@ -177,6 +183,8 @@ namespace DarkFantasy.FranksConveyor
                 view.nearClipPlane = .01f;
                 view.farClipPlane = 5f;
                 var settings = view.GetUniversalAdditionalCameraData();
+                // The Readable renderer owns the original inversion pass; grading is disabled for this preview.
+                settings.SetRenderer(1);
                 settings.renderPostProcessing = false;
                 settings.renderShadows = false;
 
@@ -189,9 +197,9 @@ namespace DarkFantasy.FranksConveyor
                 key.color = new Color(.93f, .94f, 1f);
                 key.cullingMask = 1 << Layer;
                 key.shadows = LightShadows.None;
-                Surface = new RenderTexture(768, 768, 24) { wrapMode = TextureWrapMode.Clamp };
+                Surface = new RenderTexture(1024, 576, 24) { wrapMode = TextureWrapMode.Clamp };
                 Surface.Create();
-                view.aspect = 1;
+                view.aspect = Surface.width / (float)Surface.height;
             }
 
             internal void Render(float t, Vector4[] screenEyes)
@@ -211,21 +219,24 @@ namespace DarkFantasy.FranksConveyor
                     head.localRotation = RavenArrivalLook.Rotation(new Vector3(0, 5 * Mathf.Sin(t * 2) * lean, 3 * Mathf.Sin(t * 3) * lean));
                     var eyeCenter = head.TransformPoint(new Vector3(0, .137f, .147f));
                     float zoom = Mathf.SmoothStep(0, 1, (t - 7f) / 1.45f);
-                    var center = Vector3.Lerp(eyeCenter - Vector3.up * .12f, eyeCenter, zoom);
-                    view.orthographicSize = Mathf.Lerp(.34f, .081f, zoom);
+                    var center = Vector3.Lerp(eyeCenter - Vector3.up * .20f, eyeCenter, zoom);
+                    view.orthographicSize = Mathf.Lerp(.65f, .081f, zoom);
                     view.transform.SetPositionAndRotation(center + Vector3.forward, Quaternion.LookRotation(Vector3.back));
                     for (int i = 0; i < screenEyes.Length; i++)
                     {
                         var uv = view.WorldToViewportPoint(head.TransformPoint(RavenArrivalLook.EyePositions[i]));
-                        screenEyes[i] = new Vector4(uv.x - .5f, .5f - uv.y, 0, 0);
+                        screenEyes[i] = new Vector4((uv.x - .5f) * view.aspect, .5f - uv.y, 0, 0);
                     }
                     RenderSettings.sun = key;
+                    if (t < 8f)
+                        RavenAuraFeature.Portrait = (view, visual, head, feathers, 1 - Mathf.SmoothStep(0, 1, (t - 7f) / 1f));
                     if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset)
                         UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(view, new UniversalRenderPipeline.SingleCameraRequest { destination = Surface });
                     else { view.targetTexture = Surface; view.Render(); }
                 }
                 finally
                 {
+                    RavenAuraFeature.Portrait = default;
                     RenderSettings.sun = sun;
                     stage.SetActive(false);
                 }

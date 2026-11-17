@@ -14,7 +14,7 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
-        private const string ExpeditionFailureNotice = "Вылазка провалена. Команда вернулась к последней контрольной точке.";
+        private const string CheckpointReturnNotice = "Команда вернулась к последней контрольной точке.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
         private PartyFailureCutscene partyFailure;
         private Transform pendingDefeat;
@@ -234,7 +234,7 @@ namespace DarkFantasy.FranksConveyor
                 RestoreCheckpointWorld(clientCheckpoint);
                 RestoreCheckpointItems(clientCheckpoint, localOnly: true);
                 restoringCheckpoint = null;
-                if (!PartyFailurePlaying) Say(ExpeditionFailureNotice);
+                if (!PartyFailurePlaying) Say(CheckpointReturnNotice);
             }
         }
 
@@ -313,10 +313,10 @@ namespace DarkFantasy.FranksConveyor
             if (!defeated)
                 foreach (var member in partyCheckpoint.Members)
                     if (member) { defeated = member; break; }
-            if (defeated) ResetCaughtParty(defeated, true);
+            if (defeated) ResetCaughtParty(defeated);
         }
 
-        bool ResetCaughtParty(Transform defeated, bool expeditionFailed = false)
+        bool ResetCaughtParty(Transform defeated)
         {
             if (!partyCheckpoint.Restore(defeated, RestoreCheckpointWorld, PlaceCheckpointMember)) return false;
             if (restoringCheckpoint != null)
@@ -338,8 +338,7 @@ namespace DarkFantasy.FranksConveyor
             }
             Physics.SyncTransforms();
             if (!PartyFailurePlaying)
-                Say(expeditionFailed ? ExpeditionFailureNotice :
-                    "Команда вернулась к последней контрольной точке.");
+                Say(CheckpointReturnNotice);
             if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);
             DarkFantasy.Castle.CastleHooks.CheckpointRestored();
             return true;

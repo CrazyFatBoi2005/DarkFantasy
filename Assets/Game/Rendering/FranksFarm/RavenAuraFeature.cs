@@ -42,14 +42,24 @@ namespace DarkFantasy.Rendering
             };
         }
 
+        // The portrait camera renders synchronously and binds only its own cloned feathers.
+        internal static (Camera camera, Transform visual, Transform head, Renderer[] feathers, float opacity) Portrait;
+
+        static (Transform visual, Transform head, Renderer[] feathers) Source(Camera camera)
+        {
+            if (Portrait.camera == camera) return (Portrait.visual, Portrait.head, Portrait.feathers);
+            var raven = RavenArrivalLook.VisibleRaven;
+            return raven && camera.cameraType == CameraType.Game &&
+                (camera.cullingMask & (1 << raven.gameObject.layer)) != 0
+                ? (raven.VisualRoot, raven.Head, raven.FeatherMeshes) : default;
+        }
+
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData data)
         {
-            var raven = RavenArrivalLook.VisibleRaven;
             var camera = data.cameraData.camera;
-            if (pass == null || !raven || !raven.Head || !raven.VisualRoot || camera.cameraType != CameraType.Game
-                || (camera.cullingMask & (1 << raven.gameObject.layer)) == 0)
-                return;
-            var (center, radius) = GetEnvelope(raven.VisualRoot, raven.Head);
+            var (visual, head, _) = Source(camera);
+            if (pass == null || !visual || !head) return;
+            var (center, radius) = GetEnvelope(visual, head);
             // A camera inside the shell should not see a full-screen inversion.
             if ((camera.transform.position - center).sqrMagnitude <= radius * radius) return;
             renderer.EnqueuePass(pass);
@@ -92,10 +102,12 @@ namespace DarkFantasy.Rendering
             static readonly int EyeStart = Shader.PropertyToID("_EyeStart");
             static readonly int EyeSide = Shader.PropertyToID("_EyeSide");
             static readonly int EyeForward = Shader.PropertyToID("_EyeForward");
+            static readonly int EnvelopeOpacity = Shader.PropertyToID("_EnvelopeOpacity");
             static readonly int Thread = Shader.PropertyToID("_Thread");
             readonly Material material;
             readonly Mesh sphere, quad, strip;
             readonly MaterialPropertyBlock properties = new();
+            readonly MaterialPropertyBlock envelope = new();
             readonly Plane[] planes = new Plane[6];
 
             public AuraPass(Material material, Mesh sphere, Mesh quad, Mesh strip)
@@ -109,19 +121,20 @@ namespace DarkFantasy.Rendering
             sealed class Data
             {
                 public AuraPass pass;
-                public RavenArrivalLook raven;
+                public Transform visual, head;
+                public Renderer[] feathers;
                 public Camera camera;
                 public Vector3 center;
-                public float radius;
+                public float radius, opacity;
                 public TextureHandle scene, mask;
             }
 
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
             {
-                var raven = RavenArrivalLook.VisibleRaven;
-                if (!raven) return;
                 var camera = frame.Get<UniversalCameraData>().camera;
-                var (center, radius) = GetEnvelope(raven.VisualRoot, raven.Head);
+                var (visual, head, feathers) = Source(camera);
+                if (!visual || !head) return;
+                var (center, radius) = GetEnvelope(visual, head);
                 GeometryUtility.CalculateFrustumPlanes(camera, planes);
                 if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(center, Vector3.one * (2 * radius)))) return;
                 var resources = frame.Get<UniversalResourceData>();
@@ -142,12 +155,12 @@ namespace DarkFantasy.Rendering
                 using (var builder = graph.AddRasterRenderPass<Data>("Mask visible raven feathers", out var data))
                 {
                     data.pass = this;
-                    data.raven = raven;
+                    data.feathers = feathers;
                     builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
                     builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
                     builder.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
                     {
-                        foreach (var mesh in d.raven.FeatherMeshes)
+                        foreach (var mesh in d.feathers)
                             if (mesh && mesh.enabled && mesh.gameObject.activeInHierarchy)
                                 ctx.cmd.DrawRenderer(mesh, d.pass.material, 0, 0);
                     });
@@ -155,10 +168,12 @@ namespace DarkFantasy.Rendering
                 using (var builder = graph.AddRasterRenderPass<Data>("Raven inversion and eye magic", out var data))
                 {
                     data.pass = this;
-                    data.raven = raven;
+                    data.visual = visual;
+                    data.head = head;
                     data.camera = camera;
                     data.center = center;
                     data.radius = radius;
+                    data.opacity = Portrait.camera == camera ? Portrait.opacity : 1;
                     data.scene = scene;
                     data.mask = mask;
                     builder.UseTexture(scene);
@@ -172,12 +187,13 @@ namespace DarkFantasy.Rendering
 
             void Draw(Data data, RasterCommandBuffer cmd)
             {
-                var head = data.raven.Head;
+                var head = data.head;
                 var camera = data.camera.transform;
-                var body = data.raven.VisualRoot;
+                var body = data.visual;
                 cmd.SetGlobalTexture(Scene, data.scene);
                 cmd.SetGlobalTexture(Mask, data.mask);
-                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * (2 * data.radius)), material, 0, 1);
+                envelope.SetFloat(EnvelopeOpacity, data.opacity);
+                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * (2 * data.radius)), material, 0, 1, envelope);
                 float frame = Mathf.Floor(Time.unscaledTime * 8);
                 for (int i = 0; i < RavenArrivalLook.EyePositions.Length; i++)
                 {
