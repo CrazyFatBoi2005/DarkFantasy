@@ -51,6 +51,7 @@ namespace DarkFantasy.EditorTools
                 BoothFinish(Child(root,"03 | Iron inspection station"),rock,shale,wood,iron);
                 ObserverFinish(Child(root,"04 | Survey behind glass"),rock,wood);
                 DeckFinish(Child(root,"05 | Dispatch over the water"),rock,wood,iron);
+                JoinMineRooms(bunker);
 
                 if(bunker.GetComponentsInChildren<Collider>(true).Length!=colliders.Length ||
                     geometry.Any(p=>!p.c||p.c.transform.localToWorldMatrix!=p.localToWorldMatrix||
@@ -107,7 +108,8 @@ namespace DarkFantasy.EditorTools
                 var p=Vector3.Lerp(a,b,t);
                 if(i>0&&i<spans&&j>0&&j<4)
                     p+=(b-a).normalized*(.17f*Mathf.Sin(i*1.83f+j*2.34f+seed));
-                float ry=(j==0||j==4)?0:.15f*Mathf.Sin(i*1.33f+j*2.71f+seed);
+                // A shallow doorway header needs less relief so adjacent rows cannot fold over.
+                float ry=(j==0||j==4)?0:Mathf.Min(.15f,(high-low)*.08f)*Mathf.Sin(i*1.33f+j*2.71f+seed);
                 float inset=(i==0||i==spans||j==0||j==4)?0:relief*(.53f+.47f*Mathf.Sin(i*2.1f+j*1.7f+seed));
                 return p+Vector3.up*(Mathf.Lerp(low,high,j*.25f)+ry)+inward*inset;
             }
@@ -116,14 +118,13 @@ namespace DarkFantasy.EditorTools
                 f.Quad(P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1));
         }
 
-        static void EastRoom(Transform room,bool store,Material rock,Material shale,Material wood)
+        static Faces EastRoomShell(bool store)
         {
             float start=store?29.69f:16.46f, end=store?39.32f:27.44f;
             float entry0=store?30.28f:17.57f,entry1=store?32.94f:20.13f;
             const float left=31.65f,right=38.89f;
             float head=store?2.76f:2.64f;
-            var shell=new Faces();var joists=new Faces();var floor=new Faces();
-
+            var shell=new Faces();
             RockWall(shell,new Vector3(left,0,entry0),new Vector3(left,0,start),0,head,.07f,1);
             RockWall(shell,new Vector3(left,0,end),new Vector3(left,0,entry1),0,head,.07f,2);
             RockWall(shell,new Vector3(left,0,entry1),new Vector3(left,0,entry0),2.41f,head,.035f,3);
@@ -140,6 +141,14 @@ namespace DarkFantasy.EditorTools
             for(int i=0;i<6;i++)
             for(int j=0;j<7;j++)
                 shell.Quad(Ceiling(i,j),Ceiling(i+1,j),Ceiling(i+1,j+1),Ceiling(i,j+1));
+            return shell;
+        }
+
+        static void EastRoom(Transform room,bool store,Material rock,Material shale,Material wood)
+        {
+            float start=store?29.69f:16.46f, end=store?39.32f:27.44f;
+            const float left=31.65f,right=38.89f;
+            var shell=EastRoomShell(store);var joists=new Faces();var floor=new Faces();
             if(store)
             {
                 int cols=7, rows=9;

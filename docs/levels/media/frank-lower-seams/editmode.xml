@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="10" result="Passed" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="1.2301867">
+  <test-suite type="TestSuite" id="1000" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="2292" result="Passed" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="1.230187" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2565" name="Assembly-CSharp-Editor.dll" fullname="/Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-frank-lower-seams/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1312" result="Passed" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="1.134868" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="23368" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="2566" name="DarkFantasy" fullname="DarkFantasy" runstate="Runnable" testcasecount="1312" result="Passed" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="0.933983" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="2568" name="EditorTests" fullname="DarkFantasy.EditorTests" runstate="Runnable" testcasecount="1273" result="Passed" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="0.731129" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1811" name="LowerBunkerMineGeometryTests" fullname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests" classname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-16 23:51:31Z" end-time="2026-11-16 23:51:32Z" duration="0.315065" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="1814" name="LowDoorHeaderHasNoInvertedOrDegenerateFaces" fullname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests.LowDoorHeaderHasNoInvertedOrDegenerateFaces" classname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.113462" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="1812" name="LowDoorHeaderHasNoInvertedOrDegenerateFaces(2.64f)" fullname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests.LowDoorHeaderHasNoInvertedOrDegenerateFaces(2.64f)" methodname="LowDoorHeaderHasNoInvertedOrDegenerateFaces" classname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests" runstate="Runnable" seed="1697159418" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.012330" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="1813" name="LowDoorHeaderHasNoInvertedOrDegenerateFaces(2.76f)" fullname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests.LowDoorHeaderHasNoInvertedOrDegenerateFaces(2.76f)" methodname="LowDoorHeaderHasNoInvertedOrDegenerateFaces" classname="DarkFantasy.EditorTests.LowerBunkerMineGeometryTests" runstate="Runnable" seed="1571417269" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.000313" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+          </test-suite>
+          <test-suite type="TestFixture" id="2212" name="RuneFreightLiftCargoTests" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.317971" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2218" name="CarriedCargoMovesOnceAndKeepsParentAndLocalPose" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.CarriedCargoMovesOnceAndKeepsParentAndLocalPose" methodname="CarriedCargoMovesOnceAndKeepsParentAndLocalPose" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="2116890044" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.015902" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2219" name="DisablePreservesOriginallyDisabledControllerAndRestoresDynamicCargo" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.DisablePreservesOriginallyDisabledControllerAndRestoresDynamicCargo" methodname="DisablePreservesOriginallyDisabledControllerAndRestoresDynamicCargo" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="1422922150" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.004184" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-suite type="ParameterizedMethod" id="2217" name="DynamicVelocityRestoredOnCompleteOrCancel" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.DynamicVelocityRestoredOnCompleteOrCancel" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.188579" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2215" name="DynamicVelocityRestoredOnCompleteOrCancel(False)" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.DynamicVelocityRestoredOnCompleteOrCancel(False)" methodname="DynamicVelocityRestoredOnCompleteOrCancel" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="1628397760" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.006186" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2216" name="DynamicVelocityRestoredOnCompleteOrCancel(True)" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.DynamicVelocityRestoredOnCompleteOrCancel(True)" methodname="DynamicVelocityRestoredOnCompleteOrCancel" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="768661464" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.000196" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="2220" name="ExternallyRelocatedPassengerIsNotPulledBackByLift" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.ExternallyRelocatedPassengerIsNotPulledBackByLift" methodname="ExternallyRelocatedPassengerIsNotPulledBackByLift" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="1034795781" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.002710" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2213" name="InteriorEdgesTravelButRoofAndOutsideStay" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.InteriorEdgesTravelButRoofAndOutsideStay" methodname="InteriorEdgesTravelButRoofAndOutsideStay" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="1665252551" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.014898" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2214" name="LooseKinematicCargoMakesRoundTripAndRetainsState" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.LooseKinematicCargoMakesRoundTripAndRetainsState" methodname="LooseKinematicCargoMakesRoundTripAndRetainsState" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="1760840238" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.006892" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2221" name="OutsideLooseCargoDoesNotBoard" fullname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests.OutsideLooseCargoDoesNotBoard" methodname="OutsideLooseCargoDoesNotBoard" classname="DarkFantasy.EditorTests.RuneFreightLiftCargoTests" runstate="Runnable" seed="921367754" result="Passed" start-time="2026-11-16 23:51:32Z" end-time="2026-11-16 23:51:32Z" duration="0.001941" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+Saving results to: /Users/1nternetdirector/Library/Application Support/DefaultCompany/DarkFantasy/TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
