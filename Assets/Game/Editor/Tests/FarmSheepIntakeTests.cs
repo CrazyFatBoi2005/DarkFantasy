@@ -22,6 +22,31 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void InspectionGripStaysOnTheSameEarWhenTheHeadTurns()
+        {
+            var sheep = new GameObject("test sheep");
+            try
+            {
+                var head = new GameObject("head").transform;
+                head.SetParent(sheep.transform, false);
+                head.localPosition = new Vector3(0f, .8f, .3f);
+                var actor = sheep.AddComponent<FarmSheepActor>();
+                actor.Configure(head, null, null, null, null);
+                var shoulder = new Vector3(.3f, 1f, 1f);
+                var original = actor.InspectionGrip(shoulder);
+                var ear = head.InverseTransformPoint(original);
+                Assert.Greater(ear.x, 0f);
+
+                head.localRotation = Quaternion.Euler(15f, -42f, 0f);
+
+                var turned = actor.InspectionGrip(shoulder);
+                Assert.Greater(Vector3.Distance(turned, original), .05f);
+                Assert.Less(Vector3.Distance(head.InverseTransformPoint(turned), ear), .001f);
+            }
+            finally { Object.DestroyImmediate(sheep); }
+        }
+
+        [Test]
         public void SlackDoesNotReelSheepInEveryTimePlayerTurns()
         {
             Assert.IsFalse(FarmSheepActor.ShouldFollow(1.7f,1.55f,.28f,false));
