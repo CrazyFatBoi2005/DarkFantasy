@@ -1,0 +1,1 @@
+PASS existing objects preserved: only fence parent child list changed (['508638510']); 471 new serialized blocks; zero deletions.
