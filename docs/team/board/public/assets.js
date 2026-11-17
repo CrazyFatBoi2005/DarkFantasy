@@ -21,7 +21,7 @@ function render() {
     return '<article class="card asset-card">' + image + '<div class="asset-content"><p class="asset-label">'
       + escape(label) + '</p><h2>' + escape(name) + '</h2>'
       + (license ? '<p class="asset-license">' + escape(license) + '</p>' : '')
-      + (source ? '<a target="_blank" rel="noreferrer" href="' + escape(source) + '">Источник и условия</a>' : '')
+      + (source ? '<a target="_blank" rel="noreferrer" href="' + escape(source) + '">Исходный ассет-пак</a>' : '')
       + (path ? '<code>' + escape(path) + '</code><button type="button" data-copy="'
         + escape(id) + '">Скопировать путь</button>' : '<p class="asset-label">Локального файла пока нет</p>')
       + '</div></article>';
