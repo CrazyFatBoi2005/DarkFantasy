@@ -59,6 +59,8 @@ namespace DarkFantasy.Locomotion
             s.WalkLeanDegrees=v.lean; s.RunLeanMinDegrees=v.lean+3; s.RunLeanMaxDegrees=v.lean+6;
             s.WalkArmDegrees=v.arms; s.RunArmDegrees=v.arms*1.5f;
             s.WalkElbowDegrees=v.elbow; s.RunElbowDegrees=Mathf.Min(110,v.elbow+30);
+            // Keep the clip and the capsule on the same short takeoff window.
+            s.JumpTakeoffSeconds=1f/30f;
             UHPAGaitValidation.Validate(ref s);
             return s;
         }

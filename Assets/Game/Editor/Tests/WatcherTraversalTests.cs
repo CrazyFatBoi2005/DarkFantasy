@@ -250,22 +250,27 @@ namespace DarkFantasy.EditorTests
             if (running) { lab.Run.Walk(true); yield return WatcherTerrainLabRun.Frames(.7f); }
             float groundY = lab.Local.y;
             lab.Press();
-            float began = Time.time, apex = groundY;
+            float began = Time.time, apex = groundY, takeoff = float.PositiveInfinity;
             bool owned = true, wasAir = false;
             yield return null; yield return null;
             while (Time.time - began < 3f)
             {
                 yield return null;
                 apex = Mathf.Max(apex, lab.Local.y);
-                wasAir |= !lab.Mover.IsGrounded;
+                if (!wasAir && !lab.Mover.IsGrounded)
+                {
+                    takeoff = Time.time - began;
+                    wasAir = true;
+                }
                 if (wasAir) owned &= lab.Run.Uhpa.UhpaOwnsPose;
                 if (wasAir && lab.Mover.IsGrounded && lab.Traversal.Current == WatcherTraversal.Stage.None) break;
             }
             lab.Run.Walk(false);
             yield return WatcherTerrainLabRun.Frames(.5f);
-            WatcherCrawlRun_Log($"jump running={running}: apex={apex - groundY:F2} seconds={Time.time - began:F2} owned={owned}");
+            WatcherCrawlRun_Log($"jump running={running}: apex={apex - groundY:F2} takeoff={takeoff:F3}s seconds={Time.time - began:F2} owned={owned}");
             Assert.That(lab.Traversal.LastChoice, Is.EqualTo(WatcherTraversal.Choice.Jump));
             Assert.That(wasAir, Is.True, "the body left the ground");
+            Assert.That(takeoff, Is.LessThanOrEqualTo(.1f), "Space to physical takeoff, including obstacle checks");
             Assert.That(apex - groundY, Is.GreaterThan(.4f), "a real jump");
             Assert.That(owned, Is.True, "UHPA poses the whole flight");
             Assert.That(lab.Mover.IsGrounded, Is.True, "and lands");
