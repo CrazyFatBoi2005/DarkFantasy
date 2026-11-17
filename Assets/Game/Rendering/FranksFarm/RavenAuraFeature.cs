@@ -13,6 +13,16 @@ namespace DarkFantasy.Rendering
         [SerializeField] Shader shader;
         [SerializeField] Texture2D cracks;
         [SerializeField] Mesh sphere, quad;
+        const float ModelRadius = .80f;
+        const float ModelCenterHeight = .44f;
+
+        // The imported model is uniformly scaled inside the arrival prefab.
+        public static (Vector3 center, float radius) GetEnvelope(Transform origin, Transform swivel)
+        {
+            float scale = Mathf.Abs(swivel.lossyScale.x);
+            return (origin.position + origin.up * (ModelCenterHeight * scale), ModelRadius * scale);
+        }
+
         Material material;
         Mesh strip;
         AuraPass pass;
@@ -39,9 +49,9 @@ namespace DarkFantasy.Rendering
             if (pass == null || !raven || !raven.Head || !raven.VisualRoot || camera.cameraType != CameraType.Game
                 || (camera.cullingMask & (1 << raven.gameObject.layer)) == 0)
                 return;
-            var center = raven.VisualRoot.position + Vector3.up * .245f;
-            var view = camera.WorldToViewportPoint(center);
-            if (view.z <= .35f + camera.nearClipPlane || view.z > camera.farClipPlane) return;
+            var (center, radius) = GetEnvelope(raven.VisualRoot, raven.Head);
+            // A camera inside the shell should not see a full-screen inversion.
+            if ((camera.transform.position - center).sqrMagnitude <= radius * radius) return;
             renderer.EnqueuePass(pass);
         }
 
@@ -106,6 +116,7 @@ namespace DarkFantasy.Rendering
                 public RavenArrivalLook raven;
                 public Camera camera;
                 public Vector3 center;
+                public float radius;
                 public TextureHandle scene, mask;
             }
 
@@ -114,9 +125,9 @@ namespace DarkFantasy.Rendering
                 var raven = RavenArrivalLook.VisibleRaven;
                 if (!raven) return;
                 var camera = frame.Get<UniversalCameraData>().camera;
-                var center = raven.VisualRoot.position + Vector3.up * .245f;
+                var (center, radius) = GetEnvelope(raven.VisualRoot, raven.Head);
                 GeometryUtility.CalculateFrustumPlanes(camera, planes);
-                if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(center, Vector3.one * .70f))) return;
+                if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(center, Vector3.one * (2 * radius)))) return;
                 var resources = frame.Get<UniversalResourceData>();
                 var color = resources.activeColorTexture;
                 var depth = resources.activeDepthTexture;
@@ -151,6 +162,7 @@ namespace DarkFantasy.Rendering
                     data.raven = raven;
                     data.camera = camera;
                     data.center = center;
+                    data.radius = radius;
                     data.scene = scene;
                     data.mask = mask;
                     builder.UseTexture(scene);
@@ -169,7 +181,7 @@ namespace DarkFantasy.Rendering
                 var body = data.raven.VisualRoot;
                 cmd.SetGlobalTexture(Scene, data.scene);
                 cmd.SetGlobalTexture(Mask, data.mask);
-                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * .70f), material, 0, 1);
+                cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * (2 * data.radius)), material, 0, 1);
                 float frame = Mathf.Floor(Time.unscaledTime * 8);
                 for (int i = 0; i < Eyes.Length; i++)
                 {
@@ -185,7 +197,7 @@ namespace DarkFantasy.Rendering
                         properties.SetVector(EyeStart, eye + front);
                         properties.SetVector(EyeSide, side);
                         properties.SetVector(EyeForward, head.forward);
-                        properties.SetVector(Thread, new Vector4(j == 0 ? .0062f : .0048f, i * 13 + j * 3, j, frame));
+                        properties.SetVector(Thread, new Vector4(j == 0 ? .0031f : .0024f, i * 13 + j * 3, j, frame));
                         cmd.DrawMesh(strip, Matrix4x4.identity, material, 0, 3, properties);
                     }
                 }
