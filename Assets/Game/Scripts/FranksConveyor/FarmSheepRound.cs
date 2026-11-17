@@ -191,11 +191,13 @@ namespace DarkFantasy.FranksConveyor
         public override void OnNetworkDespawn()
         {
             frank.Completed -= OnBriefing;
+            ClearInspectionPoses();
             ReleaseLocal();
         }
 
         public override void OnDestroy()
         {
+            ClearInspectionPoses();
             ReleaseLocal();
             base.OnDestroy();
         }
@@ -467,6 +469,12 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        private void ClearInspectionPoses()
+        {
+            foreach (var pose in presented) if (pose) pose.Sheep = null;
+            presented.Clear();
+        }
+
         private void ReleaseLocal() { inspectionLock?.Dispose(); inspectionLock = null; localSheep = -1; }
 
         private void LateUpdate()
@@ -484,8 +492,7 @@ namespace DarkFantasy.FranksConveyor
                 else frankActor.position = frankStart;
             }
             if (frank.enabled == Briefed) frank.enabled = !Briefed;
-            foreach (var pose in presented) if (pose) pose.Sheep = null;
-            presented.Clear();
+            ClearInspectionPoses();
             for (int i = 0; i < flock.Count; i++)
             {
                 var state = flock[i];
