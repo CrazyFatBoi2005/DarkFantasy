@@ -65,3 +65,11 @@ User proposed an inversion cloud instead of strands and requested sparks emitted
 ## Perch body movement and screen inversion proof
 
 The shared GLB now has a stepped chest/weight shift and tail motion in Perch only. No head or foot animation tracks were changed. Unity sampled the new clip and verified that body/tail move, both feet stay planted and a pose holds for a 125 ms step. The exact RGB inversion proof inverts rendered background frames, keeps the front layer and fully encloses the bird for all 16 samples. Thin black strands alternate with red. This is an offline composite of actual Unity frames, not a persistent screen effect. The local preview is `output/raven-v19-disc-exact/raven-v19-screen-inversion-8fps.gif`; the VFX still need game camera integration.
+
+## Gameplay merge closeout — PR #69
+
+On the farm, the raven stays perched and watches a spawned player continuously. With several players the host takes them in shuffled order, prioritising the active interlocutor. With no player present the pose stays at rest or holds its last gaze; there are no idle looks at random directions. The head can aim behind the perch, rolls independently, and holds each sample for 125 ms. See `Assets/Game/Scripts/FranksConveyor/RavenArrivalLook.cs` and `Assets/Game/Editor/Tests/RavenArrivalTests.cs`.
+
+Five focused Unity tests passed against main at `703fba82`, including the local host dialogue request and rear gaze. Physical E and a two-client session still need a manual check. The cracked sphere with preserved feather light and red eye effects remains a visual audition (`docs/game-design/references/raven-v19-prefab/sphere-lighting-before-after.png`), with no game camera integration.
+
+After merge, retain Herdr workspace `wCY` and branch `codex/raven-v19-prefab` while the worktree contains local preview tools and renders, as well as unrelated Unity changes. Retry cleanup only after their owner has preserved them and freed the checkout. The local main checkout also contains unrelated changes; do not force-update it.
