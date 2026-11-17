@@ -55,3 +55,9 @@ User found 60 cm too large. Unity saved the shared prefab at 50 cm and recalcula
 ## Whole-bird VFX correction
 
 User rejected tying the effect to the cuff. The new requirement is red eye accents and small red sparks, plus a separate necromancer presence around the whole raven. Native 496×224 disposable farm preview used the existing thread shader for blue-violet wisps around the body, three head-local red accents, and five sparse spark positions. A two-second native-frame loop is at `output/raven-v19-vfx-whole-bird/raven-v19-whole-vfx.gif`; reference still: `docs/game-design/references/raven-v19-prefab/whole-vfx-preview.png`. Preview suppressed the old cuff effect temporarily. Persistent prefab and scene are unchanged pending visual acceptance.
+
+## Neck and inversion audition
+
+V19's GLB now has a rounded overlapping neck socket plus a small extension near the lower cut. The original texture, eye/beak shape, hierarchy structure, separate swivel and all six animation key streams were retained. Native farm 224-line captures tested the seam with aura disabled at 42 degrees and through a 16-frame gaze loop with bright cloud background. The matched files are `docs/game-design/references/raven-v19-prefab/neck-before.png` and `docs/game-design/references/raven-v19-prefab/neck-after.png`.
+
+User proposed an inversion cloud instead of strands and requested sparks emitted from the eyes. The disposable Unity audition is `docs/game-design/references/raven-v19-prefab/inversion-preview.png` and local `output/raven-v19-inversion/raven-v19-inversion.gif`. The cloud sampled opaque background, kept the bird's original feather colour, and used eye-local spark origins. Full inversion gets very bright against the dark farm wall and does not guarantee contrast on mid-light backgrounds. The cloud shader and eyes/sparks are not part of the persistent prefab. Next choose density and verify against a second, brighter background before installing an effect.
