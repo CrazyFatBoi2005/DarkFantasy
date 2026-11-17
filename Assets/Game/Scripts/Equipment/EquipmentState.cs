@@ -41,7 +41,7 @@ namespace DarkFantasy.Equipment
         public void Explain(Characteristic stat, CheckContext? context, List<string> into)
         {
             if (into == null) return;
-            into.Add($"{(Class != null ? Class.DisplayName : "База")}: {(Class != null ? Class.Get(stat) : 0):+0;-0;0}");
+            into.Add($"{(Class != null ? Class.DisplayName : "Base")}: {(Class != null ? Class.Get(stat) : 0):+0;-0;0}");
             for (int i = 0; i < slots.Length; i++)
             {
                 var item = slots[i]; if (item == null) continue;

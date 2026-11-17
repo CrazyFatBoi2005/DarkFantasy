@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: CursedBelt
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 5
-  displayName: "\u041F\u0440\u043E\u043A\u043B\u044F\u0442\u044B\u0439 \u043F\u043E\u044F\u0441:
-    \u0438\u043D\u0442\u0435\u043B\u043B\u0435\u043A\u0442 +2, \u043F\u043E\u043C\u0435\u0445\u0430
-    \u0447\u0442\u0435\u043D\u0438\u044F"
+  displayName: "Cursed Belt: intelligence +2, reading disadvantage"
   slot: 6
   itemType: 5
   modifiers:

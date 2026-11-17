@@ -36,13 +36,13 @@ namespace DarkFantasy.UI
         {
             switch (cell)
             {
-                case EquipmentHudCell.HandPrimary: return "Предмет 1";
-                case EquipmentHudCell.HandReserve: return "Предмет 2";
-                case EquipmentHudCell.Head: return "Голова";
-                case EquipmentHudCell.Torso: return "Тело";
-                case EquipmentHudCell.Bracers: return "Наручи";
-                case EquipmentHudCell.Pants: return "Штаны";
-                case EquipmentHudCell.Amulet: return "Амулет";
+                case EquipmentHudCell.HandPrimary: return "Item 1";
+                case EquipmentHudCell.HandReserve: return "Item 2";
+                case EquipmentHudCell.Head: return "Head";
+                case EquipmentHudCell.Torso: return "Body";
+                case EquipmentHudCell.Bracers: return "Bracers";
+                case EquipmentHudCell.Pants: return "Pants";
+                case EquipmentHudCell.Amulet: return "Amulet";
                 default: return "";
             }
         }

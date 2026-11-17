@@ -25,7 +25,7 @@ namespace DarkFantasy.UI
         private float InventoryShift => inventoryOpen && inventory != null ?
             EquipmentHudLayout.DrawerShift(inventory.anchoredPosition.x + inventory.rect.width, inventoryGap, bodyAxis - columnDistance - 42) : 0f;
         private float LayoutWidth => referenceWidth + InventoryShift;
-        private static readonly string[] StatNames = { "Сила", "Ловкость", "Телосложение", "Интеллект", "Мудрость", "Харизма" };
+        private static readonly string[] StatNames = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
         private const string Glyphs = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?+−-—–·/()[]<>«»%#…‹›•";
         private static readonly int[] FontSizes = { 10, 11, 12, 14, 15, 16, 21, 23, 25 };
         private float prewarmedScale = -1;
@@ -87,7 +87,7 @@ namespace DarkFantasy.UI
             frame = At(canvas.transform, "Ashen Cabinet", 0, 0, referenceWidth, referenceHeight);
             frame.anchorMin = frame.anchorMax = frame.pivot = new Vector2(.5f, .5f);
             headingTab = Cloth(frame, "Cloth title tab", 40, 28, 270, 48);
-            heading = Label(frame, "Equipment heading", "Э К И П И Р О В К А", 23, 58, 34, 240, 34, boneColor);
+            heading = Label(frame, "Equipment heading", "E Q U I P M E N T", 23, 58, 34, 240, 34, boneColor);
             loadout = At(frame, "Character equipment", 20, 0, 740, 570);
             float axis = bodyAxis - 20;
             float left = axis - columnDistance - 32, right = axis + columnDistance - 32;
@@ -115,14 +115,14 @@ namespace DarkFantasy.UI
             Border(rightPanel, "Portrait frame", 0, 0, 300, 50, ruleColor * .6f, 1);
             itemIcon = At(rightPanel, "Item portrait", 105, -12, 90, 74).gameObject.AddComponent<Image>();
             CenterAspectImage(itemIcon);
-            portraitEmpty = Label(rightPanel, "No item portrait", "Нет предмета", 15, 0, 10, 300, 30, mutedColor);
+            portraitEmpty = Label(rightPanel, "No item portrait", "No item", 15, 0, 10, 300, 30, mutedColor);
             portraitEmpty.alignment = TextAnchor.MiddleCenter;
-            itemName = Label(rightPanel, "Item name", "Голова", 25, 8, 63, 284, 38, boneColor);
+            itemName = Label(rightPanel, "Item name", "Head", 25, 8, 63, 284, 38, boneColor);
             Rule(rightPanel, "Item divider", 8, 104, 284);
             itemState = Label(rightPanel, "Equipped state", "", 15, 8, 108, 284, 25, mutedColor);
             description = Label(rightPanel, "Description", "", 14, 8, 139, 284, 52, mutedColor);
             Rule(rightPanel, "Stat divider", 8, 198, 284);
-            Label(rightPanel, "Stat heading", "БОНУСЫ ПРЕДМЕТА", 16, 8, 203, 284, 28, boneColor);
+            Label(rightPanel, "Stat heading", "ITEM BONUSES", 16, 8, 203, 284, 28, boneColor);
             for (int i = 0; i < totalLabels.Length; i++)
             {
                 Label(rightPanel, "Stat " + i, StatNames[i], 14, 12, 233 + i * 19, 235, 25, boneColor);
@@ -130,20 +130,20 @@ namespace DarkFantasy.UI
                 totalLabels[i].alignment = TextAnchor.MiddleRight;
                 Rule(rightPanel, "Stat rule " + i, 8, 253 + i * 19, 284);
             }
-            action = Button(rightPanel, "Equipment action", "НАДЕТЬ", 8, 363, 284, 28, ApplySelected);
+            action = Button(rightPanel, "Equipment action", "EQUIP", 8, 363, 284, 28, ApplySelected);
             inventory = Cloth(frame, "Slot inventory", 24, 110, 300, 440);
-            back = Button(inventory, "Back to equipment", "‹ Назад", 20, 20, 100, 28, () => Back());
+            back = Button(inventory, "Back to equipment", "‹ Back", 20, 20, 100, 28, () => Back());
             back.GetComponentInChildren<Text>().fontSize = 14;
-            inventoryTitle = Label(inventory, "Inventory category", "ГОЛОВА", 21, 20, 62, 260, 32, boneColor);
+            inventoryTitle = Label(inventory, "Inventory category", "HEAD", 21, 20, 62, 260, 32, boneColor);
             inventoryCount = Label(inventory, "Inventory count", "", 14, 20, 98, 260, 26, mutedColor);
             Rule(inventory, "Inventory divider", 20, 132, 260);
             ownedArea = At(inventory, "Owned items viewport", 20, 146, 260, 266);
             ownedContent = Scroll(ownedArea, "Owned items");
-            emptyInventory = Label(inventory, "Empty inventory", "Подходящих предметов пока нет.", 16, 24, 210, 252, 100, mutedColor);
+            emptyInventory = Label(inventory, "Empty inventory", "No suitable items yet.", 16, 24, 210, 252, 100, mutedColor);
             emptyInventory.alignment = TextAnchor.MiddleCenter;
             inventory.gameObject.SetActive(false);
             status = Label(frame, "Window status", "", 14, 42, 600, 760, 25, boneColor);
-            close = Button(frame, "Close", "ESC — закрыть", 880, 598, 200, 26, () => { if (!Back()) onClose?.Invoke(); });
+            close = Button(frame, "Close", "ESC — close", 880, 598, 200, 26, () => { if (!Back()) onClose?.Invoke(); });
             close.targetGraphic.color = Color.clear;
             close.transform.Find("Frame").gameObject.SetActive(false);
             close.GetComponentInChildren<Text>().fontSize = 14;
@@ -232,14 +232,14 @@ namespace DarkFantasy.UI
                 selectedFrames[i].gameObject.SetActive(cell == selectedCell);
                 if (i < 2)
                 {
-                    cellCaptions[i].text = i == 1 ? "" : "Рука";
+                    cellCaptions[i].text = i == 1 ? "" : "Hand";
                     activeMarks[i].gameObject.SetActive(data.Hands[i].Occupied && data.ActiveHand == i);
                 }
             }
             RenderCard(); RenderCandidates();
-            status.text = data.Error ?? (data.Pending ? "Применение изменений…" : !data.Ready ? "Получаем экипировку…" : data.Result ??
-                (inventoryOpen ? "Enter — осмотреть · Esc — назад" : "Enter — открыть слот · Tab / Esc — закрыть"));
-            close.GetComponentInChildren<Text>().text = inventoryOpen ? "ESC — назад" : "ESC — закрыть";
+            status.text = data.Error ?? (data.Pending ? "Applying changes…" : !data.Ready ? "Loading equipment…" : data.Result ??
+                (inventoryOpen ? "Enter — inspect · Esc — back" : "Enter — open slot · Tab / Esc — close"));
+            close.GetComponentInChildren<Text>().text = inventoryOpen ? "ESC — back" : "ESC — close";
         }
         private void RenderCard()
         {
@@ -247,19 +247,19 @@ namespace DarkFantasy.UI
             var item = InspectedItem(); var hand = isHand ? data.Hands[(int)inspectedCell] : default;
             bool occupied = isHand ? hand.Occupied : item.Id != 0;
             itemName.text = occupied ? (isHand ? hand.Name : item.Name) : EquipmentHudLayout.Name(inspectedCell);
-            itemState.text = !data.Ready ? "Получаем экипировку…" : !occupied ? "Слот свободен" : isHand ?
-                (data.ActiveHand == (int)inspectedCell ? "Сейчас в руке" : "Неактивный предмет") : item.Equipped ? "Надето" : "В инвентаре";
-            description.text = occupied ? (isHand ? hand.Description : item.Description) ?? "" : "Выберите слот, чтобы посмотреть подходящие вещи.";
+            itemState.text = !data.Ready ? "Loading equipment…" : !occupied ? "Slot is empty" : isHand ?
+                (data.ActiveHand == (int)inspectedCell ? "In hand now" : "Inactive item") : item.Equipped ? "Equipped" : "In inventory";
+            description.text = occupied ? (isHand ? hand.Description : item.Description) ?? "" : "Select a slot to see suitable items.";
             itemIcon.sprite = occupied ? (isHand ? handIcon?.Invoke((int)inspectedCell) : equipmentIcon?.Invoke(item.Id)) : null;
             itemIcon.color = Color.white; itemIcon.gameObject.SetActive(itemIcon.sprite != null);
-            portraitEmpty.text = occupied ? "Модель не подключена" : "Нет предмета";
+            portraitEmpty.text = occupied ? "No model attached" : "No item";
             portraitEmpty.gameObject.SetActive(itemIcon.sprite == null);
             for (int i = 0; i < totalLabels.Length; i++)
                 totalLabels[i].text = !isHand && item.Id != 0 && i < item.Modifiers.Length ? Signed(item.Modifiers[i]) : "—";
             bool sameCategory = !inventoryOpen || EquipmentHudLayout.IsHand(selectedCell) == isHand &&
                 (isHand || EquipmentHudLayout.TryEquipmentSlot(selectedCell, out var slot) && item.Slot == slot);
             bool available = isHand ? data.ActiveHand != (int)inspectedCell && hand.CanActivate : item.Id != 0;
-            action.GetComponentInChildren<Text>().text = data.Pending ? "ПРИМЕНЕНИЕ…" : isHand ? "ВЗЯТЬ В РУКУ" : item.Equipped ? "СНЯТЬ" : "НАДЕТЬ";
+            action.GetComponentInChildren<Text>().text = data.Pending ? "APPLYING…" : isHand ? "TAKE IN HAND" : item.Equipped ? "UNEQUIP" : "EQUIP";
             action.interactable = data.CanEdit && available && sameCategory;
             action.gameObject.SetActive(available && sameCategory);
         }
@@ -269,7 +269,7 @@ namespace DarkFantasy.UI
             if (!inventoryOpen) return;
             string previous = CurrentSelectionName();
             Clear(ownedContent);
-            inventoryTitle.text = EquipmentHudLayout.IsHand(selectedCell) ? "ПРЕДМЕТЫ В РУКЕ" : EquipmentHudLayout.Name(selectedCell).ToUpperInvariant();
+            inventoryTitle.text = EquipmentHudLayout.IsHand(selectedCell) ? "ITEMS IN HAND" : EquipmentHudLayout.Name(selectedCell).ToUpperInvariant();
             int count = 0;
             if (EquipmentHudLayout.IsHand(selectedCell))
             {
@@ -290,7 +290,7 @@ namespace DarkFantasy.UI
                         inspectedCell == selectedCell && inspectedId == item.Id,
                         () => { inspectedCell = selectedCell; inspectedId = item.Id; RenderSelection(); RestoreSelection("Item " + item.Id); });
                 }
-            inventoryCount.text = count + " предметов";
+            inventoryCount.text = count + (count == 1 ? " item" : " items");
             emptyInventory.gameObject.SetActive(count == 0);
             ownedArea.gameObject.SetActive(count != 0);
             RestoreSelection(previous);
@@ -305,7 +305,7 @@ namespace DarkFantasy.UI
             image.sprite = icon; CenterAspectImage(image); image.gameObject.SetActive(icon != null);
             var label = Label(button.transform, "Candidate name", title, 15, 74, 9, 176, 44, boneColor);
             label.alignment = TextAnchor.MiddleLeft;
-            if (equipped) Label(button.transform, "Equipped marker", "Используется", 11, 74, 52, 176, 20, mutedColor);
+            if (equipped) Label(button.transform, "Equipped marker", "In use", 11, 74, 52, 176, 20, mutedColor);
             if (selected) Border(button.transform, "Inspected item", 0, 0, width, height, boneColor, 1);
         }
         private void ApplySelected()

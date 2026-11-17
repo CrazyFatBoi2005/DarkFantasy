@@ -7,11 +7,11 @@ namespace DarkFantasy.Inspection
     public sealed class InspectableItem : MonoBehaviour
     {
         [SerializeField] private string itemId = "item";
-        [SerializeField] private string title = "Предмет";
+        [SerializeField] private string title = "Item";
         [SerializeField] private Transform visualRoot;
-        [SerializeField, TextArea] private string simpleThought = "Что это?..";
-        [SerializeField, TextArea] private string attentiveThought = "Стоит рассмотреть внимательнее.";
-        [SerializeField, TextArea] private string insightfulThought = "Теперь понятнее.";
+        [SerializeField, TextArea] private string simpleThought = "What is this?..";
+        [SerializeField, TextArea] private string attentiveThought = "Worth a closer look.";
+        [SerializeField, TextArea] private string insightfulThought = "Clearer now.";
         public string ItemId => itemId;
         public string Title
         {

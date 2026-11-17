@@ -9,7 +9,7 @@ namespace DarkFantasy.Castle
     /// </summary>
     public static class CastleText
     {
-        public const string DefaultCurrency = "Наставление Некроманта";
+        public const string DefaultCurrency = "Necromancer's Favor";
 
         /// <summary>Reward feedback. It deliberately does not say which action was rewarded.</summary>
         public static string Reward(int amount, string currency) => $"+{amount} · {currency}";
@@ -18,42 +18,42 @@ namespace DarkFantasy.Castle
         {
             switch (status)
             {
-                case PurchaseStatus.Ok: return "Куплено.";
-                case PurchaseStatus.UnknownOffer: return "Такого предложения нет.";
-                case PurchaseStatus.AlreadyOwned: return "Этот предмет у тебя уже есть.";
-                case PurchaseStatus.Insufficient: return "Не хватает валюты.";
-                case PurchaseStatus.GrantFailed: return "Не удалось выдать предмет, валюта возвращена.";
-                default: return "Покупка сейчас недоступна.";
+                case PurchaseStatus.Ok: return "Bought.";
+                case PurchaseStatus.UnknownOffer: return "There is no such offer.";
+                case PurchaseStatus.AlreadyOwned: return "You already have this item.";
+                case PurchaseStatus.Insufficient: return "Not enough favor.";
+                case PurchaseStatus.GrantFailed: return "The item could not be given. Your favor is refunded.";
+                default: return "Buying is not available now.";
             }
         }
 
         // ------------------------------------------------------------------ shop
 
-        public const string ShopTitle = "ШАР НЕКРОМАНТА";
-        public const string ShopMandatory = "Выбери одну вещь. Без неё я тебя не выпущу.";
+        public const string ShopTitle = "NECROMANCER'S ORB";
+        public const string ShopMandatory = "Choose one item. I will not let you out without it.";
         /// <summary>After the purchase: how to leave and what comes next. The keys are the real ones (orb menu: Esc; equipment panel: Tab).</summary>
-        public static string ShopDone => $"Вещь твоя. Выйди из шара (Esc) и надень её ({CastleControls.Name(CastleControls.EquipmentKey)}).";
-        public const string ShopHowToLeave = "Выбор: стрелки и Enter или мышь. Выйти: Esc или кнопка внизу.";
-        public const string ShopLeaveButton = "Выйти  ·  Esc";
-        public const string ShopEmpty = "В шаре пока нечего предложить.";
+        public static string ShopDone => $"The item is yours. Leave the orb (Esc) and equip it ({CastleControls.Name(CastleControls.EquipmentKey)}).";
+        public const string ShopHowToLeave = "Choose: arrows and Enter, or the mouse. Leave: Esc or the button below.";
+        public const string ShopLeaveButton = "Leave  ·  Esc";
+        public const string ShopEmpty = "The orb has nothing to offer yet.";
 
         public static string ShopBalance(string currency, int balance) => $"{currency}: {balance}";
-        public static string PriceLine(int price, string currency) => $"Цена: {price} · {currency}";
-        public static string SlotLine(string slot) => "Слот: " + slot;
-        public static string OwnedMark => "уже есть";
-        public static string NeedMore(int missing) => $"нужно ещё {missing}";
-        public static string ShortBy(int missing) => $"не хватает {missing}";
+        public static string PriceLine(int price, string currency) => $"Price: {price} · {currency}";
+        public static string SlotLine(string slot) => "Slot: " + slot;
+        public static string OwnedMark => "owned";
+        public static string NeedMore(int missing) => $"need {missing} more";
+        public static string ShortBy(int missing) => $"short by {missing}";
         public static string BuyHint(bool owned, bool affordable, int missing)
         {
-            if (owned) return "У тебя уже есть этот предмет.";
-            if (!affordable) return $"Не хватает {missing}. Наставления я даю за пройденный путь и за тайники.";
-            return "Купить: Enter или клик";
+            if (owned) return "You already have this item.";
+            if (!affordable) return $"You are {missing} short. I give favor for distance covered and for hidden caches.";
+            return "Buy: Enter or click";
         }
 
         // ------------------------------------------------------------------ orb
 
-        public const string OrbPrompt = "Войти в шар: F";
-        public const string OrbOccupied = "Шар занят другим игроком.";
+        public const string OrbPrompt = "Enter the orb: F";
+        public const string OrbOccupied = "Another player is in the orb.";
 
         // ------------------------------------------------------------------ exit gate and waiting
 
@@ -64,25 +64,25 @@ namespace DarkFantasy.Castle
             {
                 var names = new List<string>();
                 foreach (ulong id in missingPick) names.Add(label(id));
-                return "Выход закрыт: предмет в шаре ещё должен получить " + string.Join(", ", names) + ".";
+                return "The exit is closed. Still to take an item from the orb: " + string.Join(", ", names) + ".";
             }
-            return dialogueMissing ? "Выход закрыт: команда должна завершить разговор." : string.Empty;
+            return dialogueMissing ? "The exit is closed. The team must finish the talk." : string.Empty;
         }
 
-        /// <summary>The lobby name of a player, "Игрок N" when no name is known (the same source the dialogue uses).</summary>
+        /// <summary>The lobby name of a player, "Player N" when no name is known (the same source the dialogue uses).</summary>
         public static string PlayerLabel(ulong clientId) => DarkFantasy.Dialogue.DialogueNames.Of(clientId);
 
         // ------------------------------------------------------------------ return vote
 
-        public const string VoteHint = "Предложить вернуться в замок: Enter";
-        public const string VoteTitle = "ВОЗВРАТ В ЗАМОК";
-        public const string VoteAnswer = "Согласен: Enter   ·   Против: Backspace";
-        public const string VoteVoted = "Твой голос принят. Ждём остальных.";
-        public const string VoteRejected = "Кто-то против. Вылазка продолжается.";
-        public const string VoteExpired = "Голосование закончилось без решения. Вылазка продолжается.";
-        public static string VoteProgress(int yes, int total) => $"Согласны: {yes} из {total}";
-        public static string VoteMark(string label, bool? vote) => label + (vote == null ? " · ждём" : vote.Value ? " · да" : " · против");
-        public const string SortieStatistics = "Падения команды: {0} · возвращения: {1}";
+        public const string VoteHint = "Propose a return to the castle: Enter";
+        public const string VoteTitle = "RETURN TO THE CASTLE";
+        public const string VoteAnswer = "Agree: Enter   ·   Against: Backspace";
+        public const string VoteVoted = "Your vote is counted. Waiting for the others.";
+        public const string VoteRejected = "Someone is against. The sortie goes on.";
+        public const string VoteExpired = "The vote ended with no decision. The sortie goes on.";
+        public static string VoteProgress(int yes, int total) => $"Agree: {yes} of {total}";
+        public static string VoteMark(string label, bool? vote) => label + (vote == null ? " · waiting" : vote.Value ? " · yes" : " · against");
+        public const string SortieStatistics = "Team falls: {0} · returns: {1}";
 
         /// <summary>Every fixed player-facing line, for the hidden-quest test (no task, quest or goal wording).</summary>
         public static IEnumerable<string> AllFixedStrings()
@@ -91,13 +91,13 @@ namespace DarkFantasy.Castle
             foreach (PurchaseStatus s in System.Enum.GetValues(typeof(PurchaseStatus))) yield return Purchase(s);
             yield return ShopTitle; yield return ShopMandatory; yield return ShopDone; yield return ShopHowToLeave;
             yield return ShopLeaveButton; yield return ShopEmpty; yield return ShopBalance(DefaultCurrency, 1);
-            yield return PriceLine(1, DefaultCurrency); yield return SlotLine("Голова"); yield return OwnedMark; yield return ShortBy(1);
+            yield return PriceLine(1, DefaultCurrency); yield return SlotLine("Head"); yield return OwnedMark; yield return ShortBy(1);
             yield return BuyHint(true, true, 0); yield return BuyHint(false, false, 1); yield return BuyHint(false, true, 0);
             yield return OrbPrompt; yield return OrbOccupied;
             yield return GateReason(new ulong[] { 1 }, false, PlayerLabel); yield return GateReason(null, true, PlayerLabel);
             yield return VoteHint; yield return VoteTitle; yield return VoteAnswer; yield return VoteVoted;
             yield return VoteRejected; yield return VoteExpired; yield return VoteProgress(1, 2);
-            yield return VoteMark("Игрок 1", null); yield return string.Format(SortieStatistics, 1, 1);
+            yield return VoteMark("Player 1", null); yield return string.Format(SortieStatistics, 1, 1);
         }
     }
 }

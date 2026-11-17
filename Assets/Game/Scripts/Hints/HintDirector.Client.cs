@@ -174,7 +174,7 @@ namespace DarkFantasy.Hints
                 skipStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, font = font, richText = false, wordWrap = false, clipping = TextClipping.Overflow };
             }
             skipStyle.fontSize = size;
-            string label = run.LocalVoted ? "твой голос: пропустить" : "пропустить";
+            string label = run.LocalVoted ? "your vote: skip" : "skip";
             if (run.IsTeam) label += "  " + run.Votes + "/" + run.Listeners;
             string key = skipKey.ToString().ToUpperInvariant();
             float cap = size * 1.7f, gap = size * .5f;

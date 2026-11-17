@@ -219,7 +219,7 @@ namespace DarkFantasy.Castle
             itemHint.text = why;
             buy.interactable = can;
             buyLabel.color = can ? AshenUi.Ember : AshenUi.Muted;
-            buyLabel.text = can ? "Купить  ·  Enter" : view.Snapshot.Owns(current.ItemId) ? "Уже есть" : "Пока не по карману";
+            buyLabel.text = can ? "Buy  ·  Enter" : view.Snapshot.Owns(current.ItemId) ? "Owned" : "Cannot afford yet";
             CastleUi.SetButtonColor(buy, can ? AshenUi.Selection : Clear);
         }
     }

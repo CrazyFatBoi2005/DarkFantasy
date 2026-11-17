@@ -90,9 +90,9 @@ namespace DarkFantasy.Equipment
             UnequipRpc(slot, SkeletonControlRouter.CurrentStamp(this)); return true;
         }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void ClassRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerClass(rpc.Receive.SenderClientId, id)) RejectRpc("Класс недоступен или выход уже начался.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
+        private void ClassRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerClass(rpc.Receive.SenderClientId, id)) RejectRpc("The class is not available, or the exit has already started.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void EquipRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerEquip(rpc.Receive.SenderClientId, id)) RejectRpc("Этот предмет не принадлежит персонажу или недоступен.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
+        private void EquipRpc(ushort id, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId) && !ServerEquip(rpc.Receive.SenderClientId, id)) RejectRpc("This item does not belong to the character or is not available.", RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)); }
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void UnequipRpc(EquipmentSlot slot, SkeletonRouteStamp stamp, RpcParams rpc = default) { if (SkeletonControlRouter.ValidateRequest(this, stamp) && AcceptMutation(rpc.Receive.SenderClientId)) ServerUnequip(rpc.Receive.SenderClientId, slot); }
         private bool AcceptMutation(ulong sender)

@@ -54,7 +54,7 @@ namespace DarkFantasy.Hints
         public HintRecipientRule Recipients = HintRecipientRule.AllConnected;
         public ulong[] ExplicitClients = Array.Empty<ulong>();
         public string RouteId;
-        public string Speaker = "Некромант";
+        public string Speaker = "Necromancer";
         public HintLineDef[] Lines = Array.Empty<HintLineDef>();
         /// <summary>Higher goes first among WAITING runs of one player. A running speech is never interrupted.</summary>
         public int Priority;

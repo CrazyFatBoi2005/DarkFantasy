@@ -64,10 +64,10 @@ namespace DarkFantasy.EditorTools
             if (inspectable != null)
             {
                 var legacy = new SerializedObject(inspectable).FindProperty("title");
-                if (legacy != null && !string.IsNullOrWhiteSpace(legacy.stringValue) && legacy.stringValue != "Предмет") label = legacy.stringValue;
+                if (legacy != null && !string.IsNullOrWhiteSpace(legacy.stringValue) && legacy.stringValue != "Предмет" && legacy.stringValue != "Item") label = legacy.stringValue;
             }
             // Meshy teeth arrived during this migration. Upgrade only its exact generated fallback.
-            bool generatedToothFallback = label == "Зуб" && name.stringValue == "Предмет" && category.intValue == (int)ItemCategory.Miscellaneous;
+            bool generatedToothFallback = label == "Tooth" && (name.stringValue == "Item" || name.stringValue == "Предмет") && category.intValue == (int)ItemCategory.Miscellaneous;
             bool changed = false;
             if (string.IsNullOrWhiteSpace(name.stringValue) || generatedToothFallback) { name.stringValue = label; changed = true; }
             if (category.intValue == (int)ItemCategory.Unspecified || generatedToothFallback) { category.intValue = (int)kind; changed = true; }
@@ -81,17 +81,17 @@ namespace DarkFantasy.EditorTools
             // These are existing authored object names, not quest IDs or gameplay matching rules.
             switch (name)
             {
-                case "Item_Stone": case "Patrol_Held_Stone": label = "Камень"; category = ItemCategory.Material; return;
-                case "Item_Bone": label = "Кость"; category = ItemCategory.Material; return;
+                case "Item_Stone": case "Patrol_Held_Stone": label = "Stone"; category = ItemCategory.Material; return;
+                case "Item_Bone": label = "Bone"; category = ItemCategory.Material; return;
                 case "Tooth_01_Pickup": case "Tooth_02_Pickup": case "Tooth_03_Pickup": case "Tooth_04_Pickup": case "Tooth_05_Pickup":
-                case "Item_Tooth": label = "Зуб"; category = ItemCategory.Material; return;
-                case "Item_Torch": label = "Факел"; category = ItemCategory.LightSource; return;
-                case "Item_Cup": label = "Кружка"; category = ItemCategory.Container; return;
-                case "Item_Crate": label = "Ящик"; category = ItemCategory.Container; return;
-                case "Quest Sheet — issued copy": label = "Лист некроманта"; category = ItemCategory.Document; return;
-                case "Necromancer seal — inspectable": label = "Железная печать"; category = ItemCategory.QuestItem; return;
-                case "Plain block — not inspectable": label = "Деревянный брусок"; category = ItemCategory.Material; return;
-                default: label = "Предмет"; category = ItemCategory.Miscellaneous; return;
+                case "Item_Tooth": label = "Tooth"; category = ItemCategory.Material; return;
+                case "Item_Torch": label = "Torch"; category = ItemCategory.LightSource; return;
+                case "Item_Cup": label = "Cup"; category = ItemCategory.Container; return;
+                case "Item_Crate": label = "Crate"; category = ItemCategory.Container; return;
+                case "Quest Sheet — issued copy": label = "Necromancer's Sheet"; category = ItemCategory.Document; return;
+                case "Necromancer seal — inspectable": label = "Iron Seal"; category = ItemCategory.QuestItem; return;
+                case "Plain block — not inspectable": label = "Wooden Block"; category = ItemCategory.Material; return;
+                default: label = "Item"; category = ItemCategory.Miscellaneous; return;
             }
         }
     }

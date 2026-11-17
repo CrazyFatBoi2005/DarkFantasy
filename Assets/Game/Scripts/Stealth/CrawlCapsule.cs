@@ -77,7 +77,7 @@ namespace DarkFantasy.Stealth
         private void OnGUI()
         {
             if(!StandBlocked || target==null || !target.IsLocal)return;
-            GUI.Box(new Rect(Screen.width*.5f-145,Screen.height*.68f,290,32),"Сверху нет места — продолжай ползти");
+            GUI.Box(new Rect(Screen.width*.5f-145,Screen.height*.68f,290,32),"No room above — keep crawling");
         }
     }
 }

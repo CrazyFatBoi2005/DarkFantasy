@@ -93,7 +93,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void QuestsAreHiddenNoTaskListStringIsExposed()
         {
-            var banned = new[] { "задани", "квест", "цель", "цели", "миссия", "чек", "список", "выполнен", "осталось" };
+            var banned = new[] { "task", "quest", "goal", "objective", "mission", "checklist", "to-do", "completed", "remaining" };
             foreach (string text in CastleText.AllFixedStrings())
                 foreach (string word in banned)
                     StringAssert.DoesNotContain(word, text.ToLowerInvariant(), "Player-facing text must not read like a task list: " + text);
@@ -106,13 +106,13 @@ namespace DarkFantasy.EditorTests
         public void ShopAndPlayerLinesSpeakInTyNameTheRealKeysAndUseLobbyNames()
         {
             foreach (string text in CastleText.AllFixedStrings())
-                foreach (string formal in new[] { "вы ", "вам", "ваш", "выберите", "вас " })
-                    StringAssert.DoesNotContain(formal, text.ToLowerInvariant() + " ", "Informal \"ты\" everywhere: " + text);
-            Assert.AreEqual("Выбери одну вещь. Без неё я тебя не выпущу.", CastleText.ShopMandatory);
+                foreach (string formal in new[] { "the player", "the players", "one must", "users", "the user" })
+                    StringAssert.DoesNotContain(formal, text.ToLowerInvariant() + " ", "Second person \"you\" everywhere: " + text);
+            Assert.AreEqual("Choose one item. I will not let you out without it.", CastleText.ShopMandatory);
             StringAssert.Contains("(Esc)", CastleText.ShopDone, "The orb menu closes with Esc");
             StringAssert.Contains(CastleControls.Name(CastleControls.EquipmentKey), CastleText.ShopDone, "The equipment panel opens with Tab");
             Assert.AreEqual("Tab", CastleControls.Name(CastleControls.EquipmentKey));
-            Assert.AreEqual("Игрок 2", CastleText.PlayerLabel(1), "Without a lobby name the label is Игрок N, like the dialogue's");
+            Assert.AreEqual("Player 2", CastleText.PlayerLabel(1), "Without a lobby name the label is Player N, like the dialogue's");
             Assert.AreEqual(DarkFantasy.Dialogue.DialogueNames.Of(3), CastleText.PlayerLabel(3), "The one source of player names");
         }
 
@@ -132,12 +132,12 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void ShopNamesAreEllipsizedToFitTheirColumn()
         {
-            Assert.AreEqual("Левый ботинок", CastleUi.Ellipsize("Левый ботинок", 26));
-            string cut = CastleUi.Ellipsize("Амулет харизмы: вес голоса 2 в групповом диалоге", 26);
+            Assert.AreEqual("Left Boot", CastleUi.Ellipsize("Left Boot", 26));
+            string cut = CastleUi.Ellipsize("Charisma Amulet: vote weight 2 in group dialogue", 26);
             Assert.AreEqual(26, cut.Length);
             Assert.IsTrue(cut.EndsWith("…"));
-            Assert.AreEqual("н…", CastleUi.Ellipsize("нет", 2));
-            StringAssert.Contains("нужно ещё 30", CastleText.NeedMore(30));
+            Assert.AreEqual("n…", CastleUi.Ellipsize("not", 2));
+            StringAssert.Contains("need 30 more", CastleText.NeedMore(30));
         }
 
         // ------------------------------------------------------------------ order and rules
@@ -205,7 +205,7 @@ namespace DarkFantasy.EditorTests
             var check = state.Progress.Check(players);
             Assert.IsFalse(check.Ready);
             CollectionAssert.AreEqual(new[] { B }, check.MissingPick, "Names exactly who still has to pick");
-            StringAssert.Contains("Игрок 3", CastleText.GateReason(check.MissingPick, false, CastleText.PlayerLabel));
+            StringAssert.Contains("Player 3", CastleText.GateReason(check.MissingPick, false, CastleText.PlayerLabel));
             Assert.IsTrue(state.Shop.Purchase(B, 3, Gear(B), id => Grant(B, id)).Ok);
             Assert.IsTrue(state.Progress.Check(players).Ready);
             Assert.IsFalse(state.Progress.Check(Array.Empty<ulong>()).Ready, "An empty team cannot depart");
