@@ -285,8 +285,9 @@ namespace DarkFantasy.Locomotion
                 var edge = Vector2.Scale(ray, centre) / Mathf.Max(Mathf.Abs(ray.x), Mathf.Abs(ray.y));
                 float distance = edge.magnitude;
                 float phase = Mathf.Repeat(i * .382f + windTravel * (1f + .25f * (i % 3)), 1f);
-                float head = Mathf.Lerp(.60f, 1.20f, phase * phase);
-                float tail = Mathf.Max(.50f, head - Mathf.Lerp(.11f, .34f, warningAmount) * (.70f + .60f * seed));
+                // The rays point away from the centre, but their visible segments belong at the margins.
+                float head = Mathf.Lerp(.83f, 1.20f, phase * phase);
+                float tail = Mathf.Max(.80f, head - Mathf.Lerp(.10f, .25f, warningAmount) * (.70f + .60f * seed));
                 float fade = Mathf.SmoothStep(0f, 1f, phase / .22f) * Mathf.SmoothStep(0f, 1f, (1f - phase) / .20f);
                 float lineWidth = Mathf.Max(3f, size.y * (.009f + .014f * seed) * Mathf.Lerp(.65f, 1f, phase));
                 GUI.color = new Color(.77f, .74f, .68f, (.28f + .20f * seed) * warningAmount * fade);
