@@ -1,5 +1,9 @@
 # UHPA: прыжок (спецификация, 8 ноября 2026)
 
+## Отклик прыжка игрока — 17 ноября 2026
+
+В общем профиле игрового Watcher подготовка к отрыву сокращена с 120 до 33 мс после выбора действия. Клип и физический контроллер используют одно окно; высота, гравитация и приоритет перелезания сохранены. Проверка на открытой площадке: от пробела до физического отрыва не более 100 мс при 60 Гц с места и на бегу. Указанные ниже 120 мс остаются параметром пакета и лабораторных эталонов.
+
 ## Round two design — 9 November 2026
 
 This section supersedes round one's flight/landing choices below. The current brief authorizes autonomous implementation, visual iteration and local commits. Keep the 0.12 s input delay, procedural poses, measured anatomy and the existing opening jump route. No roll, imported mocap or trajectory retuning.
