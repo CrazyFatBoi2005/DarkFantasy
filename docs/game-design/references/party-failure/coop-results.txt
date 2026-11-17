@@ -1,0 +1,29 @@
+Unity 6000.5.10f1, FranksConveyor, macOS Development build with capture instrumentation.
+
+[normal / host]
+READY: two network players
+PASS: one survivor; no cutscene or rollback
+PASS: one cutscene started
+PASS: both restored before gameplay reveal
+PASS: input released; no repeated cutscene
+
+[normal / client]
+READY: two network players
+PASS: one survivor; no cutscene or rollback
+PASS: one cutscene started
+PASS: both restored before gameplay reveal
+PASS: input released; no repeated cutscene
+
+[interrupt / host]
+READY: two network players
+PASS: one survivor; no cutscene or rollback
+PASS: one cutscene started
+PASS: both restored before gameplay reveal
+PASS: input released; no repeated cutscene
+
+[interrupt / client]
+READY: two network players
+PASS: one survivor; no cutscene or rollback
+PASS: one cutscene started
+PASS: both restored before gameplay reveal
+PASS: rollback completed after interruption
