@@ -118,6 +118,8 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnDisable()
         {
+            if (partyFailure) partyFailure.Stop();
+            if (skeletonWorld && skeletonWorld.Authority) FinishPartyRollback();
             if (!skeletonWorld) return;
             if (skeletonWorld.RecoverLostSkull == TryReturnPierSkull) skeletonWorld.RecoverLostSkull = null;
             foreach (var id in pendingReturn.Keys) skeletonWorld.EndSkullReturn(skeletonWorld.Part(id * 3), null);

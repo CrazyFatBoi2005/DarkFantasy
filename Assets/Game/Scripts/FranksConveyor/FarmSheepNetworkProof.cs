@@ -7,6 +7,8 @@ using DarkFantasy.Dialogue;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Items;
+using DarkFantasy.Skeleton;
+using DarkFantasy.UI;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -68,6 +70,11 @@ namespace DarkFantasy.FranksConveyor
             ground = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
             yield return Until(() => dialogue && dialogue.IsSpawned && round && round.IsSpawned, "scene authorities");
             if (done) yield break;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-farm-party-failure-proof") >= 0)
+            {
+                yield return VerifyPartyFailure();
+                yield break;
+            }
             var hands = player.GetComponent<ItemHands>();
             if (hands.InteractionKey != UnityEngine.InputSystem.Key.E || hands.ThrowKey != UnityEngine.InputSystem.Key.Q)
             { Fail("incorrect farm controls"); yield break; }
@@ -377,6 +384,68 @@ namespace DarkFantasy.FranksConveyor
             yield return null;
             KeyboardInput(keyboard);
             yield return new WaitForSeconds(.25f);
+        }
+
+        private IEnumerator VerifyPartyFailure()
+        {
+            var level = FindAnyObjectByType<ConveyorLevel>();
+            var montage = level.GetComponent<PartyFailureCutscene>();
+            var own = player.GetComponent<SkeletonBody>();
+            yield return Until(() => NetPlayer.All.Count == 2 && own.World &&
+                NetPlayer.All.First(peer => peer != player).GetComponent<SkeletonBody>().World,
+                "ready party and arrival snapshot");
+            if (done) yield break;
+            var other = NetPlayer.All.First(peer => peer != player).GetComponent<SkeletonBody>();
+            Note("READY: two network players");
+            if (host)
+            {
+                yield return new WaitForSecondsRealtime(1.25f);
+                if (!other.TryDie()) { Fail("first ash death rejected"); yield break; }
+            }
+            var first = host ? other : own;
+            var survivor = host ? own : other;
+            yield return Until(() => first.AshDead, "first ash death received");
+            if (done) yield break;
+            float partialUntil = Time.realtimeSinceStartup + 1.4f;
+            while (Time.realtimeSinceStartup < partialUntil)
+            {
+                if (montage.Playing || !first.AshDead || survivor.AshDead)
+                { Fail("one survivor must not start a cutscene or reset"); yield break; }
+                yield return null;
+            }
+            Note("PASS: one survivor; no cutscene or rollback");
+
+            if (host)
+            {
+                yield return new WaitForSecondsRealtime(.8f);
+                if (!own.TryDie()) { Fail("last ash death rejected"); yield break; }
+            }
+            yield return Until(() => montage.Playing && GameplayInputGate.HasLocks, "shared cutscene and input lock");
+            if (done) yield break;
+            Note("PASS: one cutscene started");
+            bool interrupt = !host && Array.IndexOf(Environment.GetCommandLineArgs(), "-farm-interrupt-party-failure") >= 0;
+            if (interrupt)
+            {
+                montage.enabled = false;
+                if (GameplayInputGate.HasLocks) { Fail("interruption left input locked"); yield break; }
+            }
+            yield return Until(() => !first.AshDead && !survivor.AshDead, "both bodies restored", 3);
+            if (done) yield break;
+            Note("PASS: both restored before gameplay reveal");
+            if (!interrupt && !GameplayInputGate.HasLocks) { Fail("input returned before reveal"); yield break; }
+            yield return Until(() => !montage.Playing && !GameplayInputGate.HasLocks, "end of cutscene and input release");
+            if (done) yield break;
+            float finalUntil = Time.realtimeSinceStartup + 1;
+            while (Time.realtimeSinceStartup < finalUntil)
+            {
+                if (montage.Playing || first.AshDead || survivor.AshDead)
+                { Fail("unexpected repeat or death after rollback"); yield break; }
+                yield return null;
+            }
+            Note(interrupt ? "PASS: rollback completed after interruption" : "PASS: input released; no repeated cutscene");
+            if (host) yield return new WaitForSecondsRealtime(2);
+            done = true;
+            Application.Quit(0);
         }
 
         private static ItemHands OtherHands()

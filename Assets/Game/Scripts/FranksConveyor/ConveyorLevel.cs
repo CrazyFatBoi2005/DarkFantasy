@@ -129,6 +129,9 @@ namespace DarkFantasy.FranksConveyor
         {return amplitude>threshold&&duration>=required;}
         void Update()
         {
+            if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
+                FinishPartyRollback();
+            if (rollbackPending || PartyFailurePlaying) return;
             if(player==null || !player.gameObject.activeInHierarchy)return;
             CheckCheckpointProgress();
             var kb=Keyboard.current;
@@ -182,8 +185,8 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
-            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
-            if (Time.time < messageUntil && message == ExpeditionFailureNotice)
+            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (Time.time < messageUntil && message == CheckpointReturnNotice)
                 GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body ?? GUI.skin.box);
             if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
             // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
@@ -191,7 +194,7 @@ namespace DarkFantasy.FranksConveyor
             if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=17,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(14,14,12,12)};title=new GUIStyle(body){fontSize=20};}
             GUI.Box(new Rect(18,18,420,58),"КОНВЕЕР ФРЭНКА · "+PhaseLabel(),title);
             if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,82,420,48),"Корм "+(fed?"✓":"—")+"   Вода "+(pumped?"✓":"—")+"   Шерсть "+(brushed?"✓":"—"),body);
-            if(Time.time<messageUntil && message!=ExpeditionFailureNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body);
+            if(Time.time<messageUntil && message!=CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body);
             var focus=interactor!=null?interactor.Focus:null;
             if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(Screen.width-420,90,400,110),quoits.Status,body);
             if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(Screen.width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);

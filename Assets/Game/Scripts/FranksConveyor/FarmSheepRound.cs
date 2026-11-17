@@ -106,6 +106,18 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        internal void SendPartyFailure(double at)
+        {
+            if (IsSpawned && IsServer) PartyFailureRpc(at);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void PartyFailureRpc(double at)
+        {
+            if (!CheckpointLevel) CheckpointLevel = FindFirstObjectByType<ConveyorLevel>();
+            if (CheckpointLevel) CheckpointLevel.PlayPartyFailure(at, true);
+        }
+
         internal void SendCheckpoint(FarmCheckpoint id, bool restore)
         {
             if (!IsSpawned || !IsServer) return;
@@ -495,7 +507,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnGUI()
         {
-            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };

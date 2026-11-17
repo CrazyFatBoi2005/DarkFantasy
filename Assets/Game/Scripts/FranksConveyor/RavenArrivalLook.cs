@@ -10,6 +10,10 @@ namespace DarkFantasy.FranksConveyor
     {
         public const string SourceId = "farm.arrival.raven";
         private const int PoseRate = 8;
+        internal static readonly Vector3[] EyePositions =
+        {
+            new(.0703f, .121f, .139f), new(-.0737f, .121f, .134f), new(-.0017f, .169f, .163f),
+        };
 
         [SerializeField] private Transform swivel;
         [Header("Gaze")]
