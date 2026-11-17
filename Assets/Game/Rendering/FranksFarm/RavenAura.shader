@@ -75,11 +75,17 @@ Shader "Hidden/DarkFantasy/RavenAura"
                 #else
                     float3 negative = SRGBToLinear(1 - LinearToSRGB(saturate(scene)));
                 #endif
-                float face = abs(dot(normalize(i.normal), GetWorldSpaceNormalizeViewDir(i.world)));
+                float3 n = normalize(i.normal);
+                float3 view = GetWorldSpaceNormalizeViewDir(i.world);
+                float face = abs(dot(n, view));
                 float aa = clamp(fwidth(face) * .5, .008, .035);
                 float inner = smoothstep(.28 - aa, .28 + aa, face);
-                float crack = SAMPLE_TEXTURE2D_BIAS(_CrackMap, sampler_CrackMap, i.uv, -1.5).r;
-                return half4(lerp(negative, scene, bird) * inner * (1 - .9 * smoothstep(.16, .56, crack)), 1);
+                float crack = SAMPLE_TEXTURE2D_BIAS(_CrackMap, sampler_CrackMap, i.uv, -.8).r;
+                // The sheen and fractures belong to the front of the shell, even over the lit feathers.
+                float3 reflection = normalize(view + float3(-.48, .58, 0));
+                float sheen = .035 * smoothstep(.87, .985, dot(n, reflection));
+                float3 through = lerp(negative, scene, bird * (1 - sheen));
+                return half4(through * inner * (1 - .84 * smoothstep(.16, .56, crack)), 1);
             }
             ENDHLSL
         }

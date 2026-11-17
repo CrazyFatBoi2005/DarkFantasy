@@ -70,6 +70,48 @@ namespace DarkFantasy.EditorTests
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
+        [Test]
+        public void AuraLeavesClearanceAroundThePerchedRavenThroughAFullHeadTurn()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Game/Scenes/FranksConveyor.unity");
+            var baked = new Mesh();
+            try
+            {
+                var look = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<RavenArrivalLook>(true)).Single();
+                var model = look.transform.Find("Raven_V19");
+                var animation = model.GetComponentInChildren<Animation>();
+                var body = model.GetComponentInChildren<SkinnedMeshRenderer>();
+                var head = model.GetComponentsInChildren<Transform>().Single(t => t.name == "Head_Swivel");
+                var headVertices = head.GetComponent<MeshFilter>().sharedMesh.vertices;
+                var (center, radius) = RavenAuraFeature.GetEnvelope(model, head);
+                float farthest = 0;
+                int frames = Mathf.CeilToInt(animation.clip.length * 8);
+                for (int frame = 0; frame < frames; frame++)
+                {
+                    animation.clip.SampleAnimation(animation.gameObject, frame / 8f);
+                    body.BakeMesh(baked);
+                    foreach (var vertex in baked.vertices)
+                        farthest = Mathf.Max(farthest, (body.transform.TransformPoint(vertex) - center).magnitude);
+                    head.parent.localRotation = Quaternion.identity;
+                    for (int yaw = 0; yaw < 360; yaw += 30)
+                        foreach (float pitch in new[] { -43f, 0f, 43f })
+                            foreach (float roll in new[] { -25f, 25f })
+                            {
+                                head.localRotation = RavenArrivalLook.Rotation(new Vector3(pitch, yaw, roll));
+                                foreach (var vertex in headVertices)
+                                    farthest = Mathf.Max(farthest, (head.TransformPoint(vertex) - center).magnitude);
+                            }
+                }
+                Assert.That(farthest, Is.LessThan(radius - .045f),
+                    "Black rim and cracks need breathing room beyond the entire perched silhouette.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(baked);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         [UnityTest]
         public IEnumerator FarmHostCanStartOptionalRavenDialogue()
         {
