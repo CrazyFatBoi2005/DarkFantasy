@@ -1020,7 +1020,7 @@ namespace DarkFantasy.Locomotion
                 bool occupied = held && (held.HandCount > 1 || hands.UsesLeftHand == (side == 0));
                 if (!occupied)
                 {
-                    Turn(characterBones[5 + side * 3], forward, sign * fastFallArmSweep * (.75f + .4f * Mathf.Cos(armPhase)) * k);
+                    Turn(characterBones[5 + side * 3], forward, sign * fastFallArmSweep * (.25f + Mathf.Cos(armPhase)) * k);
                     Turn(characterBones[5 + side * 3], right, fastFallArmSweep * Mathf.Sin(armPhase) * k);
                     BendFallJoint(characterBones, 5 + side * 3, right, fastFallArmSweep * (.26f + .22f * Mathf.Sin(armPhase + 1f)) * k);
                 }
@@ -1028,7 +1028,7 @@ namespace DarkFantasy.Locomotion
                 float legPhase = (fastFallPhase + .18f + side * .53f) * 2f * Mathf.PI;
                 int leg = side * 3;
                 Turn(visibleKneeChain[leg], right, fastFallLegKick * Mathf.Sin(legPhase) * k);
-                Turn(visibleKneeChain[leg], forward, sign * fastFallLegKick * (.30f + .20f * Mathf.Cos(legPhase)) * k);
+                Turn(visibleKneeChain[leg], forward, sign * fastFallLegKick * (.25f + .55f * Mathf.Cos(legPhase)) * k);
                 BendFallJoint(visibleKneeChain, leg, right, fastFallLegKick * (.39f + .30f * Mathf.Cos(legPhase)) * k);
             }
         }
