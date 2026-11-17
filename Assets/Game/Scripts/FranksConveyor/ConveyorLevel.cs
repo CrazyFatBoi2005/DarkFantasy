@@ -131,7 +131,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (rollbackPending && PartyFailureCutscene.Clock(skeletonWorld && skeletonWorld.Online) >= rollbackAt)
                 FinishPartyRollback();
-            if (rollbackPending || partyFailure && partyFailure.Playing) return;
+            if (rollbackPending || PartyFailurePlaying) return;
             if(player==null || !player.gameObject.activeInHierarchy)return;
             CheckCheckpointProgress();
             var kb=Keyboard.current;
@@ -185,7 +185,7 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
-            if (partyFailure && partyFailure.Playing || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (Time.time < messageUntil && message == ExpeditionFailureNotice)
                 GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body ?? GUI.skin.box);
             if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;

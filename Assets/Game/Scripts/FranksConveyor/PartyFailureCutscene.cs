@@ -106,9 +106,9 @@ namespace DarkFantasy.FranksConveyor
                 GUI.DrawTexture(rect, Texture2D.whiteTexture);
             }
             caption ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            caption.fontSize = Mathf.Max(18, Screen.height / (t < 1.2f ? 25 : 34));
+            caption.fontSize = Mathf.Max(18, Screen.height / (t < .95f ? 25 : 34));
             GUI.color = new Color(.945f, .902f, .8f);
-            if (t < 1.2f)
+            if (t < .95f)
                 GUI.Label(rect, "ВЫЛАЗКА ПРОВАЛЕНА", caption);
             else if (t >= 2 && t < 7)
                 GUI.Label(new Rect(0, rect.height * .83f, rect.width, rect.height * .12f),

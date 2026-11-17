@@ -30,6 +30,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly Dictionary<ulong, (Pose pose, float until)> checkpointFallGrace = new();
         private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
+        internal bool PartyFailurePlaying => partyFailure && partyFailure.Playing;
         public FarmCheckpoint LastCheckpoint => partyCheckpoint.Current;
 
         private sealed class CheckpointWorld
@@ -233,7 +234,7 @@ namespace DarkFantasy.FranksConveyor
                 RestoreCheckpointWorld(clientCheckpoint);
                 RestoreCheckpointItems(clientCheckpoint, localOnly: true);
                 restoringCheckpoint = null;
-                if (!partyFailure || !partyFailure.Playing) Say(ExpeditionFailureNotice);
+                if (!PartyFailurePlaying) Say(ExpeditionFailureNotice);
             }
         }
 
@@ -336,7 +337,7 @@ namespace DarkFantasy.FranksConveyor
                 restoringCheckpoint = null;
             }
             Physics.SyncTransforms();
-            if (!partyFailure || !partyFailure.Playing)
+            if (!PartyFailurePlaying)
                 Say(expeditionFailed ? ExpeditionFailureNotice :
                     "Команда вернулась к последней контрольной точке.");
             if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);

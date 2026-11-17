@@ -70,6 +70,11 @@ namespace DarkFantasy.FranksConveyor
             ground = GameObject.Find("Relief | Continuous authoritative terrain").GetComponent<Collider>();
             yield return Until(() => dialogue && dialogue.IsSpawned && round && round.IsSpawned, "scene authorities");
             if (done) yield break;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-farm-party-failure-proof") >= 0)
+            {
+                yield return VerifyPartyFailure();
+                yield break;
+            }
             var hands = player.GetComponent<ItemHands>();
             if (hands.InteractionKey != UnityEngine.InputSystem.Key.E || hands.ThrowKey != UnityEngine.InputSystem.Key.Q)
             { Fail("incorrect farm controls"); yield break; }
@@ -84,11 +89,6 @@ namespace DarkFantasy.FranksConveyor
                 yield break;
             }
             var args = Environment.GetCommandLineArgs();
-            if (Array.IndexOf(args, "-farm-party-failure-proof") >= 0)
-            {
-                yield return VerifyPartyFailure();
-                yield break;
-            }
             int keyboardProbe = Array.IndexOf(args, "-farm-keyboard-only");
             if (keyboardProbe >= 0 && keyboardProbe + 1 < args.Length)
             {
@@ -391,10 +391,17 @@ namespace DarkFantasy.FranksConveyor
             var level = FindAnyObjectByType<ConveyorLevel>();
             var montage = level.GetComponent<PartyFailureCutscene>();
             var own = player.GetComponent<SkeletonBody>();
-            yield return Until(() => NetPlayer.All.Count == 2 && OtherHands()?.Held && own.World, "ready party and arrival snapshot");
+            yield return Until(() => NetPlayer.All.Count == 2 && own.World &&
+                NetPlayer.All.First(peer => peer != player).GetComponent<SkeletonBody>().World,
+                "ready party and arrival snapshot");
             if (done) yield break;
             var other = NetPlayer.All.First(peer => peer != player).GetComponent<SkeletonBody>();
-            if (host && !other.TryDie()) { Fail("first ash death rejected"); yield break; }
+            Note("READY: two network players");
+            if (host)
+            {
+                yield return new WaitForSecondsRealtime(1.25f);
+                if (!other.TryDie()) { Fail("first ash death rejected"); yield break; }
+            }
             var first = host ? other : own;
             var survivor = host ? own : other;
             yield return Until(() => first.AshDead, "first ash death received");
@@ -436,6 +443,7 @@ namespace DarkFantasy.FranksConveyor
                 yield return null;
             }
             Note(interrupt ? "PASS: rollback completed after interruption" : "PASS: input released; no repeated cutscene");
+            if (host) yield return new WaitForSecondsRealtime(2);
             done = true;
             Application.Quit(0);
         }
