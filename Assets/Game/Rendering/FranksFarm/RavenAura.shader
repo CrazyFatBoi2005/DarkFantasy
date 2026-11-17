@@ -77,9 +77,9 @@ Shader "Hidden/DarkFantasy/RavenAura"
                 #endif
                 float face = abs(dot(normalize(i.normal), GetWorldSpaceNormalizeViewDir(i.world)));
                 float aa = clamp(fwidth(face) * .5, .008, .035);
-                float inner = smoothstep(.43 - aa, .43 + aa, face);
+                float inner = smoothstep(.28 - aa, .28 + aa, face);
                 float crack = SAMPLE_TEXTURE2D_BIAS(_CrackMap, sampler_CrackMap, i.uv, -1.5).r;
-                return half4(lerp(negative, scene, bird) * inner * (1 - .9 * smoothstep(.055, .38, crack)), 1);
+                return half4(lerp(negative, scene, bird) * inner * (1 - .9 * smoothstep(.16, .56, crack)), 1);
             }
             ENDHLSL
         }
