@@ -593,6 +593,8 @@ namespace DarkFantasy.Locomotion
             }
 
             wasGrounded = groundedNow;
+            if (!groundedNow && vertical < 0f && TryGetComponent<PlayerRagdoll>(out var ragdoll))
+                ragdoll.ObserveFall(WorldVelocity);
         }
 
         /// <summary>

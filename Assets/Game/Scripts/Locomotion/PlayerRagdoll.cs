@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
     /// the authored recovery animation after their gameplay timer.
     /// </summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "DarkFantasy.Locomotion", sourceAssembly: "Assembly-CSharp", sourceClassName: "PlayerRagdoll")]
-    public class PlayerRagdoll : MonoBehaviour
+    public partial class PlayerRagdoll : MonoBehaviour
     {
         [Tooltip("Rigidbodies of the parallel physics skeleton, same order as Visual Bones.")]
         [SerializeField] private List<Rigidbody> physicsBones = new();
@@ -151,7 +151,7 @@ namespace DarkFantasy.Locomotion
             EnterRagdoll();
         }
 
-        private void EnterRagdoll()
+        private void EnterRagdoll(Vector3? entryVelocity = null)
         {
             if (Dead || physicsRoot == null)
             {
@@ -173,7 +173,7 @@ namespace DarkFantasy.Locomotion
             if (headLook != null) headLook.enabled = false;
             CaptureLivingPose();
 
-            Vector3 inherited = mover is ILocomotionSource source ? source.WorldVelocity : Vector3.zero;
+            Vector3 inherited = entryVelocity ?? (mover is ILocomotionSource source ? source.WorldVelocity : Vector3.zero);
 
             if (rig != null) rig.enabled = false;
             if (mover != null) mover.enabled = false;
@@ -257,12 +257,13 @@ namespace DarkFantasy.Locomotion
             StartCoroutine(RiseRoutine());
         }
 
-        private System.Collections.IEnumerator RiseRoutine()
+        private System.Collections.IEnumerator RiseRoutine(Vector3? checkpointPlacement = null)
         {
             Vector3 pelvis = physicsBones.Count > 0 && physicsBones[0] != null
                 ? physicsBones[0].position : transform.position;
             if (recovery == null) recovery = gameObject.AddComponent<PlayerRecovery>();
-            if (!recovery.TryFindPlacement(pelvis, capsule, out Vector3 placement))
+            var placement = checkpointPlacement.GetValueOrDefault();
+            if (!checkpointPlacement.HasValue && !recovery.TryFindPlacement(pelvis, capsule, out placement))
             {
                 // Stay physical if a ceiling or surrounding wall makes standing impossible.
                 recoverAt = Time.time + .5f;
@@ -295,6 +296,7 @@ namespace DarkFantasy.Locomotion
         // Everything RiseRoutine hands back once the body stands, in one place so a crawl hand-over shares it.
         private void RestoreControl()
         {
+            FinishFallPresentation();
             if (mover is PlayerBodyMover recoveredMover) recoveredMover.EndRecoveryLook();
             if (capsule != null)
             {
@@ -421,7 +423,8 @@ namespace DarkFantasy.Locomotion
 
         private void Update()
         {
-            if (KnockedDown && !rising && Time.time >= recoverAt) StandUp();
+            if (FallActive) TickFallRecovery();
+            else if (KnockedDown && !rising && Time.time >= recoverAt) StandUp();
             if (rising && mover is PlayerBodyMover risingMover) risingMover.TickRecoveryLook();
             if (eyeCamera == null || !eyeCamera.isActiveAndEnabled) return;
             if (DarkFantasy.EventFocus.PlayerActionLocks.Blocks(this)) return;
@@ -449,6 +452,7 @@ namespace DarkFantasy.Locomotion
 
         private void LateUpdate()
         {
+            TickFallWarning();
             // While rising, the gather-blend in RiseRoutine owns the bones — copying the frozen
             // physics pose over it every frame would pin the corpse mid-crumple until the timer
             // ran out and then snap it upright in one frame.
@@ -474,7 +478,11 @@ namespace DarkFantasy.Locomotion
                     physicsBones[i].transform.position, physicsBones[i].transform.rotation);
             }
 
-            if (eyeCamera != null && physicsHead != null)
+            if (FallActive)
+            {
+                UpdateFallObserverCamera();
+            }
+            else if (eyeCamera != null && physicsHead != null)
             {
                 Transform skull = physicsHead.transform;
                 Vector3 centre = skullShape ? skullShape.transform.TransformPoint(skullShape.center) : skull.position;
