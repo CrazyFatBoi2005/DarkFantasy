@@ -53,14 +53,11 @@ namespace DarkFantasy.FranksConveyor
         // Additional local participants are registered before Start. There is no farm network roster yet.
         public bool RegisterCheckpointMember(Transform member)
         {
-            if (!member || member.gameObject.scene != gameObject.scene) return false;
-            EnableFallFeedback(member);
-            return partyCheckpoint.Register(member);
+            return member && member.gameObject.scene == gameObject.scene && partyCheckpoint.Register(member);
         }
 
         void StartCheckpoints()
         {
-            EnableFallFeedback(player);
             RegisterCheckpointMember(player);
             foreach (var root in gameObject.scene.GetRootGameObjects())
             {
@@ -97,18 +94,12 @@ namespace DarkFantasy.FranksConveyor
             {
                 var member = client.PlayerObject;
                 if (!member || !member.IsSpawned || !member.TryGetComponent<SkeletonBody>(out var body) || !body.IsSpawned) continue;
-                EnableFallFeedback(body.transform);
                 skeletonWorld.Register(body);
                 if (!partyCheckpoint.Enroll(body.transform) || !partyCheckpoint.HasCheckpoint) continue;
                 var checkpoint = partyCheckpoint.World;
                 skeletonWorld.CaptureJoiningBody(checkpoint.Skeleton, body);
                 CaptureMemberItems(checkpoint, body.transform);
             }
-        }
-
-        static void EnableFallFeedback(Transform member)
-        {
-            if (member && member.TryGetComponent<PlayerRagdoll>(out var ragdoll)) ragdoll.FallFeedbackEnabled = true;
         }
 
         internal void RecordStartingEquipment(Transform member)
