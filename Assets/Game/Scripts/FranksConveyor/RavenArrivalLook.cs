@@ -9,14 +9,23 @@ namespace DarkFantasy.FranksConveyor
     public sealed class RavenArrivalLook : NetworkBehaviour
     {
         public const string SourceId = "farm.arrival.raven";
+        private const int PoseRate = 8;
+
         [SerializeField] private Transform swivel;
+        [Header("Gaze")]
+        [SerializeField, Tooltip("Minimum and maximum seconds between ambient head poses.")]
+        private Vector2 gazeHoldSeconds = new(2f, 4f);
+        [SerializeField, Tooltip("Random variation around the player in degrees: pitch, yaw, and roll.")]
+        private Vector3 poseSpread = new(3.5f, 4.5f, 10f);
+        [SerializeField, Min(0), Tooltip("Follow the same player early if they move this far across the raven's view.")]
+        private float trackingAngle = 12f;
         private readonly NetworkVariable<Vector3> pose = new();
         private readonly List<NetworkObject> candidates = new();
         private readonly HashSet<ulong> watched = new();
         private readonly System.Random random = new();
-        private NetworkObject target;
-        private float targetAt, tiltAt, tilt;
-        private long lastSample = -1;
+        private NetworkObject target, lastSubject;
+        private Vector3 aimOffset, trackedDirection;
+        private long nextPoseSample, lastSample = -1;
 
         internal static RavenArrivalLook VisibleRaven { get; private set; }
         internal Transform Head => swivel;
@@ -39,39 +48,69 @@ namespace DarkFantasy.FranksConveyor
             if (VisibleRaven == this) VisibleRaven = null;
         }
 
+        public override void OnNetworkSpawn()
+        {
+            target = lastSubject = null;
+            watched.Clear();
+            nextPoseSample = 0;
+            lastSample = -1;
+        }
+
         private void LateUpdate()
         {
             if (!swivel || !IsSpawned) return;
-            long sample = (long)(Time.unscaledTimeAsDouble * 8);
+            long sample = (long)(Time.unscaledTimeAsDouble * PoseRate);
             if (IsServer && sample != lastSample)
             {
-                float now = Time.unscaledTime;
                 lastSample = sample;
-                if (now >= targetAt || !target || !target.IsSpawned)
-                {
-                    targetAt = now + Range(.58f, 1.08f);
-                    ChooseTarget();
-                }
-                if (now >= tiltAt)
-                {
-                    tiltAt = now + Range(.22f, .44f);
-                    tilt = Range(10, 25) * (tilt > 0 ? -1 : 1);
-                }
-                var subject = target;
-                var director = DialogueDirector.Instance;
-                if (director && director.TryGetSoloParticipant(SourceId, out ulong clientId)
-                    && NetworkManager.ConnectedClients.TryGetValue(clientId, out var member) && member.PlayerObject)
-                    subject = member.PlayerObject;
-                var direction = subject && subject.IsSpawned
-                    ? transform.InverseTransformDirection(subject.transform.position + Vector3.up * 1.4f - swivel.position)
-                    : Vector3.forward;
-                pose.Value = Angles(direction, tilt);
+                UpdateGaze(sample);
             }
 
-            // Visual clips already move the parent joint. During the arrival encounter, replace that
-            // authored look with the shared live pose, leaving body, wings and accessories untouched.
+            // Replace the authored head look without affecting the body, wings or accessories.
             swivel.parent.localRotation = Quaternion.identity;
             swivel.localRotation = Rotation(pose.Value);
+        }
+
+        private void UpdateGaze(long sample)
+        {
+            bool refresh = sample >= nextPoseSample;
+            var director = DialogueDirector.Instance;
+            NetworkObject speaker = null;
+            if (director && director.TryGetSoloParticipant(SourceId, out ulong clientId)
+                && NetworkManager.ConnectedClients.TryGetValue(clientId, out var member)
+                && member.PlayerObject && member.PlayerObject.IsSpawned)
+                speaker = member.PlayerObject;
+
+            if (!speaker && (refresh || !target || !target.IsSpawned))
+                ChooseTarget();
+            var subject = speaker ? speaker : target;
+            if (!subject)
+            {
+                lastSubject = null;
+                return;
+            }
+
+            var direction = transform.InverseTransformDirection(
+                subject.transform.position + Vector3.up * 1.4f - swivel.position);
+            if (refresh || subject != lastSubject)
+            {
+                int minSteps = Mathf.Max(1, Mathf.CeilToInt(gazeHoldSeconds.x * PoseRate));
+                int maxSteps = Mathf.Max(minSteps, Mathf.FloorToInt(gazeHoldSeconds.y * PoseRate));
+                nextPoseSample = sample + random.Next(minSteps, maxSteps + 1);
+                aimOffset = new Vector3(Jitter(poseSpread.x), Jitter(poseSpread.y), Jitter(poseSpread.z));
+                lastSubject = subject;
+            }
+            // A walking player stays in view; small shifts and the idle animation do not create another snap.
+            else if (Vector3.Angle(trackedDirection, direction) < trackingAngle)
+            {
+                return;
+            }
+
+            trackedDirection = direction;
+            var angles = Angles(direction, aimOffset.z);
+            angles.x = Mathf.Clamp(angles.x + aimOffset.x, -43, 43);
+            angles.y += aimOffset.y;
+            pose.Value = angles;
         }
 
         private void ChooseTarget()
@@ -100,7 +139,7 @@ namespace DarkFantasy.FranksConveyor
             watched.Add(target.OwnerClientId);
         }
 
-        private float Range(float min, float max) => min + (max - min) * (float)random.NextDouble();
+        private float Jitter(float degrees) => degrees * (2f * (float)random.NextDouble() - 1f);
 
         public static Vector3 Angles(Vector3 direction, float tilt)
         {

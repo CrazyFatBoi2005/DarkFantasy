@@ -139,6 +139,7 @@ namespace DarkFantasy.EditorTests
             var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
             if (menu) menu.SetSessionMenu(false);
             yield return VerifyAuraOnThePlayerCamera();
+            yield return VerifyStationaryGazeCadence(raven);
             var source = raven.GetComponent<DialogueSource>();
             var delta = Vector3.ProjectOnPlane(source.CenterPosition - player.transform.position, Vector3.up);
             var point = source.CenterPosition - delta.normalized * 1.35f;
@@ -156,6 +157,32 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        static IEnumerator VerifyStationaryGazeCadence(RavenArrivalLook raven)
+        {
+            var head = raven.transform.Find("Raven_V19").GetComponentsInChildren<Transform>()
+                .Single(t => t.name == "Head_Swivel");
+            var pose = head.localRotation;
+            double firstChange = -1, secondChange = -1;
+            double deadline = Time.unscaledTimeAsDouble + 9;
+            while (Time.unscaledTimeAsDouble < deadline)
+            {
+                yield return null;
+                if (Quaternion.Angle(pose, head.localRotation) <= .05f)
+                    continue;
+                pose = head.localRotation;
+                if (firstChange < 0)
+                {
+                    firstChange = Time.unscaledTimeAsDouble;
+                    continue;
+                }
+                secondChange = Time.unscaledTimeAsDouble;
+                break;
+            }
+            Assert.That(secondChange, Is.GreaterThan(firstChange), "The raven must still vary its head pose.");
+            Assert.That(secondChange - firstChange, Is.InRange(1.875, 4.25),
+                "A stationary player must see a held pose, with tolerance for editor frame timing.");
         }
 
         static IEnumerator VerifyAuraOnThePlayerCamera()
