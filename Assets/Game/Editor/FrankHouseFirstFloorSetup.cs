@@ -172,6 +172,7 @@ namespace DarkFantasy.EditorTools
                 if (PrefabUtility.IsPartOfPrefabInstance(networkObject))
                     PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save network identities.");
+            ApplyFurnishedInterior();
             AssetDatabase.SaveAssets();
 
             var outside = root.Find("Outer route");
