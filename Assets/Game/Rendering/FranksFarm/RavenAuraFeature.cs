@@ -197,7 +197,7 @@ namespace DarkFantasy.Rendering
                         properties.SetVector(EyeStart, eye + front);
                         properties.SetVector(EyeSide, side);
                         properties.SetVector(EyeForward, head.forward);
-                        properties.SetVector(Thread, new Vector4(j == 0 ? .0038f : .0029f, i * 13 + j * 3, j, frame));
+                        properties.SetVector(Thread, new Vector4(j == 0 ? .0031f : .0024f, i * 13 + j * 3, j, frame));
                         cmd.DrawMesh(strip, Matrix4x4.identity, material, 0, 3, properties);
                     }
                 }
