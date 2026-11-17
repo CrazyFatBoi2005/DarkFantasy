@@ -21,7 +21,7 @@ namespace DarkFantasy.Locomotion
         private IDisposable fallInputLock, visibleFallingHead;
         private Coroutine fallRecovery;
         private float fallStarted, settledSince, requestedFallAt = float.NegativeInfinity;
-        private float warningAmount, appliedFieldOfView, fallGravity;
+        private float warningAmount, appliedFieldOfView, fallGravity, windTravel;
         private Vector3 fallViewOffset, fallViewHeading;
         private bool fallLanded;
         private Quaternion fallViewRotation;
@@ -32,6 +32,8 @@ namespace DarkFantasy.Locomotion
         internal bool FallObserverShowsHead { get; private set; }
         public Vector3 FallVelocity => FallActive && physicsBones.Count > 0 && physicsBones[0]
             ? physicsBones[0].linearVelocity : Vector3.zero;
+        private Vector3 FallRenderPelvis => physicsBones.Count > 0 && physicsBones[0]
+            ? physicsBones[0].transform.position : transform.position;
 
         public static float FallWarningIntensity(float verticalSpeed, float warningSpeed, float ragdollSpeed)
             => Mathf.InverseLerp(warningSpeed, ragdollSpeed, -verticalSpeed);
@@ -71,7 +73,7 @@ namespace DarkFantasy.Locomotion
             fallStarted = Time.unscaledTime;
             fallLanded = false;
             settledSince = float.PositiveInfinity;
-            fallViewOffset = viewPosition - PelvisPosition;
+            fallViewOffset = viewPosition - FallRenderPelvis;
             var locks = GetComponent<PlayerActionLocks>() ?? gameObject.AddComponent<PlayerActionLocks>();
             fallInputLock = locks.Acquire();
 
@@ -195,19 +197,26 @@ namespace DarkFantasy.Locomotion
         private void UpdateFallObserverCamera()
         {
             if (!ownsCursor || !eyeCamera || !eyeCamera.isActiveAndEnabled) return;
-            var pelvis = PelvisPosition;
+            // Follow the same interpolated pose that LateUpdate copies into the visible bones.
+            var pelvis = FallRenderPelvis;
             var target = pelvis + Vector3.up * .35f;
-            var desired = target - fallViewHeading * 2.2f + Vector3.up * .55f;
             float t = Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - fallStarted) / fallCameraBlendSeconds);
-            var position = cameraClamp.ResolveFromSkull(transform, target,
-                pelvis + Vector3.Slerp(fallViewOffset, desired - pelvis, t),
+            var startPlanar = Vector3.ProjectOnPlane(fallViewOffset, Vector3.up);
+            // Go around a shoulder; a direct retreat from the eye crosses the chest.
+            float startYaw = startPlanar.sqrMagnitude > .0001f
+                ? Vector3.SignedAngle(fallViewHeading, startPlanar, Vector3.up) : 0f;
+            float yaw = Mathf.Lerp(startYaw, startYaw < 0f ? -180f : 180f, t);
+            float radius = Mathf.Lerp(startPlanar.magnitude, 2.2f, 1f - (1f - t) * (1f - t));
+            float height = Mathf.Lerp(fallViewOffset.y, .9f, t) + .65f * Mathf.Sin(t * Mathf.PI);
+            var desired = pelvis + Quaternion.AngleAxis(yaw, Vector3.up) * fallViewHeading * radius + Vector3.up * height;
+            var position = cameraClamp.ResolveFromSkull(transform, target, desired,
                 CameraWallClamp.NearPlaneRadius(eyeCamera), Physics.DefaultRaycastLayers);
             var look = target - position;
             var rotation = look.sqrMagnitude > .0001f && Vector3.ProjectOnPlane(look, Vector3.up).sqrMagnitude > .001f
                 ? Quaternion.LookRotation(look, Vector3.up) : Quaternion.LookRotation(fallViewHeading, Vector3.up);
             eyeCamera.transform.SetPositionAndRotation(position,
                 Quaternion.Slerp(fallViewRotation, rotation, t) * FallCameraShake(.3f));
-            ShowFallingHead(t > .35f && (position - HeadPosition).sqrMagnitude > .30f * .30f);
+            ShowFallingHead(head && t > .35f && (position - head.position).sqrMagnitude > .55f * .55f);
         }
 
         internal Quaternion FallCameraShake(float scale = 1f)
@@ -228,6 +237,7 @@ namespace DarkFantasy.Locomotion
             else if (FallEnabled && !Dead && walker && walker.isActiveAndEnabled && !walker.IsGrounded) vertical = walker.VerticalSpeed;
             float want = FallWarningIntensity(vertical, fallWarningSpeed, fallRagdollSpeed);
             warningAmount = Mathf.MoveTowards(warningAmount, want, Time.unscaledDeltaTime / (want > warningAmount ? .12f : .2f));
+            windTravel = Mathf.Repeat(windTravel + Time.unscaledDeltaTime * (.75f + .65f * warningAmount), 4f);
             eyeCamera.fieldOfView -= appliedFieldOfView;
             appliedFieldOfView = warningAmount * fallFieldOfViewGain;
             eyeCamera.fieldOfView += appliedFieldOfView;
@@ -245,35 +255,37 @@ namespace DarkFantasy.Locomotion
                 !GameplayView.IsGameplayView(eyeCamera)) return;
             if (!windStreak)
             {
-                windStreak = new Texture2D(1, 24, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-                for (int i = 0; i < windStreak.height; i++)
-                {
-                    var t = i / (windStreak.height - 1f);
-                    windStreak.SetPixel(0, i, new Color(1, 1, 1, Mathf.Sin(t * Mathf.PI)));
-                }
+                windStreak = new Texture2D(9, 48, TextureFormat.RGBA32, false)
+                    { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < windStreak.height; y++)
+                    for (int x = 0; x < windStreak.width; x++)
+                    {
+                        float tip = Mathf.Sin(Mathf.PI * y / (windStreak.height - 1));
+                        float distance = Mathf.Abs(2f * x / (windStreak.width - 1) - 1f);
+                        float feather = Mathf.Clamp01(1f - distance / Mathf.Max(.01f, tip));
+                        windStreak.SetPixel(x, y, new Color(1, 1, 1, tip * feather * feather));
+                    }
                 windStreak.Apply(false, true);
             }
             var oldColor = GUI.color;
-            var oldMatrix = GUI.matrix;
             // The scene camera renders into a small pixel-art target. The overlay uses the presented viewport.
             var viewport = eyeCamera.rect;
             float left = viewport.xMin * Screen.width;
             float top = (1f - viewport.yMax) * Screen.height;
             float width = viewport.width * Screen.width;
             float height = viewport.height * Screen.height;
-            float time = Time.unscaledTime;
             for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 9; i++)
+                for (int i = 0; i < 5; i++)
                 {
-                    float phase = Mathf.Repeat(i * .382f + side * .23f - time * (1.25f + warningAmount), 1f);
-                    float inset = .015f + .089f * Mathf.Repeat(i * .619f, 1f);
+                    float phase = Mathf.Repeat(.12f + i * .382f + side * .19f - windTravel * (1f + .25f * (i % 2)), 1f);
+                    float inset = .018f + .072f * Mathf.Repeat(.17f + i * .619f, 1f) + .012f * phase;
                     float x = left + width * (side < 0 ? inset : 1f - inset);
                     float y = top + height * phase;
-                    float length = height * (.03f + .085f * warningAmount) * (.55f + .45f * Mathf.Repeat(i * .713f, 1f));
-                    GUI.color = new Color(.77f, .74f, .68f, .29f * warningAmount * Mathf.Sin(phase * Mathf.PI));
-                    GUIUtility.RotateAroundPivot(-side * (8f + inset * 96f), new Vector2(x, y));
-                    GUI.DrawTexture(new Rect(x, y - length * .5f, Mathf.Max(1f, height / 650f), length), windStreak);
-                    GUI.matrix = oldMatrix;
+                    float length = height * (.045f + .060f * warningAmount) * (.65f + .35f * Mathf.Repeat(i * .713f, 1f));
+                    float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) / .18f);
+                    GUI.color = new Color(.77f, .74f, .68f, .30f * warningAmount * fade);
+                    float lineWidth = Mathf.Max(3f, height / 155f);
+                    GUI.DrawTexture(new Rect(x - lineWidth * .5f, y - length * .5f, lineWidth, length), windStreak);
                 }
             GUI.color = oldColor;
         }

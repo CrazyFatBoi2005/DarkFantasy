@@ -885,6 +885,8 @@ namespace DarkFantasy.Locomotion
         private void LateUpdate()
         {
             if (clipAnimator == null) return;
+            // Fading the last jump pose still writes bones after the fall ragdoll has posed them.
+            if (ragdoll != null && ragdoll.FallActive) { weight = 0f; return; }
             float dt = Time.deltaTime;
             bool owns = masterWeight > 0f && OwnsPoseNow();
             weight = Mathf.MoveTowards(weight, owns ? 1f : 0f, dt / (owns ? fadeInSeconds : fadeOutSeconds));

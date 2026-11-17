@@ -442,32 +442,45 @@ namespace DarkFantasy.EditorTests
                 var mover = actor.GetComponent<PlayerBodyMover>();
                 var ragdoll = actor.GetComponent<PlayerRagdoll>();
                 var camera = actor.GetComponentInChildren<Camera>();
+                var clips = actor.GetComponent<WatcherClipAnimation>();
                 Assert.That(ragdoll.CanRagdoll, Is.True);
                 mover.Autopilot = true;
                 ragdoll.FallEnabled = true;
                 float firstPersonFov = camera.fieldOfView;
                 float deadline = Time.realtimeSinceStartup + 35f;
                 float warningWhileControllable = 0f;
+                float clipWeightBeforeFall = 0f;
                 while (!ragdoll.FallActive && Time.realtimeSinceStartup < deadline)
                 {
                     warningWhileControllable = Mathf.Max(warningWhileControllable, camera.fieldOfView - firstPersonFov);
+                    clipWeightBeforeFall = Mathf.Max(clipWeightBeforeFall, clips.Weight);
                     yield return null;
                 }
                 Assert.That(ragdoll.FallActive, Is.True);
                 Assert.That(warningWhileControllable, Is.GreaterThan(.1f));
+                Assert.That(clipWeightBeforeFall, Is.GreaterThan(.1f));
                 Assert.That(mover.enabled, Is.False);
                 Assert.That(ragdoll.FallVelocity.y, Is.LessThanOrEqualTo(-12f));
                 float entryVelocity = ragdoll.FallVelocity.y;
                 float outsideDistance = 0f;
+                float shoulderClearance = 0f;
+                var right = actor.transform.right;
+                float cameraExitDeadline = Time.unscaledTime + .3f;
+                int enteredFrame = Time.frameCount;
                 float deepestVelocity = entryVelocity;
                 while (ragdoll.FallActive && Time.realtimeSinceStartup < deadline)
                 {
-                    outsideDistance = Mathf.Max(outsideDistance,
-                        Vector3.ProjectOnPlane(camera.transform.position - ragdoll.PelvisPosition, Vector3.up).magnitude);
+                    var cameraOffset = camera.transform.position - ragdoll.PelvisPosition;
+                    outsideDistance = Mathf.Max(outsideDistance, Vector3.ProjectOnPlane(cameraOffset, Vector3.up).magnitude);
+                    if (Time.unscaledTime < cameraExitDeadline)
+                        shoulderClearance = Mathf.Max(shoulderClearance, Mathf.Abs(Vector3.Dot(cameraOffset, right)));
+                    if (Time.frameCount > enteredFrame)
+                        Assert.That(clips.Weight, Is.Zero, "the jump clip must stop posing the body once ragdoll takes over");
                     deepestVelocity = Mathf.Min(deepestVelocity, ragdoll.FallVelocity.y);
                     yield return null;
                 }
                 Assert.That(outsideDistance, Is.GreaterThan(1.5f));
+                Assert.That(shoulderClearance, Is.GreaterThan(.75f), "the camera goes around the shoulder instead of through the chest");
                 Assert.That(deepestVelocity, Is.LessThan(entryVelocity - 2f));
                 ragdoll.MaxBoneSpeeds(out float linear, out float angular);
                 Assert.That(ragdoll.FallActive, Is.False,

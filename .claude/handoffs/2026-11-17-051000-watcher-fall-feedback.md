@@ -8,6 +8,8 @@ PR #70 prototypes the visual and physical fall on Frank's Conveyor. The user ask
 
 The approved project palette and pixel-world rendering stay unchanged. The peripheral overlay uses the final screen dimensions rather than the reduced render target. Shake is low amplitude, does not roll the camera, and is reduced in spectator mode.
 
+The user flagged rig judder and the initial streak shapes. The jump clip now releases visible bones as soon as the dangerous fall begins. The shared 8 fps pose hold skips live fall physics because the real rigidbodies are on the separate skeleton; it resumes for the get-up clip. The camera moves around a shoulder while following the same interpolated pelvis the model uses, and ten tapered streaks travel smoothly up the edges.
+
 ## Work Completed
 
 The shared player warns from a downward speed of 7 m/s. At 12 m/s while still airborne, the ragdoll inherits the body velocity and keeps accelerating. The spectator camera clears the visible body and levels the horizon. After landing, damping helps the ragdoll settle and existing recovery returns control. Conveyor hazards test the actual pelvis position, preserving ash death and return/rollback.
@@ -20,13 +22,14 @@ Keep the three effects as the main visual vocabulary; do not add new color gradi
 
 - Assets/Game/Scripts/Locomotion/PlayerRagdoll.Fall.cs
 - Assets/Game/Scripts/Locomotion/PlayerHeadCamera.cs
+- Assets/Game/Scripts/Animation/PoseCadenceHold.cs
 - Assets/Game/Scripts/FranksConveyor/ConveyorLevel.ThreadReturn.cs
 - docs/game-design/fall-feedback.md
 - docs/testing/watcher-fall-feedback/README.md
 
 ## Validation Performed
 
-Final Unity run: 38 of 38 targeted tests passed, including a real prefab in Play Mode accelerating in ragdoll, revealing the external camera and returning control on a safe floor. Three stages were captured using the real Conveyor scene in a local hosted session. Local short clip: output/watcher-fall-feedback/fall-effects.mp4. Earlier headless rendering failed to allocate a render texture; the final test used Metal.
+Final Unity run: 44 of 44 targeted tests passed. The real prefab was exercised in Play Mode for full acceleration, shoulder clearance, ownership of the visible pose and recovery on a safe floor. In the final local-host Conveyor capture, the visible and interpolated physics pelvis matched to 1 cm at the render boundary in 35 sampled frames. Local short clip: output/watcher-fall-feedback/fall-effects-polished.mp4.
 
 ## Blockers and Open Questions
 
@@ -34,4 +37,4 @@ No remote co-op playthrough of the new ragdoll yet. Visual tuning is awaiting us
 
 ## Immediate Next Steps
 
-Review the clip and tune only streaks, shake and FOV with the user. Run a remote-owner fall and recovery test, including a fall into the authored hazard and rollback branch. If another location opts in, validate its short drops and safe get-up spots.
+Review the corrected clip with the user. Run a remote-owner fall and recovery test, including a fall into the authored hazard and rollback branch. Check the abrupt camera clamp near beams before widening the playtest. If another location opts in, validate its short drops and safe get-up spots.
