@@ -260,7 +260,8 @@ namespace DarkFantasy.Locomotion
                 for (int y = 0; y < windStreak.height; y++)
                     for (int x = 0; x < windStreak.width; x++)
                     {
-                        float tip = Mathf.Sin(Mathf.PI * y / (windStreak.height - 1));
+                        float along = (float)y / (windStreak.height - 1);
+                        float tip = Mathf.Sin(Mathf.PI * along) * Mathf.Lerp(1.3f, .55f, along);
                         float distance = Mathf.Abs(2f * x / (windStreak.width - 1) - 1f);
                         float feather = Mathf.Clamp01(1f - distance / Mathf.Max(.01f, tip));
                         windStreak.SetPixel(x, y, new Color(1, 1, 1, tip * feather * feather));
@@ -268,25 +269,33 @@ namespace DarkFantasy.Locomotion
                 windStreak.Apply(false, true);
             }
             var oldColor = GUI.color;
+            var oldMatrix = GUI.matrix;
             // The scene camera renders into a small pixel-art target. The overlay uses the presented viewport.
             var viewport = eyeCamera.rect;
-            float left = viewport.xMin * Screen.width;
-            float top = (1f - viewport.yMax) * Screen.height;
-            float width = viewport.width * Screen.width;
-            float height = viewport.height * Screen.height;
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 5; i++)
-                {
-                    float phase = Mathf.Repeat(.12f + i * .382f + side * .19f - windTravel * (1f + .25f * (i % 2)), 1f);
-                    float inset = .018f + .072f * Mathf.Repeat(.17f + i * .619f, 1f) + .012f * phase;
-                    float x = left + width * (side < 0 ? inset : 1f - inset);
-                    float y = top + height * phase;
-                    float length = height * (.045f + .060f * warningAmount) * (.65f + .35f * Mathf.Repeat(i * .713f, 1f));
-                    float fade = Mathf.SmoothStep(0f, 1f, Mathf.Min(phase, 1f - phase) / .18f);
-                    GUI.color = new Color(.77f, .74f, .68f, .30f * warningAmount * fade);
-                    float lineWidth = Mathf.Max(3f, height / 155f);
-                    GUI.DrawTexture(new Rect(x - lineWidth * .5f, y - length * .5f, lineWidth, length), windStreak);
-                }
+            var size = new Vector2(viewport.width * Screen.width, viewport.height * Screen.height);
+            var centre = size * .5f;
+            GUI.BeginGroup(new Rect(viewport.xMin * Screen.width, (1f - viewport.yMax) * Screen.height, size.x, size.y));
+            const int streakCount = 24;
+            for (int i = 0; i < streakCount; i++)
+            {
+                float seed = Mathf.Repeat(.17f + i * .619f, 1f);
+                float angle = 2f * Mathf.PI * (i + seed * .78f) / streakCount;
+                var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                // End each ray at the rectangular viewport edge, including the corners on a wide screen.
+                var edge = Vector2.Scale(ray, centre) / Mathf.Max(Mathf.Abs(ray.x), Mathf.Abs(ray.y));
+                float distance = edge.magnitude;
+                float phase = Mathf.Repeat(i * .382f + windTravel * (1f + .25f * (i % 3)), 1f);
+                float head = Mathf.Lerp(.60f, 1.20f, phase * phase);
+                float tail = Mathf.Max(.50f, head - Mathf.Lerp(.11f, .34f, warningAmount) * (.70f + .60f * seed));
+                float fade = Mathf.SmoothStep(0f, 1f, phase / .22f) * Mathf.SmoothStep(0f, 1f, (1f - phase) / .20f);
+                float lineWidth = Mathf.Max(3f, size.y * (.009f + .014f * seed) * Mathf.Lerp(.65f, 1f, phase));
+                GUI.color = new Color(.77f, .74f, .68f, (.28f + .20f * seed) * warningAmount * fade);
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(-edge.x, edge.y) * Mathf.Rad2Deg, centre);
+                GUI.DrawTexture(new Rect(centre.x - lineWidth * .5f, centre.y + tail * distance,
+                    lineWidth, (head - tail) * distance), windStreak);
+                GUI.matrix = oldMatrix;
+            }
+            GUI.EndGroup();
             GUI.color = oldColor;
         }
 
