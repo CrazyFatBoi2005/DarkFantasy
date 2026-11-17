@@ -296,6 +296,40 @@ namespace DarkFantasy.Net
             if (had) body.enabled = true;
         }
 
+        internal void ReportDangerousFall(Vector3 velocity)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            if (IsServer) AcceptDangerousFall(velocity, transform.position);
+            else RequestDangerousFallRpc(velocity, transform.position);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestDangerousFallRpc(Vector3 velocity, Vector3 observedPosition)
+            => AcceptDangerousFall(velocity, observedPosition);
+
+        private void AcceptDangerousFall(Vector3 velocity, Vector3 observedPosition)
+        {
+            // Ordinary motion is owner-driven; the server accepts the hand-off only for this
+            // player's current fall, near its replicated pose, never for another actor.
+            float error = (transform.position - observedPosition).sqrMagnitude;
+            if (!IsServer || Caught || Escaped || !float.IsFinite(error) || error > 36f ||
+                !TryGetComponent<PlayerRagdoll>(out var ragdoll) || !ragdoll.CanBeginFall(velocity)) return;
+            BeginDangerousFallRpc(velocity);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BeginDangerousFallRpc(Vector3 velocity)
+            => GetComponent<PlayerRagdoll>()?.BeginFall(velocity);
+
+        internal void ConfirmFallRecovery(Vector3 placement)
+        {
+            if (IsSpawned && IsServer) RecoverDangerousFallRpc(placement);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void RecoverDangerousFallRpc(Vector3 placement)
+            => GetComponent<PlayerRagdoll>()?.BeginFallRecovery(placement);
+
         /// <summary>Projectiles are currently local props; replicate accepted target impacts.</summary>
         public void ReportStoneImpact(Vector3 velocity, Vector3 point, bool head)
         {

@@ -332,11 +332,12 @@ namespace DarkFantasy.Locomotion
                 activeAnimator = null;
             }
         }
-        private void OnDisable()
+        internal void CancelPlayback()
         {
             CleanupGraph();
             GetComponent<PlayerBodyMover>()?.EndRecoveryLook();
         }
+        private void OnDisable() => CancelPlayback();
         private void OnDestroy() => CleanupGraph();
     }
 }
