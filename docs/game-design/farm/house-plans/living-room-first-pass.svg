@@ -1,26 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="850" height="760" viewBox="0 0 850 760">
- <rect width="850" height="760" fill="#181a20"/>
- <g font-family="system-ui,sans-serif" fill="#eee8d8">
-  <text x="48" y="58" font-size="29" font-weight="700">Гостиная Фрэнка</text>
-  <text x="48" y="89" font-size="17" fill="#adb6c2">Вид сверху · пробная расстановка · север вверху</text>
-  <rect x="95" y="120" width="336" height="586" fill="#2b2f39"/>
-  <path d="M95 120H431V142 M431 234V504 M431 597V604 M431 706H95V120" fill="none" stroke="#687283" stroke-width="5"/>
-  <path d="M95 256v72 M95 498v72 M224 120h72 M324 706h72" stroke="#92adb9" stroke-width="7"/>
-  <path d="M410 188H355V549H406 M355 549V672H410" fill="none" stroke="#a6ba98" stroke-width="7" stroke-dasharray="11 8" stroke-linecap="round"/>
-  <path d="M396 540l12 9-12 9m0 105 12 9-12 9" fill="none" stroke="#a6ba98" stroke-width="4"/>
-  <g fill="#a98261" stroke="#dab99a" stroke-width="2">
-   <rect x="133" y="438" width="52" height="49" rx="4"/>
-   <rect x="217" y="434" width="27" height="28" rx="3"/>
-   <rect x="211" y="382" width="18" height="18" rx="2"/>
-   <rect x="103" y="334" width="29" height="55" rx="3"/>
-  </g>
-  <g fill="#201d1c" font-weight="700" font-size="13" text-anchor="middle">
-   <text x="160" y="468">1</text><text x="229" y="455">2</text><text x="220" y="396">3</text><text x="119" y="367">4</text>
-  </g>
-  <g font-size="17">
-   <text x="454" y="194">Из коридора</text><text x="454" y="555">Дверь кухни</text><text x="454" y="678">К лестнице</text>
-   <text x="500" y="317">1  Кресло</text><text x="500" y="351">2  Стул</text><text x="500" y="385">3  Детская табуретка</text><text x="500" y="419">4  Сундук</text>
-   <text x="500" y="465" fill="#a6ba98">Пунктир — свободный маршрут</text><text x="500" y="495" fill="#92adb9">Голубые участки — окна</text>
-  </g>
- </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="977" height="868" viewBox="0 0 977 868" role="img" aria-label="Подробная схема гостиной Фрэнка">
+ <defs><pattern id="boards" width="17" height="29" patternUnits="userSpaceOnUse"><path d="M0 0V29M9 16V29" stroke="#646274" stroke-opacity=".26"/><path d="M0 16H9" stroke="#646274" stroke-opacity=".15"/></pattern><pattern id="cloth" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 6L6 0 12 6 6 12Z" fill="none" stroke="#cb9577" stroke-opacity=".35" stroke-width="1"/></pattern></defs>
+<rect x="0.0" y="0.0" width="977.0" height="868.0" fill="#171a20"/>
+<g font-family="system-ui, DejaVu Sans, sans-serif">
+<text x="50" y="54" font-size="34" fill="#ebe4d6" font-weight="700">Гостиная Фрэнка</text>
+<text x="51" y="86" font-size="16" fill="#a9b2bf" >Плотная расстановка · север вверху · по размерам сцены</text>
+<rect x="132.0" y="134.0" width="380.8" height="663.7" fill="#2c3038"/>
+<rect x="132.0" y="134.0" width="380.8" height="663.7" fill="url(#boards)"/>
+<path d="M388 212H483 V750H388" fill="#687c68" fill-opacity=".23"/>
+<rect x="191.2" y="200.7" width="187.7" height="224.3" fill="#593f39" stroke="#8d6555" stroke-width="2" rx="5"/>
+<rect x="196.7" y="206.6" width="176.5" height="212.5" fill="url(#cloth)" rx="5"/>
+<rect x="174.4" y="496.2" width="181.8" height="141.9" fill="#68473f" stroke="#a17660" stroke-width="2" rx="6"/>
+<rect x="180.3" y="502.1" width="170.0" height="130.1" fill="url(#cloth)" rx="5"/>
+<path d="M246 557l16 7 18 5 16-5 9 9-9 10-18 2-10 13-16-3-10 8-10-9 6-12-2-12z" fill="#8b7356" stroke="#b29977" stroke-width="1.2"/>
+<path d="M489 209H434V623H489 M434 623V738H490" fill="none" stroke="#afc1a1" stroke-width="6" stroke-dasharray="11 8" stroke-linecap="round"/>
+<path d="M477 615l12 8-12 8m1 100 12 8-12 8" fill="none" stroke="#afc1a1" stroke-width="3"/>
+<rect x="157.8" y="144.5" width="81.7" height="14.4" fill="#9b865b" stroke="#e1c98e" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="147.4" y="773.8" width="87.6" height="15.0" fill="#9b865b" stroke="#e1c98e" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="140.4" y="479.6" width="13.1" height="74.5" fill="#9b865b" stroke="#e1c98e" stroke-width="1.5" stroke-dasharray="4 3"/>
+<path d="M137 459q17 5 19 18l-8 11 6 18-11 15-7-9z" fill="#a08768" stroke="#ddba8e" stroke-width="1.4" stroke-dasharray="4 2"/>
+<rect x="255.6" y="254.0" width="58.8" height="117.7" fill="#ad7c59" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="259.6" y="258.0" width="50.8" height="109.7" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="216.3" y="326.7" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M220.3 332.7h23.4" stroke="#493c2f" stroke-width="2"/>
+<rect x="216.3" y="268.2" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M220.3 274.2h23.4" stroke="#493c2f" stroke-width="2"/>
+<rect x="322.3" y="326.7" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M326.3 332.7h23.4" stroke="#493c2f" stroke-width="2"/>
+<rect x="322.3" y="268.2" width="31.4" height="30.7" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M326.3 274.2h23.4" stroke="#493c2f" stroke-width="2"/>
+<rect x="269.6" y="210.8" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M273.6 216.8h22.7" stroke="#493c2f" stroke-width="2"/>
+<rect x="269.6" y="383.5" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M273.6 389.5h22.7" stroke="#493c2f" stroke-width="2"/>
+<rect x="174.0" y="502.7" width="58.8" height="55.6" fill="#9c694b" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="178.0" y="506.7" width="50.8" height="47.6" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="286.6" y="569.1" width="30.7" height="31.4" fill="#987554" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<path d="M290.6 575.1h22.7" stroke="#493c2f" stroke-width="2"/>
+<rect x="252.1" y="612.4" width="19.6" height="19.6" fill="#a98357" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="243.7" y="522.2" width="28.1" height="30.1" fill="#ad7c59" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="247.7" y="526.2" width="20.1" height="22.1" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="142.2" y="399.4" width="32.7" height="62.1" fill="#88694d" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="146.2" y="403.4" width="24.7" height="54.1" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="147.2" y="406.4" width="22.7" height="7.0" fill="#b4a18c" rx="2"/>
+<rect x="157.4" y="359.6" width="28.1" height="27.5" fill="#a08b61" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="150.4" y="712.7" width="35.3" height="32.7" fill="#7d6b50" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="154.4" y="716.7" width="27.3" height="24.7" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="200.7" y="716.0" width="32.7" height="28.8" fill="#7d6b50" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="204.7" y="720.0" width="24.7" height="20.8" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<rect x="151.2" y="211.5" width="40.5" height="34.0" fill="#7d6b50" stroke="#d8ae81" stroke-width="1.4" rx="3"/>
+<rect x="155.2" y="215.5" width="32.5" height="26.0" fill="none" stroke="#493d31" stroke-width="1" rx="2"/>
+<circle cx="270.0" cy="340.0" r="4" fill="#c4b791" stroke="#655442"/>
+<circle cx="302.7" cy="340.0" r="4" fill="#c4b791" stroke="#655442"/>
+<circle cx="270.0" cy="285.6" r="4" fill="#c4b791" stroke="#655442"/>
+<circle cx="302.7" cy="285.6" r="4" fill="#c4b791" stroke="#655442"/>
+<circle cx="285.0" cy="265.2" r="6" fill="#c4b791" stroke="#655442"/>
+<circle cx="284.3" cy="311.5" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="284.3" y="315.7" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">1</text>
+<circle cx="202.7" cy="530.4" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="202.7" y="534.6" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">2</text>
+<circle cx="262.6" cy="622.2" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="262.6" y="626.4" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">3</text>
+<circle cx="158.5" cy="430.5" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="158.5" y="434.7" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">4</text>
+<circle cx="189.8" cy="170.0" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="189.8" y="174.2" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">5</text>
+<circle cx="189.8" cy="756.2" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="189.8" y="760.4" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">6</text>
+<circle cx="175.5" cy="698.4" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="175.5" y="702.6" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">7</text>
+<circle cx="268.0" cy="601.2" r="11" fill="#171c22" stroke="#e5c9a6" stroke-width="1.25"/>
+<text x="268.0" y="605.4" font-size="12" fill="#f6e4cb" font-weight="700" text-anchor="middle">8</text>
+<path d="M132 134H513V159 M513 263V569 M513 673V683 M513 798H132V134" fill="none" stroke="#717987" stroke-width="5"/>
+<path d="M132 288v81 M132 563v81 M278 134h81 M392 798h81" stroke="#acc5cb" stroke-width="7"/>
+<text x="538" y="213" font-size="16" fill="#b9c9a6" >Из коридора</text>
+<text x="538" y="630" font-size="16" fill="#b9c9a6" >В кухню</text>
+<text x="538" y="744" font-size="16" fill="#b9c9a6" >К лестнице</text>
+<text x="544" y="146" font-size="23" fill="#ebe4d6" font-weight="700">Что в комнате</text>
+<text x="550" y="260" font-size="16" fill="#e3c4a2" font-weight="700">1</text>
+<text x="573" y="260" font-size="16" fill="#ece4d5" font-weight="600">Стол и шесть стульев</text>
+<text x="573" y="278" font-size="13" fill="#afb8c3" >Посуда, кувшин, сложенная дорожка.</text>
+<text x="550" y="304" font-size="16" fill="#e3c4a2" font-weight="700">2</text>
+<text x="573" y="304" font-size="16" fill="#ece4d5" font-weight="600">Кресло Фрэнка</text>
+<text x="573" y="322" font-size="13" fill="#afb8c3" >Низкий столик и обычный стул рядом.</text>
+<text x="550" y="348" font-size="16" fill="#e3c4a2" font-weight="700">3</text>
+<text x="573" y="348" font-size="16" fill="#ece4d5" font-weight="600">Детская табуретка</text>
+<text x="573" y="366" font-size="13" fill="#afb8c3" >Стоит у края ковра.</text>
+<text x="550" y="392" font-size="16" fill="#e3c4a2" font-weight="700">4</text>
+<text x="573" y="392" font-size="16" fill="#ece4d5" font-weight="600">Сундук и корзина</text>
+<text x="573" y="410" font-size="13" fill="#afb8c3" >На крышке сложенное бельё.</text>
+<text x="550" y="436" font-size="16" fill="#e3c4a2" font-weight="700">5</text>
+<text x="573" y="436" font-size="16" fill="#ece4d5" font-weight="600">Полки над хранением</text>
+<text x="573" y="454" font-size="13" fill="#afb8c3" >Миски, кружки и небольшие свёртки.</text>
+<text x="550" y="480" font-size="16" fill="#e3c4a2" font-weight="700">6</text>
+<text x="573" y="480" font-size="16" fill="#ece4d5" font-weight="600">Шкуры и текстиль</text>
+<text x="573" y="498" font-size="13" fill="#afb8c3" >Шкура на стене, малая — у кресла.</text>
+<text x="550" y="524" font-size="16" fill="#e3c4a2" font-weight="700">7</text>
+<text x="573" y="524" font-size="16" fill="#ece4d5" font-weight="600">Три ящика</text>
+<text x="573" y="542" font-size="13" fill="#afb8c3" >Два у южной стены, один в углу.</text>
+<text x="550" y="568" font-size="16" fill="#e3c4a2" font-weight="700">8</text>
+<text x="573" y="568" font-size="16" fill="#ece4d5" font-weight="600">Два ковра</text>
+<text x="573" y="586" font-size="13" fill="#afb8c3" >Под обеденной зоной и у кресла.</text>
+<text x="53" y="837" font-size="13" fill="#a9b2bf" >Голубое — окна   ·   Пунктир — свободная линия движения   ·   Плашки с пунктиром — настенные полки</text>
+</g></svg>
