@@ -16,6 +16,9 @@ namespace DarkFantasy.Locomotion
         public static float FallWarningIntensity(float verticalSpeed, float warningSpeed, float fullEffectSpeed)
             => Mathf.InverseLerp(warningSpeed, fullEffectSpeed, -verticalSpeed);
 
+        internal float EvaluateFallFeedback(float verticalSpeed)
+            => FallWarningIntensity(verticalSpeed, fallWarningSpeed, fullFallFeedbackSpeed);
+
         internal Quaternion FallCameraShake()
         {
             if (warningAmount <= 0f || fallShakeDegrees <= 0f) return Quaternion.identity;
@@ -31,7 +34,7 @@ namespace DarkFantasy.Locomotion
             var walker = mover as PlayerBodyMover;
             float vertical = 0f;
             if (!Dead && walker && walker.isActiveAndEnabled && !walker.IsGrounded) vertical = walker.VerticalSpeed;
-            float want = FallWarningIntensity(vertical, fallWarningSpeed, fullFallFeedbackSpeed);
+            float want = EvaluateFallFeedback(vertical);
             warningAmount = Mathf.MoveTowards(warningAmount, want, Time.unscaledDeltaTime / (want > warningAmount ? .12f : .2f));
             windTravel = Mathf.Repeat(windTravel + Time.unscaledDeltaTime * (.75f + .65f * warningAmount), 4f);
             eyeCamera.fieldOfView -= appliedFieldOfView;

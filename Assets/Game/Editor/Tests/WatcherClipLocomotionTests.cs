@@ -440,11 +440,12 @@ namespace DarkFantasy.EditorTests
                 actor = Object.Instantiate(prefab, origin + Vector3.up * 14f, Quaternion.identity);
                 var mover = actor.GetComponent<PlayerBodyMover>();
                 var ragdoll = actor.GetComponent<PlayerRagdoll>();
+                var clips = actor.GetComponent<WatcherClipAnimation>();
                 var camera = actor.GetComponentInChildren<Camera>();
                 var eye = camera.GetComponent<PlayerHeadCamera>();
                 mover.Autopilot = true;
                 float baseFov = camera.fieldOfView;
-                float fastest = 0f, expandedFov = baseFov;
+                float fastest = 0f, expandedFov = baseFov, strongestPose = 0f;
                 float deadline = Time.realtimeSinceStartup + 20f;
                 yield return null;
                 while (!mover.IsGrounded && Time.realtimeSinceStartup < deadline)
@@ -452,16 +453,20 @@ namespace DarkFantasy.EditorTests
                     Assert.That(mover.isActiveAndEnabled && eye.isActiveAndEnabled && !ragdoll.Dead, Is.True);
                     Assert.That(DarkFantasy.EventFocus.PlayerActionLocks.Blocks(actor.transform), Is.False);
                     Assert.That(Vector3.Distance(camera.transform.position, actor.transform.position), Is.LessThan(2.2f));
+                    if (mover.VerticalSpeed > -6.5f) Assert.That(clips.FastFallPoseWeight, Is.Zero);
+                    strongestPose = Mathf.Max(strongestPose, clips.FastFallPoseWeight);
                     fastest = Mathf.Min(fastest, mover.VerticalSpeed);
                     expandedFov = Mathf.Max(expandedFov, camera.fieldOfView);
                     yield return null;
                 }
                 Assert.That(fastest, Is.LessThan(-15f));
+                Assert.That(strongestPose, Is.GreaterThan(.7f));
                 Assert.That(expandedFov, Is.EqualTo(baseFov + 5f).Within(.15f));
                 Assert.That(mover.IsGrounded, Is.True);
                 while (camera.fieldOfView > baseFov + .05f && Time.realtimeSinceStartup < deadline)
                     yield return null;
                 Assert.That(camera.fieldOfView, Is.EqualTo(baseFov).Within(.05f));
+                Assert.That(clips.FastFallPoseWeight, Is.Zero);
             }
             finally
             {
