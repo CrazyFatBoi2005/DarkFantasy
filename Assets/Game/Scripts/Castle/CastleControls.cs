@@ -14,7 +14,7 @@ namespace DarkFantasy.Castle
         /// <summary>Default names used by tests and as a fallback; they equal the project's bindings.</summary>
         public static CastleKeyNames Default => new CastleKeyNames
         {
-            Move = "W A S D", Jump = "Пробел", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Throw = "Q", Skeleton = "E", Inspect = "R",
+            Move = "W A S D", Jump = "Space", Sprint = "Shift", Crouch = "Ctrl", Take = "E", Throw = "Q", Skeleton = "E", Inspect = "R",
             Equipment = "Tab", Orb = "F", Dialogue = "F", VoteYes = "Enter", VoteNo = "Backspace", Skip = "X",
         };
     }
@@ -55,7 +55,7 @@ namespace DarkFantasy.Castle
         {
             switch (key)
             {
-                case Key.Space: return "Пробел";
+                case Key.Space: return "Space";
                 case Key.LeftCtrl: case Key.RightCtrl: return "Ctrl";
                 case Key.LeftShift: case Key.RightShift: return "Shift";
                 case Key.Enter: case Key.NumpadEnter: return "Enter";

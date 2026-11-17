@@ -42,9 +42,9 @@ namespace DarkFantasy.Castle
             shown = item;
             ShowArt(item);
             string effects = CastleItemText.Effects(definition);
-            string low = definition.DisplayName + ". Что-то необычное.";
+            string low = definition.DisplayName + ". Something unusual.";
             string medium = definition.DisplayName + ".\n" + effects;
-            inspectable.Configure("castle.item." + item, definition.DisplayName, low, medium, medium + "\n\nНадень её: Tab.");
+            inspectable.Configure("castle.item." + item, definition.DisplayName, low, medium, medium + "\n\nEquip it: Tab.");
         }
 
         /// <summary>Puts the item's real art on the pedestal (children of the stand-in), hiding the stand-in shape while art is shown.</summary>

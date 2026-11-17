@@ -44,8 +44,8 @@ namespace DarkFantasy.EditorTests
         {
             var during = new EquipmentWindowData { Revision = 8 };
             var recovered = new EquipmentWindowData { Revision = 8 };
-            during.Hands[1] = new EquipmentWindowHandItem(12, "Фонарь", null, false, "Дождись завершения действия рукой.");
-            recovered.Hands[1] = new EquipmentWindowHandItem(12, "Фонарь", null, true, null);
+            during.Hands[1] = new EquipmentWindowHandItem(12, "Lantern", null, false, "Wait for the hand action to finish.");
+            recovered.Hands[1] = new EquipmentWindowHandItem(12, "Lantern", null, true, null);
             Assert.That(EquipmentHudLayout.HandsChanged(during, recovered), Is.True);
             Assert.That(EquipmentHudLayout.HandsChanged(recovered, recovered), Is.False);
         }
@@ -56,7 +56,7 @@ namespace DarkFantasy.EditorTests
             after.ActiveHand = 1;
             Assert.That(EquipmentHudLayout.HandsChanged(before, after), Is.True);
             after.ActiveHand = 0;
-            after.Hands[1] = new EquipmentWindowHandItem(0, null, null, false, "Рука недоступна.");
+            after.Hands[1] = new EquipmentWindowHandItem(0, null, null, false, "Hand not available.");
             Assert.That(EquipmentHudLayout.HandsChanged(before, after), Is.True);
         }    }
 }

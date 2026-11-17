@@ -156,7 +156,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u041A\u0430\u043C\u0435\u043D\u044C"
+  displayName: "Stone"
   itemCategory: 2
   grip: {fileID: 0}
   handCount: 1

@@ -432,7 +432,7 @@ namespace DarkFantasy.Dialogue
             return s;
         }
 
-        private static string NameIn(GroupRun run, ulong id) => run.Names.TryGetValue(id, out var name) ? name : "Игрок " + (id + 1);
+        private static string NameIn(GroupRun run, ulong id) => run.Names.TryGetValue(id, out var name) ? name : "Player " + (id + 1);
 
         private void Broadcast(GroupRun run)
         {

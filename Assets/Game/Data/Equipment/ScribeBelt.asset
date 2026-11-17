@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: ScribeBelt
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 6
-  displayName: "\u041F\u043E\u044F\u0441 \u043F\u0438\u0441\u0430\u0440\u044F: \u043F\u0440\u0435\u0438\u043C\u0443\u0449\u0435\u0441\u0442\u0432\u043E
-    \u0447\u0442\u0435\u043D\u0438\u044F"
+  displayName: "Scribe's Belt: reading advantage"
   slot: 6
   itemType: 5
   modifiers:

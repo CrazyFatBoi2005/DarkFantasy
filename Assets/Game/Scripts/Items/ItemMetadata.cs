@@ -4,15 +4,15 @@ namespace DarkFantasy.Items
 {
     public enum ItemCategory
     {
-        [InspectorName("Не указан")] Unspecified = 0,
-        [InspectorName("Прочее")] Miscellaneous = 1,
-        [InspectorName("Материал")] Material = 2,
-        [InspectorName("Источник света")] LightSource = 3,
-        [InspectorName("Документ")] Document = 4,
-        [InspectorName("Квестовый предмет")] QuestItem = 5,
-        [InspectorName("Оружие")] Weapon = 6,
-        [InspectorName("Инструмент")] Tool = 7,
-        [InspectorName("Ёмкость")] Container = 8
+        [InspectorName("Unspecified")] Unspecified = 0,
+        [InspectorName("Other")] Miscellaneous = 1,
+        [InspectorName("Material")] Material = 2,
+        [InspectorName("Light source")] LightSource = 3,
+        [InspectorName("Document")] Document = 4,
+        [InspectorName("Quest item")] QuestItem = 5,
+        [InspectorName("Weapon")] Weapon = 6,
+        [InspectorName("Tool")] Tool = 7,
+        [InspectorName("Container")] Container = 8
     }
 
     public static class ItemMetadata
@@ -21,14 +21,14 @@ namespace DarkFantasy.Items
         {
             switch (category)
             {
-                case ItemCategory.Material: return "Материал";
-                case ItemCategory.LightSource: return "Источник света";
-                case ItemCategory.Document: return "Документ";
-                case ItemCategory.QuestItem: return "Квестовый предмет";
-                case ItemCategory.Weapon: return "Оружие";
-                case ItemCategory.Tool: return "Инструмент";
-                case ItemCategory.Container: return "Ёмкость";
-                default: return "Предмет";
+                case ItemCategory.Material: return "Material";
+                case ItemCategory.LightSource: return "Light source";
+                case ItemCategory.Document: return "Document";
+                case ItemCategory.QuestItem: return "Quest item";
+                case ItemCategory.Weapon: return "Weapon";
+                case ItemCategory.Tool: return "Tool";
+                case ItemCategory.Container: return "Container";
+                default: return "Item";
             }
         }
     }

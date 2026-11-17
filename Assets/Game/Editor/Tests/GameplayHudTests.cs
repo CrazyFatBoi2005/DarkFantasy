@@ -24,10 +24,10 @@ namespace DarkFantasy.EditorTests
             try
             {
                 var item=go.AddComponent<HeldItem>();var data=new SerializedObject(item);
-                data.FindProperty("displayName").stringValue="Секретный артефакт";data.ApplyModifiedPropertiesWithoutUndo();
+                data.FindProperty("displayName").stringValue="Secret artifact";data.ApplyModifiedPropertiesWithoutUndo();
                 var identity=go.AddComponent<ItemIdentity>();identity.SetKnown(false);
-                Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Неизвестный предмет"));
-                identity.SetKnown(true);Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Секретный артефакт"));
+                Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Unknown item"));
+                identity.SetKnown(true);Assert.That(GameplayHudModel.SafeItemName(item),Is.EqualTo("Secret artifact"));
             }
             finally{Object.DestroyImmediate(go);}
         }
@@ -51,7 +51,7 @@ namespace DarkFantasy.EditorTests
                 typeof(GameplayHudPresenter).GetMethod("Refresh",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(presenter,new object[]{true});
                 Assert.That(hands.HudPresentationOwner,Is.EqualTo(presenter), $"view={view.isActiveAndEnabled} cam={hands.OwnerViewCamera} enabled={camera.isActiveAndEnabled} cursor={Cursor.lockState} menu={AdaptiveMainMenu.IsOpen}");Assert.That(view.IsVisible,Is.True);
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
-                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Неизвестный предмет",Action="E — взять · R — осмотреть",Held="Пусто",Hands="ПРАВАЯ РУКА"};
+                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
                 view.Present(model);
                 Assert.That(hud.GetComponentsInChildren<GraphicRaycaster>(),Is.Empty);
                 foreach(var graphic in hud.GetComponentsInChildren<Graphic>())Assert.That(graphic.raycastTarget,Is.False);
@@ -69,8 +69,8 @@ namespace DarkFantasy.EditorTests
                     pixels.ReadPixels(new Rect(0,0,1600,896),0,0);pixels.Apply();
                     Directory.CreateDirectory("output/gameplay-hud");File.WriteAllBytes("output/gameplay-hud/unity-hud.png",pixels.EncodeToPNG());
                     model.Target="";model.Action="";model.Body=HudBodyState.Standing;
-                    model.Hands="ОБЕ РУКИ";model.Held="Тяжёлый ящик";
-                    model.HeldAction="E — поставить\nКолесо — поворот · R — наклон";
+                    model.Hands="BOTH HANDS";model.Held="Heavy crate";
+                    model.HeldAction="E — put down\nWheel — rotate · R — tilt";
                     view.Present(model);
                     grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one*2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;

@@ -42,7 +42,7 @@ namespace DarkFantasy.EditorTests
             try
             {
                 var data = new EquipmentWindowData { Ready = true, CanEdit = true };
-                data.Hands[0] = new EquipmentWindowHandItem(1, "Факел", "", true, null);
+                data.Hands[0] = new EquipmentWindowHandItem(1, "Torch", "", true, null);
                 view.Render(data, _ => { }, _ => { }, null, null, _ => sprite);
                 view.SelectCell(EquipmentHudCell.HandPrimary);
                 view.Show(true);
@@ -82,15 +82,15 @@ namespace DarkFantasy.EditorTests
             Assert.That(view.SelectedCell, Is.EqualTo(EquipmentHudCell.Amulet));
             Assert.That(view.InventoryOpen, Is.True);
             Assert.That(Button("Cell HandReserve").GetComponentsInChildren<Text>(true).All(label => string.IsNullOrEmpty(label.text)), Is.True);
-            Assert.That(Text("Equipped state").text, Is.EqualTo("Слот свободен"));
-            Assert.That(Text("No item portrait").text, Is.EqualTo("Нет предмета"));
+            Assert.That(Text("Equipped state").text, Is.EqualTo("Slot is empty"));
+            Assert.That(Text("No item portrait").text, Is.EqualTo("No item"));
         }
         [Test] public void SelectionInspectsAndOnlyTheExplicitActionMutatesAuthoritativeEquipment()
         {
             int equipped = -1, unequipped = -1;
             var data = new EquipmentWindowData { Ready = true, CanEdit = true };
-            data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Капюшон", true);
-            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Колпак", false) };
+            data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Hood", true);
+            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Cap", false) };
             view.Render(data, id => equipped = id, slot => unequipped = (int)slot);
             view.SetFocused(true);
             Button("Cell Head").onClick.Invoke();
@@ -99,7 +99,7 @@ namespace DarkFantasy.EditorTests
             EventSystem.current.SetSelectedGameObject(candidate.gameObject);
             candidate.onClick.Invoke();
             Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Item 2"));
-            Assert.That(Text("Item name").text, Is.EqualTo("Колпак"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Cap"));
             Button("Equipment action").onClick.Invoke();
             Assert.That(equipped, Is.EqualTo(2)); Assert.That(unequipped, Is.EqualTo(-1));
             data.Pending = true; data.CanEdit = false;
@@ -112,13 +112,13 @@ namespace DarkFantasy.EditorTests
         {
             int activated = -1;
             var data = new EquipmentWindowData { Ready = true, CanEdit = true, ActiveHand = 0 };
-            data.Hands[1] = new EquipmentWindowHandItem(1, "Фонарь", "Настоящий предмет", true, null);
+            data.Hands[1] = new EquipmentWindowHandItem(1, "Lantern", "A real item", true, null);
             view.Render(data, _ => Assert.Fail(), _ => Assert.Fail(), index => activated = index);
             Button("Cell HandReserve").onClick.Invoke();
             Assert.That(activated, Is.EqualTo(-1));
             Button("Hand item 1").onClick.Invoke();
-            Assert.That(Text("Item name").text, Is.EqualTo("Фонарь"));
-            Assert.That(Text("Equipped state").text, Is.EqualTo("Неактивный предмет"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Lantern"));
+            Assert.That(Text("Equipped state").text, Is.EqualTo("Inactive item"));
             Button("Equipment action").onClick.Invoke(); Assert.That(activated, Is.EqualTo(1));
             Assert.That(data.ActiveHand, Is.Zero, "The view must not optimistically change the real hand");
         }
@@ -129,12 +129,12 @@ namespace DarkFantasy.EditorTests
             try
             {
                 var data = new EquipmentWindowData { Ready = true, CanEdit = true };
-                data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "<b>Капюшон</b>", true, description: "Описание из определения");
+                data.Slots[0] = new EquipmentWindowItem(1, EquipmentSlot.Head, "<b>Hood</b>", true, description: "Description from the definition");
                 data.Owned = new[] { data.Slots[0] };
                 view.Render(data, _ => { }, _ => { }, onEquipmentIcon: id => id == 1 ? icon : null);
                 Assert.That(Text("Item name").supportRichText, Is.False);
-                Assert.That(Text("Item name").text, Is.EqualTo("<b>Капюшон</b>"));
-                Assert.That(Text("Description").text, Is.EqualTo("Описание из определения"));
+                Assert.That(Text("Item name").text, Is.EqualTo("<b>Hood</b>"));
+                Assert.That(Text("Description").text, Is.EqualTo("Description from the definition"));
                 var portrait = Array.Find(root.GetComponentsInChildren<Image>(true), image => image.name == "Item portrait");
                 Assert.That(portrait.sprite, Is.SameAs(icon));
                 Assert.That(portrait.gameObject.activeSelf, Is.True);
@@ -145,25 +145,25 @@ namespace DarkFantasy.EditorTests
         {
             int equipped = 0;
             var data = new EquipmentWindowData { Ready = true, CanEdit = true };
-            data.Slots[(int)EquipmentSlot.Head] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Капюшон", true);
-            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Шляпа", false),
-                new EquipmentWindowItem(3, EquipmentSlot.Torso, "Плащ", false) };
+            data.Slots[(int)EquipmentSlot.Head] = new EquipmentWindowItem(1, EquipmentSlot.Head, "Hood", true);
+            data.Owned = new[] { data.Slots[0], new EquipmentWindowItem(2, EquipmentSlot.Head, "Hat", false),
+                new EquipmentWindowItem(3, EquipmentSlot.Torso, "Cloak", false) };
             view.Render(data, id => equipped++, _ => { });
             view.SetFocused(true);
             Button("Cell Torso").onClick.Invoke();
             Assert.That(view.InventoryOpen, Is.True);
-            Assert.That(Text("Item name").text, Is.EqualTo("Капюшон"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Hood"));
             var candidates = root.GetComponentsInChildren<Button>().Where(button => button.name.StartsWith("Item ")).ToArray();
             Assert.That(candidates.Select(button => button.name).ToArray(), Is.EqualTo(new[] { "Item 3" }));
             Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Item 3"));
             Assert.That(Button("Cell Head").gameObject.activeInHierarchy, Is.True);
             Button("Item 3").onClick.Invoke();
-            Assert.That(Text("Item name").text, Is.EqualTo("Плащ")); Assert.That(equipped, Is.Zero);
+            Assert.That(Text("Item name").text, Is.EqualTo("Cloak")); Assert.That(equipped, Is.Zero);
             Assert.That(view.Back(), Is.True); Assert.That(view.InventoryOpen, Is.False);
-            Assert.That(Text("Item name").text, Is.EqualTo("Плащ"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Cloak"));
             Button("Cell Amulet").onClick.Invoke();
             Assert.That(Text("Empty inventory").gameObject.activeInHierarchy, Is.True);
-            Assert.That(Text("Item name").text, Is.EqualTo("Плащ"));
+            Assert.That(Text("Item name").text, Is.EqualTo("Cloak"));
             Assert.That(Button("Equipment action").gameObject.activeInHierarchy, Is.False);
             Button("Equipment action").onClick.Invoke(); Assert.That(equipped, Is.Zero);
             Assert.That(view.Back(), Is.True); Assert.That(view.Back(), Is.False);
@@ -194,7 +194,7 @@ namespace DarkFantasy.EditorTests
                 + WorldRect(Button("Cell Amulet").GetComponent<RectTransform>()).center.x) * .5f;
             Assert.That(axis / Screen.width, Is.EqualTo(view.SubjectViewportX).Within(.002f));
             Button("Cell Torso").onClick.Invoke();
-            Assert.That(Text("Inventory category").text, Is.EqualTo("ТЕЛО"), "Visible slots must switch the filtered browser.");
+            Assert.That(Text("Inventory category").text, Is.EqualTo("BODY"), "Visible slots must switch the filtered browser.");
             Assert.That(view.Back(), Is.True);
             Canvas.ForceUpdateCanvases();
             Assert.That(view.SubjectViewportX, Is.EqualTo(beforeAxis).Within(.0001f));

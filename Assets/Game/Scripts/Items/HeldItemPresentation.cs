@@ -15,7 +15,7 @@ namespace DarkFantasy.Items
         {
             if (held == null) return string.Empty;
             var identity = held.GetComponent<Knowledge.ItemIdentity>();
-            if (identity != null && !identity.IsKnown) return "Неизвестный предмет";
+            if (identity != null && !identity.IsKnown) return "Unknown item";
             return held.DisplayName;
         }
         private void OnGUI()
@@ -33,11 +33,11 @@ namespace DarkFantasy.Items
             Rect box = new Rect(safe.xMax - width - 12f, Screen.height - safe.yMin - 86f, width, 62f);
             GUI.Box(box, GUIContent.none);
             string interact = hands.InteractionKey.ToString();
-            string action = hands.Held.HandCount == 2 ? interact + " — поставить"
+            string action = hands.Held.HandCount == 2 ? interact + " — put down"
                 : hands.ThrowKey != UnityEngine.InputSystem.Key.None
-                    ? interact + " — положить · " + hands.ThrowKey + " — бросить"
-                    : interact + " — положить · удерживать " + interact + " — бросить";
-            GUI.Label(box, "В руке: " + CaptionFor(hands.Held) + "\n" + action, labelStyle);
+                    ? interact + " — put down · " + hands.ThrowKey + " — throw"
+                    : interact + " — put down · hold " + interact + " — throw";
+            GUI.Label(box, "In hand: " + CaptionFor(hands.Held) + "\n" + action, labelStyle);
         }
     }
 }

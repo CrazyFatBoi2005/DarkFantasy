@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df81574ec78d6401c8acd014718dcd31, type: 3}
   m_Name: CastleTuning
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Castle.CastleTuning
-  currencyName: "\u041D\u0430\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0435
-    \u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442\u0430"
+  currencyName: "Necromancer's Favor"
   layoutVersion: 2
   steps:
   - step: 1

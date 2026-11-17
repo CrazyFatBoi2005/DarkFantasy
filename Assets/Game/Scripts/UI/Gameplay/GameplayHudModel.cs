@@ -15,13 +15,13 @@ namespace DarkFantasy.UI
         {
             switch (state)
             {
-                case HudBodyState.Crawling: return "Ползёте";
-                case HudBodyState.KnockedDown: return "Сбиты с ног";
-                case HudBodyState.Rising: return "Поднимаетесь";
-                case HudBodyState.Caught: return "Пойманы";
-                case HudBodyState.Escaped: return "Выбрались";
-                case HudBodyState.Dead: return "Без движения";
-                default: return "На ногах";
+                case HudBodyState.Crawling: return "Crawling";
+                case HudBodyState.KnockedDown: return "Knocked down";
+                case HudBodyState.Rising: return "Getting up";
+                case HudBodyState.Caught: return "Caught";
+                case HudBodyState.Escaped: return "Escaped";
+                case HudBodyState.Dead: return "Motionless";
+                default: return "On your feet";
             }
         }
     }

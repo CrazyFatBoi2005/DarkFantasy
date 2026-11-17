@@ -169,7 +169,7 @@ namespace DarkFantasy.Equipment
         {
             if (HintStripSuppressed || open || binding == null || !binding.IsLocal || GameplayInputGate.IsBlocked) return;
             GUI.Label(new Rect(18, Screen.height - 45, 650, 30), network.HasClass
-                ? "TAB — персонаж и экипировка · F — изучить / подобрать" : "Класс назначается до входа в хаб · TAB — экипировка");
+                ? "TAB — character and equipment · F — inspect / pick up" : "Class is assigned before entering the hub · TAB — equipment");
         }
     }
 }

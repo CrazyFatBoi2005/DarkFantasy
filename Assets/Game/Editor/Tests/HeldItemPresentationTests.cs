@@ -15,11 +15,11 @@ namespace DarkFantasy.Tests
             try
             {
                 var item = go.AddComponent<HeldItem>();
-                var so = new SerializedObject(item); so.FindProperty("displayName").stringValue = "Тестовый предмет"; so.ApplyModifiedPropertiesWithoutUndo();
+                var so = new SerializedObject(item); so.FindProperty("displayName").stringValue = "Test item"; so.ApplyModifiedPropertiesWithoutUndo();
                 var identity = go.AddComponent<Knowledge.ItemIdentity>(); identity.SetKnown(false);
-                Assert.That(HeldItemPresentation.CaptionFor(item), Is.EqualTo("Неизвестный предмет"));
+                Assert.That(HeldItemPresentation.CaptionFor(item), Is.EqualTo("Unknown item"));
                 identity.SetKnown(true);
-                Assert.That(HeldItemPresentation.CaptionFor(item), Is.EqualTo("Тестовый предмет"));
+                Assert.That(HeldItemPresentation.CaptionFor(item), Is.EqualTo("Test item"));
             }
             finally { Object.DestroyImmediate(go); }
         }

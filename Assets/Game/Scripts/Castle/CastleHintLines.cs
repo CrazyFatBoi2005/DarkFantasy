@@ -88,10 +88,10 @@ namespace DarkFantasy.Castle
 
     /// <summary>
     /// EVERY line the necromancer teaches with, in one place, so a writer can edit them without touching logic. Voice: mentor and controller,
-    /// dry, a little mocking, never cruel to the player, informal "ты". Each line: one idea, tells exactly what to do and with which key, short
+    /// dry, a little mocking, never cruel to the player, second person "you". Each line: one idea, tells exactly what to do and with which key, short
     /// sentences. No quest lists or objectives: the raven speaks (<c>Raven*</c>), the world text shows the control
     /// (<c>Control*</c>), a barrier and a signal show where. Key names come from <see cref="CastleKeyNames"/> (read from the input code at runtime).
-    /// One word per action everywhere: hold = "держи", put = "положи", inspect = "осмотреть"; the equipment key is written "Tab".
+    /// One word per action everywhere: hold = "hold", put down = "put down", inspect = "inspect"; the equipment key is written "Tab".
     /// </summary>
     public static class CastleHintLines
     {
@@ -105,31 +105,31 @@ namespace DarkFantasy.Castle
         // ---------------------------------------------------------------- raven lines (personal unless noted)
 
         /// <summary>The first words of the whole tutorial: spoken at the spawn point, before the jump lesson, once.</summary>
-        public const string RavenOpening = "Очнулся? Хорошо. Дальше я говорю через ворона, иди вперёд.";
+        public const string RavenOpening = "Awake? Good. From here I speak through the raven. Go forward.";
 
         /// <summary>The main raven line of an obstacle (for the skeleton lesson: the part before the pad).</summary>
         public static string RavenIntro(TutorialStep step, CastleKeyNames k)
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Впереди ров. Прыгай с самого края, {k.Jump}.";
-                case TutorialStep.Crouch: return $"Балка низко. Пригнись: держи {k.Crouch}.";
-                case TutorialStep.PickupThrow: return "Видишь камень? Подними его и положи на круг. Что дальше, разберёшься.";
-                case TutorialStep.Skeleton: return "Встань на круг, голову я сниму сам.";
-                case TutorialStep.Stealth: return $"Дальше дозорный. Держи {k.Crouch} и иди, пока он смотрит в другую сторону.";
-                case TutorialStep.InspectEquip: return $"Вещь твоя, теперь надень её. Открой {k.Equipment}, выбери класс и нажми на вещь.";
+                case TutorialStep.Jump: return $"There is a moat ahead. Jump from the very edge: {k.Jump}.";
+                case TutorialStep.Crouch: return $"The beam is low. Crouch: hold {k.Crouch}.";
+                case TutorialStep.PickupThrow: return "See the stone? Take it and put it down on the circle. You will work out the rest.";
+                case TutorialStep.Skeleton: return "Stand on the circle. I will take the head off myself.";
+                case TutorialStep.Stealth: return $"A guard is ahead. Hold {k.Crouch} and move while he looks the other way.";
+                case TutorialStep.InspectEquip: return $"The item is yours. Now equip it. Open {k.Equipment}, pick a class and click the item.";
                 default: return string.Empty;
             }
         }
 
         /// <summary>Second part of the skeleton lesson, spoken after the skull came off.</summary>
-        public static string RavenSkullOff(CastleKeyNames k) => $"Теперь катись к телу: {k.Move}, прыжок на {k.Jump}. Рядом с телом нажми {k.Skeleton}.";
+        public static string RavenSkullOff(CastleKeyNames k) => $"Now roll to the body: {k.Move}, jump with {k.Jump}. Next to the body, press {k.Skeleton}.";
 
         /// <summary>The body cannot be taken apart (the hub's zombie): the lesson is skipped, one line says so.</summary>
-        public const string RavenSkipped = "Это тело не разбирается, так что здесь учить нечему. Иди дальше.";
+        public const string RavenSkipped = "This body does not come apart, so there is nothing to teach here. Move on.";
 
         /// <summary>The closing line, after the last lesson.</summary>
-        public const string RavenDone = "Всё, учёба закончилась. Пора за дело.";
+        public const string RavenDone = "That is all. Lessons are over. Time to work.";
 
         /// <summary>
         /// The lines of any hint encounter id (empty for an unknown id). <paramref name="firstTime"/> adds the opening line before the first lesson of the
@@ -148,10 +148,10 @@ namespace DarkFantasy.Castle
         }
 
         public static string RavenHall(CastleKeyNames k, bool solo = false) =>
-            solo ? $"Подойди к столу в центре зала. Заговорить: {k.Dialogue}." : $"Наконец все здесь. Подходите к столу в центре, заговорить: {k.Dialogue}.";
+            solo ? $"Go to the table in the middle of the hall. Talk: {k.Dialogue}." : $"Everyone is here at last. Go to the table in the middle. Talk: {k.Dialogue}.";
 
         public static string RavenOrb(CastleKeyNames k) =>
-            $"Этот шар берёт плату и выдаёт вещь. Подойди, нажми {k.Orb} и выбери одну. Без вещи дальше не пущу.";
+            $"This orb takes a price and gives an item. Go up, press {k.Orb} and choose one. Without an item you go no further.";
 
         // ---------------------------------------------------------------- world texts: the control being taught
 
@@ -163,52 +163,52 @@ namespace DarkFantasy.Castle
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Прыжок: {k.Jump}";
-                case TutorialStep.Crouch: return $"Пригнуться: держи {k.Crouch}";
-                case TutorialStep.PickupThrow: return $"Взять: {k.Take}";
-                case TutorialStep.Skeleton: return "Встань на круг";
-                case TutorialStep.Stealth: return $"Красться: держи {k.Crouch}\nИди, когда он отвернётся";
-                case TutorialStep.InspectEquip: return $"Надеть: {k.Equipment}, потом класс и вещь\nОсмотреть: {k.Inspect}";
+                case TutorialStep.Jump: return $"Jump: {k.Jump}";
+                case TutorialStep.Crouch: return $"Crouch: hold {k.Crouch}";
+                case TutorialStep.PickupThrow: return $"Take: {k.Take}";
+                case TutorialStep.Skeleton: return "Stand on the circle";
+                case TutorialStep.Stealth: return $"Sneak: hold {k.Crouch}\nGo when he turns away";
+                case TutorialStep.InspectEquip: return $"Equip: {k.Equipment}, then class and item\nInspect: {k.Inspect}";
                 default: return string.Empty;
             }
         }
 
         /// <summary>The text of the first station while a stage is running (the skeleton lesson changes its text once the skull is off). Stage 0 is <see cref="Control"/>.</summary>
         public static string ControlStage(TutorialStep step, CastleKeyNames k, int stage) =>
-            step == TutorialStep.Skeleton && stage >= 1 ? $"Череп: {k.Move}, {k.Jump}\nУ тела: {k.Skeleton}" : Control(step, k);
+            step == TutorialStep.Skeleton && stage >= 1 ? $"Skull: {k.Move}, {k.Jump}\nAt the body: {k.Skeleton}" : Control(step, k);
 
         /// <summary>A second station, placed at the second object it refers to (the pick-up lesson: the pedestal, after the take). Empty for the others.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Положить на круг: {k.Take}" : string.Empty;
+            step == TutorialStep.PickupThrow ? $"Put down on the circle: {k.Take}" : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
         /// predicted arc is drawn, and the power swings between 30 and 100 percent while it is held (there is no bar).
         /// </summary>
         public static string Control3(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Бросок: держи {k.Throw}\nОтпусти, когда дуга у мишени" : string.Empty;
+            step == TutorialStep.PickupThrow ? $"Throw: hold {k.Throw}\nRelease when the arc reaches the target" : string.Empty;
 
         /// <summary>Shown for a moment at a station that was just finished, before it disappears (the stage was noticed).</summary>
         public static string StageDone(TutorialStep step, int finishedStage) =>
-            step == TutorialStep.PickupThrow ? (finishedStage == 0 ? "Взял." : "Положил.") : string.Empty;
+            step == TutorialStep.PickupThrow ? (finishedStage == 0 ? "Taken." : "Put down.") : string.Empty;
 
         public const float StageAckSeconds = 1.2f;
 
-        public static string OrbControl(CastleKeyNames k) => $"Войти в шар: {k.Orb}\nВыбор: стрелки и Enter. Выйти: Esc";
+        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: {k.Orb}\nChoose: arrows and Enter. Leave: Esc";
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
-        public static string HandBusy(CastleKeyNames k) => $"Руки заняты. Положи факел: {k.Take}";
+        public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Put down the torch: {k.Take}";
 
         /// <summary>Shown instead of the control text for a few seconds after a mistake. It corrects, it does not scold, and it does not call the raven again.</summary>
         public static string Mistake(TutorialStep step, CastleKeyNames k, bool timedOut = false)
         {
             switch (step)
             {
-                case TutorialStep.Jump: return "Не допрыгнул. Отталкивайся у светлой полосы на краю.";
-                case TutorialStep.Crouch: return $"Так не пролезешь. Держи {k.Crouch}.";
-                case TutorialStep.PickupThrow: return "Камень вернулся на место. Попробуй ещё раз.";
-                case TutorialStep.Skeleton: return timedOut ? "Слишком долго. Я вернул череп на место, попробуй ещё раз." : "Череп укатился, я его вернул. Попробуй ещё раз.";
-                case TutorialStep.Stealth: return $"Тебя заметили. Держи {k.Crouch} и жди, пока он отвернётся.";
+                case TutorialStep.Jump: return "You fell short. Push off at the light strip on the edge.";
+                case TutorialStep.Crouch: return $"You will not fit like that. Hold {k.Crouch}.";
+                case TutorialStep.PickupThrow: return "The stone is back in its place. Try again.";
+                case TutorialStep.Skeleton: return timedOut ? "Too slow. I put the skull back. Try again." : "The skull rolled away. I put it back. Try again.";
+                case TutorialStep.Stealth: return $"He saw you. Hold {k.Crouch} and wait until he turns away.";
                 default: return string.Empty;
             }
         }
@@ -218,16 +218,16 @@ namespace DarkFantasy.Castle
         /// <summary>The gathered count above the table; names the players who are still awaited (lobby names).</summary>
         public static string HallCount(int gathered, int total, IReadOnlyList<string> awaitedNames = null) =>
             awaitedNames == null || awaitedNames.Count == 0 || gathered >= total
-                ? $"Собрались: {gathered}/{total}"
-                : $"Собрались: {gathered}/{total}\nЖдём: {string.Join(", ", awaitedNames)}";
+                ? $"Gathered: {gathered}/{total}"
+                : $"Gathered: {gathered}/{total}\nWaiting for: {string.Join(", ", awaitedNames)}";
 
         public static string ExitText(IReadOnlyList<string> missingPickNames, bool dialogueMissing)
         {
             var parts = new List<string>();
             if (missingPickNames != null && missingPickNames.Count > 0)
-                parts.Add("Ещё не взяли вещь в шаре: " + string.Join(", ", missingPickNames) + ".");
-            if (dialogueMissing) parts.Add("Сначала общий разговор в зале.");
-            return parts.Count == 0 ? "Выход открыт, портал за дверью." : string.Join("\n", parts);
+                parts.Add("Still to take an item from the orb: " + string.Join(", ", missingPickNames) + ".");
+            if (dialogueMissing) parts.Add("First the group talk in the hall.");
+            return parts.Count == 0 ? "The exit is open. The portal is behind the door." : string.Join("\n", parts);
         }
 
         public const float MistakeTextSeconds = 6f;
@@ -254,14 +254,14 @@ namespace DarkFantasy.Castle
             yield return new Row("raven skipped", "the corridor's player", "the body cannot do the skeleton lesson (the hub's zombie body)", RavenSkipped);
             yield return new Row("raven hall", "the whole team", "every training player is within the meeting circle", RavenHall(k));
             yield return new Row("raven hall (one player)", "the whole team", "the only training player is within the meeting circle", RavenHall(k, true));
-            yield return new Row("world text hall count", "everyone", "always while the tutorial runs; updated by the server", HallCount(1, 3, new[] { "Игрок 2", "Игрок 3" }));
+            yield return new Row("world text hall count", "everyone", "always while the tutorial runs; updated by the server", HallCount(1, 3, new[] { "Player 2", "Player 3" }));
             yield return new Row("raven orb", "the player", "first entry into the orb room", RavenOrb(k));
             yield return new Row("world text orb", "the player", "first entry into the orb room (hidden after the first item)", OrbControl(k));
             yield return new Row("raven equip", "the player", "the first item was received and the player left the orb", RavenIntro(TutorialStep.InspectEquip, k));
             yield return new Row("world text equip", "the player", "same (hidden when inspected and worn)", Control(TutorialStep.InspectEquip, k));
             yield return new Row("raven done", "the player", "the equip lesson is finished", RavenDone);
             yield return new Row("world text hand busy", "the local player", "the hand holds something near the stone", HandBusy(k));
-            yield return new Row("world text exit (pick missing)", "everyone", "always; updated by the server", ExitText(new[] { "Игрок 2" }, false));
+            yield return new Row("world text exit (pick missing)", "everyone", "always; updated by the server", ExitText(new[] { "Player 2" }, false));
             yield return new Row("world text exit (dialogue missing)", "everyone", "always; updated by the server", ExitText(null, true));
             yield return new Row("world text exit (open)", "everyone", "always; updated by the server", ExitText(null, false));
         }
