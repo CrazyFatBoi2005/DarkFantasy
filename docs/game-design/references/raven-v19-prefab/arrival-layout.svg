@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" role="img" aria-labelledby="title desc">
+  <title id="title">Raven V19 at the farm spawn</title>
+  <desc id="desc">Top-down placement diagram. The perched raven sits left of the path, 2.75 metres ahead of the first spawn point. Players can approach within 2.25 metres and press E to talk, or continue past it.</desc>
+  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b1c6cc"/></marker></defs>
+  <rect width="600" height="380" rx="16" fill="#161a20"/>
+  <text x="24" y="35" fill="#eee8da" font-family="sans-serif" font-size="20">Ферма Фрэнка · встреча с вороном</text>
+  <path d="M237 354V63H465V354Z" fill="#35312b"/>
+  <circle cx="193" cy="142" r="135" fill="#886ac3" fill-opacity=".16" stroke="#ac92e4" stroke-dasharray="6 5"/>
+  <path d="M296 307V76" fill="none" stroke="#b1c6cc" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+  <g fill="#c1c9c7"><circle cx="236" cy="307" r="9"/><circle cx="290" cy="307" r="9"/><circle cx="344" cy="307" r="9"/></g>
+  <circle cx="193" cy="142" r="11" fill="#ac92e4"/>
+  <g font-family="sans-serif" font-size="16" fill="#eee8da">
+    <text x="36" y="140">V19 на столбике</text>
+    <text x="36" y="166">E — разговор рядом</text>
+    <text x="224" y="338">Появление игроков</text>
+    <text x="321" y="87">Дальше к дому</text>
+  </g>
+</svg>

@@ -1,0 +1,1 @@
+Unity sample: chest and tail move; both feet stay in place; 125 ms pose hold verified.
