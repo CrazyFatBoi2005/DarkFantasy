@@ -3,6 +3,7 @@ using System.Linq;
 using DarkFantasy.Dialogue;
 using DarkFantasy.FranksConveyor;
 using DarkFantasy.Net;
+using DarkFantasy.Rendering;
 using DarkFantasy.UI;
 using NUnit.Framework;
 using Unity.Netcode;
@@ -10,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.Rendering.Universal;
 
 namespace DarkFantasy.EditorTests
 {
@@ -92,13 +94,14 @@ namespace DarkFantasy.EditorTests
             }
             Assert.That(player && raven && raven.IsSpawned && director && director.IsSpawned, Is.True,
                 "Farm must spawn the player, raven and dialogue director.");
+            var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
+            if (menu) menu.SetSessionMenu(false);
+            yield return VerifyAuraOnThePlayerCamera();
             var source = raven.GetComponent<DialogueSource>();
             var delta = Vector3.ProjectOnPlane(source.CenterPosition - player.transform.position, Vector3.up);
             var point = source.CenterPosition - delta.normalized * 1.35f;
             point.y = player.transform.position.y;
             player.GetComponent<NetPlayer>().Teleport(point, Quaternion.LookRotation(delta));
-            var menu = Object.FindAnyObjectByType<AdaptiveMainMenu>();
-            if (menu) menu.SetSessionMenu(false);
             yield return null;
             yield return null;
             Assert.That(Vector3.Distance(player.transform.position, source.CenterPosition), Is.LessThan(source.InteractRadius));
@@ -111,6 +114,78 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
             if (previous.Any(scene => scene.isLoaded && scene.isActive && !string.IsNullOrEmpty(scene.path)))
                 EditorSceneManager.RestoreSceneManagerSetup(previous);
+        }
+
+        static IEnumerator VerifyAuraOnThePlayerCamera()
+        {
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(
+                "Assets/Game/Rendering/Readable/Readable_Renderer.asset");
+            var aura = renderer.rendererFeatures.OfType<RavenAuraFeature>().Single();
+            Assert.That(aura.isActive, Is.True);
+            ReadablePixelCanvas world = null;
+            float deadline = Time.realtimeSinceStartup + 4f;
+            while (!world && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                world = Object.FindObjectsByType<ReadablePixelCanvas>()
+                    .FirstOrDefault(c => c.isActiveAndEnabled && c.WorldTarget);
+            }
+            Assert.That(world, Is.Not.Null, "The farm player camera must have a readable world target.");
+            Color32[] before;
+            try
+            {
+                aura.SetActive(false);
+                yield return null;
+                yield return null;
+                before = CaptureWorld(world.WorldTarget, "before");
+            }
+            finally { aura.SetActive(true); }
+            yield return null;
+            yield return null;
+            var target = world.WorldTarget;
+            var after = CaptureWorld(target, "after");
+            int inversions = 0;
+            for (int index = 0; index < after.Length; index++)
+            {
+                var a = before[index];
+                var b = after[index];
+                if (Mathf.Abs(a.r + b.r - 255) + Mathf.Abs(a.g + b.g - 255) + Mathf.Abs(a.b + b.b - 255) < 35
+                    && Mathf.Abs(a.r - b.r) > 25)
+                    inversions++;
+            }
+            Assert.That(inversions, Is.GreaterThan(90),
+                "The shell must invert visible scene colour beside the bird in the live player camera.");
+        }
+
+        static Color32[] CaptureWorld(RenderTexture target, string suffix)
+        {
+            var previous = RenderTexture.active;
+            var frame = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderTexture.active = target;
+                frame.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                frame.Apply();
+                var colors = frame.GetPixels32();
+                // The float world target supplies linear pixels; the comparison and PNG are in display sRGB.
+                if (!target.sRGB && QualitySettings.activeColorSpace == ColorSpace.Linear)
+                    for (int i = 0; i < colors.Length; i++)
+                        colors[i] = ((Color)colors[i]).gamma;
+                string folder = System.Environment.GetEnvironmentVariable("DF_RAVEN_CAPTURE_DIR");
+                if (!string.IsNullOrEmpty(folder))
+                {
+                    frame.SetPixels32(colors);
+                    frame.Apply();
+                    System.IO.Directory.CreateDirectory(folder);
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, suffix + ".png"), frame.EncodeToPNG());
+                }
+                return colors;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                Object.DestroyImmediate(frame);
+            }
         }
     }
 }

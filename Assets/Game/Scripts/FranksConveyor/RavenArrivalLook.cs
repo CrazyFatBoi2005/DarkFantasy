@@ -18,6 +18,27 @@ namespace DarkFantasy.FranksConveyor
         private float targetAt, tiltAt, tilt;
         private long lastSample = -1;
 
+        internal static RavenArrivalLook VisibleRaven { get; private set; }
+        internal Transform Head => swivel;
+        internal Transform VisualRoot { get; private set; }
+        internal Renderer[] FeatherMeshes { get; private set; }
+
+        private void OnEnable()
+        {
+            VisibleRaven = this;
+            var model = VisualRoot = transform.Find("Raven_V19");
+            FeatherMeshes = model
+                ? System.Array.FindAll(model.GetComponentsInChildren<Renderer>(), r => r is MeshRenderer or SkinnedMeshRenderer)
+                : System.Array.Empty<Renderer>();
+            if (model && model.GetComponentInChildren<ParticleSystem>() is { } cuff)
+                cuff.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        private void OnDisable()
+        {
+            if (VisibleRaven == this) VisibleRaven = null;
+        }
+
         private void LateUpdate()
         {
             if (!swivel || !IsSpawned) return;
