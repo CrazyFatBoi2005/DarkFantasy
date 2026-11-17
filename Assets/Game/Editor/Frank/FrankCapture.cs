@@ -47,6 +47,22 @@ namespace DarkFantasy.EditorTools
                 }
             Save(sheet, "walk-calm-top-hunt-bottom.png");
 
+            // Plain clip (top) against the swagger layer (bottom), side and front, one stride.
+            foreach (var (view, file) in new[] { (0, "swagger-side-plain-top-swagger-bottom.png"), (1, "swagger-front-plain-top-swagger-bottom.png") })
+            {
+                var sw = new Texture2D(Tile * 8, TileH * 2, TextureFormat.RGB24, false);
+                for (int row = 0; row < 2; row++)
+                    for (int i = 0; i < 8; i++)
+                    {
+                        Pose(animator, FrankCharacter.WalkState, i / 8f);
+                        character.PreviewArmSpread(0f);
+                        if (row == 1) character.PreviewSwagger(i % 4 == 0 ? 1f : i % 4 == 1 ? .4f : 0f);
+                        if (view == 0) Side(cam); else Front(cam);
+                        Blit(cam, sw, i * Tile, (1 - row) * TileH);
+                    }
+                Save(sw, file);
+            }
+
             var front = new Texture2D(Tile * 3, TileH, TextureFormat.RGB24, false);
             Pose(animator, FrankCharacter.IdleState, .3f); character.PreviewArmSpread(0f); Front(cam); Blit(cam, front, 0, 0);
             Pose(animator, FrankCharacter.WalkState, .25f); character.PreviewArmSpread(0f); Front(cam); Blit(cam, front, Tile, 0);
