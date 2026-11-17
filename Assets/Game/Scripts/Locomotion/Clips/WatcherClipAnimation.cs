@@ -110,9 +110,9 @@ namespace DarkFantasy.Locomotion
         [SerializeField, Range(.5f, 3f)] private float landingRate = 1.25f;
 
         [Tooltip("Peak arm sweep in degrees during a fast fall; a hand carrying an item preserves its grip.")]
-        [SerializeField, Min(0f)] private float fastFallArmSweep = 23f;
+        [SerializeField, Min(0f)] private float fastFallArmSweep = 36f;
         [Tooltip("Peak leg kick in degrees during a fast fall.")]
-        [SerializeField, Min(0f)] private float fastFallLegKick = 22f;
+        [SerializeField, Min(0f)] private float fastFallLegKick = 34f;
 
         [Header("Ground contact")]
         [Tooltip("Layers that count as ground under the body.")]
@@ -1009,7 +1009,7 @@ namespace DarkFantasy.Locomotion
             fastFallWeight = Mathf.MoveTowards(fastFallWeight, target, dt / .10f);
             if (fastFallWeight <= 0f) { fastFallPhase = 0f; return; }
 
-            fastFallPhase = Mathf.Repeat(fastFallPhase + dt * Mathf.Lerp(1.35f, 2.1f, fastFallWeight), 1f);
+            fastFallPhase = Mathf.Repeat(fastFallPhase + dt * Mathf.Lerp(1.5f, 2.45f, fastFallWeight), 1f);
             float k = fastFallWeight * poseWeight;
             Vector3 right = transform.right, forward = transform.forward;
             var held = hands ? hands.Held : null;
@@ -1021,7 +1021,7 @@ namespace DarkFantasy.Locomotion
                 if (!occupied)
                 {
                     Turn(characterBones[5 + side * 3], forward, sign * fastFallArmSweep * (.25f + Mathf.Cos(armPhase)) * k);
-                    Turn(characterBones[5 + side * 3], right, fastFallArmSweep * Mathf.Sin(armPhase) * k);
+                    Turn(characterBones[5 + side * 3], right, .75f * fastFallArmSweep * Mathf.Sin(armPhase) * k);
                     BendFallJoint(characterBones, 5 + side * 3, right, fastFallArmSweep * (.26f + .22f * Mathf.Sin(armPhase + 1f)) * k);
                 }
 
