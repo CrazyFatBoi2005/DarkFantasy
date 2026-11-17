@@ -93,10 +93,6 @@ namespace DarkFantasy.Rendering
             static readonly int EyeSide = Shader.PropertyToID("_EyeSide");
             static readonly int EyeForward = Shader.PropertyToID("_EyeForward");
             static readonly int Thread = Shader.PropertyToID("_Thread");
-            static readonly Vector3[] Eyes =
-            {
-                new(.0703f, .121f, .139f), new(-.0737f, .121f, .134f), new(-.0017f, .169f, .163f),
-            };
             readonly Material material;
             readonly Mesh sphere, quad, strip;
             readonly MaterialPropertyBlock properties = new();
@@ -183,9 +179,9 @@ namespace DarkFantasy.Rendering
                 cmd.SetGlobalTexture(Mask, data.mask);
                 cmd.DrawMesh(sphere, Matrix4x4.TRS(data.center, body.rotation, Vector3.one * (2 * data.radius)), material, 0, 1);
                 float frame = Mathf.Floor(Time.unscaledTime * 8);
-                for (int i = 0; i < Eyes.Length; i++)
+                for (int i = 0; i < RavenArrivalLook.EyePositions.Length; i++)
                 {
-                    var eye = head.TransformPoint(Eyes[i]);
+                    var eye = head.TransformPoint(RavenArrivalLook.EyePositions[i]);
                     var front = (camera.position - eye).normalized * .006f;
                     cmd.DrawMesh(quad, Matrix4x4.TRS(eye + front, camera.rotation, Vector3.one * (i == 2 ? .041f : .034f)), material, 0, 2);
                     var side = head.right * (i == 0 ? 1 : -1);

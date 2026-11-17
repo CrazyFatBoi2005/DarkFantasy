@@ -106,6 +106,18 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        internal void SendPartyFailure(double at)
+        {
+            if (IsSpawned && IsServer) PartyFailureRpc(at);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void PartyFailureRpc(double at)
+        {
+            if (!CheckpointLevel) CheckpointLevel = FindFirstObjectByType<ConveyorLevel>();
+            if (CheckpointLevel) CheckpointLevel.PlayPartyFailure(at, true);
+        }
+
         internal void SendCheckpoint(FarmCheckpoint id, bool restore)
         {
             if (!IsSpawned || !IsServer) return;
