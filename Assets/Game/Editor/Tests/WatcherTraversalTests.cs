@@ -278,6 +278,37 @@ namespace DarkFantasy.EditorTests
         [UnityTest] public IEnumerator SpaceInTheOpenJumpsAndLands() => Jumps(false);
         [UnityTest] public IEnumerator SpaceWhileRunningJumpsAndLands() => Jumps(true);
 
+        [UnityTest]
+        public IEnumerator APressOnTouchdownJumpsAgainBeforeTheLandingPoseSettles()
+        {
+            WatcherTerrainLabRun.Open();
+            yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode(); yield return null;
+            var lab = new WatcherTerrainLabRun();
+            yield return lab.Start("1 ", 0f, 2f);
+            Assert.That(lab.Mover.IsGrounded && lab.Run.Uhpa.UhpaOwnsPose, Is.True);
+            float floor = lab.Local.y;
+            lab.Press();
+
+            float deadline = Time.time + 2f;
+            while (lab.Mover.IsGrounded && Time.time < deadline) yield return null;
+            Assert.That(lab.Mover.IsGrounded, Is.False, "first jump took off");
+            while (!lab.Mover.IsGrounded && Time.time < deadline) yield return null;
+            Assert.That(lab.Mover.IsGrounded, Is.True, "first jump landed");
+            lab.Press();
+
+            bool crouched = false;
+            for (int frame = 0; frame < 24; frame++)
+            {
+                yield return null;
+                crouched |= lab.Run.Uhpa.GaitState.Jump.Phase == UHPAJumpPhase.Crouch;
+            }
+            Debug.Log($"[Jump repeat] 0.40 s after second press: decisions={lab.Traversal.Decisions}, height={lab.Local.y - floor:F3} m");
+            Assert.That(lab.Traversal.Decisions, Is.EqualTo(2), "the single press on touchdown must be accepted");
+            Assert.That(crouched, Is.True, "the second jump also plays its takeoff pose");
+            Assert.That(lab.Local.y - floor, Is.GreaterThanOrEqualTo(.4f), "the second jump took off promptly");
+            lab.Release(); yield return new ExitPlayMode(); WatcherTerrainLabRun.CloseScene();
+        }
+
         // ---- refusals ---------------------------------------------------------------------------------------------
 
         // While crawling, or with a leg missing (the body then crawls), the key does nothing: no climb, no vault, no jump.
