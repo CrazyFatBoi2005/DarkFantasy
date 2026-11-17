@@ -275,25 +275,34 @@ namespace DarkFantasy.Locomotion
             var size = new Vector2(viewport.width * Screen.width, viewport.height * Screen.height);
             var centre = size * .5f;
             GUI.BeginGroup(new Rect(viewport.xMin * Screen.width, (1f - viewport.yMax) * Screen.height, size.x, size.y));
-            const int streakCount = 24;
-            for (int i = 0; i < streakCount; i++)
+            const int streaksPerEdge = 6;
+            for (int i = 0; i < 4 * streaksPerEdge; i++)
             {
+                int side = i / streaksPerEdge;
+                int lane = i % streaksPerEdge;
                 float seed = Mathf.Repeat(.17f + i * .619f, 1f);
-                float angle = 2f * Mathf.PI * (i + seed * .78f) / streakCount;
-                var ray = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                // End each ray at the rectangular viewport edge, including the corners on a wide screen.
-                var edge = Vector2.Scale(ray, centre) / Mathf.Max(Mathf.Abs(ray.x), Mathf.Abs(ray.y));
+                float along = Mathf.Lerp(-1f, 1f, (lane + .22f + .56f * seed) / streaksPerEdge);
+                bool verticalEdge = side < 2;
+                float sign = side % 2 == 0 ? -1f : 1f;
+                var edge = Vector2.Scale(verticalEdge ? new Vector2(sign, along) : new Vector2(along, sign), centre);
                 float distance = edge.magnitude;
-                float phase = Mathf.Repeat(i * .382f + windTravel * (1f + .25f * (i % 3)), 1f);
+                // Space the lifetimes on each edge so a whole side never fades out at once.
+                float phase = Mathf.Repeat(windTravel + (float)lane / streaksPerEdge + side * .071f, 1f);
                 // The rays point away from the centre, but their visible segments belong at the margins.
-                float head = Mathf.Lerp(.83f, 1.20f, phase * phase);
+                float head = Mathf.Lerp(.86f, 1.14f, phase * phase);
                 float tail = Mathf.Max(.80f, head - Mathf.Lerp(.10f, .25f, warningAmount) * (.70f + .60f * seed));
-                float fade = Mathf.SmoothStep(0f, 1f, phase / .22f) * Mathf.SmoothStep(0f, 1f, (1f - phase) / .20f);
+                float visibleHead = Mathf.Min(head, 1f);
+                if (visibleHead <= tail) continue;
+                float fade = Mathf.SmoothStep(0f, 1f, phase / .17f) * Mathf.SmoothStep(0f, 1f, (1f - phase) / .20f);
                 float lineWidth = Mathf.Max(3f, size.y * (.009f + .014f * seed) * Mathf.Lerp(.65f, 1f, phase));
-                GUI.color = new Color(.77f, .74f, .68f, (.28f + .20f * seed) * warningAmount * fade);
-                GUIUtility.RotateAroundPivot(Mathf.Atan2(-edge.x, edge.y) * Mathf.Rad2Deg, centre);
-                GUI.DrawTexture(new Rect(centre.x - lineWidth * .5f, centre.y + tail * distance,
-                    lineWidth, (head - tail) * distance), windStreak);
+                float opacity = (verticalEdge ? .50f : .34f) + .18f * seed;
+                GUI.color = new Color(.77f, .74f, .68f, opacity * warningAmount * fade);
+                // Keep the unrotated quad at its visible position so IMGUI doesn't cull side rays before rotation.
+                var midpoint = centre + edge * ((tail + visibleHead) * .5f);
+                float length = (visibleHead - tail) * distance;
+                GUIUtility.RotateAroundPivot(Mathf.Atan2(-edge.x, edge.y) * Mathf.Rad2Deg, midpoint);
+                GUI.DrawTexture(new Rect(midpoint.x - lineWidth * .5f, midpoint.y - length * .5f,
+                    lineWidth, length), windStreak);
                 GUI.matrix = oldMatrix;
             }
             GUI.EndGroup();
