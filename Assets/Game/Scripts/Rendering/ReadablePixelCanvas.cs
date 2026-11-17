@@ -10,6 +10,9 @@ namespace DarkFantasy.Rendering
     [DisallowMultipleComponent, RequireComponent(typeof(ReadableRendererPreview))]
     public sealed class ReadablePixelCanvas : MonoBehaviour, IGameplayWorldTarget
     {
+        [SerializeField] private ReadableRenderSettings sharedSettings;
+        public bool UsesSharedSettings => sharedSettings != null;
+
         public enum Framing { MatchDisplay, Tutorial8By7 }
         [SerializeField, Min(64), Tooltip("World render height. The hacktic reference uses 224; widescreen keeps the display aspect.")]
         private int lines = 224;
@@ -21,7 +24,16 @@ namespace DarkFantasy.Rendering
         [SerializeField, Range(0,1), Tooltip("Colour grading of the 224-line world. Zero shows the original B lighting.")]
         private float paletteStrength;
         [SerializeField, Range(0,1)] private float warmLightPreservation;
-        public float WarmLightPreservation { get => warmLightPreservation; set => warmLightPreservation=Mathf.Clamp01(value); }
+        private float? warmLightOverride;
+        public float WarmLightPreservation
+        {
+            get => warmLightOverride ?? (sharedSettings ? sharedSettings.WarmLightPreservation : warmLightPreservation);
+            set
+            {
+                if (sharedSettings) warmLightOverride = Mathf.Clamp01(value);
+                else warmLightPreservation = Mathf.Clamp01(value);
+            }
+        }
         [Header("Dithering")]
         [SerializeField, Tooltip("Disable the default ordered dither for this camera.")]
         private bool disableDithering;
@@ -49,7 +61,23 @@ namespace DarkFantasy.Rendering
         private Vector2Int lastDisplay;
         private bool lastInteger;
 
-        public float PaletteStrength { get => paletteStrength; set => paletteStrength = Mathf.Clamp01(value); }
+        private float? paletteOverride;
+        public float PaletteStrength
+        {
+            get => paletteOverride ?? (sharedSettings ? sharedSettings.PaletteStrength : paletteStrength);
+            set
+            {
+                if (sharedSettings) paletteOverride = Mathf.Clamp01(value);
+                else paletteStrength = Mathf.Clamp01(value);
+            }
+        }
+
+        public int RenderLines => Mathf.Clamp(sharedSettings ? sharedSettings.Lines : lines, 64, 1080);
+        public float Grain => sharedSettings ? sharedSettings.Grain : grain;
+        public Shader Presentation => sharedSettings ? sharedSettings.Presentation : presentation;
+        public Vector4 Dither => sharedSettings ? sharedSettings.Dither : ResolveDither(disableDithering, ditherStrength, ditherSteps);
+        internal static Vector4 ResolveDither(bool disabled, float strength, int steps) =>
+            new Vector4(disabled ? 0f : strength > 0f ? strength : .85f, steps > 0 ? steps : 40, 0, 0);
         public RenderTexture WorldTarget => target;
         public bool OwnsGameplayTarget(RenderTexture current) => current != null && current == target && isActiveAndEnabled;
 
@@ -63,9 +91,9 @@ namespace DarkFantasy.Rendering
         {
             if (cam != world) return;
             bool active = target && cam.targetTexture == target;
-            Shader.SetGlobalFloat(GrainId, active ? grain : 0f);
-            Shader.SetGlobalFloat(PaletteId, active ? paletteStrength : 0f);
-            Shader.SetGlobalFloat("_DFWarmLightPreservation",active?warmLightPreservation:0f);
+            Shader.SetGlobalFloat(GrainId, active ? Grain : 0f);
+            Shader.SetGlobalFloat(PaletteId, active ? PaletteStrength : 0f);
+            Shader.SetGlobalFloat("_DFWarmLightPreservation",active?WarmLightPreservation:0f);
         }
         private void ClearWorldGrade(ScriptableRenderContext ctx, Camera cam)
         {
@@ -90,7 +118,9 @@ namespace DarkFantasy.Rendering
                 || (world.targetTexture && world.targetTexture != target)) { Release(); return; }
 
             var size = new Vector2Int(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
-            int h = Mathf.Clamp(lines, 64, 1080);
+            int h = RenderLines;
+            var framing = sharedSettings ? sharedSettings.Framing : this.framing;
+            bool integerScale = sharedSettings ? sharedSettings.IntegerScale : this.integerScale;
             int w = Mathf.Max(1, Mathf.RoundToInt(h * (framing == Framing.Tutorial8By7 ? 8f / 7f : (float)size.x / size.y)));
             if (!target || target.width != w || target.height != h)
             {
@@ -114,7 +144,7 @@ namespace DarkFantasy.Rendering
                 var screen = new GameObject("World pixels", typeof(RectTransform), typeof(RawImage)) { hideFlags = HideFlags.DontSave };
                 screen.transform.SetParent(overlay.transform, false);
                 image = screen.GetComponent<RawImage>(); image.texture = target; image.raycastTarget = false;
-                if (presentation) { displayMaterial = new Material(presentation) { hideFlags = HideFlags.DontSave }; displayMaterial.SetVector("_HeadImpact", headImpact); image.material = displayMaterial; }
+                if (Presentation) { displayMaterial = new Material(Presentation) { hideFlags = HideFlags.DontSave }; displayMaterial.SetVector("_HeadImpact", headImpact); image.material = displayMaterial; }
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(.5f,.5f);
                 image.rectTransform.anchoredPosition = Vector2.zero;
                 lastDisplay = Vector2Int.zero;
@@ -126,7 +156,7 @@ namespace DarkFantasy.Rendering
                 image.rectTransform.sizeDelta = new Vector2(w * scale, h * scale);
                 lastDisplay = size; lastInteger = integerScale;
             }
-            if (displayMaterial) displayMaterial.SetVector(DitherId, new Vector4(disableDithering ? 0f : ditherStrength > 0f ? ditherStrength : .85f, ditherSteps > 0 ? ditherSteps : 40, 0, 0));
+            if (displayMaterial) displayMaterial.SetVector(DitherId, Dither);
             display.depth = world.depth + 100;
         }
         private void OnDisable()

@@ -119414,14 +119414,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 1490534057270900766, guid: 0a1ac22dd2c2d42e289fa31e98c925fb, type: 3}
-      propertyPath: ditherSteps
-      value: 28
-      objectReference: {fileID: 0}
-    - target: {fileID: 1490534057270900766, guid: 0a1ac22dd2c2d42e289fa31e98c925fb, type: 3}
-      propertyPath: ditherStrength
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 2508238413707999455, guid: 0a1ac22dd2c2d42e289fa31e98c925fb, type: 3}
       propertyPath: m_LocalPosition.x
       value: -4

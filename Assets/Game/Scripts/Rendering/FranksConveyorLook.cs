@@ -81,7 +81,7 @@ namespace DarkFantasy.Rendering
                     if(component) { var copy=Instantiate(component);copy.hideFlags=HideFlags.HideAndDontSave;runtimeProfile.components.Add(copy); }
                 sceneVolume.profile=runtimeProfile;applied=true;
             }
-            playerCanvas.PaletteStrength=Mathf.Clamp01(paletteStrength);
+            if (!playerCanvas.UsesSharedSettings) playerCanvas.PaletteStrength=Mathf.Clamp01(paletteStrength);
             if(!runtimeProfile.TryGet<Bloom>(out var bloom)) bloom=runtimeProfile.Add<Bloom>();
             bloom.active=true;bloom.intensity.Override(Mathf.Clamp(bloomIntensity,0,.6f));bloom.threshold.Override(Mathf.Clamp(bloomThreshold,.5f,1.2f));bloom.scatter.Override(Mathf.Clamp01(bloomScatter));
             if(!runtimeProfile.TryGet<Vignette>(out var vignette)) vignette=runtimeProfile.Add<Vignette>();
@@ -111,7 +111,7 @@ namespace DarkFantasy.Rendering
             UnityEditor.EditorApplication.delayCall -= ApplyDeferred;
 #endif
             if(!applied)return;
-            if(playerCanvas)playerCanvas.PaletteStrength=originalPalette;
+            if(playerCanvas && !playerCanvas.UsesSharedSettings)playerCanvas.PaletteStrength=originalPalette;
             if(sceneVolume)sceneVolume.profile=null;
             if(runtimeProfile)
             {

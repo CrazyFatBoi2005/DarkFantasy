@@ -35,8 +35,8 @@ namespace DarkFantasy.EditorTools
             try
             {
                 var player=scene.GetRootGameObjects().Single(g=>g.name=="Player");var camera=player.GetComponentInChildren<Camera>();
-                var pixel=camera.GetComponent<ReadablePixelCanvas>();var pixelSo=new SerializedObject(pixel);
-                float strength=pixelSo.FindProperty("paletteStrength").floatValue;
+                var pixel=camera.GetComponent<ReadablePixelCanvas>();
+                float strength=pixel.PaletteStrength;
                 if(strength<=0)throw new Exception("Palette disabled on farm camera");
                 var preview=new SerializedObject(camera.GetComponent<ReadableRendererPreview>());
                 var pipeline=preview.FindProperty("pipeline").objectReferenceValue;
@@ -45,7 +45,7 @@ namespace DarkFantasy.EditorTools
                 var tone=data.rendererFeatures.OfType<FullScreenPassRendererFeature>().Single(f=>f.name=="Readable Tone");
                 if(!tone.isActive||tone.passMaterial==null||AssetDatabase.GetAssetPath(tone.passMaterial.shader)!=shaderPath)throw new Exception("Farm tone pass does not use canonical shader");
                 if(ShaderUtil.ShaderHasError(tone.passMaterial.shader))throw new Exception("Tone shader compilation failed");
-                File.WriteAllText(Output+"/audit.txt","PASS: approved C / Ashen Night, eight ordered sRGB stops and nonzero shadow endpoint.\nCamera palette strength: "+strength+" (unchanged)\nLines: "+pixelSo.FindProperty("lines").intValue+"\nGrain: "+pixelSo.FindProperty("grain").floatValue+"\nRenderer: "+AssetDatabase.GetAssetPath(data)+"\nTone material: "+AssetDatabase.GetAssetPath(tone.passMaterial)+"\nShader: "+shaderPath+"\nShaderHasError: false\nLighting, fog, materials and exposure unchanged.\n");
+                File.WriteAllText(Output+"/audit.txt","PASS: approved C / Ashen Night, eight ordered sRGB stops and nonzero shadow endpoint.\nCamera palette strength: "+strength+" (unchanged)\nLines: "+pixel.RenderLines+"\nGrain: "+pixel.Grain+"\nRenderer: "+AssetDatabase.GetAssetPath(data)+"\nTone material: "+AssetDatabase.GetAssetPath(tone.passMaterial)+"\nShader: "+shaderPath+"\nShaderHasError: false\nLighting, fog, materials and exposure unchanged.\n");
             }
             finally{EditorSceneManager.ClosePreviewScene(scene);}
             Debug.Log("[FarmPaletteC] Saved farm camera and tone chain verified.");
