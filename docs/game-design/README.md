@@ -62,6 +62,7 @@ This index records decisions supported by the current project and the item/throw
 - [Вставание, эффекты удара и камнеметательная пушка](head-impact-gameplay.md) — принятые правила и тестовый сценарий.
 - [Modular character asset list](modular-character-assets.md): shared base, separate costume parts for four classes, appearance and attachment proposals.
 - [Зубы, рот и нос](teeth-and-mouth.md): пустой стартовый рот, отдельный общий зуб, случайные свободные посадочные места; восемь слотов пока предложение.
+- [Масштаб мира](world-scale.md): метры в Unity, эталонный скелет и проверка габаритов.
 - [Meshy defaults and PSX budgets](mesh-generation-defaults.md): user default 3000 triangles, cheapest suitable model on command, verified API pricing and lower-budget proposals.
 
 - [Retro visual direction and reference review](visual-direction.md): accepted coarse retro-3D graphics and dark, strange mood; second image collection awaits individual ratings.
