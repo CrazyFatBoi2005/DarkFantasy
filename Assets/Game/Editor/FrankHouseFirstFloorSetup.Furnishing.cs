@@ -23,6 +23,8 @@ namespace DarkFantasy.EditorTools
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             if (scene.path != ScenePath || scene.isDirty)
                 throw new InvalidOperationException("Open the saved Frank house scene before applying this pass.");
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(FrankHousePrefabIntegration.PrefabPath))
+                throw new InvalidOperationException("Edit the shared FrankHouse prefab; regenerating furniture would erase the authored layout.");
             var house = scene.GetRootGameObjects().Single(g=>g.name=="Frank's house | three-floor greybox").transform;
             PrepareFurniturePrefabs();
             RetextureRooms(house);
