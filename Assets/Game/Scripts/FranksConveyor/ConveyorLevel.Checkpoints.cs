@@ -14,8 +14,12 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
-        private const string ExpeditionFailureNotice = "Вылазка провалена. Команда вернулась к последней контрольной точке.";
+        private const string CheckpointReturnNotice = "Команда вернулась к последней контрольной точке.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
+        private PartyFailureCutscene partyFailure;
+        private Transform pendingDefeat;
+        private bool rollbackPending;
+        private double rollbackAt;
         private RuneFreightLift checkpointLift;
         private SkeletonWorld skeletonWorld;
         private DialogueDirector checkpointDialogue;
@@ -26,6 +30,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly Dictionary<ulong, (Pose pose, float until)> checkpointFallGrace = new();
         private const float CheckpointFallGraceSeconds = .5f;
         private float ignoreChaseUntil;
+        internal bool PartyFailurePlaying => partyFailure && partyFailure.Playing;
         public FarmCheckpoint LastCheckpoint => partyCheckpoint.Current;
 
         private sealed class CheckpointWorld
@@ -59,6 +64,11 @@ namespace DarkFantasy.FranksConveyor
         void StartCheckpoints()
         {
             RegisterCheckpointMember(player);
+            if (Application.isPlaying && !partyFailure && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                partyFailure = gameObject.AddComponent<PartyFailureCutscene>();
+                partyFailure.Prepare();
+            }
             foreach (var root in gameObject.scene.GetRootGameObjects())
             {
                 skeletonWorld = root.GetComponentInChildren<SkeletonWorld>(true);
@@ -224,7 +234,7 @@ namespace DarkFantasy.FranksConveyor
                 RestoreCheckpointWorld(clientCheckpoint);
                 RestoreCheckpointItems(clientCheckpoint, localOnly: true);
                 restoringCheckpoint = null;
-                Say(ExpeditionFailureNotice);
+                if (!PartyFailurePlaying) Say(CheckpointReturnNotice);
             }
         }
 
@@ -264,6 +274,7 @@ namespace DarkFantasy.FranksConveyor
 
         bool TryResetDeadParty()
         {
+            if (rollbackPending) return true;
             if (!partyCheckpoint.HasCheckpoint || !skeletonWorld || !skeletonWorld.Authority) return false;
             int present = 0, dead = 0;
             Transform defeated = null;
@@ -277,10 +288,35 @@ namespace DarkFantasy.FranksConveyor
                 dead++;
                 defeated = member;
             }
-            return FarmPartyCheckpoint<CheckpointWorld>.IsWholeTeamDead(present, dead) && ResetCaughtParty(defeated, true);
+            if (!FarmPartyCheckpoint<CheckpointWorld>.IsWholeTeamDead(present, dead)) return false;
+            bool online = skeletonWorld.Online;
+            double at = PartyFailureCutscene.Clock(online) + (online ? .2 : 0);
+            pendingDefeat = defeated;
+            rollbackPending = true;
+            rollbackAt = at + PartyFailureCutscene.Blackout;
+            if (sheepRound) sheepRound.SendPartyFailure(at);
+            PlayPartyFailure(at, online);
+            return true;
         }
 
-        bool ResetCaughtParty(Transform defeated, bool expeditionFailed = false)
+        internal void PlayPartyFailure(double at, bool online)
+        {
+            if (partyFailure && partyFailure.isActiveAndEnabled) partyFailure.Play(at, online, player);
+        }
+
+        private void FinishPartyRollback()
+        {
+            if (!rollbackPending) return;
+            rollbackPending = false;
+            var defeated = pendingDefeat;
+            pendingDefeat = null;
+            if (!defeated)
+                foreach (var member in partyCheckpoint.Members)
+                    if (member) { defeated = member; break; }
+            if (defeated) ResetCaughtParty(defeated);
+        }
+
+        bool ResetCaughtParty(Transform defeated)
         {
             if (!partyCheckpoint.Restore(defeated, RestoreCheckpointWorld, PlaceCheckpointMember)) return false;
             if (restoringCheckpoint != null)
@@ -301,8 +337,8 @@ namespace DarkFantasy.FranksConveyor
                 restoringCheckpoint = null;
             }
             Physics.SyncTransforms();
-            Say(expeditionFailed ? ExpeditionFailureNotice :
-                "Команда вернулась к последней контрольной точке.");
+            if (!PartyFailurePlaying)
+                Say(CheckpointReturnNotice);
             if (sheepRound) sheepRound.SendCheckpoint(LastCheckpoint, true);
             DarkFantasy.Castle.CastleHooks.CheckpointRestored();
             return true;

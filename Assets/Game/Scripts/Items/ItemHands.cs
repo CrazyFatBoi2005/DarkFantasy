@@ -436,14 +436,14 @@ namespace DarkFantasy.Items
 
             if (target.HandCount == 2 && handLoadout != null && handLoadout.HasReserve)
             {
-                Feedback("Сначала освободи резервную позицию, чтобы взять предмет двумя руками.");
+                Feedback("First free the reserve slot to take an item with two hands.");
                 return false;
             }
 
             if (!CanCarryItem(target)) { Feedback(GetComponent<DarkFantasy.Stealth.CrawlCapsule>() != null
                     && GetComponent<DarkFantasy.Stealth.CrawlCapsule>().IsLowered
-                    ? "Сначала встань, чтобы взять предмет двумя руками."
-                    : "Тяжёлый предмет: нужна возможность подъёма двумя руками."); return false; }
+                    ? "First stand up to take an item with two hands."
+                    : "Heavy item: you need room to lift it with two hands."); return false; }
 
             // Teeth share the ordinary E target and cursor, but install directly into the mouth.
             var tooth = target.GetComponent<ToothPickup>();
@@ -525,7 +525,7 @@ namespace DarkFantasy.Items
                 return TryFindPlacement(out Vector3 spot, out Quaternion turn) ? PlaceAt(spot, turn) : Drop(Vector3.zero);
             if (!held.UsesHeavyPlacement) return Drop(Vector3.zero);
             if (!TryGetHeavyPlacement(out Vector3 position, out Quaternion rotation, out _, out _))
-            { Feedback("Здесь нельзя поставить предмет: нужно свободное место и опора."); return false; }
+            { Feedback("You cannot put the item down here: it needs free space and a surface."); return false; }
             return PlaceAt(position, rotation);
         }
 
@@ -793,11 +793,11 @@ namespace DarkFantasy.Items
             if (HudPresentationOwner != null) return;
             if (held != null && held.UsesHeavyPlacement && CanShowCursor())
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
-                    "Наведи на опору · E — поставить\nКолесо — поворот · R + мышь — наклон · Shift — шаг 15°");
+                    "Aim at a surface · E — put down\nWheel — rotate · R + mouse — tilt · Shift — 15° step");
             if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
                 GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
-                    ? throwKey + " — отпустить · удерживать " + throwKey + " — бросить"
-                    : takeKey + " — положить · " + throwKey + " — бросить");
+                    ? throwKey + " — release · hold " + throwKey + " — throw"
+                    : takeKey + " — put down · " + throwKey + " — throw");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null

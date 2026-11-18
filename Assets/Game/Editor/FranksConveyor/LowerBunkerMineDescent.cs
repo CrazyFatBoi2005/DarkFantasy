@@ -171,6 +171,56 @@ namespace DarkFantasy.EditorTools
             flags.sharedMesh=mesh;
         }
 
+        [MenuItem("Dark Fantasy/Franks Conveyor/Repair Lower Lift and Mine Seams")]
+        public static void RepairLowerSeams()
+        {
+            var scene=EditorSceneManager.GetActiveScene();
+            if(scene.path!=FranksConveyorBuilder.ScenePath||scene.isDirty||EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Open the saved FranksConveyor scene in Edit Mode.");
+            var lift=scene.GetRootGameObjects().SelectMany(g=>g.GetComponentsInChildren<RuneFreightLift>(true)).Single();
+            Undo.IncrementCurrentGroup();
+            int undo=Undo.GetCurrentGroup();
+            try
+            {
+                var bunker=scene.GetRootGameObjects().Single(o=>o.name==LowerBunkerPass.RootName).transform;
+                bool wallChanged=SealUnusedLowerOpening(lift);
+                bool seamsChanged=JoinMineRooms(bunker);
+                if(!wallChanged&&!seamsChanged)return;
+                AssetDatabase.SaveAssets();
+                EditorSceneManager.MarkSceneDirty(scene);
+                if(!EditorSceneManager.SaveScene(scene))
+                    throw new InvalidOperationException("Could not save the lower lift and mine seams.");
+                Undo.CollapseUndoOperations(undo);
+            }
+            catch { Undo.RevertAllDownToGroup(undo); throw; }
+        }
+
+        static bool SealUnusedLowerOpening(RuneFreightLift lift)
+        {
+            var wall=Require(lift.transform.parent,"Shaft enclosure | south stonework");
+            var collider=wall.GetComponent<BoxCollider>();
+            var renderer=wall.GetComponent<MeshRenderer>();
+            if(!renderer||!renderer.enabled)
+                throw new InvalidOperationException("The shaft wall must be visible.");
+            var dock=lift.Landing(false);
+            var obsoleteGate=lift.transform.parent.Find("Lower landing rear gate/Lower landing front gate");
+            float extension=renderer.bounds.min.y-(dock.y-.55f);
+            if(extension>.01f)
+            {
+                Undo.RecordObject(wall,"Extend the shaft below the landing floor");
+                var scale=wall.localScale;
+                scale.y*=1f+extension/renderer.bounds.size.y;
+                wall.localScale=scale;
+                wall.position-=Vector3.up*(extension*.5f);
+            }
+            bool changed=extension>.01f||!collider||obsoleteGate;
+            if(!collider)collider=Undo.AddComponent<BoxCollider>(wall.gameObject);
+            if(obsoleteGate)Undo.DestroyObjectImmediate(obsoleteGate.gameObject);
+            if(!collider.enabled||collider.isTrigger||renderer.bounds.min.y>=dock.y)
+                throw new InvalidOperationException("The unused lower opening must be covered by solid stone.");
+            return changed;
+        }
+
         static void RaiseLanding(Transform bunker,RuneFreightLift lift,Material rock)
         {
             var liftRoom=lift.transform.parent;
@@ -196,6 +246,7 @@ namespace DarkFantasy.EditorTools
                     t.position+=Vector3.up*LandingRise*.5f;
                 }
             }
+            SealUnusedLowerOpening(lift);
             var mine=Require(bunker,DescentName+"/01 | S bends from the raised landing");
             var side=new Faces();
             // Cover the exposed foundation below the raised sill and join the larger stone gate to the smaller drift.
@@ -208,24 +259,134 @@ namespace DarkFantasy.EditorTools
 
         static bool Door(float z)=>(z>17.60f&&z<20.10f)||(z>30.30f&&z<32.90f);
 
-        static void BuildDescent(Transform parent,Station[] rows,Material rock,Material wood,Material shale)
-        {
-            var profile=new[]{new Vector2(-1,-.1f),new Vector2(-1,.71f),new Vector2(-1,1.55f),
+        static readonly Vector2[] MineProfile={new Vector2(-1,-.1f),new Vector2(-1,.71f),new Vector2(-1,1.55f),
                 new Vector2(-1,2.34f),new Vector2(-.77f,2.70f),new Vector2(-.34f,3.01f),
                 new Vector2(.30f,2.98f),new Vector2(.78f,2.76f),new Vector2(1,2.34f),
                 new Vector2(1,1.55f),new Vector2(1,.71f),new Vector2(1,-.1f)};
+
+        static Vector3 RockPoint(Station[] rows,int i,int j)
+        {
+            var p=MineProfile[j];
+            float outwards=.13f+.10f*Mathf.Sin(i*.72f+j*1.12f)+.035f*Mathf.Cos(i*1.91f-j*2.4f);
+            float y=p.y;
+            if(y>2.36f)y+=.079f*Mathf.Sin(i*1.21f+j*2.6f);
+            if(y>.2f&&y<2.28f)y+=.136f*Mathf.Sin(i*.71f+j*1.69f);
+            var s=rows[i];
+            return s.P(p.x*s.Width+Mathf.Sign(p.x)*outwards,y);
+        }
+
+        static Vector3 RoomFloorEdge(Station[] rows,int i)
+        {
+            var edge=RockPoint(rows,i,MineProfile.Length-1);
+            edge.y=rows[i].Floor.y+.014f+.016f*Mathf.Sin(i*1.9f+4*3.3f);
+            return edge;
+        }
+
+        static bool JoinMineRooms(Transform bunker)
+        {
+            var passage=Require(bunker,DescentName+"/01 | S bends from the raised landing");
+            const string joinName="Fitted thresholds and reveals to the east rooms";
+            bool shellsChanged=false;
+            var rooms=Require(bunker,RoomFinishName);
+            foreach(var (path,store,name) in new[]{
+                ("01 | Timber sleeping quarters/Uneven rock around sleeping quarters",false,"Sleeping room rock without folded header"),
+                ("02 | Rock-cut provisions store/Excavated store chamber",true,"Store rock without folded header")})
+            {
+                var shell=Require(rooms,path).GetComponent<MeshFilter>();
+                if(shell.sharedMesh.name==name)continue;
+                Undo.RecordObject(shell,"Unfold the rock above the room doorway");
+                shell.sharedMesh=BuildMesh(name,EastRoomShell(store));
+                shellsChanged=true;
+            }
+            if(passage.Find(joinName))return shellsChanged;
+
+            const float roomFace=31.65f;
+            const float bedLift=.024f;
+            var rows=DescentStations();
+            var shale=Need<Material>(Art+"/Packed floor shale.mat");
+            var rock=Need<Material>(Art+"/Ash shale.mat");
+            var joint=Child(passage,joinName);
+            Undo.RegisterCreatedObjectUndo(joint.gameObject,"Join the mine to the east rooms");
+            var floor=new Faces();
+            var sides=new Faces();
+
+            foreach(var (start,end,roomX,roomY) in new[]{(17.60f,20.10f,roomFace+.01f,.026f),(30.30f,32.90f,roomFace,.023f)})
+            {
+                int a=Array.FindIndex(rows,r=>Mathf.Abs(r.Floor.z-start)<.001f);
+                int b=Array.FindIndex(rows,r=>Mathf.Abs(r.Floor.z-end)<.001f);
+                if(a<0||b<=a)throw new InvalidOperationException("Mine doorway stations are missing.");
+                for(int i=a;i<b;i++)
+                {
+                    var e=RoomFloorEdge(rows,i)+Vector3.up*bedLift;
+                    var f=RoomFloorEdge(rows,i+1)+Vector3.up*bedLift;
+                    floor.Quad(e,f,new Vector3(roomX,roomY,f.z),new Vector3(roomX,roomY,e.z));
+                    var h=RockPoint(rows,i,8);
+                    var k=RockPoint(rows,i+1,8);
+                    sides.Quad(k,h,new Vector3(roomFace+.014f,2.412f,h.z),new Vector3(roomFace+.014f,2.412f,k.z));
+                }
+                foreach(int i in new[]{a,b})
+                {
+                    float z=rows[i].Floor.z+(i==a?-.035f:.035f);
+                    for(int j=8;j<MineProfile.Length-1;j++)
+                    {
+                        var top=RockPoint(rows,i,j);
+                        var bottom=RockPoint(rows,i,j+1);
+                        var rt=new Vector3(roomFace+.015f,j==8?2.412f:top.y,z);
+                        var rb=new Vector3(roomFace+.015f,bottom.y,z);
+                        if(i==a)sides.Quad(bottom,rb,rt,top);
+                        else sides.Quad(rb,bottom,top,rt);
+                    }
+                }
+            }
+            PlaceMesh(joint,"Shale steps flush with the room floors",floor,shale);
+            PlaceMesh(joint,"Solid rock behind both timber door frames",sides,rock);
+
+            var bed=Require(passage,"One continuous sloping shale bed").GetComponent<MeshFilter>();
+            ReplaceVisibleMesh(bed,"Shale corridor bed clear of room slabs",p=>
+            {
+                if(p.x>28f&&p.z>=16f&&p.z<=40f&&p.y>-.02f&&p.y<.04f)
+                    p.y+=bedLift*Mathf.Min(Mathf.InverseLerp(16f,17.4f,p.z),Mathf.InverseLerp(40f,33f,p.z));
+                return p;
+            });
+
+            var stores=Require(rooms,"02 | Rock-cut provisions store/Broken shale floor in the stores").GetComponent<MeshFilter>();
+            ReplaceVisibleMesh(stores,"Store shale floor fitted to the doorway",p=>
+                Mathf.Abs(p.x-roomFace)<.001f ? new Vector3(p.x,.023f,p.z) : p);
+
+            var east=Require(bunker,"03 | Water hall and two tiers of pens/East high shell");
+            var panel=east.GetComponent<MeshFilter>();
+            if(panel&&east.GetComponent<MeshRenderer>().enabled)
+            {
+                // Keep the hall face and collision; tuck only the tunnel-facing side behind its shale.
+                float limit=east.InverseTransformPoint(bunker.TransformPoint(new Vector3(28.04f,0,0))).x;
+                ReplaceVisibleMesh(panel,"East cistern masonry behind the mine",p=>new Vector3(Mathf.Min(p.x,limit),p.y,p.z));
+            }
+            return true;
+        }
+
+        static void ReplaceVisibleMesh(MeshFilter filter,string name,Func<Vector3,Vector3> move)
+        {
+            var path=Art+"/"+name+".asset";
+            var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if(!mesh)
+            {
+                mesh=UnityEngine.Object.Instantiate(filter.sharedMesh);
+                mesh.name=name;
+                mesh.vertices=mesh.vertices.Select(move).ToArray();
+                mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh,path);
+            }
+            Undo.RecordObject(filter,"Fit the visible geometry without changing collision");
+            filter.sharedMesh=mesh;
+        }
+
+        static void BuildDescent(Transform parent,Station[] rows,Material rock,Material wood,Material shale)
+        {
+            var profile=MineProfile;
             var shell=new Faces();var bed=new Faces();var collision=new Faces();var timber=new Faces();
             var template=Need<GameObject>(Art+"/Hewn mine support.prefab");
             var floors=new[]{-1f,-.55f,0,.55f,1f};
-            Vector3 Rock(int i,int j)
-            {
-                var s=rows[i];var p=profile[j];
-                float outwards=.13f+.10f*Mathf.Sin(i*.72f+j*1.12f)+.035f*Mathf.Cos(i*1.91f-j*2.4f);
-                float y=p.y;
-                if(y>2.36f)y+=.079f*Mathf.Sin(i*1.21f+j*2.6f);
-                if(y>.2f&&y<2.28f)y+=.136f*Mathf.Sin(i*.71f+j*1.69f);
-                return s.P(p.x*s.Width+Mathf.Sign(p.x)*outwards,y);
-            }
+            Vector3 Rock(int i,int j)=>RockPoint(rows,i,j);
             Vector3 Foot(int i,int j)
             {
                 var s=rows[i];

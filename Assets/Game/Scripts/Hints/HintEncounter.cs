@@ -60,7 +60,7 @@ namespace DarkFantasy.Hints
         [SerializeField] private HintRecipientRule recipients = HintRecipientRule.AllConnected;
         [SerializeField] private ulong[] explicitClientIds = Array.Empty<ulong>();
         [SerializeField] private HintRavenRoute route;
-        [SerializeField] private string speaker = "Некромант";
+        [SerializeField] private string speaker = "Necromancer";
         [SerializeField] private HintLineAuthoring[] lines = Array.Empty<HintLineAuthoring>();
         [Tooltip("Higher first among waiting runs of one player. A running speech is never interrupted.")]
         [SerializeField] private int priority;

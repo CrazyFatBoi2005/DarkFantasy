@@ -115,7 +115,9 @@ namespace DarkFantasy.Locomotion
                 if (canStart) { pressWindow = 0; Begin(); }
                 else pressWindow--;
             }
-            else if (stage != Stage.None) pressWindow = 0;
+            // Keep a press across the touchdown frame, before PostFill returns traversal to idle.
+            else if (stage != Stage.None && !(stage == Stage.JumpFlight && mover.IsGrounded && !mover.JumpPending))
+                pressWindow = 0;
             if (dt <= 0f) return;
             if (stage == Stage.MantleClimb) MoveMantle(dt);
             else if (stage == Stage.VaultRun) MoveVault(dt);
@@ -401,8 +403,9 @@ namespace DarkFantasy.Locomotion
                 float height = found ? player.position.y - ground.y : 0f;
                 input.LandingSeconds = found ? LandingSeconds(mover.VerticalSpeed, height, mover.GravityMagnitude) : 0f;
             }
-            bool settled = !airborne && !mover.JumpPending && gait.GaitState.Jump.Phase == UHPAJumpPhase.None;
-            if ((settled && jumpFrames > 4) || jumpFrames > JumpGuardFrames) { stage = Stage.None; }
+            // Physical touchdown ends traversal; the landing pose settles independently.
+            bool landed = !airborne && !mover.JumpPending;
+            if ((landed && jumpFrames > 4) || jumpFrames > JumpGuardFrames) { stage = Stage.None; }
         }
 
         /// <summary>Time to touchdown of a ballistic flight: the root height above the ground and the vertical speed.</summary>

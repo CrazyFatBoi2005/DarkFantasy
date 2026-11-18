@@ -69,11 +69,10 @@ namespace DarkFantasy.EditorTools
                 camera.allowMSAA = false;
                 camera.allowDynamicResolution = false;
                 var cameraSettings = new SerializedObject(source.GetComponent<ReadableRendererPreview>());
-                var canvas = new SerializedObject(source);
                 var pipeline = cameraSettings.FindProperty("pipeline").objectReferenceValue;
                 int index = cameraSettings.FindProperty("readableIndex").intValue;
                 if (GraphicsSettings.currentRenderPipeline!=pipeline || !pipeline || index<0 ||
-                    !cameraSettings.FindProperty("readable").boolValue || canvas.FindProperty("disableDithering").boolValue)
+                    !cameraSettings.FindProperty("readable").boolValue || source.Dither.x <= 0)
                     throw new InvalidOperationException("Capture requires the same readable renderer and enabled dither as the player.");
                 var rendererList = new SerializedObject(pipeline).FindProperty("m_RendererDataList");
                 if (index>=rendererList.arraySize ||
@@ -86,22 +85,21 @@ namespace DarkFantasy.EditorTools
                 data.renderPostProcessing = sourceData.renderPostProcessing;
                 data.volumeLayerMask = sourceData.volumeLayerMask;
                 data.volumeTrigger = camera.transform;
-                int lines = canvas.FindProperty("lines").intValue;
+                int lines = source.RenderLines;
                 int columns = Mathf.RoundToInt(lines*16f/9f);
                 var target = RenderTexture.GetTemporary(columns,lines,24,RenderTextureFormat.ARGBHalf);
                 target.filterMode = FilterMode.Point;
                 camera.targetTexture = target;
                 var display = RenderTexture.GetTemporary(columns*2,lines*2,0,RenderTextureFormat.ARGB32);
                 var output = new Texture2D(display.width,display.height,TextureFormat.RGB24,false);
-                var presenter = new Material((Shader)canvas.FindProperty("presentation").objectReferenceValue);
-                float strength=canvas.FindProperty("ditherStrength").floatValue;
-                var dither=new Vector4(strength>0 ? strength : .85f,canvas.FindProperty("ditherSteps").intValue,0,0);
+                var presenter = new Material(source.Presentation);
+                var dither = source.Dither;
                 var previous = RenderTexture.active;
                 bool checkedDither = false;
                 void WorldGrade(ScriptableRenderContext context, Camera active)
                 {
                     if (active!=camera) return;
-                    Shader.SetGlobalFloat("_DFWorldPixelGrain",canvas.FindProperty("grain").floatValue);
+                    Shader.SetGlobalFloat("_DFWorldPixelGrain",source.Grain);
                     Shader.SetGlobalFloat("_DFWallStudyPalette",source.PaletteStrength);
                     Shader.SetGlobalFloat("_DFWarmLightPreservation",source.WarmLightPreservation);
                 }

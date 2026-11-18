@@ -24,16 +24,16 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void StatsAreDescribedInPlainRussianWithTheSlot()
+        public void StatsAreDescribedInPlainEnglishWithTheSlot()
         {
-            var item = Make(1, "Шапка учёного", EquipmentSlot.Head, 2, -1);
+            var item = Make(1, "Scholar's Hat", EquipmentSlot.Head, 2, -1);
             try
             {
                 var info = CastleItemText.Describe(item, 1);
-                Assert.AreEqual("Шапка учёного", info.Name);
-                Assert.AreEqual("Голова", info.Slot);
-                StringAssert.Contains("Интеллект +2", info.Effects);
-                StringAssert.Contains("Харизма −1", info.Effects);
+                Assert.AreEqual("Scholar's Hat", info.Name);
+                Assert.AreEqual("Head", info.Slot);
+                StringAssert.Contains("Intelligence +2", info.Effects);
+                StringAssert.Contains("Charisma −1", info.Effects);
             }
             finally { Object.DestroyImmediate(item); }
         }
@@ -41,11 +41,11 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void AnItemWithoutPropertiesSaysSoAndAMissingOneIsHandled()
         {
-            var plain = Make(2, "Простой пояс", EquipmentSlot.Waist, 0, 0);
+            var plain = Make(2, "Plain Belt", EquipmentSlot.Waist, 0, 0);
             try
             {
-                Assert.AreEqual("Особых свойств нет.", CastleItemText.Describe(plain, 2).Effects);
-                Assert.AreEqual("Пояс", CastleItemText.Describe(plain, 2).Slot);
+                Assert.AreEqual("No special properties.", CastleItemText.Describe(plain, 2).Effects);
+                Assert.AreEqual("Waist", CastleItemText.Describe(plain, 2).Slot);
             }
             finally { Object.DestroyImmediate(plain); }
             var missing = CastleItemText.Describe(null, 9);
@@ -55,8 +55,8 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void TheCharismaAmuletExplainsItsVoteWeight()
         {
-            var amulet = Make(CharismaRule.ItemId, "Амулет харизмы", EquipmentSlot.Neck, 0, 0);
-            try { StringAssert.Contains("вес вашего голоса", CastleItemText.Describe(amulet, CharismaRule.ItemId).Effects); }
+            var amulet = Make(CharismaRule.ItemId, "Charisma Amulet", EquipmentSlot.Neck, 0, 0);
+            try { StringAssert.Contains("weight of your vote", CastleItemText.Describe(amulet, CharismaRule.ItemId).Effects); }
             finally { Object.DestroyImmediate(amulet); }
         }
 

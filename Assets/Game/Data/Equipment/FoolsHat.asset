@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: FoolsHat
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 2
-  displayName: "\u0428\u0443\u0442\u043E\u0432\u0441\u043A\u043E\u0439 \u043A\u043E\u043B\u043F\u0430\u043A:
-    \u0445\u0430\u0440\u0438\u0437\u043C\u0430 +2"
+  displayName: "Jester's Cap: charisma +2"
   slot: 0
   itemType: 1
   modifiers:

@@ -153,10 +153,10 @@ namespace DarkFantasy.Inspection
                 var panel = new Rect(Screen.width * .62f, 100, Screen.width * .36f - 15, Mathf.Max(160, Screen.height - 200));
                 GUI.color = new Color(.08f, .09f, .10f, .82f); GUI.DrawTexture(panel, Texture2D.whiteTexture); GUI.color = Color.white;
                 GUILayout.BeginArea(new Rect(panel.x + 18, panel.y + 18, panel.width - 36, panel.height - 36));
-                GUILayout.Label("МЫСЛИ", title); GUILayout.Space(18); GUILayout.Label(thoughts, body); GUILayout.EndArea();
-                GUI.Label(new Rect(30, Screen.height - 83, Screen.width * .62f - 30, 65), "ЛКМ + движение — повернуть • колесо — приблизить\nОбъект общий. Понимание — ваше. Мир продолжает жить.", hint);
-                if (GUI.Button(new Rect(Screen.width * .65f, Screen.height - 70, 120, 34), "Сбросить вид")) ResetView();
-                if (GUI.Button(new Rect(Screen.width * .65f + 130, Screen.height - 70, 130, 34), "Закрыть [Esc]")) RequestClose();
+                GUILayout.Label("THOUGHTS", title); GUILayout.Space(18); GUILayout.Label(thoughts, body); GUILayout.EndArea();
+                GUI.Label(new Rect(30, Screen.height - 83, Screen.width * .62f - 30, 65), "Left mouse + move — rotate • wheel — zoom\nThe object is shared. The understanding is yours. The world goes on.", hint);
+                if (GUI.Button(new Rect(Screen.width * .65f, Screen.height - 70, 120, 34), "Reset view")) ResetView();
+                if (GUI.Button(new Rect(Screen.width * .65f + 130, Screen.height - 70, 130, 34), "Close [Esc]")) RequestClose();
             }
             finally { GUI.color = old; GUI.depth = depth; }
         }

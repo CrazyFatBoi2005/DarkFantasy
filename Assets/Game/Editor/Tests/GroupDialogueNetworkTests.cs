@@ -280,7 +280,7 @@ namespace DarkFantasy.EditorTests
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The host gets a refusal");
             StringAssert.Contains("2/3 рядом", refusals[0][0]);
-            StringAssert.Contains("Ждём: Игрок " + (far + 1), refusals[0][0], "The missing player is named");
+            StringAssert.Contains("Ждём: Player " + (far + 1), refusals[0][0], "The missing player is named");
             // The banner stays in the upper centre and never reaches the right quarter of the screen (currency HUD).
             var notice = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.name == "Dialogue UI")
                 .Select(c => c.transform.Find("Notice") as RectTransform).FirstOrDefault(r => r != null);
@@ -534,7 +534,7 @@ namespace DarkFantasy.EditorTests
             yield return WaitVoting("ask", 0, 1, 2);
             dirs[1].RequestCancel(Last(1).SessionId);
             yield return WaitTerminal("Everybody sees the cancel", 0, 1, 2);
-            StringAssert.Contains("Игрок " + (managers[1].LocalClientId + 1), Last(2).Notice, "The notice names who cancelled");
+            StringAssert.Contains("Player " + (managers[1].LocalClientId + 1), Last(2).Notice, "The notice names who cancelled");
             yield return Until(() => Everyone.All(p => !Blocked(p)), "No lease is left");
             Assert.IsTrue(Everyone.All(p => !dirs[p].GetComponent<DialoguePresenter>().IsBusy), "No presenter still shows the dialogue");
             Assert.AreEqual(0, HostDir.ActiveGroupCount);
@@ -553,11 +553,11 @@ namespace DarkFantasy.EditorTests
             yield return WaitVoting("ask", 0, 1, 2);
             DialogueDirector.AliveCheck = id => id != victim; // the death hook; SkeletonBody.AshDead goes through the same check
             yield return WaitTerminal("A death ends the session for everybody", 0, 1, 2);
-            StringAssert.Contains("Игрок " + (victim + 1), Last(0).Notice); StringAssert.Contains("выбыл", Last(0).Notice);
+            StringAssert.Contains("Player " + (victim + 1), Last(0).Notice); StringAssert.Contains("выбыл", Last(0).Notice);
             yield return new WaitForSeconds(.4f);
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The restart is refused");
-            StringAssert.Contains("Игрок " + (victim + 1), refusals[0][0], "The refusal names the player");
+            StringAssert.Contains("Player " + (victim + 1), refusals[0][0], "The refusal names the player");
             StringAssert.Contains("выбыл", refusals[0][0]);
             Assert.AreEqual(0, HostDir.ActiveGroupCount);
         }

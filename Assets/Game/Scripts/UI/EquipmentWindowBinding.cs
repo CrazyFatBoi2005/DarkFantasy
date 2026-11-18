@@ -113,7 +113,7 @@ namespace DarkFantasy.UI
         private bool Begin(bool sent, Func<EquipmentSnapshot, bool> accepted, double now, double timeout)
         {
             localError = null;
-            if (!sent) { localError = "Действие недоступно. Показано подтверждённое состояние."; return false; }
+            if (!sent) { localError = "Action not available. Showing the confirmed state."; return false; }
             errorAtRequest = network.LastError;
             confirmation = accepted;
             expiresAt = now + Math.Max(.1, timeout);
@@ -128,10 +128,10 @@ namespace DarkFantasy.UI
             else if (now >= expiresAt)
             {
                 confirmation = null;
-                localError = "Нет подтверждения от хоста. Показано последнее полученное состояние.";
+                localError = "No confirmation from the host. Showing the last received state.";
             }
         }
         public void SetCheckResult(DiceCheckResult value)
-            => result = $"d20 {value.Natural} + {value.Modifier} = {value.Total}: {(value.Success ? "успех" : "провал")}";
+            => result = $"d20 {value.Natural} + {value.Modifier} = {value.Total}: {(value.Success ? "success" : "failure")}";
     }
 }

@@ -135,9 +135,15 @@ namespace DarkFantasy.EditorTests
                     if (i < partySize - 1) Assert.That(level.HasKey, Is.True);
                 }
 
+                Assert.That(level.HasKey, Is.True, "World stays intact until blackout");
+                var finish = typeof(ConveyorLevel).GetMethod("FinishPartyRollback", fields);
+                finish.Invoke(level, null);
                 Assert.That(key.activeSelf, Is.True);
                 Assert.That(level.HasKey, Is.False);
                 Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.Arrival));
+                typeof(ConveyorLevel).GetField("phase", fields).SetValue(level, ConveyorPhase.Escape);
+                finish.Invoke(level, null);
+                Assert.That(level.Phase, Is.EqualTo(ConveyorPhase.Escape), "The same wipe cannot rewind twice");
                 for (int i = 0; i < bodies.Length; i++)
                 {
                     Assert.That(bodies[i].AshDead, Is.False);

@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: QuietBoot
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 4
-  displayName: "\u041F\u0440\u0430\u0432\u044B\u0439 \u0431\u043E\u0442\u0438\u043D\u043E\u043A:
-    \u043B\u043E\u0432\u043A\u043E\u0441\u0442\u044C +1"
+  displayName: "Right Boot: dexterity +1"
   slot: 5
   itemType: 4
   modifiers:

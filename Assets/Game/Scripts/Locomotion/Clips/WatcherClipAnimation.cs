@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DarkFantasy.Items;
 using DarkFantasy.Stealth;
 using UnityEngine;
 
@@ -108,6 +109,11 @@ namespace DarkFantasy.Locomotion
         [Tooltip("Playback rate of the part of a jump or landing clip that follows the touch-down.")]
         [SerializeField, Range(.5f, 3f)] private float landingRate = 1.25f;
 
+        [Tooltip("Peak arm sweep in degrees during a fast fall; a hand carrying an item preserves its grip.")]
+        [SerializeField, Min(0f)] private float fastFallArmSweep = 36f;
+        [Tooltip("Peak leg kick in degrees during a fast fall.")]
+        [SerializeField, Min(0f)] private float fastFallLegKick = 34f;
+
         [Header("Ground contact")]
         [Tooltip("Layers that count as ground under the body.")]
         [SerializeField] private LayerMask groundMask = ~0;
@@ -161,6 +167,9 @@ namespace DarkFantasy.Locomotion
         private WatcherUhpaLocomotion procedural;
         private ProceduralRig postureRig;
         private PlayerRagdoll ragdoll;
+        private ItemHands hands;
+        private Transform[] visibleKneeChain;
+        private float fastFallWeight, fastFallPhase;
         private StealthTarget stealth;
         private WatcherLegLoss legLoss;
         private Animator clipAnimator;
@@ -219,6 +228,7 @@ namespace DarkFantasy.Locomotion
 
         /// <summary>Share of the clip pose on the visible skeleton this frame, 0 to 1.</summary>
         public float Weight => Smooth(weight) * masterWeight;
+        public float FastFallPoseWeight => fastFallWeight;
         /// <summary>Playback rate of the movement loop that matches the feet to the ground speed.</summary>
         public float CurrentCycleRate => cycleRate;
         public bool Ready => clipAnimator != null;
@@ -303,6 +313,7 @@ namespace DarkFantasy.Locomotion
             procedural = GetComponent<WatcherUhpaLocomotion>();
             postureRig = GetComponent<ProceduralRig>();
             ragdoll = GetComponent<PlayerRagdoll>();
+            hands = GetComponent<ItemHands>();
             stealth = GetComponent<StealthTarget>();
             controller = GetComponent<CharacterController>();
             Problem = motionSet == null ? "no motion set is assigned"
@@ -392,6 +403,12 @@ namespace DarkFantasy.Locomotion
                 clipAnimator.GetBoneTransform(HumanBodyBones.RightUpperLeg), clipAnimator.GetBoneTransform(HumanBodyBones.RightLowerLeg),
                 clipAnimator.GetBoneTransform(HumanBodyBones.RightFoot)
             };
+            visibleKneeChain = new Transform[kneeChain.Length];
+            for (int i = 0; i < kneeChain.Length; i++)
+            {
+                int index = kneeChain[i] ? copies.IndexOf(kneeChain[i]) : -1;
+                if (index >= 0) visibleKneeChain[i] = originals[index];
+            }
             action = Action.Stand;
             stateHash = Idle;
         }
@@ -461,6 +478,7 @@ namespace DarkFantasy.Locomotion
             if (hasLastPosition && (transform.position - lastPosition).sqrMagnitude > reach * reach)
             {
                 footPlanting.Release();
+                fastFallWeight = fastFallPhase = 0f;
                 hasGroundOffset = false;
                 bodyYaw = 0f;
             }
@@ -889,7 +907,7 @@ namespace DarkFantasy.Locomotion
             bool owns = masterWeight > 0f && OwnsPoseNow();
             weight = Mathf.MoveTowards(weight, owns ? 1f : 0f, dt / (owns ? fadeInSeconds : fadeOutSeconds));
             float w = Weight;
-            if (w <= 0f) return;
+            if (w <= 0f) { fastFallWeight = fastFallPhase = 0f; return; }
             if (minimumKneeAngle > 0f)
             {
                 LimitKnee(kneeChain[0], kneeChain[1], kneeChain[2], minimumKneeAngle);
@@ -917,6 +935,7 @@ namespace DarkFantasy.Locomotion
             }
             FaceChest(w);
             ApplyCharacter(w, dt);
+            ApplyFastFall(w, dt, owns);
             if (action == Action.Stand && !moving && source.IsGrounded && w >= .999f && actionSeconds >= .25f)
             {
                 if (standingPositions == null || standingPositions.Length != bodyBones.Length)
@@ -974,6 +993,54 @@ namespace DarkFantasy.Locomotion
                 if (axis.sqrMagnitude < 1e-8f) continue;
                 Turn(lower, axis.normalized, bend * (1f + sign * style.asymmetry * 2f));
             }
+        }
+
+        private void ApplyFastFall(float poseWeight, float dt, bool owns)
+        {
+            if (!owns || source.IsGrounded || ragdoll == null || ragdoll.Dead || ragdoll.Rising)
+            {
+                fastFallWeight = fastFallPhase = 0f;
+                return;
+            }
+
+            // Let go before contact so the existing landing pose can reach the floor.
+            float target = action == Action.Fall || action == Action.JumpFlight
+                ? ragdoll.EvaluateFallFeedback(source.VerticalSpeed) : 0f;
+            fastFallWeight = Mathf.MoveTowards(fastFallWeight, target, dt / .10f);
+            if (fastFallWeight <= 0f) { fastFallPhase = 0f; return; }
+
+            fastFallPhase = Mathf.Repeat(fastFallPhase + dt * Mathf.Lerp(1.5f, 2.45f, fastFallWeight), 1f);
+            float k = fastFallWeight * poseWeight;
+            Vector3 right = transform.right, forward = transform.forward;
+            var held = hands ? hands.Held : null;
+            for (int side = 0; side < 2; side++)
+            {
+                float sign = side == 0 ? -1f : 1f;
+                float armPhase = (fastFallPhase + side * .41f) * 2f * Mathf.PI;
+                bool occupied = held && (held.HandCount > 1 || hands.UsesLeftHand == (side == 0));
+                if (!occupied)
+                {
+                    Turn(characterBones[5 + side * 3], forward, sign * fastFallArmSweep * (.25f + Mathf.Cos(armPhase)) * k);
+                    Turn(characterBones[5 + side * 3], right, .75f * fastFallArmSweep * Mathf.Sin(armPhase) * k);
+                    BendFallJoint(characterBones, 5 + side * 3, right, fastFallArmSweep * (.26f + .22f * Mathf.Sin(armPhase + 1f)) * k);
+                }
+
+                float legPhase = (fastFallPhase + .18f + side * .53f) * 2f * Mathf.PI;
+                int leg = side * 3;
+                Turn(visibleKneeChain[leg], right, fastFallLegKick * Mathf.Sin(legPhase) * k);
+                Turn(visibleKneeChain[leg], forward, sign * fastFallLegKick * (.25f + .55f * Mathf.Cos(legPhase)) * k);
+                BendFallJoint(visibleKneeChain, leg, right, fastFallLegKick * (.39f + .30f * Mathf.Cos(legPhase)) * k);
+            }
+        }
+
+        private static void BendFallJoint(Transform[] chain, int start, Vector3 fallback, float degrees)
+        {
+            var upper = chain[start];
+            var joint = chain[start + 1];
+            var tip = chain[start + 2];
+            if (!upper || !joint || !tip) return;
+            var bend = Vector3.Cross(joint.position - upper.position, tip.position - joint.position);
+            Turn(joint, bend.sqrMagnitude > 1e-6f ? bend.normalized : fallback, degrees);
         }
 
         private static void Turn(Transform bone, Vector3 axis, float degrees)

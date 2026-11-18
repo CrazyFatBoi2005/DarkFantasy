@@ -106,6 +106,18 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        internal void SendPartyFailure(double at)
+        {
+            if (IsSpawned && IsServer) PartyFailureRpc(at);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void PartyFailureRpc(double at)
+        {
+            if (!CheckpointLevel) CheckpointLevel = FindFirstObjectByType<ConveyorLevel>();
+            if (CheckpointLevel) CheckpointLevel.PlayPartyFailure(at, true);
+        }
+
         internal void SendCheckpoint(FarmCheckpoint id, bool restore)
         {
             if (!IsSpawned || !IsServer) return;
@@ -179,11 +191,13 @@ namespace DarkFantasy.FranksConveyor
         public override void OnNetworkDespawn()
         {
             frank.Completed -= OnBriefing;
+            ClearInspectionPoses();
             ReleaseLocal();
         }
 
         public override void OnDestroy()
         {
+            ClearInspectionPoses();
             ReleaseLocal();
             base.OnDestroy();
         }
@@ -455,6 +469,12 @@ namespace DarkFantasy.FranksConveyor
             }
         }
 
+        private void ClearInspectionPoses()
+        {
+            foreach (var pose in presented) if (pose) pose.Sheep = null;
+            presented.Clear();
+        }
+
         private void ReleaseLocal() { inspectionLock?.Dispose(); inspectionLock = null; localSheep = -1; }
 
         private void LateUpdate()
@@ -472,8 +492,7 @@ namespace DarkFantasy.FranksConveyor
                 else frankActor.position = frankStart;
             }
             if (frank.enabled == Briefed) frank.enabled = !Briefed;
-            foreach (var pose in presented) if (pose) pose.Sheep = null;
-            presented.Clear();
+            ClearInspectionPoses();
             for (int i = 0; i < flock.Count; i++)
             {
                 var state = flock[i];
@@ -495,7 +514,7 @@ namespace DarkFantasy.FranksConveyor
 
         private void OnGUI()
         {
-            if (DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };

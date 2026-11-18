@@ -47,6 +47,18 @@ namespace DarkFantasy.Frank
         [SerializeField, Min(.05f)] private float huntBlendSeconds = .5f;
         [SerializeField] private bool forceHunt;
 
+        [Header("Swagger (calm walk)")]
+        [Tooltip("A heavy, rolling, Popeye-like walk over the plain clip: fewer longer strides, chest out, shoulders rolling against the legs, big arm swing and a dip of the upper body on every footfall.")]
+        [SerializeField, Range(1f, 2f)] private float calmStride = 1.3f;
+        [SerializeField, Range(0f, 30f)] private float shoulderTwist = 14f;
+        [SerializeField, Range(0f, 20f)] private float shoulderRoll = 7f;
+        [SerializeField, Range(0f, 40f)] private float armSwing = 18f;
+        [SerializeField, Range(0f, 20f)] private float chestOut = 6f;
+        [SerializeField, Range(0f, 20f)] private float stepDip = 7f;
+        [SerializeField, Min(.02f)] private float stepDipSeconds = .22f;
+        [Tooltip("Foot spread (metres of a human-scale body) that counts as a full stride for the swagger phase.")]
+        [SerializeField, Min(.05f)] private float strideReference = .35f;
+
         [Header("Steps")]
         [SerializeField, Range(0f, 1f)] private float calmStepShake = .35f;
         [SerializeField, Range(0f, 1f)] private float huntStepShake = .8f;
@@ -67,6 +79,7 @@ namespace DarkFantasy.Frank
         private Animator animator;
         private ConveyorLevel level;
         private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
+        private float walkWeight, dipTimer = 99f;
         private readonly FootPlantDetector leftPlant = new FootPlantDetector(), rightPlant = new FootPlantDetector();
         private Vector3 lastPosition;
         private bool hasLast;
@@ -115,13 +128,16 @@ namespace DarkFantasy.Frank
                 animator.CrossFadeInFixedTime(want, CurrentState.Length == 0 ? 0f : crossFadeSeconds);
                 CurrentState = want;
             }
-            float clipSpeed = walkClipSpeed * HumanScale * Mathf.Lerp(1f, huntStride, HuntWeight);
+            walkWeight = Mathf.MoveTowards(walkWeight, moving ? 1f : 0f, dt / .3f);
+            dipTimer += dt;
+            float clipSpeed = walkClipSpeed * HumanScale * Mathf.Lerp(calmStride, huntStride, HuntWeight);
             animator.speed = moving ? Mathf.Clamp(Speed / clipSpeed, playbackRange.x, playbackRange.y) : 1f;
         }
 
         private void LateUpdate()
         {
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
+            ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();
             DetectSteps();
         }
@@ -140,6 +156,52 @@ namespace DarkFantasy.Frank
         {
             if (animator == null) Awake();
             SpreadArms(armSpread + huntExtraSpread * huntWeight);
+        }
+
+        /// <summary>Editor captures: the swagger layer at full weight on the current pose, with a footfall dip of 0..1.</summary>
+        public void PreviewSwagger(float dip)
+        {
+            if (animator == null) Awake();
+            ApplySwagger(1f, dip);
+        }
+
+        // The swagger is driven by where the feet are, not by clip time: left foot ahead means the right shoulder and right arm go forward.
+        // Every sign is checked against the result, as in SpreadArms, so the layer does not depend on the rig's axis conventions.
+        private void ApplySwagger(float w, float dip)
+        {
+            if (w <= 0f || animator == null || !animator.isHuman || leftFoot == null || rightFoot == null || leftArm == null || rightArm == null) return;
+            Vector3 fwd = transform.forward, right = transform.right, up = transform.up;
+            float s = Mathf.Clamp(Vector3.Dot(leftFoot.position - rightFoot.position, fwd) / (strideReference * HumanScale), -1f, 1f) * w;
+            Transform torso = chest != null ? chest : spine;
+            // Shoulders turn against the legs.
+            CheckedTurn(torso, up, shoulderTwist * Mathf.Abs(s), () => Vector3.Dot((s >= 0f ? rightArm : leftArm).position, fwd));
+            // The shoulder over the leading arm drops: the rolling sailor's gait.
+            CheckedTurn(torso, fwd, shoulderRoll * Mathf.Abs(s), () => -(s >= 0f ? rightArm : leftArm).position.y);
+            // Chest out, and a short forward slump on each footfall.
+            Bend(spine, right, -chestOut * w);
+            Bend(spine != null ? spine : torso, right, stepDip * dip * w);
+            // Big arm swing, opposite to the legs.
+            SwingArm(rightArm, armSwing * s, fwd);
+            SwingArm(leftArm, -armSwing * s, fwd);
+        }
+
+        private void SwingArm(Transform arm, float degrees, Vector3 fwd)
+        {
+            Transform lower = arm == leftArm ? animator.GetBoneTransform(HumanBodyBones.LeftLowerArm) : animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+            if (lower == null || Mathf.Abs(degrees) < .01f) return;
+            // Positive degrees = the hand goes forward. Limbs are paired by rig name (left foot ahead, right arm forward):
+            // even if the rig's sides are mirrored, the opposite-limb pairing stays true.
+            CheckedTurn(arm, transform.right, Mathf.Abs(degrees), () => Mathf.Sign(degrees) * Vector3.Dot(lower.position - arm.position, fwd));
+        }
+
+        // Rotates the bone about the axis by degrees in whichever direction increases the measured value.
+        private static void CheckedTurn(Transform bone, Vector3 axis, float degrees, Func<float> measure)
+        {
+            if (bone == null || degrees < .01f) return;
+            Quaternion before = bone.rotation;
+            float m0 = measure();
+            bone.rotation = Quaternion.AngleAxis(degrees, axis) * before;
+            if (measure() < m0) bone.rotation = Quaternion.AngleAxis(-degrees, axis) * before;
         }
 
         // Turns each upper arm away from the body's middle, whatever pose the clip gave it.
@@ -209,6 +271,7 @@ namespace DarkFantasy.Frank
             float height = (foot.position.y - rootY) / HumanScale;
             if (!detector.Tick(height, dt, Speed / HumanScale)) return;
             Steps++;
+            dipTimer = 0f;
             Stepped?.Invoke(foot.position, Hunting);
             CameraShake.Impulse(foot.position, Hunting ? huntStepShake : calmStepShake);
         }

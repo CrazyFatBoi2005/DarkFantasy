@@ -250,22 +250,27 @@ namespace DarkFantasy.EditorTests
             if (running) { lab.Run.Walk(true); yield return WatcherTerrainLabRun.Frames(.7f); }
             float groundY = lab.Local.y;
             lab.Press();
-            float began = Time.time, apex = groundY;
+            float began = Time.time, apex = groundY, takeoff = float.PositiveInfinity;
             bool owned = true, wasAir = false;
             yield return null; yield return null;
             while (Time.time - began < 3f)
             {
                 yield return null;
                 apex = Mathf.Max(apex, lab.Local.y);
-                wasAir |= !lab.Mover.IsGrounded;
+                if (!wasAir && !lab.Mover.IsGrounded)
+                {
+                    takeoff = Time.time - began;
+                    wasAir = true;
+                }
                 if (wasAir) owned &= lab.Run.Uhpa.UhpaOwnsPose;
                 if (wasAir && lab.Mover.IsGrounded && lab.Traversal.Current == WatcherTraversal.Stage.None) break;
             }
             lab.Run.Walk(false);
             yield return WatcherTerrainLabRun.Frames(.5f);
-            WatcherCrawlRun_Log($"jump running={running}: apex={apex - groundY:F2} seconds={Time.time - began:F2} owned={owned}");
+            WatcherCrawlRun_Log($"jump running={running}: apex={apex - groundY:F2} takeoff={takeoff:F3}s seconds={Time.time - began:F2} owned={owned}");
             Assert.That(lab.Traversal.LastChoice, Is.EqualTo(WatcherTraversal.Choice.Jump));
             Assert.That(wasAir, Is.True, "the body left the ground");
+            Assert.That(takeoff, Is.LessThanOrEqualTo(.1f), "Space to physical takeoff, including obstacle checks");
             Assert.That(apex - groundY, Is.GreaterThan(.4f), "a real jump");
             Assert.That(owned, Is.True, "UHPA poses the whole flight");
             Assert.That(lab.Mover.IsGrounded, Is.True, "and lands");
@@ -277,6 +282,37 @@ namespace DarkFantasy.EditorTests
 
         [UnityTest] public IEnumerator SpaceInTheOpenJumpsAndLands() => Jumps(false);
         [UnityTest] public IEnumerator SpaceWhileRunningJumpsAndLands() => Jumps(true);
+
+        [UnityTest]
+        public IEnumerator APressOnTouchdownJumpsAgainBeforeTheLandingPoseSettles()
+        {
+            WatcherTerrainLabRun.Open();
+            yield return new EnterPlayMode(); if (!Application.isPlaying) yield return new EnterPlayMode(); yield return null;
+            var lab = new WatcherTerrainLabRun();
+            yield return lab.Start("1 ", 0f, 2f);
+            Assert.That(lab.Mover.IsGrounded && lab.Run.Uhpa.UhpaOwnsPose, Is.True);
+            float floor = lab.Local.y;
+            lab.Press();
+
+            float deadline = Time.time + 2f;
+            while (lab.Mover.IsGrounded && Time.time < deadline) yield return null;
+            Assert.That(lab.Mover.IsGrounded, Is.False, "first jump took off");
+            while (!lab.Mover.IsGrounded && Time.time < deadline) yield return null;
+            Assert.That(lab.Mover.IsGrounded, Is.True, "first jump landed");
+            lab.Press();
+
+            bool crouched = false;
+            for (int frame = 0; frame < 24; frame++)
+            {
+                yield return null;
+                crouched |= lab.Run.Uhpa.GaitState.Jump.Phase == UHPAJumpPhase.Crouch;
+            }
+            Debug.Log($"[Jump repeat] 0.40 s after second press: decisions={lab.Traversal.Decisions}, height={lab.Local.y - floor:F3} m");
+            Assert.That(lab.Traversal.Decisions, Is.EqualTo(2), "the single press on touchdown must be accepted");
+            Assert.That(crouched, Is.True, "the second jump also plays its takeoff pose");
+            Assert.That(lab.Local.y - floor, Is.GreaterThanOrEqualTo(.4f), "the second jump took off promptly");
+            lab.Release(); yield return new ExitPlayMode(); WatcherTerrainLabRun.CloseScene();
+        }
 
         // ---- refusals ---------------------------------------------------------------------------------------------
 

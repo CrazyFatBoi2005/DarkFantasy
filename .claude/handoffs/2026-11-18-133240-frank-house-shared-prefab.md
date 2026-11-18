@@ -2,11 +2,11 @@
 
 ## Session Metadata
 - Created: 2026-11-18. Checkout: /Users/1nternetdirector/.herdr/worktrees/DarkFantasy/codex-frank-living-room.
-- Branch: codex/frank-living-room. Existing draft PR #71, target main. No merge requested.
+- Branch: codex/frank-living-room. Existing draft PR #71, target main. User explicitly authorized merging PR #71 into main after preserving concurrent scene work.
 - Continues from: [меблировка](2026-11-18-013715-frank-house-library-furnishing.md). Supersedes its next steps and editor state; earlier art context remains valid.
 
 ## Current State Summary
-По запросу пользователя сохранённый вручную дом из `94c801d9` упакован в общий FrankHouse.prefab. Исходная лаборатория и FranksConveyor используют его связные экземпляры. На Конвейере удалены старые shell/story props, старое крыльцо, висячий пробный фонарь/его бесхозный свет и статичные двери прежнего коридора. Ключ, письмо, входной замок, сигнал пробуждения, порог обхода Фрэнка переподключены. Под подвалом вырезан грунт. Последние уточнения: достроить каменный забор; лестница обязательно внутри заднего двора. Поэтому новые секции от прежнего восточного конца идут к переднему углу дома вокруг бокового прохода, включая окно и лестницу внутрь двора. Сохранены 571/571 локальных transform мебели; 33/33 актуальных EditMode-теста прошли. Полного побега/двух клиентов не проверяли.
+По запросу пользователя сохранённый вручную дом из `94c801d9` упакован в общий FrankHouse.prefab. Исходная лаборатория и FranksConveyor используют его связные экземпляры. На Конвейере удалены старые shell/story props, старое крыльцо, висячий пробный фонарь/его бесхозный свет и статичные двери прежнего коридора. Ключ, письмо, входной замок, сигнал пробуждения, порог обхода Фрэнка переподключены. Под подвалом вырезан грунт. Последние уточнения: достроить каменный забор; лестница обязательно внутри заднего двора. Поэтому новые секции от прежнего восточного конца идут к переднему углу дома вокруг бокового прохода, включая окно и лестницу внутрь двора. Сохранены 571/571 локальных transform мебели; 47/47 актуальных EditMode-теста прошли. Полного побега/двух клиентов не проверяли.
 
 ## Codebase Understanding
 ### Architecture Overview
@@ -34,7 +34,7 @@
 Никакого переноса окна в другую комнату: ограждение охватывает боковой проход, поэтому лестница входит в задний двор при сохранении одобренной планировки и броска овцы с земли. Забор принадлежит сцене фермы, а не дому. Старый waypoint погони переведён в нижний коридор, сама модель старой погони не переделывалась.
 
 ## Validation
-- 33/33: FrankHousePrefabTests, FranksConveyorTests, FarmPartyCheckpointTests, FrankHouseInteriorTests. Включены повторная загрузка обеих сцен, положение экземпляра и сюжетный привод передней двери.
+- 47/47: FrankHousePrefabTests, FranksConveyorTests, FarmPartyCheckpointTests, FrankHouseInteriorTests. Включены повторная загрузка обеих сцен, положение экземпляра и сюжетный привод передней двери.
 - Нативное сравнение старой сохранённой сцены с prefab: 571 transform мебели, точное совпадение позиции/поворота/масштаба.
 - Native Validate: 13 дверей, постоянные меши, нет камеры/менеджера сессии, нет missing scripts; три луча без грунта под подвалом, три наружных луча с грунтом. CastleTutorialBuilder.ValidateNetworkIds дал null (валидно).
 - 50 поперечных лучей на достроенном заборе без пропусков. Тест проверяет, что весь collider лестницы позади передней части ограды и внутри восточной границы.
@@ -47,10 +47,18 @@
 ## Immediate Next Steps
 1. Пользователь оценивает соединение забора и вход в кабинет из заднего двора.
 2. При свободном редакторе пройти вход/подвал/ключ/письмо/замок и полный побег; затем два клиента. Погоня всё ещё прежняя упрощённая логика, новая навигация Фрэнка не реализовывалась.
-3. PR #71 остаётся draft; не мерджить без поручения. После будущего merge проверить интеграцию и убрать Herdr worktree, только если редактор не использует его и сохранены локальные файлы.
+3. Пользователь теперь явно поручил смержить PR #71; после проверок разрешено завершить merge. После будущего merge проверить интеграцию и убрать Herdr worktree, только если редактор не использует его и сохранены локальные файлы.
 
 ## Environment State
 Main checkout сильно изменён другими задачами — не трогать. Здесь до задачи были чужие изменения двух bear materials, FarmFont/SignFont и TMP fallback; они оставлены вне коммита. Побочный flicker cache исходных фонарей и настройки ProBuilder, появившиеся при текущих проверках, восстановлены отдельно; не коммитить их. Нерелевантные output state и UI screenshots остаются неотслеживаемыми.
 
 ## Related Resources
 [PR #71](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/71), [общее устройство](../../docs/game-design/farm/house-prefab.md), [визуальная проверка](../../docs/testing/frank-house-prefab/README.md).
+
+
+## Main integration and merge authorization update
+User then explicitly requested merging into main and preserving the concurrent scene changes. Merged origin/main `5c3f8733` into this feature branch. Only the conveyor scene conflicted: loaded the complete main scene through Unity and replayed the native house/fence integration over it. Automatic C# merge retained the new party failure cutscene and rollback logic. Native preservation assertion: **7240 non-replaced transforms/mesh paths/collider flags and 14 existing level references unchanged**. New main fences, mine seams, raven, sheep inspection, player jump/fall and shared render settings retained. Review cameras now use the public ReadablePixelCanvas effective settings, including the shared settings prefab. Final before/after images were recaptured from main and integrated scene with the same 1/28 dither.
+
+47/47 tests passed, additionally including FarmSheepIntakeTests, RavenArrivalTests, SharedRenderSettingsTests and LowerBunkerMineGeometryTests. A bounded local-host smoke then PASSED: shared player spawned, key opened entrance, Frank wake ignited bedroom fire, shared render settings active. No full escape or second client. Reports in docs/testing/frank-house-prefab/main-preservation.txt and play-smoke.txt. Earlier interrupted Play attempts above are superseded by this successful smoke, not a full gameplay acceptance.
+
+Before integration, the pre-existing five local font/bear import cache files were backed up in /private/tmp/df-house-main-sync/local-import-cache and stashed with message “Preserve pre-existing local import caches before Frank house main integration”; stash ID is recorded in /private/tmp/df-house-main-sync/stash-id.txt. Restore them to local unstaged state after the integration commit, retain the stash if needed. Main working checkout is untouched. Source snapshots of both conveyor scenes are also in that temporary directory. No force push or reset of main. Cleanup after remote merge must wait while the user/editor uses this Herdr checkout; do not delete their active workspace.

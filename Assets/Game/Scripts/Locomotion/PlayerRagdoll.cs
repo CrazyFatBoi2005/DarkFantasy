@@ -24,7 +24,7 @@ namespace DarkFantasy.Locomotion
     /// the authored recovery animation after their gameplay timer.
     /// </summary>
     [UnityEngine.Scripting.APIUpdating.MovedFrom(true, sourceNamespace: "DarkFantasy.Locomotion", sourceAssembly: "Assembly-CSharp", sourceClassName: "PlayerRagdoll")]
-    public class PlayerRagdoll : MonoBehaviour
+    public partial class PlayerRagdoll : MonoBehaviour
     {
         [Tooltip("Rigidbodies of the parallel physics skeleton, same order as Visual Bones.")]
         [SerializeField] private List<Rigidbody> physicsBones = new();
@@ -449,6 +449,7 @@ namespace DarkFantasy.Locomotion
 
         private void LateUpdate()
         {
+            TickFallWarning();
             // While rising, the gather-blend in RiseRoutine owns the bones — copying the frozen
             // physics pose over it every frame would pin the corpse mid-crumple until the timer
             // ran out and then snap it upright in one frame.

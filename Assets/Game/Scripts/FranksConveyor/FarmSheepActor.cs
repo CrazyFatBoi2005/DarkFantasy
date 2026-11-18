@@ -23,6 +23,13 @@ namespace DarkFantasy.FranksConveyor
 
         public Vector3 HeadPosition => head.position;
 
+        public Vector3 InspectionGrip(Vector3 shoulder)
+        {
+            // Choose the approach side in body space so turning the head does not switch ears.
+            float side = transform.InverseTransformDirection(shoulder - head.position).x < 0f ? -1f : 1f;
+            return head.position + head.rotation * new Vector3(side * .12f, .07f, -.08f);
+        }
+
         public void Configure(Transform pivot, Animator gait, Renderer skin, Material eyes, Material ropeMaterial)
         {
             head = pivot; animator = gait; appearance = skin; humanEyes = eyes;

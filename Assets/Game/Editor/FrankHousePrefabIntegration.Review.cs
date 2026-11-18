@@ -18,17 +18,17 @@ namespace DarkFantasy.EditorTools
             camera.CopyFrom(source.GetComponent<Camera>());camera.enabled=false;camera.allowMSAA=false;
             camera.GetUniversalAdditionalCameraData().SetRenderer(preview.FindProperty("readableIndex").intValue);
             camera.GetUniversalAdditionalCameraData().renderPostProcessing=source.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing;
-            int lines=settings.FindProperty("lines").intValue,columns=Mathf.RoundToInt(lines*16f/9f);
+            int lines=source.RenderLines,columns=Mathf.RoundToInt(lines*16f/9f);
             var target=RenderTexture.GetTemporary(columns,lines,24,RenderTextureFormat.ARGBHalf);target.filterMode=FilterMode.Point;camera.targetTexture=target;
             var display=RenderTexture.GetTemporary(columns*2,lines*2,0,RenderTextureFormat.ARGB32);
             var output=new Texture2D(display.width,display.height,TextureFormat.RGB24,false);
-            var material=new Material((Shader)settings.FindProperty("presentation").objectReferenceValue);
-            material.SetVector("_WorldDither",new Vector4(settings.FindProperty("ditherStrength").floatValue,settings.FindProperty("ditherSteps").intValue,0,0));
+            var material=new Material(source.Presentation);
+            material.SetVector("_WorldDither",source.Dither);
             var previous=RenderTexture.active;
             void Grade(ScriptableRenderContext ctx,Camera active)
             {
                 if(active!=camera)return;
-                Shader.SetGlobalFloat("_DFWorldPixelGrain",settings.FindProperty("grain").floatValue);
+                Shader.SetGlobalFloat("_DFWorldPixelGrain",source.Grain);
                 Shader.SetGlobalFloat("_DFWallStudyPalette",source.PaletteStrength);
                 Shader.SetGlobalFloat("_DFWarmLightPreservation",source.WarmLightPreservation);
             }

@@ -32,13 +32,13 @@ namespace DarkFantasy.Items
         public bool CanActivate(int index) => GetActivationBlockReason(index) == null;
         public string GetActivationBlockReason(int index)
         {
-            if (index < 0 || index >= Capacity) return "Нет такой позиции руки.";
+            if (index < 0 || index >= Capacity) return "No such hand slot.";
             if (hands == null) hands = GetComponent<ItemHands>();
-            if (!isActiveAndEnabled || hands == null || !hands.isActiveAndEnabled) return "Рука сейчас недоступна.";
+            if (!isActiveAndEnabled || hands == null || !hands.isActiveAndEnabled) return "The hand is not available now.";
             if (index == ActiveIndex) return null;
-            if (changing || !hands.CanSwitchLoadout) return "Дождись завершения действия рукой.";
-            if (hands.Held != null && hands.Held.HandCount != 1) return "Сначала поставь предмет, который держишь двумя руками.";
-            if (reserve != null && (reserve.HandCount != 1 || !hands.CanCarryItem(reserve))) return "Этот предмет нельзя держать одной рукой.";
+            if (changing || !hands.CanSwitchLoadout) return "Wait for the hand action to finish.";
+            if (hands.Held != null && hands.Held.HandCount != 1) return "First put down the item you hold with two hands.";
+            if (reserve != null && (reserve.HandCount != 1 || !hands.CanCarryItem(reserve))) return "This item cannot be held in one hand.";
             return null;
         }
         public bool TryActivate(int index)

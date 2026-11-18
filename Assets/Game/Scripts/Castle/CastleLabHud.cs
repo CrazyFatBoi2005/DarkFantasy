@@ -24,12 +24,12 @@ namespace DarkFantasy.Castle
         [SerializeField] private Camera previewCamera;
 
         private static string HelpText() =>
-            "ЛАБОРАТОРИЯ ЗАМКА\n" +
-            "Хост — первый запущенный экземпляр. Остальные запускаются клиентами по адресу хоста (порт 7796), до четырёх игроков.\n\n" +
-            "Площадка вылазки справа от выхода. Вся команда на круге отправления — вылазка началась.\n" +
-            "Синий круг — контрольная точка. Красный — смерть. Зелёный — успех вылазки.\n\n" +
-            $"{CastleControls.Name(CastleControls.VoteYesKey)} — предложить возврат в замок, {CastleControls.Name(CastleControls.VoteNoKey)} — отказаться. F9 (хост) — аварийная гибель команды.\n" +
-            $"{CastleControls.Name(CastleControls.LabHelpKey)} — свернуть.";
+            "CASTLE LAB\n" +
+            "The host is the first instance you start. Start the others as clients with the host address (port 7796), up to four players.\n\n" +
+            "The sortie pad is to the right of the exit. When the whole team stands on the departure circle, the sortie starts.\n" +
+            "Blue circle: checkpoint. Red: death. Green: sortie success.\n\n" +
+            $"{CastleControls.Name(CastleControls.VoteYesKey)} — propose a return to the castle, {CastleControls.Name(CastleControls.VoteNoKey)} — refuse. F9 (host) — emergency team death.\n" +
+            $"{CastleControls.Name(CastleControls.LabHelpKey)} — collapse.";
 
         private void Awake() { Application.runInBackground = true; }
 
@@ -46,7 +46,7 @@ namespace DarkFantasy.Castle
             var canvas = MenuUi.Canvas("Castle Lab Help", transform, 160);
             helpRoot = canvas.gameObject;
             collapsed = MenuUi.Panel(canvas.transform, "Collapsed panel", new Vector2(330f, 30f), new Vector2(12f, -12f), Solid).gameObject;
-            collapsedText = CastleUi.Label(collapsed.transform, "Collapsed text", $"{CastleControls.Name(CastleControls.LabHelpKey)} — справка лаборатории", 18, new Vector2(318f, 28f), new Vector2(8f, -3f));
+            collapsedText = CastleUi.Label(collapsed.transform, "Collapsed text", $"{CastleControls.Name(CastleControls.LabHelpKey)} — lab help", 18, new Vector2(318f, 28f), new Vector2(8f, -3f));
             open = MenuUi.Panel(canvas.transform, "Help panel", new Vector2(560f, 300f), new Vector2(12f, -12f), Solid).gameObject;
             CastleUi.Label(open.transform, "Help text", HelpText(), 18, new Vector2(536f, 280f), new Vector2(12f, -10f));
             CastleUiFont.Apply(helpRoot);
@@ -98,11 +98,11 @@ namespace DarkFantasy.Castle
             var rect = new Rect((Screen.width - w) * .5f, (Screen.height - h) * .5f, w, h);
             DrawPanel(rect);
             GUILayout.BeginArea(rect, box);
-            GUILayout.Label("Лаборатория замка", title);
-            GUILayout.Label("Адрес хоста:", body);
+            GUILayout.Label("Castle lab", title);
+            GUILayout.Label("Host address:", body);
             address = GUILayout.TextField(address, 40, GUILayout.Height(30f * s));
-            if (GUILayout.Button("Играть: хост", button, GUILayout.Height(44f * s))) { Configure(manager); manager.StartHost(); Lock(); }
-            if (GUILayout.Button("Играть: клиент", button, GUILayout.Height(44f * s))) { Configure(manager); manager.StartClient(); Lock(); }
+            if (GUILayout.Button("Play: host", button, GUILayout.Height(44f * s))) { Configure(manager); manager.StartHost(); Lock(); }
+            if (GUILayout.Button("Play: client", button, GUILayout.Height(44f * s))) { Configure(manager); manager.StartClient(); Lock(); }
             GUILayout.EndArea();
         }
 

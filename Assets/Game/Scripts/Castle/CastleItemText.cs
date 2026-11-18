@@ -16,20 +16,20 @@ namespace DarkFantasy.Castle
         {
             switch (slot)
             {
-                case EquipmentSlot.Head: return "Голова";
-                case EquipmentSlot.Torso: return "Торс";
-                case EquipmentSlot.LeftHand: return "Левая рука";
-                case EquipmentSlot.RightHand: return "Правая рука";
-                case EquipmentSlot.LeftFoot: return "Левая нога";
-                case EquipmentSlot.RightFoot: return "Правая нога";
-                case EquipmentSlot.Waist: return "Пояс";
-                case EquipmentSlot.Shoulders: return "Плечи";
-                case EquipmentSlot.Neck: return "Шея";
-                case EquipmentSlot.LeftForearm: return "Левое предплечье";
-                case EquipmentSlot.RightForearm: return "Правое предплечье";
-                case EquipmentSlot.Bracers: return "Наручи";
-                case EquipmentSlot.Pants: return "Штаны";
-                case EquipmentSlot.Amulet: return "Амулет";
+                case EquipmentSlot.Head: return "Head";
+                case EquipmentSlot.Torso: return "Torso";
+                case EquipmentSlot.LeftHand: return "Left hand";
+                case EquipmentSlot.RightHand: return "Right hand";
+                case EquipmentSlot.LeftFoot: return "Left foot";
+                case EquipmentSlot.RightFoot: return "Right foot";
+                case EquipmentSlot.Waist: return "Waist";
+                case EquipmentSlot.Shoulders: return "Shoulders";
+                case EquipmentSlot.Neck: return "Neck";
+                case EquipmentSlot.LeftForearm: return "Left forearm";
+                case EquipmentSlot.RightForearm: return "Right forearm";
+                case EquipmentSlot.Bracers: return "Bracers";
+                case EquipmentSlot.Pants: return "Pants";
+                case EquipmentSlot.Amulet: return "Amulet";
                 default: return "—";
             }
         }
@@ -38,12 +38,12 @@ namespace DarkFantasy.Castle
         {
             switch (stat)
             {
-                case Characteristic.Strength: return "Сила";
-                case Characteristic.Dexterity: return "Ловкость";
-                case Characteristic.Constitution: return "Телосложение";
-                case Characteristic.Intelligence: return "Интеллект";
-                case Characteristic.Wisdom: return "Мудрость";
-                default: return "Харизма";
+                case Characteristic.Strength: return "Strength";
+                case Characteristic.Dexterity: return "Dexterity";
+                case Characteristic.Constitution: return "Constitution";
+                case Characteristic.Intelligence: return "Intelligence";
+                case Characteristic.Wisdom: return "Wisdom";
+                default: return "Charisma";
             }
         }
 
@@ -65,13 +65,13 @@ namespace DarkFantasy.Castle
                 if (effect != null && !string.IsNullOrWhiteSpace(effect.Description)) lines.Add(effect.Description);
             }
             if (definition.Id == CharismaRule.ItemId)
-                lines.Add("Надетый, удваивает вес вашего голоса в групповом разговоре. Копии не складываются.");
-            return lines.Count == 0 ? "Особых свойств нет." : string.Join("\n", lines);
+                lines.Add("While worn, it doubles the weight of your vote in the group talk. Copies do not stack.");
+            return lines.Count == 0 ? "No special properties." : string.Join("\n", lines);
         }
 
         public static Info Describe(EquipmentDefinition definition, ushort fallbackId)
         {
-            if (definition == null) return new Info("Предмет " + fallbackId, "—", "Описание недоступно.");
+            if (definition == null) return new Info("Item " + fallbackId, "—", "No description.");
             return new Info(definition.DisplayName, SlotName(definition.Slot), Effects(definition));
         }
     }

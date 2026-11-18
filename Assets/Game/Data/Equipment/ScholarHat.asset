@@ -13,9 +13,7 @@ MonoBehaviour:
   m_Name: ScholarHat
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Equipment.EquipmentDefinition
   id: 1
-  displayName: "\u041A\u043E\u043B\u043F\u0430\u043A \u0443\u0447\u0451\u043D\u043E\u0433\u043E:
-    \u0438\u043D\u0442\u0435\u043B\u043B\u0435\u043A\u0442 +1, \u0447\u0442\u0435\u043D\u0438\u0435
-    +2"
+  displayName: "Scholar's Cap: intelligence +1, reading +2"
   slot: 0
   itemType: 1
   modifiers:

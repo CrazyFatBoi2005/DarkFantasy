@@ -68,24 +68,24 @@ namespace DarkFantasy.UI
             string key = bound.InteractionKey.ToString();
             string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : bound.ThrowKey.ToString();
             string action = target ? GameplayHudModel.PickupAction(key) : "";
-            if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — осмотреть";
+            if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — inspect";
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
             var model = new GameplayHudModel
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
-                Held = held ? GameplayHudModel.SafeItemName(held) : "Рука свободна",
-                Hands = held && held.HandCount == 2 ? "ОБЕ РУКИ" : bound.UsesLeftHand ? "ЛЕВАЯ РУКА" : "ПРАВАЯ РУКА",
+                Held = held ? GameplayHudModel.SafeItemName(held) : "Hand empty",
+                Hands = held && held.HandCount == 2 ? "BOTH HANDS" : bound.UsesLeftHand ? "LEFT HAND" : "RIGHT HAND",
                 HeldAction = !canAct || !held ? "" : held.IsBulkyThrowable
-                    ? (bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить" : throwKey + " — отпустить · удерживать " + throwKey + " — бросить")
+                    ? (bound.IsChargingThrow ? "Release " + throwKey + " — throw" : throwKey + " — release · hold " + throwKey + " — throw")
                     : held.UsesHeavyPlacement
-                    ? key + " — поставить\nКолесо — поворот · R — наклон"
-                    : bound.IsChargingThrow ? "Отпустить " + throwKey + " — бросить"
-                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — положить · " + throwKey + " — бросить"
-                    : key + " — положить\nУдерживать " + key + " — бросить",
+                    ? key + " — put down\nWheel — rotate · R — tilt"
+                    : bound.IsChargingThrow ? "Release " + throwKey + " — throw"
+                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — put down · " + throwKey + " — throw"
+                    : key + " — put down\nHold " + key + " — throw",
                 Message = canAct ? bound.HudMessage : ""
             };
-            if (crawl != null && crawl.StandBlocked) model.Message = "Недостаточно места, чтобы встать";
+            if (crawl != null && crawl.StandBlocked) model.Message = "Not enough room to stand up";
             view.Present(model);
         }
         private Sprite PreviewFor(HeldItem item)

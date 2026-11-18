@@ -1,0 +1,1 @@
+PASS: 7240 non-replaced main transforms, mesh paths and collider flags unchanged; 14 existing scenario references retained.

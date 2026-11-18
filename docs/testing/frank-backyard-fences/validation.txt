@@ -1,0 +1,7 @@
+PASS player capsule: Livestock aisle connection
+PASS player capsule: Livestock service aisle
+PASS player capsule: Winding backyard descent
+PASS player capsule: Narrow shed branch
+PASS player capsule: Lower shed branch
+PASS player capsule: Toilet branch
+PASS 7 prefab routes, 58 spans, 65 grounded posts; max base deviation 0.00000m; 3945 capsule positions; all eight variants available; no repeated neighbors; rail joins <2mm.

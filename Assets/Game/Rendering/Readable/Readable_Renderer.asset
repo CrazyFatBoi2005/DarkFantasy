@@ -117,7 +117,8 @@ MonoBehaviour:
   - {fileID: 3168002344525441902}
   - {fileID: -5374507254741059584}
   - {fileID: -4589723666872372722}
-  m_RendererFeatureMap: 3d433dcdcb92888bda5015a8ecab4c7b6e2b0bf95801f72b0038668e20ea69b50e72de72a4064ec0
+  - {fileID: 4980258239236793001}
+  m_RendererFeatureMap: 3d433dcdcb92888bda5015a8ecab4c7b6e2b0bf95801f72b0038668e20ea69b50e72de72a4064ec0a9e26b677b6e1d45
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -160,6 +161,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.ReadableUnknownFeature
   m_Active: 1
   surfaceMaterial: {fileID: 2100000, guid: 785472f84f9524d34b1b47616cce5cac, type: 2}
+--- !u!114 &4980258239236793001
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5ba83615a61b4d1ab03dda0a36cdc64, type: 3}
+  m_Name: Raven inversion and eyes
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Rendering.RavenAuraFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: a0d8bf6d061404c02849b42d1ea6d05b, type: 3}
+  cracks: {fileID: 2800000, guid: a2ae107aa9d5442a916fb672b6dbee34, type: 3}
+  sphere: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  quad: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!114 &8884665197815746778
 MonoBehaviour:
   m_ObjectHideFlags: 1

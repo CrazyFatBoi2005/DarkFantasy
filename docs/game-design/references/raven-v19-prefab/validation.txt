@@ -1,0 +1,8 @@
+Assets/Game/Prefabs/Raven_V19.prefab
+V19: two model renderers; permanent cuff particles; six clips, sampled head swivel and seated default.
+Head_Swivel_360_8fps seconds=2 legacy=True
+Raven_Flight_8fps seconds=1 legacy=True
+Raven_Land_8fps seconds=1.25 legacy=True
+Raven_Perch_8fps seconds=2 legacy=True
+Raven_Takeoff_8fps seconds=0.75 legacy=True
+Raven_Walk_8fps seconds=1 legacy=True

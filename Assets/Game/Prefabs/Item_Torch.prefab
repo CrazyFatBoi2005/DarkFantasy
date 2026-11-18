@@ -101,7 +101,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u0424\u0430\u043A\u0435\u043B"
+  displayName: "Torch"
   itemCategory: 3
   grip: {fileID: 7252557670369303922}
   handCount: 1

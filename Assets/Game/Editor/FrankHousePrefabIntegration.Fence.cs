@@ -24,6 +24,7 @@ namespace DarkFantasy.EditorTools
             var corner=house.transform.TransformPoint(new Vector3(9,0,4.88f));
             var a=new Vector3(11.9f,0,15.45f);var turn=new Vector3(a.x,0,-.45f);
             var end=new Vector3(corner.x-.10f,0,turn.z);
+            int meshIndex=0;
             Join(a,turn);Join(turn,end);
             Physics.SyncTransforms();
             // A chest-height sweep must meet masonry all the way from the old end into the house corner.
@@ -56,7 +57,10 @@ namespace DarkFantasy.EditorTools
                             if(normals.Length>0)normals[j]=rotation*source.transform.TransformDirection(normals[j]);
                         }
                         mesh.vertices=points;if(normals.Length>0)mesh.normals=normals;mesh.RecalculateBounds();
-                        AssetDatabase.CreateAsset(mesh,AssetDatabase.GenerateUniqueAssetPath(Art+"/Meshes/PerimeterJoin.asset"));
+                        string path=Art+"/Meshes/PerimeterJoin"+(meshIndex==0?"":" "+meshIndex)+".asset";meshIndex++;
+                        var saved=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+                        if(saved){EditorUtility.CopySerialized(mesh,saved);Object.DestroyImmediate(mesh);mesh=saved;EditorUtility.SetDirty(saved);}
+                        else AssetDatabase.CreateAsset(mesh,path);
                         g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterials=source.sharedMaterials;
                         if(source==body)g.AddComponent<MeshCollider>().sharedMesh=mesh;
                     }

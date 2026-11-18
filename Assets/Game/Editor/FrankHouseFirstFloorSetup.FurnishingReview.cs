@@ -39,18 +39,17 @@ namespace DarkFantasy.EditorTools
             int renderer=preview.FindProperty("readableIndex").intValue;
             camera.GetUniversalAdditionalCameraData().SetRenderer(renderer);
             camera.GetUniversalAdditionalCameraData().renderPostProcessing=source.GetComponent<Camera>().GetUniversalAdditionalCameraData().renderPostProcessing;
-            int lines=settings.FindProperty("lines").intValue,columns=Mathf.RoundToInt(lines*16f/9f);
-            if(lines!=224||settings.FindProperty("disableDithering").boolValue)throw new InvalidOperationException("Expected player 224-line dithered render.");
+            int lines=source.RenderLines,columns=Mathf.RoundToInt(lines*16f/9f);
+            if(lines!=224||source.Dither.x==0)throw new InvalidOperationException("Expected player 224-line dithered render.");
             var target=RenderTexture.GetTemporary(columns,lines,24,RenderTextureFormat.ARGBHalf);target.filterMode=FilterMode.Point;camera.targetTexture=target;
             var display=RenderTexture.GetTemporary(columns*2,lines*2,0,RenderTextureFormat.ARGB32);
             var output=new Texture2D(display.width,display.height,TextureFormat.RGB24,false);
-            var presentation=new Material((Shader)settings.FindProperty("presentation").objectReferenceValue);
-            float strength=settings.FindProperty("ditherStrength").floatValue;
-            presentation.SetVector("_WorldDither",new Vector4(strength>0?strength:.85f,settings.FindProperty("ditherSteps").intValue,0,0));
+            var presentation=new Material(source.Presentation);
+            presentation.SetVector("_WorldDither",source.Dither);
             var previous=RenderTexture.active;
             void Grade(ScriptableRenderContext ctx,Camera active){
                 if(active!=camera)return;
-                Shader.SetGlobalFloat("_DFWorldPixelGrain",settings.FindProperty("grain").floatValue);
+                Shader.SetGlobalFloat("_DFWorldPixelGrain",source.Grain);
                 Shader.SetGlobalFloat("_DFWallStudyPalette",source.PaletteStrength);
                 Shader.SetGlobalFloat("_DFWarmLightPreservation",source.WarmLightPreservation);
             }

@@ -46,7 +46,7 @@ namespace DarkFantasy.UI
             canvas.sortingOrder=30;canvas.pixelPerfect=true;
             root=Rect("HUD pixel grid",canvas.transform,new Vector2(800,448),new Vector2(.5f,.5f),Vector2.zero);
             statusBox=Box("Body status",new Vector2(190,64),Vector2.zero,new Vector2(12,12));
-            Label(statusBox,"Caption",new Vector2(12,-8),new Vector2(166,18),12,Ash).text="СОСТОЯНИЕ";
+            Label(statusBox,"Caption",new Vector2(12,-8),new Vector2(166,18),12,Ash).text="STATUS";
             state=Label(statusBox,"State",new Vector2(12,-30),new Vector2(166,28),16,Bone);
             heldBox=Box("Held object",new Vector2(300,104),new Vector2(1,0),new Vector2(-12,12));
             var slot=Rect("Active item slot",heldBox,new Vector2(76,76),new Vector2(0,1),new Vector2(14,-14));

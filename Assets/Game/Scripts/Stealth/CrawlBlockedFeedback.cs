@@ -43,8 +43,8 @@ namespace DarkFantasy.Stealth
             }
             GUI.DrawTexture(new Rect(x+32,y+40,26,5),Texture2D.whiteTexture);
             GUI.color=old;
-            GUI.Label(new Rect(x+80,y+12,275,24),"Положи предмет, чтобы ползти");
-            GUI.Label(new Rect(x+80,y+34,275,22),"Нужна хотя бы одна свободная рука");
+            GUI.Label(new Rect(x+80,y+12,275,24),"Put the item down to crawl");
+            GUI.Label(new Rect(x+80,y+34,275,22),"You need at least one free hand");
         }
         private void OnDestroy()
         {
