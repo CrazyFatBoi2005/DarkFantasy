@@ -130,7 +130,7 @@ namespace DarkFantasy.FranksConveyor
             var p = player.position;
             if (phase == ConveyorPhase.Arrival)
             {
-                if ((!sheepRound || sheepRound.HouseClosed) && p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17)
+                if ((!sheepRound || sheepRound.HouseClosed) && (houseInterior ? InsideHouse(p) : p.y > houseFloorOffset-.6f && Mathf.Abs(p.x) < 5 && p.z > 1 && p.z < 17))
                     SaveCheckpoint(FarmCheckpoint.HouseEntered);
                 if (YardReady) SaveCheckpoint(FarmCheckpoint.YardDone);
                 if (YardReady && checkpointLift && checkpointLift.Cabin && !checkpointLift.AtUpper &&
@@ -379,6 +379,7 @@ namespace DarkFantasy.FranksConveyor
                 frank.SetActive(state.FrankActive);
             }
             if (surfaceGreeting) surfaceGreeting.SetActive(state.GreetingActive);
+            if (windowFire) { if(state.WindowActive) windowFire.Ignite(); else windowFire.Extinguish(); }
             if (windowLight) windowLight.enabled=state.WindowActive;
             if (ingredient) ingredient.SetActive(state.IngredientActive);
             if (sun)

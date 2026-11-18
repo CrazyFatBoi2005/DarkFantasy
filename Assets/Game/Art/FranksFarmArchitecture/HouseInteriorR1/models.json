@@ -1,0 +1,286 @@
+[
+  {
+    "id": "DiningTable",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.5,
+      1.0,
+      0.6749998927116394
+    ],
+    "triangles": 52
+  },
+  {
+    "id": "WorkTable",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.0,
+      1.0,
+      0.6749998927116394
+    ],
+    "triangles": 52
+  },
+  {
+    "id": "SideTable",
+    "materials": [
+      "House_Wood",
+      "House_Wood",
+      "House_Wood"
+    ],
+    "dimensions": [
+      0.4383809566497803,
+      0.4504404067993164,
+      0.4455035328865051
+    ],
+    "triangles": 56
+  },
+  {
+    "id": "LongBed",
+    "materials": [
+      "House_Wood",
+      "House_Linen",
+      "House_Cloth",
+      "House_Cloth"
+    ],
+    "dimensions": [
+      0.9000000953674316,
+      1.8000000715255737,
+      0.5559999346733093
+    ],
+    "triangles": 72
+  },
+  {
+    "id": "ChildBed",
+    "materials": [
+      "House_Wood",
+      "House_Linen",
+      "House_Cloth"
+    ],
+    "dimensions": [
+      0.7342019081115723,
+      1.8000006675720215,
+      0.3794998526573181
+    ],
+    "triangles": 256
+  },
+  {
+    "id": "Chest",
+    "materials": [
+      "House_Wood",
+      "House_Iron",
+      "House_Iron"
+    ],
+    "dimensions": [
+      0.8000001907348633,
+      0.5,
+      0.5469170808792114
+    ],
+    "triangles": 64
+  },
+  {
+    "id": "Crate",
+    "materials": [
+      "House_Wood",
+      "House_Iron"
+    ],
+    "dimensions": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "triangles": 126
+  },
+  {
+    "id": "Shelf",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.0,
+      0.19999980926513672,
+      0.17499999701976776
+    ],
+    "triangles": 40
+  },
+  {
+    "id": "Cupboard",
+    "materials": [
+      "House_Wood",
+      "House_Iron",
+      "House_Iron"
+    ],
+    "dimensions": [
+      1.3008809089660645,
+      0.5004405975341797,
+      0.8999999761581421
+    ],
+    "triangles": 54
+  },
+  {
+    "id": "Bookshelf",
+    "materials": [
+      "House_Wood",
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.0,
+      0.2999999523162842,
+      1.6758641004562378
+    ],
+    "triangles": 140
+  },
+  {
+    "id": "Stool",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      0.2924785614013672,
+      0.28514528274536133,
+      0.2749999761581421
+    ],
+    "triangles": 60
+  },
+  {
+    "id": "Books",
+    "materials": [
+      "House_Leather",
+      "House_Paper",
+      "House_Wood"
+    ],
+    "dimensions": [
+      0.2867746353149414,
+      0.23374176025390625,
+      0.12999999523162842
+    ],
+    "triangles": 36
+  },
+  {
+    "id": "Bowl",
+    "materials": [
+      "House_Clay"
+    ],
+    "dimensions": [
+      0.22500038146972656,
+      0.22499990463256836,
+      0.07500004023313522
+    ],
+    "triangles": 28
+  },
+  {
+    "id": "Mug",
+    "materials": [
+      "House_Clay",
+      "House_Clay",
+      "House_Clay"
+    ],
+    "dimensions": [
+      0.1462392807006836,
+      0.19234848022460938,
+      0.15000003576278687
+    ],
+    "triangles": 84
+  },
+  {
+    "id": "Plate",
+    "materials": [
+      "House_Clay"
+    ],
+    "dimensions": [
+      0.3000001907348633,
+      0.2999997138977051,
+      0.025000054389238358
+    ],
+    "triangles": 28
+  },
+  {
+    "id": "Pot",
+    "materials": [
+      "House_Clay",
+      "House_Clay"
+    ],
+    "dimensions": [
+      0.375,
+      0.375,
+      0.3000001013278961
+    ],
+    "triangles": 116
+  },
+  {
+    "id": "Jug",
+    "materials": [
+      "House_Clay",
+      "House_Clay",
+      "House_Clay"
+    ],
+    "dimensions": [
+      0.19999980926513672,
+      0.17320537567138672,
+      0.3039999008178711
+    ],
+    "triangles": 49
+  },
+  {
+    "id": "Logs",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      0.4685177803039551,
+      0.42613887786865234,
+      0.2675244212150574
+    ],
+    "triangles": 24
+  },
+  {
+    "id": "Chair",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      0.4699999988079071,
+      0.4650000035762787,
+      0.9800000190734863
+    ],
+    "triangles": 428
+  },
+  {
+    "id": "Bench",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.2400000095367432,
+      0.48000001907348633,
+      0.9599999785423279
+    ],
+    "triangles": 616
+  },
+  {
+    "id": "Workbench",
+    "materials": [
+      "House_Wood"
+    ],
+    "dimensions": [
+      1.600000023841858,
+      0.8379999995231628,
+      1.0050431489944458
+    ],
+    "triangles": 1064
+  },
+  {
+    "id": "SoftArmchair",
+    "materials": [
+      "House_Cloth"
+    ],
+    "dimensions": [
+      0.974399983882904,
+      0.8660000562667847,
+      0.8028659224510193
+    ],
+    "triangles": 242
+  }
+]

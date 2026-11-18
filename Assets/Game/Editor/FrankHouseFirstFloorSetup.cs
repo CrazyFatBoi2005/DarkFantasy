@@ -56,6 +56,8 @@ namespace DarkFantasy.EditorTools
             if (EditorApplication.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty)
                 throw new InvalidOperationException("Save the active scene and stop Play Mode first.");
 
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(FrankHousePrefabIntegration.PrefabPath))
+                throw new InvalidOperationException("The saved house is now a shared prefab; open and edit it instead of regenerating the scene.");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("Frank's house | three-floor greybox").transform;
             root.localScale = new Vector3(PlanScale, 1, PlanScale);
@@ -172,6 +174,7 @@ namespace DarkFantasy.EditorTools
                 if (PrefabUtility.IsPartOfPrefabInstance(networkObject))
                     PrefabUtility.RecordPrefabInstancePropertyModifications(networkObject);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Could not save network identities.");
+            ApplyFurnishedInterior();
             AssetDatabase.SaveAssets();
 
             var outside = root.Find("Outer route");

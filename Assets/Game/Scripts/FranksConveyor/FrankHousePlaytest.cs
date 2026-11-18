@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DarkFantasy.Net;
 using DarkFantasy.Locomotion;
 using Unity.Netcode;
@@ -11,6 +12,7 @@ namespace DarkFantasy.FranksConveyor
     public sealed class FrankHousePlaytest : MonoBehaviour
     {
         [SerializeField] private Transform house;
+        [SerializeField] private Transform approachPaving;
         [SerializeField, Tooltip("Pace for this house playtest, as fractions of the shared player's walk and sprint speeds.")]
         private Vector2 movementPace = new Vector2(.75f,.90f);
         private NavMeshData navigation;
@@ -20,9 +22,9 @@ namespace DarkFantasy.FranksConveyor
         private void BakeNavigation()
         {
             var sources = new List<NavMeshBuildSource>();
-            foreach (var collider in house.GetComponentsInChildren<BoxCollider>())
+            foreach (var collider in house.GetComponentsInChildren<BoxCollider>().Concat(approachPaving ? approachPaving.GetComponentsInChildren<BoxCollider>() : System.Array.Empty<BoxCollider>()))
             {
-                if (collider.GetComponentInParent<DoorInteract>() || collider.GetComponentInParent<HouseWindowLadder>()) continue;
+                if (!collider.enabled || collider.isTrigger || collider.GetComponentInParent<DoorInteract>() || collider.GetComponentInParent<HouseWindowLadder>()) continue;
                 sources.Add(new NavMeshBuildSource {
                     transform = collider.transform.localToWorldMatrix * Matrix4x4.Translate(collider.center),
                     shape = NavMeshBuildSourceShape.Box, size = collider.size

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using DarkFantasy.Rendering;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Dialogue;
 
@@ -20,6 +21,9 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField] private GameObject frank;
         [SerializeField] private GameObject surfaceGreeting;
         [SerializeField] private Light windowLight;
+        [SerializeField] private Fire windowFire;
+        [SerializeField] private Transform frankWakePoint;
+        [SerializeField] private BoxCollider houseInterior;
         [SerializeField] private Light sun;
         [SerializeField] private Material daySky;
         [SerializeField] private Material nightSky;
@@ -54,6 +58,7 @@ namespace DarkFantasy.FranksConveyor
             interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
+            if(windowFire)windowFire.Extinguish();
             if(windowLight!=null)windowLight.enabled=false;
             if(ingredient!=null)ingredient.SetActive(false);
             RenderSettings.skybox=daySky;
@@ -142,7 +147,7 @@ namespace DarkFantasy.FranksConveyor
                 if(focus.Action==FarmAction.Operator){if(kb.leftArrowKey.wasPressedThisFrame)sorting.MoveDock(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.MoveDock(1);}
                 if(focus.Action==FarmAction.Clerk){if(kb.upArrowKey.wasPressedThisFrame)sorting.Species(1);if(kb.downArrowKey.wasPressedThisFrame)sorting.Species(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.Pen(1);if(kb.leftArrowKey.wasPressedThisFrame)sorting.Pen(-1);}
             }
-            bool quiet=(phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player.position.z>=0&&player.position.z<=19&&Mathf.Abs(player.position.x)<12;
+            bool quiet=(phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase) && (houseInterior ? InsideHouse(player.position) : player.position.z>=0&&player.position.z<=19&&Mathf.Abs(player.position.x)<12);
             if(kb!=null&&!inputBlocked&&quiet&&kb.mKey.wasPressedThisFrame)ToggleMic();
             micLevel=0;
             if(mic!=null){int position=Microphone.GetPosition(micDevice)-samples.Length;if(position>=0&&mic.GetData(samples,position)){float sum=0;foreach(float sample in samples)sum+=sample*sample;micLevel=Mathf.Sqrt(sum/samples.Length)*8;}}
@@ -170,7 +175,13 @@ namespace DarkFantasy.FranksConveyor
             }
             if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
         }
-        void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=new Vector3(0,.5f+houseFloorOffset,15);windowLight.enabled=true;Say("В окне свет. Фрэнк проснулся. БЕГИТЕ!",8);}
+        void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=frankWakePoint ? frankWakePoint.position : new Vector3(0,.5f+houseFloorOffset,15);if(windowFire)windowFire.Ignite();windowLight.enabled=true;Say("В окне свет. Фрэнк проснулся. БЕГИТЕ!",8);}
+        private bool InsideHouse(Vector3 point)
+        {
+            var local=houseInterior.transform.InverseTransformPoint(point)-houseInterior.center;
+            var half=houseInterior.size*.5f;
+            return Mathf.Abs(local.x)<half.x && Mathf.Abs(local.y)<half.y && Mathf.Abs(local.z)<half.z;
+        }
         void ToggleMic()
         {
             if(mic!=null){StopMic();Say("Микрофон выключен. V — тест шума.");return;}

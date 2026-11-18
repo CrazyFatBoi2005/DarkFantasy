@@ -1,0 +1,1 @@
+PASS: local host, shared player spawned, key opens entrance, Frank wake and bedroom fire, shared player render settings.

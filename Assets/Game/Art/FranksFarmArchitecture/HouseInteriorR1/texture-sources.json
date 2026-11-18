@@ -1,0 +1,82 @@
+[
+  {
+    "texture": "LimeWarm",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_09-128x128.png"
+  },
+  {
+    "texture": "LimeCool",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_16-128x128.png"
+  },
+  {
+    "texture": "PlasterWorn",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_01-128x128.png"
+  },
+  {
+    "texture": "KitchenLime",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_10-128x128.png"
+  },
+  {
+    "texture": "WorkshopBrick",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Brick/Brick_16-128x128.png"
+  },
+  {
+    "texture": "CellarFlags",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Brick/Brick_08-128x128.png"
+  },
+  {
+    "texture": "Pine",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Wood/Wood_20-128x128.png"
+  },
+  {
+    "texture": "Oak",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Wood/Wood_19-128x128.png"
+  },
+  {
+    "texture": "Leather",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_06-128x128.png"
+  },
+  {
+    "texture": "Clay",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_10-128x128.png"
+  },
+  {
+    "texture": "Paper",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_09-128x128.png"
+  },
+  {
+    "texture": "Cloth",
+    "source": "Local woven swatch: warp/weft with a small repaired patch"
+  },
+  {
+    "texture": "Linen",
+    "source": "Local woven swatch: warp/weft with a small repaired patch"
+  },
+  {
+    "texture": "RedCloth",
+    "source": "Local woven swatch: warp/weft with a small repaired patch"
+  },
+  {
+    "texture": "RugRust",
+    "source": "Local woven rug: broad faded diamonds, broken border"
+  },
+  {
+    "texture": "RugAsh",
+    "source": "Local woven rug: broad faded diamonds, broken border"
+  },
+  {
+    "texture": "FloorOak",
+    "source": "Existing HouseInteriorOak64.png; same board joints, recolored"
+  },
+  {
+    "texture": "FloorPine",
+    "source": "Existing HouseInteriorOak64.png; same board joints, recolored"
+  },
+  {
+    "texture": "Iron",
+    "source": "Existing house HouseIron64.png"
+  },
+  {
+    "texture": "Hide",
+    "source": "tiny-textures-2/SBS---Tiny-Texture-Pack-2---128x128/128x128/Plaster/Plaster_01-128x128.png"
+  }
+]
