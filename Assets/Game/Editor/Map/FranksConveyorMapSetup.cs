@@ -53,7 +53,7 @@ namespace DarkFantasy.EditorTools
             settings.FindProperty("definition").objectReferenceValue = definition;
             settings.FindProperty("offlinePlayer").objectReferenceValue = player.transform;
             settings.FindProperty("campaignId").stringValue = "franks-conveyor";
-            settings.FindProperty("toggleKey").intValue = (int)Key.P;
+            settings.FindProperty("toggleKey").intValue = (int)Key.M;
             settings.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
