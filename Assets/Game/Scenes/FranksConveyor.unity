@@ -287244,7 +287244,7 @@ MonoBehaviour:
   maximumPings: 64
   saveInterval: 2
   offlinePlayer: {fileID: 289982064}
-  toggleKey: 30
+  toggleKey: 27
 --- !u!1 &782527955
 GameObject:
   m_ObjectHideFlags: 0
