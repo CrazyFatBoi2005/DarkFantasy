@@ -1,17 +1,27 @@
 {
   "mode": "group",
-  "entry_rules_first_match": [{"node": "brief"}],
+  "entry_rules_first_match": [
+    {
+      "node": "brief"
+    }
+  ],
   "nodes": [
     {
       "id": "brief",
-      "speaker": "Фрэнк",
-      "text": "Заходите все. Через дом прямо во двор. Возьмите овцу за шерсть за ухом и посмотрите ей в глаза.",
-      "choices": [{"id": "ready", "text": "Что делать после осмотра?", "next": "rules"}]
+      "speaker": "Frank",
+      "text": "Everyone, come in. Go straight through the house to the yard. Hold a sheep by the wool behind its ear and look into its eyes.",
+      "choices": [
+        {
+          "id": "ready",
+          "text": "What do we do after the inspection?",
+          "next": "rules"
+        }
+      ]
     },
     {
       "id": "rules",
-      "speaker": "Фрэнк",
-      "text": "Здоровых — за соседнюю калитку. Если глаза человеческие — на верёвку и в клетку. Если заговорит — не отвечайте."
+      "speaker": "Frank",
+      "text": "Healthy ones go through the next gate. Human eyes mean a lead and a cage. If it speaks, do not answer."
     }
   ]
 }

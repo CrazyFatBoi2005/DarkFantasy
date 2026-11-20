@@ -40,7 +40,7 @@ namespace DarkFantasy.FranksConveyor
         private void OnGUI()
         {
             if (IsAwake && Time.time < wakeUntil)
-                GUI.Box(new Rect((Screen.width-280)*.5f, 25, 280, 42), "Фрэнк проснулся");
+                GUI.Box(new Rect((Screen.width-280)*.5f, 25, 280, 42), "Frank is awake");
         }
     }
 }

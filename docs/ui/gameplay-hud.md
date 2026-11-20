@@ -1,5 +1,11 @@
 # Gameplay HUD
 
+## English interface — 2026-11-21
+
+User chose English as the interface baseline. Shared HUD, map chrome/floor/landmark labels, farm tasks and interactions, cargo/manifest text, farm dialogue content, group/solo dialogue controls, voice settings and farm signage use English. Starting lantern and feed-sack display names are translated in their existing data. The main menu defaults to English for new profiles; this review profile was explicitly set to English using the existing preference API. Existing language-selection support and player-entered names are preserved. Builders for the affected farm/map content retain the English labels when rerun. Only text fields were migrated through Unity APIs; unrelated light values, import versions and serialization churn were excluded from the commit.
+
+Validation: 132/132 targeted tests passed, including network dialogue scenarios, shared HUD/map, unknown-item privacy and an English map/starting-item regression. Dialogue IDs, routes, conditions and effects were compared before/after and preserved. Real farm-host HUD and atlas captures in docs/testing/control-hint-icons/english/ were inspected. The matched atlas capture hides the unrelated legacy farm overlay, as in the earlier reference capture; normal-play overlay coexistence is not changed here. Microphone binding legend comparison recreates the former M and final P captions through GameplayHudView model data, without hardware recording.
+
 ## Compact responsive layout — 2026-11-20
 
 User requested a smaller HUD that follows the screen size. Held panel is now 250×86 logical units, status 150×48 and shortcut rows 250×26. Canvas.scaleFactor applies a continuous shared scale: max(0.75, safeHeight / 900), capped by safeWidth / 520 for narrow windows. Root stays at unit scale within Screen.safeArea. Scaling the Canvas rather than shrinking Text transforms preserves full glyphs at fractional sizes. Existing panel art, font family, colours and input ownership remain. The legacy Conveyor overlays share the same scale and safe area, with smaller header/noise panels; GUI.matrix is restored even on early return. This is a compact desktop layout; below the verified 640×360 range readability is not claimed.

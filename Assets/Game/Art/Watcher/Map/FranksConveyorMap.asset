@@ -115,34 +115,34 @@ MonoBehaviour:
   cellSize: 2
   floors:
   - id: surface
-    label: "\u0424\u0435\u0440\u043C\u0430"
+    label: Farm
     minHeight: -13
     maxHeight: 30
     markerHeight: 1
     plan: {fileID: -4685459088260422447}
     landmarks:
-    - label: "\u041F\u043E\u0440\u0442\u0430\u043B"
+    - label: Portal
       position: {x: 0, y: -98}
-    - label: "\u0414\u043E\u043C \u0424\u0440\u044D\u043D\u043A\u0430"
+    - label: Frank's house
       position: {x: 0, y: 0}
-    - label: "\u0414\u0432\u043E\u0440"
+    - label: Yard
       position: {x: 0, y: 29}
-    - label: "\u041F\u043E\u0434\u044A\u0451\u043C\u043D\u0438\u043A"
+    - label: Lift
       position: {x: 0, y: 89.5}
-    - label: "\u0417\u0430\u043C\u043E\u043A"
+    - label: Castle
       position: {x: 180, y: -7}
   - id: lower
-    label: "\u041F\u0440\u0438\u0451\u043C\u043A\u0430"
+    label: Intake
     minHeight: -34
     maxHeight: -13
     markerHeight: -25
     plan: {fileID: -3329265660800617728}
     landmarks:
-    - label: "\u041F\u043E\u0434\u044A\u0451\u043C\u043D\u0438\u043A"
+    - label: Lift
       position: {x: 0, y: 89.5}
-    - label: "\u0421\u043A\u043B\u0430\u0434"
+    - label: Storage
       position: {x: 35, y: 124}
-    - label: "\u041F\u0440\u0438\u0451\u043C\u043A\u0430"
+    - label: Intake
       position: {x: 17.5, y: 134.25}
-    - label: "\u041F\u0443\u043B\u044C\u0442"
+    - label: Controls
       position: {x: -10.65, y: 127.3}

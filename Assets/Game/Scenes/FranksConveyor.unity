@@ -26438,7 +26438,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 18
-  label: "\u041F\u0438\u0441\u044C\u043C\u043E \u0436\u0435\u043D\u044B \u0424\u0440\u044D\u043D\u043A\u0430"
+  label: Letter from Frank's wife
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!114 &67046222
@@ -26454,8 +26454,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 10
-  label: "\u041A\u043B\u044E\u0447 \u043E\u0442 \u0432\u0445\u043E\u0434\u043D\u043E\u0439
-    \u0434\u0432\u0435\u0440\u0438"
+  label: Front door key
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &67046223
@@ -26492,8 +26491,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 11
-  label: "\u0412\u0445\u043E\u0434\u043D\u0430\u044F \u0434\u0432\u0435\u0440\u044C
-    | \u043A\u043B\u044E\u0447 \u0424\u0440\u044D\u043D\u043A\u0430"
+  label: Front door | Frank's key
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &67046225
@@ -33513,7 +33511,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 9
-  label: "\u0441\u0435\u0441\u0442\u044C \u043D\u0430 \u0441\u043A\u0430\u043C\u0435\u0439\u043A\u0443"
+  label: sit on the bench
   level: {fileID: 0}
   lift: {fileID: 0}
 --- !u!114 &95120232
@@ -64347,9 +64345,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 8
-  label: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0441\u0435\u0440\u0432\u0438\u0441\u043D\u0443\u044E
-    \u0437\u0430\u0449\u0451\u043B\u043A\u0443 \u0438 \u0432\u0437\u044F\u0442\u044C
-    \u043E\u0432\u0446\u0443"
+  label: Open the service latch and take the sheep
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &169252650
@@ -74411,8 +74407,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B \xB7 \u041C\u0410\u0420\u0428\u0420\u0423\u0422\n\u0420\u044B\u0447\u0430\u0433
-    \xB7 \u043A\u0430\u0442\u0430\u043B\u043E\u0433 \xB7 \u043B\u0438\u0441\u0442"
+  m_text: "B \xB7 ROUTING\nLever \xB7 catalogue \xB7 manifest"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -77346,15 +77341,14 @@ MonoBehaviour:
   dialogueId: 
   graphData: {fileID: 4900000, guid: 4385abd71174a43629f5316c430d934e, type: 3}
   entryPhase: 
-  speakerName: "\u0424\u0440\u044D\u043D\u043A"
+  speakerName: Frank
   speakerAnchor: {fileID: 0}
   speakerHeight: 2.1
   center: {fileID: 0}
   startRadius: 6
   interactRadius: 3.5
   allowSoloFallback: 0
-  prompt: "E \u2014 \u043F\u043E\u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C
-    \u0441 \u0424\u0440\u044D\u043D\u043A\u043E\u043C"
+  prompt: "E \u2014 talk to Frank"
 --- !u!1 &197118550
 GameObject:
   m_ObjectHideFlags: 0
@@ -98570,8 +98564,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 12
-  label: "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0441 \u043E\u0432\u0446\u043E\u0439
-    \u0432 \u0437\u0430\u043C\u043E\u043A"
+  label: Return to the castle with the sheep
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &255790125
@@ -99405,7 +99398,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041D\u0415\u0422 \u0413\u0420\u0423\u0417\u0410"
+  m_text: NO CARGO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -102603,8 +102596,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 2
-  label: "\u041F\u043E\u0434\u044A\u0451\u043C\u043D\u0438\u043A: \u0434\u0440\u0443\u0433\u043E\u0439
-    \u044D\u0442\u0430\u0436"
+  label: 'Lift: change floor'
   level: {fileID: 1967747519}
   lift: {fileID: 561348455}
 --- !u!65 &266370230
@@ -176132,7 +176124,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u041C\u0435\u0448\u043E\u043A \u0441 \u043A\u043E\u0440\u043C\u043E\u043C"
+  displayName: Feed sack
   itemCategory: 0
   carrySway: 0
   grip: {fileID: 736493062}
@@ -243333,8 +243325,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 7
-  label: "\u041F\u043E\u0434\u0430\u0442\u044C \u043B\u0438\u0441\u0442: \u2191\u2193
-    \u0432\u0438\u0434, \u2190\u2192 \u0437\u0430\u0433\u043E\u043D"
+  label: "Submit manifest: \u2191\u2193 species, \u2190\u2192 pen"
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &662537589
@@ -287020,7 +287011,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041D\u0415\u0422 \u0413\u0420\u0423\u0417\u0410"
+  m_text: NO CARGO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -331352,9 +331343,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 9
-  label: "\u041B\u0435\u0447\u044C \xAB\u0441\u043F\u0430\u0442\u044C\xBB \u2014
-    \u043F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u043D\u043E\u0447\u043D\u043E\u0439
-    \u0441\u043C\u0435\u043D\u0435"
+  label: Lie down to start the night shift
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!114 &898428187
@@ -341182,7 +341171,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0414\u041E\u041C\u0410\n\u041F\u0435\u0440\u0432\u044B\u0439 \u0438\u043D\u0433\u0440\u0435\u0434\u0438\u0435\u043D\u0442"
+  m_text: 'HOME
+
+    The first ingredient'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -369852,15 +369843,14 @@ MonoBehaviour:
   dialogueId: 
   graphData: {fileID: 4900000, guid: 9c7b6fcd7e6584f1ea868c02ea7ce486, type: 3}
   entryPhase: 
-  speakerName: "\u0412\u043E\u0440\u043E\u043D"
+  speakerName: Raven
   speakerAnchor: {fileID: 1123329341}
   speakerHeight: 0.25
   center: {fileID: 0}
   startRadius: 6
   interactRadius: 2.25
   allowSoloFallback: 0
-  prompt: "E \u2014 \u043F\u043E\u0433\u043E\u0432\u043E\u0440\u0438\u0442\u044C
-    \u0441 \u0432\u043E\u0440\u043E\u043D\u043E\u043C"
+  prompt: "E \u2014 talk to the raven"
 --- !u!4 &1004269151
 Transform:
   m_ObjectHideFlags: 0
@@ -378596,8 +378586,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 4
-  label: "\u041E\u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043F\u0440\u0438\u0431\u044B\u0432\u0448\u0435\u0435
-    \u0436\u0438\u0432\u043E\u0442\u043D\u043E\u0435"
+  label: Inspect the arriving animal
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1033057595
@@ -386131,8 +386120,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "A \xB7 \u041E\u0421\u041C\u041E\u0422\u0420\n\u041F\u0440\u0438\u0437\u043D\u0430\u043A\u0438
-    \u2014 \u0432\u0441\u043B\u0443\u0445"
+  m_text: "A \xB7 INSPECTION\nRead the features aloud"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -411695,8 +411683,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 13
-  label: "\u041E\u0441\u0432\u043E\u0431\u043E\u0434\u0438\u0442\u044C \u043E\u0432\u0446\u0443
-    \u0438 \u0437\u0430\u043F\u0435\u0447\u0430\u0442\u0430\u0442\u044C \u0441\u043A\u0438\u043D\u0432\u043E\u043B\u043A\u0435\u0440\u0430"
+  label: Free the sheep and seal the skinwalker
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1135709159
@@ -415279,7 +415266,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 19
-  label: "\u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0434\u0432\u0435\u0440\u044C"
+  label: open door
   level: {fileID: 0}
   lift: {fileID: 0}
 --- !u!114 &1145004429
@@ -416118,7 +416105,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "2 \xB7 \u041C\u0410\u0420\u0428\u0420\u0423\u0422"
+  m_text: "2 \xB7 ROUTING"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -432806,8 +432793,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "B \u2190 \u041E\u0411\u0425\u041E\u0414    \u041E\u0421\u041C\u041E\u0422\u0420
-    \u2192 A"
+  m_text: "B \u2190 DETOUR    INSPECTION \u2192 A"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -478570,7 +478556,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041D\u0415\u0422 \u0413\u0420\u0423\u0417\u0410"
+  m_text: NO CARGO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -484543,9 +484529,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 17
-  label: "\u0411\u0440\u043E\u0441\u0438\u0442\u044C \u043A\u043E\u0441\u0442\u044F\u043D\u0443\u044E
-    \u0448\u0430\u0439\u0431\u0443 \u2014 \u043F\u043E\u0439\u043C\u0430\u0439 \u0441\u0438\u043B\u0443
-    \u043E\u043A\u043E\u043B\u043E 50%"
+  label: "Throw a bone quoit \u2014 aim for about 50% power"
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1339143514
@@ -492266,8 +492250,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 3
-  label: "\u041D\u0430\u0447\u0430\u0442\u044C \u043F\u0435\u0440\u0432\u0443\u044E
-    \u043F\u043E\u0441\u0442\u0430\u0432\u043A\u0443"
+  label: Start the first delivery
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1360558765
@@ -540850,8 +540833,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 1
-  label: "\u0412\u044B\u0437\u0432\u0430\u0442\u044C \u043F\u043E\u0434\u044A\u0451\u043C\u043D\u0438\u043A
-    \u0432\u043D\u0438\u0437"
+  label: Call the lift down
   level: {fileID: 1967747519}
   lift: {fileID: 561348455}
 --- !u!65 &1505069469
@@ -576853,8 +576835,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 0
-  label: "\u0412\u044B\u0437\u0432\u0430\u0442\u044C \u043F\u043E\u0434\u044A\u0451\u043C\u043D\u0438\u043A
-    \u043D\u0430\u0432\u0435\u0440\u0445"
+  label: Call the lift up
   level: {fileID: 1967747519}
   lift: {fileID: 561348455}
 --- !u!65 &1570959302
@@ -599330,8 +599311,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 6
-  label: "\u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043F\u043B\u0430\u0442\u0444\u043E\u0440\u043C\u043E\u0439:
-    \u0441\u0442\u0440\u0435\u043B\u043A\u0438 \u2190 \u2192"
+  label: "Move platform: \u2190 \u2192"
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1632413676
@@ -603571,7 +603551,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "1 \xB7 \u041E\u0421\u041C\u041E\u0422\u0420"
+  m_text: "1 \xB7 INSPECTION"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -654772,7 +654752,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041E\u0422\u0414\u042B\u0425"
+  m_text: REST
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -660408,7 +660388,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041D\u0415\u0422 \u0413\u0420\u0423\u0417\u0410"
+  m_text: NO CARGO
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -673695,7 +673675,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u041A\u041B\u0410\u0414\u041E\u0412\u0410\u042F"
+  m_text: STORAGE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
   m_sharedMaterial: {fileID: -3623272018426448386, guid: 68e6e25bc4f9d484c83a3faa18a1518b, type: 2}
@@ -699335,7 +699315,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e5dd03f97c01e04d9f03e04a36822fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Items.HeldItem
-  displayName: "\u041C\u0435\u0448\u043E\u043A \u0441 \u043A\u043E\u0440\u043C\u043E\u043C"
+  displayName: Feed sack
   itemCategory: 0
   carrySway: 0
   grip: {fileID: 512075184}
@@ -700762,8 +700742,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorInteraction
   action: 5
-  label: "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u043A\u0430\u0442\u0430\u043B\u043E\u0433
-    \u0437\u0430\u0433\u043E\u043D\u043E\u0432"
+  label: Read the pen catalogue
   level: {fileID: 1967747519}
   lift: {fileID: 0}
 --- !u!65 &1876102330
@@ -730774,51 +730753,36 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorSorting
   animals:
-  - name: "\u0421\u043E\u0432\u043E\u043C\u0435\u0434\u0432\u0435\u0434\u044C"
-    features: "\u041A\u043B\u044E\u0432 \u0441\u043E\u0432\u044B, \u0448\u0438\u0440\u043E\u043A\u0438\u0435
-      \u043C\u0435\u0434\u0432\u0435\u0436\u044C\u0438 \u043B\u0430\u043F\u044B,
-      \u0433\u0443\u0441\u0442\u0430\u044F \u0448\u0435\u0440\u0441\u0442\u044C."
+  - name: Owlbear
+    features: Owl beak, broad bear paws, thick fur.
     pen: 0
     visual: {fileID: 450197805}
-  - name: "\u041A\u043E\u043A\u0430\u0442\u0440\u0438\u0441"
-    features: "\u041F\u0435\u0442\u0443\u0448\u0438\u043D\u044B\u0439 \u0433\u0440\u0435\u0431\u0435\u043D\u044C,
-      \u043F\u0435\u0440\u044C\u044F, \u0447\u0435\u0448\u0443\u0439\u0447\u0430\u0442\u044B\u0439
-      \u0445\u0432\u043E\u0441\u0442."
+  - name: Cockatrice
+    features: Rooster comb, feathers, scaly tail.
     pen: 1
     visual: {fileID: 2104296972}
-  - name: "\u0420\u0436\u0430\u0432\u043D\u0438\u043A"
-    features: "\u041F\u0430\u043D\u0446\u0438\u0440\u044C, \u0434\u0432\u0430 \u0434\u043B\u0438\u043D\u043D\u044B\u0445
-      \u0443\u0441\u0438\u043A\u0430, \u0440\u044B\u0436\u0430\u044F \u0440\u0436\u0430\u0432\u0447\u0438\u043D\u0430."
+  - name: Rust monster
+    features: Shell, two long antennae, reddish rust.
     pen: 2
     visual: {fileID: 1527587659}
-  - name: "\u041C\u0435\u0440\u0446\u0430\u044E\u0449\u0438\u0439 \u043F\u0451\u0441"
-    features: "\u0421\u043E\u0431\u0430\u0447\u044C\u044F \u043C\u043E\u0440\u0434\u0430,
-      \u043E\u0441\u0442\u0440\u044B\u0435 \u0443\u0448\u0438, \u043C\u0435\u0440\u0446\u0430\u044E\u0449\u0438\u0439
-      \u0441\u0438\u043B\u0443\u044D\u0442."
+  - name: Blink dog
+    features: Dog muzzle, pointed ears, flickering silhouette.
     pen: 3
     visual: {fileID: 2112383333}
-  - name: "\u0412\u0430\u0441\u0438\u043B\u0438\u0441\u043A"
-    features: "\u0412\u043E\u0441\u0435\u043C\u044C \u043B\u0430\u043F, \u0447\u0435\u0448\u0443\u044F,
-      \u0442\u044F\u0436\u0451\u043B\u043E\u0435 \u043D\u0438\u0437\u043A\u043E\u0435
-      \u0442\u0435\u043B\u043E."
+  - name: Basilisk
+    features: Eight legs, scales, a heavy low body.
     pen: 4
     visual: {fileID: 1457923891}
-  - name: "\u041A\u043E\u043A\u0430\u0442\u0440\u0438\u0441"
-    features: "\u041F\u0435\u0440\u044C\u044F, \u043F\u0435\u0442\u0443\u0448\u0438\u043D\u044B\u0439
-      \u0433\u0440\u0435\u0431\u0435\u043D\u044C, \u0447\u0435\u0448\u0443\u0439\u0447\u0430\u0442\u044B\u0439
-      \u0445\u0432\u043E\u0441\u0442."
+  - name: Cockatrice
+    features: Feathers, rooster comb, scaly tail.
     pen: 1
     visual: {fileID: 570464462}
-  - name: "\u041C\u0435\u0440\u0446\u0430\u044E\u0449\u0438\u0439 \u043F\u0451\u0441"
-    features: "\u0421\u043E\u0431\u0430\u0447\u044C\u044F \u043C\u043E\u0440\u0434\u0430
-      \u0438 \u043C\u0435\u0440\u0446\u0430\u044E\u0449\u0438\u0439 \u0441\u0438\u043B\u0443\u044D\u0442."
+  - name: Blink dog
+    features: Dog muzzle and flickering silhouette.
     pen: 3
     visual: {fileID: 532102789}
-  - name: "\u041E\u0432\u0446\u0430"
-    features: "\u041E\u0432\u0435\u0447\u044C\u044F \u0448\u0435\u0440\u0441\u0442\u044C.
-      \u0412\u0437\u0433\u043B\u044F\u0434 \u0441\u043B\u0438\u0448\u043A\u043E\u043C
-      \u043E\u0441\u043C\u044B\u0441\u043B\u0435\u043D\u043D\u044B\u0439. \u0413\u043B\u0430\u0437\u0430
-      \u2014 \u0447\u0435\u043B\u043E\u0432\u0435\u0447\u0435\u0441\u043A\u0438\u0435."
+  - name: Sheep
+    features: Sheep wool. An unnaturally knowing gaze. Human eyes.
     pen: 0
     visual: {fileID: 328658193}
   platform: {fileID: 1584314732}

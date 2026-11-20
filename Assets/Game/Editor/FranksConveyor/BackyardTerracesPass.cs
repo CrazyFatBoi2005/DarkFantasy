@@ -621,7 +621,7 @@ namespace DarkFantasy.EditorTools
             var rb=Undo.AddComponent<Rigidbody>(t.gameObject);rb.mass=1.6f;rb.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
             var grip=Zone(t,"Grip | tied sack top");grip.localPosition=new Vector3(0,.335f,0);
             var item=Undo.AddComponent<HeldItem>(t.gameObject);
-            var so=new SerializedObject(item);so.FindProperty("displayName").stringValue="Мешок с кормом";
+            var so=new SerializedObject(item);so.FindProperty("displayName").stringValue="Feed sack";
             so.FindProperty("grip").objectReferenceValue=grip;so.ApplyModifiedProperties();
         }
 

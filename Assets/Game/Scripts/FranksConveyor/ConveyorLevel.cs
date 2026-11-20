@@ -41,7 +41,7 @@ namespace DarkFantasy.FranksConveyor
         private GameObject sheep;
         private ConveyorPlayerInteraction interactor;
         private AudioSource audioSource;
-        private string message="Фрэнк: корм, вода, шерсть. Закончите во дворе — спускайтесь на приёмку.";
+        private string message="Frank: feed, water, wool. Finish in the yard, then head down to intake.";
         private float messageUntil=20, loudTime, micLevel;
         private AudioClip mic;
         private string micDevice;
@@ -82,48 +82,48 @@ namespace DarkFantasy.FranksConveyor
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
         {
-            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Фрэнк: чуть умнее, чем я думал. Ночную поставку примете сами. Идите в комнату отдыха.",14);}
+            if(phase==ConveyorPhase.DayDelivery){phase=ConveyorPhase.Rest;Say("Frank: smarter than I thought. Handle the night delivery yourselves. Go to the rest room.",14);}
         }
         public void Interact(FarmAction action)
         {
             switch(action)
             {
-                case FarmAction.Feed: fed=true;Say("Корм разложен. Овцы заняты едой.");break;
-                case FarmAction.Pump: pumped=true;Say("Поилки наполнены. Насос работает.");break;
-                case FarmAction.Brush: brushed=true;Say("Шерсть вычесана. Первая работа закончена.");break;
+                case FarmAction.Feed: fed=true;Say("Feed distributed. The sheep are eating.");break;
+                case FarmAction.Pump: pumped=true;Say("Troughs filled. The pump is working.");break;
+                case FarmAction.Brush: brushed=true;Say("Wool brushed. Your first job is done.");break;
                 case FarmAction.StartDelivery:
-                    if(phase!=ConveyorPhase.Arrival){Say("Поставка уже началась. Проверьте рабочие места.");break;}
-                    if(!YardReady){Say(sheepRound ? "Сначала закончите осмотр стада во дворе." : "Сначала три поручения во дворе: корм, насос, щётка.");break;}
-                    phase=ConveyorPhase.DayDelivery;sorting.StartBatch();Ring();Say("Колокол — новая поставка. Пять животных. Читайте инструкции на рабочих местах.",12);break;
+                    if(phase!=ConveyorPhase.Arrival){Say("The delivery has started. Check your stations.");break;}
+                    if(!YardReady){Say(sheepRound ? "Finish inspecting the flock in the yard first." : "Finish the three yard chores first: feed, pump, brush.");break;}
+                    phase=ConveyorPhase.DayDelivery;sorting.StartBatch();Ring();Say("The bell marks a new delivery. Five animals. Read the instructions at your stations.",12);break;
                 case FarmAction.Inspect:Say(sorting.Features,12);break;
-                case FarmAction.Catalogue:Say("Каталог: клюв + медвежьи лапы → 1; перья + петушиный гребень → 2; усики + панцирь → 3; собачья морда + мерцание → 4; восемь ног → 5.",20);break;
-                case FarmAction.Operator:Say("Управление: ← / → перемещают клетку по докам. Слушайте навигатора.");break;
+                case FarmAction.Catalogue:Say("Catalogue: beak + bear paws → 1; feathers + rooster comb → 2; antennae + shell → 3; dog muzzle + flicker → 4; eight legs → 5.",20);break;
+                case FarmAction.Operator:Say("Controls: ← / → move the cage between docks. Listen to the navigator.");break;
                 case FarmAction.Clerk:
-                    if(phase==ConveyorPhase.NightDelivery&&sorting.Index==7){Say(sorting.SplitStations ? "Для этого груза лист не принят. Сверьтесь с осмотром." : "Это нужная овца. Откройте сервисную защёлку у осмотра.");break;}
-                    if(sorting.Submit())Say("Лист принят. Загон открыт. Следующий груз.");
-                    else Say("Печать не принята. Проверьте вид, номер загона и положение платформы. Лист можно исправить.");break;
+                    if(phase==ConveyorPhase.NightDelivery&&sorting.Index==7){Say(sorting.SplitStations ? "The manifest for this cargo was rejected. Check the inspection." : "This is the sheep you need. Open the service latch by the inspection desk.");break;}
+                    if(sorting.Submit())Say("Manifest accepted. Pen open. Next cargo.");
+                    else Say("Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");break;
                 case FarmAction.Rest:
-                    if(phase!=ConveyorPhase.Rest){Say("Скелеты не спят. Но полежать всё равно приятно.");break;}
+                    if(phase!=ConveyorPhase.Rest){Say("Skeletons do not sleep. But lying down is still nice.");break;}
                     phase=ConveyorPhase.NightDelivery;sun.intensity=.24f;sun.color=new Color(.48f,.59f,.8f);sun.transform.rotation=Quaternion.Euler(30.14f,196.16f,0);
                     RenderSettings.ambientSkyColor=new Color(.12f,.16f,.23f);RenderSettings.ambientEquatorColor=new Color(.08f,.10f,.14f);RenderSettings.skybox=nightSky;
-                    SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("Колокол. Ночная поставка. Среди животных ищите овцу с человеческими глазами.",12);break;
+                    SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("The bell. Night delivery. Look for a sheep with human eyes.",12);break;
                 case FarmAction.Release:
-                    if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("Сервисная защёлка: для освобождения нужной овцы. Обычный груз оформляйте через лист.");break;}
+                    if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("The service latch releases the sheep you need. Use a manifest for normal cargo.");break;}
                     sheep=sorting.TakeCurrent();if(sheep!=null){sheep.transform.SetParent(carryAnchor,false);sheep.transform.localPosition=new Vector3(.7f,-1.4f,2.2f);sheep.transform.localRotation=Quaternion.Euler(0,90,0);}
-                    phase=ConveyorPhase.Escape;Say("Овца у нас. Наверх, через дом, к лесному порталу. На входной двери замок.",12);break;
+                    phase=ConveyorPhase.Escape;Say("We have the sheep. Upstairs, through the house, to the forest portal. The front door is locked.",12);break;
                 case FarmAction.Key:
-                    if(phase!=ConveyorPhase.Escape&&phase!=ConveyorPhase.Chase){Say("Ключ Фрэнка. Запомните место у спальни.");break;}
-                    hasKey=true;key.SetActive(false);Say("Ключ от передней двери взят.");break;
+                    if(phase!=ConveyorPhase.Escape&&phase!=ConveyorPhase.Chase){Say("Frank's key. Remember this spot by the bedroom.");break;}
+                    hasKey=true;key.SetActive(false);Say("Front door key taken.");break;
                 case FarmAction.Exit:
-                    if(!hasKey){Say("Заперто. Ключ висит у спальни Фрэнка.");break;}
-                    SetFrontDoorOpen(true);doorOpen=true;Say("Открыто. Бегите по знакомой тропе к порталу.");break;
+                    if(!hasKey){Say("Locked. The key hangs by Frank's bedroom.");break;}
+                    SetFrontDoorOpen(true);doorOpen=true;Say("Open. Run back along the path to the portal.");break;
                 case FarmAction.Portal:
-                    if(sheep==null){Say("Заказ: живая овца с человеческими глазами. Вернитесь с ней к этому порталу.",12);break;}
-                    phase=ConveyorPhase.Hub;Teleport(hubSpawn.position);player.rotation=hubSpawn.rotation;var look=player.GetComponent<PlayerBodyMover>();look.BeginRecoveryLook(hubSpawn.rotation);look.EndRecoveryLook();StopMic();frank.SetActive(false);sun.intensity=.35f;Say("Дома. Положите овцу в круг и завершите ритуал.");break;
+                    if(sheep==null){Say("Order: a live sheep with human eyes. Bring it back to this portal.",12);break;}
+                    phase=ConveyorPhase.Hub;Teleport(hubSpawn.position);player.rotation=hubSpawn.rotation;var look=player.GetComponent<PlayerBodyMover>();look.BeginRecoveryLook(hubSpawn.rotation);look.EndRecoveryLook();StopMic();frank.SetActive(false);sun.intensity=.35f;Say("Home. Put the sheep in the circle and finish the ritual.");break;
                 case FarmAction.Ritual:
                     if(phase!=ConveyorPhase.Hub)break;
-                    sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("Овца свободна. Скинволкер в банке — первый ингредиент.",60);break;
-                case FarmAction.Lore:Say("Ты обещал перестать заниматься этим, когда у нас родится дочь. Ты обещал, Фрэнк. Я не могу так больше, я забираю малышку с собой и ты нас больше не увидишь.",25);break;
+                    sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("The sheep is free. The skinwalker in the jar is the first ingredient.",60);break;
+                case FarmAction.Lore:Say("You promised to stop when our daughter was born. You promised, Frank. I cannot do this anymore. I am taking our little girl with me. You will never see us again.",25);break;
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
             }
         }
@@ -177,9 +177,9 @@ namespace DarkFantasy.FranksConveyor
                     if(HandleFrankCatch(member))return;
                 }
             }
-            if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("Вы выбрались из воды по служебной лестнице.");}
+            if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("You climbed out of the water using the service ladder.");}
         }
-        void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=frankWakePoint ? frankWakePoint.position : new Vector3(0,.5f+houseFloorOffset,15);if(windowFire)windowFire.Ignite();windowLight.enabled=true;Say("В окне свет. Фрэнк проснулся. БЕГИТЕ!",8);}
+        void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=frankWakePoint ? frankWakePoint.position : new Vector3(0,.5f+houseFloorOffset,15);if(windowFire)windowFire.Ignite();windowLight.enabled=true;Say("Light in the window. Frank is awake. RUN!",8);}
         private bool InsideHouse(Vector3 point)
         {
             var local=houseInterior.transform.InverseTransformPoint(point)-houseInterior.center;
@@ -188,9 +188,9 @@ namespace DarkFantasy.FranksConveyor
         }
         void ToggleMic()
         {
-            if(mic!=null){StopMic();Say("Микрофон выключен. V — тест шума.");return;}
-            if(Microphone.devices.Length==0){Say("Микрофон не найден. V — тест шума.");return;}
-            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say("Микрофон включён. P — выключить.");
+            if(mic!=null){StopMic();Say("Microphone off. V — test noise.");return;}
+            if(Microphone.devices.Length==0){Say("No microphone found. V — test noise.");return;}
+            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say("Microphone on. P — turn off.");
         }
         void StopMic(){if(mic!=null){Microphone.End(micDevice);mic=null;}}
         public void Teleport(Vector3 position)
@@ -213,21 +213,21 @@ namespace DarkFantasy.FranksConveyor
                 // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
                 if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
                 if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};title=new GUIStyle(body){fontSize=14};}
-                GUI.Box(new Rect(18,18,300,44),"КОНВЕЕР ФРЭНКА · "+PhaseLabel(),title);
-                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Корм "+(fed?"✓":"—")+"   Вода "+(pumped?"✓":"—")+"   Шерсть "+(brushed?"✓":"—"),body);
+                GUI.Box(new Rect(18,18,300,44),"FRANK'S CONVEYOR · "+PhaseLabel(),title);
+                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
                 if(Time.time<messageUntil && message!=CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
                 var focus=interactor!=null?interactor.Focus:null;
                 if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
-                if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);
+                if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+"\n↑↓ species   ←→ pen   E — submit manifest",body);
                 if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
                 {
                     bool nativeHud=player.TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands)&&hands.HudPresentationOwner!=null;
-                    GUI.Box(new Rect(width-188,18,170,110),nativeHud ? "ТИШЕ\nV — тест шума" : "ТИШЕ\nP — микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ")+"\nV — тест шума",body);
+                    GUI.Box(new Rect(width-188,18,170,110),nativeHud ? "KEEP QUIET\nV — test noise" : "KEEP QUIET\nP — microphone "+(mic!=null?"ON":"OFF")+"\nV — test noise",body);
                     GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(width-174,98,142*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(width-174+142*noiseLimit,94,3,20),Texture2D.whiteTexture);GUI.color=Color.white;
                 }
             }
             finally { GUI.matrix=matrix; }
         }
-        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "осмотр стада завершён" : "дневные поручения";case ConveyorPhase.DayDelivery:return "первая поставка";case ConveyorPhase.Rest:return "комната отдыха";case ConveyorPhase.NightDelivery:return "ночная смена";case ConveyorPhase.Escape:return "кража и тишина";case ConveyorPhase.Chase:return "ПОГОНЯ";case ConveyorPhase.Hub:return "замок";default:return "ингредиент получен";}}
+        string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "flock checked" : "day chores";case ConveyorPhase.DayDelivery:return "first delivery";case ConveyorPhase.Rest:return "rest room";case ConveyorPhase.NightDelivery:return "night shift";case ConveyorPhase.Escape:return "quiet escape";case ConveyorPhase.Chase:return "CHASE";case ConveyorPhase.Hub:return "castle";default:return "ingredient secured";}}
     }
 }

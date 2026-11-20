@@ -1,26 +1,59 @@
 {
   "entry_rules_first_match": [
-    { "when": { "phase": "first_shift" }, "node": "frank.welcome" },
-    { "when": { "phase": "rest" }, "node": "frank.rest" }
+    {
+      "when": {
+        "phase": "first_shift"
+      },
+      "node": "frank.welcome"
+    },
+    {
+      "when": {
+        "phase": "rest"
+      },
+      "node": "frank.rest"
+    }
   ],
   "nodes": [
     {
-      "id": "frank.welcome", "speaker": "Фрэнк",
-      "text": "Работа во дворе: корм, вода и шерсть. Закончите все три дела — спускайтесь на приёмку.",
+      "id": "frank.welcome",
+      "speaker": "Frank",
+      "text": "Your yard chores: feed, water and wool. Finish all three, then head down to intake.",
       "choices": [
-        { "id": "frank.ask_lift", "text": "Где спуск?", "next": "frank.lift" },
-        { "id": "frank.ready", "text": "Поняли. Идём во двор.", "next": "END" }
+        {
+          "id": "frank.ask_lift",
+          "text": "Where is the way down?",
+          "next": "frank.lift"
+        },
+        {
+          "id": "frank.ready",
+          "text": "Understood. We will head to the yard.",
+          "next": "END"
+        }
       ]
     },
     {
-      "id": "frank.lift", "speaker": "Фрэнк",
-      "text": "За домом — грузовой подъёмник. Войдите в комнату и нажмите F у рычага. Приёмка внизу.",
-      "choices": [{ "id": "frank.lift_done", "text": "Ясно.", "next": "END" }]
+      "id": "frank.lift",
+      "speaker": "Frank",
+      "text": "The freight lift is behind the house. Enter the room and press F by the lever. Intake is below.",
+      "choices": [
+        {
+          "id": "frank.lift_done",
+          "text": "Understood.",
+          "next": "END"
+        }
+      ]
     },
     {
-      "id": "frank.rest", "speaker": "Фрэнк",
-      "text": "Первую поставку приняли. Перед ночной сменой отдохните в нижнем сарае.",
-      "choices": [{ "id": "frank.rest_done", "text": "Пойдём в сарай.", "next": "END" }]
+      "id": "frank.rest",
+      "speaker": "Frank",
+      "text": "First delivery accepted. Rest in the lower barn before the night shift.",
+      "choices": [
+        {
+          "id": "frank.rest_done",
+          "text": "We will go to the barn.",
+          "next": "END"
+        }
+      ]
     }
   ]
 }

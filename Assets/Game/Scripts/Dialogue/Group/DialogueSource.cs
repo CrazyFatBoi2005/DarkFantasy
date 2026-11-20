@@ -40,7 +40,7 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Tooltip("Entry-rule phase passed to the graph.")] private string entryPhase = "";
 
         [Header("Speaker")]
-        [SerializeField] private string speakerName = "Собеседник";
+        [SerializeField] private string speakerName = "Speaker";
         [SerializeField, Tooltip("Where NPC lines are anchored. Defaults to this transform.")] private Transform speakerAnchor;
         [SerializeField, Min(0f)] private float speakerHeight = 2.1f;
 
@@ -49,7 +49,7 @@ namespace DarkFantasy.Dialogue
         [SerializeField, Min(.5f), Tooltip("Whole team must be within this distance of the center. The boundary counts as inside.")] private float startRadius = 6f;
         [SerializeField, Min(.5f), Tooltip("How close the initiating player must be to press the interact key.")] private float interactRadius = 3.5f;
         [SerializeField, Tooltip("A Group dialogue started in a one-player session runs as Solo instead of refusing (castle tutorial).")] private bool allowSoloFallback;
-        [SerializeField] private string prompt = "F — говорить";
+        [SerializeField] private string prompt = "F — talk";
 
         private string runtimeJson;
         private DialogueGraph graph;

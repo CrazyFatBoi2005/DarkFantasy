@@ -33,16 +33,16 @@ namespace DarkFantasy.EditorTools
                 data.FindProperty("cellSize").floatValue = 2;
                 var floors = data.FindProperty("floors");
                 floors.arraySize = 2;
-                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Ферма", -13, 30, 1, Surface, new[]
+                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Farm", -13, 30, 1, Surface, new[]
                 {
-                    ("Портал", new Vector2(0, -98)), ("Дом Фрэнка", Vector2.zero),
-                    ("Двор", new Vector2(0, 29)), ("Подъёмник", new Vector2(0, 89.5f)),
-                    ("Замок", new Vector2(180, -7))
+                    ("Portal", new Vector2(0, -98)), ("Frank's house", Vector2.zero),
+                    ("Yard", new Vector2(0, 29)), ("Lift", new Vector2(0, 89.5f)),
+                    ("Castle", new Vector2(180, -7))
                 });
-                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Приёмка", -34, -13, -25, Lower, new[]
+                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Intake", -34, -13, -25, Lower, new[]
                 {
-                    ("Подъёмник", new Vector2(0, 89.5f)), ("Склад", new Vector2(35, 124)),
-                    ("Приёмка", new Vector2(17.5f, 134.25f)), ("Пульт", new Vector2(-10.65f, 127.3f))
+                    ("Lift", new Vector2(0, 89.5f)), ("Storage", new Vector2(35, 124)),
+                    ("Intake", new Vector2(17.5f, 134.25f)), ("Controls", new Vector2(-10.65f, 127.3f))
                 });
                 data.ApplyModifiedPropertiesWithoutUndo();
                 if (!definition.IsValid) throw new InvalidOperationException("Invalid farm map bounds.");

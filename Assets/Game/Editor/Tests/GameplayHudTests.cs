@@ -14,6 +14,18 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class GameplayHudTests
     {
+        [Test]
+        public void FarmMapAndStartingItemUseEnglishLabels()
+        {
+            var map=AssetDatabase.LoadMainAssetAtPath("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            Assert.That(map,Is.Not.Null);
+            var field=new SerializedObject(map).GetIterator();
+            while(field.NextVisible(true))
+                if(field.propertyType==SerializedPropertyType.String&&field.propertyPath.EndsWith(".label"))
+                    Assert.That(System.Text.RegularExpressions.Regex.IsMatch(field.stringValue,"[А-Яа-яЁё]"),Is.False,field.propertyPath);
+            var lantern=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Art/FarmSheepIntake/FarmNetworkLantern.prefab");
+            Assert.That(lantern.GetComponentInChildren<HeldItem>(true).DisplayName,Is.EqualTo("Ring lantern"));
+        }
         [TestCase(640,360)]
         [TestCase(800,600)]
         [TestCase(1280,720)]
@@ -87,7 +99,7 @@ namespace DarkFantasy.EditorTests
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
                 var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
                 view.Present(model);
-                model.MapAction="M — Карта";model.MicrophoneAction="P — Микрофон ВЫКЛ";model.MicrophoneMuted=true;
+                model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
                 view.Present(model);
                 var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
                 var micHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Microphone shortcut");

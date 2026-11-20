@@ -1,29 +1,41 @@
 {
   "mode": "solo",
-  "entry_rules_first_match": [{"node": "hello"}],
+  "entry_rules_first_match": [
+    {
+      "node": "hello"
+    }
+  ],
   "nodes": [
     {
       "id": "hello",
-      "speaker": "Ворон",
-      "text": "Сколько вас? Раз, два… Ладно, я плохо считаю до двух. Зато дорогу знаю.",
+      "speaker": "Raven",
+      "text": "How many of you? One, two… Fine, counting to two is not my strength. But I know the way.",
       "alternate_texts": [
         "Кости целы? Все на месте? Тогда добро пожаловать. За остальные части фермы я не отвечаю.",
         "Не стойте столбом. Тут уже один столб есть, и он занят."
       ],
       "choices": [
-        {"id": "road", "text": "Куда идти?", "next": "road"},
-        {"id": "name", "text": "Ты кто?", "next": "name"}
+        {
+          "id": "road",
+          "text": "Which way?",
+          "next": "road"
+        },
+        {
+          "id": "name",
+          "text": "Who are you?",
+          "next": "name"
+        }
       ]
     },
     {
       "id": "road",
-      "speaker": "Ворон",
-      "text": "По тропе к дому. Фрэнк встречает гостей у крыльца. Постарайтесь выглядеть как гости."
+      "speaker": "Raven",
+      "text": "Follow the path to the house. Frank greets visitors on the porch. Try to look like visitors."
     },
     {
       "id": "name",
-      "speaker": "Ворон",
-      "text": "Ворон. Это просто запомнить: я тут один, а глаз у меня три.",
+      "speaker": "Raven",
+      "text": "A raven. Easy to remember: there is one of me and I have three eyes.",
       "alternate_texts": [
         "Местный проводник. Обычно показываю дорогу клювом. Сегодня вы заслужили целое предложение."
       ]

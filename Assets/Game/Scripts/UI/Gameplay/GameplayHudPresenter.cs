@@ -76,9 +76,9 @@ namespace DarkFantasy.UI
             var model = new GameplayHudModel
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
-                MapAction = map && map.CanShowHint ? map.ToggleKey + " — Карта" : "",
+                MapAction = map && map.CanShowHint ? map.ToggleKey + " — Map" : "",
                 MicrophoneAction = canAct && conveyor && conveyor.ShowsMicrophoneHint(bound.transform)
-                    ? "P — Микрофон " + (conveyor.MicrophoneActive ? "ВКЛ" : "ВЫКЛ") : "",
+                    ? "P — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
                 MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
                 Held = held ? GameplayHudModel.SafeItemName(held) : "Hand empty",

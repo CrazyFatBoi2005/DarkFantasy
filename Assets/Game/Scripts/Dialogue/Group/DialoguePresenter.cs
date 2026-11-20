@@ -195,8 +195,8 @@ namespace DarkFantasy.Dialogue
             switch (status)
             {
                 case DialogueVoteStatus.Duplicate: local.Rejection = null; break;
-                case DialogueVoteStatus.Closed: local.Rejection = "Голосование уже закрыто"; break;
-                default: local.Rejection = "Голос не принят: ситуация изменилась, выбери ещё раз"; break;
+                case DialogueVoteStatus.Closed: local.Rejection = "Voting is closed"; break;
+                default: local.Rejection = "Vote rejected: the situation changed. Choose again"; break;
             }
         }
 

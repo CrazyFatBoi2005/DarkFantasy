@@ -78,3 +78,7 @@ Unity EditMode: **25/25 passed** — 12 проверок модели карты
 Проверка текущей версии: **15/15 EditMode PASS**, включая радиальную симметрию, историю/сохранение, упаковку сетевых кругов, накопление маски и изоляцию этажей. Отчёт output/player-map/smooth-reveal/verification.txt. Circular.png от текущего MapFogRaster просмотрен: ровный круг вместо крупных ступенек. macOS-сборка выполнена. Три отдельных процесса host/client/late: **PASS**, круги и общая маска доставлены, неизвестный этаж скрыт, пинги доставлены. Файл сохранения формата 2 проверен: **PASS**. Отчёты output/player-map/circle-network/. PlayerMapLab запущена в Play с отдельной тестовой кампанией. Предыдущие 25/25 относятся к прежней версии; текущий повтор ограничен картой и сетевым прогоном.
 
 Настройка следует цели понятной обратной связи об исследовании и не меняет принятую роль карты: ориентирование и обсуждение пути. См. [заметки о геймдизайне](../../notes/01_геймдизайн.md); конкретная форма круга — решение пользователя, не предписание заметок.
+
+
+### English labels — 2026-11-21
+The user selected English for the interface. Atlas controls, floor tabs and farm landmarks now use English; location IDs, layout version, coordinates and saved exploration compatibility are unchanged. The farm setup pass writes the same English labels. Paired evidence: docs/testing/control-hint-icons/english/before-map.png and after-map-clean.png.
