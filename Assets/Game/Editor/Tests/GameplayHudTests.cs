@@ -66,6 +66,17 @@ namespace DarkFantasy.EditorTests
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
                 var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
                 view.Present(model);
+                model.MapAction="M — Карта";model.MicrophoneAction="P — Микрофон ВЫКЛ";model.MicrophoneMuted=true;
+                view.Present(model);
+                var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
+                var micHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Microphone shortcut");
+                Assert.That(mapHint.gameObject.activeSelf&&micHint.gameObject.activeSelf,Is.True);
+                Assert.That(mapHint.GetComponent<Image>().sprite,Is.EqualTo(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").GetComponent<Image>().sprite));
+                Assert.That(mapHint.GetComponentInChildren<Text>().font,Is.EqualTo(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").GetComponentInChildren<Text>().font));
+                Assert.That(micHint.GetComponentInChildren<ControlHintArt>().raycastTarget,Is.False);
+                Assert.That(micHint.GetComponentInChildren<ControlHintArt>().GetComponent<CanvasRenderer>(),Is.Not.Null);
+                model.MapAction="";model.MicrophoneAction="";view.Present(model);
+                Assert.That(mapHint.gameObject.activeSelf||micHint.gameObject.activeSelf,Is.False);
                 Assert.That(hud.GetComponentsInChildren<GraphicRaycaster>(),Is.Empty);
                 foreach(var graphic in hud.GetComponentsInChildren<Graphic>())Assert.That(graphic.raycastTarget,Is.False);
                 var c=hud.GetComponentInChildren<Canvas>();var rt=new RenderTexture(1600,896,24);

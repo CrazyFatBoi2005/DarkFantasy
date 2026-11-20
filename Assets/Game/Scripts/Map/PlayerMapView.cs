@@ -72,6 +72,8 @@ namespace DarkFantasy.Map
         public bool IsMapVisible => IsOpen && (!HasMapPose || mapPose.MapReady);
         public MapSession Session => session;
         public Key ToggleKey => toggleKey;
+        public bool CanShowHint => isActiveAndEnabled && IsLocal && !IsOpen && ActorCanRead
+            && session != null && session.Exploration != null && !actionLocks.IsBlocked;
         public static bool ConsumesLocalEscape => NetPlayer.Local && ConsumesEscape(NetPlayer.Local);
         public static bool Blocks(Component component)
         {
@@ -294,8 +296,6 @@ namespace DarkFantasy.Map
             int oldDepth = GUI.depth;
             GUI.depth = -100;
             if (IsMapVisible) DrawMap();
-            else if (!IsOpen && ActorCanRead && !actionLocks.IsBlocked && DarkFantasy.UI.GameplayCursor.Locked)
-                DarkFantasy.UI.ControlHintArt.Draw(new Rect(Screen.width - 202, Screen.height - 166, 190, 36), toggleKey.ToString(), "Карта");
             GUI.depth = oldDepth;
         }
         private void DrawMap()

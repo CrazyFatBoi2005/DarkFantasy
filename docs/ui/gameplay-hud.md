@@ -1,5 +1,9 @@
 # Gameplay HUD
 
+## Control hints — 2026-11-20
+
+Map and conveyor microphone hints now use the existing GameplayHudModel/Presenter/View, shared sliced panel, Departure Mono font, bone tint and integer scaling. Temporary line icons are ordinary non-interactive UI graphics. The map uses its configured key; microphone P appears only in the existing quiet context and shows an explicit ON/OFF caption plus an off slash. The legacy quiet overlay keeps its noise meter and suppresses its duplicate microphone binding while the shared HUD owns presentation. Player prefab and scene references require no changes; the common HUD view applies across its existing instances. This follows the user’s request to keep the base UI, not a new visual direction.
+
 ## Current iteration — 2026-11-16
 
 Requested: a held-item slot using the actual game model, and an eligible-target prompt `E — Взять`. The slot uses the existing equipment mesh/material thumbnail renderer, never generated item art or a gameplay-prefab clone. The presenter retains at most the current item's preview and releases it on item/player changes or disable. Unknown identities retain the private caption and do not expose a revealing thumbnail.

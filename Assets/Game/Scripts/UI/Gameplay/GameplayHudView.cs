@@ -13,6 +13,9 @@ namespace DarkFantasy.UI
         private RectTransform root, statusBox, heldBox, targetBox;
         private Text state, target, action, held, hands, heldAction, message;
         private Image heldIcon, pickupPalm;
+        private RectTransform mapHint, microphoneHint;
+        private Text mapAction, microphoneAction;
+        private ControlHintArt microphoneIcon;
         private static readonly Color Bone = new Color32(241,230,204,255);
         private static readonly Color Ash = new Color32(189,186,169,255);
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
@@ -58,6 +61,9 @@ namespace DarkFantasy.UI
             hands=Label(heldBox,"Hands",new Vector2(104,-12),new Vector2(182,17),11,Ash);
             held=Label(heldBox,"Item",new Vector2(104,-31),new Vector2(182,32),15,Bone);
             heldAction=Label(heldBox,"Actions",new Vector2(104,-66),new Vector2(182,30),11,Ash);
+            mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
+            microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
+            microphoneIcon.Configure(true);
             targetBox=Rect("Interaction",root,new Vector2(380,85),new Vector2(.5f,.5f),new Vector2(0,-46));
             var palm=Rect("Palm",targetBox,new Vector2(18,18),new Vector2(.5f,1),Vector2.zero).gameObject.AddComponent<Image>();
             palm.sprite=hand;palm.raycastTarget=false;pickupPalm=palm;
@@ -70,6 +76,15 @@ namespace DarkFantasy.UI
             canvas.gameObject.SetActive(false);
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
+        private RectTransform Shortcut(string name, out Text text, out ControlHintArt icon)
+        {
+            var box=Box(name,new Vector2(300,32),new Vector2(1,0),new Vector2(-12,124));
+            icon=Rect("Icon",box,new Vector2(22,22),new Vector2(0,1),new Vector2(12,-5)).gameObject.AddComponent<ControlHintArt>();
+            icon.color=Bone;icon.raycastTarget=false;
+            text=Label(box,"Action",new Vector2(44,-8),new Vector2(244,18),12,Bone);
+            box.gameObject.SetActive(false);
+            return box;
+        }
         public void Present(GameplayHudModel data)
         {
             if(canvas==null)Build();if(canvas==null)return;
@@ -78,6 +93,11 @@ namespace DarkFantasy.UI
             if(!visible){heldIcon.sprite=null;heldIcon.enabled=false;return;}
             Set(state,GameplayHudModel.BodyLabel(data.Body));Set(held,data.Held);Set(hands,data.Hands);
             Set(heldAction,data.HeldAction);Set(target,data.Target);Set(action,data.Action);Set(message,data.Message);
+            Set(mapAction,data.MapAction);Set(microphoneAction,data.MicrophoneAction);
+            mapHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MapAction));
+            microphoneHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MicrophoneAction));
+            microphoneHint.anchoredPosition=new Vector2(-12,mapHint.gameObject.activeSelf?164:124);
+            microphoneIcon.Configure(true,data.MicrophoneMuted);
             heldIcon.sprite=data.HeldIcon;heldIcon.enabled=data.HeldIcon!=null;
             pickupPalm.enabled=data.CanPickup;
             bool interact=!string.IsNullOrEmpty(data.Action);

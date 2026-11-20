@@ -50,6 +50,10 @@ namespace DarkFantasy.FranksConveyor
         private GUIStyle title,body;
         public ConveyorPhase Phase => phase;
         public bool HasKey => hasKey;
+        public bool MicrophoneActive => mic != null;
+        public bool ShowsMicrophoneHint(Transform actor) => isActiveAndEnabled && player == actor
+            && (phase == ConveyorPhase.Escape || phase == ConveyorPhase.Chase)
+            && player != null && player.position.z >= 0 && player.position.z <= 19;
         public void Configure(ConveyorSorting conveyor,Transform actor,Transform held,Transform hub,Transform ritual,GameObject door,GameObject keyObject,GameObject owner,Light warning,Light daylight,Material skyDay,Material skyNight,GameObject jar,AudioClip signal)
         {sorting=conveyor;player=actor;carryAnchor=held;hubSpawn=hub;ritualSpot=ritual;frontDoor=door;key=keyObject;frank=owner;windowLight=warning;sun=daylight;daySky=skyDay;nightSky=skyNight;ingredient=jar;bell=signal;}
         void Start()
@@ -211,9 +215,8 @@ namespace DarkFantasy.FranksConveyor
             if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(Screen.width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);
             if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
             {
-                GUI.Box(new Rect(Screen.width-210,20,190,125),"ТИШЕ",body);
-                DarkFantasy.UI.ControlHintArt.Draw(new Rect(Screen.width-204,58,178,34),"P","Микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ"),true,mic==null);
-                GUI.Label(new Rect(Screen.width-196,92,164,20),"V — тест шума");
+                bool nativeHud=player.TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands)&&hands.HudPresentationOwner!=null;
+                GUI.Box(new Rect(Screen.width-210,20,190,125),nativeHud ? "ТИШЕ\nV — тест шума" : "ТИШЕ\nP — микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ")+"\nV — тест шума",body);
                 GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(Screen.width-196,110,160*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(Screen.width-196+160*noiseLimit,106,3,20),Texture2D.whiteTexture);GUI.color=Color.white;
             }
         }

@@ -11,6 +11,8 @@ namespace DarkFantasy.UI
         public Sprite HeldIcon;
         public HudBodyState Body;
         public string Target, Action, Held, Hands, HeldAction, Message;
+        public string MapAction, MicrophoneAction;
+        public bool MicrophoneMuted;
         public static HudBodyState ResolveBody(bool dead, bool caught, bool escaped, bool rising, bool knocked, bool crawling)
             => dead ? HudBodyState.Dead : caught ? HudBodyState.Caught : escaped ? HudBodyState.Escaped
                 : rising ? HudBodyState.Rising : knocked ? HudBodyState.KnockedDown : crawling ? HudBodyState.Crawling : HudBodyState.Standing;
