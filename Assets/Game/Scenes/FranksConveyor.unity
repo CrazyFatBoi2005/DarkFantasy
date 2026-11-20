@@ -119612,6 +119612,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: c98b3db7f9f4e417295d3419c92fdb75, type: 2}
+    - target: {fileID: 6322903216114914122, guid: 877ae7fb047154988904d528470a4cad, type: 3}
+      propertyPath: m_Interpolate
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7289117533018234107, guid: 877ae7fb047154988904d528470a4cad, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
