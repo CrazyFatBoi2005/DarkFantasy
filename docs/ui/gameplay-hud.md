@@ -1,8 +1,14 @@
 # Gameplay HUD
 
+## Compact responsive layout — 2026-11-20
+
+User requested a smaller HUD that follows the screen size. Held panel is now 250×86 logical units, status 150×48 and shortcut rows 250×26. Canvas.scaleFactor applies a continuous shared scale: max(0.75, safeHeight / 900), capped by safeWidth / 520 for narrow windows. Root stays at unit scale within Screen.safeArea. Scaling the Canvas rather than shrinking Text transforms preserves full glyphs at fractional sizes. Existing panel art, font family, colours and input ownership remain. The legacy Conveyor overlays share the same scale and safe area, with smaller header/noise panels; GUI.matrix is restored even on early return. This is a compact desktop layout; below the verified 640×360 range readability is not claimed.
+
+Validation: 44/44 focused tests passed, including scale continuity, 4K proportionality, panel bounds with safe-area insets and native HUD ownership/privacy. Actual farm-host captures reviewed at 640×360, 868×420, 1920×1080 and 3840×2160; resolution changes applied in Play. Original Game view size restored. See docs/testing/control-hint-icons/responsive/.
+
 ## Control hints — 2026-11-20
 
-Map and conveyor microphone hints now use the existing GameplayHudModel/Presenter/View, shared sliced panel, Departure Mono font, bone tint and integer scaling. Temporary line icons are ordinary non-interactive UI graphics. The map uses its configured key; microphone P appears only in the existing quiet context and shows an explicit ON/OFF caption plus an off slash. The legacy quiet overlay keeps its noise meter and suppresses its duplicate microphone binding while the shared HUD owns presentation. Player prefab and scene references require no changes; the common HUD view applies across its existing instances. This follows the user’s request to keep the base UI, not a new visual direction.
+Map and conveyor microphone hints now use the existing GameplayHudModel/Presenter/View, shared sliced panel, Departure Mono font, bone tint and responsive scaling. Temporary line icons are ordinary non-interactive UI graphics. The map uses its configured key; microphone P appears only in the existing quiet context and shows an explicit ON/OFF caption plus an off slash. The legacy quiet overlay keeps its noise meter and suppresses its duplicate microphone binding while the shared HUD owns presentation. Player prefab and scene references require no changes; the common HUD view applies across its existing instances. This follows the user’s request to keep the base UI, not a new visual direction.
 
 ## Current iteration — 2026-11-16
 

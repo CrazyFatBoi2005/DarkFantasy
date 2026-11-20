@@ -201,24 +201,32 @@ namespace DarkFantasy.FranksConveyor
         void OnGUI()
         {
             if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
-            if (Time.time < messageUntil && message == CheckpointReturnNotice)
-                GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body ?? GUI.skin.box);
-            if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
-            // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
-            if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
-            if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=17,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(14,14,12,12)};title=new GUIStyle(body){fontSize=20};}
-            GUI.Box(new Rect(18,18,420,58),"КОНВЕЕР ФРЭНКА · "+PhaseLabel(),title);
-            if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,82,420,48),"Корм "+(fed?"✓":"—")+"   Вода "+(pumped?"✓":"—")+"   Шерсть "+(brushed?"✓":"—"),body);
-            if(Time.time<messageUntil && message!=CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,140,Mathf.Min(650,Screen.width-36),112),message,body);
-            var focus=interactor!=null?interactor.Focus:null;
-            if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(Screen.width-420,90,400,110),quoits.Status,body);
-            if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(Screen.width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);
-            if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
+            var safe=Screen.safeArea;
+            float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
+            var matrix=GUI.matrix;
+            GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,Vector3.one*scale);
+            try
             {
-                bool nativeHud=player.TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands)&&hands.HudPresentationOwner!=null;
-                GUI.Box(new Rect(Screen.width-210,20,190,125),nativeHud ? "ТИШЕ\nV — тест шума" : "ТИШЕ\nP — микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ")+"\nV — тест шума",body);
-                GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(Screen.width-196,110,160*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(Screen.width-196+160*noiseLimit,106,3,20),Texture2D.whiteTexture);GUI.color=Color.white;
+                if (Time.time < messageUntil && message == CheckpointReturnNotice)
+                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body ?? GUI.skin.box);
+                if (sheepRound && (!sheepRound.IsSpawned || !sheepRound.Ready && phase == ConveyorPhase.Arrival)) return;
+                // The farm overlay draws above the pixel-world dialogue; resume it as soon as the local session closes.
+                if(player && player.TryGetComponent<WorkerDialogueInteractor>(out var dialogue) && dialogue.IsTalking) return;
+                if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};title=new GUIStyle(body){fontSize=14};}
+                GUI.Box(new Rect(18,18,300,44),"КОНВЕЕР ФРЭНКА · "+PhaseLabel(),title);
+                if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Корм "+(fed?"✓":"—")+"   Вода "+(pumped?"✓":"—")+"   Шерсть "+(brushed?"✓":"—"),body);
+                if(Time.time<messageUntil && message!=CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
+                var focus=interactor!=null?interactor.Focus:null;
+                if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
+                if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+"\n↑↓ вид   ←→ загон   E — подать лист",body);
+                if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
+                {
+                    bool nativeHud=player.TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands)&&hands.HudPresentationOwner!=null;
+                    GUI.Box(new Rect(width-188,18,170,110),nativeHud ? "ТИШЕ\nV — тест шума" : "ТИШЕ\nP — микрофон "+(mic!=null?"ВКЛ":"ВЫКЛ")+"\nV — тест шума",body);
+                    GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(width-174,98,142*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(width-174+142*noiseLimit,94,3,20),Texture2D.whiteTexture);GUI.color=Color.white;
+                }
             }
+            finally { GUI.matrix=matrix; }
         }
         string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "осмотр стада завершён" : "дневные поручения";case ConveyorPhase.DayDelivery:return "первая поставка";case ConveyorPhase.Rest:return "комната отдыха";case ConveyorPhase.NightDelivery:return "ночная смена";case ConveyorPhase.Escape:return "кража и тишина";case ConveyorPhase.Chase:return "ПОГОНЯ";case ConveyorPhase.Hub:return "замок";default:return "ингредиент получен";}}
     }

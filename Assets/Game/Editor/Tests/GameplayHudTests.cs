@@ -14,6 +14,27 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class GameplayHudTests
     {
+        [TestCase(640,360)]
+        [TestCase(800,600)]
+        [TestCase(1280,720)]
+        [TestCase(1920,1080)]
+        [TestCase(3840,2160)]
+        [TestCase(2560,1080)]
+        public void ResponsiveScaleKeepsCompactPanelsInsideTheViewport(int width,int height)
+        {
+            float scale=GameplayHudView.ResolveScale(new Rect(0,0,width,height));
+            Assert.That(scale,Is.GreaterThan(0));
+            Assert.That((150+250+36)*scale,Is.LessThanOrEqualTo(width));
+            Assert.That(176*scale,Is.LessThanOrEqualTo(height));
+            Assert.That(250*scale/width,Is.LessThan(.3f));
+        }
+        [Test]
+        public void ResponsiveScaleChangesSmoothlyAndDoublesAt4K()
+        {
+            float fullHd=GameplayHudView.ResolveScale(new Rect(0,0,1920,1080));
+            Assert.That(GameplayHudView.ResolveScale(new Rect(0,0,3840,2160)),Is.EqualTo(fullHd*2).Within(.0001f));
+            Assert.That(GameplayHudView.ResolveScale(new Rect(0,0,1600,900))-GameplayHudView.ResolveScale(new Rect(0,0,1600,899)),Is.InRange(0f,.002f));
+        }
         [Test]
         public void IncapacitationOverridesLocomotionAndUnknownNamesStayPrivate()
         {
@@ -75,6 +96,20 @@ namespace DarkFantasy.EditorTests
                 Assert.That(mapHint.GetComponentInChildren<Text>().font,Is.EqualTo(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").GetComponentInChildren<Text>().font));
                 Assert.That(micHint.GetComponentInChildren<ControlHintArt>().raycastTarget,Is.False);
                 Assert.That(micHint.GetComponentInChildren<ControlHintArt>().GetComponent<CanvasRenderer>(),Is.Not.Null);
+                foreach(var size in new[]{new Vector2(640,360),new Vector2(868,420),new Vector2(1920,1080),new Vector2(3840,2160)})
+                {
+                    var safe=new Rect(20,30,size.x-40,size.y-60);
+                    typeof(GameplayHudView).GetMethod("Layout",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(view,new object[]{safe});
+                    foreach(var name in new[]{"Body status","Held object","Map shortcut","Microphone shortcut"})
+                    {
+                        var rect=hud.transform.Find("Gameplay HUD/HUD pixel grid/"+name) as RectTransform;
+                        var corners=new Vector3[4];rect.GetWorldCorners(corners);
+                        Assert.That(corners[0].x,Is.GreaterThanOrEqualTo(safe.xMin-.01f),name);
+                        Assert.That(corners[0].y,Is.GreaterThanOrEqualTo(safe.yMin-.01f),name);
+                        Assert.That(corners[2].x,Is.LessThanOrEqualTo(safe.xMax+.01f),name);
+                        Assert.That(corners[2].y,Is.LessThanOrEqualTo(safe.yMax+.01f),name);
+                    }
+                }
                 model.MapAction="";model.MicrophoneAction="";view.Present(model);
                 Assert.That(mapHint.gameObject.activeSelf||micHint.gameObject.activeSelf,Is.False);
                 Assert.That(hud.GetComponentsInChildren<GraphicRaycaster>(),Is.Empty);
@@ -88,7 +123,7 @@ namespace DarkFantasy.EditorTests
                     c.renderMode=RenderMode.ScreenSpaceCamera;c.worldCamera=camera;c.planeDistance=1;
                     var grid=c.transform.GetChild(0) as RectTransform;
                     grid.anchorMin=grid.anchorMax=grid.pivot=new Vector2(.5f,.5f);grid.anchoredPosition=Vector2.zero;
-                    grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one*2;
+                    grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one;c.scaleFactor=2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;
                     pixels.ReadPixels(new Rect(0,0,1600,896),0,0);pixels.Apply();
                     Directory.CreateDirectory("output/gameplay-hud");File.WriteAllBytes("output/gameplay-hud/unity-hud.png",pixels.EncodeToPNG());
@@ -96,7 +131,7 @@ namespace DarkFantasy.EditorTests
                     model.Hands="BOTH HANDS";model.Held="Heavy crate";
                     model.HeldAction="E — put down\nWheel — rotate · R — tilt";
                     view.Present(model);
-                    grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one*2;
+                    grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one;c.scaleFactor=2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;
                     pixels.ReadPixels(new Rect(0,0,1600,896),0,0);pixels.Apply();
                     File.WriteAllBytes("output/gameplay-hud/unity-heavy-carry.png",pixels.EncodeToPNG());
