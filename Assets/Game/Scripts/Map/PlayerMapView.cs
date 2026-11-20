@@ -294,6 +294,8 @@ namespace DarkFantasy.Map
             int oldDepth = GUI.depth;
             GUI.depth = -100;
             if (IsMapVisible) DrawMap();
+            else if (!IsOpen && ActorCanRead && !actionLocks.IsBlocked && DarkFantasy.UI.GameplayCursor.Locked)
+                DarkFantasy.UI.ControlHintArt.Draw(new Rect(Screen.width - 202, Screen.height - 166, 190, 36), toggleKey.ToString(), "Карта");
             GUI.depth = oldDepth;
         }
         private void DrawMap()
