@@ -12,13 +12,17 @@ Unity imports the models from the ignored local Resources directory. Play Mode a
 
 - 46 live or dead trees on the forest approach use the new visuals. Distant trees and the NightMeshy landmarks retain their authored models. The trunks retain their measured height, terrain base and original collision. When an original uses the vegetation wind shader, the replacement inherits its wind settings.
 - 104 prop placements use 24 catalog models. Their scene instances point to reusable imported assets. The canonical house prefab and its test-scene consumers retain their authored visuals.
-- The scene retains its gameplay objects, collider definitions, doors, lighting and palette. The separate playability repair is tracked in PR #89.
+- The scene retains its gameplay objects, collider definitions, doors, lighting and palette. The scene includes the playability changes merged in PR #89.
 
-## Play Mode verification
+## Verification
 
-Launched the authored solo session on the PR base using Unity 6000.5.10f1. Checked every bound tree and prop after loading the scene. All 46 trees had working alpha cutouts and proper terrain seating, and 42 inherited wind. Replacement tree triangles left all 126 sampled road sightlines unobstructed. All 104 props retained the checked position and size. The before/after run preserved the same set of enabled colliders and the 0.7 Readable palette strength.
+Rechecked in Unity 6000.5.10f1 after merging the playability changes from main. Checked every bound tree and prop after loading the scene. All 46 trees had working alpha cutouts and proper terrain seating, and 42 inherited wind. Replacement tree triangles left all 126 sampled road sightlines unobstructed. All 104 props retained the checked position and size. The before/after run preserved the same set of enabled colliders and the 0.7 Readable palette strength.
 
-The spawned Watcher’s CharacterController swept the 90 m cart road, 55 m footpath and 7.3 m house corridor with matching results before and after. The corridor sweep began on the interior side of the closed entry door. This check covers placement and traversal in the changed area. It does not exercise the conveyor mission, the lift or multiplayer.
+The spawned Watcher’s CharacterController swept the 90 m cart road, 55 m footpath and 7.3 m house corridor with matching results before and after. The corridor sweep began on the interior side of the closed entry door.
+
+A separate nine-minute graphical solo run used ordinary virtual keyboard and mouse input from the arrival portal through the final ritual. Both intake deliveries, the inspection ramp in both directions, both lift rides, five day manifests, two night manifests, release from the first dock, the stable carried sheep pose, key pickup, front door, chase and forest portal all passed. The final phase was Complete. The sheep was in the circle and the ingredient was visible. Multiplayer and standalone builds were outside this verification.
+
+Edit Mode passed 28/28 tests in FranksConveyorTests, TerrainRemodelTests and VegetationWindTests.
 
 | Matched Play Mode views |
 | --- |
@@ -27,6 +31,7 @@ The spawned Watcher’s CharacterController swept the 90 m cart road, 55 m footp
 | [Shelves, storage and small props](franks-conveyor-catalog-art/storage.jpg) |
 | [Tableware](franks-conveyor-catalog-art/tableware.jpg) |
 | [Yard, forest rocks and bunker bed](franks-conveyor-catalog-art/exterior-and-bunker.jpg) |
+| [End-to-end solo run](franks-conveyor-catalog-art/solo-route.jpg) |
 
 Pairs use the same camera and live scene lighting. The prop sheets lift both sides equally for readability. Each changed prop model has one pair even where it is used more than once.
 
