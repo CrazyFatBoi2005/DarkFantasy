@@ -1,0 +1,21 @@
+Frank’s Conveyor catalog visuals
+
+PSX Furniture Free by heyheythere — https://heyheythere.itch.io/psx-furniture-free — CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Chair, armchair, book stack and wardrobe. The original texture atlas is embedded in the GLB files. Visuals are scaled and positioned for the existing scene props.
+
+Retro Medieval/Fantasy Building Kit by chilly_durango — https://chilly-durango.itch.io/medieval-building-parts — CC0 1.0
+Individual meshes exported from the supplied Blender file. Wood and fabric materials use textures from the same kit.
+
+Medieval Café Asset Pack by Syntaxes of Play — https://synofplay.itch.io/medieval-caf-asset-pack-free — CC0 1.0
+
+Interiors & Furniture by Avramania — https://avramania.itch.io/interiors-furniture — CC0 1.0
+
+Going Medieval by ValseKamerplant — https://valsekamerplant.itch.io/psx-style-going-medieval — CC0 1.0
+
+Cryptstone Dungeon Kit — https://elliottfhotmailfr.itch.io/cryptstone-dungeon-kit — CC0 1.0
+
+3D Retro World by Mutum Studios — https://mutum-studios.itch.io/3d-retroworld — pack author’s license
+
+Retro Tree Pack by Pizza Doggy — https://pizzadoggy.itch.io/retro-tree-pack — pack author’s license
+Downloaded independently and installed locally. The game uses the tested Low Res tree_rt_1 and dead_tree_rt_1 models.
