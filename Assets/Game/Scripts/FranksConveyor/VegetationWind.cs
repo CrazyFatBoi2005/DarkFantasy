@@ -32,6 +32,12 @@ namespace DarkFantasy.FranksConveyor
             baselineLean = Mathf.Max(0,authoredLean);stiffness=Mathf.Clamp(bendExponent,1,4);flutterRate=Mathf.Clamp(leafRate,1,8);
             if (isActiveAndEnabled) Apply();
         }
+        public void ConfigureFrom(VegetationWind source, Renderer[] renderers, Bounds plantBounds)
+        {
+            Configure(renderers, plantBounds, source.amplitude, source.flutter, source.baselineLean,
+                source.stiffness, source.flutterRate);
+        }
+
         void OnEnable() { Apply(); }
         void OnValidate()
         {

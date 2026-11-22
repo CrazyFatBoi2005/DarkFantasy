@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace DarkFantasy.FranksConveyor
 {
@@ -20,6 +21,7 @@ namespace DarkFantasy.FranksConveyor
 
         [SerializeField] Placement[] placements = Array.Empty<Placement>();
         readonly List<(Renderer source, GameObject visual)> active = new();
+        readonly Dictionary<Material, Material> windMaterials = new();
 
         void OnEnable()
         {
@@ -55,6 +57,7 @@ namespace DarkFantasy.FranksConveyor
                     renderer.shadowCastingMode = source.shadowCastingMode;
                     renderer.receiveShadows = source.receiveShadows;
                 }
+                ApplyWind(source, visual, renderers);
                 source.forceRenderingOff = true;
                 active.Add((source, visual));
             }
@@ -72,6 +75,54 @@ namespace DarkFantasy.FranksConveyor
                 }
             }
             active.Clear();
+            foreach (var material in windMaterials.Values) Destroy(material);
+            windMaterials.Clear();
+        }
+
+        void ApplyWind(Renderer source, GameObject visual, Renderer[] renderers)
+        {
+            var originalWind = source.GetComponentInParent<VegetationWind>();
+            if (!originalWind || !originalWind.enabled) return;
+
+            Shader shader = null;
+            foreach (var material in source.sharedMaterials)
+                if (material && material.shader.name == "DarkFantasy/Vegetation Wind Lit")
+                {
+                    shader = material.shader;
+                    break;
+                }
+            if (!shader) return;
+
+            foreach (var renderer in renderers)
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var gltf = materials[i];
+                    if (!gltf || !gltf.HasTexture("baseColorTexture")) continue;
+                    if (!windMaterials.TryGetValue(gltf, out var wind))
+                    {
+                        bool cutout = gltf.IsKeywordEnabled("_ALPHATEST_ON");
+                        wind = new Material(shader) { name = gltf.name + " wind" };
+                        wind.SetTexture("_BaseMap", gltf.GetTexture("baseColorTexture"));
+                        wind.SetFloat("_Smoothness", 0);
+                        wind.SetFloat("_Cull", (float)CullMode.Off);
+                        wind.SetFloat("_AlphaClip", cutout ? 1 : 0);
+                        wind.SetFloat("_Cutoff", .5f);
+                        wind.SetShaderPassEnabled("MotionVectors", false);
+                        if (cutout)
+                        {
+                            wind.EnableKeyword("_ALPHATEST_ON");
+                            wind.SetOverrideTag("RenderType", "TransparentCutout");
+                            wind.renderQueue = (int)RenderQueue.AlphaTest;
+                        }
+                        windMaterials.Add(gltf, wind);
+                    }
+                    materials[i] = wind;
+                }
+                renderer.sharedMaterials = materials;
+            }
+            visual.AddComponent<VegetationWind>().ConfigureFrom(originalWind, renderers, BoundsOf(renderers));
         }
 
         static Bounds BoundsOf(Renderer[] renderers)
