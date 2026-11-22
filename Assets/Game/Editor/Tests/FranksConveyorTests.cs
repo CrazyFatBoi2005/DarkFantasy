@@ -159,7 +159,12 @@ namespace DarkFantasy.EditorTests
         public void FarmDoorUsesTheSameReachForAimAndUse()
         {
             var root = new GameObject("Interaction range test");
-            var actor = root.AddComponent<ConveyorPlayerInteraction>();
+            var player = new GameObject("Player");
+            player.transform.SetParent(root.transform);
+            var actor = player.AddComponent<ConveyorPlayerInteraction>();
+            var body = player.AddComponent<BoxCollider>();
+            body.center = new Vector3(0, 1.2f, .5f);
+            body.size = new Vector3(.4f, .4f, .2f);
             var door = new GameObject("Door");
             door.transform.SetParent(root.transform);
             var panel = door.AddComponent<BoxCollider>();
@@ -172,7 +177,7 @@ namespace DarkFantasy.EditorTests
             {
                 door.transform.position = new Vector3(0, 1.2f, actor.Reach + .10f);
                 Physics.SyncTransforms();
-                Assert.AreSame(control, actor.PickTarget(aim), "Use the near face of the door just inside the configured reach.");
+                Assert.AreSame(control, actor.PickTarget(aim), "Ignore the actor's own collider and use the near face inside reach.");
                 actor.PickTarget(aim).Use(actor);
                 Assert.AreEqual("закрыть дверь", hinge.Label);
 
@@ -189,7 +194,9 @@ namespace DarkFantasy.EditorTests
         public void StoryLockAndObstructionPreventBothDoorFocusAndUse()
         {
             var root = new GameObject("Interaction visibility test");
-            var actor = root.AddComponent<ConveyorPlayerInteraction>();
+            var player = new GameObject("Player");
+            player.transform.SetParent(root.transform);
+            var actor = player.AddComponent<ConveyorPlayerInteraction>();
             var door = new GameObject("Door");
             door.transform.SetParent(root.transform);
             door.transform.position = new Vector3(0, 1.2f, 2.16f);
@@ -283,6 +290,8 @@ namespace DarkFantasy.EditorTests
                 var dock=new GameObject("Dock").transform;dock.SetParent(root.transform);
                 var entries=new ConveyorAnimal[8];for(int i=0;i<8;i++)entries[i]=new ConveyorAnimal{name="Animal "+i,features="test",pen=0};
                 var sorting=root.AddComponent<ConveyorSorting>();sorting.Configure(entries,platform,new[]{dock},new[]{dock},null);sorting.StartBatch();
+                Assert.IsNull(sorting.TakeCurrent());
+                Assert.IsTrue(sorting.Active, "A missing visual must leave the current cargo available.");
                 sorting.Species(1);Assert.IsFalse(sorting.Submit());Assert.AreEqual(0,sorting.Index);Assert.IsTrue(sorting.Active);sorting.Species(-1);
                 for(int i=0;i<5;i++){for(int j=0;j<i;j++)sorting.Species(1);Assert.IsTrue(sorting.Submit());}
                 Assert.IsFalse(sorting.Active);Assert.AreEqual(5,sorting.Index);
