@@ -279,8 +279,8 @@ namespace DarkFantasy.EditorTests
             BodyOnServer(2).transform.position = new Vector3(100f, 0f, 0f);
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The host gets a refusal");
-            StringAssert.Contains("2/3 рядом", refusals[0][0]);
-            StringAssert.Contains("Ждём: Player " + (far + 1), refusals[0][0], "The missing player is named");
+            StringAssert.Contains("2/3 nearby", refusals[0][0]);
+            StringAssert.Contains("Waiting for: Player " + (far + 1), refusals[0][0], "The missing player is named");
             // The banner stays in the upper centre and never reaches the right quarter of the screen (currency HUD).
             var notice = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None).Where(c => c.name == "Dialogue UI")
                 .Select(c => c.transform.Find("Notice") as RectTransform).FirstOrDefault(r => r != null);
@@ -553,12 +553,12 @@ namespace DarkFantasy.EditorTests
             yield return WaitVoting("ask", 0, 1, 2);
             DialogueDirector.AliveCheck = id => id != victim; // the death hook; SkeletonBody.AshDead goes through the same check
             yield return WaitTerminal("A death ends the session for everybody", 0, 1, 2);
-            StringAssert.Contains("Player " + (victim + 1), Last(0).Notice); StringAssert.Contains("выбыл", Last(0).Notice);
+            StringAssert.Contains("Player " + (victim + 1), Last(0).Notice); StringAssert.Contains("left play", Last(0).Notice);
             yield return new WaitForSeconds(.4f);
             HostDir.RequestStart(SourceId);
             yield return Until(() => refusals[0].Count == 1, "The restart is refused");
             StringAssert.Contains("Player " + (victim + 1), refusals[0][0], "The refusal names the player");
-            StringAssert.Contains("выбыл", refusals[0][0]);
+            StringAssert.Contains("left play", refusals[0][0]);
             Assert.AreEqual(0, HostDir.ActiveGroupCount);
         }
 
@@ -944,7 +944,7 @@ namespace DarkFantasy.EditorTests
             Assert.IsTrue(focus.Sequence.BeginFor(0));
             yield return Until(() => focus.Cancelled == 2, "The time limit cancels the sequence");
             Assert.AreEqual(1, focus.Finished); Assert.AreEqual(0, HostDir.ActiveSoloCount);
-            StringAssert.Contains("время", completions.Last().Notice);
+            StringAssert.Contains("timed out", completions.Last().Notice);
 
             // 4. A higher-priority event interrupts explicitly.
             focus.Step.MaxSeconds = 0f;

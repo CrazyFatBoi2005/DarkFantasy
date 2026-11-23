@@ -85,7 +85,7 @@ namespace DarkFantasy.Dialogue
 
             // The chosen line itself is shown over the player who speaks it (see SoloObserverLabels), not here.
             caption.Root.gameObject.SetActive(!chosen);
-            if (unanimous) caption.Set("Единогласие", DialogueTexts.Chosen(chosenText));
+            if (unanimous) caption.Set("Unanimous", DialogueTexts.Chosen(chosenText));
             else if (!chosen) caption.Set(s.NodeSpeaker, s.Line);
 
             bool rows = voting || line;
@@ -106,9 +106,9 @@ namespace DarkFantasy.Dialogue
             }
 
             // The counter counts players, never weight: a Charisma vote is still one voter.
-            counter.text = voting ? DialogueTexts.Voted(votedCount, s.Voters.Length) : chosen ? ChosenHeader(s, localId) : unanimous ? "" : "Сейчас откроется голосование";
+            counter.text = voting ? DialogueTexts.Voted(votedCount, s.Voters.Length) : chosen ? ChosenHeader(s, localId) : unanimous ? "" : "Voting will open shortly";
             counter.gameObject.SetActive(counter.text.Length > 0);
-            status.text = voting ? StatusText(s, localId, voted, local) : chosen && s.Replayed ? "Ответ уже был выбран раньше — он не переигрывается" : "";
+            status.text = voting ? StatusText(s, localId, voted, local) : chosen && s.Replayed ? "This answer was already chosen and cannot be replayed" : "";
             status.gameObject.SetActive(status.text.Length > 0);
             charisma.text = voting && weight > 1 ? DialogueTexts.CharismaHint : "";
             charisma.gameObject.SetActive(charisma.text.Length > 0);
@@ -120,14 +120,14 @@ namespace DarkFantasy.Dialogue
         private void RenderBar(GroupSnapshot s, LocalVoteView local, bool voting, bool voted)
         {
             bool canConfirm = voting && !voted && !local.Sent && local.Selection >= 0 && local.Selection < s.Choices.Length;
-            bar.Buttons[0].Set(voted ? "Голос принят" : local.Sent ? "Отправляем…" : "Подтвердить  (Enter)", voting, canConfirm, canConfirm);
-            bar.Buttons[1].Set("Меньше движения: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetCancel(local.CancelProgress > 0f ? "Прерываем для всех…" : "Прервать для всех — держи", local.CancelProgress);
-            bar.SetHint((voting && !voted ? "↑↓ / щелчок — выбор · «Подтвердить» / Enter — голос" : "Ждём всех участников") + " · держи Esc — прервать · коротко Esc — меню");
+            bar.Buttons[0].Set(voted ? "Vote accepted" : local.Sent ? "Sending…" : "Confirm  (Enter)", voting, canConfirm, canConfirm);
+            bar.Buttons[1].Set("Reduced motion: " + (local.ReducedMotion ? "on" : "off") + "  (M)", true, true, false);
+            bar.SetCancel(local.CancelProgress > 0f ? "Cancelling for everyone…" : "Hold to cancel for everyone", local.CancelProgress);
+            bar.SetHint((voting && !voted ? "↑↓ / click — select · Confirm / Enter — vote" : "Waiting for everyone") + " · hold Esc — cancel · tap Esc — menu");
         }
 
         private string ChosenHeader(GroupSnapshot s, ulong localId)
-            => (s.ResultSpeakerId == localId ? "Ты говоришь" : "Говорит " + s.ResultSpeakerName) + (s.Unanimous ? " — единогласное решение" : "");
+            => (s.ResultSpeakerId == localId ? "You are speaking" : "Speaking: " + s.ResultSpeakerName) + (s.Unanimous ? " — unanimous decision" : "");
 
         private static int PickOf(GroupSnapshot s, ulong id)
         {
@@ -142,7 +142,7 @@ namespace DarkFantasy.Dialogue
             {
                 if (v.Pick != choice) continue;
                 if (builder.Length > 0) builder.Append(", ");
-                builder.Append(v.Name); if (v.ClientId == localId) builder.Append(" (ты)");
+                builder.Append(v.Name); if (v.ClientId == localId) builder.Append(" (you)");
                 if (v.Weight > 1) builder.Append(" ×").Append(v.Weight); // Charisma: this vote counts twice
             }
             return builder.ToString();
@@ -159,11 +159,11 @@ namespace DarkFantasy.Dialogue
                     if (builder.Length > 0) builder.Append(", ");
                     builder.Append(v.Name);
                 }
-                return "Твой голос принят. Ждём: " + builder + Dots(local);
+                return "Your vote was accepted. Waiting for: " + builder + Dots(local);
             }
-            if (local.Sent) return "Голос отправлен, ждём подтверждения сервера" + Dots(local);
+            if (local.Sent) return "Vote sent. Waiting for server confirmation" + Dots(local);
             if (!string.IsNullOrEmpty(local.Rejection)) return local.Rejection;
-            return local.Selection < 0 ? "Выбери ответ" : "Нажми «Подтвердить» или Enter";
+            return local.Selection < 0 ? "Choose an answer" : "Press Confirm or Enter";
         }
 
         // A waiting indicator that does not move when reduced motion is on.

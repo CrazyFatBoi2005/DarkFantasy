@@ -14,7 +14,7 @@ namespace DarkFantasy.FranksConveyor
 {
     public sealed partial class ConveyorLevel
     {
-        private const string CheckpointReturnNotice = "Команда вернулась к последней контрольной точке.";
+        private const string CheckpointReturnNotice = "The party returned to the last checkpoint.";
         private readonly FarmPartyCheckpoint<CheckpointWorld> partyCheckpoint = new();
         private PartyFailureCutscene partyFailure;
         private Transform pendingDefeat;
@@ -266,7 +266,7 @@ namespace DarkFantasy.FranksConveyor
             frankCatches.TryGetValue(body.BodyId, out int count);
             frankCatches[body.BodyId] = count + 1;
             if (TryResetDeadParty()) return true;
-            Say("Фрэнк поймал напарника. Подбери его череп и удерживай ЛКМ для восстановления.");
+            Say("Frank caught a teammate. Pick up their skull and hold LMB to revive them.");
             return false;
         }
 

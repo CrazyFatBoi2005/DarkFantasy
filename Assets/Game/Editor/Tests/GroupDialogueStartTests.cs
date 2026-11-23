@@ -22,7 +22,7 @@ namespace DarkFantasy.EditorTests
             var d = Group(Roster(1f, 2f, 3f, 20f));
             Assert.IsFalse(d.Allowed); Assert.AreEqual(StartRefusal.TeamIncomplete, d.Refusal);
             CollectionAssert.AreEqual(new ulong[] { 3 }, d.Missing);
-            StringAssert.StartsWith("Соберите всю команду: 3/4 рядом", d.Message); StringAssert.Contains("Ждём: Игрок 4", d.Message);
+            StringAssert.StartsWith("Gather the whole party: 3/4 nearby", d.Message); StringAssert.Contains("Waiting for: Игрок 4", d.Message);
         }
 
         [Test] public void Row5_PlayerExactlyOnTheBoundaryIsInsideAndFurtherIsNot()
@@ -35,7 +35,7 @@ namespace DarkFantasy.EditorTests
         [Test] public void Row6_OnePlayerCannotStartGroupAndTheRefusalSaysWhy()
         {
             var d = Group(Roster(1f));
-            Assert.IsFalse(d.Allowed); Assert.AreEqual(StartRefusal.NeedTeam, d.Refusal); Assert.AreEqual("Для этого разговора нужна команда", d.Message);
+            Assert.IsFalse(d.Allowed); Assert.AreEqual(StartRefusal.NeedTeam, d.Refusal); Assert.AreEqual("This conversation requires a party", d.Message);
         }
 
         [Test] public void Row6_SoloFallbackRunsOnePlayerGroupAsSoloButStillChecksDistance()

@@ -186,10 +186,10 @@ namespace DarkFantasy.Dialogue
                 var state = !finished ? RowState.Normal : legendChoice[row] == s.ChosenIndex ? RowState.Winner : RowState.Loser;
                 legend.Set(row, (legendChoice[row] + 1) + ". " + s.Choices[legendChoice[row]].Text, LegendVoters(s, legendChoice[row]), state, WheelView.ColorOf(legendChoice[row]));
             }
-            title.text = "Голоса разошлись — решает колесо";
+            title.text = "Votes differ — the wheel decides";
             string chosen = s.ChosenIndex >= 0 && s.ChosenIndex < s.Choices.Length ? s.Choices[s.ChosenIndex].Text : "";
-            result.text = finished ? DialogueTexts.Chosen(chosen) + "\nГоворит: " + s.ResultSpeakerName
-                : "Чем больше голосов за ответ, тем шире его доля.";
+            result.text = finished ? DialogueTexts.Chosen(chosen) + "\nSpeaking: " + s.ResultSpeakerName
+                : "More votes give an answer a larger slice.";
             sync.text = SyncText(s, serverNow, started, finished, local);
             RenderBar(local);
         }
@@ -197,18 +197,18 @@ namespace DarkFantasy.Dialogue
         private string SyncText(GroupSnapshot s, double now, bool started, bool finished, LocalVoteView local)
         {
             double end = s.WheelStart + s.SpinSeconds + s.HoldSeconds;
-            if (!started) return "Колесо сейчас закрутится" + (local.ReducedMotion ? "" : "…");
-            if (now > end + 1.5) return "Ждём синхронизации с сервером…";
+            if (!started) return "The wheel will spin shortly" + (local.ReducedMotion ? "" : "…");
+            if (now > end + 1.5) return "Waiting for server synchronization…";
             if (finished) return "";
-            return local.ReducedMotion ? "Уменьшенное движение: итог показан сразу, продолжение у всех в один момент" : "";
+            return local.ReducedMotion ? "Reduced motion: result shown immediately; everyone continues together" : "";
         }
 
         private void RenderBar(LocalVoteView local)
         {
             bar.Buttons[0].Set("", false, false, false);
-            bar.Buttons[1].Set("Меньше движения: " + (local.ReducedMotion ? "вкл" : "выкл") + "  (M)", true, true, false);
-            bar.SetCancel(local.CancelProgress > 0f ? "Прерываем для всех…" : "Прервать для всех — держи", local.CancelProgress);
-            bar.SetHint("Исход одинаков у всех · держи Esc — прервать · коротко Esc — меню");
+            bar.Buttons[1].Set("Reduced motion: " + (local.ReducedMotion ? "on" : "off") + "  (M)", true, true, false);
+            bar.SetCancel(local.CancelProgress > 0f ? "Cancelling for everyone…" : "Hold to cancel for everyone", local.CancelProgress);
+            bar.SetHint("Same result for everyone · hold Esc — cancel · tap Esc — menu");
         }
 
         private void BuildLegend(GroupSnapshot s)
@@ -231,7 +231,7 @@ namespace DarkFantasy.Dialogue
                 if (sector.ChoiceIndex != choice) continue;
                 total += sector.Weight;
             }
-            builder.Append("голоса: ").Append(total).Append(" — ");
+            builder.Append("votes: ").Append(total).Append(" — ");
             bool first = true;
             foreach (var sector in s.Sectors)
             {

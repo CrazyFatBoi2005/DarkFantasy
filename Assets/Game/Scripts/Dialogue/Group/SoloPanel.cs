@@ -40,8 +40,8 @@ namespace DarkFantasy.Dialogue
                 bool picked = i == selection;
                 list.Set(i, (picked ? "› " : "") + (i + 1) + ". " + node.Choices[i].Text, "", picked ? RowState.Selected : RowState.Normal, Color.clear);
             }
-            bar.Buttons[0].Set("Уйти из разговора  (Esc)", true, true, false);
-            bar.SetHint(node.Waiting ? "Твоя реплика звучит…" : "↑↓ / мышь — выбор · Enter, цифра, щелчок — ответ");
+            bar.Buttons[0].Set("Leave conversation  (Esc)", true, true, false);
+            bar.SetHint(node.Waiting ? "You are speaking…" : "↑↓ / mouse — select · Enter, number, click — answer");
         }
     }
 }

@@ -347,11 +347,11 @@ namespace DarkFantasy.FranksConveyor
                 if (!CanReach(player, animals[index].HeadPosition, animals[index].transform)) return;
                 if ((command == Command.Anomaly) != (index == 1))
                 {
-                    HintRpc("Фрэнк: Погляди на глаза ещё раз.", RpcTarget.Single(id, RpcTargetUse.Temp));
+                    HintRpc("Frank: check the eyes again.", RpcTarget.Single(id, RpcTargetUse.Temp));
                     return;
                 }
                 flock[index] = new SheepState { Owner = id, Status = Step.Leading };
-                HintRpc(index == 0 ? "Фрэнк: Веди её за соседнюю калитку." : "Фрэнк: В карантин. Подведи к открытой клетке.",
+                HintRpc(index == 0 ? "Frank: lead it through the next gate." : "Frank: quarantine. Lead it to the open cage.",
                     RpcTarget.Single(id, RpcTargetUse.Temp));
             }
             else if (state.Status == Step.Leading && index == 1 && command == Command.Cage
@@ -519,15 +519,15 @@ namespace DarkFantasy.FranksConveyor
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };
             int count = (flock[0].Status == Step.Delivered ? 1 : 0) + (flock[1].Status == Step.Delivered ? 1 : 0);
-            string task = !Briefed ? "Подойдите к Фрэнку у крыльца всей командой." : HouseClosed ? $"Осмотр стада · {count}/2 доставлено" : "Войдите в дом всей командой. Выход во двор — прямо.";
+            string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? $"Flock inspection · {count}/2 delivered" : "Enter the house with your whole party. The yard exit is straight ahead.";
             GUI.Box(new Rect(18, 18, 435, 44), task, style);
-            string action = localSheep >= 0 ? "Мышь — повернуть голову    1 — В порядке    2 — В карантин    E — отпустить"
-                : focusedCage ? "E — посадить в клетку" : focusedLead ? "E — отпустить овцу"
-                : focusedSheep ? "E — осмотреть овцу" : null;
+            string action = localSheep >= 0 ? "Mouse — turn head    1 — Healthy    2 — Quarantine    E — release"
+                : focusedCage ? "E — place in cage" : focusedLead ? "E — release sheep"
+                : focusedSheep ? "E — inspect sheep" : null;
             if (action == null)
                 for (int i = 0; i < flock.Count; i++)
                     if (flock[i].Owner == NetworkManager.LocalClientId && flock[i].Status == Step.Leading)
-                        action = i == 0 ? "Ведите в соседний загон" : "Ведите к открытой клетке";
+                        action = i == 0 ? "Lead it to the next pen" : "Lead it to the open cage";
             if (action != null) GUI.Box(new Rect(Screen.width / 2f - 365, Screen.height - 90, 730, 55), action, style);
             if (Time.unscaledTime < hintUntil) GUI.Box(new Rect(18, 70, 440, 50), hint, style);
         }

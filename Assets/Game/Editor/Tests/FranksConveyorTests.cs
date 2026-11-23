@@ -179,13 +179,13 @@ namespace DarkFantasy.EditorTests
                 Physics.SyncTransforms();
                 Assert.AreSame(control, actor.PickTarget(aim), "Ignore the actor's own collider and use the near face inside reach.");
                 actor.PickTarget(aim).Use(actor);
-                Assert.AreEqual("закрыть дверь", hinge.Label);
+                Assert.AreEqual("close door", hinge.Label);
 
                 door.transform.position += Vector3.forward * .2f;
                 Physics.SyncTransforms();
                 Assert.IsNull(actor.PickTarget(aim));
                 control.Use(actor);
-                Assert.AreEqual("закрыть дверь", hinge.Label, "Outside reach must reject direct use too.");
+                Assert.AreEqual("close door", hinge.Label, "Outside reach must reject direct use too.");
             }
             finally { Object.DestroyImmediate(root); }
         }
@@ -213,14 +213,14 @@ namespace DarkFantasy.EditorTests
                 Physics.SyncTransforms();
                 Assert.IsNull(actor.PickTarget(aim), "The camera can see over the wall, but the action path is blocked.");
                 control.Use(actor);
-                Assert.AreEqual("открыть дверь", hinge.Label);
+                Assert.AreEqual("open door", hinge.Label);
                 wall.SetActive(false);
                 Physics.SyncTransforms();
                 Assert.AreSame(control, actor.PickTarget(aim));
                 hinge.Configure(100, controlledByStory: true);
                 Assert.IsNull(actor.PickTarget(aim));
                 control.Use(actor);
-                Assert.AreEqual("открыть дверь", hinge.Label);
+                Assert.AreEqual("open door", hinge.Label);
             }
             finally { Object.DestroyImmediate(wall); Object.DestroyImmediate(root); }
         }
