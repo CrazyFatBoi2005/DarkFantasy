@@ -56,6 +56,31 @@ namespace DarkFantasy.EditorTests
             }
         }
 
+        [TestCase("Wood boot support", "HouseInteriorStone64", "Landing", FrankSurface.Wood)]
+        [TestCase(null, "HouseInteriorOak64", "Corridor", FrankSurface.Wood)]
+        [TestCase(null, "HouseInteriorStone64", "Basement slab", FrankSurface.Stone)]
+        [TestCase(null, null, "Gravel road", FrankSurface.Gravel)]
+        [TestCase(null, null, "Relief", FrankSurface.Soil)]
+        public void FrankContactsUseTheSupportMaterial(string physics, string render, string name, FrankSurface expected)
+            => Assert.AreEqual(expected, FrankContactAudio.ResolveSurface(physics, render, name));
+
+        [Test]
+        public void TheGroundMeshDistinguishesPackedRoadFromLeafLitter()
+        {
+            Assert.AreEqual(FrankSurface.Soil, FrankContactAudio.TerrainSurface(new Vector2(.2f, -30f), new Vector2(999f, 2.8f)));
+            Assert.AreEqual(FrankSurface.Soil, FrankContactAudio.TerrainSurface(new Vector2(4f, -65f), new Vector2(.3f, 2.8f)));
+            Assert.AreEqual(FrankSurface.Litter, FrankContactAudio.TerrainSurface(new Vector2(4f, -30f), new Vector2(999f, 2.8f)));
+        }
+
+        [Test]
+        public void AttackPoseReachesAuthoredContactAtTheDamageBoundary()
+        {
+            const float contact = .55f;
+            Assert.AreEqual(0f, FrankCharacter.AttackClipTime(0f, contact));
+            Assert.AreEqual(contact, FrankCharacter.AttackClipTime(1f, contact));
+            Assert.AreEqual(1f, FrankCharacter.AttackClipTime(2f, contact));
+        }
+
         [Test]
         public void TheFrankPrefabPlaysClipsThroughAHumanoidAvatar()
         {
@@ -70,6 +95,17 @@ namespace DarkFantasy.EditorTests
             var states = controller.layers[0].stateMachine.states.Select(s => s.state.name).ToArray();
             CollectionAssert.Contains(states, FrankCharacter.IdleState);
             CollectionAssert.Contains(states, FrankCharacter.WalkState);
+            CollectionAssert.Contains(states, FrankCharacter.RunState);
+            CollectionAssert.Contains(states, FrankCharacter.ShoveState);
+            CollectionAssert.Contains(states, FrankCharacter.StrikeState);
+            Assert.IsNotNull(animator.GetComponent<FrankContactAudio>());
+            foreach (var attack in controller.layers[0].stateMachine.states.Where(child =>
+                         child.state.name == FrankCharacter.ShoveState || child.state.name == FrankCharacter.StrikeState))
+            {
+                Assert.IsNotNull(attack.state.motion);
+                Assert.AreEqual(FrankCharacter.AttackTimeParameter, attack.state.timeParameter);
+                Assert.IsTrue(attack.state.timeParameterActive);
+            }
             Assert.IsNotNull(animator.GetComponent<FrankCharacter>());
             Assert.IsNotNull(animator.GetComponent<FrankDialogueHead>());
         }

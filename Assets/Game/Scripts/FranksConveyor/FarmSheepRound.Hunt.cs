@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.Frank;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ namespace DarkFantasy.FranksConveyor
         {
             public ConveyorPhase Phase;
             public FrankHuntStage Stage;
+            public FrankAttack Attack;
+            public double AttackStarted;
             public bool HasKey, DoorOpen, HasSheep, FrankActive;
             public ulong Carrier;
             public Vector3 FrankPosition, SheepPosition;
@@ -22,6 +25,8 @@ namespace DarkFantasy.FranksConveyor
             {
                 serializer.SerializeValue(ref Phase);
                 serializer.SerializeValue(ref Stage);
+                serializer.SerializeValue(ref Attack);
+                serializer.SerializeValue(ref AttackStarted);
                 serializer.SerializeValue(ref HasKey);
                 serializer.SerializeValue(ref DoorOpen);
                 serializer.SerializeValue(ref HasSheep);
@@ -33,6 +38,7 @@ namespace DarkFantasy.FranksConveyor
             }
 
             public bool Equals(HuntState other) => Phase == other.Phase && Stage == other.Stage &&
+                Attack == other.Attack && AttackStarted.Equals(other.AttackStarted) &&
                 HasKey == other.HasKey && DoorOpen == other.DoorOpen && HasSheep == other.HasSheep &&
                 FrankActive == other.FrankActive && Carrier == other.Carrier &&
                 FrankPosition.Equals(other.FrankPosition) && FrankRotation.Equals(other.FrankRotation) &&
@@ -65,6 +71,17 @@ namespace DarkFantasy.FranksConveyor
         private void EscapeInteractionRpc(FarmAction action, RpcParams rpc = default)
         {
             if (CheckpointLevel) CheckpointLevel.RemoteEscapeInteraction(action, Player(rpc.Receive.SenderClientId));
+        }
+
+        internal void SendFrankContact(Vector3 feet, bool heavy)
+        {
+            if (IsSpawned && IsServer) FrankContactRpc(feet, heavy);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void FrankContactRpc(Vector3 feet, bool heavy)
+        {
+            if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, heavy);
         }
 
         internal void PlayEscapeBleat(Vector3 position)

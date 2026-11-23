@@ -3,11 +3,10 @@ using UnityEngine;
 namespace DarkFantasy.Feedback
 {
     /// <summary>
-    /// Applies the shake on top of the head camera's own pose. The head camera writes the camera pose every frame (order
-    /// 150); this runs after it and adds a short thud: a quick dip and a small tilt that decay in about a third of a second.
+    /// Applies a short local thud after PlayerHeadCamera and the routed first-person camera in SkeletonBody have set the pose.
     /// If nothing rewrote the camera since the last shaken frame, the previous offset is removed first, so offsets never pile up.
     /// </summary>
-    [DefaultExecutionOrder(170), DisallowMultipleComponent]
+    [DefaultExecutionOrder(900), DisallowMultipleComponent]
     public sealed class CameraShakeReceiver : MonoBehaviour
     {
         [SerializeField, Range(0f, 4f)] private float maxPitchDegrees = 1.6f;

@@ -648,6 +648,8 @@ GameObject:
   - component: {fileID: 8435754587373918236}
   - component: {fileID: 5778312374431224222}
   - component: {fileID: 2615774861738688077}
+  - component: {fileID: 6639740970963950621}
+  - component: {fileID: 1444375879171653385}
   m_Layer: 0
   m_Name: Frank_Visual
   m_TagString: Untagged
@@ -708,6 +710,10 @@ MonoBehaviour:
   walkClipSpeed: 1.4
   movingSpeed: 0.15
   crossFadeSeconds: 0.25
+  runClipSpeed: 3.4
+  runThreshold: 2.65
+  shoveContact: 0.55
+  strikeContact: 0.59
   playbackRange: {x: 0.45, y: 1.8}
   huntStride: 1.45
   huntSpineLean: 16
@@ -721,7 +727,15 @@ MonoBehaviour:
   huntScanPeriod: 3.4
   huntBlendSeconds: 0.5
   forceHunt: 0
-  calmStepShake: 0.35
+  calmStride: 1.3
+  shoulderTwist: 14
+  shoulderRoll: 7
+  armSwing: 18
+  chestOut: 6
+  stepDip: 7
+  stepDipSeconds: 0.22
+  strideReference: 0.35
+  calmStepShake: 0.5
   huntStepShake: 0.8
 --- !u!114 &2615774861738688077
 MonoBehaviour:
@@ -742,6 +756,134 @@ MonoBehaviour:
   blendSeconds: 0.45
   sourceRadius: 6
   forceTalking: 0
+--- !u!82 &6639740970963950621
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5462923204630240199}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 0
+  MinDistance: 1.6
+  MaxDistance: 17
+  Pan2D: 0
+  rolloffMode: 1
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &1444375879171653385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5462923204630240199}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14632488f6675490380445f1092c55b5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Frank.FrankContactAudio
+  soil:
+  - {fileID: 8300000, guid: 34c0d1b5863af47e6b454d757f549017, type: 3}
+  gravel:
+  - {fileID: 8300000, guid: 75a0e5c5c720a444e818ee17d4213526, type: 3}
+  wood:
+  - {fileID: 8300000, guid: f580430e5638f48149727289c8fea6d3, type: 3}
+  - {fileID: 8300000, guid: bf1a767abcf5046658bbf230d2ca1e21, type: 3}
+  - {fileID: 8300000, guid: 887f413ff26844fa797e7678caad48e3, type: 3}
+  stone:
+  - {fileID: 8300000, guid: 588057b1d1c3c4d5281ffaad181dab9a, type: 3}
+  litter:
+  - {fileID: 8300000, guid: 5d8c5f0928c494e158b3c4c074b1fbe6, type: 3}
+  - {fileID: 8300000, guid: 2edc5f40e61ee445b9e730df2a930f9c, type: 3}
+  shove: {fileID: 8300000, guid: b744dedacbda048beb4acee28fc837a7, type: 3}
+  heavy: {fileID: 8300000, guid: b034c353cc04042ecbe4fed65ac26b35, type: 3}
+  walkVolume: 0.47
+  huntVolume: 0.69
+  contactVolume: 0.69
+  surfaceVolume: 0.4
 --- !u!1 &5627917426387397817
 GameObject:
   m_ObjectHideFlags: 0

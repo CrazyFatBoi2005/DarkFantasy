@@ -83,7 +83,7 @@ namespace DarkFantasy.FranksConveyor
             if (phase == ConveyorPhase.Chase)
             {
                 hunt.Tick(partyCheckpoint.Members, IsHuntTarget, ApplyHuntHit);
-                hunt.ApplyPresentation(hunt.Stage);
+                hunt.ApplyPresentation(hunt.Stage, hunt.Attack, hunt.AttackStarted);
             }
         }
 
@@ -153,6 +153,8 @@ namespace DarkFantasy.FranksConveyor
         {
             if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body) ||
                 !skeletonWorld.TryDamage(body.BodyId, damage)) return;
+            PlayFrankContact(member.position, heavy);
+            if (sheepRound) sheepRound.SendFrankContact(member.position, heavy);
             if (sheepCarrier == member && (heavy || body.AshDead)) DropRescuedSheep();
             if (!body.AshDead)
             {
@@ -164,6 +166,8 @@ namespace DarkFantasy.FranksConveyor
             }
             RecordFrankDefeat(body);
         }
+
+        internal void PlayFrankContact(Vector3 feet, bool heavy) => hunt?.PlayContact(feet, heavy);
 
         private void AttachRescuedSheep(Transform carrier)
         {
@@ -298,6 +302,8 @@ namespace DarkFantasy.FranksConveyor
         {
             Phase = phase,
             Stage = hunt ? hunt.Stage : FrankHuntStage.Asleep,
+            Attack = hunt ? hunt.Attack : DarkFantasy.Frank.FrankAttack.None,
+            AttackStarted = hunt ? hunt.AttackStarted : 0d,
             HasKey = hasKey,
             DoorOpen = doorOpen,
             HasSheep = sheep,
@@ -374,7 +380,7 @@ namespace DarkFantasy.FranksConveyor
             float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
             frank.transform.SetPositionAndRotation(Vector3.Lerp(frank.transform.position, state.FrankPosition, blend),
                 Quaternion.Slerp(frank.transform.rotation, state.FrankRotation, blend));
-            hunt?.ApplyPresentation(state.Stage);
+            hunt?.ApplyPresentation(state.Stage, state.Attack, state.AttackStarted);
         }
 
         private void EnterHuntPortal(Transform member)

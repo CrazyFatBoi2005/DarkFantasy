@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using DarkFantasy.Frank;
 using DarkFantasy.Noise;
 using DarkFantasy.Stealth;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -32,9 +33,7 @@ namespace DarkFantasy.FranksConveyor
 
         private Transform actor, house, target, shovedTarget;
         private FrankCharacter character;
-        private AudioSource audioSource;
-        private AudioClip stepClip;
-        private FrankHuntStage shownStage;
+        private FrankContactAudio contactAudio;
         private NpcVision vision;
         private NavMeshData mesh;
         private NavMeshDataInstance meshInstance;
@@ -60,6 +59,11 @@ namespace DarkFantasy.FranksConveyor
         public Vector3 Position => actor.position;
         public Quaternion Rotation => actor.rotation;
         public bool Ready => meshInstance.valid;
+        public FrankAttack Attack { get; private set; }
+        public double AttackStarted { get; private set; }
+
+        private static double PresentationClock => NetworkManager.Singleton && NetworkManager.Singleton.IsListening
+            ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
 
         public void Configure(Transform root, Transform home, DoorInteract front, Vector3 bedroom, float run)
         {
@@ -78,13 +82,7 @@ namespace DarkFantasy.FranksConveyor
             if (character)
             {
                 character.UseExternalHunt = true;
-                character.Stepped += PlayStep;
-                stepClip = Resources.Load<AudioClip>("Audio/StoneImpact");
-                audioSource = actor.gameObject.AddComponent<AudioSource>();
-                audioSource.playOnAwake = false;
-                audioSource.spatialBlend = 1f;
-                audioSource.minDistance = 1.8f;
-                audioSource.maxDistance = 16f;
+                contactAudio = character.GetComponent<FrankContactAudio>();
             }
             doors = home.GetComponentsInChildren<DoorInteract>(true);
         }
@@ -219,6 +217,7 @@ namespace DarkFantasy.FranksConveyor
                 return;
             }
             if (Stage == FrankHuntStage.Recovery && now < until) return;
+            Attack = FrankAttack.None;
 
             var previous = target;
             target = SeenTarget(members, eligible, DetectionStage.Detected);
@@ -242,6 +241,8 @@ namespace DarkFantasy.FranksConveyor
                         shovedTarget = null;
                         Face(target.position, 720f);
                         Stage = heavy ? FrankHuntStage.Strike : FrankHuntStage.Shove;
+                        Attack = heavy ? FrankAttack.Strike : FrankAttack.Shove;
+                        AttackStarted = PresentationClock;
                         until = now + (heavy ? strikeWindup : shoveWindup);
                         return;
                     }
@@ -389,25 +390,22 @@ namespace DarkFantasy.FranksConveyor
                 actor.rotation = Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(delta), degrees * Time.deltaTime);
         }
 
-        private void PlayStep(Vector3 point, bool running)
+        public void PlayContact(Vector3 feet, bool heavy)
         {
-            if (!audioSource || !stepClip || shownStage == FrankHuntStage.Asleep) return;
-            audioSource.pitch = running ? .58f : .67f;
-            audioSource.PlayOneShot(stepClip, running ? .30f : .19f);
+            if (contactAudio) contactAudio.PlayContact(feet, heavy);
         }
 
-        public void ApplyPresentation(FrankHuntStage stage)
+        public void ApplyPresentation(FrankHuntStage stage, FrankAttack attack, double began)
         {
-            if (stage != shownStage && audioSource && stepClip &&
-                (stage == FrankHuntStage.Shove || stage == FrankHuntStage.Strike))
-            {
-                audioSource.pitch = stage == FrankHuntStage.Strike ? .47f : .74f;
-                audioSource.PlayOneShot(stepClip, .42f);
-            }
-            shownStage = stage;
             if (!character) return;
-            character.ForceHunt = stage == FrankHuntStage.Pursuing || stage == FrankHuntStage.Shove || stage == FrankHuntStage.Strike;
-            character.AttackPose = stage == FrankHuntStage.Strike ? 1f : stage == FrankHuntStage.Shove ? .55f : 0f;
+            character.ForceHunt = stage == FrankHuntStage.Pursuing || stage == FrankHuntStage.Shove ||
+                stage == FrankHuntStage.Strike || forcedExit;
+            character.Attack = attack;
+            if (attack == FrankAttack.None) return;
+            float windup = attack == FrankAttack.Strike ? strikeWindup : shoveWindup;
+            float elapsed = Mathf.Max(0f, (float)(PresentationClock - began));
+            character.AttackProgress = elapsed < windup ? elapsed / windup :
+                1f + Mathf.Clamp01((elapsed - windup) / recoverySeconds);
         }
 
         public void ResetHunt()
@@ -418,12 +416,12 @@ namespace DarkFantasy.FranksConveyor
             hasDestination = forcedExit = false;
             patrolIndex = searchIndex = cornerIndex = 0;
             if (vision) vision.enabled = false;
-            ApplyPresentation(Stage);
+            Attack = FrankAttack.None;
+            ApplyPresentation(Stage, Attack, 0d);
         }
 
         private void OnDestroy()
         {
-            if (character) character.Stepped -= PlayStep;
             if (meshInstance.valid) meshInstance.Remove();
             if (mesh)
             {
