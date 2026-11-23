@@ -12,6 +12,61 @@ namespace DarkFantasy.EditorTests
     public class WaypointPathTests
     {
         [Test]
+        public void InsertedJunctionKeepsExistingCurvesAndCanCloseAnArm()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var owner = new GameObject("Path");
+                SceneManager.MoveGameObjectToScene(owner, scene);
+                var path = owner.AddComponent<WaypointPath>();
+                for (int i = 0; i < 3; i++) WaypointPathEditor.AddPoint(path);
+                path.Points[0].position = Vector3.left * 8;
+                path.Points[1].position = Vector3.zero;
+                path.Points[2].position = Vector3.forward * 8;
+                Assert.IsTrue(WaypointPathEditor.TrySampleRoutes(path, out var original, out _, out var error), error);
+
+                var start = path.Points[0];
+                var end = path.Points[2];
+                var joinedPoint = new GameObject("Inserted junction").transform;
+                SceneManager.MoveGameObjectToScene(joinedPoint.gameObject, scene);
+                joinedPoint.SetParent(path.transform, false);
+                joinedPoint.position = original[0][original[0].Count / 2];
+                var serialized = new SerializedObject(path);
+                var points = serialized.FindProperty("points");
+                points.InsertArrayElementAtIndex(1);
+                points.GetArrayElementAtIndex(1).objectReferenceValue = joinedPoint;
+                var junctions = serialized.FindProperty("curveJunctions");
+                junctions.arraySize = 1;
+                junctions.GetArrayElementAtIndex(0).objectReferenceValue = joinedPoint;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                var first = RoutePointEditor.StartBranch(path, path.Points, path.Branches, joinedPoint, Vector3.forward, 3, false);
+                first.position = start.position + Vector3.back * 5;
+                var second = RoutePointEditor.Append(path, path.Points, path.Branches[0], 0, Vector3.forward, 3, false);
+                second.position = new Vector3(4, 0, 5);
+                serialized.Update();
+                var branch = serialized.FindProperty("branches").GetArrayElementAtIndex(0);
+                branch.FindPropertyRelative("preserveSourceCurve").boolValue = true;
+                branch.FindPropertyRelative("endAnchor").objectReferenceValue = end;
+                branch.FindPropertyRelative("width").floatValue = 1.3f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.IsTrue(WaypointPathEditor.TrySampleRoutes(path, out var sampled, out _, out error), error);
+                CollectionAssert.AreEqual(original[0], sampled[0]);
+                Assert.AreEqual(joinedPoint.position, sampled[1][0]);
+                Assert.AreEqual(first.position, sampled[1][1]);
+                Assert.AreEqual(end.position, sampled[1].Last());
+                Assert.That(path.Branches[0].Width(path), Is.EqualTo(1.3f));
+                joinedPoint.position += Vector3.left * 3;
+                Assert.IsTrue(WaypointPathEditor.TrySampleRoutes(path, out sampled, out _, out error), error);
+                Assert.Contains(joinedPoint.position, sampled[0]);
+                Assert.AreEqual(joinedPoint.position, sampled[1][0]);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void StartingABranchUndoesAndRedoesThePointAndItsAnchorTogether()
         {
             var scene = EditorSceneManager.NewPreviewScene();

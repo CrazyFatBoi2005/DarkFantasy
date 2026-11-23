@@ -34,7 +34,7 @@ namespace DarkFantasy.EditorTools
                         selected = StartBranch(route, main, branches, selected, direction, spacing, fence);
             }
 
-            bool anchorsBranch = selected && branches.Any(branch => branch.Anchor == selected);
+            bool anchorsBranch = selected && branches.Any(branch => branch.Anchor == selected || branch.EndAnchor == selected);
             using (new EditorGUI.DisabledScope(index < 0 || anchorsBranch))
                 if (GUILayout.Button(new GUIContent("Remove selected",
                     anchorsBranch ? "Remove the dependent branch first." : "Remove this route point.")))
@@ -48,7 +48,7 @@ namespace DarkFantasy.EditorTools
         public void DrawHandles(IReadOnlyList<Transform> main, IReadOnlyList<RouteBranch> branches, Action repaint)
         {
             using var drawing = new Handles.DrawingScope(new Color(.95f, .78f, .32f));
-            var anchors = new HashSet<Transform>(branches.Select(branch => branch.Anchor));
+            var anchors = new HashSet<Transform>(branches.SelectMany(branch => new[] { branch.Anchor, branch.EndAnchor }));
             foreach (var entry in EnumeratePoints(main, branches))
             {
                 var point = entry.point;
@@ -116,6 +116,8 @@ namespace DarkFantasy.EditorTools
             {
                 if (branch.Anchor == anchor && branch.Points.Count > 0) AddHeading(anchor, branch.Points[0], headings);
                 if (branch.Points.Count > 0 && branch.Points[0] == anchor) AddHeading(anchor, branch.Anchor, headings);
+                if (branch.EndAnchor == anchor) AddHeading(anchor, branch.Points.LastOrDefault(), headings);
+                if (branch.Points.LastOrDefault() == anchor) AddHeading(anchor, branch.EndAnchor, headings);
                 CollectHeadings(branch.Points, anchor, headings);
             }
 
@@ -140,6 +142,12 @@ namespace DarkFantasy.EditorTools
             int index = branches.arraySize++;
             var entry = branches.GetArrayElementAtIndex(index);
             entry.FindPropertyRelative("anchor").objectReferenceValue = anchor;
+            var endAnchor = entry.FindPropertyRelative("endAnchor");
+            if (endAnchor != null)
+            {
+                endAnchor.objectReferenceValue = null;
+                entry.FindPropertyRelative("preserveSourceCurve").boolValue = false;
+            }
             var points = entry.FindPropertyRelative("points");
             points.ClearArray();
             return AddPoint(route, serialized, points, anchor.position + direction * spacing,
@@ -194,8 +202,12 @@ namespace DarkFantasy.EditorTools
             var branches = serialized.FindProperty("branches");
             if (point)
                 for (int i = 0; i < branches.arraySize; i++)
-                    if (branches.GetArrayElementAtIndex(i).FindPropertyRelative("anchor").objectReferenceValue == point)
+                {
+                    var entry = branches.GetArrayElementAtIndex(i);
+                    if (entry.FindPropertyRelative("anchor").objectReferenceValue == point ||
+                        entry.FindPropertyRelative("endAnchor")?.objectReferenceValue == point)
                         return;
+                }
 
             Undo.IncrementCurrentGroup();
             int group = Undo.GetCurrentGroup();
@@ -207,6 +219,16 @@ namespace DarkFantasy.EditorTools
                 element.objectReferenceValue = null;
                 list.DeleteArrayElementAtIndex(index);
             }
+
+            var curveJunctions = serialized.FindProperty("curveJunctions");
+            if (curveJunctions != null && point)
+                for (int i = curveJunctions.arraySize - 1; i >= 0; i--)
+                {
+                    var junction = curveJunctions.GetArrayElementAtIndex(i);
+                    if (junction.objectReferenceValue != point) continue;
+                    junction.objectReferenceValue = null;
+                    curveJunctions.DeleteArrayElementAtIndex(i);
+                }
 
             serialized.ApplyModifiedProperties();
             if (point && point.parent == route.transform &&

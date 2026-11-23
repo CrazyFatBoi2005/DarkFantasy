@@ -10,6 +10,7 @@ namespace DarkFantasy.EditorTools
     public sealed class WaypointPathEditor : Editor
     {
         private readonly RoutePointEditor pointEditor = new RoutePointEditor();
+        private bool showBranchSurfaces;
         private const float PointSpacing = 3;
         private const float MaskSampleSpacing = .5f;
         private const int MaximumRows = 2048;
@@ -38,9 +39,31 @@ namespace DarkFantasy.EditorTools
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.IsPersistent(path)))
             {
                 pointEditor.DrawControls(path, path.Points, path.Branches, path.transform.forward, PointSpacing, false);
+                DrawBranchSurfaces(path);
                 if (GUILayout.Button("Rebuild surface mask") && !BuildAndSave(path, "", out var message))
                     Debug.LogWarning("[DarkFantasy] " + message, path);
             }
+        }
+
+        private void DrawBranchSurfaces(WaypointPath path)
+        {
+            if (!path.Branches.Any(branch => branch.PreserveSourceCurve)) return;
+            showBranchSurfaces = EditorGUILayout.Foldout(showBranchSurfaces, "Branch surfaces", true);
+            if (!showBranchSurfaces) return;
+
+            serializedObject.Update();
+            var branches = serializedObject.FindProperty("branches");
+            using (new EditorGUI.IndentLevelScope())
+                for (int i = 0; i < path.Branches.Count; i++)
+                {
+                    if (!path.Branches[i].PreserveSourceCurve) continue;
+                    var branch = branches.GetArrayElementAtIndex(i);
+                    EditorGUILayout.LabelField($"Branch {i + 1}", EditorStyles.boldLabel);
+                    EditorGUILayout.PropertyField(branch.FindPropertyRelative("width"));
+                    EditorGUILayout.PropertyField(branch.FindPropertyRelative("edgeSoftness"));
+                    EditorGUILayout.PropertyField(branch.FindPropertyRelative("smoothness"));
+                }
+            serializedObject.ApplyModifiedProperties();
         }
 
         private void OnSceneGUI()
@@ -70,30 +93,86 @@ namespace DarkFantasy.EditorTools
             junctions = new HashSet<Vector3>();
             if (!RouteBranch.TryGetChains(path.Points, path.Branches, out var chains, out error)) return false;
 
-            foreach (var branch in path.Branches) junctions.Add(branch.Anchor.position);
-            foreach (var chain in chains)
+            var pointsOnCurve = new HashSet<Transform>(path.CurveJunctions);
+            var known = new HashSet<Transform>(chains.SelectMany(chain => chain));
+            var anchors = new HashSet<Transform>(path.Branches.Select(branch => branch.Anchor));
+            foreach (var branch in path.Branches.Where(branch => branch.EndAnchor))
             {
+                if (!known.Contains(branch.EndAnchor))
+                {
+                    error = "A returning branch must end at an existing point in the route.";
+                    return false;
+                }
+                anchors.Add(branch.EndAnchor);
+            }
+
+            foreach (var anchor in anchors) junctions.Add(anchor.position);
+            var pinned = new HashSet<Vector3>(anchors.Where(anchor => !pointsOnCurve.Contains(anchor))
+                .Select(anchor => anchor.position));
+            for (int i = 0; i < chains.Count; i++)
+            {
+                var chain = chains[i];
+                var branch = i == 0 ? null : path.Branches[i - 1];
                 if (chain.Any(point => point.parent != path.transform))
                 {
                     error = "Route points must be direct children of the path.";
                     return false;
                 }
 
-                var positions = chain.Select(point => point.position).ToArray();
+                // Imported arms keep their original curve between the short links to the shared points.
+                bool preserve = branch != null && branch.PreserveSourceCurve &&
+                    branch.Points.Count(point => !pointsOnCurve.Contains(point)) >= 2;
+                var source = preserve ? branch.Points : chain;
+                bool IsInsertedJunction(Transform point) => pointsOnCurve.Contains(point) &&
+                    (branch == null || branch.Anchor != point);
+                var controls = source.Where(point => !IsInsertedJunction(point)).Select(point => point.position).ToArray();
                 if (path.Branches.Count > 0)
-                    for (int i = 1; i < positions.Length; i++)
-                        if (HorizontalDistance(positions[i - 1], positions[i]) <= PointEpsilon)
+                    for (int k = 1; k < controls.Length; k++)
+                        if (HorizontalDistance(controls[k - 1], controls[k]) <= PointEpsilon)
                         {
                             error = "Separate coincident points before rebuilding a branched path.";
                             return false;
                         }
-
-                if (!TrySampleCenterline(positions, float.MaxValue, MaskSampleSpacing, out var curve, out error,
-                    path.Smoothness, junctions))
+                float smoothing = branch?.Smoothness(path) ?? path.Smoothness;
+                if (!TrySampleCenterline(controls, float.MaxValue, MaskSampleSpacing, out var curve, out error, smoothing, pinned))
                     return false;
+
+                // Points inserted on an existing curve leave its tangents alone until moved off it.
+                var moved = source.Where(point => IsInsertedJunction(point) &&
+                    DistanceToCurveSquared(point.position, curve) > CurvePointTolerance * CurvePointTolerance).ToArray();
+                if (moved.Length > 0)
+                {
+                    var movedPoints = new HashSet<Transform>(moved);
+                    var movedPins = new HashSet<Vector3>(pinned);
+                    movedPins.UnionWith(moved.Select(point => point.position));
+                    controls = source.Where(point => !IsInsertedJunction(point) || movedPoints.Contains(point))
+                        .Select(point => point.position).ToArray();
+                    if (!TrySampleCenterline(controls, float.MaxValue, MaskSampleSpacing, out curve, out error, smoothing, movedPins))
+                        return false;
+                }
+
+                if (preserve && HorizontalDistance(branch.Anchor.position, curve[0]) > PointEpsilon)
+                    curve.Insert(0, branch.Anchor.position);
+                if (branch != null && branch.EndAnchor && HorizontalDistance(branch.EndAnchor.position, curve.Last()) > PointEpsilon)
+                    curve.Add(branch.EndAnchor.position);
                 curves.Add(curve);
             }
             return true;
+        }
+
+        private const float CurvePointTolerance = .02f;
+
+        private static float DistanceToCurveSquared(Vector3 position, IReadOnlyList<Vector3> curve)
+        {
+            float distance = float.PositiveInfinity;
+            for (int i = 1; i < curve.Count; i++)
+            {
+                Vector3 offset = Flat(position - curve[i - 1]);
+                Vector3 delta = Flat(curve[i] - curve[i - 1]);
+                float t = Mathf.Clamp01(Vector3.Dot(offset, delta) / delta.sqrMagnitude);
+                distance = Mathf.Min(distance, (offset - delta * t).sqrMagnitude);
+            }
+            return distance;
         }
 
         // Older scene tools can call this without generating a mesh or choosing an asset.

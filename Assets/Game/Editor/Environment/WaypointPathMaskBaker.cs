@@ -16,7 +16,7 @@ namespace DarkFantasy.EditorTools
 
         sealed class Route
         {
-            public List<List<Vector3>> Curves;
+            public List<(List<Vector3> curve, float halfWidth, float fade)> Arms;
             public HashSet<Vector3> Junctions;
             public float HalfWidth, Fade;
         }
@@ -53,9 +53,18 @@ namespace DarkFantasy.EditorTools
                 { message = path.name + ": assign the ground collider on the object using Ground Road R1."; return false; }
                 var route = new Route
                 {
-                    Curves = curves, Junctions = junctions, HalfWidth = path.Width * .5f,
-                    Fade = Mathf.Max(.01f, path.EdgeSoftness)
+                    Arms = new List<(List<Vector3>, float, float)> { (curves[0], path.Width * .5f, Mathf.Max(.01f, path.EdgeSoftness)) },
+                    Junctions = junctions, HalfWidth = path.Width * .5f, Fade = Mathf.Max(.01f, path.EdgeSoftness)
                 };
+                for (int i = 0; i < path.Branches.Count; i++)
+                {
+                    var branch = path.Branches[i];
+                    float width = branch.Width(path);
+                    float fade = branch.EdgeSoftness(path);
+                    if (!float.IsFinite(width) || width <= 0 || !float.IsFinite(fade) || !float.IsFinite(branch.Smoothness(path)))
+                    { message = path.name + ": invalid branch width, edge softness or smoothing."; return false; }
+                    route.Arms.Add((curves[i + 1], width * .5f, Mathf.Max(.01f, fade)));
+                }
                 foreach(var target in targets)
                 {
                     if (!receivers.TryGetValue(target, out var list)) receivers[target] = list = new List<Route>();
@@ -73,10 +82,10 @@ namespace DarkFantasy.EditorTools
                 { foreach(var job in jobs) UnityEngine.Object.DestroyImmediate(job.texture); message="Invalid ground bounds: "+pair.Key.name;return false; }
                 var min = new Vector2(b.max.x,b.max.z);
                 var max = new Vector2(b.min.x,b.min.z);
-                foreach(var route in pair.Value)
+                foreach (var arm in pair.Value.SelectMany(route => route.Arms))
                 {
-                    var padding=Vector2.one*(route.HalfWidth+route.Fade+.32f);
-                    foreach (var point in route.Curves.SelectMany(curve => curve))
+                    var padding = Vector2.one * (arm.halfWidth + arm.fade + .32f);
+                    foreach (var point in arm.curve)
                     {
                         var xz=new Vector2(point.x,point.z);
                         min=Vector2.Min(min,xz-padding);
@@ -94,9 +103,8 @@ namespace DarkFantasy.EditorTools
                 var data=new Color[width*height];
                 if (!empty)
                 {
-                    foreach (var route in pair.Value)
-                        foreach (var curve in route.Curves)
-                            Rasterize(data, width, height, rect, curve, route.HalfWidth, route.Fade);
+                    foreach (var arm in pair.Value.SelectMany(route => route.Arms))
+                        Rasterize(data, width, height, rect, arm.curve, arm.halfWidth, arm.fade);
 
                     foreach (var route in pair.Value)
                         foreach (var junction in route.Junctions)

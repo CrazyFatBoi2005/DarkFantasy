@@ -5,12 +5,13 @@ using UnityEngine;
 namespace DarkFantasy
 {
     [Serializable]
-    public sealed class RouteBranch
+    public class RouteBranch
     {
         [SerializeField] private Transform anchor;
         [SerializeField] private List<Transform> points = new List<Transform>();
 
         public Transform Anchor => anchor;
+        public virtual Transform EndAnchor => null;
         public IReadOnlyList<Transform> Points => points;
 
         // A branch can only attach to a point that already belongs to the route.

@@ -9,7 +9,8 @@ namespace DarkFantasy.Paths
         [Header("Route — rebuild explicitly in the Inspector")]
         [Tooltip("Ordered points of the main path. Add branches from a selected point using the route editor.")]
         [SerializeField] private List<Transform> points = new List<Transform>();
-        [SerializeField, HideInInspector] private List<RouteBranch> branches = new List<RouteBranch>();
+        [SerializeField, HideInInspector] private List<WaypointPathBranch> branches = new List<WaypointPathBranch>();
+        [SerializeField, HideInInspector] private List<Transform> curveJunctions = new List<Transform>();
         [SerializeField, Min(.05f)] private float width = 2f;
         [Tooltip("Distance trimmed from each corner for a quadratic rounded bend. Zero gives straight segments.")]
         [SerializeField, HideInInspector, Min(0)] private float cornerRadius = 1.5f;
@@ -43,7 +44,8 @@ namespace DarkFantasy.Paths
         [SerializeField, HideInInspector] private string lastBuildMessage;
 
         public IReadOnlyList<Transform> Points => points;
-        public IReadOnlyList<RouteBranch> Branches => branches;
+        public IReadOnlyList<WaypointPathBranch> Branches => branches;
+        public IReadOnlyList<Transform> CurveJunctions => curveJunctions;
         public float Width => width;
         public float Smoothness => smoothness;
         public float EdgeSoftness => edgeSoftness;

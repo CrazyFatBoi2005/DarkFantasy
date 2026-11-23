@@ -10,6 +10,14 @@ namespace DarkFantasy.EditorTests
     {
         const string Path="Assets/Game/Art/FarmFences/FarmFenceRoute.prefab";
         [Test]
+        public void ReversedHorizontalSpanFacesLeftAndStaysUpright()
+        {
+            var rotation = FenceRouteEditor.SpanRotation(Vector3.left);
+            Assert.That(Vector3.Distance(rotation * Vector3.right, Vector3.left), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(rotation * Vector3.up, Vector3.up), Is.LessThan(.001f));
+        }
+
+        [Test]
         public void BranchReusesItsAnchorPostAndRailEndpointsAfterMovingTheAnchor()
         {
             var scene = EditorSceneManager.NewPreviewScene();

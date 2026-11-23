@@ -162,7 +162,7 @@ namespace DarkFantasy.EditorTools
                     post.transform.localScale = new Vector3(1, node.Height / route.Bank.NativeHeight, 1);
                     var direction = (node.Next ?? node).Position - (node.Previous ?? node).Position;
                     direction.y = 0;
-                    post.transform.rotation = Quaternion.FromToRotation(Vector3.right, direction.normalized);
+                    post.transform.rotation = SpanRotation(direction);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(post.transform);
                 }
 
@@ -218,6 +218,14 @@ namespace DarkFantasy.EditorTools
             }
         }
 
+        public static Quaternion SpanRotation(Vector3 direction)
+        {
+            // At 180 degrees FromToRotation can roll the fence upside down.
+            if (direction.x < 0 && direction.y == 0 && direction.z == 0)
+                return Quaternion.AngleAxis(180, Vector3.up);
+            return Quaternion.FromToRotation(Vector3.right, direction.normalized);
+        }
+
         private static void BuildSpan(FenceRoute route, Transform root, GameObject prefab, Node start, Node end, bool solid)
         {
             var rail = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
@@ -234,14 +242,14 @@ namespace DarkFantasy.EditorTools
                     var railStart = start.Position + Vector3.up * (fraction * start.Height);
                     var railEnd = end.Position + Vector3.up * (fraction * end.Height);
                     member.position = railStart;
-                    member.rotation = Quaternion.FromToRotation(Vector3.right, (railEnd - railStart).normalized);
+                    member.rotation = SpanRotation(railEnd - railStart);
                     member.localScale = new Vector3((railEnd - railStart).magnitude / route.Bank.NativeLength, 1, 1);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(member);
                 }
             }
             else
             {
-                rail.transform.rotation = Quaternion.FromToRotation(Vector3.right, delta.normalized);
+                rail.transform.rotation = SpanRotation(delta);
                 rail.transform.localScale = new Vector3(delta.magnitude / route.Bank.NativeLength,
                     (start.Height + end.Height) / (2 * route.Bank.NativeHeight), 1);
             }
@@ -255,7 +263,7 @@ namespace DarkFantasy.EditorTools
             var flat = new Vector3(delta.x, 0, delta.z);
             float height = Mathf.Max(start.Height, end.Height);
             barrier.transform.SetPositionAndRotation((start.Position + end.Position) * .5f +
-                Vector3.up * (height * .5f - .07f), Quaternion.FromToRotation(Vector3.right, flat.normalized));
+                Vector3.up * (height * .5f - .07f), SpanRotation(flat));
             barrier.GetComponent<BoxCollider>().size = new Vector3(flat.magnitude + .18f, height + Mathf.Abs(delta.y) + .20f, .28f);
         }
     }
