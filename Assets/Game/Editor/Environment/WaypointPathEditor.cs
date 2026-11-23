@@ -9,7 +9,9 @@ namespace DarkFantasy.EditorTools
     [CustomEditor(typeof(WaypointPath))]
     public sealed class WaypointPathEditor : Editor
     {
-        private int selectedPoint;
+        private readonly RoutePointEditor pointEditor = new RoutePointEditor();
+        private const float PointSpacing = 3;
+        private const float MaskSampleSpacing = .5f;
         private const int MaximumRows = 2048;
         private const float PointEpsilon = .001f;
 
@@ -31,75 +33,67 @@ namespace DarkFantasy.EditorTools
             DrawPropertiesExcluding(serializedObject, "m_Script");
             serializedObject.ApplyModifiedProperties();
             var path = (WaypointPath)target;
-            EditorGUILayout.HelpBox("Move the numbered points, then rebuild the scene’s road texture. No road geometry is generated.", MessageType.Info);
-            if (path.Points.Count > 0)
-                selectedPoint = EditorGUILayout.IntSlider("Selected point", selectedPoint, 0, path.Points.Count - 1);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button("Append point")) { AddPoint(path); selectedPoint = path.Points.Count - 1; }
-                using (new EditorGUI.DisabledScope(path.Points.Count == 0))
-                    if (GUILayout.Button("Remove selected")) RemovePoint(path, selectedPoint);
-            }
+            EditorGUILayout.HelpBox("Select a point in the Scene view or below and click Start branch here. Move the new point, then rebuild the surface mask.", MessageType.Info);
             if (!string.IsNullOrEmpty(path.LastBuildMessage)) EditorGUILayout.HelpBox(path.LastBuildMessage, MessageType.None);
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                pointEditor.DrawControls(path, path.Points, path.Branches, path.transform.forward, PointSpacing, false);
                 if (GUILayout.Button("Rebuild surface mask") && !BuildAndSave(path, "", out var message))
                     Debug.LogWarning("[DarkFantasy] " + message, path);
+            }
         }
 
         private void OnSceneGUI()
         {
             var path = (WaypointPath)target;
-            Handles.color = new Color(.9f, .7f, .25f);
-            if (path.Points.All(p => p) && TrySampleCenterline(path.Points.Select(p => p.position).ToArray(),
-                float.MaxValue, .5f, out var curve, out _, path.Smoothness))
-                Handles.DrawAAPolyLine(2, curve.ToArray());
-            for (int i = 0; i < path.Points.Count; i++)
-            {
-                var point = path.Points[i];
-                if (!point) continue;
-                Handles.Label(point.position + Vector3.up * .15f, i + ": " + point.name);
-
-                EditorGUI.BeginChangeCheck();
-                Vector3 position = Handles.PositionHandle(point.position, Quaternion.identity);
-                if (EditorGUI.EndChangeCheck())
-                {
-                    Undo.RecordObject(point, "Move path point");
-                    point.position = position;
-                    PrefabUtility.RecordPrefabInstancePropertyModifications(point);
-                    selectedPoint = i;
-                    Repaint();
-                }
-            }
+            using var drawing = new Handles.DrawingScope(new Color(.9f, .7f, .25f));
+            if (TrySampleRoutes(path, out var curves, out _, out _))
+                foreach (var curve in curves)
+                    Handles.DrawAAPolyLine(2, curve.ToArray());
+            pointEditor.DrawHandles(path.Points, path.Branches, Repaint);
         }
 
         public static void AddPoint(WaypointPath path)
         {
-            var go = new GameObject("Point " + path.Points.Count);
-            Undo.RegisterCreatedObjectUndo(go, "Add path point");
-            Undo.SetTransformParent(go.transform, path.transform, "Parent path point");
-            Vector3 position = path.transform.position;
-            if (path.Points.Count > 0 && path.Points[path.Points.Count - 1])
-            {
-                position = path.Points[path.Points.Count - 1].position + path.transform.forward * 3;
-                if (path.Points.Count > 1 && path.Points[path.Points.Count - 2])
-                {
-                    var delta = path.Points[path.Points.Count - 1].position - path.Points[path.Points.Count - 2].position;
-                    if (delta.sqrMagnitude > .01f) position = path.Points[path.Points.Count - 1].position + delta.normalized * 3;
-                }
-            }
-            go.transform.position = position;
-            var so = new SerializedObject(path); var list = so.FindProperty("points");
-            list.InsertArrayElementAtIndex(list.arraySize); list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = go.transform;
-            so.ApplyModifiedProperties();
+            RoutePointEditor.Append(path, path.Points, null, -1, path.transform.forward, PointSpacing, false);
         }
 
         public static void RemovePoint(WaypointPath path, int index)
         {
-            if (index < 0 || index >= path.Points.Count) return;
-            var point = path.Points[index]; var so = new SerializedObject(path); var list = so.FindProperty("points");
-            list.GetArrayElementAtIndex(index).objectReferenceValue = null;
-            list.DeleteArrayElementAtIndex(index); so.ApplyModifiedProperties();
-            if (point && point.parent == path.transform) Undo.DestroyObjectImmediate(point.gameObject);
+            if (index >= 0 && index < path.Points.Count) RoutePointEditor.Remove(path, -1, index);
+        }
+
+        public static bool TrySampleRoutes(WaypointPath path, out List<List<Vector3>> curves,
+            out HashSet<Vector3> junctions, out string error)
+        {
+            curves = new List<List<Vector3>>();
+            junctions = new HashSet<Vector3>();
+            if (!RouteBranch.TryGetChains(path.Points, path.Branches, out var chains, out error)) return false;
+
+            foreach (var branch in path.Branches) junctions.Add(branch.Anchor.position);
+            foreach (var chain in chains)
+            {
+                if (chain.Any(point => point.parent != path.transform))
+                {
+                    error = "Route points must be direct children of the path.";
+                    return false;
+                }
+
+                var positions = chain.Select(point => point.position).ToArray();
+                if (path.Branches.Count > 0)
+                    for (int i = 1; i < positions.Length; i++)
+                        if (HorizontalDistance(positions[i - 1], positions[i]) <= PointEpsilon)
+                        {
+                            error = "Separate coincident points before rebuilding a branched path.";
+                            return false;
+                        }
+
+                if (!TrySampleCenterline(positions, float.MaxValue, MaskSampleSpacing, out var curve, out error,
+                    path.Smoothness, junctions))
+                    return false;
+                curves.Add(curve);
+            }
+            return true;
         }
 
         // Older scene tools can call this without generating a mesh or choosing an asset.
@@ -117,7 +111,7 @@ namespace DarkFantasy.EditorTools
                 !collider.GetComponentInParent<WaypointPath>();
         }
 
-        public static bool TrySampleCenterline(IReadOnlyList<Vector3> input, float radius, float spacing, out List<Vector3> samples, out string error, float rounding = 1)
+        public static bool TrySampleCenterline(IReadOnlyList<Vector3> input, float radius, float spacing, out List<Vector3> samples, out string error, float rounding = 1, ISet<Vector3> junctions = null)
         {
             samples = new List<Vector3>(); error = null;
             if (!Finite(radius) || !Finite(spacing) || radius < 0 || spacing < .05f) { error = "Invalid corner radius or sample spacing (minimum .05m)."; return false; }
@@ -134,7 +128,9 @@ namespace DarkFantasy.EditorTools
                 Vector3 a = points[i - 1], b = points[i], c = points[i + 1];
                 var incoming = Flat(b - a).normalized; var outgoing = Flat(c - b).normalized;
                 if (Vector3.Dot(incoming, outgoing) < -.9f) { error = "Point " + i + " reverses direction; separate or remove this hairpin."; return false; }
-                float cut = Mathf.Min(radius, HorizontalDistance(a, b) * .45f, HorizontalDistance(b, c) * .45f) * Mathf.Clamp01(rounding);
+                // Keep every shared junction on the actual curve so the other arms meet it.
+                float cut = junctions != null && junctions.Contains(b) ? 0 :
+                    Mathf.Min(radius, HorizontalDistance(a, b) * .45f, HorizontalDistance(b, c) * .45f) * Mathf.Clamp01(rounding);
                 Vector3 start = Vector3.Lerp(b, a, cut / HorizontalDistance(a, b));
                 Vector3 end = Vector3.Lerp(b, c, cut / HorizontalDistance(b, c));
                 if (!AppendLine(samples, start, spacing)) { error = "Path exceeds the sampling budget. Increase spacing."; return false; }

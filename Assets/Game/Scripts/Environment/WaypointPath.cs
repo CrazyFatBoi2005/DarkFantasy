@@ -7,7 +7,7 @@ namespace DarkFantasy.Paths
     public sealed class WaypointPath : MonoBehaviour
     {
         [Header("Route — rebuild explicitly in the Inspector")]
-        [Tooltip("Ordered child transforms. Move their scene handles, then press Rebuild surface mask.")]
+        [Tooltip("Ordered points of the main path. Add branches from a selected point using the route editor.")]
         [SerializeField] private List<Transform> points = new List<Transform>();
         [SerializeField, HideInInspector] private List<RouteBranch> branches = new List<RouteBranch>();
         [SerializeField, Min(.05f)] private float width = 2f;

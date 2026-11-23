@@ -1,4 +1,9 @@
+using System.Linq;
 using DarkFantasy.EditorTools;
+using DarkFantasy.Paths;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -6,6 +11,96 @@ namespace DarkFantasy.EditorTests
 {
     public class WaypointPathTests
     {
+        [Test]
+        public void NestedBranchesBakeTogetherAndTrackMovedJunctionsAfterReload()
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            SceneManager.SetActiveScene(scene);
+            string folder = "Assets/__PathBranchTest_" + System.Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets", folder.Substring(7));
+            string scenePath = folder + "/Path.unity";
+            string maskFolder = null;
+            try
+            {
+                var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ground.transform.localScale = new Vector3(30, .1f, 30);
+                ground.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/Game/Art/GroundRoadR1/TravelledGround.mat");
+                var path = new GameObject("Route").AddComponent<WaypointPath>();
+                for (int i = 0; i < 3; i++) WaypointPathEditor.AddPoint(path);
+                path.Points[0].position = Vector3.left * 8;
+                path.Points[1].position = Vector3.zero;
+                path.Points[2].position = Vector3.forward * 8;
+                var anchor = path.Points[1];
+                var branch = RoutePointEditor.StartBranch(path, path.Points, path.Branches, anchor, Vector3.forward, 3, false);
+                branch.position = Vector3.right * 5;
+                var tip = RoutePointEditor.Append(path, path.Points, path.Branches[0], 0, Vector3.forward, 3, false);
+                tip.position = Vector3.right * 9;
+                var nested = RoutePointEditor.StartBranch(path, path.Points, path.Branches, branch, Vector3.forward, 3, false);
+                nested.position = new Vector3(5, 0, -7);
+
+                WaypointPathEditor.RemovePoint(path, 1);
+                Assert.AreSame(anchor, path.Points[1]);
+                var settings = new SerializedObject(path);
+                var receivers = settings.FindProperty("groundColliders");
+                receivers.arraySize = 1;
+                receivers.GetArrayElementAtIndex(0).objectReferenceValue = ground.GetComponent<Collider>();
+                settings.FindProperty("smoothness").floatValue = 1;
+                settings.ApplyModifiedProperties();
+                Assert.IsTrue(EditorSceneManager.SaveScene(scene, scenePath));
+                maskFolder = "Assets/Game/Art/PathMasks/" + AssetDatabase.AssetPathToGUID(scenePath);
+
+                Assert.IsTrue(WaypointPathEditor.TrySampleRoutes(path, out var curves, out var junctions, out var error), error);
+                Assert.AreEqual(3, curves.Count);
+                Assert.Contains(anchor.position, curves[0]);
+                Assert.AreEqual(anchor.position, curves[1][0]);
+                Assert.Contains(branch.position, curves[1]);
+                Assert.AreEqual(branch.position, curves[2][0]);
+                Assert.AreEqual(2, junctions.Count);
+
+                Assert.IsTrue(WaypointPathMaskBaker.Bake(scene, out error), error);
+                Assert.IsTrue(EditorSceneManager.SaveScene(scene));
+                EditorSceneManager.CloseScene(scene, true);
+                scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                path = scene.GetRootGameObjects().Select(root => root.GetComponent<WaypointPath>()).Single(route => route);
+                Assert.AreSame(path.Points[1], path.Branches[0].Anchor);
+                Assert.AreSame(path.Branches[0].Points[0], path.Branches[1].Anchor);
+                var mask = path.GroundColliders[0].GetComponent<GroundPathMask>();
+                Assert.IsNull(path.GetComponent<MeshFilter>());
+                Assert.That(PixelAt(mask, Vector3.zero).b, Is.LessThan(-.95f));
+                Assert.That(PixelAt(mask, Vector3.zero).a, Is.GreaterThan(.95f));
+                Assert.That(PixelAt(mask, new Vector3(5, 0, -5)).a, Is.GreaterThan(.95f));
+                Assert.That(PixelAt(mask, new Vector3(5, 0, -5)).b, Is.Zero);
+                Assert.That(PixelAt(mask, Vector3.left * 1.9f).b, Is.InRange(-.95f, -.05f));
+
+                path.Points[1].position = new Vector3(0, 0, 3);
+                Assert.IsTrue(WaypointPathMaskBaker.Bake(scene, out error), error);
+                Assert.That(PixelAt(mask, path.Points[1].position).b, Is.LessThan(-.95f));
+                Assert.That(PixelAt(mask, Vector3.zero).a, Is.LessThan(.05f));
+
+                RoutePointEditor.Remove(path, 1, 0);
+                RoutePointEditor.Remove(path, 0, 0);
+                Assert.AreEqual(1, path.Branches[0].Points.Count);
+                Assert.AreEqual(1, path.Branches.Count);
+                Assert.IsTrue(WaypointPathMaskBaker.Bake(scene, out error), error);
+                Assert.That(PixelAt(mask, new Vector3(5, 0, -5)).a, Is.LessThan(.05f));
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
+                if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+                if (maskFolder != null) AssetDatabase.DeleteAsset(maskFolder);
+                AssetDatabase.DeleteAsset(folder);
+            }
+        }
+
+        private static Color PixelAt(GroundPathMask mask, Vector3 position)
+        {
+            var bounds = mask.WorldBounds;
+            return mask.Mask.GetPixelBilinear((position.x - bounds.x) / bounds.z, (position.z - bounds.y) / bounds.w);
+        }
+
         [Test]
         public void SmoothnessRoundsCornerAndKeepsEndpoints()
         {
