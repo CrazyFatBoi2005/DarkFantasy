@@ -12,6 +12,7 @@ namespace DarkFantasy.EditorTools
         private readonly RoutePointEditor pointEditor = new RoutePointEditor();
         private const float PointSpacing = 4;
         private const int MaximumPosts = 4096;
+        private const string FarmStylePath = "Assets/Game/Art/FarmFences/FarmFenceBank.asset";
 
         [MenuItem("Dark Fantasy/Environment/Create Fence Route")]
         private static void Create()
@@ -19,19 +20,25 @@ namespace DarkFantasy.EditorTools
             var go = new GameObject("Fence route");
             Undo.RegisterCreatedObjectUndo(go, "Create fence route");
             var route = Undo.AddComponent<FenceRoute>(go);
+            ChooseStyle(route, AssetDatabase.LoadAssetAtPath<FenceBank>(FarmStylePath));
             RoutePointEditor.Append(route, route.Points, null, -1, Vector3.right, PointSpacing, true);
             RoutePointEditor.Append(route, route.Points, null, -1, Vector3.right, PointSpacing, true);
             Selection.activeGameObject = go;
-            Debug.Log("[DarkFantasy] Fence route created: 2 points. Assign a bank and ground colliders.");
+            Debug.Log("[DarkFantasy] Fence route created: 2 points. Choose a fence style and assign ground colliders.");
         }
 
         public override void OnInspectorGUI()
         {
-            serializedObject.Update();
-            DrawPropertiesExcluding(serializedObject, "m_Script");
-            serializedObject.ApplyModifiedProperties();
             var route = (FenceRoute)target;
-            EditorGUILayout.HelpBox("Select a point in the Scene view or below and click Start branch here. Move the new point, then rebuild the fence.", MessageType.Info);
+            serializedObject.Update();
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("bank"), new GUIContent("Fence style"));
+                if (GUILayout.Button("Choose style", GUILayout.ExpandWidth(false))) ShowStyles(route);
+            }
+            DrawPropertiesExcluding(serializedObject, "m_Script", "bank");
+            serializedObject.ApplyModifiedProperties();
+            EditorGUILayout.HelpBox("Choose a style and click Rebuild fence to apply it. Select a route point to move it or start a branch.", MessageType.Info);
             using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.IsPersistent(route)))
             {
                 pointEditor.DrawControls(route, route.Points, route.Branches, Vector3.right, PointSpacing, true);
@@ -41,6 +48,27 @@ namespace DarkFantasy.EditorTools
                     catch (Exception e) { Debug.LogError("[DarkFantasy] Fence unchanged: " + e.Message, route); }
                 }
             }
+        }
+
+        private static void ShowStyles(FenceRoute route)
+        {
+            var menu = new GenericMenu();
+            var styles = AssetDatabase.FindAssets("t:FenceBank").Select(AssetDatabase.GUIDToAssetPath)
+                .Select(AssetDatabase.LoadAssetAtPath<FenceBank>).Where(style => style)
+                .OrderBy(style => style.name, StringComparer.OrdinalIgnoreCase);
+            foreach (var style in styles)
+                menu.AddItem(new GUIContent(ObjectNames.NicifyVariableName(style.name)), route.Bank == style,
+                    () => ChooseStyle(route, style));
+            if (menu.GetItemCount() == 0) menu.AddDisabledItem(new GUIContent("No fence styles in the project"));
+            menu.ShowAsContext();
+        }
+
+        internal static void ChooseStyle(FenceRoute route, FenceBank style)
+        {
+            if (!route || route.Bank == style) return;
+            var settings = new SerializedObject(route);
+            settings.FindProperty("bank").objectReferenceValue = style;
+            settings.ApplyModifiedProperties();
         }
 
         private void OnSceneGUI()
@@ -70,8 +98,11 @@ namespace DarkFantasy.EditorTools
         public static void Build(FenceRoute route)
         {
             if (Application.isPlaying) throw new InvalidOperationException("Exit Play Mode first.");
-            if (!route.Bank || !route.Bank.Post || route.Bank.NativeLength < .1f || route.Points.Count < 2)
-                throw new InvalidOperationException("Assign bank, post and at least two points.");
+            if (!route.Bank || !route.Bank.Post || route.Points.Count < 2)
+                throw new InvalidOperationException("Assign a fence style with a post prefab and at least two points.");
+            if (!float.IsFinite(route.Bank.NativeLength) || route.Bank.NativeLength < .1f ||
+                !float.IsFinite(route.Bank.NativeHeight) || route.Bank.NativeHeight <= 0)
+                throw new InvalidOperationException("Fence style dimensions must be finite and positive.");
             if ((route.transform.lossyScale - Vector3.one).sqrMagnitude > .000001f)
                 throw new InvalidOperationException("Fence route and ancestors must have unit scale.");
             var variants = route.Bank.Sections.Where(p => p).Distinct().ToArray();
@@ -133,6 +164,12 @@ namespace DarkFantasy.EditorTools
                         next.Previous = last;
                         // A branch starts at an existing node; keep the original post orientation.
                         if (isMain || i > 1 || j > 1) last.Next = next;
+                        if (route.Bank.KeepSectionsUpright)
+                        {
+                            float top = Mathf.Max(last.Top, next.Top);
+                            last.SectionTop = Mathf.Max(last.SectionTop, top);
+                            next.SectionTop = Mathf.Max(next.SectionTop, top);
+                        }
                         spans.Add((last, next, pa && pa.SolidToNext));
                         nodes.Add(next);
                         last = next;
@@ -159,7 +196,8 @@ namespace DarkFantasy.EditorTools
                     var post = (GameObject)PrefabUtility.InstantiatePrefab(route.Bank.Post, root.transform);
                     Undo.RegisterCreatedObjectUndo(post, "Build fence post");
                     post.transform.position = node.Position;
-                    post.transform.localScale = new Vector3(1, node.Height / route.Bank.NativeHeight, 1);
+                    float height = Mathf.Max(node.Height, node.SectionTop - node.Position.y);
+                    post.transform.localScale = new Vector3(1, height / route.Bank.NativeHeight, 1);
                     var direction = (node.Next ?? node).Position - (node.Previous ?? node).Position;
                     direction.y = 0;
                     post.transform.rotation = SpanRotation(direction);
@@ -187,6 +225,8 @@ namespace DarkFantasy.EditorTools
             public Vector3 Position;
             public float Height;
             public float Offset;
+            public float Top => Position.y + Height;
+            public float SectionTop = float.NegativeInfinity;
             public bool HasPost = true;
             public Node Previous;
             public Node Next;
@@ -233,7 +273,17 @@ namespace DarkFantasy.EditorTools
             var delta = end.Position - start.Position;
             rail.transform.position = start.Position;
             var section = rail.GetComponent<FenceSection>();
-            if (section && section.Rails != null)
+            if (route.Bank.KeepSectionsUpright)
+            {
+                // A level section reaches both bases and both tops without pulling its ends out of their posts.
+                float bottom = Mathf.Min(start.Position.y, end.Position.y);
+                var horizontal = new Vector3(delta.x, 0, delta.z);
+                rail.transform.position = new Vector3(start.Position.x, bottom, start.Position.z);
+                rail.transform.rotation = SpanRotation(horizontal);
+                rail.transform.localScale = new Vector3(horizontal.magnitude / route.Bank.NativeLength,
+                    (Mathf.Max(start.Top, end.Top) - bottom) / route.Bank.NativeHeight, 1);
+            }
+            else if (section && section.Rails != null)
             {
                 rail.transform.rotation = Quaternion.identity;
                 foreach (var member in section.Rails)
