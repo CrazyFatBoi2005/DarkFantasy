@@ -75,13 +75,16 @@ Shader "DarkFantasy/Hints/World Lettering"
             half4 Frag(Varyings input) : SV_Target
             {
                 float distance = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv).a - 0.5;
-                float antialias = clamp(fwidth(distance) * 0.55, 0.004, 0.12);
-                // Maintain a readable outline at the game's low render resolution without adding texture inside the face.
-                float width = max(_OutlineWidth, antialias * 0.65);
-                float face = smoothstep(-antialias, antialias, distance) * _FaceColor.a;
-                float contour = (1 - smoothstep(width - antialias, width + antialias, abs(distance))) * _OutlineColor.a;
+                float footprint = fwidth(distance);
+                float antialias = clamp(footprint * 0.50, 0.004, 0.15);
+                // When a stroke is close to one render pixel, two separate outlines obscure the letter.
+                // Ease toward one clean blue silhouette while leaving the close face dark.
+                float small = smoothstep(0.10, 0.30, footprint);
+                float width = max(_OutlineWidth, antialias * 0.55);
+                float face = smoothstep(-antialias, antialias, distance + small * 0.04) * _FaceColor.a;
+                float contour = (1 - smoothstep(width - antialias, width + antialias, abs(distance))) * _OutlineColor.a * (1 - small * 0.65);
                 float glow = 1 - smoothstep(0, _GlowOuter, max(0, -distance));
-                glow *= glow * _GlowColor.a;
+                glow *= glow * _GlowColor.a * (1 - small * 0.55);
                 float phase = dot(input.positionWS, float3(5, 8, 3)) - _Time.y * 1.6;
                 float gleam = pow(saturate(sin(phase)), 12) * 0.16;
                 // Inline key emphasis changes the contour's brightness while keeping the shared blue palette.
@@ -89,7 +92,8 @@ Shader "DarkFantasy/Hints/World Lettering"
                 float3 light = _OutlineColor.rgb * (contrast + gleam);
 
                 float3 color = _GlowColor.rgb * glow;
-                color = lerp(color, _FaceColor.rgb, face);
+                float3 bodyColor = lerp(_FaceColor.rgb, light * 0.90, small);
+                color = lerp(color, bodyColor, face);
                 color = lerp(color, light, contour);
                 float alpha = 1 - (1 - glow) * (1 - face) * (1 - contour);
                 return half4(color * input.color.a, alpha * input.color.a);

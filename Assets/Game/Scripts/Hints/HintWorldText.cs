@@ -61,6 +61,8 @@ namespace DarkFantasy.Hints
         [SerializeField] private GameObject smokePrefab;
 
         private const string LetteringResource = "Hints/WorldHintLettering";
+        // Decorative fonts have less ink at the same point size. Fit a larger starting size into the authored bounds.
+        private const float LetteringSizeFactor = 1.38f;
         private TextMeshPro tmp;
         private Material letteringMaterial;
         private TMP_FontAsset materialFont;
@@ -198,6 +200,7 @@ namespace DarkFantasy.Hints
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             // TextMeshPro 3D: one font size unit is a tenth of a metre; a line is about 1.2 times the font size.
             float fullSize = lineHeightMeters * 10f / 1.2f;
+            if (textMaterial == null && letteringMaterial != null) fullSize *= LetteringSizeFactor;
             float scale = 1f;
             tmp.fontSize = fullSize;
             tmp.ForceMeshUpdate();
