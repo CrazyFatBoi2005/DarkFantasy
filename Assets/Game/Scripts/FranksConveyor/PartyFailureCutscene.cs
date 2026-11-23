@@ -113,7 +113,7 @@ namespace DarkFantasy.FranksConveyor
                 caption.fontSize = Mathf.Max(18, Screen.height / 34);
                 GUI.color = new Color(.945f, .902f, .8f);
                 GUI.Label(new Rect(0, rect.height * .83f, rect.width, rect.height * .12f),
-                    t < 4.45f ? "Все нити оборвались." : "Начните с последней опоры.", caption);
+                    t < 4.45f ? "All threads have snapped." : "Return to the last anchor.", caption);
             }
             GUI.color = oldColor;
             GUI.depth = oldDepth;

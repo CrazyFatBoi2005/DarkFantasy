@@ -59,7 +59,7 @@ namespace DarkFantasy.EditorTools
             var standing=Group(root,"Stand clear of the front boards",GroundAt(seat.center+root.forward*.97f)+Vector3.up*.08f,root.rotation);
             root.gameObject.AddComponent<FarmBenchSeat>().Configure(seated,standing,surface);
             FitBench(root,seated,surface);
-            root.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.Rest,"сесть на скамейку",null);
+            root.gameObject.AddComponent<ConveyorInteraction>().Configure(FarmAction.Rest,"sit on the bench",null);
             Physics.SyncTransforms();
 
             var soffit=Find("Porch join | sealed oak soffit").GetComponent<Renderer>().bounds;

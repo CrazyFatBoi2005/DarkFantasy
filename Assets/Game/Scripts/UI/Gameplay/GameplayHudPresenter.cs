@@ -17,6 +17,7 @@ namespace DarkFantasy.UI
         private CrawlCapsule crawl;
         private NetPlayer net;
         private ItemInspectionInput inspection;
+        private DarkFantasy.FranksConveyor.ConveyorLevel conveyor;
         private GameplayHudView view;
         private EquipmentItemPreviewCache preview;
         private HeldItem previewItem;
@@ -36,6 +37,7 @@ namespace DarkFantasy.UI
             crawl = bound ? bound.GetComponent<CrawlCapsule>() : null;
             net = bound ? bound.GetComponent<NetPlayer>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
+            conveyor = bound ? FindAnyObjectByType<DarkFantasy.FranksConveyor.ConveyorLevel>() : null;
         }
         private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
         private void Refresh(bool gameplayInputActive)
@@ -70,9 +72,14 @@ namespace DarkFantasy.UI
             string action = target ? GameplayHudModel.PickupAction(key) : "";
             if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — inspect";
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
+            var map = bound.GetComponent<DarkFantasy.Map.PlayerMapView>();
             var model = new GameplayHudModel
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
+                MapAction = map && map.CanShowHint ? map.ToggleKey + " — Map" : "",
+                MicrophoneAction = canAct && conveyor && conveyor.ShowsMicrophoneHint(bound.transform)
+                    ? "P — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
+                MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
                 Held = held ? GameplayHudModel.SafeItemName(held) : "Hand empty",
                 Hands = held && held.HandCount == 2 ? "BOTH HANDS" : bound.UsesLeftHand ? "LEFT HAND" : "RIGHT HAND",

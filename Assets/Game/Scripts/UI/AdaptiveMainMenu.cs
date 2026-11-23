@@ -196,7 +196,7 @@ namespace DarkFantasy.UI
             preview = forPreview;
             canvas = MenuUi.Canvas("Dark Fantasy Main Menu", transform, 80);
             if (string.IsNullOrEmpty(language))
-                language = PlayerPrefs.GetString(LanguagePreference, Application.systemLanguage == SystemLanguage.Russian ? "ru" : "en");
+                language = PlayerPrefs.GetString(LanguagePreference, "en");
             var backdrop = MenuUi.Panel(canvas.transform, "Terminal background", Vector2.zero, Vector2.zero, MenuUi.Background);
             MenuUi.Stretch(backdrop.rectTransform);
             backdrop.raycastTarget = true;

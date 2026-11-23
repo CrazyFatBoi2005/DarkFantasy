@@ -173,13 +173,13 @@ namespace DarkFantasy.EditorTools
             for(int i=0;i<20;i++){float z=-90+i*9;Prop("Rock_Medium_1",new Vector3(-29-i%3*2,-.4f,z),2+i%4,i*53,false,true);}
             for(int i=0;i<12;i++){Prop("Pine_2",new Vector3(-30,0,5+i*8),10+i%4,i*29,false,true);Prop("CommonTree_2",new Vector3(27,0,20+i*6),7+i%3,i*17,false,true);}
             Portal(new Vector3(0,0,-101),false);
-            Sign("ЗАКАЗ\nОвца с человеческими глазами.\nДоставить живой к этому порталу.",new Vector3(3,1.6f,-90),180,.15f);
+            Sign("ORDER\nA sheep with human eyes.\nBring it back alive to this portal.",new Vector3(3,1.6f,-90),180,.15f);
         }
         static void Portal(Vector3 p,bool castle)
         {
             Box("Portal left",p+new Vector3(-2,2,0),new Vector3(.7f,4,.9f),stone);Box("Portal right",p+new Vector3(2,2,0),new Vector3(.7f,4,.9f),stone);Box("Portal lintel",p+new Vector3(0,4.1f,0),new Vector3(4.8f,.8f,1),stone);
             var veil=Box("Portal veil",p+new Vector3(0,2,0),new Vector3(3.3f,3.8f,.1f),rune,false);
-            if(!castle)Button("Portal return seal",p+new Vector3(-2.1f,1.4f,.65f),FarmAction.Portal,"Вернуться с овцой в замок");
+            if(!castle)Button("Portal return seal",p+new Vector3(-2.1f,1.4f,.65f),FarmAction.Portal,"Return to the castle with the sheep");
         }
         static void WallX(string n,float a,float b,float z,float doorX=999)
         {
@@ -218,7 +218,7 @@ namespace DarkFantasy.EditorTools
             for(int z=0;z<=18;z+=3){Box("Ceiling beam",new Vector3(0,4.25f,z),new Vector3(24,.3f,.3f),wood,false);}
             Box("Ceiling",new Vector3(0,4.5f,9),new Vector3(24,.3f,18),wood);
             ArchitecturalHouse();
-            door=Box("Front door | locked at night",new Vector3(0,1.9f,0),new Vector3(2.75f,3,.25f),wood);door.AddComponent<ConveyorInteraction>().Configure(FarmAction.Exit,"Открыть переднюю дверь ключом",level);door.SetActive(false);
+            door=Box("Front door | locked at night",new Vector3(0,1.9f,0),new Vector3(2.75f,3,.25f),wood);door.AddComponent<ConveyorInteraction>().Configure(FarmAction.Exit,"Unlock the front door",level);door.SetActive(false);
             Group("03 | Rooms and story props");
             Prop("Table_Large",new Vector3(-7,.42f,5),1.15f,90);Prop("Chair_1",new Vector3(-7,.42f,3),1.25f,180);Prop("Cauldron",new Vector3(-10,.42f,8),1.1f);Prop("Barrel_Apples",new Vector3(-10,.42f,2),1.1f);
             Prop("Shelf_Simple",new Vector3(-10,.42f,9),2.1f);Prop("Pot_1",new Vector3(-7,1.6f,5),.35f);Prop("Mug",new Vector3(-6,1.6f,5),.2f);
@@ -227,10 +227,10 @@ namespace DarkFantasy.EditorTools
             Prop("Bed_Twin2",new Vector3(-9,.42f,14),1.3f);Prop("Nightstand_Shelf",new Vector3(-5,.42f,16),.9f);
             for(int i=0;i<3;i++){Shape("Doll head",new Vector3(-5+i*.55f,1.6f,16),Vector3.one*.2f,linen);Box("Doll body",new Vector3(-5+i*.55f,1.37f,16),new Vector3(.18f,.3f,.15f),wood,false);}
             Prop("Bed_Twin2",new Vector3(8,.42f,15),1.7f);Prop("Nightstand_Shelf",new Vector3(5,.42f,16),1);Prop("Book_Stack_2",new Vector3(5,1.45f,16),.3f);
-            key=Button("Visible bedroom key",new Vector3(1.7f,1.8f,14),FarmAction.Key,"Взять ключ от передней двери");Prop("Key_Gold",new Vector3(1.6f,2.1f,14),.4f,90,false);
-            Sign("ФРЭНК",new Vector3(2.2f,2.4f,13),270,.13f);
+            key=Button("Visible bedroom key",new Vector3(1.7f,1.8f,14),FarmAction.Key,"Take the front door key");Prop("Key_Gold",new Vector3(1.6f,2.1f,14),.4f,90,false);
+            Sign("FRANK",new Vector3(2.2f,2.4f,13),270,.13f);
             Box("Broken table top",new Vector3(-5,.7f,11.8f),new Vector3(2,.15f,1),wood).transform.rotation=Quaternion.Euler(0,12,18);
-            var letter=Button("Wife letter",new Vector3(-4.2f,.8f,11.5f),FarmAction.Lore,"Письмо: «Ты обещал, Фрэнк. Я забираю малышку»");letter.GetComponent<Renderer>().sharedMaterial=linen;
+            var letter=Button("Wife letter",new Vector3(-4.2f,.8f,11.5f),FarmAction.Lore,"Letter: You promised, Frank. I am taking our little girl");letter.GetComponent<Renderer>().sharedMaterial=linen;
             foreach(var p in new[]{new Vector3(-10,3,4),new Vector3(10,3,4),new Vector3(-10,3,14),new Vector3(10,3,14)}){var g=new GameObject("Window bounce");g.transform.SetParent(group);g.transform.position=p;var l=g.AddComponent<Light>();l.color=new Color(.48f,.59f,.75f);l.intensity=.65f;l.range=8;}
             frank=new GameObject("Frank | silhouette proxy");frank.transform.SetParent(group);frank.transform.position=new Vector3(2.8f,.4f,-2);
             var parent=group;group=frank.transform;Shape("Coat",frank.transform.position+Vector3.up*1.1f,new Vector3(.9f,1.6f,.6f),wood,PrimitiveType.Capsule);Shape("Head",frank.transform.position+Vector3.up*2.1f,Vector3.one*.48f,linen);Beam("Butcher cleaver handle",frank.transform.position+new Vector3(.6f,.5f,0),frank.transform.position+new Vector3(.6f,1.6f,0),.12f,wood);Box("Cleaver",frank.transform.position+new Vector3(.7f,.7f,0),new Vector3(.5f,.6f,.1f),iron,false);group=parent;
@@ -250,9 +250,9 @@ namespace DarkFantasy.EditorTools
                 Box("Trough",new Vector3(-26,.45f,z+4),new Vector3(1.1f,.9f,4),wood);Box("Trough water",new Vector3(-26,.91f,z+4),new Vector3(.85f,.04f,3.6f),water,false);
                 for(int j=0;j<4;j++)Sheep(new Vector3(-23+(j%2)*6,0,z+3+(j/2)*5),"Ordinary sheep",true);
             }
-            Button("Feed crate",new Vector3(-7,1,44),FarmAction.Feed,"Разложить корм");Sign("КОРМ",new Vector3(-7,2,44));
-            Button("Water pump",new Vector3(-7,1,61),FarmAction.Pump,"Наполнить поилки");Beam("Pump handle",new Vector3(-7,1.3f,61),new Vector3(-6.3f,1.7f,61),.12f,iron);
-            Button("Brush bench",new Vector3(-7,1,78),FarmAction.Brush,"Вычистить шерсть");
+            Button("Feed crate",new Vector3(-7,1,44),FarmAction.Feed,"Distribute feed");Sign("FEED",new Vector3(-7,2,44));
+            Button("Water pump",new Vector3(-7,1,61),FarmAction.Pump,"Fill the troughs");Beam("Pump handle",new Vector3(-7,1.3f,61),new Vector3(-6.3f,1.7f,61),.12f,iron);
+            Button("Brush bench",new Vector3(-7,1,78),FarmAction.Brush,"Brush the wool");
             for(int i=0;i<4;i++)
             {
                 float x=13+i*5;Box("Vegetable bed",new Vector3(x,.15f,65),new Vector3(3,.3f,24),trail);
@@ -262,7 +262,7 @@ namespace DarkFantasy.EditorTools
             Box("Service awning",new Vector3(20,3,35),new Vector3(14,.3f,6),roof,false).transform.rotation=Quaternion.Euler(9,0,0);
             foreach(float x in new[]{14f,26f})Box("Awning support",new Vector3(x,1.5f,32),new Vector3(.3f,3,.3f),wood);
             Prop("Stall_Cart_Empty",new Vector3(19,0,33),2.1f,90);Prop("Crate_Wooden",new Vector3(27,0,35),1.2f);
-            Sign("ПРИЁМКА ЧУДНЫХ\nВНИЗ",new Vector3(0,4.2f,84.5f),180,.2f);
+            Sign("CREATURE INTAKE\nDOWNSTAIRS",new Vector3(0,4.2f,84.5f),180,.2f);
         }
         static GameObject Sheep(Vector3 p,string name,bool wander)
         {
@@ -294,8 +294,8 @@ namespace DarkFantasy.EditorTools
             Box("Barn far wall",new Vector3(-25,-24,38),new Vector3(.4f,4,14),wood);Box("Barn rear wall",new Vector3(-18,-24,45),new Vector3(14,4,.4f),wood);Box("Barn south wall",new Vector3(-18,-24,31),new Vector3(14,4,.4f),wood);Box("Barn roof",new Vector3(-18,-21.8f,38),new Vector3(14,.4f,14),roof);
             for(int i=0;i<4;i++){Prop("Bed_Twin2",new Vector3(-22+(i%2)*5,-26,33+(i/2)*8),1.2f,90);Box("Bed bundle",new Vector3(-22+(i%2)*5,-25.4f,33+(i/2)*8),new Vector3(1.4f,.2f,.7f),linen,false);}
             Prop("Table_Large",new Vector3(-18,-26,38),1.1f);Prop("Stool",new Vector3(-18,-26,36),.7f);Prop("Stool",new Vector3(-18,-26,40),.7f);
-            Button("Rest bed",new Vector3(-14,-25.2f,42),FarmAction.Rest,"Лечь «спать» — перейти к ночной смене");
-            Button("Barn game",new Vector3(-14,-24.8f,38),FarmAction.Game,"Бросить костяную шайбу — поймай силу около 50%");
+            Button("Rest bed",new Vector3(-14,-25.2f,42),FarmAction.Rest,"Lie down to start the night shift");
+            Button("Barn game",new Vector3(-14,-24.8f,38),FarmAction.Game,"Throw a bone quoit — aim for about 50% power");
             var game=new GameObject("Barn | bone quoits").AddComponent<BarnQuoits>();game.transform.SetParent(group);
             var launch=new GameObject("Quoit launch").transform;launch.SetParent(game.transform);launch.position=new Vector3(-15,-24.5f,38);
             var target=new GameObject("Quoit target").transform;target.SetParent(game.transform);target.position=new Vector3(-20,-24.75f,38);
@@ -305,7 +305,7 @@ namespace DarkFantasy.EditorTools
             Shape("Quoit bullseye",new Vector3(-20,-24.83f,38),new Vector3(1.2f,.03f,1.2f),gold,PrimitiveType.Cylinder);
             game.Configure(launch,target,linen);
             Shape("Delivery bell",new Vector3(-12,-22.7f,37),new Vector3(.8f,.8f,.8f),gold,PrimitiveType.Capsule);Lamp(new Vector3(-18,-23,38),10,3);
-            Sign("ВАШ САРАЙ\nСкелеты не спят.\nНо отдыхать никто не запрещал.",new Vector3(-20,-23.8f,44.7f),180,.15f);
+            Sign("YOUR BARN\nSkeletons do not sleep.\nBut nothing stops you from resting.",new Vector3(-20,-23.8f,44.7f),180,.15f);
         }
         static void Lift()
         {
@@ -318,7 +318,7 @@ namespace DarkFantasy.EditorTools
             Box("Cabin roof",new Vector3(0,3.7f,29.5f),new Vector3(5.8f,.3f,6),wood);
             var closed=Box("Cabin travel gate",new Vector3(0,1.7f,26.5f),new Vector3(5.6f,3.4f,.2f),iron);
             var rear=Box("Cabin rear travel gate",new Vector3(0,1.7f,32.5f),new Vector3(5.6f,3.4f,.2f),iron);rear.transform.SetParent(closed.transform,true);
-            Button("Room rune lever",new Vector3(2.35f,1.4f,29.5f),FarmAction.LiftToggle,"Подъёмник: другой этаж",lift);
+            Button("Room rune lever",new Vector3(2.35f,1.4f,29.5f),FarmAction.LiftToggle,"Lift: change floor",lift);
             Sign("F · РУНА ПЕРЕХОДА",new Vector3(2.7f,2.4f,29.5f),270,.13f);
             Lamp(new Vector3(0,3.1f,29.5f),7,2);
             group=parent;
@@ -329,10 +329,10 @@ namespace DarkFantasy.EditorTools
             Box("Lower landing front gate",new Vector3(0,-24.2f,26.3f),new Vector3(5.9f,3.6f,.2f),wood).transform.SetParent(bottomGate.transform,true);
             for(int i=0;i<4;i++){float x=i%2==0?-3.2f:3.2f;float z=i<2?26.1f:32.9f;Box("Shaft masonry column",new Vector3(x,-10,z),new Vector3(.5f,32,.5f),stone);Beam("Hoist chain",new Vector3(x*.7f,-26,z),new Vector3(x*.7f,7,z),.08f,iron);}
             Box("Shaft west wall",new Vector3(-3.3f,-11,29.5f),new Vector3(.3f,30,6.8f),stone);Box("Shaft east wall",new Vector3(3.3f,-11,29.5f),new Vector3(.3f,30,6.8f),stone);
-            Button("Call lift from yard",new Vector3(3.8f,1.3f,25),FarmAction.LiftUp,"Вызвать подъёмник наверх",lift);
+            Button("Call lift from yard",new Vector3(3.8f,1.3f,25),FarmAction.LiftUp,"Call the lift up",lift);
             Box("Upper rear landing",new Vector3(0,-.15f,33.4f),new Vector3(6,.3f,1.8f),stone);
             Box("Call landing footing",new Vector3(3.8f,-.15f,25),new Vector3(2,.3f,3),stone);
-            Button("Call lift from pier",new Vector3(2,-24.7f,34),FarmAction.LiftDown,"Вызвать подъёмник вниз",lift);
+            Button("Call lift from pier",new Vector3(2,-24.7f,34),FarmAction.LiftDown,"Call the lift down",lift);
             lift.Configure(cabin,new Vector3(0,0,29.5f),new Vector3(0,-26,29.5f),topGate,bottomGate,closed);
         }
         static GameObject Animal(int index,Vector3 p)
@@ -371,22 +371,22 @@ namespace DarkFantasy.EditorTools
             var parent=group;group=carriage;Box("Carriage deck",carriage.position,new Vector3(3.4f,.3f,3.5f),wood,false);
             foreach(float x in new[]{-1.5f,1.5f})foreach(float z in new[]{-1.5f,1.5f})Box("Rune cage bar",carriage.position+new Vector3(x,1.4f,z),new Vector3(.1f,2.8f,.1f),rune,false);
             Box("Rune cage crown",carriage.position+Vector3.up*2.9f,new Vector3(3.4f,.15f,3.5f),iron,false);group=parent;
-            var entries=new ConveyorAnimal[8];string[] names={"Совомедведь","Кокатрис","Ржавник","Мерцающий пёс","Василиск","Кокатрис","Мерцающий пёс","Овца"};
-            string[] features={"Клюв совы, широкие медвежьи лапы, густая шерсть.","Петушиный гребень, перья, чешуйчатый хвост.","Панцирь, два длинных усика, рыжая ржавчина.","Собачья морда, острые уши, мерцающий силуэт.","Восемь лап, чешуя, тяжёлое низкое тело.","Перья, петушиный гребень, чешуйчатый хвост.","Собачья морда и мерцающий силуэт.","Овечья шерсть. Взгляд слишком осмысленный. Глаза — человеческие."};
+            var entries=new ConveyorAnimal[8];string[] names={"Owlbear","Cockatrice","Rust monster","Blink dog","Basilisk","Cockatrice","Blink dog","Sheep"};
+            string[] features={"Owl beak, broad bear paws, thick fur.","Rooster comb, feathers, scaly tail.","Shell, two long antennae, reddish rust.","Dog muzzle, pointed ears, flickering silhouette.","Eight legs, scales, a heavy low body.","Feathers, rooster comb, scaly tail.","Dog muzzle and flickering silhouette.","Sheep wool. An unnaturally knowing gaze. Human eyes."};
             int[] mapping={0,1,2,3,4,1,3,0};
             for(int i=0;i<8;i++)entries[i]=new ConveyorAnimal{name=names[i],features=features[i],pen=mapping[i],visual=Animal(i,new Vector3(0,-26,46))};
             sorting.Configure(entries,carriage,docks,release,gates);
-            Button("Delivery bell control",new Vector3(-1.7f,-24.7f,42),FarmAction.StartDelivery,"Начать первую поставку");
-            Button("Inspector desk",new Vector3(1.7f,-24.8f,47),FarmAction.Inspect,"Осмотреть прибывшее животное");
-            Button("Navigator catalogue",new Vector3(-1.7f,-24.8f,58),FarmAction.Catalogue,"Прочитать каталог загонов");
-            Sign("НАВИГАТОР\nКлюв и лапы → 1\nПерья и гребень → 2\nУсики и панцирь → 3\nПёс и мерцание → 4\nВосемь лап → 5",new Vector3(-2.7f,-23.8f,58),90,.12f);
+            Button("Delivery bell control",new Vector3(-1.7f,-24.7f,42),FarmAction.StartDelivery,"Start the first delivery");
+            Button("Inspector desk",new Vector3(1.7f,-24.8f,47),FarmAction.Inspect,"Inspect the arriving animal");
+            Button("Navigator catalogue",new Vector3(-1.7f,-24.8f,58),FarmAction.Catalogue,"Read the pen catalogue");
+            Sign("NAVIGATOR\nBeak and paws → 1\nFeathers and comb → 2\nAntennae and shell → 3\nDog and flicker → 4\nEight legs → 5",new Vector3(-2.7f,-23.8f,58),90,.12f);
             Box("Operator booth floor",new Vector3(-7,-26.2f,51),new Vector3(9,.4f,8),wood);
             Box("Blind operator screen",new Vector3(-3.1f,-24,51),new Vector3(.35f,4,6),wood);
             Box("Operator rear screen",new Vector3(-7,-24,55),new Vector3(8,4,.3f),wood);
-            Button("Blind operator lever",new Vector3(-5.5f,-24.7f,52),FarmAction.Operator,"Управление платформой: стрелки ← →");
-            Sign("УПРАВЛЯЮЩИЙ\n← / →\nСлушай навигатора",new Vector3(-7,-23.8f,54.7f),180,.16f);Lamp(new Vector3(-8,-23.5f,51),6,2);
-            Button("Manifest desk",new Vector3(1.5f,-24.7f,54),FarmAction.Clerk,"Подать лист: ↑↓ вид, ←→ загон");
-            Button("Service release",new Vector3(1.6f,-24.7f,49),FarmAction.Release,"Открыть сервисную защёлку и взять овцу");
+            Button("Blind operator lever",new Vector3(-5.5f,-24.7f,52),FarmAction.Operator,"Move platform: ← →");
+            Sign("OPERATOR\n← / →\nListen to the navigator",new Vector3(-7,-23.8f,54.7f),180,.16f);Lamp(new Vector3(-8,-23.5f,51),6,2);
+            Button("Manifest desk",new Vector3(1.5f,-24.7f,54),FarmAction.Clerk,"Submit manifest: ↑↓ species, ←→ pen");
+            Button("Service release",new Vector3(1.6f,-24.7f,49),FarmAction.Release,"Open the service latch and take the sheep");
         }
         static void Hub()
         {
@@ -399,9 +399,9 @@ namespace DarkFantasy.EditorTools
             Portal(new Vector3(180,0,-11),true);hub=new GameObject("Hub arrival").transform;hub.SetParent(group);hub.position=new Vector3(180,.1f,-7);
             ritual=new GameObject("Sheep ritual resting point").transform;ritual.SetParent(group);ritual.position=new Vector3(180,.15f,4);
             for(int i=0;i<16;i++){float a=i*Mathf.PI/8;Box("Ritual rune",new Vector3(180+Mathf.Cos(a)*3,.03f,4+Mathf.Sin(a)*3),new Vector3(.15f,.04f,.6f),rune,false).transform.rotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);}
-            Button("Ritual seal",new Vector3(180,1,8),FarmAction.Ritual,"Освободить овцу и запечатать скинволкера");
+            Button("Ritual seal",new Vector3(180,1,8),FarmAction.Ritual,"Free the sheep and seal the skinwalker");
             Prop("Table_Large",new Vector3(184,0,7),1.2f);jar=Shape("First ingredient | trapped skinwalker",new Vector3(184,1.6f,7),new Vector3(.5f,.8f,.5f),rune,PrimitiveType.Capsule);jar.SetActive(false);
-            Sign("ДОМА\nПервый ингредиент",new Vector3(180,3,12.5f),180,.25f);
+            Sign("HOME\nThe first ingredient",new Vector3(180,3,12.5f),180,.25f);
         }
         static void Player()
         {

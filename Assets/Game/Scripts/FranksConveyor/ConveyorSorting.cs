@@ -30,10 +30,10 @@ namespace DarkFantasy.FranksConveyor
         public bool Active => awaiting;
         public int Dock => dock;
         public bool Docked => platform!=null&&docks!=null&&dock<docks.Length&&Vector3.Distance(platform.position,docks[dock].position)<.05f;
-        public string Features => awaiting?animals[index].features:"Нет груза";
-        public string AnimalName => awaiting?animals[index].name:"Нет груза";
+        public string Features => awaiting?animals[index].features:"No cargo";
+        public string AnimalName => awaiting?animals[index].name:"No cargo";
         public int ExpectedPen => awaiting?animals[index].pen:-1;
-        public string Manifest => "Вид: "+animals[manifestSpecies].name+"\nЗагон: "+(manifestPen+1);
+        public string Manifest => "Species: "+animals[manifestSpecies].name+"\nPen: "+(manifestPen+1);
         public void Configure(ConveyorAnimal[] entries,Transform carriage,Transform[] positions,Transform[] pens,Transform[] doors)
         {animals=entries;platform=carriage;docks=positions;releasePoints=pens;gates=doors;foreach(var a in animals)if(a.visual!=null)a.visual.SetActive(false);}
         public void StartBatch(int start=0,int exclusiveEnd=5){if(awaiting)return;index=start-1;end=Mathf.Min(exclusiveEnd,Count);Next();}
