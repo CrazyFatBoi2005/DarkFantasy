@@ -10,6 +10,53 @@ namespace DarkFantasy.EditorTests
     {
         const string Path="Assets/Game/Art/FarmFences/FarmFenceRoute.prefab";
         [Test]
+        public void StoneStyleReusesPointsAndKeepsItsSlopedJunctionUpright()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var owner = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Path), scene);
+                var route = owner.GetComponent<FenceRoute>();
+                var originalStyle = route.Bank;
+                var stone = AssetDatabase.LoadAssetAtPath<FenceBank>("Assets/Game/Art/StoneFences/StoneWall.asset");
+                Assert.IsNotNull(stone);
+                Assert.IsTrue(stone.KeepSectionsUpright);
+
+                var anchor = route.Points[1];
+                var branch = RoutePointEditor.StartBranch(route, route.Points, route.Branches, anchor, Vector3.right, 3, true);
+                branch.position = anchor.position + new Vector3(0, .55f, 3);
+                var authored = route.Points.Append(branch).ToArray();
+                var positions = authored.Select(point => point.position).ToArray();
+                FenceRouteEditor.Build(route);
+                var wooden = route.Generated;
+
+                FenceRouteEditor.ChooseStyle(route, stone);
+                FenceRouteEditor.Build(route);
+
+                Assert.IsTrue(wooden == null);
+                Assert.AreSame(anchor, route.Branches[0].Anchor);
+                CollectionAssert.AreEqual(positions, authored.Select(point => point.position).ToArray());
+                var generated = route.Generated.Cast<Transform>().ToArray();
+                var posts = generated.Where(t => PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject) == stone.Post).ToArray();
+                var shared = posts.Single(t => Vector3.Distance(t.position, anchor.position) < .001f);
+                var sections = generated.Except(posts).ToArray();
+                Assert.IsNotEmpty(sections);
+                Assert.IsTrue(sections.All(t => stone.Sections.Contains(PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject))));
+                Assert.IsTrue(generated.All(t => t.up.y > .999f));
+                Assert.IsTrue(generated.All(t => t.GetComponent<BoxCollider>()));
+                Assert.That(shared.TransformPoint(Vector3.up * stone.NativeHeight).y,
+                    Is.EqualTo(branch.position.y + route.Height).Within(.001f));
+
+                FenceRouteEditor.ChooseStyle(route, originalStyle);
+                FenceRouteEditor.Build(route);
+                Assert.AreEqual(0, route.Generated.Cast<Transform>().Count(t =>
+                    PrefabUtility.GetCorrespondingObjectFromSource(t.gameObject) == stone.Post));
+                Assert.IsNotEmpty(route.Generated.GetComponentsInChildren<FenceSection>());
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void ReversedHorizontalSpanFacesLeftAndStaysUpright()
         {
             var rotation = FenceRouteEditor.SpanRotation(Vector3.left);
