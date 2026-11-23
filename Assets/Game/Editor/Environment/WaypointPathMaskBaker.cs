@@ -153,6 +153,8 @@ namespace DarkFantasy.EditorTools
             Undo.CollapseUndoOperations(undo);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
+            // Saving the updated texture can clear its native binding from the property block.
+            foreach (var job in jobs) job.receiver.GetComponent<GroundPathMask>().Apply();
             SceneView.RepaintAll();
             Debug.Log("[DarkFantasy] "+message);
             return true;

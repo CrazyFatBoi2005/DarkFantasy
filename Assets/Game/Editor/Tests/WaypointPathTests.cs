@@ -42,9 +42,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void NestedBranchesBakeTogetherAndTrackMovedJunctionsAfterReload()
         {
-            var previous = SceneManager.GetActiveScene();
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(scene);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             string folder = "Assets/__PathBranchTest_" + System.Guid.NewGuid().ToString("N");
             AssetDatabase.CreateFolder("Assets", folder.Substring(7));
             string scenePath = folder + "/Path.unity";
@@ -89,8 +87,8 @@ namespace DarkFantasy.EditorTests
 
                 Assert.IsTrue(WaypointPathMaskBaker.Bake(scene, out error), error);
                 Assert.IsTrue(EditorSceneManager.SaveScene(scene));
-                EditorSceneManager.CloseScene(scene, true);
-                scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
                 path = scene.GetRootGameObjects().Select(root => root.GetComponent<WaypointPath>()).Single(route => route);
                 Assert.AreSame(path.Points[1], path.Branches[0].Anchor);
                 Assert.AreSame(path.Branches[0].Points[0], path.Branches[1].Anchor);
@@ -102,8 +100,13 @@ namespace DarkFantasy.EditorTests
                 Assert.That(PixelAt(mask, new Vector3(5, 0, -5)).b, Is.Zero);
                 Assert.That(PixelAt(mask, Vector3.left * 1.9f).b, Is.InRange(-.95f, -.05f));
 
+                var originalTexture = mask.Mask;
                 path.Points[1].position = new Vector3(0, 0, 3);
                 Assert.IsTrue(WaypointPathMaskBaker.Bake(scene, out error), error);
+                Assert.AreSame(originalTexture, mask.Mask);
+                var block = new MaterialPropertyBlock();
+                mask.GetComponent<Renderer>().GetPropertyBlock(block);
+                Assert.That(block.GetTexture("_PathMask") == originalTexture, Is.True);
                 Assert.That(PixelAt(mask, path.Points[1].position).b, Is.LessThan(-.95f));
                 Assert.That(PixelAt(mask, Vector3.zero).a, Is.LessThan(.05f));
 
@@ -116,8 +119,7 @@ namespace DarkFantasy.EditorTests
             }
             finally
             {
-                if (scene.IsValid() && scene.isLoaded) EditorSceneManager.CloseScene(scene, true);
-                if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 if (maskFolder != null) AssetDatabase.DeleteAsset(maskFolder);
                 AssetDatabase.DeleteAsset(folder);
             }

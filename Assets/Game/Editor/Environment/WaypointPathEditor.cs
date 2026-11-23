@@ -35,7 +35,7 @@ namespace DarkFantasy.EditorTools
             var path = (WaypointPath)target;
             EditorGUILayout.HelpBox("Select a point in the Scene view or below and click Start branch here. Move the new point, then rebuild the surface mask.", MessageType.Info);
             if (!string.IsNullOrEmpty(path.LastBuildMessage)) EditorGUILayout.HelpBox(path.LastBuildMessage, MessageType.None);
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.IsPersistent(path)))
             {
                 pointEditor.DrawControls(path, path.Points, path.Branches, path.transform.forward, PointSpacing, false);
                 if (GUILayout.Button("Rebuild surface mask") && !BuildAndSave(path, "", out var message))

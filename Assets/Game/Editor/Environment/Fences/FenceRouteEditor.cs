@@ -32,7 +32,7 @@ namespace DarkFantasy.EditorTools
             serializedObject.ApplyModifiedProperties();
             var route = (FenceRoute)target;
             EditorGUILayout.HelpBox("Select a point in the Scene view or below and click Start branch here. Move the new point, then rebuild the fence.", MessageType.Info);
-            using (new EditorGUI.DisabledScope(Application.isPlaying))
+            using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.IsPersistent(route)))
             {
                 pointEditor.DrawControls(route, route.Points, route.Branches, Vector3.right, PointSpacing, true);
                 if (GUILayout.Button("Rebuild fence"))
