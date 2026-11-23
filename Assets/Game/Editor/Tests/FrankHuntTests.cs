@@ -1,0 +1,79 @@
+using DarkFantasy.FranksConveyor;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class FrankHuntTests
+    {
+        [Test]
+        public void WakeNeedsAnEscapeAndAnAudibleClueOrTheTrail()
+        {
+            Assert.That(FrankHunt.CanWake(false, false, 1f, .15f, true), Is.False);
+            Assert.That(FrankHunt.CanWake(true, true, 1f, .15f, true), Is.False);
+            Assert.That(FrankHunt.CanWake(true, false, .14f, .15f, false), Is.False);
+            Assert.That(FrankHunt.CanWake(true, false, .15f, .15f, false), Is.True);
+            Assert.That(FrankHunt.CanWake(true, false, 0f, .15f, true), Is.True);
+        }
+
+        [Test]
+        public void AStrikeCannotReachASeparateFloor()
+        {
+            Assert.That(FrankHunt.InStrikeRange(new Vector3(1, .3f, .4f), 1.65f), Is.True);
+            Assert.That(FrankHunt.InStrikeRange(new Vector3(0, 2.72f, 0), 1.65f), Is.False);
+            Assert.That(FrankHunt.InStrikeRange(new Vector3(1.7f, 0, 0), 1.65f), Is.False);
+        }
+
+        [Test]
+        public void AuthoredHouseConnectsTheBedroomStairsAndRoad()
+        {
+            var previous = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.OpenScene("Assets/Game/Scenes/FranksConveyor.unity", OpenSceneMode.Single);
+            try
+            {
+                var level = Object.FindAnyObjectByType<ConveyorLevel>();
+                Assert.That(level, Is.Not.Null);
+                var settings = new SerializedObject(level);
+                var home = ((BoxCollider)settings.FindProperty("houseInterior").objectReferenceValue).transform;
+                var frank = ((GameObject)settings.FindProperty("frank").objectReferenceValue).transform;
+                var front = ((GameObject)settings.FindProperty("frontDoor").objectReferenceValue).GetComponentInParent<DoorInteract>();
+                var test = new GameObject("Frank route test");
+                var hunt = test.AddComponent<FrankHunt>();
+                var bedroom = home.TransformPoint(new Vector3(-5.9f, 2.72f, 3.8f));
+                var mainHall = home.TransformPoint(new Vector3(3.92f, 0, 0));
+                var porch = home.TransformPoint(new Vector3(3.92f, 0, -6.25f));
+                var yard = home.TransformPoint(new Vector3(3.92f, 0, 6.25f));
+                var lower = home.TransformPoint(new Vector3(6.0f, -2.55f, -4.0f));
+                hunt.Configure(frank, home, front, bedroom, 3.4f);
+                try
+                {
+                    Assert.That(hunt.BuildNavigation(new Bounds(home.position, new Vector3(44, 23, 62))), Is.True);
+                    AssertConnected(bedroom, mainHall);
+                    AssertConnected(mainHall, lower);
+                    AssertConnected(mainHall, porch);
+                    AssertConnected(mainHall, yard);
+                }
+                finally { Object.DestroyImmediate(test); }
+            }
+            finally
+            {
+                if (previous.Length > 0 && !string.IsNullOrEmpty(previous[0].path))
+                    EditorSceneManager.RestoreSceneManagerSetup(previous);
+                else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        private static void AssertConnected(Vector3 from, Vector3 to)
+        {
+            Assert.That(NavMesh.SamplePosition(from, out var start, 1.5f, NavMesh.AllAreas), Is.True, $"no surface near {from}");
+            Assert.That(NavMesh.SamplePosition(to, out var end, 1.5f, NavMesh.AllAreas), Is.True, $"no surface near {to}");
+            Assert.That(Mathf.Abs(to.y - end.position.y), Is.LessThan(.6f), $"wrong floor near {to}");
+            var path = new NavMeshPath();
+            Assert.That(NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path), Is.True);
+            Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete), $"blocked route {start.position} to {end.position}");
+        }
+    }
+}

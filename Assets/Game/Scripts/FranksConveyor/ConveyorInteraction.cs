@@ -4,7 +4,7 @@ using DarkFantasy.Locomotion;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder }
+    public enum FarmAction { LiftUp, LiftDown, LiftToggle, StartDelivery, Inspect, Catalogue, Operator, Clerk, Release, Rest, Key, Exit, Portal, Ritual, Feed, Pump, Brush, Game, Lore, Door, Crank, WindowLadder, RecoverSheep }
 
     public sealed class ConveyorInteraction : MonoBehaviour
     {
@@ -19,6 +19,7 @@ namespace DarkFantasy.FranksConveyor
         public bool MayRequestTrip(bool goUp) => goUp || !level || level.CanUseSurfaceLift;
         public string Label => TryGetComponent<DoorInteract>(out var door) ? door.Label : label;
         public bool Available => (!level || !level.SurfaceIntakeInProgress || action != FarmAction.Exit)
+            && (action != FarmAction.RecoverSheep || level && level.CanRecoverSheep)
             && (!TryGetComponent<FarmBenchSeat>(out var bench) || bench.IsFree);
         private bool Up => action == FarmAction.LiftToggle ? !lift.AtUpper : action == FarmAction.LiftUp;
 
@@ -68,7 +69,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 if (MayRequestTrip(Up)) lift.Request(Up);
             }
-            else if(level!=null) level.Interact(action);
+            else if(level!=null) level.InteractFrom(action, actor);
         }
     }
 

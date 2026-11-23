@@ -28,6 +28,7 @@ namespace DarkFantasy.FranksConveyor
         public bool SplitStations => splitStations;
         public int Count => animals==null?0:animals.Length;
         public bool Active => awaiting;
+        internal GameObject AnimalVisual(int slot) => slot >= 0 && slot < Count ? animals[slot].visual : null;
         public int Dock => dock;
         public bool Docked => platform!=null&&docks!=null&&dock<docks.Length&&Vector3.Distance(platform.position,docks[dock].position)<.05f;
         public string Features => awaiting?animals[index].features:"Нет груза";

@@ -743895,6 +743895,7 @@ GameObject:
   - component: {fileID: 1967747521}
   - component: {fileID: 1967747519}
   - component: {fileID: 1967747520}
+  - component: {fileID: 1967747522}
   m_Layer: 0
   m_Name: Conveyor | Level flow
   m_TagString: Untagged
@@ -743914,6 +743915,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 85db473baf89744d18f7d6cbfec11177, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.ConveyorLevel
+  escapeSheepBleat: {fileID: 8300000, guid: dc07a7117129741b4abf8366592ccb12, type: 3}
   threadFallAreas:
   - {fileID: 1309970457}
   - {fileID: 451537033}
@@ -743943,7 +743945,7 @@ MonoBehaviour:
   normalSheepMaterial: {fileID: 2100000, guid: dcd558d6d5141416193db2f03e104666, type: 2}
   noiseLimit: 0.15
   loudSeconds: 0.65
-  chaseSpeed: 2.3
+  chaseSpeed: 3.4
   houseFloorOffset: 6
   chaseExteriorGround: {fileID: 1702076427}
 --- !u!114 &1967747520
@@ -744043,6 +744045,32 @@ Transform:
   - {fileID: 772336726}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1967747522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967747518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65668cd90e0284cf8bf04f40eac3e612, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.FranksConveyor.FrankHunt
+  walkSpeed: 1.6
+  chaseSpeed: 3.4
+  agentRadius: 0.3
+  agentHeight: 1.8
+  hearingRange: 34
+  navigation: {fileID: 23800000, guid: 6dbbb6465f6a748f0a1aca9d8000d35c, type: 2}
+  wakeSeconds: 1.6
+  searchSeconds: 7
+  reach: 1.65
+  shoveWindup: 0.5
+  strikeWindup: 0.9
+  recoverySeconds: 1.4
+  shoveDamage: 20
+  strikeDamage: 45
 --- !u!1001 &1967823969
 PrefabInstance:
   m_ObjectHideFlags: 0

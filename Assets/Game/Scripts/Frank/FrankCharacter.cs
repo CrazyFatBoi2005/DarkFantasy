@@ -69,6 +69,10 @@ namespace DarkFantasy.Frank
         /// <summary>Raised when a foot lands: where, and whether Frank is hunting.</summary>
         public event Action<Vector3, bool> Stepped;
 
+        public bool UseExternalHunt { get; set; }
+        public float AttackPose { get; set; }
+        private float attackWeight;
+
         public bool ForceHunt { get => forceHunt; set => forceHunt = value; }
         public bool Hunting { get; private set; }
         public float Speed { get; private set; }
@@ -118,7 +122,8 @@ namespace DarkFantasy.Frank
             float measured = v.magnitude > 12f ? 0f : v.magnitude;
             Speed = Mathf.Lerp(Speed, measured, 1f - Mathf.Exp(-8f * dt));
 
-            Hunting = forceHunt || (level != null && level.Phase == ConveyorPhase.Chase);
+            Hunting = forceHunt || (!UseExternalHunt && level != null && level.Phase == ConveyorPhase.Chase);
+            attackWeight = Mathf.MoveTowards(attackWeight, AttackPose, dt * 3.2f);
             HuntWeight = Mathf.MoveTowards(HuntWeight, Hunting ? 1f : 0f, dt / huntBlendSeconds);
 
             bool moving = Speed > movingSpeed;
@@ -139,6 +144,11 @@ namespace DarkFantasy.Frank
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();
+            if (attackWeight > 0f)
+            {
+                if (rightArm) rightArm.rotation = Quaternion.AngleAxis(-70f * attackWeight, transform.right) * rightArm.rotation;
+                if (chest) chest.rotation = Quaternion.AngleAxis(22f * attackWeight, transform.up) * chest.rotation;
+            }
             DetectSteps();
         }
 

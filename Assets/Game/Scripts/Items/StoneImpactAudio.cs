@@ -18,6 +18,7 @@ namespace DarkFantasy.Items
         private HeldItem item;
         private AudioSource source;
         private float nextContactAt = float.NegativeInfinity;
+        public static event System.Action<StoneImpactAudio, float> WorldImpact;
         public float LastImpactSpeed { get; private set; }
         public int PlayedImpactCount { get; private set; }
 
@@ -108,6 +109,7 @@ namespace DarkFantasy.Items
             nextContactAt = gameplayTime + contactCooldown;
             LastImpactSpeed = normalSpeed;
             PlayedImpactCount++;
+            WorldImpact?.Invoke(this, intensity);
             return true;
         }
 
@@ -145,6 +147,7 @@ namespace DarkFantasy.Items
             if (generatedClack && sharedClack != null) DestroyImmediate(sharedClack);
             sharedClack = null;
             generatedClack = false;
+            WorldImpact = null;
         }
     }
 }

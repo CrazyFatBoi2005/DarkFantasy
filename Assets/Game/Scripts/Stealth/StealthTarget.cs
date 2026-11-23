@@ -44,8 +44,8 @@ namespace DarkFantasy.Stealth
         // so the owner reports its own sneaking state and the server copy uses it. Null keeps the normal local rule.
         private bool? remoteSneaking;
         public void SetRemoteSneaking(bool? value) { remoteSneaking = value; }
-        public bool IsSneaking => remoteSneaking ?? (SneakRequested && speed <= SneakSpeedLimit
-            && (capsule == null || capsule.isGrounded));
+        public bool IsSneaking => remoteSneaking ?? (speed <= SneakSpeedLimit &&
+            (net && net.IsSpawned && !net.IsOwner ? net.Crawling : SneakRequested && (capsule == null || capsule.isGrounded)));
         public float MovementMultiplier => movementMultiplier * CrawlSpeedFactor(OccupiedHands, oneHandSpeedFactor);
         public int ClassModifier => characteristics != null && characteristics.CharacterClass != null
             ? characteristics.CharacterClass.StealthModifier : fallbackClassModifier;

@@ -353,6 +353,17 @@ namespace DarkFantasy.Skeleton
             return true;
         }
 
+        public bool TryDamage(ulong bodyId, float amount)
+        {
+            var body = Body(bodyId);
+            if (!Authority || !body || body.AshDead || !float.IsFinite(amount) || amount <= 0f) return false;
+            revives.Remove(bodyId);
+            if (amount >= body.Health) return body.TryDie();
+            body.Health -= amount;
+            Publish();
+            return true;
+        }
+
         public bool CanDisassemble(ulong bodyId)
         {
             var body = Body(bodyId);

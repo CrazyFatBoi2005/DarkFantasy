@@ -74,6 +74,20 @@ namespace DarkFantasy.Locomotion
             }
         }
 
+        public void ApplyFrankHit(Vector3 velocity, bool heavy)
+        {
+            if (ragdoll == null || ragdoll.Dead) return;
+            GetComponent<DarkFantasy.Map.PlayerMapView>()?.NotifyDamage();
+            if (heavy)
+            {
+                GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.DropOrdinaryItem();
+                if (ragdoll.KnockDown(velocity, 1.6f))
+                    HeadImpactFeedback.PlayForLocalPlayer(gameObject);
+            }
+            else if (net == null || !net.IsSpawned || net.IsOwner)
+                pushVelocity = Vector3.ClampMagnitude(pushVelocity + velocity, maximumPushSpeed);
+        }
+
         private void Update()
         {
             if (ragdoll == null || ragdoll.Dead || controller == null || !controller.enabled)

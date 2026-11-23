@@ -1,0 +1,410 @@
+using DarkFantasy.EventFocus;
+using DarkFantasy.Locomotion;
+using DarkFantasy.Net;
+using DarkFantasy.Noise;
+using DarkFantasy.Skeleton;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace DarkFantasy.FranksConveyor
+{
+    public sealed partial class ConveyorLevel
+    {
+        [SerializeField] private AudioClip escapeSheepBleat;
+        private FrankHunt hunt;
+        private NoiseChannel huntNoise;
+        private ConveyorInteraction rescueInteraction;
+        private BoxCollider rescueCollider;
+        private Transform sheepCarrier;
+        private Vector3 droppedPosition;
+        private float nextBleat;
+        private bool sentLoudNoise, navigationTried, trailWake;
+        private Vector3 wakeClue;
+        private ConveyorInteraction portalInteraction;
+
+        private bool HuntAuthority => !NetworkManager.Singleton || !NetworkManager.Singleton.IsListening || NetworkManager.Singleton.IsServer;
+        private bool Escaping => phase == ConveyorPhase.Escape || phase == ConveyorPhase.Chase;
+        internal bool CanRecoverSheep => Escaping && sheep && sheepCarrier == null && rescueCollider && rescueCollider.enabled;
+
+        private void PrepareHunt()
+        {
+            if (!frank || !frontDoor) return;
+            ConfigureHuntGeometry();
+            huntNoise = GetComponent<NoiseChannel>() ?? gameObject.AddComponent<NoiseChannel>();
+            var relay = GetComponent<NoiseNetworkRelay>() ?? gameObject.AddComponent<NoiseNetworkRelay>();
+            relay.ShowDiagnostics = false;
+            huntNoise.Confirmed += OnHuntNoise;
+            DarkFantasy.Items.StoneImpactAudio.WorldImpact += OnStoneNoise;
+        }
+
+        private void ConfigureHuntGeometry()
+        {
+            hunt = GetComponent<FrankHunt>() ?? gameObject.AddComponent<FrankHunt>();
+            var home = houseInterior ? houseInterior.transform : frontDoor.transform.root;
+            var front = frontDoor.GetComponentInParent<DoorInteract>();
+            var bedroom = houseInterior ? home.TransformPoint(new Vector3(-5.9f, 2.72f, 3.8f))
+                : frankWakePoint ? frankWakePoint.position - Vector3.up * .5f : frank.transform.position - Vector3.up * .5f;
+            hunt.Configure(frank.transform, home, front, bedroom, chaseSpeed);
+            foreach (var interaction in FindObjectsByType<ConveyorInteraction>(FindObjectsInactive.Include))
+                if (interaction.gameObject.scene == gameObject.scene && interaction.Action == FarmAction.Portal)
+                { portalInteraction = interaction; break; }
+        }
+
+#if UNITY_EDITOR
+        public UnityEngine.AI.NavMeshData BakeFrankNavigation()
+        {
+            ConfigureHuntGeometry();
+            return hunt.BakeNavigation(HuntBounds());
+        }
+#endif
+
+        private void MainHuntTick()
+        {
+            if (!Escaping || !hunt) return;
+            bool loud = NoiseExceeded(micLevel, noiseLimit, loudTime, loudSeconds);
+            if (loud && !sentLoudNoise)
+            {
+                sentLoudNoise = true;
+                huntNoise.Submit(new NoiseEvent("farm microphone", player.position, Time.timeAsDouble, 1f, NoiseKind.Microphone));
+            }
+            else if (micLevel <= noiseLimit) sentLoudNoise = false;
+            if (!HuntAuthority) return;
+            TrackRescuedSheep();
+
+            // The authored road trigger is beyond the front door, on its original side of the house.
+            if (phase == ConveyorPhase.Escape && doorOpen && Time.time >= ignoreChaseUntil)
+            {
+                foreach (var member in partyCheckpoint.Members)
+                {
+                    if (!IsHuntTarget(member) || member.position.z >= -8f || Mathf.Abs(member.position.y-houseFloorOffset) > 5f) continue;
+                    trailWake = true;
+                    wakeClue = new Vector3(member.position.x, member.position.y, -8f);
+                    StartHuntIfReady();
+                    break;
+                }
+            }
+            if (phase == ConveyorPhase.Chase)
+            {
+                hunt.Tick(partyCheckpoint.Members, IsHuntTarget, ApplyHuntHit);
+                hunt.ApplyPresentation(hunt.Stage);
+            }
+        }
+
+        private bool IsHuntTarget(Transform member)
+        {
+            if (!member || !member.gameObject.activeInHierarchy || PlayerActionLocks.Blocks(member)) return false;
+            if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned &&
+                (!NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId) || net.Escaped)) return false;
+            if (member.TryGetComponent<SkeletonBody>(out var body) && (body.AshDead || !body.HasHead)) return false;
+            return !member.TryGetComponent<PlayerRagdoll>(out var ragdoll) || !ragdoll.Dead;
+        }
+
+        private void OnHuntNoise(NoiseEvent sound)
+        {
+            if (!HuntAuthority || !Escaping || !hunt || Time.time < ignoreChaseUntil || rollbackPending) return;
+            if (Mathf.Abs(sound.Position.y - houseFloorOffset) > 7f || !IsNearEscapeRoute(sound.Position) && !hunt.AwakeForHunt) return;
+            if (!EnsureHuntNavigation()) return;
+            float strength = hunt.Audible(sound);
+            if (phase == ConveyorPhase.Escape && FrankHunt.CanWake(true, false, strength, noiseLimit, false))
+            {
+                wakeClue = sound.Position;
+                trailWake = false;
+                StartHuntIfReady();
+            }
+            else if (phase == ConveyorPhase.Chase && strength >= noiseLimit) hunt.Hear(sound.Position, strength);
+        }
+
+        private void OnStoneNoise(DarkFantasy.Items.StoneImpactAudio source, float strength)
+        {
+            if (HuntAuthority && Escaping && source.gameObject.scene == gameObject.scene)
+                huntNoise.Confirm(new NoiseEvent("stone impact", source.transform.position, Time.timeAsDouble, strength, NoiseKind.Impact));
+        }
+
+        private bool IsNearEscapeRoute(Vector3 point) => houseInterior ? InsideHouse(point) ||
+            (point.z >= 0 && point.z <= 26 && Mathf.Abs(point.x) < 15) :
+            point.z >= 0 && point.z <= 24 && Mathf.Abs(point.x) < 12;
+
+        private bool EnsureHuntNavigation()
+        {
+            if (navigationTried) return hunt.Ready;
+            navigationTried = true;
+            return hunt.BuildNavigation(HuntBounds());
+        }
+
+        private Bounds HuntBounds()
+        {
+            var bounds = new Bounds(frontDoor.transform.position, new Vector3(44, 23, 62));
+            if (portalInteraction)
+            {
+                bounds.Encapsulate(portalInteraction.transform.position + new Vector3(22, 14, 15));
+                bounds.Encapsulate(portalInteraction.transform.position - new Vector3(22, 14, 15));
+            }
+            return bounds;
+        }
+
+        private void StartHuntIfReady()
+        {
+            if (!EnsureHuntNavigation() || !hunt.Wake(wakeClue, trailWake)) return;
+            phase = ConveyorPhase.Chase;
+            PresentWake();
+            Say("Фрэнк проснулся. Слышите его шаги?");
+        }
+
+        private void PresentWake()
+        {
+            if (windowFire) windowFire.Ignite();
+            if (windowLight) windowLight.enabled = true;
+        }
+
+        private void ApplyHuntHit(Transform member, float damage, bool heavy, Vector3 direction)
+        {
+            if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body) ||
+                !skeletonWorld.TryDamage(body.BodyId, damage)) return;
+            if (sheepCarrier == member && (heavy || body.AshDead)) DropRescuedSheep();
+            if (!body.AshDead)
+            {
+                var velocity = direction * (heavy ? 2.3f : 1.85f);
+                if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned) net.ApplyFrankHit(velocity, heavy);
+                else member.GetComponent<PlayerImpactReceiver>()?.ApplyFrankHit(velocity, heavy);
+                if (member == player) Say(heavy ? "Фрэнк сбил вас с ног." : "Фрэнк толкнул вас.", 3);
+                return;
+            }
+            RecordFrankDefeat(body);
+        }
+
+        private void AttachRescuedSheep(Transform carrier)
+        {
+            sheepCarrier = carrier;
+            nextBleat = Time.time + 18f;
+            PrepareRescueInteraction();
+            rescueCollider.enabled = false;
+            sheep.transform.SetParent(carrier == player && carryAnchor ? carryAnchor : null, true);
+            TrackRescuedSheep();
+        }
+
+        private void PrepareRescueInteraction()
+        {
+            if (rescueInteraction && rescueInteraction.gameObject == sheep) return;
+            rescueInteraction = sheep.AddComponent<ConveyorInteraction>();
+            rescueInteraction.Configure(FarmAction.RecoverSheep, "Поднять овцу", this);
+            rescueCollider = sheep.AddComponent<BoxCollider>();
+            rescueCollider.size = new Vector3(.75f, 1.1f, 1.1f);
+            rescueCollider.center = Vector3.up * .55f;
+            rescueCollider.enabled = false;
+        }
+
+        private void TrackRescuedSheep()
+        {
+            if (!sheep) return;
+            if (sheepCarrier == null)
+            {
+                if (rescueCollider && !rescueCollider.enabled) DropRescuedSheep();
+                return;
+            }
+            if (HuntAuthority && !IsConnectedCarrier(sheepCarrier))
+            {
+                DropRescuedSheep();
+                return;
+            }
+            var offset = new Vector3(.7f, -1.4f, 2.2f);
+            var facing = Quaternion.Euler(0, 90, 0);
+            if (sheepCarrier == player && carryAnchor)
+                sheep.transform.SetLocalPositionAndRotation(offset, facing);
+            else
+                sheep.transform.SetPositionAndRotation(sheepCarrier.TransformPoint(new Vector3(.7f, .15f, 1.4f)), sheepCarrier.rotation * facing);
+            droppedPosition = sheepCarrier.position;
+            if (!Escaping || !HuntAuthority || Time.time < nextBleat || !IsNearEscapeRoute(droppedPosition)) return;
+            nextBleat = Time.time + 18f;
+            SheepCried(1f);
+        }
+
+        private bool IsConnectedCarrier(Transform carrier)
+        {
+            if (!carrier || !carrier.gameObject.activeInHierarchy) return false;
+            return !carrier.TryGetComponent<NetPlayer>(out var net) || !net.IsSpawned ||
+                NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId);
+        }
+
+        private void DropRescuedSheep()
+        {
+            if (!sheep) return;
+            var point = sheepCarrier ? sheepCarrier.position : droppedPosition;
+            if (Physics.Raycast(point + Vector3.up * .15f, Vector3.down, out var floor, 1.1f, ~0, QueryTriggerInteraction.Ignore))
+                point.y = floor.point.y;
+            sheepCarrier = null;
+            droppedPosition = point;
+            PlaceDroppedSheep(point);
+            SheepCried(.85f);
+        }
+
+        private void PlaceDroppedSheep(Vector3 point)
+        {
+            PrepareRescueInteraction();
+            sheep.transform.SetParent(null, true);
+            sheep.transform.SetPositionAndRotation(point, Quaternion.identity);
+            rescueCollider.enabled = true;
+        }
+
+        private void SheepCried(float strength)
+        {
+            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, sheep.transform.position, .7f);
+            huntNoise?.Confirm(new NoiseEvent("released sheep", sheep.transform.position, Time.timeAsDouble, strength, NoiseKind.Creature));
+            if (sheepRound) sheepRound.PlayEscapeBleat(sheep.transform.position);
+        }
+
+        internal void PlayRemoteBleat(Vector3 position)
+        {
+            if (escapeSheepBleat) AudioSource.PlayClipAtPoint(escapeSheepBleat, position, .7f);
+        }
+
+        internal void InteractFrom(FarmAction action, ConveyorPlayerInteraction actor)
+        {
+            if (actor && !HuntAuthority && (Escaping || phase == ConveyorPhase.Hub && action == FarmAction.Portal) &&
+                (action == FarmAction.Key || action == FarmAction.Exit || action == FarmAction.Portal || action == FarmAction.RecoverSheep))
+            {
+                if (sheepRound) sheepRound.RequestEscapeInteraction(action);
+                return;
+            }
+            if (action == FarmAction.RecoverSheep)
+            {
+                if (HuntAuthority && actor && CanRecoverSheep && actor.CanReach(sheep.transform, rescueCollider) &&
+                    actor.TryGetComponent<SkeletonBody>(out var body) && body.CanInteract && body.ArmCount >= 2)
+                {
+                    AttachRescuedSheep(actor.transform);
+                    Say("Овца снова у вас.");
+                }
+                return;
+            }
+            if (action == FarmAction.Portal)
+            {
+                EnterHuntPortal(actor ? actor.transform : player);
+                return;
+            }
+            Interact(action);
+        }
+
+        internal void RemoteEscapeInteraction(FarmAction action, Transform sender)
+        {
+            if (!HuntAuthority || !Escaping && !(phase == ConveyorPhase.Hub && action == FarmAction.Portal) || !IsHuntTarget(sender) || !sender.TryGetComponent<ConveyorPlayerInteraction>(out var actor)) return;
+            var target = action switch
+            {
+                FarmAction.Key when !hasKey => key,
+                FarmAction.Exit when hasKey => frontDoor,
+                FarmAction.Portal when portalInteraction => portalInteraction.gameObject,
+                FarmAction.RecoverSheep when CanRecoverSheep => sheep,
+                _ => null
+            };
+            if (!target) return;
+            var collider = target.GetComponentInChildren<Collider>();
+            if (!collider || !actor.CanReach(target.transform, collider)) return;
+            InteractFrom(action, actor);
+        }
+
+        internal FarmSheepRound.HuntState CaptureHuntState() => new()
+        {
+            Phase = phase,
+            Stage = hunt ? hunt.Stage : FrankHuntStage.Asleep,
+            HasKey = hasKey,
+            DoorOpen = doorOpen,
+            HasSheep = sheep,
+            FrankActive = frank && frank.activeSelf,
+            Carrier = sheepCarrier && sheepCarrier.TryGetComponent<NetPlayer>(out var net) ? net.OwnerClientId : FarmSheepRound.Nobody,
+            FrankPosition = frank ? frank.transform.position : Vector3.zero,
+            FrankRotation = frank ? frank.transform.rotation : Quaternion.identity,
+            SheepPosition = sheep && phase == ConveyorPhase.Complete ? sheep.transform.position : droppedPosition
+        };
+
+        internal void ApplyHuntState(FarmSheepRound.HuntState state, Transform carrier)
+        {
+            bool starting = phase < ConveyorPhase.Escape;
+            if (phase != state.Phase)
+            {
+                phase = state.Phase;
+                if (state.Stage != FrankHuntStage.Asleep) PresentWake();
+                else
+                {
+                    if (windowFire) windowFire.Extinguish();
+                    if (windowLight) windowLight.enabled = false;
+                }
+                if (phase == ConveyorPhase.Hub)
+                {
+                    StopMic();
+                    sun.intensity = .35f;
+                }
+            }
+            hasKey = state.HasKey;
+            if (key && key.activeSelf == hasKey) key.SetActive(!hasKey);
+            if (doorOpen != state.DoorOpen)
+            {
+                doorOpen = state.DoorOpen;
+                SetFrontDoorOpen(doorOpen);
+            }
+            if (state.HasSheep)
+            {
+                if (!sheep) sheep = sorting.AnimalVisual(7);
+                if (sheep)
+                {
+                    sheep.SetActive(true);
+                    if (carrier)
+                    {
+                        if (carrier != sheepCarrier) AttachRescuedSheep(carrier);
+                        TrackRescuedSheep();
+                    }
+                    else
+                    {
+                        sheepCarrier = null;
+                        PlaceDroppedSheep(state.SheepPosition);
+                        if (phase == ConveyorPhase.Complete && rescueCollider) rescueCollider.enabled = false;
+                    }
+                }
+            }
+            else if (sheep)
+            {
+                sheep.SetActive(false);
+                sheep = null;
+                sheepCarrier = null;
+            }
+            if (!frank) return;
+            bool show = state.FrankActive;
+            if (frank.activeSelf != show || starting)
+            {
+                frank.transform.SetPositionAndRotation(state.FrankPosition, state.FrankRotation);
+                frank.SetActive(show);
+            }
+            if (!show) return;
+            float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            frank.transform.SetPositionAndRotation(Vector3.Lerp(frank.transform.position, state.FrankPosition, blend),
+                Quaternion.Slerp(frank.transform.rotation, state.FrankRotation, blend));
+            hunt?.ApplyPresentation(state.Stage);
+        }
+
+        private void EnterHuntPortal(Transform member)
+        {
+            if (!HuntAuthority || !member) return;
+            if (phase != ConveyorPhase.Hub)
+            {
+                if (!Escaping || !sheep || sheepCarrier != member)
+                {
+                    Say("Сначала подберите овцу и принесите её к порталу.");
+                    return;
+                }
+                phase = ConveyorPhase.Hub;
+                StopMic();
+                frank.SetActive(false);
+                hunt?.ResetHunt();
+                sun.intensity = .35f;
+            }
+            if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned)
+                net.Teleport(hubSpawn.position, hubSpawn.rotation);
+            else if (member == player)
+            {
+                Teleport(hubSpawn.position);
+                player.rotation = hubSpawn.rotation;
+                var look = player.GetComponent<PlayerBodyMover>();
+                look.BeginRecoveryLook(hubSpawn.rotation);
+                look.EndRecoveryLook();
+            }
+            Say("Дома. Положите овцу в круг и завершите ритуал.");
+        }
+    }
+}

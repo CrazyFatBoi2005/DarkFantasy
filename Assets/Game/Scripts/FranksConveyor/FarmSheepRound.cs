@@ -12,7 +12,7 @@ namespace DarkFantasy.FranksConveyor
 {
     [RequireComponent(typeof(NetworkObject))]
     [DefaultExecutionOrder(-210)]
-    public sealed class FarmSheepRound : NetworkBehaviour
+    public sealed partial class FarmSheepRound : NetworkBehaviour
     {
         public const string FrankId = "farm-frank-intake";
         public const ulong Nobody = ulong.MaxValue;
