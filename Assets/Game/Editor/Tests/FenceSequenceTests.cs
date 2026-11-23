@@ -5,6 +5,12 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FenceSequenceTests
     {
+        [Test]
+        public void AStyleCanUseOneSectionPrefab()
+        {
+            CollectionAssert.AreEqual(new[] { 0, 0, 0 }, FenceSequence.Choose(1, 3, 42));
+        }
+
         [TestCase(2)] [TestCase(7)] [TestCase(8)]
         public void NoAdjacentRepeatIncludingBagBoundary(int bankSize)
         {
