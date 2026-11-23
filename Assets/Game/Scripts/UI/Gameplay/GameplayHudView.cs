@@ -64,11 +64,11 @@ namespace DarkFantasy.UI
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
             microphoneIcon.Configure(true);
-            targetBox=Rect("Interaction",root,new Vector2(320,72),new Vector2(.5f,.5f),new Vector2(0,-34));
-            var palm=Rect("Palm",targetBox,new Vector2(18,18),new Vector2(.5f,1),Vector2.zero).gameObject.AddComponent<Image>();
+            targetBox=Rect("Interaction",root,new Vector2(320,78),new Vector2(.5f,.5f),new Vector2(0,-42));
+            var palm=Rect("Palm",targetBox,new Vector2(24,24),new Vector2(.5f,1),Vector2.zero).gameObject.AddComponent<Image>();
             palm.sprite=hand;palm.raycastTarget=false;pickupPalm=palm;
-            target=Label(targetBox,"Target",new Vector2(0,-21),new Vector2(320,22),14,Bone);target.alignment=TextAnchor.UpperCenter;
-            action=Label(targetBox,"Verb",new Vector2(0,-45),new Vector2(320,22),14,Bone);action.alignment=TextAnchor.UpperCenter;
+            target=Label(targetBox,"Target",new Vector2(0,-27),new Vector2(320,22),14,Bone);target.alignment=TextAnchor.UpperCenter;
+            action=Label(targetBox,"Verb",new Vector2(0,-51),new Vector2(320,22),14,Bone);action.alignment=TextAnchor.UpperCenter;
             message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
