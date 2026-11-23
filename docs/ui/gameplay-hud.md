@@ -1,5 +1,9 @@
 # Gameplay HUD
 
+## Pickup artwork — 2026-11-24
+
+The pickup prompt uses the outlined skeleton-hand PNG in `Assets/Game/Art/UI/AshenEquipment/hud-palm.png`. Its existing sprite GUID and 18×18 logical-pixel slot stay shared through GameplayHud and Player. The HUD builder loads the authored sprite when rebuilding the prefab.
+
 ## English interface — 2026-11-21
 
 User chose English as the interface baseline. Shared HUD, map chrome/floor/landmark labels, farm tasks and interactions, cargo/manifest text, farm dialogue content, group/solo dialogue controls, voice settings and farm signage use English. Starting lantern and feed-sack display names are translated in their existing data. The main menu defaults to English for new profiles; this review profile was explicitly set to English using the existing preference API. Existing language-selection support and player-entered names are preserved. Builders for the affected farm/map content retain the English labels when rerun. Only text fields were migrated through Unity APIs; unrelated light values, import versions and serialization churn were excluded from the commit.
@@ -52,7 +56,7 @@ The 2026-11-16 iteration was built on main snapshot `787a8ad59`. It preserves th
 Russian HUD strings implemented; English localization, gamepad glyphs, configurable inspection bindings and small screens below ~600 logical pixels need further work. UI texts update only when changed, but no profiler claim is made.
 
 ## Install / remove
-Dark Fantasy → UI → Gameplay HUD → Build creates GameplayHud.prefab and pixel palm sprite under Assets/Game/Art/UI/AshenEquipment. Add to Current Scene is Undoable and does not save the scene automatically. In Play, the prefab resolves local player; assign Player in GameplayHudPresenter for an explicit owner. Remove/disable presenter to restore old labels. It can coexist with the art-only equipment preview, but production window visibility must come from the shared window router later.
+Dark Fantasy → UI → Gameplay HUD → Build creates GameplayHud.prefab from the imported sprites under Assets/Game/Art/UI/AshenEquipment. Add to Current Scene is Undoable and does not save the scene automatically. In Play, the prefab resolves local player; assign Player in GameplayHudPresenter for an explicit owner. Remove/disable presenter to restore old labels. It can coexist with the art-only equipment preview, but production window visibility must come from the shared window router later.
 
 ## Verification
 Actual results in output/gameplay-hud-tests.xml and output/gameplay-hud/. Screenshot renders the actual Unity view with a controlled state snapshot on a dark clear background, not the live hub. Runtime fixture verifies local binding and releasing legacy HUD ownership; pure checks verify state priority and unknown-name policy. Full remote client/hub/door integration not claimed.
