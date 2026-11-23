@@ -28,20 +28,24 @@ namespace DarkFantasy.EditorTools
         internal static void Configure(FrankCharacter character)
         {
             var controller = (AnimatorController)character.GetComponent<Animator>().runtimeAnimatorController;
-            if (!controller.parameters.Any(p => p.name == FrankCharacter.AttackTimeParameter))
-                controller.AddParameter(FrankCharacter.AttackTimeParameter, AnimatorControllerParameterType.Float);
+            const string obsoleteAttackTime = "AttackMotionTime";
+            var previous = controller.parameters.FirstOrDefault(p => p.name == obsoleteAttackTime);
+            if (previous != null) controller.RemoveParameter(previous);
             var machine = controller.layers[0].stateMachine;
             var run = Clip("Assets/Game/Art/Watcher/Motion/Running.fbx");
             State(machine, FrankCharacter.RunState, run, 220f);
             var formerShove = machine.states.FirstOrDefault(child => child.state.name == "Shove").state;
             if (formerShove) machine.RemoveState(formerShove);
-            var grab = AssetDatabase.LoadAssetAtPath<AnimationClip>(FrankGrabClipBuilder.ClipPath);
-            if (!grab) throw new InvalidOperationException("Bake Frank's grab animation before binding the controller.");
-            var heavy = State(machine, FrankCharacter.StrikeState, grab, 380f);
+            var grab = AssetDatabase.LoadAssetAtPath<FrankStrikePoses>(FrankGrabClipBuilder.PosePath);
+            if (!grab) throw new InvalidOperationException("Bake Frank's grab poses before binding the controller.");
+            var heavy = State(machine, FrankCharacter.StrikeState, Clip(FrankCharacterBuilder.IdleClipPath), 380f);
+            heavy.timeParameterActive = false;
+            heavy.timeParameter = string.Empty;
             heavy.mirror = false;
             EditorUtility.SetDirty(heavy);
             EditorUtility.SetDirty(controller);
             var model = new SerializedObject(character);
+            model.FindProperty("plantedStrike").objectReferenceValue = grab;
             var speed = run.averageSpeed.magnitude;
             if (speed > .1f) model.FindProperty("runClipSpeed").floatValue = speed;
             model.FindProperty("calmStepShake").floatValue = .50f;
@@ -77,11 +81,6 @@ namespace DarkFantasy.EditorTools
             var state = machine.states.Select(child => child.state).FirstOrDefault(candidate => candidate.name == name)
                 ?? machine.AddState(name, new Vector3(260f, y));
             state.motion = clip;
-            if (name == FrankCharacter.StrikeState)
-            {
-                state.timeParameter = FrankCharacter.AttackTimeParameter;
-                state.timeParameterActive = true;
-            }
             EditorUtility.SetDirty(state);
             return state;
         }

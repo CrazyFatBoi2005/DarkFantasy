@@ -1,5 +1,6 @@
 using System;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Cadence;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
@@ -20,6 +21,9 @@ namespace DarkFantasy.Frank
         private WatcherFloatingSkull floatingSkull;
         private readonly CameraWallClamp eyeClamp = new();
         private Camera victimCamera;
+        private PoseCadenceHold victimCadence;
+        private Vector3 eyeAtGrab;
+        private float eyeStarted;
         private IDisposable actionLock;
         private Vector3 modelPosition;
         private Quaternion modelRotation;
@@ -53,6 +57,8 @@ namespace DarkFantasy.Frank
                 wristBrace = new Arm(victim.Model, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
                 forearmBrace = new Arm(victim.Model, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
                 victimCamera = victim.Local ? victim.PlayerView : null;
+                victimCadence = victim.GetComponent<PoseCadenceHold>();
+                if (victimCadence) victimCadence.PoseAlreadyStepped = true;
                 var gate = member.GetComponent<PlayerActionLocks>() ?? member.gameObject.AddComponent<PlayerActionLocks>();
                 actionLock = gate.Acquire();
             }
@@ -72,21 +78,20 @@ namespace DarkFantasy.Frank
 
             victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
             applied = true;
-            float align = Mathf.SmoothStep(0f, 1f, progress / .18f);
-            if (reaction) reaction.Sample(victim.Model, progress, align);
+            if (reaction) reaction.Sample(victim.Model, progress, 1f);
             Quaternion faceHunter = Quaternion.LookRotation(-hunter.forward);
-            victimModel.rotation = Quaternion.Slerp(victimModel.rotation,
-                faceHunter * Quaternion.Euler(-8f * align, 0f, 9f * align) * modelRotation, align);
+            victimModel.rotation = faceHunter * Quaternion.Euler(-8f, 0f, 9f) * modelRotation;
             if (!initializedGrip) InitializeGrip();
-            float lift = SmoothProgress(.04f, .55f, progress);
+            float lift = SmoothProgress(.04f, .72f, progress);
             float draw = SmoothProgress(.10f, .65f, progress);
             Vector3 wristTarget = hunter.TransformPoint(gripStart + Vector3.up * (.19f * lift) + gripPull * draw);
-            holdingArm.Aim(wristTarget, -hunter.right - hunter.up * .55f);
+            Vector3 strikeSide = Vector3.ProjectOnPlane(strikingArm.Shoulder.position - holdingArm.Shoulder.position, hunter.up).normalized;
+            holdingArm.Aim(wristTarget, -strikeSide - hunter.up * .55f);
             holdingArm.Wrist.rotation = hunter.rotation * wristRest;
 
             // The hands and shoulder read the same solved arm, so they cannot pull it in different directions.
             Vector3 palm = holdingArm.Wrist.position + hunter.forward * .035f;
-            victimModel.position += align * (palm - victimShoulder.position);
+            victimModel.position += palm - victimShoulder.position;
             PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
 
             Vector3 face = FacePoint();
@@ -94,10 +99,10 @@ namespace DarkFantasy.Frank
             sampledWindup = true;
             float strike = SmoothProgress(.62f, .96f, progress);
             Vector3 goal = Vector3.Lerp(strikingArm.Wrist.position, face - hunter.forward * .12f, strike);
-            strikingArm.Aim(goal, hunter.right - hunter.up * .55f);
+            strikingArm.Aim(goal, strikeSide - hunter.up * .55f);
 
             if (victimCamera && victimCamera.isActiveAndEnabled)
-                PositionFirstPersonEye(align);
+                PositionFirstPersonEye();
         }
 
         private void InitializeGrip()
@@ -106,6 +111,8 @@ namespace DarkFantasy.Frank
             gripStart = hunter.InverseTransformPoint(holdingArm.Wrist.position);
             wristRest = Quaternion.Inverse(hunter.rotation) * holdingArm.Wrist.rotation;
             gazeTarget = HunterFace();
+            if (victimCamera) eyeAtGrab = victimCamera.transform.position;
+            eyeStarted = Time.time;
             Vector3 raisedPalm = holdingArm.Wrist.position + Vector3.up * .19f + hunter.forward * .035f;
             Vector3 raisedFace = FacePoint() + raisedPalm - victimShoulder.position - hunter.forward * .12f;
             var offset = raisedFace - strikingArm.Shoulder.position;
@@ -142,22 +149,18 @@ namespace DarkFantasy.Frank
 
         private Vector3 HunterFace() => hunterHead ? hunterHead.position : hunter.position + Vector3.up * 1.3f;
 
-        private void PositionFirstPersonEye(float weight)
+        private void PositionFirstPersonEye()
         {
-            // Keep the normal first-person lens and aim it from the constrained eye, even in a tight room.
-            gazeTarget = Vector3.Lerp(gazeTarget, HunterFace(), 1f - Mathf.Exp(-16f * Time.deltaTime));
-            Vector3 skull = FacePoint();
+            // The wrist lifts the skeleton, not its first-person camera.
             var camera = victimCamera.transform;
-            Vector3 towards = (gazeTarget - skull).normalized;
-            Vector3 mountedEye = skull + Vector3.up * .075f - towards * .075f;
-            // The attached skull pulls inside the coat near impact. Keep the lens in front of the coat.
-            float distanceInFront = Vector3.Dot(mountedEye - hunter.position, hunter.forward);
-            mountedEye += hunter.forward * Mathf.Max(0f, .70f - distanceInFront);
-            Vector3 desired = Vector3.Lerp(camera.position, mountedEye, weight);
-            Vector3 eye = eyeClamp.Resolve(victim.transform, camera.position, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
+            float elapsed = Time.time - eyeStarted;
+            float sway = Mathf.Sin(elapsed * 7f) * .012f;
+            float dip = Mathf.Sin(elapsed * 10f) * .009f;
+            Vector3 desired = eyeAtGrab + hunter.right * sway + Vector3.up * dip;
+            Vector3 eye = eyeClamp.Resolve(victim.transform, eyeAtGrab, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
             Vector3 look = gazeTarget - eye;
             var gaze = Quaternion.LookRotation(look.sqrMagnitude > .001f ? look : -hunter.forward);
-            camera.SetPositionAndRotation(eye, Quaternion.Slerp(camera.rotation, gaze, weight));
+            camera.SetPositionAndRotation(eye, gaze * Quaternion.Euler(0f, 0f, sway * 54f));
         }
 
         public Vector3 SkullLaunch(Vector3 impact, Vector3 forward) =>
@@ -187,6 +190,8 @@ namespace DarkFantasy.Frank
             victimHead = null;
             victimModel = null;
             victimCamera = null;
+            if (victimCadence) victimCadence.PoseAlreadyStepped = false;
+            victimCadence = null;
             initializedGrip = sampledWindup = false;
         }
 

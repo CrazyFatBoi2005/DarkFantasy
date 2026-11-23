@@ -1,5 +1,6 @@
 using System;
 using DarkFantasy.Feedback;
+using DarkFantasy.Cadence;
 using DarkFantasy.FranksConveyor;
 using UnityEngine;
 
@@ -12,11 +13,13 @@ namespace DarkFantasy.Frank
     public sealed class FrankCharacter : MonoBehaviour
     {
         public const string IdleState = "Idle", WalkState = "Walk", RunState = "Run";
-        public const string StrikeState = "Strike", AttackTimeParameter = "AttackMotionTime";
-        public const float GrabFrame = .39f, FaceHitFrame = .78f;
-        private static readonly int AttackTime = Animator.StringToHash(AttackTimeParameter);
+        public const string StrikeState = "Strike";
+        public const int GrabFrame = 2, FaceHitFrame = 7, FinalStrikeFrame = 16;
+        public static int StrikeFrame(double seconds) =>
+            Mathf.Clamp((int)Math.Floor(Math.Max(0d, seconds) * CharacterPoseCadence.Fps), 0, FinalStrikeFrame);
 
         [Header("Clips")]
+        [SerializeField] private FrankStrikePoses plantedStrike;
         [Tooltip("Ground speed of the walk clip at playback rate 1, metres per second, for a body of human scale 1. Written by the builder.")]
         [SerializeField, Min(.1f)] private float walkClipSpeed = 1.4f;
         [SerializeField, Min(.01f)] private float movingSpeed = .15f;
@@ -67,7 +70,7 @@ namespace DarkFantasy.Frank
 
         public bool UseExternalHunt { get; set; }
         public FrankAttack Attack { get; set; }
-        public float AttackProgress { get; set; }
+        public int AttackFrame { get; set; }
         private bool recoveringAttack;
 
         public bool ForceHunt { get => forceHunt; set => forceHunt = value; }
@@ -78,6 +81,8 @@ namespace DarkFantasy.Frank
         public int Steps { get; private set; }
 
         private Animator animator;
+        private PoseCadenceHold cadence;
+        private Transform[] strikeJoints;
         private ConveyorLevel level;
         private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
         private float walkWeight, dipTimer = 99f;
@@ -88,9 +93,11 @@ namespace DarkFantasy.Frank
         private void Awake()
         {
             animator = GetComponent<Animator>();
+            cadence = GetComponentInParent<PoseCadenceHold>();
             animator.applyRootMotion = false;
             if (animator.isHuman)
             {
+                if (plantedStrike) strikeJoints = plantedStrike.Bind(animator);
                 spine = animator.GetBoneTransform(HumanBodyBones.Spine);
                 chest = animator.GetBoneTransform(HumanBodyBones.Chest);
                 neck = animator.GetBoneTransform(HumanBodyBones.Neck);
@@ -103,6 +110,8 @@ namespace DarkFantasy.Frank
         }
 
         private void Start() => level = FindFirstObjectByType<ConveyorLevel>();
+
+        private void OnDisable() { if (cadence) cadence.PoseAlreadyStepped = false; }
 
         private void OnEnable()
         {
@@ -130,15 +139,14 @@ namespace DarkFantasy.Frank
             HuntWeight = Mathf.MoveTowards(HuntWeight, Hunting ? 1f : 0f, dt / huntBlendSeconds);
 
             bool attacking = Attack != FrankAttack.None;
+            if (cadence) cadence.PoseAlreadyStepped = attacking && strikeJoints != null;
             bool moving = !attacking && Speed > movingSpeed;
             bool running = moving && UseExternalHunt && Speed >= runThreshold;
             string want = attacking ? StrikeState
                 : running ? RunState : moving ? WalkState : IdleState;
-            if (attacking)
-                animator.SetFloat(AttackTime, AttackProgress);
             if (want != CurrentState)
             {
-                float blend = CurrentState.Length == 0 ? 0f : attacking ? .10f : crossFadeSeconds;
+                float blend = CurrentState.Length == 0 || attacking ? 0f : crossFadeSeconds;
                 animator.CrossFadeInFixedTime(want, blend);
                 CurrentState = want;
             }
@@ -152,7 +160,11 @@ namespace DarkFantasy.Frank
 
         private void LateUpdate()
         {
-            if (Attack != FrankAttack.None) return;
+            if (Attack != FrankAttack.None)
+            {
+                if (strikeJoints != null) plantedStrike.Apply(strikeJoints, AttackFrame);
+                return;
+            }
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();

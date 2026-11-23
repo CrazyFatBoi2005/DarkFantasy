@@ -21,15 +21,16 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void GrabContactAndFatalHitHaveSeparateAnimationFrames()
+        public void GrabHasTwoAnticipationFramesAndOneContactFrame()
         {
-            Assert.That(FrankHunt.GrabClipTime(.9f, .9f, .85f, 1.4f, false), Is.EqualTo(FrankCharacter.GrabFrame));
-            Assert.That(FrankHunt.GrabClipTime(1.325f, .9f, .85f, 1.4f, false),
-                Is.InRange(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame));
-            Assert.That(FrankHunt.GrabClipTime(1.75f, .9f, .85f, 1.4f, false),
-                Is.EqualTo(FrankCharacter.FaceHitFrame).Within(.0001f));
-            Assert.That(FrankHunt.GrabClipTime(1.75f, .9f, .85f, 1.4f, true),
-                Is.LessThan(FrankCharacter.GrabFrame));
+            Assert.That(FrankCharacter.StrikeFrame(0), Is.Zero);
+            Assert.That(FrankCharacter.StrikeFrame(.125), Is.EqualTo(1));
+            Assert.That(FrankCharacter.StrikeFrame(.24999), Is.EqualTo(1));
+            Assert.That(FrankCharacter.StrikeFrame(.250), Is.EqualTo(FrankCharacter.GrabFrame));
+            Assert.That(FrankCharacter.StrikeFrame(.37499), Is.EqualTo(FrankCharacter.GrabFrame));
+            Assert.That(FrankCharacter.StrikeFrame(.375), Is.EqualTo(3));
+            Assert.That(FrankCharacter.StrikeFrame(.87499), Is.EqualTo(FrankCharacter.FaceHitFrame - 1));
+            Assert.That(FrankCharacter.StrikeFrame(.875), Is.EqualTo(FrankCharacter.FaceHitFrame));
         }
 
         [Test]

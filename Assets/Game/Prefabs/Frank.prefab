@@ -707,6 +707,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7dcd7df5497f649e396f3a9956f6725c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Frank.FrankCharacter
+  plantedStrike: {fileID: 11400000, guid: e6ae60d4fc6154bc1b118d9e7548cd0f, type: 2}
   walkClipSpeed: 1.4
   movingSpeed: 0.15
   crossFadeSeconds: 0.25

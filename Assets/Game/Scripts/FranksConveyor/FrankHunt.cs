@@ -25,15 +25,13 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(.1f)] private float searchSeconds = 7f;
         [Header("Attacks")]
         [SerializeField, Min(.1f)] private float grabReach = 1.04f;
-        [SerializeField, Min(.1f)] private float strikeWindup = .90f;
         [SerializeField, Min(.1f)] private float recoverySeconds = 1.4f;
-        [SerializeField, Min(.25f)] private float strikeHoldSeconds = .85f;
 
         private Transform actor, house, target;
         private FrankCharacter character;
         private FrankContactAudio contactAudio;
         private FrankGrabPose grabPose;
-        private bool missedGrab;
+        private bool missedGrab, impactPoseQueued;
         private NpcVision vision;
         private NavMeshData mesh;
         private NavMeshDataInstance meshInstance;
@@ -205,11 +203,10 @@ namespace DarkFantasy.FranksConveyor
             }
             if (Stage == FrankHuntStage.Strike)
             {
-                if (now < until) return;
+                if (FrankCharacter.StrikeFrame(PresentationClock - AttackStarted) < FrankCharacter.GrabFrame) return;
                 if (target && eligible(target) && Reaches(target, true) && grabPose && grabPose.CanHold(target))
                 {
                     Stage = FrankHuntStage.Holding;
-                    until = now + strikeHoldSeconds;
                     begin(target);
                     return;
                 }
@@ -221,8 +218,13 @@ namespace DarkFantasy.FranksConveyor
             if (Stage == FrankHuntStage.Holding)
             {
                 bool valid = target && victimAvailable(target);
-                if (valid && now < until) return;
-                if (valid) finish(target);
+                if (valid)
+                {
+                    if (FrankCharacter.StrikeFrame(PresentationClock - AttackStarted) < FrankCharacter.FaceHitFrame) return;
+                    // Let LateUpdate solve the paired contact pose before the server freezes and launches the skull.
+                    if (!impactPoseQueued) { impactPoseQueued = true; return; }
+                    finish(target);
+                }
                 else missedGrab = true;
                 Stage = FrankHuntStage.Recovery;
                 until = now + recoverySeconds;
@@ -249,8 +251,7 @@ namespace DarkFantasy.FranksConveyor
                     Stage = FrankHuntStage.Strike;
                     Attack = FrankAttack.Strike;
                     AttackStarted = PresentationClock;
-                    missedGrab = false;
-                    until = now + strikeWindup;
+                    missedGrab = impactPoseQueued = false;
                     return;
                 }
             }
@@ -410,11 +411,14 @@ namespace DarkFantasy.FranksConveyor
             character.ForceHunt = stage == FrankHuntStage.Pursuing ||
                 stage == FrankHuntStage.Strike || stage == FrankHuntStage.Holding || forcedExit;
             character.Attack = attack;
-            float elapsed = Mathf.Max(0f, (float)(PresentationClock - began));
             if (attack == FrankAttack.Strike)
             {
-                character.AttackProgress = GrabClipTime(elapsed, strikeWindup, strikeHoldSeconds, recoverySeconds, missed);
-                if (grabPose) grabPose.Present(victim, actor, Mathf.Clamp01((elapsed - strikeWindup) / strikeHoldSeconds));
+                int frame = FrankCharacter.StrikeFrame(PresentationClock - began);
+                int shownFrame = missed ? Mathf.Max(0, FrankCharacter.GrabFrame * 2 - frame)
+                    : stage == FrankHuntStage.Holding ? Mathf.Min(frame, FrankCharacter.FaceHitFrame) : frame;
+                character.AttackFrame = shownFrame;
+                float heldProgress = Mathf.InverseLerp(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame, frame);
+                if (grabPose) grabPose.Present(victim, actor, heldProgress);
             }
             else ReleaseGrab();
         }
@@ -422,15 +426,6 @@ namespace DarkFantasy.FranksConveyor
         public void ReleaseGrab()
         {
             if (grabPose) grabPose.Release();
-        }
-
-        public static float GrabClipTime(float elapsed, float windup, float hold, float recovery, bool missed)
-        {
-            if (elapsed <= windup) return Mathf.Lerp(0f, FrankCharacter.GrabFrame, elapsed / windup);
-            float holdTime = elapsed - windup;
-            if (missed) return Mathf.Lerp(FrankCharacter.GrabFrame, 0f, holdTime / recovery);
-            if (holdTime <= hold) return Mathf.Lerp(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame, holdTime / hold);
-            return Mathf.Lerp(FrankCharacter.FaceHitFrame, 1f, (holdTime - hold) / recovery);
         }
 
         public void ResetHunt()
@@ -442,7 +437,7 @@ namespace DarkFantasy.FranksConveyor
             patrolIndex = searchIndex = cornerIndex = 0;
             if (vision) vision.enabled = false;
             Attack = FrankAttack.None;
-            missedGrab = false;
+            missedGrab = impactPoseQueued = false;
             ApplyPresentation(Stage, Attack, 0d);
         }
 

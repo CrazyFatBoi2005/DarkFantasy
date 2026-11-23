@@ -73,6 +73,53 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ThePunchKeepsLeftFootPlantedAndStepsThroughWithRightFoot()
+        {
+            var preview = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+                var animator = instance.GetComponentInChildren<Animator>();
+                var poses = AssetDatabase.LoadAssetAtPath<FrankStrikePoses>(FrankGrabClipBuilder.PosePath);
+                Assert.IsNotNull(poses);
+                Assert.That(poses.FrameCount, Is.EqualTo(FrankCharacter.FinalStrikeFrame + 1));
+                var joints = poses.Bind(animator);
+                var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+                var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                var leftShoulder = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                var rightShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                Vector3 forward = animator.transform.forward;
+                float ShoulderTurn() => Vector3.Dot(rightShoulder.position - leftShoulder.position, forward);
+                float Lean() => Vector3.Dot((rightShoulder.position + leftShoulder.position) * .5f - hips.position, forward);
+                void Sample(int frame) => poses.Apply(joints, frame);
+                Sample(0);
+                Vector3 leftPlant = left.position, rightPlant = right.position;
+                float standingHeight = hips.position.y;
+                for (int frame = 1; frame <= 8; frame++)
+                {
+                    Sample(frame);
+                    Assert.That(Vector3.Distance(left.position, leftPlant), Is.LessThan(.035f), $"left foot in frame {frame}");
+                    Assert.That(hips.position.y, Is.LessThanOrEqualTo(standingHeight + .015f), $"hips in frame {frame}");
+                }
+                Sample(4);
+                Assert.That(Vector3.Dot(right.position - rightPlant, forward), Is.LessThan(-.24f));
+                Assert.That(Mathf.Abs(right.position.y - rightPlant.y), Is.LessThan(.035f));
+                Sample(5);
+                float cockedShoulder = ShoulderTurn();
+                Sample(FrankCharacter.FaceHitFrame);
+                Assert.That(Vector3.Dot(right.position - rightPlant, forward), Is.GreaterThan(.17f));
+                Assert.That(Mathf.Abs(right.position.y - rightPlant.y), Is.LessThan(.035f));
+                Assert.That(ShoulderTurn(), Is.GreaterThan(cockedShoulder + .10f), "striking shoulder turns through the punch");
+                float impactLean = Lean();
+                Sample(FrankCharacter.FaceHitFrame + 1);
+                Assert.That(Lean(), Is.GreaterThan(impactLean + .02f), "torso follows through after impact");
+            }
+            finally { EditorSceneManager.ClosePreviewScene(preview); }
+        }
+
+        [Test]
         public void TheFrankPrefabPlaysClipsThroughAHumanoidAvatar()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
@@ -90,14 +137,8 @@ namespace DarkFantasy.EditorTests
             CollectionAssert.DoesNotContain(states, "Shove");
             CollectionAssert.Contains(states, FrankCharacter.StrikeState);
             Assert.IsNotNull(animator.GetComponent<FrankContactAudio>());
-            foreach (var attack in controller.layers[0].stateMachine.states.Where(child =>
-                         child.state.name == FrankCharacter.StrikeState))
-            {
-                Assert.IsNotNull(attack.state.motion);
-                Assert.AreEqual(FrankCharacter.AttackTimeParameter, attack.state.timeParameter);
-                Assert.IsTrue(attack.state.timeParameterActive);
-            }
-            Assert.IsNotNull(animator.GetComponent<FrankCharacter>());
+            var character = animator.GetComponent<FrankCharacter>();
+            Assert.IsNotNull(new SerializedObject(character).FindProperty("plantedStrike").objectReferenceValue);
             Assert.IsNotNull(animator.GetComponent<FrankDialogueHead>());
         }
 

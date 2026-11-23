@@ -1,5 +1,6 @@
 using System.Linq;
 using DarkFantasy.Frank;
+using DarkFantasy.Items;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,13 +11,48 @@ namespace DarkFantasy.EditorTools
 {
     public static class FrankGrabClipBuilder
     {
-        internal const string ClipPath = "Assets/Game/Art/Frank/FrankGrab.anim";
+        internal const string PosePath = "Assets/Game/Art/Frank/FrankStrikePoses.asset";
 
-        [MenuItem("Dark Fantasy/Frank/Bake Grab Animation")]
+        // Positions are offsets from the grounded idle in metres. Positive roll puts weight on the left leg.
+        private readonly struct Key
+        {
+            public readonly float Step, Lift, Hips, Sink, Roll, Turn, Lean, Reach, Strike;
+            public Key(float step, float lift, float hips, float sink, float roll, float turn, float lean, float reach, float strike)
+            {
+                Step = step; Lift = lift; Hips = hips; Sink = sink; Roll = roll;
+                Turn = turn; Lean = lean; Reach = reach; Strike = strike;
+            }
+        }
+
+        private static readonly Key[] Keys =
+        {
+            // Anticipation, anticipation, snap.
+            new Key(0, 0, -.025f, .035f, .02f, 10, -5, 0, 0),
+            new Key(0, 0, -.035f, .055f, .03f, 17, -8, .16f, 0),
+            new Key(0, 0, .04f, .05f, .02f, -6, 9, 1, 0),
+            // Turn and step back with the right foot. The left foot remains the pivot.
+            new Key(-.15f, .085f, -.025f, .045f, .085f, 15, 3, 1, .25f),
+            new Key(-.32f, 0, -.105f, .085f, .075f, 29, -5, 1, .78f),
+            new Key(-.32f, 0, -.115f, .092f, .045f, 37, -6, 1, 1),
+            new Key(-.06f, .10f, .035f, .085f, .055f, 11, 7, 1, .80f),
+            // The right foot lands as the punch makes contact. The next pose carries it through.
+            new Key(.25f, 0, .115f, .07f, -.035f, -28, 17, 1, 2),
+            new Key(.25f, 0, .185f, .095f, -.05f, -36, 24, .65f, 2.25f),
+            new Key(.25f, 0, .17f, .075f, -.035f, -30, 19, .40f, 2),
+            new Key(.25f, 0, .12f, .055f, -.02f, -21, 12, .20f, 1.70f),
+            new Key(.25f, 0, .08f, .05f, .015f, -13, 7, .10f, 1.40f),
+            new Key(.12f, .065f, .045f, .045f, .06f, -7, 4, 0, .55f),
+            new Key(0, 0, .02f, .025f, .03f, -3, 2, 0, .18f),
+            new Key(0, 0, .01f, .018f, .018f, -2, 1, 0, 0),
+            new Key(0, 0, 0, .006f, 0, 0, 0, 0, 0),
+            new Key(0, 0, 0, 0, 0, 0, 0, 0, 0),
+        };
+
+        [MenuItem("Dark Fantasy/Frank/Bake Grab Poses")]
         public static void Bake()
         {
             var scene = EditorSceneManager.NewPreviewScene();
-            var graph = PlayableGraph.Create("Frank grab animation bake");
+            var graph = PlayableGraph.Create("Frank planted strike bake");
             try
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
@@ -25,69 +61,85 @@ namespace DarkFantasy.EditorTools
                 var root = animator.transform;
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                var source = AssetDatabase.LoadAllAssetsAtPath("Assets/Game/Art/Animations/Mixamo/zombie punching.fbx")
+                var idle = AssetDatabase.LoadAllAssetsAtPath(FrankCharacterBuilder.IdleClipPath)
                     .OfType<AnimationClip>().First(clip => !clip.name.StartsWith("__preview__"));
                 graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-                var output = AnimationPlayableOutput.Create(graph, "Humanoid source", animator);
-                var motion = AnimationClipPlayable.Create(graph, source);
+                var output = AnimationPlayableOutput.Create(graph, "Grounded idle", animator);
+                var motion = AnimationClipPlayable.Create(graph, idle);
                 motion.SetSpeed(0d);
+                motion.SetTime(idle.length * .20f);
                 output.SetSourcePlayable(motion);
                 graph.Evaluate(0f);
-
-                var left = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
-                var right = new Arm(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+                Transform Bone(HumanBodyBones id) => animator.GetBoneTransform(id);
+                var hips = Bone(HumanBodyBones.Hips);
+                var spine = Bone(HumanBodyBones.Spine);
+                var torso = Bone(HumanBodyBones.Chest);
+                var neck = Bone(HumanBodyBones.Neck);
+                var leftLeg = new Limb(Bone(HumanBodyBones.LeftUpperLeg), Bone(HumanBodyBones.LeftLowerLeg), Bone(HumanBodyBones.LeftFoot));
+                var rightLeg = new Limb(Bone(HumanBodyBones.RightUpperLeg), Bone(HumanBodyBones.RightLowerLeg), Bone(HumanBodyBones.RightFoot));
+                var left = new Limb(Bone(HumanBodyBones.LeftUpperArm), Bone(HumanBodyBones.LeftLowerArm), Bone(HumanBodyBones.LeftHand));
+                var right = new Limb(Bone(HumanBodyBones.RightUpperArm), Bone(HumanBodyBones.RightLowerArm), Bone(HumanBodyBones.RightHand));
+                var bones = new[] { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest,
+                    HumanBodyBones.Neck, HumanBodyBones.Head,
+                    HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand,
+                    HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand,
+                    HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot,
+                    HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot }
+                    .Where(id => Bone(id)).ToArray();
+                var joints = bones.Select(Bone).ToArray();
+                var rotations = new Quaternion[joints.Length * Keys.Length];
+                var hipPositions = new Vector3[Keys.Length];
                 Vector3 forward = root.forward;
-                Vector3 outLeft = Vector3.ProjectOnPlane(left.Shoulder.position - right.Shoulder.position, Vector3.up).normalized;
-                Vector3 restingPalm = left.Hand.position;
-                Vector3 palmAtShoulder = left.Shoulder.position + forward * (.77f * left.Length) - Vector3.up * (.33f * left.Length);
-                Vector3 raisedPalm = palmAtShoulder + Vector3.up * (.59f * left.Length);
-                var torso = animator.GetBoneTransform(HumanBodyBones.Chest);
-                using var handler = new HumanPoseHandler(animator.avatar, root);
-                var pose = new HumanPose();
-                handler.GetHumanPose(ref pose);
-                Vector3 restBody = pose.bodyPosition;
-                Quaternion restBodyRotation = pose.bodyRotation;
-                const int frames = 48;
-                var muscles = new Keyframe[HumanTrait.MuscleCount][];
-                for (int i = 0; i < muscles.Length; i++) muscles[i] = new Keyframe[frames + 1];
-                for (int frame = 0; frame <= frames; frame++)
+                Vector3 side = Vector3.ProjectOnPlane(right.Upper.position - left.Upper.position, Vector3.up).normalized;
+                // The imported arm names are mirrored in this rig. Use their actual side for the shoulder turn.
+                Vector3 turnAxis = Vector3.Cross(forward, side).normalized;
+                Vector3 pitchAxis = root.right;
+                Vector3 leftFoot = leftLeg.Tip.position, rightFoot = rightLeg.Tip.position;
+                Quaternion leftBoot = leftLeg.Tip.rotation, rightBoot = rightLeg.Tip.rotation;
+                Vector3 centre = hips.position, restPalm = left.Tip.position, restFist = right.Tip.position;
+                Vector3 shoulderContact = left.Upper.position + forward * (.76f * left.Length) - Vector3.up * (.37f * left.Length);
+
+                for (int i = 0; i < Keys.Length; i++)
                 {
-                    float t = (float)frame / frames;
-                    float recoil = Ease(t, .62f, FrankCharacter.FaceHitFrame) * (1f - Ease(t, .79f, .96f));
-                    motion.SetTime(source.length * Mathf.Lerp(.06f, .59f, recoil));
                     graph.Evaluate(0f);
-                    if (torso) torso.rotation = Quaternion.AngleAxis(-13f * recoil, outLeft) * torso.rotation;
+                    Key key = Keys[i];
+                    hips.position = centre + forward * key.Hips - Vector3.up * key.Sink - side * key.Roll;
+                    hips.rotation = Quaternion.AngleAxis(key.Turn * .37f, turnAxis) * hips.rotation;
+                    Turn(spine, turnAxis, key.Turn * .43f);
+                    Turn(torso, turnAxis, key.Turn * .20f);
+                    Turn(spine, pitchAxis, key.Lean * .68f);
+                    Turn(torso, pitchAxis, key.Lean * .32f);
+                    Turn(neck, turnAxis, -key.Turn * .53f);
+                    Turn(neck, pitchAxis, -key.Lean * .36f);
 
-                    Vector3 palm = Vector3.Lerp(restingPalm, palmAtShoulder, Ease(t, .03f, FrankCharacter.GrabFrame));
-                    palm = Vector3.Lerp(palm, raisedPalm, Ease(t, FrankCharacter.GrabFrame, .60f));
-                    palm = Vector3.Lerp(palm, restingPalm, Ease(t, .82f, .99f));
-                    left.Place(palm, outLeft - Vector3.up, Ease(t, .015f, .16f) * (1f - Ease(t, .92f, 1f)));
+                    Vector3 footTarget = rightFoot + forward * key.Step + Vector3.up * key.Lift;
+                    hips.position -= Vector3.up * Mathf.Max(leftLeg.HeightBeyondReach(leftFoot), rightLeg.HeightBeyondReach(footTarget));
+                    leftLeg.Plant(leftFoot, forward, leftBoot);
+                    rightLeg.Plant(footTarget, forward, Quaternion.AngleAxis(-key.Lift * 105f, pitchAxis) * rightBoot);
 
-                    float cock = Ease(t, .49f, .67f) * (1f - Ease(t, .68f, FrankCharacter.FaceHitFrame));
-                    Vector3 fist = right.Shoulder.position - outLeft * (.44f * right.Length) +
-                        forward * (.27f * right.Length) - Vector3.up * (.13f * right.Length);
-                    Vector3 face = left.Hand.position - outLeft * (.31f * left.Length) + Vector3.up * (.24f * left.Length) -
-                        forward * (.12f * right.Length);
-                    fist = Vector3.Lerp(fist, face, Ease(t, .68f, FrankCharacter.FaceHitFrame));
-                    right.Place(fist, -outLeft - Vector3.up, Mathf.Max(cock, recoil));
+                    Vector3 palm = shoulderContact + Vector3.up * (i >= 3 ? .055f : 0f);
+                    left.Place(Vector3.Lerp(restPalm, palm, key.Reach), -side - Vector3.up);
+                    Vector3 cock = right.Upper.position + side * .19f - forward * .11f - Vector3.up * .12f;
+                    Vector3 through = shoulderContact + side * .12f + forward * .14f + Vector3.up * .27f;
+                    Vector3 fist = key.Strike <= 1f ? Vector3.Lerp(restFist, cock, key.Strike)
+                        : Vector3.Lerp(cock, through, Mathf.InverseLerp(1f, 2f, key.Strike)) + forward * Mathf.Max(0f, key.Strike - 2f) * .19f;
+                    right.Place(fist, side - Vector3.up);
 
-                    handler.GetHumanPose(ref pose);
-                    for (int i = 0; i < muscles.Length; i++) muscles[i][frame] = new Keyframe(t, pose.muscles[i]);
+                    hipPositions[i] = hips.localPosition;
+                    for (int joint = 0; joint < joints.Length; joint++) rotations[i * joints.Length + joint] = joints[joint].localRotation;
                 }
 
-                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(ClipPath);
-                if (!clip)
+                var poses = AssetDatabase.LoadAssetAtPath<FrankStrikePoses>(PosePath);
+                if (!poses)
                 {
-                    clip = new AnimationClip { frameRate = frames };
-                    AssetDatabase.CreateAsset(clip, ClipPath);
+                    poses = ScriptableObject.CreateInstance<FrankStrikePoses>();
+                    AssetDatabase.CreateAsset(poses, PosePath);
                 }
-                for (int i = 0; i < muscles.Length; i++) SetCurve(clip, HumanTrait.MuscleName[i], new AnimationCurve(muscles[i]));
-                for (int i = 0; i < 3; i++) SetCurve(clip, "RootT." + "xyz"[i], AnimationCurve.Constant(0f, 1f, restBody[i]));
-                for (int i = 0; i < 4; i++) SetCurve(clip, "RootQ." + "xyzw"[i], AnimationCurve.Constant(0f, 1f, restBodyRotation[i]));
-                EditorUtility.SetDirty(clip);
-                AssetDatabase.SaveAssets();
+                poses.SetFrames(bones, hipPositions, rotations);
+                EditorUtility.SetDirty(poses);
+                AssetDatabase.SaveAssetIfDirty(poses);
                 FrankPresentationSetup.Bind();
-                Debug.Log("[DarkFantasy] Baked Frank's shoulder reach, lift, strike and release into one humanoid clip.");
+                Debug.Log("[DarkFantasy] Baked two anticipation frames, a snap grip, right-foot backstep and forward punch at 8 fps.");
             }
             finally
             {
@@ -96,40 +148,35 @@ namespace DarkFantasy.EditorTools
             }
         }
 
-        private static void SetCurve(AnimationClip clip, string channel, AnimationCurve curve) =>
-            AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), channel), curve);
-
-        private static float Ease(float t, float start, float end) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, end, t));
-
-        private readonly struct Arm
+        private static void Turn(Transform bone, Vector3 axis, float angle)
         {
-            public readonly Transform Shoulder, Hand;
-            public readonly float Length;
-            private readonly Transform elbow;
-            private readonly float upper, lower;
+            if (bone) bone.rotation = Quaternion.AngleAxis(angle, axis) * bone.rotation;
+        }
 
-            public Arm(Animator animator, HumanBodyBones shoulder, HumanBodyBones forearm, HumanBodyBones hand)
+        private readonly struct Limb
+        {
+            public readonly Transform Upper, Lower, Tip;
+            public readonly float Length;
+            public Limb(Transform upper, Transform lower, Transform tip)
             {
-                Shoulder = animator.GetBoneTransform(shoulder);
-                elbow = animator.GetBoneTransform(forearm);
-                Hand = animator.GetBoneTransform(hand);
-                upper = Vector3.Distance(Shoulder.position, elbow.position);
-                lower = Vector3.Distance(elbow.position, Hand.position);
-                Length = upper + lower;
+                Upper = upper; Lower = lower; Tip = tip;
+                Length = Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, tip.position);
             }
 
-            public void Place(Vector3 goal, Vector3 bend, float weight)
+            public void Place(Vector3 point, Vector3 pole) => ItemCarryPose.SolveArm(Upper, Lower, Tip, point, pole);
+
+            public float HeightBeyondReach(Vector3 point)
             {
-                if (weight <= 0f) return;
-                Vector3 delta = Vector3.Lerp(Hand.position, goal, weight) - Shoulder.position;
-                float distance = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + .001f, Length - .001f);
-                Vector3 axis = delta.normalized;
-                Vector3 flex = Vector3.ProjectOnPlane(bend, axis).normalized;
-                float along = (upper * upper + distance * distance - lower * lower) / (2f * distance);
-                Vector3 joint = Shoulder.position + axis * along + flex * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
-                Vector3 tip = Shoulder.position + axis * distance;
-                Shoulder.rotation = Quaternion.FromToRotation(elbow.position - Shoulder.position, joint - Shoulder.position) * Shoulder.rotation;
-                elbow.rotation = Quaternion.FromToRotation(Hand.position - elbow.position, tip - elbow.position) * elbow.rotation;
+                Vector3 delta = Upper.position - point;
+                float horizontal = Vector3.ProjectOnPlane(delta, Vector3.up).sqrMagnitude;
+                float reach = Length - .006f;
+                return Mathf.Max(0f, delta.y - Mathf.Sqrt(Mathf.Max(0f, reach * reach - horizontal)));
+            }
+
+            public void Plant(Vector3 point, Vector3 pole, Quaternion rotation)
+            {
+                Place(point, pole);
+                Tip.rotation = rotation;
             }
         }
     }
