@@ -1,5 +1,6 @@
 using System;
 using DarkFantasy.EventFocus;
+using DarkFantasy.Locomotion;
 using DarkFantasy.Skeleton;
 using UnityEngine;
 
@@ -8,9 +9,12 @@ namespace DarkFantasy.Frank
     [DefaultExecutionOrder(180), DisallowMultipleComponent, RequireComponent(typeof(Animator))]
     public sealed class FrankGrabPose : MonoBehaviour
     {
-        private Transform victimShoulder, victimHead, victimModel, hunter;
+        private Transform victimShoulder, victimHead, victimModel, hunter, hunterHead;
         private Arm holdingArm, strikingArm;
         private SkeletonBody victim;
+        private WatcherGrabReaction reaction;
+        private WatcherFloatingSkull floatingSkull;
+        private readonly CameraWallClamp eyeClamp = new();
         private Camera victimCamera;
         private IDisposable actionLock;
         private Vector3 modelPosition;
@@ -22,6 +26,7 @@ namespace DarkFantasy.Frank
         {
             var animator = GetComponent<Animator>();
             if (!animator.isHuman) return;
+            hunterHead = animator.GetBoneTransform(HumanBodyBones.Head);
             holdingArm = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
             strikingArm = new Arm(animator, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
         }
@@ -37,6 +42,8 @@ namespace DarkFantasy.Frank
                 Release();
                 if (!member || !CanHold(member) || !member.TryGetComponent(out victim) || victim.AshDead) return;
                 victimModel = victim.Model.transform;
+                reaction = victim.GetComponent<WatcherGrabReaction>();
+                floatingSkull = victim.Model.GetComponent<WatcherFloatingSkull>();
                 victimShoulder = victim.Socket(SkeletonSlot.RightArm);
                 victimHead = victim.Socket(SkeletonSlot.Skull);
                 victimCamera = victim.Local ? member.GetComponentInChildren<Camera>(true) : null;
@@ -47,7 +54,7 @@ namespace DarkFantasy.Frank
             progress = phase;
         }
 
-        private void Update() => RestoreModel();
+        private void Update() => RestorePose();
 
         private void LateUpdate()
         {
@@ -60,7 +67,7 @@ namespace DarkFantasy.Frank
             victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
             applied = true;
             float align = Mathf.SmoothStep(0f, 1f, progress / .18f);
-            Vector3 oldPosition = victimModel.position;
+            if (reaction) reaction.Sample(victim.Model, progress, align);
             Quaternion faceHunter = Quaternion.LookRotation(-hunter.forward);
             victimModel.rotation = Quaternion.Slerp(victimModel.rotation,
                 faceHunter * Quaternion.Euler(-8f * align, 0f, 9f * align) * modelRotation, align);
@@ -84,28 +91,41 @@ namespace DarkFantasy.Frank
             }
 
             if (victimCamera && victimCamera.isActiveAndEnabled)
-            {
-                Vector3 position = victimCamera.transform.position + align * (victimModel.position - oldPosition);
-                Vector3 look = holdingArm.Wrist.position - hunter.forward * .42f + Vector3.up * .14f - position;
-                Quaternion rotation = look.sqrMagnitude > .01f ? Quaternion.LookRotation(look) : victimCamera.transform.rotation;
-                victimCamera.transform.SetPositionAndRotation(position, Quaternion.Slerp(victimCamera.transform.rotation, rotation, align));
-            }
+                PositionFirstPersonEye(align);
+        }
+
+        private void PositionFirstPersonEye(float weight)
+        {
+            // Keep using the owner's gameplay camera, with its first-person culling and lens.
+            Vector3 skull = victimHead ? victimHead.position : victimModel.position + Vector3.up;
+            if (floatingSkull && floatingSkull.TryGetLivingPose(out var living, out _)) skull = living;
+            Vector3 face = hunterHead ? hunterHead.position : hunter.position + Vector3.up * 1.3f;
+            Vector3 look = face - skull;
+            if (look.sqrMagnitude < .01f) look = -hunter.forward;
+            var gaze = Quaternion.LookRotation(look);
+            var camera = victimCamera.transform;
+            Vector3 desired = Vector3.Lerp(camera.position, skull + gaze * new Vector3(0, .055f, .12f), weight);
+            Vector3 eye = eyeClamp.Resolve(victim.transform, camera.position, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
+            camera.SetPositionAndRotation(eye, Quaternion.Slerp(camera.rotation, gaze, weight));
         }
 
         public void Release()
         {
-            RestoreModel();
+            RestorePose();
             actionLock?.Dispose();
             actionLock = null;
             victim = null;
+            reaction = null;
+            floatingSkull = null;
             victimShoulder = null;
             victimHead = null;
             victimModel = null;
             victimCamera = null;
         }
 
-        private void RestoreModel()
+        private void RestorePose()
         {
+            if (reaction) reaction.Restore();
             if (applied && victimModel) victimModel.SetLocalPositionAndRotation(modelPosition, modelRotation);
             applied = false;
         }
