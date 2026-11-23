@@ -28,7 +28,7 @@ namespace DarkFantasy.FranksConveyor
             for (int i = 0; i < count; i++)
             {
                 var hit = AimHits[i];
-                if (hit.distance >= nearest) continue;
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
                 // The ladder handhold can be aimed at without intercepting throws through the window.
                 if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>()) continue;
                 surface = hit.collider;

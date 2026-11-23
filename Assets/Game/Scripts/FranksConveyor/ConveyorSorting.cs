@@ -59,8 +59,12 @@ namespace DarkFantasy.FranksConveyor
         }
         public GameObject TakeCurrent()
         {
-            if(!awaiting)return null;awaiting=false;
-            var go=animals[index].visual;if(go!=null)go.transform.SetParent(null);return go;
+            if (!awaiting) return null;
+            var visual = animals[index].visual;
+            if (!visual) return null;
+            awaiting = false;
+            visual.transform.SetParent(null);
+            return visual;
         }
         public sealed class Checkpoint
         {

@@ -72,6 +72,9 @@ namespace DarkFantasy.FranksConveyor
         {
             player = actor;
             interactor = actor.GetComponent<ConveyorPlayerInteraction>();
+            // The lobby parks the authored preview player and its camera.
+            if (carryAnchor && interactor && interactor.ViewCamera)
+                carryAnchor.SetParent(interactor.ViewCamera.transform, false);
             StartCheckpoints();
         }
         public bool SurfaceIntakeInProgress => sheepRound && !sheepRound.Ready && phase == ConveyorPhase.Arrival;
@@ -95,7 +98,11 @@ namespace DarkFantasy.FranksConveyor
                     if(phase!=ConveyorPhase.Arrival){Say("The delivery has started. Check your stations.");break;}
                     if(!YardReady){Say(sheepRound ? "Finish inspecting the flock in the yard first." : "Finish the three yard chores first: feed, pump, brush.");break;}
                     phase=ConveyorPhase.DayDelivery;sorting.StartBatch();Ring();Say("The bell marks a new delivery. Five animals. Read the instructions at your stations.",12);break;
-                case FarmAction.Inspect:Say(sorting.Features,12);break;
+                case FarmAction.Inspect:
+                    Say(phase == ConveyorPhase.NightDelivery && sorting.Active && sorting.Index == 7
+                        ? sorting.Features + " Return the cage to the first dock and open the service latch by the inspection desk."
+                        : sorting.Features, 12);
+                    break;
                 case FarmAction.Catalogue:Say("Catalogue: beak + bear paws → 1; feathers + rooster comb → 2; antennae + shell → 3; dog muzzle + flicker → 4; eight legs → 5.",20);break;
                 case FarmAction.Operator:Say("Controls: ← / → move the cage between docks. Listen to the navigator.");break;
                 case FarmAction.Clerk:
@@ -109,7 +116,20 @@ namespace DarkFantasy.FranksConveyor
                     SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("The bell. Night delivery. Look for a sheep with human eyes.",12);break;
                 case FarmAction.Release:
                     if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("The service latch releases the sheep you need. Use a manifest for normal cargo.");break;}
-                    sheep=sorting.TakeCurrent();if(sheep!=null){sheep.transform.SetParent(carryAnchor,false);sheep.transform.localPosition=new Vector3(.7f,-1.4f,2.2f);sheep.transform.localRotation=Quaternion.Euler(0,90,0);}
+                    if (sorting.Dock != 0 || !sorting.Docked)
+                    {
+                        Say("Move the cage to the first dock by the inspection room and wait for it to stop.");
+                        break;
+                    }
+                    var rescued = sorting.TakeCurrent();
+                    if (!rescued)
+                    {
+                        Say("There is no cargo at the service latch.");
+                        break;
+                    }
+                    sheep = rescued;
+                    sheep.transform.SetParent(carryAnchor, false);
+                    sheep.transform.SetLocalPositionAndRotation(new Vector3(.7f,-1.4f,2.2f), Quaternion.Euler(0,90,0));
                     phase=ConveyorPhase.Escape;Say("We have the sheep. Upstairs, through the house, to the forest portal. The front door is locked.",12);break;
                 case FarmAction.Key:
                     if(phase!=ConveyorPhase.Escape&&phase!=ConveyorPhase.Chase){Say("Frank's key. Remember this spot by the bedroom.");break;}
@@ -215,7 +235,14 @@ namespace DarkFantasy.FranksConveyor
                 if(body==null){body=new GUIStyle(GUI.skin.box){fontSize=14,wordWrap=true,alignment=TextAnchor.UpperLeft,padding=new RectOffset(10,10,8,8)};title=new GUIStyle(body){fontSize=14};}
                 GUI.Box(new Rect(18,18,300,44),"FRANK'S CONVEYOR · "+PhaseLabel(),title);
                 if(phase==ConveyorPhase.Arrival && !sheepRound)GUI.Box(new Rect(18,68,300,40),"Feed "+(fed?"✓":"—")+"   Water "+(pumped?"✓":"—")+"   Wool "+(brushed?"✓":"—"),body);
-                if(Time.time<messageUntil && message!=CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
+                if (Time.time < messageUntil && message != CheckpointReturnNotice && (!sheepRound || phase != ConveyorPhase.Arrival))
+                    GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),100),message,body);
+                else if (Time.time >= messageUntil || message != CheckpointReturnNotice)
+                {
+                    var objective = CurrentObjective();
+                    if (objective != null)
+                        GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),86),objective,body);
+                }
                 var focus=interactor!=null?interactor.Focus:null;
                 if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
                 if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+"\n↑↓ species   ←→ pen   E — submit manifest",body);
@@ -228,6 +255,29 @@ namespace DarkFantasy.FranksConveyor
             }
             finally { GUI.matrix=matrix; }
         }
+        private string CurrentObjective()
+        {
+            switch (phase)
+            {
+                case ConveyorPhase.Arrival when YardReady:
+                    return "Take the lift at the far end of the yard, then follow the lower passage to the delivery bell.";
+                case ConveyorPhase.DayDelivery:
+                case ConveyorPhase.NightDelivery:
+                    return "Take the ramp to inspect the cargo. Select a dock, then submit the manifest at the work deck.";
+                case ConveyorPhase.Rest:
+                    return "Find the bunk in the rest room on the way back to the lift.";
+                case ConveyorPhase.Escape:
+                    return hasKey ? "Unlock the front door and carry the sheep to the portal."
+                        : "Take the lift upstairs. The front door key is by Frank's bedroom.";
+                case ConveyorPhase.Chase:
+                    return "Carry the sheep back to the arrival portal.";
+                case ConveyorPhase.Hub:
+                    return "Approach the circle and activate the ritual seal.";
+                default:
+                    return null;
+            }
+        }
+
         string PhaseLabel(){switch(phase){case ConveyorPhase.Arrival:return sheepRound ? "flock checked" : "day chores";case ConveyorPhase.DayDelivery:return "first delivery";case ConveyorPhase.Rest:return "rest room";case ConveyorPhase.NightDelivery:return "night shift";case ConveyorPhase.Escape:return "quiet escape";case ConveyorPhase.Chase:return "CHASE";case ConveyorPhase.Hub:return "castle";default:return "ingredient secured";}}
     }
 }
