@@ -485,7 +485,7 @@ namespace DarkFantasy.FranksConveyor
                 if (entranceDoor) entranceDoor.SetOpen(!EntranceLocked);
                 else if (entrance.activeSelf != EntranceLocked) entrance.SetActive(EntranceLocked);
             }
-            if (!IsServer)
+            if (!IsServer && (!CheckpointLevel || CheckpointLevel.Phase < ConveyorPhase.NightDelivery))
             {
                 if (stage.Value == 2) frankActor.position = Vector3.MoveTowards(frankActor.position, doorway.TransformPoint(new Vector3(.65f, 0, 1.28f)), 2f * Time.deltaTime);
                 else if (stage.Value == 3) frankActor.position = doorway.TransformPoint(new Vector3(.65f, 0, 1.28f));

@@ -40,8 +40,15 @@ namespace DarkFantasy.EditorTests
                 var home = ((BoxCollider)settings.FindProperty("houseInterior").objectReferenceValue).transform;
                 var frank = ((GameObject)settings.FindProperty("frank").objectReferenceValue).transform;
                 var front = ((GameObject)settings.FindProperty("frontDoor").objectReferenceValue).GetComponentInParent<DoorInteract>();
+                var huntInScene = level.GetComponent<FrankHunt>();
+                Assert.That(huntInScene, Is.Not.Null);
+                var navigation = new SerializedObject(huntInScene).FindProperty("navigation").objectReferenceValue;
+                Assert.That(navigation, Is.Not.Null);
                 var test = new GameObject("Frank route test");
                 var hunt = test.AddComponent<FrankHunt>();
+                var testSettings = new SerializedObject(hunt);
+                testSettings.FindProperty("navigation").objectReferenceValue = navigation;
+                testSettings.ApplyModifiedPropertiesWithoutUndo();
                 var bedroom = home.TransformPoint(new Vector3(-5.9f, 2.72f, 3.8f));
                 var mainHall = home.TransformPoint(new Vector3(3.92f, 0, 0));
                 var porch = home.TransformPoint(new Vector3(3.92f, 0, -6.25f));
@@ -55,6 +62,9 @@ namespace DarkFantasy.EditorTests
                     AssertConnected(mainHall, lower);
                     AssertConnected(mainHall, porch);
                     AssertConnected(mainHall, yard);
+                    var ground = (Collider)settings.FindProperty("chaseExteriorGround").objectReferenceValue;
+                    Assert.That(ground.Raycast(new Ray(new Vector3(0f, 50f, -97f), Vector3.down), out var terrain, 100f), Is.True);
+                    AssertConnected(porch, terrain.point);
                 }
                 finally { Object.DestroyImmediate(test); }
             }

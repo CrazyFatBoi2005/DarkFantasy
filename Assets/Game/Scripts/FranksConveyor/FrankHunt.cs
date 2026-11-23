@@ -30,7 +30,7 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(1)] private float shoveDamage = 20f;
         [SerializeField, Min(1)] private float strikeDamage = 45f;
 
-        private Transform actor, house, target;
+        private Transform actor, house, target, shovedTarget;
         private FrankCharacter character;
         private AudioSource audioSource;
         private AudioClip stepClip;
@@ -48,7 +48,7 @@ namespace DarkFantasy.FranksConveyor
         private Quaternion lastRotation;
         private int patrolIndex, searchIndex, cornerIndex;
         private Vector3[] corners = Array.Empty<Vector3>();
-        private float until, nearSince, pathAt, listenAt, lastNoise;
+        private float until, nearSince, pathAt, listenAt, lastNoise, followUpUntil;
         private bool hasDestination;
         private bool forcedExit;
         private const float EyeHeight = 1.4f;
@@ -165,12 +165,16 @@ namespace DarkFantasy.FranksConveyor
                     var points = acousticPath.corners;
                     float travel = 0f;
                     float attenuation = 1f;
+                    var heardThrough = new HashSet<DoorInteract>();
                     for (int i = 1; i < points.Length; i++)
                     {
                         travel += Vector3.Distance(points[i - 1], points[i]);
-                        if (DoorInSegment(points[i - 1], points[i], true)) attenuation *= .72f;
+                        var door = DoorInSegment(points[i - 1], points[i], true);
+                        if (door && heardThrough.Add(door)) attenuation *= .8f;
                     }
-                    return noise.Intensity * attenuation * Mathf.Clamp01(1f - Mathf.Max(distance, travel) / hearingRange);
+                    // Sound cuts corners inside a room; use the walkable detour to penalize indirect routes.
+                    float soundDistance = Mathf.Lerp(distance, Mathf.Max(distance, travel), .35f);
+                    return noise.Intensity * attenuation * Mathf.Clamp01(1f - soundDistance / hearingRange);
                 }
             }
             return noise.Intensity * Mathf.Clamp01(1f - distance / hearingRange) *
@@ -204,7 +208,14 @@ namespace DarkFantasy.FranksConveyor
                 Stage = FrankHuntStage.Recovery;
                 until = now + recoverySeconds;
                 if (target && eligible(target) && Reaches(target, true))
+                {
+                    if (!heavy)
+                    {
+                        shovedTarget = target;
+                        followUpUntil = now + recoverySeconds + 2f;
+                    }
                     hit(target, heavy ? strikeDamage : shoveDamage, heavy, actor.forward);
+                }
                 return;
             }
             if (Stage == FrankHuntStage.Recovery && now < until) return;
@@ -225,9 +236,10 @@ namespace DarkFantasy.FranksConveyor
                 if (Reaches(target, false))
                 {
                     if (float.IsPositiveInfinity(nearSince)) nearSince = now;
-                    bool heavy = now - nearSince >= .85f;
+                    bool heavy = now - nearSince >= .85f || (target == shovedTarget && now < followUpUntil);
                     if (heavy || now - nearSince >= .16f)
                     {
+                        shovedTarget = null;
                         Face(target.position, 720f);
                         Stage = heavy ? FrankHuntStage.Strike : FrankHuntStage.Shove;
                         until = now + (heavy ? strikeWindup : shoveWindup);
@@ -243,12 +255,18 @@ namespace DarkFantasy.FranksConveyor
                 Stage = FrankHuntStage.Investigating;
                 SetDestination(lastSeen);
             }
-            else if (!forcedExit && Stage == FrankHuntStage.Patrol &&
+            else if (!forcedExit && (Stage == FrankHuntStage.Patrol || Stage == FrankHuntStage.Investigating ||
+                Stage == FrankHuntStage.Searching) &&
                 SeenTarget(members, eligible, DetectionStage.Suspicious) is Transform clue && clue)
             {
                 Stage = FrankHuntStage.Investigating;
                 lastSeen = vision.Memories[clue.GetComponent<StealthTarget>()].LastKnown;
                 SetDestination(lastSeen);
+                if ((lastSeen - actor.position).sqrMagnitude < 2.2f * 2.2f)
+                {
+                    Face(lastSeen, 540f);
+                    return;
+                }
             }
 
             if (hasDestination && WalkToDestination(Stage == FrankHuntStage.Pursuing || forcedExit ? chaseSpeed : walkSpeed)) return;
@@ -395,8 +413,8 @@ namespace DarkFantasy.FranksConveyor
         public void ResetHunt()
         {
             Stage = FrankHuntStage.Asleep;
-            target = null;
-            until = nearSince = pathAt = listenAt = lastNoise = 0;
+            target = shovedTarget = null;
+            followUpUntil = until = nearSince = pathAt = listenAt = lastNoise = 0;
             hasDestination = forcedExit = false;
             patrolIndex = searchIndex = cornerIndex = 0;
             if (vision) vision.enabled = false;

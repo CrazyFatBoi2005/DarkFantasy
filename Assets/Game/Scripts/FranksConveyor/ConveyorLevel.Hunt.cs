@@ -18,8 +18,7 @@ namespace DarkFantasy.FranksConveyor
         private Transform sheepCarrier;
         private Vector3 droppedPosition;
         private float nextBleat;
-        private bool sentLoudNoise, navigationTried, trailWake;
-        private Vector3 wakeClue;
+        private bool sentLoudNoise, navigationTried;
         private ConveyorInteraction portalInteraction;
 
         private bool HuntAuthority => !NetworkManager.Singleton || !NetworkManager.Singleton.IsListening || NetworkManager.Singleton.IsServer;
@@ -77,9 +76,7 @@ namespace DarkFantasy.FranksConveyor
                 foreach (var member in partyCheckpoint.Members)
                 {
                     if (!IsHuntTarget(member) || member.position.z >= -8f || Mathf.Abs(member.position.y-houseFloorOffset) > 5f) continue;
-                    trailWake = true;
-                    wakeClue = new Vector3(member.position.x, member.position.y, -8f);
-                    StartHuntIfReady();
+                    StartHuntIfReady(new Vector3(member.position.x, member.position.y, -8f), true);
                     break;
                 }
             }
@@ -106,11 +103,7 @@ namespace DarkFantasy.FranksConveyor
             if (!EnsureHuntNavigation()) return;
             float strength = hunt.Audible(sound);
             if (phase == ConveyorPhase.Escape && FrankHunt.CanWake(true, false, strength, noiseLimit, false))
-            {
-                wakeClue = sound.Position;
-                trailWake = false;
-                StartHuntIfReady();
-            }
+                StartHuntIfReady(sound.Position, false);
             else if (phase == ConveyorPhase.Chase && strength >= noiseLimit) hunt.Hear(sound.Position, strength);
         }
 
@@ -142,9 +135,9 @@ namespace DarkFantasy.FranksConveyor
             return bounds;
         }
 
-        private void StartHuntIfReady()
+        private void StartHuntIfReady(Vector3 clue, bool trail)
         {
-            if (!EnsureHuntNavigation() || !hunt.Wake(wakeClue, trailWake)) return;
+            if (!EnsureHuntNavigation() || !hunt.Wake(clue, trail)) return;
             phase = ConveyorPhase.Chase;
             PresentWake();
             Say("Фрэнк проснулся. Слышите его шаги?");
@@ -317,6 +310,11 @@ namespace DarkFantasy.FranksConveyor
         internal void ApplyHuntState(FarmSheepRound.HuntState state, Transform carrier)
         {
             bool starting = phase < ConveyorPhase.Escape;
+            if (starting && (state.Phase == ConveyorPhase.Escape || state.Phase == ConveyorPhase.Chase))
+            {
+                ApplyNightLighting();
+                if (surfaceGreeting) surfaceGreeting.SetActive(false);
+            }
             if (phase != state.Phase)
             {
                 phase = state.Phase;

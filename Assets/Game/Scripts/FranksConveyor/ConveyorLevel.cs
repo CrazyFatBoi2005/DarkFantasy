@@ -108,8 +108,8 @@ namespace DarkFantasy.FranksConveyor
                     else Say("Печать не принята. Проверьте вид, номер загона и положение платформы. Лист можно исправить.");break;
                 case FarmAction.Rest:
                     if(phase!=ConveyorPhase.Rest){Say("Скелеты не спят. Но полежать всё равно приятно.");break;}
-                    phase=ConveyorPhase.NightDelivery;sun.intensity=.24f;sun.color=new Color(.48f,.59f,.8f);sun.transform.rotation=Quaternion.Euler(30.14f,196.16f,0);
-                    RenderSettings.ambientSkyColor=new Color(.12f,.16f,.23f);RenderSettings.ambientEquatorColor=new Color(.08f,.10f,.14f);RenderSettings.skybox=nightSky;
+                    phase=ConveyorPhase.NightDelivery;
+                    ApplyNightLighting();
                     SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("Колокол. Ночная поставка. Среди животных ищите овцу с человеческими глазами.",12);break;
                 case FarmAction.Release:
                     if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("Сервисная защёлка: для освобождения нужной овцы. Обычный груз оформляйте через лист.");break;}
@@ -141,6 +141,16 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
             }
         }
+        private void ApplyNightLighting()
+        {
+            sun.intensity = .24f;
+            sun.color = new Color(.48f, .59f, .8f);
+            sun.transform.rotation = Quaternion.Euler(30.14f, 196.16f, 0);
+            RenderSettings.ambientSkyColor = new Color(.12f, .16f, .23f);
+            RenderSettings.ambientEquatorColor = new Color(.08f, .1f, .14f);
+            RenderSettings.skybox = nightSky;
+        }
+
         private void SetFrontDoorOpen(bool open)
         {
             var hinge = frontDoor.GetComponentInParent<DoorInteract>();
