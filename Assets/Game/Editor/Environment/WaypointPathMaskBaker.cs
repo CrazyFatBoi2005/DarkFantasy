@@ -39,7 +39,8 @@ namespace DarkFantasy.EditorTools
                 if (binder.TryGetComponent<Renderer>(out var renderer) && Supports(renderer))
                     receivers[renderer] = new List<Route>();
 
-            foreach (var path in allPaths.Where(p => p.isActiveAndEnabled))
+            var activePaths = allPaths.Where(path => path.isActiveAndEnabled).ToArray();
+            foreach (var path in activePaths)
             {
                 if (!float.IsFinite(path.Width) || path.Width <= 0 || !float.IsFinite(path.EdgeSoftness) ||
                     !float.IsFinite(path.Smoothness))
@@ -130,7 +131,8 @@ namespace DarkFantasy.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(binder);
                 EditorUtility.SetDirty(binder);
             }
-            message=$"Painted {allPaths.Count(p=>p.isActiveAndEnabled)} routes on {jobs.Count} ground surfaces. Added road triangles: 0.";
+            int branchCount = activePaths.Sum(path => path.Branches.Count);
+            message = $"Painted {activePaths.Length} routes with {branchCount} branches on {jobs.Count} ground surfaces. Added road triangles: 0.";
             foreach(var path in allPaths)
             {
                 if(path.TryGetComponent<MeshFilter>(out var filter) && path.GeneratedMesh && filter.sharedMesh==path.GeneratedMesh)

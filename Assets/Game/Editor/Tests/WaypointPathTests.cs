@@ -12,6 +12,34 @@ namespace DarkFantasy.EditorTests
     public class WaypointPathTests
     {
         [Test]
+        public void StartingABranchUndoesAndRedoesThePointAndItsAnchorTogether()
+        {
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var owner = new GameObject("Path");
+                SceneManager.MoveGameObjectToScene(owner, scene);
+                var path = owner.AddComponent<WaypointPath>();
+                WaypointPathEditor.AddPoint(path);
+                WaypointPathEditor.AddPoint(path);
+                var anchor = path.Points[0];
+                RoutePointEditor.StartBranch(path, path.Points, path.Branches, anchor, Vector3.forward, 3, false);
+
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.IsEmpty(path.Branches);
+                Assert.AreEqual(2, owner.transform.childCount);
+
+                Undo.PerformRedo();
+                Assert.AreEqual(1, path.Branches.Count);
+                Assert.AreSame(anchor, path.Branches[0].Anchor);
+                Assert.AreEqual(3, owner.transform.childCount);
+                Assert.That(path.Branches[0].Points[0].position.magnitude, Is.EqualTo(3).Within(.001f));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void NestedBranchesBakeTogetherAndTrackMovedJunctionsAfterReload()
         {
             var previous = SceneManager.GetActiveScene();
