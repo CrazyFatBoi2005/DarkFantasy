@@ -77,7 +77,7 @@ namespace DarkFantasy.EditorTools
             var variants = route.Bank.Sections.Where(p => p).Distinct().ToArray();
             if (variants.Any(p => p.transform.localScale != Vector3.one) || route.Bank.Post.transform.localScale != Vector3.one)
                 throw new InvalidOperationException("Prefab roots must have unit scale; scale the mesh child instead.");
-            if (variants.Length < 2) throw new InvalidOperationException("Bank needs at least two distinct sections.");
+            if (variants.Length == 0) throw new InvalidOperationException("Assign at least one section prefab in the fence bank.");
             if (!PrefabUtility.IsPartOfPrefabAsset(route.Bank.Post) || variants.Any(p => !PrefabUtility.IsPartOfPrefabAsset(p)))
                 throw new InvalidOperationException("Use prefab assets, not scene objects.");
             if (route.Generated && route.Generated.parent != route.transform)

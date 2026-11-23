@@ -6,9 +6,11 @@ namespace DarkFantasy
         // A shuffled bag prevents both immediate repeats and a fixed repeating bank order.
         public static int[] Choose(int variants, int count, int seed)
         {
-            if (variants < 2 || count < 0) throw new ArgumentOutOfRangeException();
-            var random = new System.Random(seed);
+            if (variants < 1 || count < 0) throw new ArgumentOutOfRangeException();
             var result = new int[count];
+            if (variants == 1) return result;
+
+            var random = new System.Random(seed);
             var bag = new int[variants];
             for (int start = 0; start < count; start += variants)
             {
