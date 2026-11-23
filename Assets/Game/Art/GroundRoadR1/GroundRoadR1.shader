@@ -41,12 +41,14 @@ Shader "DarkFantasy/Ground Road R1"
    float Noise(float2 p){float2 a=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(Hash(a),Hash(a+float2(1,0)),f.x),lerp(Hash(a+float2(0,1)),Hash(a+1),f.x),f.y);}
    half4 Frag(V i):SV_Target {
     float authoredCoverage = -1;
+    float rutStrength = 1;
     if (_PathMaskEnabled > .5)
     {
      float2 maskUV=(i.world.xz-_PathMaskBounds.xy)/max(_PathMaskBounds.zw,float2(.001,.001));
      float inside=step(0,maskUV.x)*step(0,maskUV.y)*step(maskUV.x,1)*step(maskUV.y,1);
      float4 route=SAMPLE_TEXTURE2D(_PathMask,sampler_PathMask,saturate(maskUV));
-     i.road=route.rg; i.foot=float2(1000,route.b);
+     i.road=route.rg; i.foot=float2(1000,0);
+     rutStrength=1-saturate(-route.b)*inside;
      authoredCoverage=route.a*inside;
     }
     float2 uv=i.world.xz/max(.1,_MetersPerTile);
@@ -69,8 +71,8 @@ Shader "DarkFantasy/Ground Road R1"
     float variableWidth=.84+.25*Noise(float2(i.road.y*.7+3,i.road.x+17));
     float brokenEdge=(Noise(i.world.xz*8)-.5)*.065;
     float trackDistance=max(0,abs(abs(i.road.x-wobble)-1.55)+brokenEdge)/variableWidth;
-    float rut=1-smoothstep(.14,.30,trackDistance);
-    float dryBank=(1-smoothstep(.025,.13,abs(trackDistance-.34)))*mainRoad;
+    float rut=(1-smoothstep(.14,.30,trackDistance))*rutStrength;
+    float dryBank=(1-smoothstep(.025,.13,abs(trackDistance-.34)))*mainRoad*rutStrength;
     float pocketNoise=Noise(float2(i.road.y*1.23,i.road.x*3.9))+Noise(i.world.xz*4.5)*.18;
     float damp=rut*smoothstep(.60,.79,pocketNoise)*mainRoad;
     half3 albedo=lerp(litter,soil,travelled);
