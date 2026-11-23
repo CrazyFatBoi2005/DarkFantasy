@@ -2,7 +2,7 @@
 
 ## Pickup artwork — 2026-11-24
 
-The pickup prompt uses the outlined skeleton-hand PNG in `Assets/Game/Art/UI/AshenEquipment/hud-palm.png`. Its existing sprite GUID and 18×18 logical-pixel slot stay shared through GameplayHud and Player. The HUD builder loads the authored sprite when rebuilding the prefab.
+The pickup prompt uses a flat white skeletal hand with a black outline in `Assets/Game/Art/UI/AshenEquipment/hud-palm.png`. Its existing sprite GUID and 18×18 logical-pixel slot stay shared through GameplayHud and Player. The HUD builder loads the authored sprite when rebuilding the prefab.
 
 ## English interface — 2026-11-21
 
