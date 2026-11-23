@@ -85,6 +85,7 @@ namespace DarkFantasy.Frank
         private Transform[] strikeJoints;
         private ConveyorLevel level;
         private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
+        private Transform leftElbow, rightElbow, leftWrist, rightWrist;
         private float walkWeight, dipTimer = 99f;
         private readonly FootPlantDetector leftPlant = new FootPlantDetector(), rightPlant = new FootPlantDetector();
         private Vector3 lastPosition;
@@ -104,6 +105,10 @@ namespace DarkFantasy.Frank
                 head = animator.GetBoneTransform(HumanBodyBones.Head);
                 leftArm = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                 rightArm = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
+                leftElbow = animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                rightElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
+                leftWrist = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+                rightWrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
                 leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
             }
@@ -162,7 +167,13 @@ namespace DarkFantasy.Frank
         {
             if (Attack != FrankAttack.None)
             {
-                if (strikeJoints != null) plantedStrike.Apply(strikeJoints, AttackFrame);
+                if (strikeJoints != null)
+                {
+                    plantedStrike.Apply(strikeJoints, AttackFrame);
+                    Transform torso = chest ? chest : spine;
+                    FrankCoatClearance.Aim(torso, leftArm, leftElbow, leftWrist, leftWrist.position);
+                    FrankCoatClearance.Aim(torso, rightArm, rightElbow, rightWrist, rightWrist.position);
+                }
                 return;
             }
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);

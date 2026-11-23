@@ -120,6 +120,41 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void TheAttackKeepsBothForearmsOutsideTheCoatAcrossTheAuthoredPoses()
+        {
+            var preview = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, preview);
+                var animator = instance.GetComponentInChildren<Animator>();
+                var poses = AssetDatabase.LoadAssetAtPath<FrankStrikePoses>(FrankGrabClipBuilder.PosePath);
+                var joints = poses.Bind(animator);
+                var chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+                var left = (animator.GetBoneTransform(HumanBodyBones.LeftUpperArm),
+                    animator.GetBoneTransform(HumanBodyBones.LeftLowerArm), animator.GetBoneTransform(HumanBodyBones.LeftHand));
+                var right = (animator.GetBoneTransform(HumanBodyBones.RightUpperArm),
+                    animator.GetBoneTransform(HumanBodyBones.RightLowerArm), animator.GetBoneTransform(HumanBodyBones.RightHand));
+
+                for (int frame = 0; frame < poses.FrameCount; frame++)
+                {
+                    poses.Apply(joints, frame);
+                    CheckArm(left, frame, "left");
+                    CheckArm(right, frame, "right");
+                }
+
+                void CheckArm((Transform Shoulder, Transform Elbow, Transform Wrist) arm, int frame, string side)
+                {
+                    var (shoulder, elbow, wrist) = arm;
+                    FrankCoatClearance.Aim(chest, shoulder, elbow, wrist, wrist.position);
+                    float clearance = FrankCoatClearance.ForearmClearance(chest, shoulder.position, elbow.position, wrist.position);
+                    Assert.That(clearance, Is.GreaterThanOrEqualTo(-.012f), $"{side} forearm in frame {frame}");
+                }
+            }
+            finally { EditorSceneManager.ClosePreviewScene(preview); }
+        }
+
+        [Test]
         public void TheFrankPrefabPlaysClipsThroughAHumanoidAvatar()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
