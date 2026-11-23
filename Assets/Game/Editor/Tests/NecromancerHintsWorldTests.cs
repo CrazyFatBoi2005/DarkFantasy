@@ -36,6 +36,23 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void WorldLetteringFollowsThePhraseScriptAndUsesAWorldRenderer()
+        {
+            var text = Track(HintWorldText.Create("t.lettering", "", Vector3.zero, Quaternion.identity));
+            text.ShowForCapture("Step onto the plate.");
+            Assert.That(text.Label.font.faceInfo.familyName, Does.Contain("Grenze Gotisch"));
+            Assert.AreEqual("DarkFantasy/Hints/World Lettering", text.Label.fontSharedMaterial.shader.name);
+            Assert.IsNotNull(text.Label.GetComponent<MeshRenderer>());
+            Assert.IsNull(text.Label.GetComponentInParent<Canvas>());
+            Assert.AreSame(text.Label.font.atlasTexture, text.Label.fontSharedMaterial.mainTexture);
+
+            text.ApplyText("Встань на плиту — ёмкость № 2");
+            Assert.That(text.Label.font.faceInfo.familyName, Does.Contain("Bona Nova"));
+            Assert.IsEmpty(text.MissingGlyphs);
+            Assert.AreSame(text.Label.font.atlasTexture, text.Label.fontSharedMaterial.mainTexture);
+        }
+
+        [Test]
         public void MissingGlyphsAreReportedNotHidden()
         {
             Assert.IsFalse(HintFontProvider.Covers(null, "abc", out var missing));

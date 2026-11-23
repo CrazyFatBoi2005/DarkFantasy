@@ -45,28 +45,32 @@ namespace DarkFantasy.Hints
         [Tooltip("Height of one line of text in metres at full size. 0.4 m reads from 6 to 10 m.")]
         [SerializeField, Min(.03f)] private float lineHeightMeters = .4f;
         [SerializeField, Range(.3f, 1f)] private float minSizeFactor = .55f;
+        [Tooltip("Tint for custom materials. Shared world lettering uses the red channel for brightness and alpha for opacity.")]
         [SerializeField] private Color color = new Color(.95f, .9f, .74f, 1f);
         [Tooltip("Floating text only: turn around the vertical axis only, so the text never leans.")]
         [SerializeField] private bool yawOnly = true;
         [SerializeField, Min(.05f)] private float appearSeconds = .8f;
         [SerializeField, Min(.05f)] private float disappearSeconds = .7f;
-        [Tooltip("Placeholder ash while the text appears and disappears. It stays behind the letters and never covers them.")]
+        [Tooltip("Ash while the text appears and disappears. It stays behind the letters and never covers them.")]
         [SerializeField] private bool ash = true;
         [Header("Art slots")]
-        [Tooltip("Authored necromancer handwriting (TMP font asset). Empty uses the placeholder fallback chain.")]
+        [Tooltip("Authored necromancer handwriting (TMP font asset). Empty uses the shared English and Cyrillic world lettering.")]
         [SerializeField] private TMP_FontAsset fontSlot;
         [SerializeField] private Material textMaterial;
         [Tooltip("Replaces the placeholder ash. Spawned behind the text and enabled during appear/disappear only.")]
         [SerializeField] private GameObject smokePrefab;
 
+        private const string LetteringResource = "Hints/WorldHintLettering";
         private TextMeshPro tmp;
+        private Material letteringMaterial;
+        private TMP_FontAsset materialFont;
         private ParticleSystem ashSystem;
+        private Material ashMaterial;
         private GameObject smokeInstance;
         private string shownText;
         private float alpha;
         private int lastRevision = -1;
         private bool built, warned;
-        private bool captureMode;
 
         public string Id => id;
         public string Text => text;
@@ -136,31 +140,41 @@ namespace DarkFantasy.Hints
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             var renderer = tmp.GetComponent<MeshRenderer>();
             if (renderer != null) { renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false; }
-            if (textMaterial != null) tmp.fontSharedMaterial = textMaterial;
             ApplyText(Current());
             BuildAsh();
         }
 
-        /// <summary>
-        /// Legibility that does not depend on what is behind the text: a crisp dark outline and a soft dark underlay (a halo that is part of the
-        /// glyph material, not a window). Skipped when art assigned its own text material. Re-applied whenever the font changes.
-        /// </summary>
-        private void ApplyLegibility()
+        private void ApplyLettering()
         {
-            // These setters make a per-text material instance. In edit mode that leaks materials into the scene, so only at runtime.
-            if (tmp == null || textMaterial != null || (!Application.isPlaying && !captureMode)) return;
-            // A crisp thin outline and a tight soft shadow. The old wide, blurred underlay drew a dark smudge around every phrase
-            // that read as a dirty plate; this keeps the letters readable on light stone without a box behind them.
-            tmp.outlineWidth = .14f;
-            tmp.outlineColor = new Color32(10, 8, 6, 255);
-            var material = tmp.fontMaterial;
-            if (material == null) return;
-            material.EnableKeyword(ShaderUtilities.Keyword_Underlay);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayColor)) material.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, .55f));
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetX)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, .25f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayOffsetY)) material.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -.25f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlayDilate)) material.SetFloat(ShaderUtilities.ID_UnderlayDilate, .1f);
-            if (material.HasProperty(ShaderUtilities.ID_UnderlaySoftness)) material.SetFloat(ShaderUtilities.ID_UnderlaySoftness, .2f);
+            if (textMaterial != null)
+            {
+                tmp.fontSharedMaterial = textMaterial;
+                return;
+            }
+
+            var font = tmp.font;
+            if (font == null) return;
+            if (letteringMaterial == null)
+            {
+                var shader = Resources.Load<Shader>(LetteringResource);
+                if (shader == null) return;
+                letteringMaterial = new Material(shader) { name = "World hint lettering" };
+                letteringMaterial.EnableKeyword("GLOW_ON");
+                tmp.extraPadding = true;
+            }
+
+            if (materialFont != font)
+            {
+                // TMP can select another face when a replicated phrase changes script.
+                // The material must use that face's atlas and padding.
+                letteringMaterial.mainTexture = font.atlasTexture;
+                letteringMaterial.SetFloat("_GradientScale", font.atlasPadding + 1f);
+                letteringMaterial.SetFloat("_TextureWidth", font.atlasWidth);
+                letteringMaterial.SetFloat("_TextureHeight", font.atlasHeight);
+                materialFont = font;
+            }
+            tmp.fontSharedMaterial = letteringMaterial;
+            tmp.UpdateMeshPadding();
         }
 
         private string Current()
@@ -177,8 +191,8 @@ namespace DarkFantasy.Hints
             shownText = phrase;
             var font = HintFontProvider.Resolve(fontSlot, phrase, out var missing);
             MissingGlyphs = missing;
-            if (font != null) tmp.font = font;
-            ApplyLegibility();
+            if (font != null && tmp.font != font) tmp.font = font;
+            ApplyLettering();
             if (!string.IsNullOrEmpty(missing) && !warned) { warned = true; Debug.LogWarning("[Hints] World text '" + id + "' has no glyphs for: " + missing, this); }
             tmp.text = Present(phrase);
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
@@ -200,16 +214,15 @@ namespace DarkFantasy.Hints
                 Height = RenderedSize().y, Width = RenderedSize().x, FontScale = scale, Missing = missing,
             };
             report.Overflows = report.Height > maxHeightMeters + .001f;
-            PlaceRule();
             return report;
         }
 
-        /// <summary>Muted grey for the action word of "Action: key", the warm accent of the equipment window for the key.</summary>
+        /// <summary>Different vertex values preserve key emphasis in both the blue contour and authored materials.</summary>
         public static readonly Color LabelColor = new Color(.66f, .63f, .57f), KeyColor = new Color(.92f, .72f, .42f);
 
         /// <summary>
-        /// Presentation of a phrase. Every line of the form "Action: key" shows the action in muted grey and the key in the warm accent, so the eye
-        /// finds the key first; other lines keep the text colour. Tags typed into the phrase are removed, so a phrase can never inject markup.
+        /// Presentation of a phrase. Every line of the form "Action: key" gives the key more contrast.
+        /// Tags typed into the phrase are removed so the phrase cannot inject markup.
         /// </summary>
         public static string Present(string phrase)
         {
@@ -223,38 +236,6 @@ namespace DarkFantasy.Hints
                 lines[i] = "<color=#" + label + ">" + lines[i].Substring(0, colon) + "</color>  <color=#" + key + ">" + lines[i].Substring(colon + 2) + "</color>";
             }
             return string.Join("\n", lines);
-        }
-
-        private Transform rule;
-        private Material ruleMaterial;
-
-        /// <summary>A thin warm line under the phrase, in place of a backing plate: it anchors the text to the place without a box.</summary>
-        private void PlaceRule()
-        {
-            if (tmp == null) return;
-            if (rule == null)
-            {
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "Rule";
-                var col = quad.GetComponent<Collider>();
-                if (col != null) { if (Application.isPlaying) Destroy(col); else DestroyImmediate(col); }
-                quad.transform.SetParent(tmp.transform, false);
-                var r = quad.GetComponent<MeshRenderer>();
-                ruleMaterial = HintMaterials.Translucent(new Color(KeyColor.r, KeyColor.g, KeyColor.b, .45f));
-                r.sharedMaterial = ruleMaterial;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-                rule = quad.transform;
-            }
-            var bounds = tmp.textBounds;
-            float width = Mathf.Max(.2f, bounds.size.x * .55f);
-            // Under the lowest point of the last line (its descender), so the line never cuts through letters like "д" or "р".
-            var info = tmp.textInfo;
-            float bottom = info != null && info.lineCount > 0 ? info.lineInfo[info.lineCount - 1].descender : bounds.min.y;
-            rule.localPosition = new Vector3(bounds.center.x, Mathf.Min(bottom, bounds.min.y) - lineHeightMeters * .12f, 0f);
-            // TMP faces -Z; a quad faces -Z too, so it lies in the text plane with no rotation.
-            rule.localRotation = Quaternion.identity;
-            rule.localScale = new Vector3(width, Mathf.Max(.008f, lineHeightMeters * .03f), 1f);
-            rule.gameObject.SetActive(!string.IsNullOrEmpty(shownText));
         }
 
         private Vector2 RenderedSize()
@@ -280,7 +261,7 @@ namespace DarkFantasy.Hints
             ashSystem = go.AddComponent<ParticleSystem>();
             var main = ashSystem.main;
             main.loop = true; main.playOnAwake = false; main.startLifetime = 1.1f; main.startSpeed = .06f; main.startSize = .05f;
-            main.startColor = new Color(.55f, .52f, .48f, .22f); main.maxParticles = 48; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = new Color(.36f, .53f, .65f, .18f); main.maxParticles = 48; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = -.02f;
             var emission = ashSystem.emission; emission.rateOverTime = 0f;
             var shape = ashSystem.shape; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = new Vector3(widthMeters, Mathf.Min(maxHeightMeters, lineHeightMeters * 2f), .01f);
@@ -290,7 +271,8 @@ namespace DarkFantasy.Hints
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .25f), new GradientAlphaKey(0f, 1f) });
             fade.color = gradient;
             var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = HintMaterials.Translucent(new Color(.6f, .57f, .52f, 1f));
+            ashMaterial = HintMaterials.Translucent(new Color(.4f, .57f, .68f, 1f));
+            renderer.sharedMaterial = ashMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -356,7 +338,6 @@ namespace DarkFantasy.Hints
             if (Phase != HintTextPhase.Hidden)
             {
                 var c = color; c.a = color.a * alpha; tmp.color = c;
-                if (ruleMaterial != null) HintMaterials.SetColor(ruleMaterial, new Color(KeyColor.r, KeyColor.g, KeyColor.b, .45f * alpha));
             }
         }
 
@@ -391,11 +372,10 @@ namespace DarkFantasy.Hints
             return t;
         }
 
-        /// <summary>Editor captures: draws the phrase fully, with the runtime outline, without a hint director or Play Mode.</summary>
+        /// <summary>Editor captures: draws the phrase fully with the same world material used in Play Mode.</summary>
         public void ShowForCapture(string phrase)
         {
             EnsureBuilt();
-            captureMode = true;
             ApplyText(phrase);
             tmp.gameObject.SetActive(true);
             tmp.color = color;
@@ -442,6 +422,20 @@ namespace DarkFantasy.Hints
                     if (HintBarrierMath.Contains(barrier.BoxCenter, barrier.BoxRotation, barrier.HalfExtents, transform.TransformPoint(local), .3f)) return true;
                 }
             return false;
+        }
+
+        private void OnDestroy()
+        {
+            if (Application.isPlaying)
+            {
+                if (letteringMaterial != null) Destroy(letteringMaterial);
+                if (ashMaterial != null) Destroy(ashMaterial);
+            }
+            else
+            {
+                if (letteringMaterial != null) DestroyImmediate(letteringMaterial);
+                if (ashMaterial != null) DestroyImmediate(ashMaterial);
+            }
         }
 
         private void OnDrawGizmosSelected()

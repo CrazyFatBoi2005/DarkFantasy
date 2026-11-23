@@ -5,12 +5,12 @@ using UnityEngine;
 namespace DarkFantasy.Hints
 {
     /// <summary>
-    /// A target signal in the world: a seal and a thin pillar of light over something the player should go to.
+    /// A world-space thread drawing that marks a target.
     /// The component is the world half of one signal record (<see cref="HintSignalData"/>); the future map mark is the other half. Both refer
     /// to the same Id and target. State (active, completed, removed, intensity) is server state replicated to clients through the director;
     /// the visual only shows what the registry says for the local client.
     ///
-    /// Art slots: markerPrefab (replaces the placeholder), markerMaterial. Art hook events: <see cref="StateChanged"/> and <see cref="IntensityChanged"/>.
+    /// Art slots: markerPrefab (replaces the default drawing), markerMaterial. Art hook events: <see cref="StateChanged"/> and <see cref="IntensityChanged"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HintSignal : MonoBehaviour
@@ -31,14 +31,16 @@ namespace DarkFantasy.Hints
         [SerializeField] private Transform anchor;
         [SerializeField] private HintSignalCondition completion;
         [SerializeField] private bool removeOnCompletion = true;
-        [Tooltip("Build the placeholder pillar and seal at runtime when no art is assigned.")]
+        [Tooltip("Build the world-space thread drawing when no marker prefab is assigned.")]
         [SerializeField] private bool buildPlaceholder = true;
         [Header("Art slots")]
         [SerializeField] private GameObject markerPrefab;
         [SerializeField] private Material markerMaterial;
 
-        private Transform visualRoot, seal, pillar;
-        private Material pillarMaterial, sealMaterial;
+        private const string ThreadsResource = "Hints/WorldHintThreads";
+        private Transform visualRoot;
+        private LineRenderer targetRing, pointer;
+        private Material threadMaterial;
         private float shown;
         private HintSignalState lastState = HintSignalState.Removed;
         private float lastIntensity = -1f;
@@ -70,7 +72,7 @@ namespace DarkFantasy.Hints
         private void Awake()
         {
             if (markerPrefab != null) { var inst = Instantiate(markerPrefab, transform); inst.name = "Art marker"; visualRoot = inst.transform; }
-            else if (buildPlaceholder) BuildPlaceholder();
+            else if (buildPlaceholder) BuildThreads();
             if (visualRoot != null) visualRoot.gameObject.SetActive(false);
         }
 
@@ -89,34 +91,65 @@ namespace DarkFantasy.Hints
         {
             if (id != null && registry.TryGetValue(id, out var s) && s == this) registry.Remove(id);
             All.Remove(this);
+            if (visualRoot != null) visualRoot.gameObject.SetActive(false);
+            shown = 0f;
             HintDirector.Instance?.UnregisterSignal(id);
         }
 
         private void OnDestroy()
         {
-            if (pillarMaterial != null) Destroy(pillarMaterial);
-            if (sealMaterial != null) Destroy(sealMaterial);
+            if (Application.isPlaying)
+            {
+                if (threadMaterial != null) Destroy(threadMaterial);
+                if (visualRoot != null) Destroy(visualRoot.gameObject);
+            }
+            else
+            {
+                if (threadMaterial != null) DestroyImmediate(threadMaterial);
+                if (visualRoot != null) DestroyImmediate(visualRoot.gameObject);
+            }
         }
 
-        private void BuildPlaceholder()
+        private void BuildThreads()
         {
-            var root = new GameObject("Placeholder marker").transform;
-            root.SetParent(anchor != null ? anchor : transform, false);
-            visualRoot = root;
-            var tint = new Color(.9f, .86f, .7f, 1f);
-            pillarMaterial = markerMaterial != null ? new Material(markerMaterial) : HintMaterials.Translucent(tint);
-            sealMaterial = HintMaterials.Translucent(tint);
-            pillar = HintMaterials.Primitive(PrimitiveType.Cylinder, "pillar", root, new Vector3(0, 1.5f, 0), new Vector3(.12f, 1.5f, .12f), pillarMaterial).transform;
-            var sealRoot = new GameObject("seal").transform; sealRoot.SetParent(root, false); sealRoot.localPosition = new Vector3(0, .04f, 0);
-            for (int i = 0; i < 16; i++)
+            var shader = Resources.Load<Shader>(ThreadsResource);
+            if (shader == null) return;
+
+            threadMaterial = new Material(shader) { name = "Hint signal threads" };
+            visualRoot = new GameObject("Objective drawing").transform;
+            visualRoot.SetParent(anchor != null ? anchor : transform, false);
+
+            const int segments = 40;
+            var circle = new Vector3[segments];
+            for (int i = 0; i < segments; i++)
             {
-                float a = i * Mathf.PI * 2f / 16f;
-                var tick = HintMaterials.Primitive(PrimitiveType.Cube, "tick", sealRoot, new Vector3(Mathf.Cos(a) * .55f, 0, Mathf.Sin(a) * .55f), new Vector3(.2f, .01f, .04f), sealMaterial);
-                tick.transform.localRotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg + 90f, 0);
+                float angle = i * 2f * Mathf.PI / segments;
+                circle[i] = new Vector3(Mathf.Cos(angle) * .55f, .07f, Mathf.Sin(angle) * .55f);
             }
-            var diamond = HintMaterials.Primitive(PrimitiveType.Cube, "diamond", sealRoot, new Vector3(0, .01f, 0), new Vector3(.4f, .01f, .4f), sealMaterial);
-            diamond.transform.localRotation = Quaternion.Euler(0, 45f, 0);
-            seal = sealRoot;
+            targetRing = DrawThread("Target ring", circle, .14f, true, threadMaterial);
+            pointer = DrawThread("Downward mark", new[]
+            {
+                new Vector3(-.31f, 1.48f, 0f),
+                new Vector3(0f, 1.17f, 0f),
+                new Vector3(.31f, 1.48f, 0f),
+            }, .14f, false, markerMaterial != null ? markerMaterial : threadMaterial);
+        }
+
+        private LineRenderer DrawThread(string name, Vector3[] points, float width, bool loop, Material material)
+        {
+            var thread = new GameObject(name).AddComponent<LineRenderer>();
+            thread.transform.SetParent(visualRoot, false);
+            thread.useWorldSpace = false;
+            thread.loop = loop;
+            thread.positionCount = points.Length;
+            thread.SetPositions(points);
+            thread.widthMultiplier = width;
+            thread.numCornerVertices = 3;
+            thread.numCapVertices = 3;
+            thread.sharedMaterial = material;
+            thread.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            thread.receiveShadows = false;
+            return thread;
         }
 
         private void Update()
@@ -135,12 +168,18 @@ namespace DarkFantasy.Hints
             shown = Mathf.MoveTowards(shown, target, Time.unscaledDeltaTime * 2f);
             bool visible = shown > .005f;
             if (visualRoot != null && visualRoot.gameObject.activeSelf != visible) visualRoot.gameObject.SetActive(visible);
-            if (!visible || markerPrefab != null) return;
-            float pulse = .8f + .2f * Mathf.Sin(Time.unscaledTime * 2.4f);
-            if (pillarMaterial != null) HintMaterials.SetColor(pillarMaterial, new Color(.9f, .86f, .7f, .28f * shown * pulse));
-            if (sealMaterial != null) HintMaterials.SetColor(sealMaterial, new Color(.9f, .86f, .7f, .9f * shown));
-            if (seal != null) { seal.localRotation = Quaternion.Euler(0, Time.unscaledTime * 18f, 0); seal.localScale = Vector3.one * Mathf.Lerp(.7f, 1f, shown); }
-            if (pillar != null) pillar.localScale = new Vector3(.12f, 1.5f * Mathf.Lerp(.3f, 1f, shown), .12f);
+            if (!visible || targetRing == null) return;
+            var opacity = new Color(1f, 1f, 1f, Mathf.Clamp01(shown));
+            targetRing.startColor = targetRing.endColor = opacity;
+            pointer.startColor = pointer.endColor = opacity;
+            var camera = HintView.LocalCamera;
+            if (camera != null)
+            {
+                var direction = camera.transform.position - pointer.transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > .001f)
+                    pointer.transform.rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+            }
         }
 
         /// <summary>Creates a signal. Serialized fields also settable through SerializedObject: id, targetId, anchor, completion (Kind, RefId), removeOnCompletion, markerPrefab, markerMaterial.</summary>
