@@ -1,5 +1,6 @@
 using DarkFantasy.FranksConveyor;
 using NUnit.Framework;
+using DarkFantasy.Frank;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,6 +10,18 @@ namespace DarkFantasy.EditorTests
 {
     public sealed class FrankHuntTests
     {
+        [Test]
+        public void GrabContactAndFatalHitHaveSeparateAnimationFrames()
+        {
+            Assert.That(FrankHunt.GrabClipTime(.9f, .9f, .85f, 1.4f, false), Is.EqualTo(FrankCharacter.GrabFrame));
+            Assert.That(FrankHunt.GrabClipTime(1.325f, .9f, .85f, 1.4f, false),
+                Is.InRange(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame));
+            Assert.That(FrankHunt.GrabClipTime(1.75f, .9f, .85f, 1.4f, false),
+                Is.EqualTo(FrankCharacter.FaceHitFrame).Within(.0001f));
+            Assert.That(FrankHunt.GrabClipTime(1.75f, .9f, .85f, 1.4f, true),
+                Is.LessThan(FrankCharacter.GrabFrame));
+        }
+
         [Test]
         public void WakeNeedsAnEscapeAndAnAudibleClueOrTheTrail()
         {

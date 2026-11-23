@@ -712,8 +712,6 @@ MonoBehaviour:
   crossFadeSeconds: 0.25
   runClipSpeed: 3.4
   runThreshold: 2.65
-  shoveContact: 0.55
-  strikeContact: 0.59
   playbackRange: {x: 0.45, y: 1.8}
   huntStride: 1.45
   huntSpineLean: 16
@@ -878,7 +876,6 @@ MonoBehaviour:
   litter:
   - {fileID: 8300000, guid: 5d8c5f0928c494e158b3c4c074b1fbe6, type: 3}
   - {fileID: 8300000, guid: 2edc5f40e61ee445b9e730df2a930f9c, type: 3}
-  shove: {fileID: 8300000, guid: b744dedacbda048beb4acee28fc837a7, type: 3}
   heavy: {fileID: 8300000, guid: b034c353cc04042ecbe4fed65ac26b35, type: 3}
   walkVolume: 0.47
   huntVolume: 0.69

@@ -9,7 +9,7 @@ namespace DarkFantasy.Frank
     public sealed class FrankContactAudio : MonoBehaviour
     {
         [SerializeField] private AudioClip[] soil, gravel, wood, stone, litter;
-        [SerializeField] private AudioClip shove, heavy;
+        [SerializeField] private AudioClip heavy;
         [SerializeField, Range(0f, 1f)] private float walkVolume = .47f;
         [SerializeField, Range(0f, 1f)] private float huntVolume = .69f;
         [SerializeField, Range(0f, 1f)] private float contactVolume = .69f;
@@ -38,13 +38,12 @@ namespace DarkFantasy.Frank
             steps.PlayOneShot(clip, running ? huntVolume : walkVolume);
         }
 
-        public void PlayContact(Vector3 feet, bool strong)
+        public void PlayContact(Vector3 feet, Vector3 impact)
         {
-            var body = strong ? heavy : shove;
-            if (body) AudioSource.PlayClipAtPoint(body, feet + Vector3.up * .8f, contactVolume);
+            if (heavy) AudioSource.PlayClipAtPoint(heavy, impact, contactVolume);
             if (!TrySurface(feet, out var surface)) return;
             var clip = Pick(surface);
-            if (clip) AudioSource.PlayClipAtPoint(clip, feet, surfaceVolume * (strong ? 1f : .58f));
+            if (clip) AudioSource.PlayClipAtPoint(clip, feet, surfaceVolume);
         }
 
         private AudioClip Pick(FrankSurface surface)

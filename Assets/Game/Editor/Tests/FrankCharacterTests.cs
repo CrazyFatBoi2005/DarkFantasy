@@ -73,15 +73,6 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
-        public void AttackPoseReachesAuthoredContactAtTheDamageBoundary()
-        {
-            const float contact = .55f;
-            Assert.AreEqual(0f, FrankCharacter.AttackClipTime(0f, contact));
-            Assert.AreEqual(contact, FrankCharacter.AttackClipTime(1f, contact));
-            Assert.AreEqual(1f, FrankCharacter.AttackClipTime(2f, contact));
-        }
-
-        [Test]
         public void TheFrankPrefabPlaysClipsThroughAHumanoidAvatar()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);
@@ -96,11 +87,11 @@ namespace DarkFantasy.EditorTests
             CollectionAssert.Contains(states, FrankCharacter.IdleState);
             CollectionAssert.Contains(states, FrankCharacter.WalkState);
             CollectionAssert.Contains(states, FrankCharacter.RunState);
-            CollectionAssert.Contains(states, FrankCharacter.ShoveState);
+            CollectionAssert.DoesNotContain(states, "Shove");
             CollectionAssert.Contains(states, FrankCharacter.StrikeState);
             Assert.IsNotNull(animator.GetComponent<FrankContactAudio>());
             foreach (var attack in controller.layers[0].stateMachine.states.Where(child =>
-                         child.state.name == FrankCharacter.ShoveState || child.state.name == FrankCharacter.StrikeState))
+                         child.state.name == FrankCharacter.StrikeState))
             {
                 Assert.IsNotNull(attack.state.motion);
                 Assert.AreEqual(FrankCharacter.AttackTimeParameter, attack.state.timeParameter);

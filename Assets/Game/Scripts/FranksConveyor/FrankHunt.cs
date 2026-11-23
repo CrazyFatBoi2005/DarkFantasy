@@ -9,7 +9,7 @@ using UnityEngine.AI;
 
 namespace DarkFantasy.FranksConveyor
 {
-    public enum FrankHuntStage : byte { Asleep, Waking, Patrol, Investigating, Pursuing, Searching, Shove, Strike, Recovery }
+    public enum FrankHuntStage : byte { Asleep, Waking, Patrol, Investigating, Pursuing, Searching, Strike = 7, Recovery, Holding }
 
     public sealed class FrankHunt : MonoBehaviour
     {
@@ -24,16 +24,16 @@ namespace DarkFantasy.FranksConveyor
         [SerializeField, Min(.1f)] private float wakeSeconds = 1.6f;
         [SerializeField, Min(.1f)] private float searchSeconds = 7f;
         [Header("Attacks")]
-        [SerializeField, Min(.1f)] private float reach = 1.65f;
-        [SerializeField, Min(.1f)] private float shoveWindup = .50f;
+        [SerializeField, Min(.1f)] private float grabReach = 1.04f;
         [SerializeField, Min(.1f)] private float strikeWindup = .90f;
         [SerializeField, Min(.1f)] private float recoverySeconds = 1.4f;
-        [SerializeField, Min(1)] private float shoveDamage = 20f;
-        [SerializeField, Min(1)] private float strikeDamage = 45f;
+        [SerializeField, Min(.25f)] private float strikeHoldSeconds = .85f;
 
-        private Transform actor, house, target, shovedTarget;
+        private Transform actor, house, target;
         private FrankCharacter character;
         private FrankContactAudio contactAudio;
+        private FrankGrabPose grabPose;
+        private bool missedGrab;
         private NpcVision vision;
         private NavMeshData mesh;
         private NavMeshDataInstance meshInstance;
@@ -47,7 +47,7 @@ namespace DarkFantasy.FranksConveyor
         private Quaternion lastRotation;
         private int patrolIndex, searchIndex, cornerIndex;
         private Vector3[] corners = Array.Empty<Vector3>();
-        private float until, nearSince, pathAt, listenAt, lastNoise, followUpUntil;
+        private float until, pathAt, listenAt, lastNoise;
         private bool hasDestination;
         private bool forcedExit;
         private const float EyeHeight = 1.4f;
@@ -61,6 +61,8 @@ namespace DarkFantasy.FranksConveyor
         public bool Ready => meshInstance.valid;
         public FrankAttack Attack { get; private set; }
         public double AttackStarted { get; private set; }
+        public Transform Victim => Stage == FrankHuntStage.Holding ? target : null;
+        public bool MissedGrab => missedGrab;
 
         private static double PresentationClock => NetworkManager.Singleton && NetworkManager.Singleton.IsListening
             ? NetworkManager.Singleton.ServerTime.Time : Time.timeAsDouble;
@@ -83,6 +85,7 @@ namespace DarkFantasy.FranksConveyor
             {
                 character.UseExternalHunt = true;
                 contactAudio = character.GetComponent<FrankContactAudio>();
+                grabPose = character.GetComponent<FrankGrabPose>() ?? character.gameObject.AddComponent<FrankGrabPose>();
             }
             doors = home.GetComponentsInChildren<DoorInteract>(true);
         }
@@ -182,7 +185,7 @@ namespace DarkFantasy.FranksConveyor
         public void Hear(Vector3 position, float strength)
         {
             if (!AwakeForHunt || forcedExit || Stage == FrankHuntStage.Pursuing ||
-                Stage == FrankHuntStage.Shove || Stage == FrankHuntStage.Strike || Stage == FrankHuntStage.Recovery) return;
+                Stage == FrankHuntStage.Strike || Stage == FrankHuntStage.Holding || Stage == FrankHuntStage.Recovery) return;
             if (Time.time < listenAt && strength < lastNoise) return;
             listenAt = Time.time + 1.5f;
             lastNoise = strength;
@@ -190,7 +193,8 @@ namespace DarkFantasy.FranksConveyor
             SetDestination(position);
         }
 
-        public void Tick(IReadOnlyList<Transform> members, Predicate<Transform> eligible, Action<Transform,float,bool,Vector3> hit)
+        public void Tick(IReadOnlyList<Transform> members, Predicate<Transform> eligible,
+            Predicate<Transform> victimAvailable, Action<Transform> finish)
         {
             float now = Time.time;
             if (Stage == FrankHuntStage.Asleep) return;
@@ -199,21 +203,28 @@ namespace DarkFantasy.FranksConveyor
                 if (now < until) return;
                 Stage = FrankHuntStage.Investigating;
             }
-            if (Stage == FrankHuntStage.Shove || Stage == FrankHuntStage.Strike)
+            if (Stage == FrankHuntStage.Strike)
             {
                 if (now < until) return;
-                bool heavy = Stage == FrankHuntStage.Strike;
+                if (target && eligible(target) && Reaches(target, true) && grabPose && grabPose.CanHold(target))
+                {
+                    Stage = FrankHuntStage.Holding;
+                    until = now + strikeHoldSeconds;
+                    return;
+                }
+                missedGrab = true;
                 Stage = FrankHuntStage.Recovery;
                 until = now + recoverySeconds;
-                if (target && eligible(target) && Reaches(target, true))
-                {
-                    if (!heavy)
-                    {
-                        shovedTarget = target;
-                        followUpUntil = now + recoverySeconds + 2f;
-                    }
-                    hit(target, heavy ? strikeDamage : shoveDamage, heavy, actor.forward);
-                }
+                return;
+            }
+            if (Stage == FrankHuntStage.Holding)
+            {
+                bool valid = target && victimAvailable(target);
+                if (valid && now < until) return;
+                if (valid) finish(target);
+                else missedGrab = true;
+                Stage = FrankHuntStage.Recovery;
+                until = now + recoverySeconds;
                 return;
             }
             if (Stage == FrankHuntStage.Recovery && now < until) return;
@@ -224,7 +235,6 @@ namespace DarkFantasy.FranksConveyor
             if (target)
             {
                 bool continuing = (Stage == FrankHuntStage.Pursuing || Stage == FrankHuntStage.Recovery) && target == previous;
-                if (!continuing) nearSince = float.PositiveInfinity;
                 forcedExit = false;
                 Stage = FrankHuntStage.Pursuing;
                 lastDirection = continuing ? target.position - lastSeen : target.position - actor.position;
@@ -234,22 +244,14 @@ namespace DarkFantasy.FranksConveyor
                 SetDestination(lastSeen);
                 if (Reaches(target, false))
                 {
-                    if (float.IsPositiveInfinity(nearSince)) nearSince = now;
-                    bool heavy = now - nearSince >= .85f || (target == shovedTarget && now < followUpUntil);
-                    if (heavy || now - nearSince >= .16f)
-                    {
-                        shovedTarget = null;
-                        Face(target.position, 720f);
-                        Stage = heavy ? FrankHuntStage.Strike : FrankHuntStage.Shove;
-                        Attack = heavy ? FrankAttack.Strike : FrankAttack.Shove;
-                        AttackStarted = PresentationClock;
-                        until = now + (heavy ? strikeWindup : shoveWindup);
-                        return;
-                    }
-                    Face(target.position, 540f);
+                    Face(target.position, 720f);
+                    Stage = FrankHuntStage.Strike;
+                    Attack = FrankAttack.Strike;
+                    AttackStarted = PresentationClock;
+                    missedGrab = false;
+                    until = now + strikeWindup;
                     return;
                 }
-                nearSince = float.PositiveInfinity;
             }
             else if (Stage == FrankHuntStage.Pursuing || Stage == FrankHuntStage.Recovery)
             {
@@ -327,7 +329,7 @@ namespace DarkFantasy.FranksConveyor
         {
             var delta = member.position - (actor.position - Vector3.up * FootOffset);
             var planar = Vector3.ProjectOnPlane(delta, Vector3.up);
-            return InStrikeRange(delta, reach) && (!committed || planar.sqrMagnitude < .02f ||
+            return InStrikeRange(delta, grabReach) && (!committed || planar.sqrMagnitude < .02f ||
                 Vector3.Dot(actor.forward, planar.normalized) >= .45f) &&
                 !vision.Blocked(actor.position + Vector3.up * .75f, member.position + Vector3.up, member);
         }
@@ -390,38 +392,57 @@ namespace DarkFantasy.FranksConveyor
                 actor.rotation = Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(delta), degrees * Time.deltaTime);
         }
 
-        public void PlayContact(Vector3 feet, bool heavy)
+        public void PlayContact(Vector3 feet, Vector3 impact)
         {
-            if (contactAudio) contactAudio.PlayContact(feet, heavy);
+            if (contactAudio) contactAudio.PlayContact(feet, impact);
         }
 
-        public void ApplyPresentation(FrankHuntStage stage, FrankAttack attack, double began)
+        public void ApplyPresentation(FrankHuntStage stage, FrankAttack attack, double began,
+            Transform victim = null, bool missed = false)
         {
             if (!character) return;
-            character.ForceHunt = stage == FrankHuntStage.Pursuing || stage == FrankHuntStage.Shove ||
-                stage == FrankHuntStage.Strike || forcedExit;
+            character.ForceHunt = stage == FrankHuntStage.Pursuing ||
+                stage == FrankHuntStage.Strike || stage == FrankHuntStage.Holding || forcedExit;
             character.Attack = attack;
-            if (attack == FrankAttack.None) return;
-            float windup = attack == FrankAttack.Strike ? strikeWindup : shoveWindup;
             float elapsed = Mathf.Max(0f, (float)(PresentationClock - began));
-            character.AttackProgress = elapsed < windup ? elapsed / windup :
-                1f + Mathf.Clamp01((elapsed - windup) / recoverySeconds);
+            if (attack == FrankAttack.Strike)
+            {
+                character.AttackProgress = GrabClipTime(elapsed, strikeWindup, strikeHoldSeconds, recoverySeconds, missed);
+                if (grabPose) grabPose.Present(victim, actor, Mathf.Clamp01((elapsed - strikeWindup) / strikeHoldSeconds));
+            }
+            else ReleaseGrab();
+        }
+
+        public void ReleaseGrab()
+        {
+            if (grabPose) grabPose.Release();
+        }
+
+        public static float GrabClipTime(float elapsed, float windup, float hold, float recovery, bool missed)
+        {
+            if (elapsed <= windup) return Mathf.Lerp(0f, FrankCharacter.GrabFrame, elapsed / windup);
+            float holdTime = elapsed - windup;
+            if (missed) return Mathf.Lerp(FrankCharacter.GrabFrame, 0f, holdTime / recovery);
+            if (holdTime <= hold) return Mathf.Lerp(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame, holdTime / hold);
+            return Mathf.Lerp(FrankCharacter.FaceHitFrame, 1f, (holdTime - hold) / recovery);
         }
 
         public void ResetHunt()
         {
             Stage = FrankHuntStage.Asleep;
-            target = shovedTarget = null;
-            followUpUntil = until = nearSince = pathAt = listenAt = lastNoise = 0;
+            target = null;
+            until = pathAt = listenAt = lastNoise = 0;
             hasDestination = forcedExit = false;
             patrolIndex = searchIndex = cornerIndex = 0;
             if (vision) vision.enabled = false;
             Attack = FrankAttack.None;
+            missedGrab = false;
             ApplyPresentation(Stage, Attack, 0d);
         }
 
         private void OnDestroy()
         {
+            ReleaseGrab();
             if (meshInstance.valid) meshInstance.Remove();
             if (mesh)
             {

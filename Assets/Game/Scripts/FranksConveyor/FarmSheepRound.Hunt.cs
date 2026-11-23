@@ -16,8 +16,8 @@ namespace DarkFantasy.FranksConveyor
             public FrankHuntStage Stage;
             public FrankAttack Attack;
             public double AttackStarted;
-            public bool HasKey, DoorOpen, HasSheep, FrankActive;
-            public ulong Carrier;
+            public bool HasKey, DoorOpen, HasSheep, FrankActive, MissedGrab;
+            public ulong Carrier, Victim;
             public Vector3 FrankPosition, SheepPosition;
             public Quaternion FrankRotation;
 
@@ -32,6 +32,8 @@ namespace DarkFantasy.FranksConveyor
                 serializer.SerializeValue(ref HasSheep);
                 serializer.SerializeValue(ref FrankActive);
                 serializer.SerializeValue(ref Carrier);
+                serializer.SerializeValue(ref Victim);
+                serializer.SerializeValue(ref MissedGrab);
                 serializer.SerializeValue(ref FrankPosition);
                 serializer.SerializeValue(ref FrankRotation);
                 serializer.SerializeValue(ref SheepPosition);
@@ -41,6 +43,7 @@ namespace DarkFantasy.FranksConveyor
                 Attack == other.Attack && AttackStarted.Equals(other.AttackStarted) &&
                 HasKey == other.HasKey && DoorOpen == other.DoorOpen && HasSheep == other.HasSheep &&
                 FrankActive == other.FrankActive && Carrier == other.Carrier &&
+                Victim == other.Victim && MissedGrab == other.MissedGrab &&
                 FrankPosition.Equals(other.FrankPosition) && FrankRotation.Equals(other.FrankRotation) &&
                 SheepPosition.Equals(other.SheepPosition);
         }
@@ -52,7 +55,7 @@ namespace DarkFantasy.FranksConveyor
             {
                 var state = huntState.Value;
                 if (state.Phase >= ConveyorPhase.Escape || level.Phase >= ConveyorPhase.Escape)
-                    level.ApplyHuntState(state, Player(state.Carrier));
+                    level.ApplyHuntState(state, Player(state.Carrier), Player(state.Victim));
                 return;
             }
             if (Time.time < nextHuntSnapshot) return;
@@ -73,15 +76,15 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.RemoteEscapeInteraction(action, Player(rpc.Receive.SenderClientId));
         }
 
-        internal void SendFrankContact(Vector3 feet, bool heavy)
+        internal void SendFrankContact(Vector3 feet, Vector3 impact)
         {
-            if (IsSpawned && IsServer) FrankContactRpc(feet, heavy);
+            if (IsSpawned && IsServer) FrankContactRpc(feet, impact);
         }
 
         [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
-        private void FrankContactRpc(Vector3 feet, bool heavy)
+        private void FrankContactRpc(Vector3 feet, Vector3 impact)
         {
-            if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, heavy);
+            if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, impact);
         }
 
         internal void PlayEscapeBleat(Vector3 position)

@@ -5,14 +5,15 @@ using UnityEngine;
 
 namespace DarkFantasy.Frank
 {
-    public enum FrankAttack : byte { None, Shove, Strike }
+    public enum FrankAttack : byte { None, Strike = 2 }
 
     /// <summary>In-place locomotion, foot contacts and attack presentation for the shared Frank rig.</summary>
     [DefaultExecutionOrder(105), DisallowMultipleComponent, RequireComponent(typeof(Animator))]
     public sealed class FrankCharacter : MonoBehaviour
     {
         public const string IdleState = "Idle", WalkState = "Walk", RunState = "Run";
-        public const string ShoveState = "Shove", StrikeState = "Strike", AttackTimeParameter = "AttackMotionTime";
+        public const string StrikeState = "Strike", AttackTimeParameter = "AttackMotionTime";
+        public const float GrabFrame = .39f, FaceHitFrame = .78f;
         private static readonly int AttackTime = Animator.StringToHash(AttackTimeParameter);
 
         [Header("Clips")]
@@ -22,8 +23,6 @@ namespace DarkFantasy.Frank
         [SerializeField, Min(.01f)] private float crossFadeSeconds = .25f;
         [SerializeField, Min(.1f)] private float runClipSpeed = 3.4f;
         [SerializeField, Min(.1f)] private float runThreshold = 2.65f;
-        [SerializeField, Range(.05f, .95f)] private float shoveContact = .55f;
-        [SerializeField, Range(.05f, .95f)] private float strikeContact = .59f;
         [SerializeField] private Vector2 playbackRange = new Vector2(.45f, 1.8f);
 
         [Header("Hunt")]
@@ -133,10 +132,10 @@ namespace DarkFantasy.Frank
             bool attacking = Attack != FrankAttack.None;
             bool moving = !attacking && Speed > movingSpeed;
             bool running = moving && UseExternalHunt && Speed >= runThreshold;
-            string want = attacking ? (Attack == FrankAttack.Strike ? StrikeState : ShoveState)
+            string want = attacking ? StrikeState
                 : running ? RunState : moving ? WalkState : IdleState;
             if (attacking)
-                animator.SetFloat(AttackTime, AttackClipTime(AttackProgress, Attack == FrankAttack.Strike ? strikeContact : shoveContact));
+                animator.SetFloat(AttackTime, AttackProgress);
             if (want != CurrentState)
             {
                 float blend = CurrentState.Length == 0 ? 0f : attacking ? .10f : crossFadeSeconds;
@@ -151,16 +150,9 @@ namespace DarkFantasy.Frank
             recoveringAttack = attacking;
         }
 
-        public static float AttackClipTime(float progress, float contact) => progress <= 1f
-            ? Mathf.Lerp(0f, contact, progress) : Mathf.Lerp(contact, 1f, progress - 1f);
-
         private void LateUpdate()
         {
-            if (Attack != FrankAttack.None)
-            {
-                SpreadArms(armSpread * .4f);
-                return;
-            }
+            if (Attack != FrankAttack.None) return;
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();

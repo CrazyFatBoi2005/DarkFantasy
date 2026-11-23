@@ -82,14 +82,16 @@ namespace DarkFantasy.FranksConveyor
             }
             if (phase == ConveyorPhase.Chase)
             {
-                hunt.Tick(partyCheckpoint.Members, IsHuntTarget, ApplyHuntHit);
-                hunt.ApplyPresentation(hunt.Stage, hunt.Attack, hunt.AttackStarted);
+                hunt.Tick(partyCheckpoint.Members, IsHuntTarget, IsHuntVictimAvailable, FinishFrankGrab);
+                hunt.ApplyPresentation(hunt.Stage, hunt.Attack, hunt.AttackStarted, hunt.Victim, hunt.MissedGrab);
             }
         }
 
-        private bool IsHuntTarget(Transform member)
+        private bool IsHuntTarget(Transform member) => IsHuntVictimAvailable(member) && !PlayerActionLocks.Blocks(member);
+
+        private bool IsHuntVictimAvailable(Transform member)
         {
-            if (!member || !member.gameObject.activeInHierarchy || PlayerActionLocks.Blocks(member)) return false;
+            if (!member || !member.gameObject.activeInHierarchy) return false;
             if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned &&
                 (!NetworkManager.Singleton.ConnectedClients.ContainsKey(net.OwnerClientId) || net.Escaped)) return false;
             if (member.TryGetComponent<SkeletonBody>(out var body) && (body.AshDead || !body.HasHead)) return false;
@@ -149,25 +151,19 @@ namespace DarkFantasy.FranksConveyor
             if (windowLight) windowLight.enabled = true;
         }
 
-        private void ApplyHuntHit(Transform member, float damage, bool heavy, Vector3 direction)
+        private void FinishFrankGrab(Transform member)
         {
-            if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body) ||
-                !skeletonWorld.TryDamage(body.BodyId, damage)) return;
-            PlayFrankContact(member.position, heavy);
-            if (sheepRound) sheepRound.SendFrankContact(member.position, heavy);
-            if (sheepCarrier == member && (heavy || body.AshDead)) DropRescuedSheep();
-            if (!body.AshDead)
-            {
-                var velocity = direction * (heavy ? 2.3f : 1.85f);
-                if (member.TryGetComponent<NetPlayer>(out var net) && net.IsSpawned) net.ApplyFrankHit(velocity, heavy);
-                else member.GetComponent<PlayerImpactReceiver>()?.ApplyFrankHit(velocity, heavy);
-                if (member == player) Say(heavy ? "Фрэнк сбил вас с ног." : "Фрэнк толкнул вас.", 3);
-                return;
-            }
+            if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body)) return;
+            var skull = skeletonWorld.Installed(body.BodyId, SkeletonSlot.Skull);
+            Vector3 impact = skull ? skull.transform.position : body.Socket(SkeletonSlot.Skull).position;
+            if (!skeletonWorld.TryKill(body.BodyId, hunt.Rotation * Vector3.forward * 1.85f)) return;
+            PlayFrankContact(member.position, impact);
+            if (sheepRound) sheepRound.SendFrankContact(member.position, impact);
+            if (sheepCarrier == member) DropRescuedSheep();
             RecordFrankDefeat(body);
         }
 
-        internal void PlayFrankContact(Vector3 feet, bool heavy) => hunt?.PlayContact(feet, heavy);
+        internal void PlayFrankContact(Vector3 feet, Vector3 impact) => hunt?.PlayContact(feet, impact);
 
         private void AttachRescuedSheep(Transform carrier)
         {
@@ -304,6 +300,9 @@ namespace DarkFantasy.FranksConveyor
             Stage = hunt ? hunt.Stage : FrankHuntStage.Asleep,
             Attack = hunt ? hunt.Attack : DarkFantasy.Frank.FrankAttack.None,
             AttackStarted = hunt ? hunt.AttackStarted : 0d,
+            MissedGrab = hunt && hunt.MissedGrab,
+            Victim = hunt && hunt.Victim && hunt.Victim.TryGetComponent<NetPlayer>(out var victim)
+                ? victim.OwnerClientId : FarmSheepRound.Nobody,
             HasKey = hasKey,
             DoorOpen = doorOpen,
             HasSheep = sheep,
@@ -314,7 +313,7 @@ namespace DarkFantasy.FranksConveyor
             SheepPosition = sheep && phase == ConveyorPhase.Complete ? sheep.transform.position : droppedPosition
         };
 
-        internal void ApplyHuntState(FarmSheepRound.HuntState state, Transform carrier)
+        internal void ApplyHuntState(FarmSheepRound.HuntState state, Transform carrier, Transform victim)
         {
             bool starting = phase < ConveyorPhase.Escape;
             if (starting && (state.Phase == ConveyorPhase.Escape || state.Phase == ConveyorPhase.Chase))
@@ -376,11 +375,11 @@ namespace DarkFantasy.FranksConveyor
                 frank.transform.SetPositionAndRotation(state.FrankPosition, state.FrankRotation);
                 frank.SetActive(show);
             }
-            if (!show) return;
+            if (!show) { hunt?.ReleaseGrab(); return; }
             float blend = 1f - Mathf.Exp(-18f * Time.deltaTime);
             frank.transform.SetPositionAndRotation(Vector3.Lerp(frank.transform.position, state.FrankPosition, blend),
                 Quaternion.Slerp(frank.transform.rotation, state.FrankRotation, blend));
-            hunt?.ApplyPresentation(state.Stage, state.Attack, state.AttackStarted);
+            hunt?.ApplyPresentation(state.Stage, state.Attack, state.AttackStarted, victim, state.MissedGrab);
         }
 
         private void EnterHuntPortal(Transform member)

@@ -22,7 +22,7 @@ namespace DarkFantasy.EditorTools
             }
             finally { PrefabUtility.UnloadPrefabContents(prefab); }
             AssetDatabase.SaveAssets();
-            Debug.Log("[DarkFantasy] Bound Frank's run, two attack states and five contact surfaces on his shared prefab.");
+            Debug.Log("[DarkFantasy] Bound Frank's run, the grab animation and five contact surfaces on his shared prefab.");
         }
 
         internal static void Configure(FrankCharacter character)
@@ -32,11 +32,13 @@ namespace DarkFantasy.EditorTools
                 controller.AddParameter(FrankCharacter.AttackTimeParameter, AnimatorControllerParameterType.Float);
             var machine = controller.layers[0].stateMachine;
             var run = Clip("Assets/Game/Art/Watcher/Motion/Running.fbx");
-            var punch = Clip("Assets/Game/Art/Animations/Mixamo/zombie punching.fbx");
             State(machine, FrankCharacter.RunState, run, 220f);
-            State(machine, FrankCharacter.ShoveState, punch, 300f);
-            var heavy = State(machine, FrankCharacter.StrikeState, punch, 380f);
-            heavy.mirror = true;
+            var formerShove = machine.states.FirstOrDefault(child => child.state.name == "Shove").state;
+            if (formerShove) machine.RemoveState(formerShove);
+            var grab = AssetDatabase.LoadAssetAtPath<AnimationClip>(FrankGrabClipBuilder.ClipPath);
+            if (!grab) throw new InvalidOperationException("Bake Frank's grab animation before binding the controller.");
+            var heavy = State(machine, FrankCharacter.StrikeState, grab, 380f);
+            heavy.mirror = false;
             EditorUtility.SetDirty(heavy);
             EditorUtility.SetDirty(controller);
             var model = new SerializedObject(character);
@@ -59,7 +61,6 @@ namespace DarkFantasy.EditorTools
             Clips("gravel", "gravel.ogg");
             Clips("wood", "wood01.ogg", "wood02.ogg", "wood03.ogg");
             Clips("stone", "stone01.ogg");
-            settings.FindProperty("shove").objectReferenceValue = Audio("FrankShove.wav");
             settings.FindProperty("heavy").objectReferenceValue = Audio("FrankHeavy.wav");
             settings.ApplyModifiedPropertiesWithoutUndo();
 
@@ -76,7 +77,7 @@ namespace DarkFantasy.EditorTools
             var state = machine.states.Select(child => child.state).FirstOrDefault(candidate => candidate.name == name)
                 ?? machine.AddState(name, new Vector3(260f, y));
             state.motion = clip;
-            if (name == FrankCharacter.ShoveState || name == FrankCharacter.StrikeState)
+            if (name == FrankCharacter.StrikeState)
             {
                 state.timeParameter = FrankCharacter.AttackTimeParameter;
                 state.timeParameterActive = true;

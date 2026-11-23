@@ -327,15 +327,6 @@ namespace DarkFantasy.Net
             if (receiver != null) receiver.ApplyStoneHit(velocity, head);
         }
 
-        internal void ApplyFrankHit(Vector3 velocity, bool heavy)
-        {
-            if (IsServer) FrankHitRpc(velocity, heavy);
-        }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void FrankHitRpc(Vector3 velocity, bool heavy)
-            => GetComponent<PlayerImpactReceiver>()?.ApplyFrankHit(velocity, heavy);
-
         // ---------------------------------------------------------------- ownership
 
         /// <summary>
