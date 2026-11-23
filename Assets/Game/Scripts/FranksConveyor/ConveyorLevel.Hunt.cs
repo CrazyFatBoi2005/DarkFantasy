@@ -181,6 +181,7 @@ namespace DarkFantasy.FranksConveyor
             rescueInteraction = sheep.AddComponent<ConveyorInteraction>();
             rescueInteraction.Configure(FarmAction.RecoverSheep, "Поднять овцу", this);
             rescueCollider = sheep.AddComponent<BoxCollider>();
+            rescueCollider.isTrigger = true;
             rescueCollider.size = new Vector3(.75f, 1.1f, 1.1f);
             rescueCollider.center = Vector3.up * .55f;
             rescueCollider.enabled = false;
@@ -288,7 +289,7 @@ namespace DarkFantasy.FranksConveyor
                 _ => null
             };
             if (!target) return;
-            var collider = target.GetComponentInChildren<Collider>();
+            var collider = action == FarmAction.RecoverSheep ? rescueCollider : target.GetComponentInChildren<Collider>();
             if (!collider || !actor.CanReach(target.transform, collider)) return;
             InteractFrom(action, actor);
         }
