@@ -9,6 +9,7 @@ namespace DarkFantasy.Paths
         [Header("Route — rebuild explicitly in the Inspector")]
         [Tooltip("Ordered child transforms. Move their scene handles, then press Rebuild surface mask.")]
         [SerializeField] private List<Transform> points = new List<Transform>();
+        [SerializeField, HideInInspector] private List<RouteBranch> branches = new List<RouteBranch>();
         [SerializeField, Min(.05f)] private float width = 2f;
         [Tooltip("Distance trimmed from each corner for a quadratic rounded bend. Zero gives straight segments.")]
         [SerializeField, HideInInspector, Min(0)] private float cornerRadius = 1.5f;
@@ -42,6 +43,7 @@ namespace DarkFantasy.Paths
         [SerializeField, HideInInspector] private string lastBuildMessage;
 
         public IReadOnlyList<Transform> Points => points;
+        public IReadOnlyList<RouteBranch> Branches => branches;
         public float Width => width;
         public float Smoothness => smoothness;
         public float EdgeSoftness => edgeSoftness;

@@ -9,6 +9,7 @@ namespace DarkFantasy
     {
         [SerializeField] private FenceBank bank;
         [SerializeField] private List<Transform> points = new List<Transform>();
+        [SerializeField, HideInInspector] private List<RouteBranch> branches = new List<RouteBranch>();
         [SerializeField] private int seed = 123;
         [SerializeField, Min(.2f)] private float height = 1.2f;
         [SerializeField] private bool snapToGround = true;
@@ -28,6 +29,7 @@ namespace DarkFantasy
         [SerializeField, HideInInspector] private Transform generated;
         public FenceBank Bank => bank;
         public IReadOnlyList<Transform> Points => points;
+        public IReadOnlyList<RouteBranch> Branches => branches;
         public int Seed => seed;
         public Collider[] Ground => ground;
         public float RayAbove => rayAbove;
