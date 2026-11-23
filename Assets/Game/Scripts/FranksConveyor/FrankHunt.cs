@@ -194,7 +194,7 @@ namespace DarkFantasy.FranksConveyor
         }
 
         public void Tick(IReadOnlyList<Transform> members, Predicate<Transform> eligible,
-            Predicate<Transform> victimAvailable, Action<Transform> finish)
+            Predicate<Transform> victimAvailable, Action<Transform> begin, Action<Transform> finish)
         {
             float now = Time.time;
             if (Stage == FrankHuntStage.Asleep) return;
@@ -210,6 +210,7 @@ namespace DarkFantasy.FranksConveyor
                 {
                     Stage = FrankHuntStage.Holding;
                     until = now + strikeHoldSeconds;
+                    begin(target);
                     return;
                 }
                 missedGrab = true;
@@ -392,9 +393,14 @@ namespace DarkFantasy.FranksConveyor
                 actor.rotation = Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(delta), degrees * Time.deltaTime);
         }
 
+        public Vector3 SkullLaunch(Vector3 impact) => grabPose
+            ? grabPose.SkullLaunch(impact, actor.forward)
+            : FrankGrabPose.StrikeLaunch(actor.forward, actor.forward);
+
         public void PlayContact(Vector3 feet, Vector3 impact)
         {
             if (contactAudio) contactAudio.PlayContact(feet, impact);
+            DarkFantasy.Feedback.CameraShake.Impulse(impact, .85f);
         }
 
         public void ApplyPresentation(FrankHuntStage stage, FrankAttack attack, double began,

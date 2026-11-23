@@ -11,6 +11,16 @@ namespace DarkFantasy.EditorTests
     public sealed class FrankHuntTests
     {
         [Test]
+        public void SkullLaunchKeepsTheHorizontalDirectionOfAnObliquePunch()
+        {
+            var stroke = new Vector3(.8f, -.25f, 1f);
+            var launch = FrankGrabPose.StrikeLaunch(stroke, Vector3.forward);
+            Assert.That(Vector3.Angle(Vector3.ProjectOnPlane(stroke, Vector3.up),
+                Vector3.ProjectOnPlane(launch, Vector3.up)), Is.LessThan(.1f));
+            Assert.That(launch.y, Is.GreaterThan(0f));
+        }
+
+        [Test]
         public void GrabContactAndFatalHitHaveSeparateAnimationFrames()
         {
             Assert.That(FrankHunt.GrabClipTime(.9f, .9f, .85f, 1.4f, false), Is.EqualTo(FrankCharacter.GrabFrame));

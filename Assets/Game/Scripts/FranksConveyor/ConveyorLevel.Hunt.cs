@@ -82,7 +82,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (phase == ConveyorPhase.Chase)
             {
-                hunt.Tick(partyCheckpoint.Members, IsHuntTarget, IsHuntVictimAvailable, FinishFrankGrab);
+                hunt.Tick(partyCheckpoint.Members, IsHuntTarget, IsHuntVictimAvailable, BeginFrankGrab, FinishFrankGrab);
                 hunt.ApplyPresentation(hunt.Stage, hunt.Attack, hunt.AttackStarted, hunt.Victim, hunt.MissedGrab);
             }
         }
@@ -151,12 +151,19 @@ namespace DarkFantasy.FranksConveyor
             if (windowLight) windowLight.enabled = true;
         }
 
+        private void BeginFrankGrab(Transform member)
+        {
+            if (skeletonWorld && member.TryGetComponent<SkeletonBody>(out var body))
+                skeletonWorld.DropHeldItems(body.BodyId);
+            if (sheepCarrier == member) DropRescuedSheep();
+        }
+
         private void FinishFrankGrab(Transform member)
         {
             if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body)) return;
             var skull = skeletonWorld.Installed(body.BodyId, SkeletonSlot.Skull);
             Vector3 impact = skull ? skull.transform.position : body.Socket(SkeletonSlot.Skull).position;
-            if (!skeletonWorld.TryKill(body.BodyId, hunt.Rotation * Vector3.forward * 1.85f)) return;
+            if (!skeletonWorld.TryKill(body.BodyId, hunt.SkullLaunch(impact), boostSkullFlight: true)) return;
             PlayFrankContact(member.position, impact);
             if (sheepRound) sheepRound.SendFrankContact(member.position, impact);
             if (sheepCarrier == member) DropRescuedSheep();

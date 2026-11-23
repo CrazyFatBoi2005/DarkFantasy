@@ -332,7 +332,7 @@ namespace DarkFantasy.Skeleton
             return true;
         }
         /// <summary>Trusted server entry for confirmed lethal events.</summary>
-        public bool TryKill(ulong bodyId, Vector3 velocity)
+        public bool TryKill(ulong bodyId, Vector3 velocity, bool boostSkullFlight = false)
         {
             if (!Authority || !float.IsFinite(velocity.sqrMagnitude)) return false;
             var body = Body(bodyId);
@@ -342,15 +342,24 @@ namespace DarkFantasy.Skeleton
                 part.Location != PartLocation.Installed || part.Target != bodyId) return false;
             if (!state.Detach(part.Id, part.Revision)) return false;
             body.DropOrdinaryItem();
-            body.CaptureDeathAsh(velocity);
+            body.CaptureDeathAsh(boostSkullFlight ? Vector3.zero : velocity);
             var carried = state.Carried(bodyId);
             if (carried != null) state.Drop(carried.Id, carried.Revision, bodyId);
             body.Health = 0f;
             revives.Remove(bodyId);
             body.ApplyDeath();
-            skull.PrepareDeathFlight(velocity);
+            skull.PrepareDeathFlight(velocity, boostSkullFlight);
             Publish();
             return true;
+        }
+
+        internal void DropHeldItems(ulong bodyId)
+        {
+            var body = Body(bodyId);
+            if (!Authority || !body || body.AshDead) return;
+            body.DropOrdinaryItem();
+            var carried = state.Carried(bodyId);
+            if (carried != null && state.Drop(carried.Id, carried.Revision, bodyId)) Publish();
         }
 
         public bool TryDamage(ulong bodyId, float amount)

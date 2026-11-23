@@ -1,6 +1,7 @@
 using System;
 using DarkFantasy.EventFocus;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Items;
 using DarkFantasy.Skeleton;
 using UnityEngine;
 
@@ -10,7 +11,10 @@ namespace DarkFantasy.Frank
     public sealed class FrankGrabPose : MonoBehaviour
     {
         private Transform victimShoulder, victimHead, victimModel, hunter, hunterHead;
-        private Arm holdingArm, strikingArm;
+        private Arm holdingArm, strikingArm, wristBrace, forearmBrace;
+        private Vector3 gripStart, gripPull, fistWindup, gazeTarget;
+        private Quaternion wristRest;
+        private bool initializedGrip, sampledWindup;
         private SkeletonBody victim;
         private WatcherGrabReaction reaction;
         private WatcherFloatingSkull floatingSkull;
@@ -46,7 +50,9 @@ namespace DarkFantasy.Frank
                 floatingSkull = victim.Model.GetComponent<WatcherFloatingSkull>();
                 victimShoulder = victim.Socket(SkeletonSlot.RightArm);
                 victimHead = victim.Socket(SkeletonSlot.Skull);
-                victimCamera = victim.Local ? member.GetComponentInChildren<Camera>(true) : null;
+                wristBrace = new Arm(victim.Model, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+                forearmBrace = new Arm(victim.Model, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
+                victimCamera = victim.Local ? victim.PlayerView : null;
                 var gate = member.GetComponent<PlayerActionLocks>() ?? member.gameObject.AddComponent<PlayerActionLocks>();
                 actionLock = gate.Acquire();
             }
@@ -71,43 +77,103 @@ namespace DarkFantasy.Frank
             Quaternion faceHunter = Quaternion.LookRotation(-hunter.forward);
             victimModel.rotation = Quaternion.Slerp(victimModel.rotation,
                 faceHunter * Quaternion.Euler(-8f * align, 0f, 9f * align) * modelRotation, align);
-            // Keep the shoulder attached to the palm while the authored grab clip raises the wrist.
+            if (!initializedGrip) InitializeGrip();
+            float lift = SmoothProgress(.04f, .55f, progress);
+            float draw = SmoothProgress(.10f, .65f, progress);
+            Vector3 wristTarget = hunter.TransformPoint(gripStart + Vector3.up * (.19f * lift) + gripPull * draw);
+            holdingArm.Aim(wristTarget, -hunter.right - hunter.up * .55f);
+            holdingArm.Wrist.rotation = hunter.rotation * wristRest;
+
+            // The hands and shoulder read the same solved arm, so they cannot pull it in different directions.
             Vector3 palm = holdingArm.Wrist.position + hunter.forward * .035f;
             victimModel.position += align * (palm - victimShoulder.position);
+            PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
 
-            if (victimHead && strikingArm.Ready)
-            {
-                // Pull the held shoulder closer without breaking the grip. The punch must reach the live skull.
-                Vector3 faceOffset = hunter.forward * .12f;
-                Vector3 fromFistShoulder = victimHead.position - faceOffset - strikingArm.Shoulder.position;
-                Vector3 excess = fromFistShoulder - Vector3.ClampMagnitude(fromFistShoulder, strikingArm.Reach * .87f);
-                float pull = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.30f, .82f, progress));
-                Vector3 heldFrom = holdingArm.Wrist.position;
-                holdingArm.Aim(heldFrom - pull * excess);
-                victimModel.position += holdingArm.Wrist.position - heldFrom;
-
-                float strike = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.65f, .94f, progress));
-                strikingArm.Aim(Vector3.Lerp(strikingArm.Wrist.position, victimHead.position - faceOffset, strike));
-            }
+            Vector3 face = FacePoint();
+            if (!sampledWindup || progress < .62f) fistWindup = strikingArm.Wrist.position;
+            sampledWindup = true;
+            float strike = SmoothProgress(.62f, .96f, progress);
+            Vector3 goal = Vector3.Lerp(strikingArm.Wrist.position, face - hunter.forward * .12f, strike);
+            strikingArm.Aim(goal, hunter.right - hunter.up * .55f);
 
             if (victimCamera && victimCamera.isActiveAndEnabled)
                 PositionFirstPersonEye(align);
         }
 
+        private void InitializeGrip()
+        {
+            initializedGrip = true;
+            gripStart = hunter.InverseTransformPoint(holdingArm.Wrist.position);
+            wristRest = Quaternion.Inverse(hunter.rotation) * holdingArm.Wrist.rotation;
+            gazeTarget = HunterFace();
+            Vector3 raisedPalm = holdingArm.Wrist.position + Vector3.up * .19f + hunter.forward * .035f;
+            Vector3 raisedFace = FacePoint() + raisedPalm - victimShoulder.position - hunter.forward * .12f;
+            var offset = raisedFace - strikingArm.Shoulder.position;
+            var excess = offset - Vector3.ClampMagnitude(offset, strikingArm.Reach * .77f);
+            // Solve the pull once at contact. Re-solving it from the moving torso bends the holding arm in both directions.
+            gripPull = hunter.InverseTransformDirection(Vector3.ClampMagnitude(-excess, .55f));
+        }
+
+        private void PoseWatcherHands(float weight)
+        {
+            if (!reaction || !reaction.IsConfigured || weight <= 0f) return;
+            var wrist = holdingArm.Wrist.position;
+            var forearm = holdingArm.Elbow.position;
+            Vector3 along = (forearm - wrist).normalized;
+            if (victim.World && victim.World.Installed(victim.BodyId, SkeletonSlot.RightArm))
+                Brace(wristBrace, Vector3.Lerp(wrist, forearm, .13f), along, weight);
+            if (victim.World && victim.World.Installed(victim.BodyId, SkeletonSlot.LeftArm))
+                Brace(forearmBrace, Vector3.Lerp(wrist, forearm, .57f), along, weight);
+        }
+
+        private void Brace(Arm arm, Vector3 contact, Vector3 along, float weight)
+        {
+            if (!arm.Ready) return;
+            Vector3 side = Vector3.ProjectOnPlane(arm.Shoulder.position - contact, along).normalized;
+            Vector3 wristTarget = contact + side * .045f;
+            arm.Aim(Vector3.Lerp(arm.Wrist.position, wristTarget, weight), side - hunter.up);
+        }
+
+        private Vector3 FacePoint()
+        {
+            if (floatingSkull && floatingSkull.TryGetLivingPose(out var living, out _)) return living;
+            return victimHead ? victimHead.position : victimModel.position + Vector3.up;
+        }
+
+        private Vector3 HunterFace() => hunterHead ? hunterHead.position : hunter.position + Vector3.up * 1.3f;
+
         private void PositionFirstPersonEye(float weight)
         {
-            // Keep using the owner's gameplay camera, with its first-person culling and lens.
-            Vector3 skull = victimHead ? victimHead.position : victimModel.position + Vector3.up;
-            if (floatingSkull && floatingSkull.TryGetLivingPose(out var living, out _)) skull = living;
-            Vector3 face = hunterHead ? hunterHead.position : hunter.position + Vector3.up * 1.3f;
-            Vector3 look = face - skull;
-            if (look.sqrMagnitude < .01f) look = -hunter.forward;
-            var gaze = Quaternion.LookRotation(look);
+            // Keep the normal first-person lens and aim it from the constrained eye, even in a tight room.
+            gazeTarget = Vector3.Lerp(gazeTarget, HunterFace(), 1f - Mathf.Exp(-16f * Time.deltaTime));
+            Vector3 skull = FacePoint();
             var camera = victimCamera.transform;
-            Vector3 desired = Vector3.Lerp(camera.position, skull + gaze * new Vector3(0, .055f, .12f), weight);
+            Vector3 towards = (gazeTarget - skull).normalized;
+            Vector3 mountedEye = skull + Vector3.up * .075f - towards * .075f;
+            // The attached skull pulls inside the coat near impact. Keep the lens in front of the coat.
+            float distanceInFront = Vector3.Dot(mountedEye - hunter.position, hunter.forward);
+            mountedEye += hunter.forward * Mathf.Max(0f, .70f - distanceInFront);
+            Vector3 desired = Vector3.Lerp(camera.position, mountedEye, weight);
             Vector3 eye = eyeClamp.Resolve(victim.transform, camera.position, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
+            Vector3 look = gazeTarget - eye;
+            var gaze = Quaternion.LookRotation(look.sqrMagnitude > .001f ? look : -hunter.forward);
             camera.SetPositionAndRotation(eye, Quaternion.Slerp(camera.rotation, gaze, weight));
         }
+
+        public Vector3 SkullLaunch(Vector3 impact, Vector3 forward) =>
+            StrikeLaunch(sampledWindup ? impact - fistWindup : forward, forward);
+
+        public static Vector3 StrikeLaunch(Vector3 stroke, Vector3 facing)
+        {
+            var direction = Vector3.ProjectOnPlane(stroke, Vector3.up);
+            var forward = Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
+            if (direction.sqrMagnitude < .01f || Vector3.Dot(direction.normalized, forward) <= .05f)
+                direction = forward;
+            return direction.normalized * 7f + Vector3.up * 1.2f;
+        }
+
+        private static float SmoothProgress(float from, float to, float value) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(from, to, value));
 
         public void Release()
         {
@@ -121,6 +187,7 @@ namespace DarkFantasy.Frank
             victimHead = null;
             victimModel = null;
             victimCamera = null;
+            initializedGrip = sampledWindup = false;
         }
 
         private void RestorePose()
@@ -133,34 +200,18 @@ namespace DarkFantasy.Frank
         private readonly struct Arm
         {
             public readonly Transform Shoulder, Wrist;
-            private readonly Transform elbow;
+            public readonly Transform Elbow;
 
             public Arm(Animator animator, HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones hand)
             {
-                Shoulder = animator.GetBoneTransform(upper);
-                elbow = animator.GetBoneTransform(lower);
-                Wrist = animator.GetBoneTransform(hand);
+                Shoulder = CharacterBones.Resolve(animator, upper);
+                Elbow = CharacterBones.Resolve(animator, lower);
+                Wrist = CharacterBones.Resolve(animator, hand);
             }
 
-            public bool Ready => Shoulder && elbow && Wrist;
-            public float Reach => Vector3.Distance(Shoulder.position, elbow.position) + Vector3.Distance(elbow.position, Wrist.position);
-
-            public void Aim(Vector3 goal)
-            {
-                if ((goal - Wrist.position).sqrMagnitude < 1e-6f) return;
-                Vector3 origin = Shoulder.position;
-                Vector3 bend = elbow.position - origin;
-                float upper = bend.magnitude;
-                float lower = Vector3.Distance(elbow.position, Wrist.position);
-                Vector3 delta = goal - origin;
-                float length = Mathf.Clamp(delta.magnitude, Mathf.Abs(upper - lower) + .001f, upper + lower - .001f);
-                Vector3 axis = delta.normalized;
-                Vector3 flex = Vector3.ProjectOnPlane(bend, axis).normalized;
-                float along = (upper * upper + length * length - lower * lower) / (2f * length);
-                Vector3 joint = origin + axis * along + flex * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
-                Shoulder.rotation = Quaternion.FromToRotation(bend, joint - origin) * Shoulder.rotation;
-                elbow.rotation = Quaternion.FromToRotation(Wrist.position - elbow.position, origin + axis * length - elbow.position) * elbow.rotation;
-            }
+            public bool Ready => Shoulder && Elbow && Wrist;
+            public float Reach => Vector3.Distance(Shoulder.position, Elbow.position) + Vector3.Distance(Elbow.position, Wrist.position);
+            public void Aim(Vector3 goal, Vector3 pole) => ItemCarryPose.SolveArm(Shoulder, Elbow, Wrist, goal, pole);
         }
 
         private void OnDisable() => Release();
