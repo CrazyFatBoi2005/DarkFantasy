@@ -9,10 +9,12 @@ namespace DarkFantasy.UI
         [SerializeField] private Font font;
         [SerializeField] private Sprite panel;
         [SerializeField] private Sprite hand;
+        [SerializeField] private Sprite keycap;
         private Canvas canvas;
         private RectTransform root, heldBox, targetBox;
-        private Text target, action, held, heldAction, message;
-        private Image heldIcon, pickupPalm;
+        private RectTransform primaryAction, secondaryAction;
+        private Text target, held, heldAction, message, heldActionKey, primaryKey, primaryVerb, secondaryKey, secondaryVerb;
+        private Image heldIcon, heldActionKeycap, pickupPalm, primaryKeycap, secondaryKeycap;
         private RectTransform mapHint, microphoneHint;
         private Text mapAction, microphoneAction;
         private ControlHintArt microphoneIcon;
@@ -48,7 +50,7 @@ namespace DarkFantasy.UI
         private void Build()
         {
             if(canvas!=null)return;
-            if(font==null||panel==null||hand==null){Debug.LogError("[DarkFantasy] HUD art references missing.",this);return;}
+            if(font==null||panel==null||hand==null||keycap==null){Debug.LogError("[DarkFantasy] HUD art references missing.",this);return;}
             canvas=new GameObject("Gameplay HUD",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
             canvas.transform.SetParent(transform,false);canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=30;canvas.pixelPerfect=true;
@@ -61,7 +63,8 @@ namespace DarkFantasy.UI
             heldIcon=Rect("Real item model",slot,new Vector2(34,34),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<Image>();
             heldIcon.preserveAspect=true;heldIcon.raycastTarget=false;heldIcon.enabled=false;
             held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),14,Bone);
-            heldAction=Label(heldBox,"Actions",new Vector2(57,-29),new Vector2(128,18),10,Ash);
+            heldActionKeycap=Keycap("Action key",heldBox,new Vector2(57,-29),new Vector2(24,18),out heldActionKey);
+            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),10,Ash);
             heldBox.gameObject.SetActive(false);
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
@@ -76,16 +79,30 @@ namespace DarkFantasy.UI
             pickupPalm.enabled = false;
 
             var promptOffset = new Vector2(0, -(pickupReticleSize * .5f + 3f + 25f));
-            targetBox = Rect("Interaction", canvas.transform, new Vector2(320, 50), screenCenter, promptOffset);
-            target = Label(targetBox, "Target", Vector2.zero, new Vector2(320, 22), 14, Bone);
+            targetBox = Rect("Interaction", canvas.transform, new Vector2(360, 50), screenCenter, promptOffset);
+            target = Label(targetBox, "Target", Vector2.zero, new Vector2(360, 22), 14, Bone);
             target.alignment = TextAnchor.MiddleCenter;
-            action = Label(targetBox, "Verb", new Vector2(0, -24), new Vector2(320, 22), 14, Bone);
-            action.alignment = TextAnchor.MiddleCenter;
+            primaryAction=ActionPrompt("Primary action",targetBox,out primaryKeycap,out primaryKey,out primaryVerb);
+            secondaryAction=ActionPrompt("Secondary action",targetBox,out secondaryKeycap,out secondaryKey,out secondaryVerb);
             message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
             Font.textureRebuilt+=Rebuilt;Rebuilt(font);
             canvas.gameObject.SetActive(false);
+        }
+        private Image Keycap(string name,Transform parent,Vector2 position,Vector2 size,out Text label)
+        {
+            var image=Rect(name,parent,size,new Vector2(0,1),position).gameObject.AddComponent<Image>();
+            image.sprite=keycap;image.type=Image.Type.Sliced;image.raycastTarget=false;
+            label=Label(image.transform,"Label",Vector2.zero,size,10,Bone);label.alignment=TextAnchor.MiddleCenter;
+            return image;
+        }
+        private RectTransform ActionPrompt(string name,Transform parent,out Image cap,out Text key,out Text verb)
+        {
+            var group=Rect(name,parent,new Vector2(144,22),new Vector2(.5f,0),new Vector2(0,2));
+            cap=Keycap("Key",group,new Vector2(0,1),new Vector2(28,20),out key);
+            verb=Label(group,"Verb",new Vector2(34,0),new Vector2(106,22),14,Bone);
+            return group;
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
         private RectTransform Shortcut(string name, out Text text, out ControlHintArt icon)
@@ -103,7 +120,7 @@ namespace DarkFantasy.UI
             bool visible=data.Visible&&isActiveAndEnabled;
             if(canvas.gameObject.activeSelf!=visible)canvas.gameObject.SetActive(visible);
             if(!visible){heldIcon.sprite=null;heldIcon.enabled=false;return;}
-            Set(held,data.Held);Set(heldAction,data.HeldAction);Set(target,data.Target);Set(action,data.Action);Set(message,data.Message);
+            Set(held,data.Held);Set(heldAction,data.HeldVerb);Set(target,data.Target);Set(message,data.Message);
             Set(mapAction,data.MapAction);Set(microphoneAction,data.MicrophoneAction);
             mapHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MapAction));
             microphoneHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MicrophoneAction));
@@ -112,8 +129,25 @@ namespace DarkFantasy.UI
             bool holding=!string.IsNullOrEmpty(data.Held);
             heldBox.gameObject.SetActive(holding);
             heldIcon.sprite=holding ? data.HeldIcon : null;heldIcon.enabled=holding&&data.HeldIcon!=null;
-            bool interact=!string.IsNullOrEmpty(data.Action);
-            pickupPalm.enabled=interact && data.CanPickup;
+            heldActionKeycap.gameObject.SetActive(holding&&!string.IsNullOrEmpty(data.HeldKey));Set(heldActionKey,data.HeldKey);
+            bool primary=!string.IsNullOrEmpty(data.PrimaryVerb),secondary=!string.IsNullOrEmpty(data.SecondaryVerb);
+            primaryAction.gameObject.SetActive(primary);secondaryAction.gameObject.SetActive(secondary);
+            if(primary)
+            {
+                primaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.PrimaryKey));
+                primaryAction.anchoredPosition=new Vector2(secondary?-74:0,2);
+                Set(primaryKey,data.PrimaryKey);
+                Set(primaryVerb,data.PrimaryVerb);
+            }
+            if(secondary)
+            {
+                secondaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.SecondaryKey));
+                secondaryAction.anchoredPosition=new Vector2(74,2);
+                Set(secondaryKey,data.SecondaryKey);
+                Set(secondaryVerb,data.SecondaryVerb);
+            }
+            pickupPalm.enabled=primary && data.CanPickup;
+            bool interact=primary||secondary;
             if(targetBox.gameObject.activeSelf!=interact)targetBox.gameObject.SetActive(interact);
             Layout(Screen.safeArea);
         }

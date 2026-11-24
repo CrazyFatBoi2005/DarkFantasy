@@ -67,11 +67,6 @@ namespace DarkFantasy.EditorTests
             }
             finally{Object.DestroyImmediate(go);}
         }
-        [TestCase("E","E — Take")]
-        [TestCase("F","F — Take")]
-        [TestCase("","")]
-        public void PickupPromptUsesTheActualInteractionBinding(string key,string expected)
-            => Assert.That(GameplayHudModel.PickupAction(key),Is.EqualTo(expected));
         [Test]
         public void CompactHudLabelsAreVerticallyCentredInsideTheirPanels()
         {
@@ -84,7 +79,8 @@ namespace DarkFantasy.EditorTests
                     "Gameplay HUD/HUD pixel grid/Held object/Item",
                     "Gameplay HUD/HUD pixel grid/Held object/Actions",
                     "Gameplay HUD/Interaction/Target",
-                    "Gameplay HUD/Interaction/Verb"})
+                    "Gameplay HUD/Interaction/Primary action/Verb",
+                    "Gameplay HUD/Interaction/Secondary action/Verb"})
                 {
                     var label=hud.transform.Find(path)?.GetComponent<Text>();
                     Assert.That(label,Is.Not.Null,path);
@@ -123,8 +119,10 @@ namespace DarkFantasy.EditorTests
                     Assert.That(view.IsVisible,Is.False);Assert.That(hands.HudPresentationOwner,Is.Null);
                 }
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
-                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect"};
+                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",PrimaryKey="E",PrimaryVerb="take",SecondaryKey="R",SecondaryVerb="inspect"};
                 view.Present(model);
+                Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Primary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("E"));
+                Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Secondary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("R"));
                 model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
                 view.Present(model);
                 var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
@@ -165,9 +163,9 @@ namespace DarkFantasy.EditorTests
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;
                     pixels.ReadPixels(new Rect(0,0,1600,896),0,0);pixels.Apply();
                     Directory.CreateDirectory("output/gameplay-hud");File.WriteAllBytes("output/gameplay-hud/unity-hud.png",pixels.EncodeToPNG());
-                    model.Target="";model.Action="";model.Body=HudBodyState.Standing;
-                    model.Hands="BOTH HANDS";model.Held="Heavy crate";
-                    model.HeldAction="E — put down\nWheel — rotate · R — tilt";
+                    model.Target="";model.PrimaryKey="";model.PrimaryVerb="";model.SecondaryKey="";model.SecondaryVerb="";model.Body=HudBodyState.Standing;
+                    model.Held="Heavy crate";
+                    model.HeldKey="E";model.HeldVerb="put down";
                     view.Present(model);
                     grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one;c.scaleFactor=2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;

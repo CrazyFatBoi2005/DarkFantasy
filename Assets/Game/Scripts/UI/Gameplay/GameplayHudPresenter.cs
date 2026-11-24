@@ -70,8 +70,6 @@ namespace DarkFantasy.UI
                 && (held == null || held.HandCount == 1) ? inspection.HudTarget : null;
             string key = bound.InteractionKey.ToString();
             string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : bound.ThrowKey.ToString();
-            string action = target ? GameplayHudModel.PickupAction(key) : "";
-            if (inspect != null) action += (action.Length > 0 ? " · " : "") + "R — inspect";
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
             var map = bound.GetComponent<DarkFantasy.Map.PlayerMapView>();
             var model = new GameplayHudModel
@@ -81,12 +79,15 @@ namespace DarkFantasy.UI
                 MicrophoneAction = canAct && conveyor && conveyor.ShowsMicrophoneHint(bound.transform)
                     ? "P — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
                 MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
-                Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
+                Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld),
+                PrimaryKey = target ? key : inspect != null ? "R" : "",
+                PrimaryVerb = target ? "take" : inspect != null ? "inspect" : "",
+                SecondaryKey = target != null && inspect != null ? "R" : "",
+                SecondaryVerb = target != null && inspect != null ? "inspect" : "",
                 Held = held ? GameplayHudModel.SafeItemName(held) : "",
-                HeldAction = !canAct || !held ? "" : bound.IsChargingThrow
-                    ? "Release " + throwKey + " — throw"
-                    : held.IsBulkyThrowable ? key + " — release"
-                    : key + " — put down",
+                HeldKey = !canAct || !held ? "" : bound.IsChargingThrow ? throwKey : key,
+                HeldVerb = !canAct || !held ? "" : bound.IsChargingThrow
+                    ? "release to throw" : held.IsBulkyThrowable ? "release" : "put down",
                 Message = canAct ? bound.HudMessage : ""
             };
             if (crawl != null && crawl.StandBlocked) model.Message = "Not enough room to stand up";
