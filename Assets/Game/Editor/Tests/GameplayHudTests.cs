@@ -72,6 +72,28 @@ namespace DarkFantasy.EditorTests
         [TestCase("","")]
         public void PickupPromptUsesTheActualInteractionBinding(string key,string expected)
             => Assert.That(GameplayHudModel.PickupAction(key),Is.EqualTo(expected));
+        [Test]
+        public void CompactHudLabelsAreVerticallyCentredInsideTheirPanels()
+        {
+            var hud=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EditorTools.GameplayHudBuilder.PrefabPath));
+            try
+            {
+                foreach(var path in new[]{
+                    "Gameplay HUD/HUD pixel grid/Body status/Caption",
+                    "Gameplay HUD/HUD pixel grid/Body status/State",
+                    "Gameplay HUD/HUD pixel grid/Held object/Hands",
+                    "Gameplay HUD/HUD pixel grid/Held object/Item",
+                    "Gameplay HUD/HUD pixel grid/Held object/Actions",
+                    "Gameplay HUD/Interaction/Target",
+                    "Gameplay HUD/Interaction/Verb"})
+                {
+                    var label=hud.transform.Find(path)?.GetComponent<Text>();
+                    Assert.That(label,Is.Not.Null,path);
+                    Assert.That(label.alignment,Is.EqualTo(TextAnchor.MiddleLeft).Or.EqualTo(TextAnchor.MiddleCenter),path);
+                }
+            }
+            finally { Object.DestroyImmediate(hud); }
+        }
         [UnityTest]
         public IEnumerator LocalBindingReleasesLegacyHudAndRendersPixelView()
         {

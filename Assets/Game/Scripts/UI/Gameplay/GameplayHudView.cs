@@ -39,6 +39,10 @@ namespace DarkFantasy.UI
             var t=Rect(name,parent,size,new Vector2(0,1),pos).gameObject.AddComponent<Text>();
             t.font=font; t.fontSize=fontSize; t.color=color; t.raycastTarget=false; t.supportRichText=false;
             t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate;
+            // uGUI defaults to UpperLeft, which makes labels look visibly too high inside the
+            // compact pixel panels. All HUD labels start centred and specialised labels below
+            // can still choose their own horizontal alignment.
+            t.alignment=TextAnchor.MiddleLeft;
             return t;
         }
         private void Build()
@@ -77,9 +81,9 @@ namespace DarkFantasy.UI
             var promptOffset = new Vector2(0, -(pickupReticleSize * .5f + 3f + 25f));
             targetBox = Rect("Interaction", canvas.transform, new Vector2(320, 50), screenCenter, promptOffset);
             target = Label(targetBox, "Target", Vector2.zero, new Vector2(320, 22), 14, Bone);
-            target.alignment = TextAnchor.UpperCenter;
+            target.alignment = TextAnchor.MiddleCenter;
             action = Label(targetBox, "Verb", new Vector2(0, -24), new Vector2(320, 22), 14, Bone);
-            action.alignment = TextAnchor.UpperCenter;
+            action.alignment = TextAnchor.MiddleCenter;
             message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
