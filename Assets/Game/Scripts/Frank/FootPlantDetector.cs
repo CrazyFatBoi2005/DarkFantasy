@@ -14,6 +14,11 @@ namespace DarkFantasy.Frank
 
         public bool Planted => planted;
         public float Floor => floor;
+        public void Reset()
+        {
+            floor = float.PositiveInfinity;
+            planted = true;
+        }
 
         /// <summary>Feeds one frame. Returns true on the frame the foot lands while the body moves faster than <paramref name="minSpeed"/>.</summary>
         public bool Tick(float height, float dt, float bodySpeed, float minSpeed = .2f)

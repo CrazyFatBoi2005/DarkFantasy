@@ -72,6 +72,7 @@ namespace DarkFantasy.Skeleton
         internal float HopWindup => hopWindup;
         private NetworkList<SkeletonPartSnapshot> snapshots;
         private bool snapshotsChanged;
+        private readonly HashSet<ulong> appliedSnapshotIds = new();
         private readonly SkeletonAssemblyState state = new SkeletonAssemblyState();
         private readonly Dictionary<ulong, SkeletonBody> bodies = new Dictionary<ulong, SkeletonBody>();
         private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
@@ -166,8 +167,13 @@ namespace DarkFantasy.Skeleton
         private void ApplySnapshots()
         {
             if (Authority) return;
+            appliedSnapshotIds.Clear();
             for (int i = 0; i < snapshots.Count; i++)
-                ApplyRemoteSnapshot(snapshots[i]);
+            {
+                var snapshot = snapshots[i];
+                // A join can replay an Add already present in the initial list. The server updates the first slot.
+                if (appliedSnapshotIds.Add(snapshot.Id)) ApplyRemoteSnapshot(snapshot);
+            }
             foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
         }
         private void ApplyRemoteSnapshot(SkeletonPartSnapshot snapshot, bool checkpoint = false)
@@ -332,7 +338,7 @@ namespace DarkFantasy.Skeleton
             return true;
         }
         /// <summary>Trusted server entry for confirmed lethal events.</summary>
-        public bool TryKill(ulong bodyId, Vector3 velocity)
+        public bool TryKill(ulong bodyId, Vector3 velocity, bool boostSkullFlight = false)
         {
             if (!Authority || !float.IsFinite(velocity.sqrMagnitude)) return false;
             var body = Body(bodyId);
@@ -342,14 +348,36 @@ namespace DarkFantasy.Skeleton
                 part.Location != PartLocation.Installed || part.Target != bodyId) return false;
             if (!state.Detach(part.Id, part.Revision)) return false;
             body.DropOrdinaryItem();
-            body.CaptureDeathAsh(velocity);
+            body.CaptureDeathAsh(boostSkullFlight ? Vector3.zero : velocity);
             var carried = state.Carried(bodyId);
             if (carried != null) state.Drop(carried.Id, carried.Revision, bodyId);
             body.Health = 0f;
             revives.Remove(bodyId);
             body.ApplyDeath();
-            skull.PrepareDeathFlight(velocity);
+            skull.PrepareDeathFlight(velocity, boostSkullFlight);
             Publish();
+            body.ReportDamageTaken();
+            return true;
+        }
+
+        internal void DropHeldItems(ulong bodyId)
+        {
+            var body = Body(bodyId);
+            if (!Authority || !body || body.AshDead) return;
+            body.DropOrdinaryItem();
+            var carried = state.Carried(bodyId);
+            if (carried != null && state.Drop(carried.Id, carried.Revision, bodyId)) Publish();
+        }
+
+        public bool TryDamage(ulong bodyId, float amount)
+        {
+            var body = Body(bodyId);
+            if (!Authority || !body || body.AshDead || !float.IsFinite(amount) || amount <= 0f) return false;
+            revives.Remove(bodyId);
+            if (amount >= body.Health) return body.TryDie();
+            body.Health -= amount;
+            Publish();
+            body.ReportDamageTaken();
             return true;
         }
 

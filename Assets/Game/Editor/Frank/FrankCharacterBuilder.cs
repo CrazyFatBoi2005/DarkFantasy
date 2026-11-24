@@ -92,6 +92,7 @@ namespace DarkFantasy.EditorTools
                 so.FindProperty("walkClipSpeed").floatValue = speed > .1f ? speed : 1.4f;
                 so.ApplyModifiedPropertiesWithoutUndo();
                 visual.AddComponent<FrankDialogueHead>();
+                FrankPresentationSetup.Configure(character);
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
                 return prefab;

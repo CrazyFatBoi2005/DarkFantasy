@@ -45,6 +45,8 @@ namespace DarkFantasy.Cadence
         /// <summary>True on frames where the visible pose is a held one, not the fresh one.</summary>
         public bool Showing => showing;
         public int BoneCount => held?.Length ?? 0;
+        // Paired authored attacks sample both actors on the same discrete frame clock.
+        public bool PoseAlreadyStepped { get; set; }
 
         private void OnEnable()
         {
@@ -88,6 +90,7 @@ namespace DarkFantasy.Cadence
         {
             if (held == null) return;
             Restore();
+            if (PoseAlreadyStepped) { primed = false; return; }
             bool tick = clock.Tick(Time.time) || !primed;
             for (int i = 0; i < held.Length; i++)
             {

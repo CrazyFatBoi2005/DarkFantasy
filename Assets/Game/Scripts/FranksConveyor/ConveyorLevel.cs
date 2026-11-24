@@ -33,7 +33,7 @@ namespace DarkFantasy.FranksConveyor
         [Header("Playtest tuning")]
         [SerializeField, Range(.01f,1)] private float noiseLimit=.15f;
         [SerializeField, Min(.1f)] private float loudSeconds=.65f;
-        [SerializeField, Min(.1f)] private float chaseSpeed=2.3f;
+        [SerializeField, Min(.1f)] private float chaseSpeed=3.4f;
         [SerializeField] private float houseFloorOffset;
         [SerializeField] private Collider chaseExteriorGround;
         private ConveyorPhase phase;
@@ -59,6 +59,7 @@ namespace DarkFantasy.FranksConveyor
         void Start()
         {
             LoadThreadReturnSupports();
+            PrepareHunt();
             interactor=player.GetComponent<ConveyorPlayerInteraction>();quoits=FindAnyObjectByType<BarnQuoits>();
             audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
             sorting.Completed+=BatchComplete;
@@ -80,7 +81,7 @@ namespace DarkFantasy.FranksConveyor
         public bool SurfaceIntakeInProgress => sheepRound && !sheepRound.Ready && phase == ConveyorPhase.Arrival;
         public bool CanUseSurfaceLift => !SurfaceIntakeInProgress;
         private bool YardReady => sheepRound ? sheepRound.Ready : fed && pumped && brushed;
-        void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;StopMic();}
+        void OnDestroy(){if(sorting!=null)sorting.Completed-=BatchComplete;if(huntNoise)huntNoise.Confirmed-=OnHuntNoise;DarkFantasy.Items.StoneImpactAudio.WorldImpact-=OnStoneNoise;StopMic();}
         void Say(string value,float duration=8){message=value;messageUntil=Time.time+duration;}
         void Ring(){if(bell!=null)audioSource.PlayOneShot(bell,.55f);}
         void BatchComplete()
@@ -111,8 +112,8 @@ namespace DarkFantasy.FranksConveyor
                     else Say("Stamp rejected. Check the species, pen number and platform position. You can correct the manifest.");break;
                 case FarmAction.Rest:
                     if(phase!=ConveyorPhase.Rest){Say("Skeletons do not sleep. But lying down is still nice.");break;}
-                    phase=ConveyorPhase.NightDelivery;sun.intensity=.24f;sun.color=new Color(.48f,.59f,.8f);sun.transform.rotation=Quaternion.Euler(30.14f,196.16f,0);
-                    RenderSettings.ambientSkyColor=new Color(.12f,.16f,.23f);RenderSettings.ambientEquatorColor=new Color(.08f,.10f,.14f);RenderSettings.skybox=nightSky;
+                    phase=ConveyorPhase.NightDelivery;
+                    ApplyNightLighting();
                     SetFrontDoorOpen(false);if(surfaceGreeting)surfaceGreeting.SetActive(false);frank.SetActive(false);sorting.StartBatch(5,8);Ring();Say("The bell. Night delivery. Look for a sheep with human eyes.",12);break;
                 case FarmAction.Release:
                     if(phase!=ConveyorPhase.NightDelivery||sorting.Index!=7){Say("The service latch releases the sheep you need. Use a manifest for normal cargo.");break;}
@@ -128,8 +129,7 @@ namespace DarkFantasy.FranksConveyor
                         break;
                     }
                     sheep = rescued;
-                    sheep.transform.SetParent(carryAnchor, false);
-                    sheep.transform.SetLocalPositionAndRotation(new Vector3(.7f,-1.4f,2.2f), Quaternion.Euler(0,90,0));
+                    AttachRescuedSheep(player);
                     phase=ConveyorPhase.Escape;Say("We have the sheep. Upstairs, through the house, to the forest portal. The front door is locked.",12);break;
                 case FarmAction.Key:
                     if(phase!=ConveyorPhase.Escape&&phase!=ConveyorPhase.Chase){Say("Frank's key. Remember this spot by the bedroom.");break;}
@@ -137,16 +137,24 @@ namespace DarkFantasy.FranksConveyor
                 case FarmAction.Exit:
                     if(!hasKey){Say("Locked. The key hangs by Frank's bedroom.");break;}
                     SetFrontDoorOpen(true);doorOpen=true;Say("Open. Run back along the path to the portal.");break;
-                case FarmAction.Portal:
-                    if(sheep==null){Say("Order: a live sheep with human eyes. Bring it back to this portal.",12);break;}
-                    phase=ConveyorPhase.Hub;Teleport(hubSpawn.position);player.rotation=hubSpawn.rotation;var look=player.GetComponent<PlayerBodyMover>();look.BeginRecoveryLook(hubSpawn.rotation);look.EndRecoveryLook();StopMic();frank.SetActive(false);sun.intensity=.35f;Say("Home. Put the sheep in the circle and finish the ritual.");break;
+                case FarmAction.Portal: EnterHuntPortal(player); break;
                 case FarmAction.Ritual:
                     if(phase!=ConveyorPhase.Hub)break;
-                    sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("The sheep is free. The skinwalker in the jar is the first ingredient.",60);break;
+                    sheepCarrier=null;sheep.transform.SetParent(null);sheep.transform.SetPositionAndRotation(ritualSpot.position,Quaternion.identity);sheep.GetComponent<DarkFantasy.Tests.SheepWanderAgent>()?.SetEyes(normalSheepMaterial);ingredient.SetActive(true);phase=ConveyorPhase.Complete;Say("The sheep is free. The skinwalker in the jar is the first ingredient.",60);break;
                 case FarmAction.Lore:Say("You promised to stop when our daughter was born. You promised, Frank. I cannot do this anymore. I am taking our little girl with me. You will never see us again.",25);break;
                 case FarmAction.Game:if(quoits!=null){quoits.Toss();Say(quoits.Status);}break;
             }
         }
+        private void ApplyNightLighting()
+        {
+            sun.intensity = .24f;
+            sun.color = new Color(.48f, .59f, .8f);
+            sun.transform.rotation = Quaternion.Euler(30.14f, 196.16f, 0);
+            RenderSettings.ambientSkyColor = new Color(.12f, .16f, .23f);
+            RenderSettings.ambientEquatorColor = new Color(.08f, .1f, .14f);
+            RenderSettings.skybox = nightSky;
+        }
+
         private void SetFrontDoorOpen(bool open)
         {
             var hinge = frontDoor.GetComponentInParent<DoorInteract>();
@@ -177,29 +185,11 @@ namespace DarkFantasy.FranksConveyor
             if(mic!=null){int position=Microphone.GetPosition(micDevice)-samples.Length;if(position>=0&&mic.GetData(samples,position)){float sum=0;foreach(float sample in samples)sum+=sample*sample;micLevel=Mathf.Sqrt(sum/samples.Length)*8;}}
             if(kb!=null&&!inputBlocked&&kb.vKey.isPressed)micLevel=1;
             loudTime=quiet&&Time.time>=ignoreChaseUntil&&micLevel>noiseLimit?loudTime+Time.deltaTime:0;
-            if(phase==ConveyorPhase.Escape&&Time.time>=ignoreChaseUntil&&(NoiseExceeded(micLevel,noiseLimit,loudTime,loudSeconds)||(doorOpen&&player.position.z< -8)))WakeFrank();
-            if(phase==ConveyorPhase.Chase)
-            {
-                var pursuit = ClosestLivingCheckpointMember(frank.transform.position);
-                Vector3 target = pursuit ? pursuit.position : player.position;
-                if(frank.transform.position.z>1)target=new Vector3(0,.5f,frank.transform.position.z>10?9:-2);
-                target.y=frank.transform.position.y;
-                var delta=target-frank.transform.position;if(delta.sqrMagnitude>.01f){frank.transform.rotation=Quaternion.LookRotation(delta);frank.transform.position=Vector3.MoveTowards(frank.transform.position,target,chaseSpeed*Time.deltaTime);}
-                if(chaseExteriorGround && (frank.transform.position.z<0 || frank.transform.position.z>19))
-                {
-                    var p=frank.transform.position;
-                    if(chaseExteriorGround.Raycast(new Ray(new Vector3(p.x,houseFloorOffset+4,p.z),Vector3.down),out var ground,30))
-                        frank.transform.position=new Vector3(p.x,ground.point.y+.5f,p.z);
-                }
-                foreach(var member in partyCheckpoint.Members)
-                {
-                    if(!member || Vector3.Distance(frank.transform.position,member.position)>=1.5f)continue;
-                    if(HandleFrankCatch(member))return;
-                }
-            }
+            MainHuntTick();
+            if (phase == ConveyorPhase.Hub) TrackRescuedSheep();
+            if (sheepRound) sheepRound.PublishHunt(this);
             if(player.position.y< -38 && LegacyWaterReturnApplies()){Teleport(new Vector3(0,-25.8f,94));Say("You climbed out of the water using the service ladder.");}
         }
-        void WakeFrank(){phase=ConveyorPhase.Chase;frank.SetActive(true);frank.transform.position=frankWakePoint ? frankWakePoint.position : new Vector3(0,.5f+houseFloorOffset,15);if(windowFire)windowFire.Ignite();windowLight.enabled=true;Say("Light in the window. Frank is awake. RUN!",8);}
         private bool InsideHouse(Vector3 point)
         {
             var local=houseInterior.transform.InverseTransformPoint(point)-houseInterior.center;
@@ -243,6 +233,10 @@ namespace DarkFantasy.FranksConveyor
                     if (objective != null)
                         GUI.Box(new Rect(18,116,Mathf.Min(560,width-36),86),objective,body);
                 }
+                if (Escaping && player && player.TryGetComponent<DarkFantasy.Skeleton.SkeletonBody>(out var injury) &&
+                    !injury.AshDead && injury.Health < 100f)
+                    GUI.Box(new Rect(18,68,180,36), $"Health · {Mathf.CeilToInt(injury.Health)}", body);
+
                 var focus=interactor!=null?interactor.Focus:null;
                 if(focus!=null&&focus.Action==FarmAction.Game&&quoits!=null)GUI.Box(new Rect(width-420,90,400,110),quoits.Status,body);
                 if(focus!=null&&focus.Action==FarmAction.Clerk&&sorting.Active)GUI.Box(new Rect(width-390,90,370,150),sorting.Manifest+"\n↑↓ species   ←→ pen   E — submit manifest",body);

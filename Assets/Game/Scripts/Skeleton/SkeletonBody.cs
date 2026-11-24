@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DarkFantasy.Feedback;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using Unity.Netcode;
@@ -71,6 +72,20 @@ namespace DarkFantasy.Skeleton
         private float deathCameraBlend;
         public float DeathCameraBlend => deathCameraBlend;
         public bool TryDie() => world && world.TryKill(BodyId, mover ? mover.WorldVelocity : Vector3.zero);
+        internal void ReportDamageTaken()
+        {
+            if (!IsSpawned) ShowDamageFeedback();
+            else if (IsServer) DamageTakenRpc();
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void DamageTakenRpc() => ShowDamageFeedback();
+
+        private void ShowDamageFeedback()
+        {
+            if (Local) DamageFeedback.Play(viewCamera);
+        }
+
         internal IEnumerable<Renderer> InstalledArms()
         {
             for (int i = 1; i < 3; i++)
@@ -234,6 +249,8 @@ namespace DarkFantasy.Skeleton
         public void Unbind()
         {
             world = null;
+            if (viewCamera && viewCamera.TryGetComponent<DamageFeedback>(out var damageFeedback))
+                damageFeedback.enabled = false;
             if (alternateView && viewCamera)
             {
                 if (headCamera) headCamera.enabled = savedHeadCamera;

@@ -31,8 +31,9 @@ namespace DarkFantasy.FranksConveyor
             {
                 var hit = AimHits[i];
                 if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
-                // The ladder handhold can be aimed at without intercepting throws through the window.
-                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>()) continue;
+                // The ladder and sheep can be aimed at without getting in the way of movement and recovery.
+                if (hit.collider.isTrigger && !hit.collider.GetComponentInParent<HouseWindowLadder>() &&
+                    !(hit.collider.GetComponent<ConveyorInteraction>() is { Action: FarmAction.RecoverSheep })) continue;
                 surface = hit.collider;
                 nearest = hit.distance;
             }
