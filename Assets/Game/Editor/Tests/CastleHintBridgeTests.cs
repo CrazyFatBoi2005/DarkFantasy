@@ -315,7 +315,7 @@ namespace DarkFantasy.EditorTests
             bridge.OnStageChanged(10, TutorialStep.Skeleton, 1);
             CollectionAssert.Contains(port.Calls, "trigger castle.c1.skeleton.s2 10");
             Assert.AreEqual("Now roll to the body: W A S D, jump with Space. Next to the body, press E.", CastleHintLines.RavenLinesFor("castle.c1.skeleton.s2", k)[0]);
-            StringAssert.Contains("W A S D", port.Texts["castle.c1.skeleton.text"]);
+            StringAssert.Contains("[key:W] [key:A] [key:S] [key:D]", port.Texts["castle.c1.skeleton.text"]);
             bridge.OnStageChanged(10, TutorialStep.Skeleton, 0);
             bridge.OnStageChanged(10, TutorialStep.Skeleton, 1);
             Assert.AreEqual(1, port.Calls.Count(c => c == "trigger castle.c1.skeleton.s2 10"), "The second line is spoken once");
@@ -332,7 +332,7 @@ namespace DarkFantasy.EditorTests
             bridge.OnMistake(10, TutorialStep.Skeleton, 200);
             Assert.AreEqual("Too slow. I put the skull back. Try again.", port.Texts["castle.c1.skeleton.text"]);
             bridge.Tick(200 + CastleHintLines.MistakeTextSeconds + 1);
-            StringAssert.Contains("W A S D", port.Texts["castle.c1.skeleton.text"], "The text comes back as the skull-off text, not the circle text");
+            StringAssert.Contains("[key:W] [key:A] [key:S] [key:D]", port.Texts["castle.c1.skeleton.text"], "The text comes back as the skull-off text, not the circle text");
             progress.MistakeCount[(10, TutorialStep.Skeleton)] = 2;
             port.Calls.Clear();
             bridge.OnMistake(10, TutorialStep.Skeleton, 300);
