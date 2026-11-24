@@ -398,10 +398,10 @@ namespace DarkFantasy.FranksConveyor
             ? grabPose.SkullLaunch(actor.forward)
             : FrankGrabPose.StrikeLaunch(actor.forward, actor.forward);
 
-        public void PlayContact(Vector3 feet, Vector3 impact)
+        public void PlayContact(Vector3 feet, Vector3 impact, Camera victimView)
         {
             if (contactAudio) contactAudio.PlayContact(feet, impact);
-            DarkFantasy.Feedback.CameraShake.Impulse(impact, .85f);
+            DarkFantasy.Feedback.CameraShake.Impulse(impact, .85f, victimView);
         }
 
         public void ApplyPresentation(FrankHuntStage stage, FrankAttack attack, double began,

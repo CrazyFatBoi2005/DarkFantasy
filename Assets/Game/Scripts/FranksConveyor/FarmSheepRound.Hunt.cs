@@ -76,15 +76,15 @@ namespace DarkFantasy.FranksConveyor
             if (CheckpointLevel) CheckpointLevel.RemoteEscapeInteraction(action, Player(rpc.Receive.SenderClientId));
         }
 
-        internal void SendFrankContact(Vector3 feet, Vector3 impact)
+        internal void SendFrankContact(Vector3 feet, Vector3 impact, ulong victimId)
         {
-            if (IsSpawned && IsServer) FrankContactRpc(feet, impact);
+            if (IsSpawned && IsServer) FrankContactRpc(feet, impact, victimId);
         }
 
         [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
-        private void FrankContactRpc(Vector3 feet, Vector3 impact)
+        private void FrankContactRpc(Vector3 feet, Vector3 impact, ulong victimId)
         {
-            if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, impact);
+            if (CheckpointLevel) CheckpointLevel.PlayFrankContact(feet, impact, victimId);
         }
 
         internal void PlayEscapeBleat(Vector3 position)

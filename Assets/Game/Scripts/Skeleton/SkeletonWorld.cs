@@ -72,6 +72,7 @@ namespace DarkFantasy.Skeleton
         internal float HopWindup => hopWindup;
         private NetworkList<SkeletonPartSnapshot> snapshots;
         private bool snapshotsChanged;
+        private readonly HashSet<ulong> appliedSnapshotIds = new();
         private readonly SkeletonAssemblyState state = new SkeletonAssemblyState();
         private readonly Dictionary<ulong, SkeletonBody> bodies = new Dictionary<ulong, SkeletonBody>();
         private readonly Dictionary<ulong, SkeletonPartView> views = new Dictionary<ulong, SkeletonPartView>();
@@ -166,8 +167,13 @@ namespace DarkFantasy.Skeleton
         private void ApplySnapshots()
         {
             if (Authority) return;
+            appliedSnapshotIds.Clear();
             for (int i = 0; i < snapshots.Count; i++)
-                ApplyRemoteSnapshot(snapshots[i]);
+            {
+                var snapshot = snapshots[i];
+                // A join can replay an Add already present in the initial list. The server updates the first slot.
+                if (appliedSnapshotIds.Add(snapshot.Id)) ApplyRemoteSnapshot(snapshot);
+            }
             foreach (var body in bodies.Values) if (body) body.ApplyAssembly();
         }
         private void ApplyRemoteSnapshot(SkeletonPartSnapshot snapshot, bool checkpoint = false)
@@ -350,6 +356,7 @@ namespace DarkFantasy.Skeleton
             body.ApplyDeath();
             skull.PrepareDeathFlight(velocity, boostSkullFlight);
             Publish();
+            body.ReportDamageTaken();
             return true;
         }
 
@@ -370,6 +377,7 @@ namespace DarkFantasy.Skeleton
             if (amount >= body.Health) return body.TryDie();
             body.Health -= amount;
             Publish();
+            body.ReportDamageTaken();
             return true;
         }
 
