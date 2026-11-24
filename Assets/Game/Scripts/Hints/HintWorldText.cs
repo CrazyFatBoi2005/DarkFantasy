@@ -64,6 +64,7 @@ namespace DarkFantasy.Hints
         private const string BacklightResource = "Hints/WorldHintBacklight";
         // Decorative fonts have less ink at the same point size. Fit a larger starting size into the authored bounds.
         private const float LetteringSizeFactor = 1.38f;
+        private const float GlyphDriftPerPoint = .0048f;
         private TextMeshPro tmp;
         private Material letteringMaterial, backlightMaterial;
         private Mesh backlightMesh;
@@ -141,6 +142,7 @@ namespace DarkFantasy.Hints
             tmp.overflowMode = TextOverflowModes.Overflow;
             tmp.richText = true;   // colour tags come only from Present(); the phrase itself is stripped of tags
             tmp.raycastTarget = false;
+            tmp.OnPreRenderText += OnPreRenderText;
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             var renderer = tmp.GetComponent<MeshRenderer>();
             if (renderer != null) { renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; renderer.receiveShadows = false; }
@@ -165,6 +167,7 @@ namespace DarkFantasy.Hints
                 letteringMaterial = new Material(shader) { name = "World hint lettering" };
                 letteringMaterial.EnableKeyword("GLOW_ON");
                 tmp.extraPadding = true;
+                tmp.characterSpacing = .8f;
             }
 
             if (materialFont != font)
@@ -415,7 +418,11 @@ namespace DarkFantasy.Hints
 
         private void LateUpdate()
         {
-            if (anchor != HintTextAnchor.Floating || Phase == HintTextPhase.Hidden || tmp == null) return;
+            if (Phase == HintTextPhase.Hidden || tmp == null) return;
+            if (ApplyGlyphDrift(tmp.textInfo, Time.unscaledTime))
+                tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+
+            if (anchor != HintTextAnchor.Floating) return;
             var cam = HintView.LocalCamera;
             if (cam == null) return;
             Vector3 away = transform.position - cam.transform.position;
@@ -423,6 +430,35 @@ namespace DarkFantasy.Hints
             if (away.sqrMagnitude < 1e-6f) return;
             // Readable text faces the camera with its back direction pointing at it: look away from the camera.
             transform.rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
+        }
+
+        private void OnPreRenderText(TMP_TextInfo info)
+        {
+            // TMP can rebuild the label after LateUpdate when the words, font or fade change.
+            if (Phase != HintTextPhase.Hidden)
+                ApplyGlyphDrift(info, Time.unscaledTime);
+        }
+
+        private bool ApplyGlyphDrift(TMP_TextInfo info, float seconds)
+        {
+            bool moved = false;
+            for (int i = 0; i < info.characterCount; i++)
+            {
+                ref var glyph = ref info.characterInfo[i];
+                if (!glyph.isVisible) continue;
+
+                float speed = 1.2f + (i % 3) * .13f;
+                var offset = Vector3.up * (GlyphDriftPerPoint * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
+                var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
+                int first = glyph.vertexIndex;
+                // TMP's laid-out corners stay at rest, so each glyph moves as a whole without drift accumulating.
+                vertices[first] = glyph.vertex_BL.position + offset;
+                vertices[first + 1] = glyph.vertex_TL.position + offset;
+                vertices[first + 2] = glyph.vertex_TR.position + offset;
+                vertices[first + 3] = glyph.vertex_BR.position + offset;
+                moved = true;
+            }
+            return moved;
         }
 
         // ------------------------------------------------------------------ creation helper
