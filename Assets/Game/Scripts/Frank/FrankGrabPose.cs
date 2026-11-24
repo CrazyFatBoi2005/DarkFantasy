@@ -45,12 +45,16 @@ namespace DarkFantasy.Frank
         private float progress;
         private int strikeTick;
         private bool applied;
+        private SkinnedMeshRenderer frankSkin;
+        private bool gripFramed, cameraSkinningActive, originalSkinRecalculation;
+        private Quaternion shoulderBeforeCamera, elbowBeforeCamera, wristBeforeCamera;
 
         private void Awake()
         {
             var animator = GetComponent<Animator>();
             if (!animator.isHuman) return;
             character = GetComponent<FrankCharacter>();
+            frankSkin = GetComponentInChildren<SkinnedMeshRenderer>();
             hunterHead = animator.GetBoneTransform(HumanBodyBones.Head);
             if (hunterHead) headForward = hunterHead.InverseTransformDirection(transform.forward);
             hunterChest = animator.GetBoneTransform(HumanBodyBones.Chest);
@@ -64,7 +68,7 @@ namespace DarkFantasy.Frank
 
         private void OnEnable()
         {
-            RenderPipelineManager.beginCameraRendering += HideForVictimCamera;
+            RenderPipelineManager.beginCameraRendering += PresentForVictimCamera;
             RenderPipelineManager.endCameraRendering += RestoreAfterCamera;
         }
 
@@ -269,6 +273,13 @@ namespace DarkFantasy.Frank
                 eyeAtGrab = victimCamera.transform.position;
                 followedEyeHeight = eyeAtGrab.y;
                 eyeFieldOfView = victimCamera.fieldOfView;
+                if (frankSkin)
+                {
+                    originalSkinRecalculation = frankSkin.forceMatrixRecalculationPerRender;
+                    // Extra cameras in the same frame must skin the restored third-person arm pose.
+                    frankSkin.forceMatrixRecalculationPerRender = true;
+                    cameraSkinningActive = true;
+                }
             }
             eyeStarted = Time.time;
         }
@@ -370,6 +381,8 @@ namespace DarkFantasy.Frank
             victimModel = null;
             RestoreCameraVisibility();
             if (victimCamera && initializedGrip) victimCamera.fieldOfView = eyeFieldOfView;
+            if (cameraSkinningActive && frankSkin) frankSkin.forceMatrixRecalculationPerRender = originalSkinRecalculation;
+            cameraSkinningActive = false;
             victimCamera = null;
             victimRenderers = Array.Empty<Renderer>();
             if (victimCadence) victimCadence.PoseAlreadyStepped = false;
@@ -377,10 +390,28 @@ namespace DarkFantasy.Frank
             initializedGrip = false;
         }
 
-        private void HideForVictimCamera(ScriptableRenderContext _, Camera camera)
+        private void FrameHoldingArm(Camera camera)
+        {
+            Vector3 wrist = camera.WorldToViewportPoint(holdingArm.Wrist.position);
+            const float gripHeightInView = .18f;
+            if (wrist.z <= camera.nearClipPlane || wrist.y <= gripHeightInView) return;
+
+            shoulderBeforeCamera = holdingArm.Shoulder.localRotation;
+            elbowBeforeCamera = holdingArm.Elbow.localRotation;
+            wristBeforeCamera = holdingArm.Wrist.localRotation;
+            gripFramed = true;
+
+            // The first-person pose frames the holding wrist near the lower edge without moving the camera toward Frank.
+            Vector3 target = camera.ViewportToWorldPoint(new Vector3(wrist.x, gripHeightInView, wrist.z));
+            FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist, target,
+                -PunchSide + hunter.forward * .55f);
+            holdingArm.Wrist.localRotation = wristBeforeCamera;
+        }
+
+        private void PresentForVictimCamera(ScriptableRenderContext _, Camera camera)
         {
             if (camera != victimCamera || !victim || victim.AshDead) return;
-            if (character) character.SetHoldingArmVisible(false);
+            if (!gripFramed && cameraSkinningActive && hunter && initializedGrip) FrameHoldingArm(camera);
             foreach (Renderer renderer in victimRenderers) HideRenderer(renderer);
             if (victim.World)
                 foreach (Renderer renderer in victim.InstalledArms()) HideRenderer(renderer);
@@ -400,7 +431,13 @@ namespace DarkFantasy.Frank
 
         private void RestoreCameraVisibility()
         {
-            if (victimCamera && character) character.SetHoldingArmVisible(true);
+            if (gripFramed)
+            {
+                holdingArm.Shoulder.localRotation = shoulderBeforeCamera;
+                holdingArm.Elbow.localRotation = elbowBeforeCamera;
+                holdingArm.Wrist.localRotation = wristBeforeCamera;
+                gripFramed = false;
+            }
             foreach (Renderer renderer in hiddenRenderers)
                 if (renderer) renderer.forceRenderingOff = false;
             hiddenRenderers.Clear();
@@ -432,7 +469,7 @@ namespace DarkFantasy.Frank
 
         private void OnDisable()
         {
-            RenderPipelineManager.beginCameraRendering -= HideForVictimCamera;
+            RenderPipelineManager.beginCameraRendering -= PresentForVictimCamera;
             RenderPipelineManager.endCameraRendering -= RestoreAfterCamera;
             Release();
         }
