@@ -8,6 +8,7 @@ using DarkFantasy.Skeleton;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using Bindings = DarkFantasy.UI.ControlBindings;
 
 namespace DarkFantasy.Map
 {
@@ -71,7 +72,10 @@ namespace DarkFantasy.Map
         private bool HasMapPose => mapPose && mapPose.isActiveAndEnabled && mapPose.IsBound;
         public bool IsMapVisible => IsOpen && (!HasMapPose || mapPose.MapReady);
         public MapSession Session => session;
-        public Key ToggleKey => toggleKey;
+        public Key ToggleKey => Bindings.KeyFor(Bindings.Action.Map, toggleKey);
+        private static Key BackKey => Bindings.KeyFor(Bindings.Action.Back, Key.Escape);
+        private static int PanButton => Bindings.MouseFor(Bindings.Action.MapPan, 1);
+        private static int PingButton => Bindings.MouseFor(Bindings.Action.MapPing, 0);
         public bool CanShowHint => isActiveAndEnabled && IsLocal && !IsOpen && ActorCanRead
             && session != null && session.Exploration != null && !actionLocks.IsBlocked;
         public static bool ConsumesLocalEscape => NetPlayer.Local && ConsumesEscape(NetPlayer.Local);
@@ -137,12 +141,12 @@ namespace DarkFantasy.Map
                 return;
             }
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard[toggleKey].wasPressedThisFrame)
+            if (keyboard != null && keyboard[ToggleKey].wasPressedThisFrame)
             {
                 if (IsOpen) Close();
                 else if (Cursor.lockState == CursorLockMode.Locked) Open();
             }
-            if (IsOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
+            if (IsOpen && keyboard != null && keyboard[BackKey].wasPressedThisFrame) Close();
             if (Mouse.current != null && Mouse.current.middleButton.wasPressedThisFrame)
                 TryPingFromView();
             if (IsOpen)
@@ -302,15 +306,17 @@ namespace DarkFantasy.Map
         {
             if (screenArt == null) screenArt = new MapScreenArt();
             var d = session.Definition;
-            var viewport = screenArt.DrawShell(d, ref floor, PingStyles, ref pingStyle, toggleKey.ToString(), out bool close);
-            if (close) { Close(); return; }
+            MapScreenArt.DrawBackdrop();
+            var viewport = MapScreenArt.Viewport;
             Texture planTexture = d.Floors[floor].Plan ? screenArt.NightPlan(d.Floors[floor].Plan) : null;
             GUI.BeginGroup(viewport);
-            float fit = Mathf.Min(viewport.width / d.WorldBounds.width, viewport.height / d.WorldBounds.height);
+            float fit = Mathf.Min(Mathf.Max(1, viewport.width - 48) / d.WorldBounds.width,
+                Mathf.Max(1, viewport.height - 200) / d.WorldBounds.height);
             var size = d.WorldBounds.size * fit * zoom;
             var rect = new Rect((viewport.size - size) * .5f + pan, size);
             Event e = Event.current;
-            if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition))
+            if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition)
+                && !screenArt.OnOverlay(e.mousePosition, d.Floors.Length, PingStyles.Length))
             {
                 if (e.type == EventType.ScrollWheel)
                 {
@@ -320,8 +326,8 @@ namespace DarkFantasy.Map
                     pan = e.mousePosition - new Vector2(anchor.x * size.x, (1f - anchor.y) * size.y) - (viewport.size - size) * .5f;
                     e.Use();
                 }
-                if (e.type == EventType.MouseDrag && e.button == 1) { pan += e.delta; e.Use(); }
-                if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
+                if (e.type == EventType.MouseDrag && e.button == PanButton) { pan += e.delta; e.Use(); }
+                if (e.type == EventType.MouseDown && e.button == PingButton && rect.Contains(e.mousePosition))
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
             pan = Vector2.Min(Vector2.Max(pan, -size * .5f), size * .5f);
@@ -355,6 +361,9 @@ namespace DarkFantasy.Map
                     DrawPing(UvToScreen(d.WorldToUv(ping.Point),rect), ping, floor);
             }
             GUI.EndGroup();
+            screenArt.DrawOverlay(d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
+                Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
+            if (close) Close();
         }
         private void LabelAt(Vector2 position, string label) => GUI.Label(new Rect(position.x - 6, position.y - 10, 180, 24), label, screenArt.Marker);
         private void DrawMarker(Vector2 position, MapMarkerArt.Symbol symbol, Color tint, string label)

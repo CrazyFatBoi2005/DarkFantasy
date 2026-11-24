@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Equipment;
@@ -165,9 +166,9 @@ namespace DarkFantasy.Castle
             var keyboard = Keyboard.current;
             if (keyboard != null && offers.Count > 0)
             {
-                if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame) Select((selected + 1) % offers.Count);
-                if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame) Select((selected + offers.Count - 1) % offers.Count);
-                if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) BuySelected();
+                if (keyboard[Bindings.MenuNext].wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame) Select((selected + 1) % offers.Count);
+                if (keyboard[Bindings.MenuPrevious].wasPressedThisFrame || keyboard.wKey.wasPressedThisFrame) Select((selected + offers.Count - 1) % offers.Count);
+                if (Bindings.ConfirmPressed(keyboard)) BuySelected();
             }
             var mouse = Mouse.current;
             if (mouse != null)

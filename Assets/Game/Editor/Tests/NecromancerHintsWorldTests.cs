@@ -11,6 +11,15 @@ namespace DarkFantasy.EditorTests
     /// <summary>Edit-mode checks of the engine-facing parts that need no network: fonts, wrapping, raven body, shield pool, route clearance.</summary>
     public class NecromancerHintsWorldTests
     {
+        [Test]
+        public void ActionKeycapsUseConfiguredKeysWithAuthoredFallbacks()
+        {
+            string rendered = HintWorldText.Present("Jump [key:@Jump|F9] · map [key:@Map|F8] · fixed [key:F7]");
+            StringAssert.Contains(">Space</color>", rendered);
+            StringAssert.Contains(">F8</color>", rendered);
+            StringAssert.Contains(">F7</color>", rendered);
+        }
+
         private readonly List<GameObject> created = new List<GameObject>();
 
         [SetUp] public void SetUp() { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }

@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using DarkFantasy.Equipment;
 using UnityEngine;
@@ -106,7 +107,7 @@ namespace DarkFantasy.Checks
         private void Update()
         {
             if (!IsPresenting) return;
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { OpenEyesEarly(); return; }
+            if (Keyboard.current != null && Keyboard.current[Bindings.Back].wasPressedThisFrame) { OpenEyesEarly(); return; }
             elapsed += Time.unscaledDeltaTime;
             if (Phase == DicePresentationPhase.Idle) Finish(true);
         }

@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Items;
 using DarkFantasy.Inspection;
 using DarkFantasy.Locomotion;
@@ -68,21 +69,21 @@ namespace DarkFantasy.UI
             // The shared skeleton uses R for its skull; the legacy inspection shortcut only listens without that router.
             var inspect = canAct && inspection != null && (skeleton == null || skeleton.Controls == null)
                 && (held == null || held.HandCount == 1) ? inspection.HudTarget : null;
-            string key = bound.InteractionKey.ToString();
-            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : bound.ThrowKey.ToString();
+            string key = Bindings.Name(bound.InteractionKey);
+            string throwKey = bound.ThrowKey == UnityEngine.InputSystem.Key.None ? key : Bindings.Name(bound.ThrowKey);
             var inspectHeld = inspect ? inspect.GetComponent<HeldItem>() : null;
             var map = bound.GetComponent<DarkFantasy.Map.PlayerMapView>();
             var model = new GameplayHudModel
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
-                MapAction = map && map.CanShowHint ? map.ToggleKey + " — Map" : "",
+                MapAction = map && map.CanShowHint ? Bindings.Name(map.ToggleKey) + " — Map" : "",
                 MicrophoneAction = canAct && conveyor && conveyor.ShowsMicrophoneHint(bound.transform)
-                    ? "P — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
+                    ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, UnityEngine.InputSystem.Key.P)) + " — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
                 MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld),
-                PrimaryKey = target ? key : inspect != null ? "R" : "",
+                PrimaryKey = target ? key : inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
                 PrimaryVerb = target ? "take" : inspect != null ? "inspect" : "",
-                SecondaryKey = target != null && inspect != null ? "R" : "",
+                SecondaryKey = target != null && inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
                 SecondaryVerb = target != null && inspect != null ? "inspect" : "",
                 Held = held ? GameplayHudModel.SafeItemName(held) : "",
                 HeldKey = !canAct || !held ? "" : (bound.IsChargingThrow || held.IsBulkyThrowable ? throwKey : key),

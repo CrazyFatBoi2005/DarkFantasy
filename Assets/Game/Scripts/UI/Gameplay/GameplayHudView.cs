@@ -132,6 +132,13 @@ namespace DarkFantasy.UI
             heldBox.gameObject.SetActive(holding);
             heldIcon.sprite=holding ? data.HeldIcon : null;heldIcon.enabled=holding&&data.HeldIcon!=null;
             heldActionKeycap.gameObject.SetActive(holding&&!string.IsNullOrEmpty(data.HeldKey));Set(heldActionKey,data.HeldKey);
+            if (heldActionKeycap.gameObject.activeSelf)
+            {
+                float width = FitKeycap(heldActionKeycap, heldActionKey, 24f);
+                var label = heldAction.rectTransform;
+                label.anchoredPosition = new Vector2(61f + width, -29f);
+                label.sizeDelta = new Vector2(Mathf.Max(1f, 124f - width), 18f);
+            }
             bool primary=!string.IsNullOrEmpty(data.PrimaryVerb),secondary=!string.IsNullOrEmpty(data.SecondaryVerb);
             primaryAction.gameObject.SetActive(primary);secondaryAction.gameObject.SetActive(secondary);
             if(primary)
@@ -154,28 +161,38 @@ namespace DarkFantasy.UI
         }
         private void LayoutActions(bool showPrimary,bool showSecondary)
         {
-            const float keyWidth=28f;
-            const float keyGap=6f;
             const float actionGap=18f;
-            const float verbInset=4f;
-            const float verbPadding=verbInset*2f;
-            float primaryWidth=showPrimary ? keyWidth+keyGap+Mathf.Ceil(primaryVerb.preferredWidth)+verbPadding : 0;
-            float secondaryWidth=showSecondary ? keyWidth+keyGap+Mathf.Ceil(secondaryVerb.preferredWidth)+verbPadding : 0;
+            float primaryWidth = showPrimary ? SizeAction(primaryAction, primaryKeycap, primaryKey, primaryVerb) : 0;
+            float secondaryWidth = showSecondary ? SizeAction(secondaryAction, secondaryKeycap, secondaryKey, secondaryVerb) : 0;
             float rowWidth=primaryWidth+(showPrimary&&showSecondary?actionGap:0)+secondaryWidth;
             float x=(targetBox.rect.width-rowWidth)*.5f;
             if(showPrimary)
             {
-                primaryAction.sizeDelta=new Vector2(primaryWidth,22);
-                primaryVerb.rectTransform.sizeDelta=new Vector2(primaryWidth-keyWidth-keyGap-verbInset,22);
                 primaryAction.anchoredPosition=new Vector2(x,2);
                 x+=primaryWidth+actionGap;
             }
             if(showSecondary)
             {
-                secondaryAction.sizeDelta=new Vector2(secondaryWidth,22);
-                secondaryVerb.rectTransform.sizeDelta=new Vector2(secondaryWidth-keyWidth-keyGap-verbInset,22);
                 secondaryAction.anchoredPosition=new Vector2(x,2);
             }
+        }
+
+        private static float FitKeycap(Image cap, Text key, float minimum)
+        {
+            float width = Mathf.Max(minimum, Mathf.Ceil(key.preferredWidth) + 12f);
+            cap.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            key.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            return width;
+        }
+
+        private static float SizeAction(RectTransform action, Image cap, Text key, Text verb)
+        {
+            float offset = cap.gameObject.activeSelf ? FitKeycap(cap, key, 28f) + 10f : 0f;
+            float width = offset + Mathf.Ceil(verb.preferredWidth) + 4f;
+            action.sizeDelta = new Vector2(width, 22);
+            verb.rectTransform.anchoredPosition = new Vector2(offset, 0);
+            verb.rectTransform.sizeDelta = new Vector2(width - offset, 22);
+            return width;
         }
         private static void Set(Text t,string value){value=value??"";if(t.text!=value)t.text=value;}
         public static float ResolveScale(Rect safe)

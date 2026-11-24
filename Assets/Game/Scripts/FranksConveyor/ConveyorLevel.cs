@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using DarkFantasy.Rendering;
@@ -180,7 +181,7 @@ namespace DarkFantasy.FranksConveyor
                 if(focus.Action==FarmAction.Clerk){if(kb.upArrowKey.wasPressedThisFrame)sorting.Species(1);if(kb.downArrowKey.wasPressedThisFrame)sorting.Species(-1);if(kb.rightArrowKey.wasPressedThisFrame)sorting.Pen(1);if(kb.leftArrowKey.wasPressedThisFrame)sorting.Pen(-1);}
             }
             bool quiet=(phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase) && (houseInterior ? InsideHouse(player.position) : player.position.z>=0&&player.position.z<=19&&Mathf.Abs(player.position.x)<12);
-            if(kb!=null&&!inputBlocked&&quiet&&kb.pKey.wasPressedThisFrame)ToggleMic();
+            if(kb!=null&&!inputBlocked&&quiet&&kb[Bindings.KeyFor(Bindings.Action.Microphone, Key.P)].wasPressedThisFrame)ToggleMic();
             micLevel=0;
             if(mic!=null){int position=Microphone.GetPosition(micDevice)-samples.Length;if(position>=0&&mic.GetData(samples,position)){float sum=0;foreach(float sample in samples)sum+=sample*sample;micLevel=Mathf.Sqrt(sum/samples.Length)*8;}}
             if(kb!=null&&!inputBlocked&&kb.vKey.isPressed)micLevel=1;
@@ -200,7 +201,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if(mic!=null){StopMic();Say("Microphone off. V — test noise.");return;}
             if(Microphone.devices.Length==0){Say("No microphone found. V — test noise.");return;}
-            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say("Microphone on. P — turn off.");
+            micDevice=Microphone.devices[0];mic=Microphone.Start(micDevice,true,1,16000);Say($"Microphone on. {Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — turn off.");
         }
         void StopMic(){if(mic!=null){Microphone.End(micDevice);mic=null;}}
         public void Teleport(Vector3 position)
@@ -243,7 +244,8 @@ namespace DarkFantasy.FranksConveyor
                 if((phase==ConveyorPhase.Escape||phase==ConveyorPhase.Chase)&&player!=null&&player.position.z>=0&&player.position.z<=19)
                 {
                     bool nativeHud=player.TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands)&&hands.HudPresentationOwner!=null;
-                    GUI.Box(new Rect(width-188,18,170,110),nativeHud ? "KEEP QUIET\nV — test noise" : "KEEP QUIET\nP — microphone "+(mic!=null?"ON":"OFF")+"\nV — test noise",body);
+                    GUI.Box(new Rect(width-188,18,170,110),nativeHud ? "KEEP QUIET\nV — test noise" :
+                        $"KEEP QUIET\n{Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P))} — microphone " + (mic!=null?"ON":"OFF")+"\nV — test noise",body);
                     GUI.color=micLevel>noiseLimit?Color.red:Color.white;GUI.Box(new Rect(width-174,98,142*Mathf.Clamp01(micLevel),12),"");GUI.color=Color.yellow;GUI.DrawTexture(new Rect(width-174+142*noiseLimit,94,3,20),Texture2D.whiteTexture);GUI.color=Color.white;
                 }
             }

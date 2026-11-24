@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Text;
 using UnityEngine;
@@ -208,7 +209,7 @@ namespace DarkFantasy.Dialogue
             bar.Buttons[0].Set("", false, false, false);
             bar.Buttons[1].Set("Reduced motion: " + (local.ReducedMotion ? "on" : "off") + "  (M)", true, true, false);
             bar.SetCancel(local.CancelProgress > 0f ? "Cancelling for everyone…" : "Hold to cancel for everyone", local.CancelProgress);
-            bar.SetHint("Same result for everyone · hold Esc — cancel · tap Esc — menu");
+            bar.SetHint($"Same result for everyone · hold {Bindings.Name(Bindings.Back)} — cancel · tap — menu");
         }
 
         private void BuildLegend(GroupSnapshot s)

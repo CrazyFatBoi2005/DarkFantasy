@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using DarkFantasy.Equipment;
 using DarkFantasy.Items;
@@ -39,7 +40,7 @@ namespace DarkFantasy.Inspection
         private void Update()
         {
             if (viewer.IsOpen && ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)) viewer.RequestClose();
-            if (!(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !viewer.IsOpen && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame) TryInspect();
+            if (!(GetComponent<DarkFantasy.Skeleton.SkeletonBody>()?.Controls) && !viewer.IsOpen && Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.Inspect, Key.R)].wasPressedThisFrame) TryInspect();
         }
     }
 }

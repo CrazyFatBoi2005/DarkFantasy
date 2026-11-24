@@ -237,7 +237,7 @@ namespace DarkFantasy.Hints
         {
             if (string.IsNullOrEmpty(phrase)) return string.Empty;
             return KeyMarkup.Replace(SafeText(phrase), match =>
-                "<nobr><space=0.22em><link=\"key\"><color=#EAB86B>" + match.Groups[1].Value.Trim()
+                "<nobr><space=0.22em><link=\"key\"><color=#EAB86B>" + DarkFantasy.UI.ControlBindings.HintLabel(match.Groups[1].Value.Trim())
                 + "</color></link><space=0.22em></nobr>");
         }
 

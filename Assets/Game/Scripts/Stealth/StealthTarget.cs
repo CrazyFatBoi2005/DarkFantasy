@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using DarkFantasy.Equipment;
 using UnityEngine;
@@ -91,7 +92,7 @@ namespace DarkFantasy.Stealth
                 return;
             }
             var keyboard = Keyboard.current;
-            intent = !DarkFantasy.UI.GameplayInputGate.Blocks(this) && keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed)
+            intent = !DarkFantasy.UI.GameplayInputGate.Blocks(this) && keyboard != null && (keyboard[Bindings.KeyFor(Bindings.Action.Crouch, Key.LeftCtrl)].isPressed || (Bindings.KeyFor(Bindings.Action.Crouch, Key.LeftCtrl) == Key.LeftCtrl && keyboard.rightCtrlKey.isPressed))
                 && DarkFantasy.UI.GameplayCursor.Locked && Time.timeScale > 0f;
         }
         private void LateUpdate()

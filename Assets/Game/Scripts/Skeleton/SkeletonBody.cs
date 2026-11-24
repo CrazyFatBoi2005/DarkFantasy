@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Feedback;
@@ -362,8 +363,8 @@ namespace DarkFantasy.Skeleton
                 var keys = Keyboard.current;
                 if (keys != null && skull.Location == PartLocation.World)
                 {
-                    var axis = new Vector3((keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0), 0,
-                        (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+                    var axis = new Vector3((keys[Bindings.KeyFor(Bindings.Action.Right, Key.D)].isPressed ? 1 : 0) - (keys[Bindings.KeyFor(Bindings.Action.Left, Key.A)].isPressed ? 1 : 0), 0,
+                        (keys[Bindings.KeyFor(Bindings.Action.Forward, Key.W)].isPressed ? 1 : 0) - (keys[Bindings.KeyFor(Bindings.Action.Backward, Key.S)].isPressed ? 1 : 0));
                     var heading = Quaternion.Euler(0, yaw, 0);
                     var direction = heading * axis;
                     if (Time.unscaledTime >= nextPullInput && (direction != Vector3.zero || lastPullInput != Vector3.zero))
@@ -372,9 +373,9 @@ namespace DarkFantasy.Skeleton
                         lastPullInput = direction;
                         nextPullInput = Time.unscaledTime + .06f;
                     }
-                    if (keys.spaceKey.wasPressedThisFrame)
+                    if (keys[Bindings.KeyFor(Bindings.Action.Jump, Key.Space)].wasPressedThisFrame)
                         world.Hop(BodyId, direction == Vector3.zero ? heading * Vector3.forward : direction);
-                    if (keys.eKey.wasReleasedThisFrame) ConsumeInteraction();
+                    if (keys[Bindings.KeyFor(Bindings.Action.AttachSkull, Key.E)].wasReleasedThisFrame) ConsumeInteraction();
                 }
             }
         }
