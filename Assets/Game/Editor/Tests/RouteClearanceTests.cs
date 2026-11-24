@@ -14,11 +14,10 @@ namespace DarkFantasy.EditorTests
         private Scene scene;
 
         [SetUp]
-        public void CreateScene() => scene = SceneManager.CreateScene("Route clearance test",
-            new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+        public void CreateScene() => scene = EditorSceneManager.NewPreviewScene();
 
         [TearDown]
-        public void CloseScene() => EditorSceneManager.CloseScene(scene, true);
+        public void CloseScene() => EditorSceneManager.ClosePreviewScene(scene);
 
         [Test]
         public void SamplingKeepsCornersAndRefusesToTruncateRequestedCoverage()
