@@ -1,4 +1,5 @@
 using System;
+using DarkFantasy.UI;
 using UnityEngine;
 
 namespace DarkFantasy.Map
@@ -9,49 +10,96 @@ namespace DarkFantasy.Map
         private RenderTexture plan;
         private Texture source;
         private readonly Texture2D[] buttonArt = new Texture2D[3];
-        internal GUIStyle Title { get; }
-        internal GUIStyle Caption { get; }
+        private readonly GUIStyle title, caption, button, selectedButton, keycap;
+        private static readonly Color Surface = new Color32(5, 6, 9, 255);
         internal GUIStyle Marker { get; }
-        internal GUIStyle Button { get; }
-        internal GUIStyle SelectedButton { get; }
         internal MapScreenArt()
         {
             var font = Resources.Load<Font>("Fonts/DepartureMono-Regular");
             var ink = new Color32(241, 230, 204, 255);
             var ash = new Color32(189, 186, 169, 255);
-            Title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 24, fontStyle = FontStyle.Normal };
-            Title.normal.textColor = ink;
-            Caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Caption.normal.textColor = ash;
+            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 24, alignment = TextAnchor.MiddleLeft };
+            title.normal.textColor = AshenUi.Bone;
+            caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            caption.normal.textColor = ash;
             Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
-            buttonArt[0] = FlatButton(new Color32(18, 21, 29, 255));
-            buttonArt[1] = FlatButton(new Color32(35, 38, 47, 255));
-            buttonArt[2] = FlatButton(new Color32(66, 67, 72, 255));
-            Button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 13,
+            buttonArt[0] = FlatButton(AshenUi.Panel, AshenUi.Rule);
+            buttonArt[1] = FlatButton(AshenUi.Selection, AshenUi.Rule);
+            buttonArt[2] = FlatButton(AshenUi.Selection, AshenUi.Ember);
+            button = new GUIStyle(GUI.skin.button) { font = font, fontSize = 13,
+                clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
-            Button.normal.background = buttonArt[0]; Button.normal.textColor = ash;
-            Button.hover.background = buttonArt[1]; Button.hover.textColor = ink;
-            Button.active.background = buttonArt[2]; Button.active.textColor = ink;
-            Button.onNormal.background = buttonArt[1]; Button.onNormal.textColor = ink;
-            Button.onHover.background = buttonArt[2]; Button.onHover.textColor = ink;
-            Button.onActive.background = buttonArt[2]; Button.onActive.textColor = ink;
-            SelectedButton = new GUIStyle(Button);
-            SelectedButton.normal.background = buttonArt[1]; SelectedButton.normal.textColor = ink;
+            button.normal.background = buttonArt[0]; button.normal.textColor = AshenUi.Bone;
+            button.hover.background = buttonArt[1]; button.hover.textColor = ink;
+            button.active.background = buttonArt[2]; button.active.textColor = ink;
+            selectedButton = new GUIStyle(button);
+            selectedButton.normal.background = buttonArt[2]; selectedButton.normal.textColor = AshenUi.Ember;
+            keycap = new GUIStyle(caption) { alignment = TextAnchor.MiddleCenter };
+            keycap.normal.background = buttonArt[0];
+            keycap.border = new RectOffset(1, 1, 1, 1);
         }
-        private static Texture2D FlatButton(Color32 fill)
+        private static Texture2D FlatButton(Color32 fill, Color32 rule)
         {
             var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false)
                 { name = "Atlas button", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[9];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = i == 4 ? fill : new Color32(66, 67, 72, 255);
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = i == 4 ? fill : rule;
             texture.SetPixels32(pixels); texture.Apply(false);
             return texture;
         }
-        internal void DrawBackground()
+        internal Rect DrawShell(MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle, string toggleKey,
+            out bool close)
         {
-            Fill(new Rect(0, 0, Screen.width, Screen.height), new Color32(18, 21, 29, 255));
-            Fill(new Rect(29, 128, Screen.width - 58, Screen.height - 187), new Color32(66, 67, 72, 255));
-            Fill(new Rect(30, 129, Screen.width - 60, Screen.height - 189), new Color32(5, 6, 9, 255));
-            Fill(new Rect(30, Screen.height - 55, Screen.width - 60, 1), new Color32(66, 67, 72, 255));
+            const float margin = 20f, gap = 6f, buttonHeight = 27f;
+            float width = Mathf.Max(1, Screen.width - margin * 2);
+            float right = margin + width;
+            Fill(new Rect(0, 0, Screen.width, Screen.height), Surface);
+            var panel = AshenUi.Panel;
+            panel.a = 1f;
+            Fill(new Rect(0, 0, Screen.width, 102), panel);
+            GUI.Label(new Rect(margin, 10, Mathf.Max(1, width - 100), 35), "Night Atlas", title);
+            if (width >= 400)
+                GUI.Label(new Rect(right - 180, 17, 80, 22), "North ↑", caption);
+            close = GUI.Button(new Rect(right - 88, 14, 88, buttonHeight), "Close", button);
+            GUI.Label(new Rect(margin, 45, 80, 20), "Floor", caption);
+            float styleWidth = Mathf.Clamp(width * .15f, 55f, 96f);
+            float stylesWidth = (styleWidth + gap) * pingStyles.Length - gap;
+            float stylesLeft = right - stylesWidth;
+            GUI.Label(new Rect(stylesLeft, 45, stylesWidth, 20), "Ping style", caption);
+            float floorWidth = Mathf.Clamp((stylesLeft - margin - gap * map.Floors.Length) / map.Floors.Length, 1f, 140f);
+            for (int i = 0; i < map.Floors.Length; i++)
+            {
+                var rect = new Rect(margin + i * (floorWidth + gap), 66, floorWidth, buttonHeight);
+                if (GUI.Button(rect, map.Floors[i].Label, floor == i ? selectedButton : button)) floor = i;
+            }
+            for (int i = 0; i < pingStyles.Length; i++)
+            {
+                var rect = new Rect(stylesLeft + i * (styleWidth + gap), 66, styleWidth, buttonHeight);
+                if (GUI.Button(rect, pingStyles[i], pingStyle == i ? selectedButton : button)) pingStyle = i;
+            }
+            bool compact = width < 540;
+            float footer = Screen.height - (compact ? 64 : 40);
+            var viewport = new Rect(margin, 104, width, Mathf.Max(1, footer - 112));
+            Fill(new Rect(viewport.x - 1, viewport.y - 1, viewport.width + 2, viewport.height + 2), AshenUi.Rule);
+            Fill(viewport, Surface);
+            Fill(new Rect(0, footer, Screen.width, Screen.height - footer), panel);
+            float x = margin;
+            x = Hint(x, footer + 8, toggleKey);
+            x = Hint(x + 4, footer + 8, "Esc", "Close") + 22;
+            x = Hint(x, footer + 8, "Wheel", "Zoom") + 22;
+            if (compact) { footer += 25; x = margin; }
+            x = Hint(x, footer + 8, "RMB", "Pan") + 22;
+            Hint(x, footer + 8, "LMB", "Ping");
+            return viewport;
+        }
+        private float Hint(float x, float y, string key, string action = "")
+        {
+            float width = Mathf.Ceil(keycap.CalcSize(new GUIContent(key)).x) + 12f;
+            GUI.Label(new Rect(x, y, width, 22), key, keycap);
+            if (action.Length == 0) return x + width;
+            float labelWidth = Mathf.Ceil(caption.CalcSize(new GUIContent(action)).x) + 6f;
+            GUI.Label(new Rect(x + width + 5, y, labelWidth, 22), action, caption);
+            return x + width + 5 + labelWidth;
         }
         private static void Fill(Rect rect, Color color)
         {

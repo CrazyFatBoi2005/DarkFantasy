@@ -85,7 +85,7 @@ namespace DarkFantasy.UI
                 SecondaryKey = target != null && inspect != null ? "R" : "",
                 SecondaryVerb = target != null && inspect != null ? "inspect" : "",
                 Held = held ? GameplayHudModel.SafeItemName(held) : "",
-                HeldKey = !canAct || !held ? "" : bound.IsChargingThrow ? throwKey : key,
+                HeldKey = !canAct || !held ? "" : (bound.IsChargingThrow || held.IsBulkyThrowable ? throwKey : key),
                 HeldVerb = !canAct || !held ? "" : bound.IsChargingThrow
                     ? "release to throw" : held.IsBulkyThrowable ? "release" : "put down",
                 Message = canAct ? bound.HudMessage : ""

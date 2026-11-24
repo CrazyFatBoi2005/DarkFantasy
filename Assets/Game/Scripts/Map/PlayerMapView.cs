@@ -56,7 +56,7 @@ namespace DarkFantasy.Map
         private MaterialPropertyBlock worldPingProperties;
         private static readonly int PingTintId = Shader.PropertyToID("_Tint");
         private static readonly int PingEffectId = Shader.PropertyToID("_Effect");
-        private static readonly string[] PingStyles = { "A · Ring", "B · Focus", "C · Stamp" };
+        private static readonly string[] PingStyles = { "Ring", "Focus", "Stamp" };
         private Vector2 pan;
         private int closedFrame = -1;
         private CursorLockMode previousLock;
@@ -302,19 +302,9 @@ namespace DarkFantasy.Map
         {
             if (screenArt == null) screenArt = new MapScreenArt();
             var d = session.Definition;
-            // Prepare the offscreen plan before IMGUI starts drawing this event.
+            var viewport = screenArt.DrawShell(d, ref floor, PingStyles, ref pingStyle, toggleKey.ToString(), out bool close);
+            if (close) { Close(); return; }
             Texture planTexture = d.Floors[floor].Plan ? screenArt.NightPlan(d.Floors[floor].Plan) : null;
-            screenArt.DrawBackground();
-            GUI.Label(new Rect(30, 18, Screen.width - 180, 32), "NIGHT ATLAS", screenArt.Title);
-            GUI.Label(new Rect(30, 54, Screen.width - 240, 23), "SHARED PARTY KNOWLEDGE    /    NORTH ↑", screenArt.Caption);
-            if (GUI.Button(new Rect(Screen.width - 142, 22, 112, 30), "CLOSE", screenArt.Button)) { Close(); return; }
-            for (int i = 0; i < d.Floors.Length; i++)
-                if (GUI.Button(new Rect(30 + i * 116, 87, 110, 28), (floor == i ? "• " : "") + d.Floors[i].Label, floor == i ? screenArt.SelectedButton : screenArt.Button)) { floor = i; }
-            int style = GUI.Toolbar(new Rect(Mathf.Max(270,Screen.width-320),87,290,28), pingStyle, PingStyles, screenArt.Button);
-            pingStyle = style;
-            GUI.Label(new Rect(30, Screen.height - 44, Screen.width - 60, 26),
-                $"{toggleKey} / Esc · close     Wheel · zoom     RMB · pan     LMB · ping", screenArt.Caption);
-            var viewport = new Rect(30, 129, Screen.width - 60, Screen.height - 189);
             GUI.BeginGroup(viewport);
             float fit = Mathf.Min(viewport.width / d.WorldBounds.width, viewport.height / d.WorldBounds.height);
             var size = d.WorldBounds.size * fit * zoom;
