@@ -35,7 +35,10 @@ namespace DarkFantasy.Frank
         private Camera victimCamera;
         private PoseCadenceHold victimCadence;
         private Vector3 eyeAtGrab;
-        private float eyeStarted, followedEyeHeight;
+        [Tooltip("Fraction of the normal field of view at the top of the lift.")]
+        [SerializeField, Range(.5f, 1f)] private float raisedGripFieldOfView = .72f;
+
+        private float eyeStarted, followedEyeHeight, eyeFieldOfView;
         private IDisposable actionLock;
         private Vector3 modelPosition;
         private Quaternion modelRotation;
@@ -265,6 +268,7 @@ namespace DarkFantasy.Frank
             {
                 eyeAtGrab = victimCamera.transform.position;
                 followedEyeHeight = eyeAtGrab.y;
+                eyeFieldOfView = victimCamera.fieldOfView;
             }
             eyeStarted = Time.time;
         }
@@ -322,6 +326,9 @@ namespace DarkFantasy.Frank
                 1f - Mathf.Exp(-26f * Time.deltaTime));
             Vector3 desired = eyeAtGrab + hunter.right * sway;
             desired.y = followedEyeHeight + dip;
+            // Tighten the portrait as the eye rises, so the winding arm stays below frame until it comes forward.
+            float portrait = SmoothProgress(.25f, .70f, followedEyeHeight - eyeAtGrab.y);
+            victimCamera.fieldOfView = eyeFieldOfView * Mathf.Lerp(1f, raisedGripFieldOfView, portrait);
             Vector3 eye = eyeClamp.Resolve(victim.transform, eyeAtGrab, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
 
             Vector3 look = HunterFace() + hunter.up * .13f - eye;
@@ -362,6 +369,7 @@ namespace DarkFantasy.Frank
             victimHead = null;
             victimModel = null;
             RestoreCameraVisibility();
+            if (victimCamera && initializedGrip) victimCamera.fieldOfView = eyeFieldOfView;
             victimCamera = null;
             victimRenderers = Array.Empty<Renderer>();
             if (victimCadence) victimCadence.PoseAlreadyStepped = false;
