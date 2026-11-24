@@ -5,7 +5,7 @@ Shader "DarkFantasy/Hints/World Lettering"
         _MainTex("Font atlas", 2D) = "white" {}
         _FaceColor("Dark fill", Color) = (0.015, 0.031, 0.056, 0.98)
         _OutlineColor("Blue thread", Color) = (0.35, 0.61, 0.79, 0.94)
-        _GlowColor("Backlight", Color) = (0.15, 0.39, 0.66, 0.65)
+        _GlowColor("Backlight", Color) = (0.14, 0.47, 0.83, 0.78)
         _OutlineWidth("Contour thickness", Range(0.02, 0.2)) = 0.085
         _GlowOuter("Backlight reach", Range(0.1, 0.45)) = 0.36
         _OutlineSoftness("TMP outline softness", Float) = 0
@@ -85,16 +85,19 @@ Shader "DarkFantasy/Hints/World Lettering"
                 float contour = (1 - smoothstep(width - antialias, width + antialias, abs(distance))) * _OutlineColor.a * (1 - small * 0.65);
                 float glow = 1 - smoothstep(0, _GlowOuter, max(0, -distance));
                 glow *= glow * _GlowColor.a * (1 - small * 0.55);
-                float phase = dot(input.positionWS, float3(5, 8, 3)) - _Time.y * 1.6;
-                float gleam = pow(saturate(sin(phase)), 12) * 0.16;
-                // Inline key emphasis changes the contour's brightness while keeping the shared blue palette.
-                float contrast = lerp(0.62, 1.0, saturate(input.color.r));
-                float3 light = _OutlineColor.rgb * (contrast + gleam);
+                float phase = dot(input.positionWS, float3(7, 11, 5)) - _Time.y * 1.6;
+                float gate = smoothstep(0.36, 0.88, sin(input.positionWS.x * 18 - input.positionWS.y * 7 + 1));
+                float spark = pow(saturate(sin(phase)), 14) * gate;
+                // The existing rich-text key tint also flags the few glyphs that should catch more light.
+                float key = smoothstep(0.10, 0.19, input.color.r - input.color.g);
+                float contrast = lerp(0.60, 1.0, saturate(input.color.r));
+                float3 light = lerp(_OutlineColor.rgb * contrast, float3(0.57, 0.90, 1), 0.26 * key);
+                float3 edgeLight = light + float3(0.45, 0.72, 0.94) * spark * 0.66;
 
                 float3 color = _GlowColor.rgb * glow;
                 float3 bodyColor = lerp(_FaceColor.rgb, light * 0.90, small);
                 color = lerp(color, bodyColor, face);
-                color = lerp(color, light, contour);
+                color = lerp(color, edgeLight, contour);
                 float alpha = 1 - (1 - glow) * (1 - face) * (1 - contour);
                 return half4(color * input.color.a, alpha * input.color.a);
             }

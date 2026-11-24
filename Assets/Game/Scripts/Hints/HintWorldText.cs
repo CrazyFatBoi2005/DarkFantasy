@@ -61,10 +61,12 @@ namespace DarkFantasy.Hints
         [SerializeField] private GameObject smokePrefab;
 
         private const string LetteringResource = "Hints/WorldHintLettering";
+        private const string BacklightResource = "Hints/WorldHintBacklight";
         // Decorative fonts have less ink at the same point size. Fit a larger starting size into the authored bounds.
         private const float LetteringSizeFactor = 1.38f;
         private TextMeshPro tmp;
-        private Material letteringMaterial;
+        private Material letteringMaterial, backlightMaterial;
+        private Mesh backlightMesh;
         private TMP_FontAsset materialFont;
         private ParticleSystem ashSystem;
         private Material ashMaterial;
@@ -203,13 +205,13 @@ namespace DarkFantasy.Hints
             if (textMaterial == null && letteringMaterial != null) fullSize *= LetteringSizeFactor;
             float scale = 1f;
             tmp.fontSize = fullSize;
-            tmp.ForceMeshUpdate();
+            tmp.ForceMeshUpdate(true);
             // preferredWidth/Height describe the UNWRAPPED text; the real layout inside the block is the rendered bounds.
             for (int i = 0; i < 6 && RenderedSize().y > maxHeightMeters && scale > minSizeFactor; i++)
             {
                 scale = Mathf.Max(minSizeFactor, scale * .85f);
                 tmp.fontSize = fullSize * scale;
-                tmp.ForceMeshUpdate();
+                tmp.ForceMeshUpdate(true);
             }
             var report = new FitReport
             {
@@ -217,6 +219,7 @@ namespace DarkFantasy.Hints
                 Height = RenderedSize().y, Width = RenderedSize().x, FontScale = scale, Missing = missing,
             };
             report.Overflows = report.Height > maxHeightMeters + .001f;
+            if (backlightMesh != null) UpdateBacklightMesh();
             return report;
         }
 
@@ -239,6 +242,70 @@ namespace DarkFantasy.Hints
                 lines[i] = "<color=#" + label + ">" + lines[i].Substring(0, colon) + "</color>  <color=#" + key + ">" + lines[i].Substring(colon + 2) + "</color>";
             }
             return string.Join("\n", lines);
+        }
+
+        private void EnsureBacklight()
+        {
+            if (backlightMesh != null || letteringMaterial == null || textMaterial != null) return;
+            var shader = Resources.Load<Shader>(BacklightResource);
+            if (shader == null) return;
+
+            var halo = new GameObject("World hint backlight");
+            halo.transform.SetParent(tmp.transform, false);
+            // Transparent render order puts the light behind the glyphs. A small local offset also keeps it against real scene depth.
+            halo.transform.localPosition = new Vector3(0f, 0f, .018f);
+            backlightMesh = new Mesh { name = "Hint line glow" };
+            backlightMesh.MarkDynamic();
+            halo.AddComponent<MeshFilter>().sharedMesh = backlightMesh;
+            var renderer = halo.AddComponent<MeshRenderer>();
+            backlightMaterial = new Material(shader) { name = "World hint backlight" };
+            renderer.sharedMaterial = backlightMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            tmp.ForceMeshUpdate(true);
+            UpdateBacklightMesh();
+        }
+
+        private void UpdateBacklightMesh()
+        {
+            var info = tmp.textInfo;
+            var vertices = new List<Vector3>(info.lineCount * 4);
+            var uvs = new List<Vector2>(info.lineCount * 4);
+            var triangles = new List<int>(info.lineCount * 6);
+            for (int i = 0; i < info.lineCount; i++)
+            {
+                var line = info.lineInfo[i];
+                if (line.visibleCharacterCount == 0) continue;
+                var min = line.lineExtents.min;
+                var max = line.lineExtents.max;
+                float height = max.y - min.y;
+                if (height <= 0f || max.x <= min.x) continue;
+
+                float middle = (min.y + max.y) * .5f;
+                float halfHeight = height * 1.12f;
+                float horizontalPadding = height * .55f;
+                float left = min.x - horizontalPadding, right = max.x + horizontalPadding;
+                int first = vertices.Count;
+                vertices.Add(new Vector3(left, middle - halfHeight));
+                vertices.Add(new Vector3(right, middle - halfHeight));
+                vertices.Add(new Vector3(right, middle + halfHeight));
+                vertices.Add(new Vector3(left, middle + halfHeight));
+                uvs.Add(Vector2.zero);
+                uvs.Add(Vector2.right);
+                uvs.Add(Vector2.one);
+                uvs.Add(Vector2.up);
+                triangles.Add(first);
+                triangles.Add(first + 1);
+                triangles.Add(first + 2);
+                triangles.Add(first);
+                triangles.Add(first + 2);
+                triangles.Add(first + 3);
+            }
+
+            backlightMesh.Clear();
+            backlightMesh.SetVertices(vertices);
+            backlightMesh.SetUVs(0, uvs);
+            backlightMesh.SetTriangles(triangles, 0);
         }
 
         private Vector2 RenderedSize()
@@ -296,6 +363,7 @@ namespace DarkFantasy.Hints
             if (Phase == phase) return;
             Phase = phase;
             if (tmp != null) tmp.gameObject.SetActive(phase != HintTextPhase.Hidden);
+            if (phase == HintTextPhase.Appearing) EnsureBacklight();
             SetAsh(phase == HintTextPhase.Appearing || phase == HintTextPhase.Disappearing);
             PhaseChanged?.Invoke(phase);
         }
@@ -341,6 +409,7 @@ namespace DarkFantasy.Hints
             if (Phase != HintTextPhase.Hidden)
             {
                 var c = color; c.a = color.a * alpha; tmp.color = c;
+                if (backlightMaterial != null) backlightMaterial.SetFloat("_Opacity", c.a);
             }
         }
 
@@ -382,6 +451,8 @@ namespace DarkFantasy.Hints
             ApplyText(phrase);
             tmp.gameObject.SetActive(true);
             tmp.color = color;
+            EnsureBacklight();
+            if (backlightMaterial != null) backlightMaterial.SetFloat("_Opacity", color.a);
         }
 
         public void Configure(string phrase, float width, float maxHeight, float lineHeight)
@@ -433,11 +504,15 @@ namespace DarkFantasy.Hints
             {
                 if (letteringMaterial != null) Destroy(letteringMaterial);
                 if (ashMaterial != null) Destroy(ashMaterial);
+                if (backlightMaterial != null) Destroy(backlightMaterial);
+                if (backlightMesh != null) Destroy(backlightMesh);
             }
             else
             {
                 if (letteringMaterial != null) DestroyImmediate(letteringMaterial);
                 if (ashMaterial != null) DestroyImmediate(ashMaterial);
+                if (backlightMaterial != null) DestroyImmediate(backlightMaterial);
+                if (backlightMesh != null) DestroyImmediate(backlightMesh);
             }
         }
 

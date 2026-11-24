@@ -46,6 +46,15 @@ namespace DarkFantasy.EditorTests
             Assert.IsNull(text.Label.GetComponentInParent<Canvas>());
             Assert.AreSame(text.Label.font.atlasTexture, text.Label.fontSharedMaterial.mainTexture);
 
+            var backlight = text.Label.transform.Find("World hint backlight");
+            Assert.IsNotNull(backlight);
+            Assert.Greater(backlight.localPosition.z, 0f, "glow sits behind the front of the world lettering");
+            Assert.AreEqual("DarkFantasy/Hints/World Backlight", backlight.GetComponent<MeshRenderer>().sharedMaterial.shader.name);
+            var info = text.Label.textInfo;
+            int visibleLines = info.lineInfo.Take(info.lineCount).Count(line => line.visibleCharacterCount > 0);
+            Assert.Greater(visibleLines, 0);
+            Assert.AreEqual(4 * visibleLines, backlight.GetComponent<MeshFilter>().sharedMesh.vertexCount, "one soft strip per visible line");
+
             text.ApplyText("Встань на плиту — ёмкость № 2");
             Assert.That(text.Label.font.faceInfo.familyName, Does.Contain("Bona Nova"));
             Assert.IsEmpty(text.MissingGlyphs);

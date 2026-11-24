@@ -126,13 +126,13 @@ namespace DarkFantasy.Hints
                 float angle = i * 2f * Mathf.PI / segments;
                 circle[i] = new Vector3(Mathf.Cos(angle) * .55f, .07f, Mathf.Sin(angle) * .55f);
             }
-            targetRing = DrawThread("Target ring", circle, .14f, true, threadMaterial);
+            targetRing = DrawThread("Target ring", circle, .22f, true, threadMaterial);
             pointer = DrawThread("Downward mark", new[]
             {
                 new Vector3(-.31f, 1.48f, 0f),
                 new Vector3(0f, 1.17f, 0f),
                 new Vector3(.31f, 1.48f, 0f),
-            }, .14f, false, markerMaterial != null ? markerMaterial : threadMaterial);
+            }, .22f, false, markerMaterial != null ? markerMaterial : threadMaterial);
         }
 
         private LineRenderer DrawThread(string name, Vector3[] points, float width, bool loop, Material material)
