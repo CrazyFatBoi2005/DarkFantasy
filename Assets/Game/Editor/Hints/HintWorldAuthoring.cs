@@ -11,7 +11,7 @@ namespace DarkFantasy.EditorTools
         private static void CreateText(MenuCommand command)
         {
             var parent = command.context as GameObject;
-            var text = HintWorldText.Create(NewId("text"), "Jump: Space", Vector3.zero, Quaternion.identity,
+            var text = HintWorldText.Create(NewId("text"), "Jump: [key:Space]", Vector3.zero, Quaternion.identity,
                 HintTextAnchor.Floating);
             SelectCreated(text.gameObject, parent, "World Hint Text");
         }

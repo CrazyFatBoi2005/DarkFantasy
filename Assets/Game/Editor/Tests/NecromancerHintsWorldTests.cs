@@ -62,6 +62,32 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void OnlyExplicitControlReferencesGetKeycapsAndAReplacementClearsThem()
+        {
+            var text = Track(HintWorldText.Create("t.keycaps", "", Vector3.zero, Quaternion.identity));
+            text.ShowForCapture("Hold [key:Ctrl] + [key:Left Mouse].\nGate: closed");
+            var info = text.Label.textInfo;
+            Assert.AreEqual(2, info.linkCount);
+            Assert.AreEqual("Ctrl", info.linkInfo[0].GetLinkText());
+            Assert.AreEqual("Left Mouse", info.linkInfo[1].GetLinkText());
+            var caps = text.Label.transform.Find("World hint keycaps");
+            Assert.IsNotNull(caps);
+            var mesh = caps.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(8, mesh.vertexCount, "each physical button gets a world quad");
+            Assert.Greater(caps.localPosition.z, 0, "plates sit behind the lettering");
+            Assert.Less(caps.GetComponent<MeshRenderer>().sharedMaterial.renderQueue,
+                text.Label.fontSharedMaterial.renderQueue, "letters draw over the plates");
+
+            text.ApplyText("Gate: closed");
+            Assert.Zero(mesh.vertexCount);
+
+            var arrows = text.ApplyText("Choose: [key:↑] [key:↓]");
+            Assert.IsEmpty(arrows.Missing);
+            Assert.AreEqual(2, text.Label.textInfo.linkCount);
+            Assert.AreEqual(8, mesh.vertexCount);
+        }
+
+        [Test]
         public void MissingGlyphsAreReportedNotHidden()
         {
             Assert.IsFalse(HintFontProvider.Covers(null, "abc", out var missing));

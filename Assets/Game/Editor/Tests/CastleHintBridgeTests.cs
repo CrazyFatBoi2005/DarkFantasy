@@ -160,7 +160,7 @@ namespace DarkFantasy.EditorTests
             CollectionAssert.Contains(port.Calls, "show castle.c1.jump.text 10");
             CollectionAssert.Contains(port.Calls, "signal castle.c1.jump.sig 10 True");
             Assert.IsFalse(port.Calls.Any(c => c.Contains(" 11") || c.Contains("c2")), "The other player's corridor is untouched");
-            Assert.AreEqual("Jump: Space", port.Texts["castle.c1.jump.text"], "The gap needs no sprint: only the jump is named");
+            Assert.AreEqual("Jump: [key:Space]", port.Texts["castle.c1.jump.text"], "The gap needs no sprint: only the jump is named");
         }
 
         [Test]
@@ -369,7 +369,7 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void TheStealthWorldTextNamesTheKeyAndTheWaitingRule()
         {
-            Assert.AreEqual("Sneak: hold Ctrl\nGo when he turns away", CastleHintLines.Control(TutorialStep.Stealth, CastleKeyNames.Default));
+            Assert.AreEqual("Sneak: hold [key:Ctrl]\nGo when he turns away", CastleHintLines.Control(TutorialStep.Stealth, CastleKeyNames.Default));
         }
 
         [Test]

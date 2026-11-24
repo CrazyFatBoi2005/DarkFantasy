@@ -90,7 +90,7 @@ Shader "DarkFantasy/Hints/World Lettering"
                 float phase = dot(input.positionWS, float3(7, 11, 5)) - _Time.y * 1.6;
                 float gate = smoothstep(0.36, 0.88, sin(input.positionWS.x * 18 - input.positionWS.y * 7 + 1));
                 float spark = pow(saturate(sin(phase)), 14) * gate;
-                // The existing rich-text key tint also flags the few glyphs that should catch more light.
+                // Explicit key spans keep a light face against the dark world-space keycap.
                 float key = smoothstep(0.10, 0.19, input.color.r - input.color.g);
                 float contrast = lerp(0.74, 1.0, saturate(input.color.r));
                 float3 light = lerp(_OutlineColor.rgb * contrast, float3(0.57, 0.90, 1), 0.26 * key);
@@ -98,6 +98,7 @@ Shader "DarkFantasy/Hints/World Lettering"
 
                 float3 color = _GlowColor.rgb * glow;
                 float3 bodyColor = lerp(_FaceColor.rgb, light * 0.94, small);
+                bodyColor = lerp(bodyColor, float3(0.69, 0.84, 0.93), key);
                 color = lerp(color, bodyColor, face);
                 color = lerp(color, edgeLight, contour);
                 float alpha = 1 - (1 - glow) * (1 - face) * (1 - contour);

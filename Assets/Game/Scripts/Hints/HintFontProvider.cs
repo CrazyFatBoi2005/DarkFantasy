@@ -61,13 +61,20 @@ namespace DarkFantasy.Hints
         {
             yield return slot;
             yield return AuthoredFont;
-            if (ContainsCyrillic(text))
+            bool prefersCyrillic = ContainsCyrillic(text);
+            if (prefersCyrillic)
             {
                 if (cyrillic == null) cyrillic = LoadLettering(CyrillicResource);
                 yield return cyrillic;
             }
             if (latin == null) latin = LoadLettering(LatinResource);
             yield return latin;
+            // The second world face covers control symbols such as the up and down arrows.
+            if (!prefersCyrillic)
+            {
+                if (cyrillic == null) cyrillic = LoadLettering(CyrillicResource);
+                yield return cyrillic;
+            }
             var projectDefault = TMP_Settings.instance != null ? TMP_Settings.defaultFontAsset : null;
             yield return projectDefault;
             if (!triedDefault && projectDefault != null && projectDefault.sourceFontFile != null)

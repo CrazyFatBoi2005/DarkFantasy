@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
@@ -26,7 +27,7 @@ namespace DarkFantasy.Hints
     /// smokePrefab (replaces the placeholder ash particles).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class HintWorldText : MonoBehaviour
+    public sealed partial class HintWorldText : MonoBehaviour
     {
         private static readonly Dictionary<string, HintWorldText> registry = new Dictionary<string, HintWorldText>();
         public static readonly List<HintWorldText> All = new List<HintWorldText>();
@@ -139,7 +140,7 @@ namespace DarkFantasy.Hints
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.textWrappingMode = TextWrappingModes.Normal;
             tmp.overflowMode = TextOverflowModes.Overflow;
-            tmp.richText = true;   // colour tags come only from Present(); the phrase itself is stripped of tags
+            tmp.richText = true;   // TMP tags come only from the world hint formatter.
             tmp.raycastTarget = false;
             tmp.OnPreRenderText += OnPreRenderText;
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
@@ -195,7 +196,7 @@ namespace DarkFantasy.Hints
             if (!built) { built = true; BuildLabel(); return ApplyText(phrase); }
             phrase = phrase ?? string.Empty;
             shownText = phrase;
-            var font = HintFontProvider.Resolve(fontSlot, phrase, out var missing);
+            var font = HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(phrase), "$1"), out var missing);
             MissingGlyphs = missing;
             if (font != null && tmp.font != font) tmp.font = font;
             ApplyLettering();
@@ -211,7 +212,7 @@ namespace DarkFantasy.Hints
             tmp.fontSize = fullSize;
             tmp.ForceMeshUpdate(true);
             // preferredWidth/Height describe the UNWRAPPED text; the real layout inside the block is the rendered bounds.
-            for (int i = 0; i < 6 && RenderedSize().y > maxHeightMeters && scale > minSizeFactor; i++)
+            for (int i = 0; i < 6 && IsTooLarge() && scale > minSizeFactor; i++)
             {
                 scale = Mathf.Max(minSizeFactor, scale * .85f);
                 tmp.fontSize = fullSize * scale;
@@ -222,30 +223,22 @@ namespace DarkFantasy.Hints
                 LineCount = tmp.textInfo != null ? tmp.textInfo.lineCount : 0,
                 Height = RenderedSize().y, Width = RenderedSize().x, FontScale = scale, Missing = missing,
             };
-            report.Overflows = report.Height > maxHeightMeters + .001f;
+            report.Overflows = IsTooLarge();
+            UpdateKeycaps();
             if (backlightMesh != null) UpdateBacklightMesh();
             return report;
         }
 
-        /// <summary>Different vertex values preserve key emphasis in both the blue contour and authored materials.</summary>
-        public static readonly Color LabelColor = new Color(.66f, .63f, .57f), KeyColor = new Color(.92f, .72f, .42f);
+        private static readonly Regex KeyMarkup = new Regex(@"\[key:([^\[\]\r\n]+)\]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static string SafeText(string phrase) => phrase.Replace("<", string.Empty).Replace(">", string.Empty);
 
-        /// <summary>
-        /// Presentation of a phrase. Every line of the form "Action: key" gives the key more contrast.
-        /// Tags typed into the phrase are removed so the phrase cannot inject markup.
-        /// </summary>
+        /// <summary>Turn each authored [key:…] reference into one nonbreaking span with room for the world keycap.</summary>
         public static string Present(string phrase)
         {
             if (string.IsNullOrEmpty(phrase)) return string.Empty;
-            var lines = phrase.Replace("<", string.Empty).Replace(">", string.Empty).Split('\n');
-            string label = ColorUtility.ToHtmlStringRGB(LabelColor), key = ColorUtility.ToHtmlStringRGB(KeyColor);
-            for (int i = 0; i < lines.Length; i++)
-            {
-                int colon = lines[i].IndexOf(": ", StringComparison.Ordinal);
-                if (colon <= 0 || colon > 40) continue;
-                lines[i] = "<color=#" + label + ">" + lines[i].Substring(0, colon) + "</color>  <color=#" + key + ">" + lines[i].Substring(colon + 2) + "</color>";
-            }
-            return string.Join("\n", lines);
+            return KeyMarkup.Replace(SafeText(phrase), match =>
+                "<nobr><space=0.22em><link=\"key\"><color=#EAB86B>" + match.Groups[1].Value.Trim()
+                + "</color></link><space=0.22em></nobr>");
         }
 
         private void EnsureBacklight()
@@ -316,6 +309,12 @@ namespace DarkFantasy.Hints
         {
             var b = tmp.textBounds.size;
             return new Vector2(b.x, b.y);
+        }
+
+        private bool IsTooLarge()
+        {
+            var size = RenderedSize();
+            return size.y > maxHeightMeters + .001f || (tmp.textInfo.linkCount > 0 && size.x > widthMeters + .01f);
         }
 
         /// <summary>Measures a phrase, then restores the current words.</summary>
@@ -413,6 +412,7 @@ namespace DarkFantasy.Hints
             if (Phase != HintTextPhase.Hidden)
             {
                 var c = color; c.a = color.a * alpha; tmp.color = c;
+                if (keycapMaterial != null) keycapMaterial.SetFloat("_Opacity", c.a);
                 if (backlightMaterial != null) backlightMaterial.SetFloat("_Opacity", c.a);
             }
         }
@@ -444,13 +444,18 @@ namespace DarkFantasy.Hints
         {
             float amplitude = worldStyle != null ? worldStyle.GlyphDriftPerPoint : HintWorldStyle.DefaultGlyphDrift;
             bool moved = false;
+            int keyIndex = 0;
             for (int i = 0; i < info.characterCount; i++)
             {
                 ref var glyph = ref info.characterInfo[i];
                 if (!glyph.isVisible) continue;
 
+                while (keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex + info.linkInfo[keyIndex].linkTextLength)
+                    keyIndex++;
+                bool isKey = keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex;
                 float speed = 1.2f + (i % 3) * .13f;
-                var offset = Vector3.up * (amplitude * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
+                var offset = isKey ? Vector3.zero
+                    : Vector3.up * (amplitude * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
                 var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
                 int first = glyph.vertexIndex;
                 // TMP's laid-out corners stay at rest, so each glyph moves as a whole without drift accumulating.
@@ -491,6 +496,7 @@ namespace DarkFantasy.Hints
             tmp.color = color;
             EnsureBacklight();
             if (backlightMaterial != null) backlightMaterial.SetFloat("_Opacity", color.a);
+            if (keycapMaterial != null) keycapMaterial.SetFloat("_Opacity", color.a);
         }
 
         public void Configure(string phrase, float width, float maxHeight, float lineHeight)
@@ -502,7 +508,7 @@ namespace DarkFantasy.Hints
         /// <summary>Checks the glyph coverage of the configured phrase against the font chain. Used by the editor validator.</summary>
         public bool ValidateGlyphs(out string report)
         {
-            HintFontProvider.Resolve(fontSlot, text, out var missing);
+            HintFontProvider.Resolve(fontSlot, KeyMarkup.Replace(SafeText(text ?? string.Empty), "$1"), out var missing);
             report = string.IsNullOrEmpty(missing) ? "World text '" + id + "': all glyphs covered." : "World text '" + id + "': missing glyphs " + missing;
             return string.IsNullOrEmpty(missing);
         }
@@ -544,6 +550,8 @@ namespace DarkFantasy.Hints
                 if (ashMaterial != null) Destroy(ashMaterial);
                 if (backlightMaterial != null) Destroy(backlightMaterial);
                 if (backlightMesh != null) Destroy(backlightMesh);
+                if (keycapMaterial != null) Destroy(keycapMaterial);
+                if (keycapMesh != null) Destroy(keycapMesh);
             }
             else
             {
@@ -551,6 +559,8 @@ namespace DarkFantasy.Hints
                 if (ashMaterial != null) DestroyImmediate(ashMaterial);
                 if (backlightMaterial != null) DestroyImmediate(backlightMaterial);
                 if (backlightMesh != null) DestroyImmediate(backlightMesh);
+                if (keycapMaterial != null) DestroyImmediate(keycapMaterial);
+                if (keycapMesh != null) DestroyImmediate(keycapMesh);
             }
         }
 
