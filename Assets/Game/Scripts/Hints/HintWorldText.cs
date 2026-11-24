@@ -62,9 +62,7 @@ namespace DarkFantasy.Hints
 
         private const string LetteringResource = "Hints/WorldHintLettering";
         private const string BacklightResource = "Hints/WorldHintBacklight";
-        // Decorative fonts have less ink at the same point size. Fit a larger starting size into the authored bounds.
-        private const float LetteringSizeFactor = 1.38f;
-        private const float GlyphDriftPerPoint = .0048f;
+        private HintWorldStyle worldStyle;
         private TextMeshPro tmp;
         private Material letteringMaterial, backlightMaterial;
         private Mesh backlightMesh;
@@ -134,6 +132,7 @@ namespace DarkFantasy.Hints
 
         private void BuildLabel()
         {
+            worldStyle = HintWorldStyle.Shared;
             var go = new GameObject("Text");
             go.transform.SetParent(transform, false);
             tmp = go.AddComponent<TextMeshPro>();
@@ -167,7 +166,7 @@ namespace DarkFantasy.Hints
                 letteringMaterial = new Material(shader) { name = "World hint lettering" };
                 letteringMaterial.EnableKeyword("GLOW_ON");
                 tmp.extraPadding = true;
-                tmp.characterSpacing = .8f;
+                tmp.characterSpacing = worldStyle != null ? worldStyle.CharacterSpacing : HintWorldStyle.DefaultSpacing;
             }
 
             if (materialFont != font)
@@ -205,7 +204,9 @@ namespace DarkFantasy.Hints
             tmp.rectTransform.sizeDelta = new Vector2(widthMeters, maxHeightMeters);
             // TextMeshPro 3D: one font size unit is a tenth of a metre; a line is about 1.2 times the font size.
             float fullSize = lineHeightMeters * 10f / 1.2f;
-            if (textMaterial == null && letteringMaterial != null) fullSize *= LetteringSizeFactor;
+            // Decorative fonts have less ink at the same point size. Fit a larger starting size into the authored bounds.
+            if (textMaterial == null && letteringMaterial != null)
+                fullSize *= worldStyle != null ? worldStyle.LetteringSize : HintWorldStyle.DefaultLetteringSize;
             float scale = 1f;
             tmp.fontSize = fullSize;
             tmp.ForceMeshUpdate(true);
@@ -441,6 +442,7 @@ namespace DarkFantasy.Hints
 
         private bool ApplyGlyphDrift(TMP_TextInfo info, float seconds)
         {
+            float amplitude = worldStyle != null ? worldStyle.GlyphDriftPerPoint : HintWorldStyle.DefaultGlyphDrift;
             bool moved = false;
             for (int i = 0; i < info.characterCount; i++)
             {
@@ -448,7 +450,7 @@ namespace DarkFantasy.Hints
                 if (!glyph.isVisible) continue;
 
                 float speed = 1.2f + (i % 3) * .13f;
-                var offset = Vector3.up * (GlyphDriftPerPoint * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
+                var offset = Vector3.up * (amplitude * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
                 var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
                 int first = glyph.vertexIndex;
                 // TMP's laid-out corners stay at rest, so each glyph moves as a whole without drift accumulating.
