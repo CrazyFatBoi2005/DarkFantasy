@@ -83,6 +83,7 @@ namespace DarkFantasy.Frank
         private Animator animator;
         private PoseCadenceHold cadence;
         private Transform[] strikeJoints;
+        private FrankPunchFist punchFist;
         private ConveyorLevel level;
         private Transform spine, chest, neck, head, leftArm, rightArm, leftFoot, rightFoot;
         private Transform leftElbow, rightElbow, leftWrist, rightWrist;
@@ -109,6 +110,7 @@ namespace DarkFantasy.Frank
                 rightElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
                 leftWrist = animator.GetBoneTransform(HumanBodyBones.LeftHand);
                 rightWrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
+                if (plantedStrike && Application.isPlaying) punchFist = FrankPunchFist.Create(GetComponentInChildren<SkinnedMeshRenderer>(), rightWrist, rightElbow);
                 leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
             }
@@ -116,7 +118,13 @@ namespace DarkFantasy.Frank
 
         private void Start() => level = FindFirstObjectByType<ConveyorLevel>();
 
-        private void OnDisable() { if (cadence) cadence.PoseAlreadyStepped = false; }
+        private void OnDisable()
+        {
+            if (cadence) cadence.PoseAlreadyStepped = false;
+            punchFist?.Set(0f);
+        }
+
+        private void OnDestroy() => punchFist?.Dispose();
 
         private void OnEnable()
         {
@@ -167,19 +175,29 @@ namespace DarkFantasy.Frank
         {
             if (Attack != FrankAttack.None)
             {
-                if (strikeJoints != null)
+                if (ApplyStrikePose(AttackFrame))
                 {
-                    plantedStrike.Apply(strikeJoints, AttackFrame);
-                    Transform torso = chest ? chest : spine;
-                    FrankCoatClearance.Aim(torso, leftArm, leftElbow, leftWrist, leftWrist.position);
-                    FrankCoatClearance.Aim(torso, rightArm, rightElbow, rightWrist, rightWrist.position);
+                    float closing = Mathf.InverseLerp(GrabFrame - 1, GrabFrame + 2, AttackFrame);
+                    float release = Mathf.InverseLerp(FaceHitFrame + 7, FaceHitFrame + 3, AttackFrame);
+                    punchFist?.Set(100f * closing * release);
                 }
                 return;
             }
+            punchFist?.Set(0f);
             SpreadArms(armSpread + huntExtraSpread * HuntWeight);
             ApplySwagger(walkWeight * (1f - .6f * HuntWeight), Mathf.Exp(-dipTimer / stepDipSeconds));
             ApplyHuntPose();
             DetectSteps();
+        }
+
+        internal bool ApplyStrikePose(int frame)
+        {
+            if (strikeJoints == null) return false;
+            plantedStrike.Apply(strikeJoints, frame);
+            Transform torso = chest ? chest : spine;
+            FrankCoatClearance.Aim(torso, leftArm, leftElbow, leftWrist, leftWrist.position);
+            FrankCoatClearance.Aim(torso, rightArm, rightElbow, rightWrist, rightWrist.position);
+            return true;
         }
 
         /// <summary>Editor captures: binds the bones and applies the hunt layer at a given weight and time, without Play Mode.</summary>

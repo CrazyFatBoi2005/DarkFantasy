@@ -12,12 +12,16 @@ namespace DarkFantasy.Frank
     public sealed class FrankGrabPose : MonoBehaviour
     {
         private const SkeletonSlot GrabShoulder = SkeletonSlot.LeftArm;
+        private const int PunchChamberFrame = FrankCharacter.FaceHitFrame - 2;
+        private const float ChamberPhase = (float)(PunchChamberFrame - FrankCharacter.GrabFrame)
+            / (FrankCharacter.FaceHitFrame - FrankCharacter.GrabFrame);
 
         private Transform victimShoulder, victimHead, victimModel, hunter, hunterHead, hunterChest;
         private Arm holdingArm, strikingArm, wristBrace, forearmBrace;
-        private Vector3 gripStart, gripPull, fistWindup, gazeTarget;
+        private FrankCharacter character;
+        private Vector3 gripStart, gripPull, fistWindup, fistContact, strokeDirection, gazeTarget;
         private Quaternion wristRest;
-        private bool initializedGrip, sampledWindup;
+        private bool initializedGrip, sampledWindup, followingStroke;
         private SkeletonBody victim;
         private WatcherGrabReaction reaction;
         private WatcherFloatingSkull floatingSkull;
@@ -36,6 +40,7 @@ namespace DarkFantasy.Frank
         {
             var animator = GetComponent<Animator>();
             if (!animator.isHuman) return;
+            character = GetComponent<FrankCharacter>();
             hunterHead = animator.GetBoneTransform(HumanBodyBones.Head);
             hunterChest = animator.GetBoneTransform(HumanBodyBones.Chest);
             if (!hunterChest) hunterChest = animator.GetBoneTransform(HumanBodyBones.Spine);
@@ -46,13 +51,23 @@ namespace DarkFantasy.Frank
         public bool CanHold(Transform member) => holdingArm.Ready && strikingArm.Ready && member.TryGetComponent<SkeletonBody>(out var body) &&
             body.Model && body.Model.transform != member && body.Socket(GrabShoulder);
 
-        public void Present(Transform member, Transform facing, float phase)
+        public void Present(Transform member, Transform facing, float phase, bool followThrough)
         {
-            if (victim && victim.AshDead) member = null;
-            if (!member || !victim || victim.transform != member)
+            if (victim && victim.AshDead)
+            {
+                followingStroke = sampledWindup;
+                member = null;
+            }
+            if (!member)
+            {
+                if (followThrough && sampledWindup) followingStroke = true;
+                ReleaseVictim();
+                return;
+            }
+            if (!victim || victim.transform != member)
             {
                 Release();
-                if (!member || !CanHold(member) || !member.TryGetComponent(out victim) || victim.AshDead) return;
+                if (!CanHold(member) || !member.TryGetComponent(out victim) || victim.AshDead) return;
                 victimModel = victim.Model.transform;
                 reaction = victim.GetComponent<WatcherGrabReaction>();
                 floatingSkull = victim.Model.GetComponent<WatcherFloatingSkull>();
@@ -76,46 +91,112 @@ namespace DarkFantasy.Frank
         {
             if (!victim || victim.AshDead || !hunter || !holdingArm.Ready || !victimShoulder)
             {
-                if (actionLock != null) Release();
+                if (actionLock != null) ReleaseVictim();
+                if (followingStroke && character && hunter) PosePunchRecovery();
                 return;
             }
 
+            PlaceHeldVictim(progress);
+            if (!sampledWindup && progress >= ChamberPhase && character)
+                PlanStraightPunch();
+
+            PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
+            if (floatingSkull) floatingSkull.SnapToLivingPose();
+            PoseStraightPunch();
+
+            if (victimCamera && victimCamera.isActiveAndEnabled)
+                PositionFirstPersonEye();
+        }
+
+        private void PlaceHeldVictim(float phase)
+        {
             victimModel.GetLocalPositionAndRotation(out modelPosition, out modelRotation);
             applied = true;
-            if (reaction) reaction.Sample(victim.Model, progress, 1f);
+            if (reaction) reaction.Sample(victim.Model, phase, 1f);
             Quaternion faceHunter = Quaternion.LookRotation(-hunter.forward);
             victimModel.rotation = faceHunter * Quaternion.Euler(-8f, 0f, 9f) * modelRotation;
             if (!initializedGrip) InitializeGrip();
-            float lift = SmoothProgress(.04f, .72f, progress);
-            float draw = SmoothProgress(.10f, .65f, progress);
+            float lift = SmoothProgress(.04f, .72f, phase);
+            float draw = SmoothProgress(.10f, .65f, phase);
             Vector3 wristTarget = hunter.TransformPoint(gripStart + Vector3.up * (.19f * lift) + gripPull * draw);
-            float followTorso = .45f * SmoothProgress(.35f, 1f, progress);
+            float followTorso = .45f * SmoothProgress(.35f, 1f, phase);
             wristTarget = Vector3.Lerp(wristTarget, holdingArm.Wrist.position, followTorso);
             FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist, wristTarget);
             holdingArm.Wrist.rotation = hunter.rotation * wristRest;
 
-            // The hands and shoulder read the same solved arm, so they cannot pull it in different directions.
             Vector3 palm = holdingArm.Wrist.position + hunter.forward * .035f;
             victimModel.position += palm - victimShoulder.position;
-            // A hanging Watcher folds toward the grabbing arm. Pivot around the shoulder so the skull remains in front of the collar.
+            // Rotate about the secured shoulder so the skull stays in front of the collar through the lift.
             Vector3 crown = FacePoint() - palm;
             Vector3 clearCrown = hunterChest.up + hunterChest.forward * .45f - hunterChest.right * .30f;
             Quaternion liftTurn = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(crown, clearCrown), 80f * lift);
             victimModel.rotation = liftTurn * victimModel.rotation;
             victimModel.position += palm - victimShoulder.position;
-            float strike = SmoothProgress(.62f, .96f, progress);
-            PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
-            if (floatingSkull) floatingSkull.SnapToLivingPose();
+        }
 
+        private Vector3 PunchSide => Vector3.ProjectOnPlane(strikingArm.Shoulder.position - holdingArm.Shoulder.position, hunter.up).normalized;
+        private Vector3 ElbowPole => -hunter.up + PunchSide * .35f;
+
+        private void ChamberFist(float weight)
+        {
+            Vector3 chamber = strikingArm.Shoulder.position + hunter.forward * .24f - PunchSide * .045f - hunter.up * .15f;
+            Vector3 wrist = Vector3.Lerp(strikingArm.Wrist.position, chamber, weight);
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist, wrist, ElbowPole);
+        }
+
+        private void PlanStraightPunch()
+        {
+            // Sample the pair at contact so the final target stays fixed while Frank steps through the strike.
+            if (!character.ApplyStrikePose(PunchChamberFrame)) return;
+            ChamberFist(1f);
+            Vector3 start = strikingArm.Wrist.position;
+
+            RestorePose();
+            character.ApplyStrikePose(FrankCharacter.FaceHitFrame);
+            PlaceHeldVictim(1f);
             Vector3 face = FacePoint();
-            if (!sampledWindup || progress < .62f) fistWindup = strikingArm.Wrist.position;
+            Vector3 end = face - (face - start).normalized * .105f;
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist, end, ElbowPole);
+            fistWindup = hunter.InverseTransformPoint(start);
+            fistContact = hunter.InverseTransformPoint(strikingArm.Wrist.position);
+            strokeDirection = (fistContact - fistWindup).normalized;
             sampledWindup = true;
-            Vector3 toFace = (face - strikingArm.Shoulder.position).normalized;
-            Vector3 goal = Vector3.Lerp(strikingArm.Wrist.position, face - toFace * .15f, strike);
-            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist, goal);
 
-            if (victimCamera && victimCamera.isActiveAndEnabled)
-                PositionFirstPersonEye();
+            RestorePose();
+            character.ApplyStrikePose(character.AttackFrame);
+            PlaceHeldVictim(progress);
+        }
+
+        private void PoseStraightPunch()
+        {
+            Vector3 direction;
+            if (sampledWindup)
+            {
+                float extension = SmoothProgress(ChamberPhase, 1f, progress);
+                FrankCoatClearance.AimOnLine(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist,
+                    hunter.TransformPoint(fistWindup), hunter.TransformPoint(fistContact), extension, ElbowPole);
+                direction = hunter.TransformDirection(strokeDirection);
+            }
+            else
+            {
+                ChamberFist(SmoothProgress(.20f, ChamberPhase, progress));
+                direction = (FacePoint() - strikingArm.Wrist.position).normalized;
+            }
+            if (progress >= .38f && direction.sqrMagnitude > .001f)
+                strikingArm.Wrist.rotation = FrankPunchFist.WristFacing(direction, hunter.up);
+        }
+
+        private void PosePunchRecovery()
+        {
+            int frames = character.AttackFrame - FrankCharacter.FaceHitFrame;
+            if (frames < 0 || frames > 3) return;
+            Vector3 direction = hunter.TransformDirection(strokeDirection);
+            Vector3 contact = hunter.TransformPoint(fistContact);
+            Vector3 through = contact + direction * (frames > 0 ? .065f : 0f);
+            float easeBack = Mathf.InverseLerp(1f, 4f, frames);
+            Vector3 wrist = Vector3.Lerp(through, strikingArm.Wrist.position, easeBack);
+            FrankCoatClearance.Aim(hunterChest, strikingArm.Shoulder, strikingArm.Elbow, strikingArm.Wrist, wrist, ElbowPole);
+            strikingArm.Wrist.rotation = Quaternion.Slerp(FrankPunchFist.WristFacing(direction, hunter.up), strikingArm.Wrist.rotation, easeBack);
         }
 
         private void InitializeGrip()
@@ -179,8 +260,8 @@ namespace DarkFantasy.Frank
             camera.SetPositionAndRotation(eye, gaze * Quaternion.Euler(0f, 0f, sway * 54f));
         }
 
-        public Vector3 SkullLaunch(Vector3 impact, Vector3 forward) =>
-            StrikeLaunch(sampledWindup ? impact - fistWindup : forward, forward);
+        public Vector3 SkullLaunch(Vector3 forward) =>
+            StrikeLaunch(sampledWindup && hunter ? hunter.TransformDirection(strokeDirection) : forward, forward);
 
         public static Vector3 StrikeLaunch(Vector3 stroke, Vector3 facing)
         {
@@ -196,6 +277,12 @@ namespace DarkFantasy.Frank
 
         public void Release()
         {
+            ReleaseVictim();
+            sampledWindup = followingStroke = false;
+        }
+
+        private void ReleaseVictim()
+        {
             RestorePose();
             actionLock?.Dispose();
             actionLock = null;
@@ -208,7 +295,7 @@ namespace DarkFantasy.Frank
             victimCamera = null;
             if (victimCadence) victimCadence.PoseAlreadyStepped = false;
             victimCadence = null;
-            initializedGrip = sampledWindup = false;
+            initializedGrip = false;
         }
 
         private void RestorePose()

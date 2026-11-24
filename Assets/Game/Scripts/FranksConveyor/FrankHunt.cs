@@ -394,8 +394,8 @@ namespace DarkFantasy.FranksConveyor
                 actor.rotation = Quaternion.RotateTowards(actor.rotation, Quaternion.LookRotation(delta), degrees * Time.deltaTime);
         }
 
-        public Vector3 SkullLaunch(Vector3 impact) => grabPose
-            ? grabPose.SkullLaunch(impact, actor.forward)
+        public Vector3 SkullLaunch() => grabPose
+            ? grabPose.SkullLaunch(actor.forward)
             : FrankGrabPose.StrikeLaunch(actor.forward, actor.forward);
 
         public void PlayContact(Vector3 feet, Vector3 impact)
@@ -418,7 +418,7 @@ namespace DarkFantasy.FranksConveyor
                     : stage == FrankHuntStage.Holding ? Mathf.Min(frame, FrankCharacter.FaceHitFrame) : frame;
                 character.AttackFrame = shownFrame;
                 float heldProgress = Mathf.InverseLerp(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame, frame);
-                if (grabPose) grabPose.Present(victim, actor, heldProgress);
+                if (grabPose) grabPose.Present(victim, actor, heldProgress, stage == FrankHuntStage.Recovery && !missed);
             }
             else ReleaseGrab();
         }

@@ -155,6 +155,26 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void ClearingTheCoatAdvancesThePunchWithoutChangingItsLine()
+        {
+            var chest = new GameObject("Coat space");
+            try
+            {
+                var shoulder = Vector3.right * .415f;
+                var chamber = new Vector3(.05f, .10f, .10f);
+                var contact = new Vector3(.12f, .32f, .55f);
+                var halfway = Vector3.Lerp(chamber, contact, .40f);
+                var cleared = FrankCoatClearance.ClearStrikePoint(chest.transform, shoulder, chamber, contact, .40f);
+                Assert.That(cleared.z, Is.GreaterThan(halfway.z));
+                Assert.That(cleared.z, Is.EqualTo(.355f).Within(.001f));
+                Assert.That(Vector3.Cross(cleared - chamber, contact - chamber).magnitude, Is.LessThan(.0001f));
+                Assert.That(FrankCoatClearance.ClearStrikePoint(chest.transform, shoulder, chamber, contact, .85f),
+                    Is.EqualTo(Vector3.Lerp(chamber, contact, .85f)));
+            }
+            finally { Object.DestroyImmediate(chest); }
+        }
+
+        [Test]
         public void TheFrankPrefabPlaysClipsThroughAHumanoidAvatar()
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FrankCharacterBuilder.PrefabPath);

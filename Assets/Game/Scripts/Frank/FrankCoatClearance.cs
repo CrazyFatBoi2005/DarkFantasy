@@ -14,6 +14,12 @@ namespace DarkFantasy.Frank
 
         private static Plane ArmPlane(Transform chest, Vector3 shoulder, Vector3 point, float padding = 0f)
         {
+            var planes = CoatPlanes(chest, shoulder, padding);
+            return MostClear(MostClear(planes.Side, planes.Corner, point), planes.Front, point);
+        }
+
+        private static (Plane Side, Plane Corner, Plane Front) CoatPlanes(Transform chest, Vector3 shoulder, float padding = 0f)
+        {
             Vector3 offset = shoulder - chest.position;
             float lateral = Vector3.Dot(offset, chest.right);
             Vector3 outward = lateral >= 0f ? chest.right : -chest.right;
@@ -23,16 +29,16 @@ namespace DarkFantasy.Frank
             Vector3 diagonal = (outward + forward).normalized;
             Plane corner = new(diagonal, chest.position + diagonal * (Corner * scale + padding));
             Plane front = new(forward, chest.position + forward * (Front * scale + padding));
-            return MostClear(MostClear(side, corner, point), front, point);
+            return (side, corner, front);
         }
 
         private static Plane MostClear(Plane first, Plane second, Vector3 wrist) =>
             first.GetDistanceToPoint(wrist) >= second.GetDistanceToPoint(wrist) ? first : second;
 
-        public static void Aim(Transform chest, Transform shoulder, Transform elbow, Transform wrist, Vector3 target)
+        public static void Aim(Transform chest, Transform shoulder, Transform elbow, Transform wrist, Vector3 target, Vector3 preferredPole = default)
         {
             if (!chest || !shoulder || !elbow || !wrist) return;
-            Vector3 preferred = elbow.position - shoulder.position;
+            Vector3 preferred = preferredPole.sqrMagnitude > .001f ? preferredPole : elbow.position - shoulder.position;
             Vector3 authoredWrist = wrist.position;
             Quaternion authoredShoulder = shoulder.localRotation, authoredElbow = elbow.localRotation;
             float authoredClearance = ForearmClearance(chest, shoulder.position, elbow.position, authoredWrist);
@@ -60,6 +66,40 @@ namespace DarkFantasy.Frank
             if (detourClearance >= clearance) return;
             shoulder.localRotation = directShoulder;
             elbow.localRotation = directElbow;
+        }
+
+        public static void AimOnLine(Transform chest, Transform shoulder, Transform elbow, Transform wrist,
+            Vector3 start, Vector3 end, float amount, Vector3 preferredPole)
+        {
+            Vector3 target = ClearStrikePoint(chest, shoulder.position, start, end, amount);
+            Solve(chest, shoulder, elbow, wrist, target, preferredPole);
+        }
+
+        public static Vector3 ClearStrikePoint(Transform chest, Vector3 shoulder, Vector3 start, Vector3 end, float amount)
+        {
+            var (side, corner, front) = CoatPlanes(chest, shoulder);
+            Vector3 target = Vector3.Lerp(start, end, amount);
+            if (MostClear(MostClear(side, corner, target), front, target).GetDistanceToPoint(target) >= 0f)
+                return target;
+
+            // The straight extension may reach the moving coat sooner. Advance along the same line to clear it.
+            float nearest = amount;
+            float distance = float.PositiveInfinity;
+            FindExit(side);
+            FindExit(corner);
+            FindExit(front);
+            return Vector3.Lerp(start, end, nearest);
+
+            void FindExit(Plane plane)
+            {
+                float atStart = plane.GetDistanceToPoint(start);
+                float travel = plane.GetDistanceToPoint(end) - atStart;
+                if (Mathf.Abs(travel) < .0001f) return;
+                float exit = -atStart / travel;
+                if (exit < 0f || exit > 1f || Mathf.Abs(exit - amount) >= distance) return;
+                nearest = exit;
+                distance = Mathf.Abs(exit - amount);
+            }
         }
 
         private static float Solve(Transform chest, Transform shoulder, Transform elbow, Transform wrist, Vector3 target, Vector3 preferred)

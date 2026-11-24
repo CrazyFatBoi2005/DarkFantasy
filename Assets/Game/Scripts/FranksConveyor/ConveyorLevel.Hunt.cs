@@ -163,7 +163,7 @@ namespace DarkFantasy.FranksConveyor
             if (!skeletonWorld || !member.TryGetComponent<SkeletonBody>(out var body)) return;
             var skull = skeletonWorld.Installed(body.BodyId, SkeletonSlot.Skull);
             Vector3 impact = skull ? skull.transform.position : body.Socket(SkeletonSlot.Skull).position;
-            if (!skeletonWorld.TryKill(body.BodyId, hunt.SkullLaunch(impact), boostSkullFlight: true)) return;
+            if (!skeletonWorld.TryKill(body.BodyId, hunt.SkullLaunch(), boostSkullFlight: true)) return;
             PlayFrankContact(member.position, impact);
             if (sheepRound) sheepRound.SendFrankContact(member.position, impact);
             if (sheepCarrier == member) DropRescuedSheep();
