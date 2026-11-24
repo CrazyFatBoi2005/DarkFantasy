@@ -11,21 +11,19 @@ namespace DarkFantasy.Map
         private Texture source;
         private readonly Texture2D keycapArt;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
-        private readonly Sprite cloth = Resources.Load<Sprite>("UI/Cloth/Backing");
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
         {
-            var font = Resources.Load<Font>("Fonts/PTSerif-Regular");
-            var markerFont = Resources.Load<Font>("Fonts/DepartureMono-Regular");
+            var font = MenuUi.Font;
             var ink = new Color32(241, 230, 204, 255);
             var ash = new Color32(189, 186, 169, 255);
-            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 26, alignment = TextAnchor.MiddleLeft };
+            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 22, alignment = TextAnchor.MiddleLeft };
             title.normal.textColor = AshenUi.Bone;
-            caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 16, alignment = TextAnchor.MiddleLeft };
+            caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, alignment = TextAnchor.MiddleLeft };
             caption.normal.textColor = ash;
-            Marker = new GUIStyle(GUI.skin.label) { font = markerFont, fontSize = 13 }; Marker.normal.textColor = ink;
+            Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
-            button = new GUIStyle { font = font, fontSize = 17, alignment = TextAnchor.MiddleCenter,
+            button = new GUIStyle { font = font, fontSize = 14, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
             button.normal.background = null; button.normal.textColor = AshenUi.Bone;
@@ -48,63 +46,61 @@ namespace DarkFantasy.Map
         }
         internal static Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
 
-        internal static void DrawBackdrop() => Fill(Viewport, new Color(.015f, .02f, .025f, .84f));
+        private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
-        internal bool OnOverlay(Vector2 point, int floorCount, int styleCount)
-            => FloorControls(floorCount).Contains(point) || StyleControls(styleCount).Contains(point)
-                || CloseControl.Contains(point);
+        internal static void DrawBackdrop() => Fill(Viewport, AtlasShadow);
 
-        private static float Left => Mathf.Max(24, (Screen.width - 900) * .5f);
-        private static float Right => Screen.width - Left;
-        private static Rect CloseControl => new Rect(Right - 76, 63, 76, 28);
+        internal static void DrawFog(Rect rect, Texture fog)
+        {
+            var previous = GUI.color;
+            GUI.color = AtlasShadow;
+            GUI.DrawTexture(rect, fog, ScaleMode.StretchToFill);
+            GUI.color = previous;
+        }
 
-        private static Rect FloorControls(int count)
-            => new Rect(Left, 69f, Mathf.Min(count * 104f, Right - Left - 80), 28f);
+        internal static Rect OverlayBounds(Rect viewport, Vector2 initialPlanSize)
+        {
+            float width = Mathf.Min(viewport.width - 32f, Mathf.Max(initialPlanSize.x, 520f));
+            return new Rect((viewport.width - width) * .5f, (viewport.height - initialPlanSize.y) * .5f,
+                width, initialPlanSize.y);
+        }
 
-        private static Rect StyleControls(int count)
-            => new Rect(Right - count * 66f, Screen.height - 52f, count * 66f, 28f);
+        internal static bool OnOverlay(Vector2 point, Rect bounds)
+            => new Rect(bounds.x, bounds.y - 58f, bounds.width, 51f).Contains(point)
+                || new Rect(bounds.x, bounds.yMax + 10f, bounds.width, 52f).Contains(point);
 
-        internal void DrawOverlay(MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
+        internal void DrawOverlay(Rect bounds, MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
             string toggleKey, string backKey, string panKey, string pingKey, out bool close)
         {
-            if (Event.current.type == EventType.Repaint && cloth)
-            {
-                var uv = cloth.rect;
-                uv.x /= cloth.texture.width; uv.width /= cloth.texture.width;
-                uv.y /= cloth.texture.height; uv.height /= cloth.texture.height;
-                GUI.DrawTextureWithTexCoords(new Rect(Left - 6, 19, 172, 48), cloth.texture, uv);
-            }
-            GUI.Label(new Rect(Left + 7, 22, 155, 42), "Night Atlas", title);
-            GUI.Label(new Rect(Right - 50, 28, 50, 28), "N ↑", caption);
-            close = GUI.Button(CloseControl, "Close", button);
-            var floors = FloorControls(map.Floors.Length);
-            float floorWidth = floors.width / map.Floors.Length;
+            float left = bounds.x, right = bounds.xMax;
+            float header = bounds.y - 58f;
+            GUI.Label(new Rect(left, header, 200f, 28f), "Night Atlas", title);
+            GUI.Label(new Rect(right - 35f, header, 35f, 28f), "N ↑", caption);
+            var floorRow = new Rect(left, header + 28f, Mathf.Max(1f, bounds.width - 150f), 22f);
+            float floorWidth = Mathf.Min(80f, floorRow.width / map.Floors.Length);
             for (int i = 0; i < map.Floors.Length; i++)
             {
-                var rect = new Rect(floors.x + i * floorWidth, floors.y, floorWidth, floors.height);
+                var rect = new Rect(floorRow.x + i * floorWidth, floorRow.y, floorWidth, floorRow.height);
                 if (Tab(rect, map.Floors[i].Label, floor == i)) floor = i;
             }
-            var styles = StyleControls(pingStyles.Length);
-            GUI.Label(new Rect(styles.x + 5, styles.y - 21, styles.width, 20), "Ping style", caption);
-            float styleWidth = styles.width / pingStyles.Length;
-            for (int i = 0; i < pingStyles.Length; i++)
-            {
-                var rect = new Rect(styles.x + i * styleWidth, styles.y, styleWidth, styles.height);
-                if (Tab(rect, pingStyles[i], pingStyle == i)) pingStyle = i;
-            }
-            float y = Screen.height - 50;
-            float x = Hint(Left, y, toggleKey);
-            x = Hint(x + 4, y, backKey, "Close") + 14;
-            x = Hint(x, y, "Wheel", "Zoom") + 14;
-            if (Screen.width < 640) { y -= 27; x = Left; }
+            var style = new Rect(right - 144f, floorRow.y, 144f, 22f);
+            if (GUI.Button(style, "Ping: " + pingStyles[pingStyle] + " ›", selectedButton))
+                pingStyle = (pingStyle + 1) % pingStyles.Length;
+
+            float y = bounds.yMax + 14f;
+            float x = Hint(left, y, "Wheel", "Zoom") + 14f;
             x = Hint(x, y, panKey, "Pan") + 14;
-            Hint(x, y, pingKey, "Ping");
+            x = Hint(x, y, pingKey, "Ping") + 24f;
+            if (bounds.width < 480f) { y += 25f; x = left; }
+            x = Hint(x, y, toggleKey);
+            x = Hint(x + 4f, y, backKey);
+            close = GUI.Button(new Rect(x + 2f, y, 57f, 22f), "Close", button);
         }
 
         private bool Tab(Rect rect, string label, bool selected)
         {
             bool pressed = GUI.Button(rect, label, selected ? selectedButton : button);
-            if (selected) Fill(new Rect(rect.x + 10, rect.yMax - 1, rect.width - 20, 1), AshenUi.Ember);
+            if (selected && rect.width > 20f) Fill(new Rect(rect.x + 10, rect.yMax - 1, rect.width - 20, 1), AshenUi.Ember);
             return pressed;
         }
         private float Hint(float x, float y, string key, string action = "")

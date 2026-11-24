@@ -41,8 +41,10 @@ namespace DarkFantasy.Map
         private MapExploration fogExploration;
         private int revision = -1, fogFloor = -1, floor;
         private float zoom = 1f;
+        private bool centerOnOpen;
         private int pingStyle = 1;
         private MapScreenArt screenArt;
+        private readonly List<Rect> mapLabels = new List<Rect>();
         [Header("World ping")]
         [SerializeField, Min(.1f)] private float pingPillarHeight = 2.8f;
         [SerializeField, Min(.1f)] private float pingWaveRadius = 2.6f;
@@ -184,7 +186,7 @@ namespace DarkFantasy.Map
             if (!mapPose) mapPose = GetComponent<WatcherMapPose>();
             if (!hands) hands = GetComponent<ItemHands>();
             floor = Mathf.Max(0, session.Definition.FloorAt(transform.position.y));
-            zoom = 1f; pan = Vector2.zero;
+            zoom = 1f; pan = Vector2.zero; centerOnOpen = true;
             previousLock = Cursor.lockState; previousVisible = Cursor.visible;
             IsOpen = true;
             openedAsNetworkPlayer = net && net.IsSpawned;
@@ -312,11 +314,21 @@ namespace DarkFantasy.Map
             GUI.BeginGroup(viewport);
             float fit = Mathf.Min(Mathf.Max(1, viewport.width - 48) / d.WorldBounds.width,
                 Mathf.Max(1, viewport.height - 200) / d.WorldBounds.height);
-            var size = d.WorldBounds.size * fit * zoom;
+            Vector2 initialSize = d.WorldBounds.size * fit;
+            var overlay = MapScreenArt.OverlayBounds(viewport, initialSize);
+            var size = initialSize * zoom;
+            if (centerOnOpen)
+            {
+                Vector3 playerPosition = transform.position;
+                Vector2 playerUv = d.WorldToUv(new Vector2(playerPosition.x, playerPosition.z));
+                // Align the player's route with the atlas center while keeping the full north–south view.
+                pan.x = (.5f - Mathf.Clamp01(playerUv.x)) * initialSize.x;
+                centerOnOpen = false;
+            }
             var rect = new Rect((viewport.size - size) * .5f + pan, size);
             Event e = Event.current;
             if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition)
-                && !screenArt.OnOverlay(e.mousePosition, d.Floors.Length, PingStyles.Length))
+                && !MapScreenArt.OnOverlay(e.mousePosition, overlay))
             {
                 if (e.type == EventType.ScrollWheel)
                 {
@@ -332,12 +344,21 @@ namespace DarkFantasy.Map
             }
             pan = Vector2.Min(Vector2.Max(pan, -size * .5f), size * .5f);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
-            EnsureFog(); GUI.DrawTexture(rect, fog, ScaleMode.StretchToFill);
-            foreach (var landmark in d.Floors[floor].Landmarks)
-                if (session.Exploration.IsRevealed(floor, landmark.Position))
-                    LabelAt(UvToScreen(d.WorldToUv(landmark.Position), rect), landmark.Label);
+            EnsureFog();
+            MapScreenArt.DrawFog(rect, fog);
             if (Event.current.type == EventType.Repaint)
             {
+                mapLabels.Clear();
+                if (session.IsSpawned)
+                {
+                    foreach (var player in NetPlayer.All)
+                        if (player && player.IsSpawned && player.gameObject.scene == session.gameObject.scene)
+                            DrawPlayer(player.transform.position, player.OwnerClientId, player.IsOwner, rect);
+                }
+                else DrawPlayer(transform.position, 0, true, rect);
+                foreach (var landmark in d.Floors[floor].Landmarks)
+                    if (session.Exploration.IsRevealed(floor, landmark.Position))
+                        LabelAt(UvToScreen(d.WorldToUv(landmark.Position), rect), landmark.Label);
                 foreach (var marker in MapMarker.Active)
                 {
                     if (!marker || marker.gameObject.scene != session.gameObject.scene) continue;
@@ -350,22 +371,36 @@ namespace DarkFantasy.Map
                         npc ? MapMarkerArt.Symbol.Npc : MapMarkerArt.Symbol.Interaction,
                         npc ? new Color(.74f,.73f,.66f) : new Color(.94f,.90f,.80f), marker.Label);
                 }
-                if (session.IsSpawned)
-                {
-                    foreach (var player in NetPlayer.All)
-                        if (player && player.IsSpawned && player.gameObject.scene == session.gameObject.scene)
-                            DrawPlayer(player.transform.position, player.OwnerClientId, player.IsOwner, rect);
-                }
-                else DrawPlayer(transform.position, 0, true, rect);
                 foreach (var ping in session.Pings)
                     DrawPing(UvToScreen(d.WorldToUv(ping.Point),rect), ping, floor);
             }
             GUI.EndGroup();
-            screenArt.DrawOverlay(d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
+            screenArt.DrawOverlay(overlay, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
             if (close) Close();
         }
-        private void LabelAt(Vector2 position, string label) => GUI.Label(new Rect(position.x - 6, position.y - 10, 180, 24), label, screenArt.Marker);
+        private void LabelAt(Vector2 position, string label)
+        {
+            if (!MapScreenArt.Viewport.Contains(position) || string.IsNullOrEmpty(label)) return;
+            var content = new GUIContent(label);
+            float width = Mathf.Min(Screen.width, screenArt.Marker.CalcSize(content).x + 6f);
+            var rect = new Rect(Mathf.Clamp(position.x - 3f, 0f, Screen.width - width), position.y - 8f, width, 18f);
+            float initialY = rect.y;
+            for (int attempt = 0; attempt < 7; attempt++)
+            {
+                bool overlap = false;
+                foreach (var placed in mapLabels)
+                    if (placed.Overlaps(rect)) { overlap = true; break; }
+                if (!overlap && rect.yMin >= 0 && rect.yMax <= Screen.height)
+                {
+                    GUI.Label(rect, content, screenArt.Marker);
+                    mapLabels.Add(rect);
+                    return;
+                }
+                int distance = attempt / 2 + 1;
+                rect.y = initialY + (attempt % 2 == 0 ? 1 : -1) * distance * rect.height;
+            }
+        }
         private void DrawMarker(Vector2 position, MapMarkerArt.Symbol symbol, Color tint, string label)
         {
             MapMarkerArt.Draw(symbol, position, 24, new Color(.025f,.027f,.037f,.95f));
