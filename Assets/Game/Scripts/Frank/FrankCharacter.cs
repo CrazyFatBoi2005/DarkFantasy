@@ -122,7 +122,7 @@ namespace DarkFantasy.Frank
                 rightElbow = animator.GetBoneTransform(HumanBodyBones.RightLowerArm);
                 leftWrist = animator.GetBoneTransform(HumanBodyBones.LeftHand);
                 rightWrist = animator.GetBoneTransform(HumanBodyBones.RightHand);
-                if (plantedStrike && Application.isPlaying) punchFist = FrankPunchFist.Create(GetComponentInChildren<SkinnedMeshRenderer>(), rightWrist, rightElbow);
+                if (plantedStrike && Application.isPlaying) punchFist = FrankPunchFist.Create(GetComponentInChildren<SkinnedMeshRenderer>(), rightWrist, rightElbow, leftWrist, leftElbow);
                 leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
             }
@@ -134,6 +134,7 @@ namespace DarkFantasy.Frank
         {
             if (cadence) cadence.PoseAlreadyStepped = false;
             punchFist?.Set(0f);
+            punchFist?.SetGrip(0f);
         }
 
         private void OnDestroy() => punchFist?.Dispose();
@@ -183,8 +184,11 @@ namespace DarkFantasy.Frank
             recoveringAttack = attacking;
         }
 
+        internal void CloseHoldingHand() => punchFist?.SetGrip(78f);
+
         private void LateUpdate()
         {
+            punchFist?.SetGrip(0f);
             if (Attack != FrankAttack.None)
             {
                 if (ApplyStrikePose(AttackFrame))

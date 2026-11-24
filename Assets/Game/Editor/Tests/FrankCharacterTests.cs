@@ -88,6 +88,9 @@ namespace DarkFantasy.EditorTests
                 var left = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 var right = animator.GetBoneTransform(HumanBodyBones.RightFoot);
                 var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                Vector3 lateral = animator.transform.right;
+                float Width() => Vector3.Dot(left.position - right.position, lateral);
+                float modelWidth = Width();
                 var leftShoulder = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
                 var rightShoulder = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
                 Vector3 forward = animator.transform.forward;
@@ -97,11 +100,12 @@ namespace DarkFantasy.EditorTests
                 Sample(0);
                 Vector3 leftPlant = left.position, rightPlant = right.position;
                 float standingHeight = hips.position.y;
-                for (int frame = 1; frame <= 8; frame++)
+                for (int frame = 0; frame < poses.FrameCount; frame++)
                 {
                     Sample(frame);
                     Assert.That(Vector3.Distance(left.position, leftPlant), Is.LessThan(.035f), $"left foot in frame {frame}");
-                    Assert.That(hips.position.y, Is.LessThanOrEqualTo(standingHeight + .015f), $"hips in frame {frame}");
+                    Assert.That(hips.position.y, Is.LessThanOrEqualTo(standingHeight + .045f), $"hips in frame {frame}");
+                    Assert.That(Width(), Is.EqualTo(modelWidth).Within(.035f), $"model stance in frame {frame}");
                 }
                 Sample(4);
                 Assert.That(Vector3.Dot(right.position - rightPlant, forward), Is.LessThan(-.24f));

@@ -32,13 +32,13 @@ namespace DarkFantasy.EditorTools
             new Key(0, 0, .04f, .05f, .02f, -6, 9, 1, 0),
             // Turn and step back with the right foot. The left foot remains the pivot.
             new Key(-.15f, .085f, -.025f, .045f, .085f, 15, 3, 1, .25f),
-            new Key(-.32f, 0, -.105f, .085f, .075f, 29, -5, 1, .78f),
-            new Key(-.32f, 0, -.115f, .092f, .045f, 37, -6, 1, 1),
+            new Key(-.32f, 0, -.105f, .085f, .075f, 25, -5, 1, .78f),
+            new Key(-.32f, 0, -.115f, .092f, .045f, 29, -6, 1, 1),
             new Key(-.06f, .10f, .035f, .085f, .055f, 11, 7, 1, .80f),
             // The right foot lands as the punch makes contact. The next pose carries it through.
-            new Key(.25f, 0, .115f, .07f, -.035f, -28, 17, 1, 2),
-            new Key(.25f, 0, .185f, .095f, -.05f, -36, 24, .65f, 2.25f),
-            new Key(.25f, 0, .17f, .075f, -.035f, -30, 19, .40f, 2),
+            new Key(.25f, 0, .115f, .07f, -.035f, -24, 17, 1, 2),
+            new Key(.25f, 0, .185f, .095f, -.05f, -28, 24, .65f, 2.25f),
+            new Key(.25f, 0, .17f, .075f, -.035f, -25, 19, .40f, 2),
             new Key(.25f, 0, .12f, .055f, -.02f, -21, 12, .20f, 1.70f),
             new Key(.25f, 0, .08f, .05f, .015f, -13, 7, .10f, 1.40f),
             new Key(.12f, .065f, .045f, .045f, .06f, -7, 4, 0, .55f),
@@ -69,9 +69,14 @@ namespace DarkFantasy.EditorTools
                 motion.SetSpeed(0d);
                 motion.SetTime(idle.length * .20f);
                 output.SetSourcePlayable(motion);
-                graph.Evaluate(0f);
                 Transform Bone(HumanBodyBones id) => animator.GetBoneTransform(id);
                 var hips = Bone(HumanBodyBones.Hips);
+                var leftSupport = Bone(HumanBodyBones.LeftFoot);
+                var rightSupport = Bone(HumanBodyBones.RightFoot);
+                // The retargeted idle crosses Frank's boot tracks. Read the support geometry from his own rig first.
+                Vector3 leftFoot = leftSupport.position, rightFoot = rightSupport.position, centre = hips.position;
+                Quaternion leftBoot = leftSupport.rotation, rightBoot = rightSupport.rotation;
+                graph.Evaluate(0f);
                 var spine = Bone(HumanBodyBones.Spine);
                 var torso = Bone(HumanBodyBones.Chest);
                 var neck = Bone(HumanBodyBones.Neck);
@@ -94,16 +99,15 @@ namespace DarkFantasy.EditorTools
                 // The imported arm names are mirrored in this rig. Use their actual side for the shoulder turn.
                 Vector3 turnAxis = Vector3.Cross(forward, side).normalized;
                 Vector3 pitchAxis = root.right;
-                Vector3 leftFoot = leftLeg.Tip.position, rightFoot = rightLeg.Tip.position;
-                Quaternion leftBoot = leftLeg.Tip.rotation, rightBoot = rightLeg.Tip.rotation;
-                Vector3 centre = hips.position, restPalm = left.Tip.position, restFist = right.Tip.position;
+                Vector3 restPalm = left.Upper.position - side * .12f + forward * .055f - Vector3.up * .50f;
+                Vector3 restFist = right.Upper.position + side * .12f + forward * .055f - Vector3.up * .50f;
                 Vector3 shoulderContact = left.Upper.position + forward * (.76f * left.Length) - Vector3.up * (.37f * left.Length);
 
                 for (int i = 0; i < Keys.Length; i++)
                 {
                     graph.Evaluate(0f);
                     Key key = Keys[i];
-                    hips.position = centre + forward * key.Hips - Vector3.up * key.Sink - side * key.Roll;
+                    hips.position = centre + forward * key.Hips - Vector3.up * (.72f * key.Sink) - side * key.Roll;
                     hips.rotation = Quaternion.AngleAxis(key.Turn * .37f, turnAxis) * hips.rotation;
                     Turn(spine, turnAxis, key.Turn * .43f);
                     Turn(torso, turnAxis, key.Turn * .20f);

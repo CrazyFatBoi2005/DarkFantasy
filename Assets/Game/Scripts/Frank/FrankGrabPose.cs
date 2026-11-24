@@ -122,6 +122,7 @@ namespace DarkFantasy.Frank
             if (!sampledWindup && progress >= ChamberPhase && character)
                 PlanStraightPunch();
 
+            if (character) character.CloseHoldingHand();
             PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
             if (floatingSkull) floatingSkull.SnapToLivingPose();
             PoseStraightPunch();
@@ -143,14 +144,23 @@ namespace DarkFantasy.Frank
             Vector3 shoulder = holdingArm.Shoulder.position;
             float strikeStep = SmoothProgress(FrankCharacter.RaisedGripTick + 1, FrankCharacter.ImpactTick, tick);
             Vector3 highWrist = shoulder + PunchSide * Mathf.Lerp(.12f, .43f, strikeStep) + hunter.forward * .15f;
-            highWrist.y = HunterFace().y + Mathf.Lerp(.36f, .015f, strikeStep);
+            highWrist.y = HunterFace().y + Mathf.Lerp(.36f, -.065f, strikeStep);
             Vector3 wristTarget = Vector3.Lerp(hunter.TransformPoint(gripStart), highWrist, lift);
             FrankCoatClearance.Aim(hunterChest, holdingArm.Shoulder, holdingArm.Elbow, holdingArm.Wrist, wristTarget,
                 -PunchSide + hunter.forward * .55f);
-            holdingArm.Wrist.rotation = hunter.rotation * wristRest;
+            Vector3 fingers = (hunter.forward + hunter.up * (.30f * lift)).normalized;
+            Quaternion holdingRotation = FrankPunchFist.WristFacing(fingers, hunter.up, left: true);
+            holdingArm.Wrist.rotation = Quaternion.Slerp(hunter.rotation * wristRest, holdingRotation, .80f);
+            Vector3 palm = holdingArm.Wrist.position + fingers * .080f + hunter.up * (.05f * lift);
+            victimModel.position += palm - ClavicleContact();
+        }
 
-            Vector3 palm = holdingArm.Wrist.position + hunter.forward * .035f + hunter.up * (Mathf.Lerp(.095f, .025f, strikeStep) * lift);
-            victimModel.position += palm - victimShoulder.position;
+        private Vector3 ClavicleContact()
+        {
+            Vector3 skull = FacePoint();
+            Vector3 clavicle = victimNeck ? Vector3.Lerp(victimShoulder.position, victimNeck.position, .62f) : victimShoulder.position;
+            // Keep the contact below the skull on the inner clavicle while the legs hang from the hold.
+            return skull + hunter.up * Vector3.Dot(clavicle - skull, hunter.up);
         }
 
         private void HangVertically()
@@ -341,6 +351,8 @@ namespace DarkFantasy.Frank
         {
             if (camera != victimCamera || !victim || victim.AshDead) return;
             foreach (Renderer renderer in victimRenderers) HideRenderer(renderer);
+            if (victim.World)
+                foreach (Renderer renderer in victim.InstalledArms()) HideRenderer(renderer);
         }
 
         private void HideRenderer(Renderer renderer)
