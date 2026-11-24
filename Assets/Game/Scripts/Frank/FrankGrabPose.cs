@@ -25,7 +25,7 @@ namespace DarkFantasy.Frank
         private Arm leftLeg, rightLeg;
         private Arm holdingArm, strikingArm, wristBrace, forearmBrace;
         private FrankCharacter character;
-        private Vector3 gripStart, fistWindup, fistContact, strokeDirection, gazeTarget;
+        private Vector3 gripStart, fistWindup, fistContact, strokeDirection, gazeTarget, headForward;
         private Quaternion wristRest;
         private bool initializedGrip, sampledWindup, followingStroke;
         private SkeletonBody victim;
@@ -35,7 +35,7 @@ namespace DarkFantasy.Frank
         private Camera victimCamera;
         private PoseCadenceHold victimCadence;
         private Vector3 eyeAtGrab;
-        private float eyeStarted;
+        private float eyeStarted, followedEyeHeight;
         private IDisposable actionLock;
         private Vector3 modelPosition;
         private Quaternion modelRotation;
@@ -49,6 +49,7 @@ namespace DarkFantasy.Frank
             if (!animator.isHuman) return;
             character = GetComponent<FrankCharacter>();
             hunterHead = animator.GetBoneTransform(HumanBodyBones.Head);
+            if (hunterHead) headForward = hunterHead.InverseTransformDirection(transform.forward);
             hunterChest = animator.GetBoneTransform(HumanBodyBones.Chest);
             if (!hunterChest) hunterChest = animator.GetBoneTransform(HumanBodyBones.Spine);
             holdingArm = new Arm(animator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
@@ -126,6 +127,7 @@ namespace DarkFantasy.Frank
             PoseWatcherHands(SmoothProgress(.08f, .34f, progress));
             if (floatingSkull) floatingSkull.SnapToLivingPose();
             PoseStraightPunch();
+            FaceHeldWatcher();
 
             if (victimCamera && victimCamera.isActiveAndEnabled)
                 PositionFirstPersonEye();
@@ -259,10 +261,13 @@ namespace DarkFantasy.Frank
             initializedGrip = true;
             gripStart = hunter.InverseTransformPoint(holdingArm.Wrist.position);
             wristRest = Quaternion.Inverse(hunter.rotation) * holdingArm.Wrist.rotation;
-            gazeTarget = HunterFace();
-            if (victimCamera) eyeAtGrab = victimCamera.transform.position;
+            gazeTarget = HunterFace() + hunter.up * .13f;
+            if (victimCamera)
+            {
+                eyeAtGrab = victimCamera.transform.position;
+                followedEyeHeight = eyeAtGrab.y;
+            }
             eyeStarted = Time.time;
-
         }
 
         private void PoseWatcherHands(float weight)
@@ -293,16 +298,46 @@ namespace DarkFantasy.Frank
 
         private Vector3 HunterFace() => hunterHead ? hunterHead.position : hunter.position + Vector3.up * 1.3f;
 
+        private void FaceHeldWatcher()
+        {
+            if (!hunterHead) return;
+
+            // Lift the brim with Frank's gaze as Watcher rises above him.
+            Vector3 toSkull = FacePoint() - hunterHead.position;
+            Vector3 right = hunter.right;
+            Vector3 forward = Vector3.ProjectOnPlane(hunterHead.TransformDirection(headForward), right);
+            Vector3 direction = Vector3.ProjectOnPlane(toSkull, right);
+            float lift = Mathf.Clamp(Vector3.SignedAngle(forward, direction, -right), 0f, 60f);
+            float weight = SmoothProgress(FrankCharacter.GrabFrame, FrankCharacter.RaisedGripTick, strikeTick);
+            hunterHead.rotation = Quaternion.AngleAxis(lift * weight, -right) * hunterHead.rotation;
+        }
+
         private void PositionFirstPersonEye()
         {
-            // The wrist lifts the skeleton, not its first-person camera.
             var camera = victimCamera.transform;
             float elapsed = Time.time - eyeStarted;
             float sway = Mathf.Sin(elapsed * 7f) * .012f;
             float dip = Mathf.Sin(elapsed * 10f) * .009f;
-            Vector3 desired = eyeAtGrab + hunter.right * sway + Vector3.up * dip;
+            Vector3 grip = holdingArm.Wrist.position;
+            float palmTop = Mathf.Max(grip.y, ClavicleContact().y) + .12f;
+
+            // The victim's body rises under the same horizontal anchor. Keep the lifted glove beneath the eye.
+            float skullEye = FacePoint().y + .070f;
+            followedEyeHeight = Mathf.Lerp(followedEyeHeight, Mathf.Max(eyeAtGrab.y, skullEye),
+                1f - Mathf.Exp(-26f * Time.deltaTime));
+            Vector3 desired = eyeAtGrab + hunter.right * sway;
+            desired.y = Mathf.Max(followedEyeHeight + dip, palmTop + .04f);
             Vector3 eye = eyeClamp.Resolve(victim.transform, eyeAtGrab, desired, CameraWallClamp.NearPlaneRadius(victimCamera), ~0);
+
             Vector3 look = gazeTarget - eye;
+            Vector3 horizontal = Vector3.ProjectOnPlane(look, Vector3.up);
+            if (horizontal.sqrMagnitude > .0001f)
+            {
+                // As the eye looks down at Frank, avoid pitching so far that the near holding hand rises into the centre of the frame.
+                float depth = Vector3.Dot(grip - eye, horizontal.normalized);
+                if (depth > victimCamera.nearClipPlane)
+                    look.y = Mathf.Max(look.y, (palmTop - eye.y) * horizontal.magnitude / depth);
+            }
             var gaze = Quaternion.LookRotation(look.sqrMagnitude > .001f ? look : -hunter.forward);
             camera.SetPositionAndRotation(eye, gaze * Quaternion.Euler(0f, 0f, sway * 54f));
         }
