@@ -22,6 +22,7 @@ namespace DarkFantasy.UI
         private EquipmentItemPreviewCache preview;
         private HeldItem previewItem;
         private Sprite previewSprite;
+        public bool ShowsPickupReticle => view != null && view.ShowsPickupReticle;
         private void Awake() { view = GetComponent<GameplayHudView>(); }
         private void Release()
         {
