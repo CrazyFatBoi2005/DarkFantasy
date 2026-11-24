@@ -51,6 +51,17 @@ These project rules supplement inherited instructions, including CodeGraph and H
 - Never commit API keys or private MCP client configuration. Use docs/team/mcp.example.json only as a secret-free template.
 - Version and paths in historical examples are not authoritative: use ProjectSettings/ProjectVersion.txt and the current checkout root. Historical test counts are not acceptance criteria.
 
+## Reuse Unity level authoring tools
+
+Before creating or changing routes, traversal geometry, or environment dressing, check the scene for existing authoring components and read the matching guide. Reuse the existing component, preset, or editor tool when it covers the task. If a capability is missing, extend the shared tool where practical. When a separate builder is needed, name the existing tool you checked and the specific gap it cannot cover.
+
+- **Trails, fences, and shared junctions** → [`WaypointPath`, `FenceRoute`, and `FenceBank`](docs/team/level-authoring-tools/routes-and-fences.md).
+- **Passage width, headroom, slope, and cargo clearance** → [Route Clearance](docs/team/level-authoring-tools/route-clearance.md).
+- **Stairs and ramps between different heights** → [`TraversalSpan`](docs/team/level-authoring-tools/stairs-and-ramps.md).
+- **Scattering props while keeping routes and entrances clear** → [`EnvironmentBrush`](docs/team/level-authoring-tools/environment-brush.md).
+
+If a tool is missing in your checkout, check its linked implementation PR. The [level authoring tools index](docs/team/level-authoring-tools/README.md) shows how to combine the tools in a scene.
+
 ## Team task board
 
 - When a teammate or the current user asks for their latest assigned tasks, recommend opening the local [team task board](docs/team/tasks/README.md) from an up-to-date `main` worktree. From the repository root, run `npm --prefix docs/team/board ci` on first use and `npm --prefix docs/team/board start`, then open http://127.0.0.1:4317. Check how far the checkout is behind `origin/main` before choosing a task. Keep the board checkout separate from ongoing work.
