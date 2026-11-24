@@ -10,7 +10,7 @@ namespace DarkFantasy.EditorTools
     public sealed class TraversalSpanEditor : Editor
     {
         private const string PlayerPath = "Assets/Game/Prefabs/Player.prefab";
-        private const string DefaultMaterialPath = "Assets/Game/Art/FranksFarmArchitecture/Weathered_limestone.mat";
+        internal const string DefaultMaterialPath = "Assets/Game/Art/FranksFarmArchitecture/Damp_foundation_stone.mat";
         private const float ComfortableTread = .25f;
         private const float UnitScaleTolerance = .001f;
         private const string RebuildAction = "Rebuild stairs or ramp";
