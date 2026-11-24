@@ -119,8 +119,9 @@ namespace DarkFantasy.EditorTests
                     Assert.That(view.IsVisible,Is.False);Assert.That(hands.HudPresentationOwner,Is.Null);
                 }
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
-                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",PrimaryKey="E",PrimaryVerb="take",SecondaryKey="R",SecondaryVerb="inspect"};
+                var model=new GameplayHudModel {Visible=true,CanPickup=true,Body=HudBodyState.Crawling,Target="Unknown item",PrimaryKey="E",PrimaryVerb="take",SecondaryKey="R",SecondaryVerb="inspect"};
                 view.Present(model);
+                Assert.That(view.ShowsPickupReticle,Is.True,"The skeleton palm must replace the crosshair while a pickup is targeted.");
                 Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Primary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("E"));
                 Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Secondary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("R"));
                 var interaction=hud.transform.Find("Gameplay HUD/Interaction") as RectTransform;
