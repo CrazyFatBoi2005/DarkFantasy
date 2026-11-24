@@ -81,9 +81,6 @@ namespace DarkFantasy.EditorTests
                 typeof(GameplayHudView).GetMethod("Build",BindingFlags.Instance|BindingFlags.NonPublic)
                     .Invoke(hud.GetComponent<GameplayHudView>(),null);
                 foreach(var path in new[]{
-                    "Gameplay HUD/HUD pixel grid/Body status/Caption",
-                    "Gameplay HUD/HUD pixel grid/Body status/State",
-                    "Gameplay HUD/HUD pixel grid/Held object/Hands",
                     "Gameplay HUD/HUD pixel grid/Held object/Item",
                     "Gameplay HUD/HUD pixel grid/Held object/Actions",
                     "Gameplay HUD/Interaction/Target",
@@ -93,6 +90,11 @@ namespace DarkFantasy.EditorTests
                     Assert.That(label,Is.Not.Null,path);
                     Assert.That(label.alignment,Is.EqualTo(TextAnchor.MiddleLeft).Or.EqualTo(TextAnchor.MiddleCenter),path);
                 }
+                Assert.That(hud.transform.Find("Gameplay HUD/HUD pixel grid/Body status"),Is.Null,
+                    "Body status is not gameplay information and must not occupy the HUD.");
+                hud.GetComponent<GameplayHudView>().Present(new GameplayHudModel { Visible=true });
+                Assert.That(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").gameObject.activeSelf,Is.False,
+                    "The held-object panel should not show an empty hand or an empty slot.");
             }
             finally { Object.DestroyImmediate(hud); }
         }
@@ -121,7 +123,7 @@ namespace DarkFantasy.EditorTests
                     Assert.That(view.IsVisible,Is.False);Assert.That(hands.HudPresentationOwner,Is.Null);
                 }
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
-                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
+                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect"};
                 view.Present(model);
                 model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
                 view.Present(model);
@@ -136,7 +138,7 @@ namespace DarkFantasy.EditorTests
                 {
                     var safe=new Rect(20,30,size.x-40,size.y-60);
                     typeof(GameplayHudView).GetMethod("Layout",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(view,new object[]{safe});
-                    foreach(var name in new[]{"Body status","Held object","Map shortcut","Microphone shortcut"})
+                    foreach(var name in new[]{"Map shortcut","Microphone shortcut"})
                     {
                         var rect=hud.transform.Find("Gameplay HUD/HUD pixel grid/"+name) as RectTransform;
                         var corners=new Vector3[4];rect.GetWorldCorners(corners);

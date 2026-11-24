@@ -82,15 +82,11 @@ namespace DarkFantasy.UI
                     ? "P — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
                 MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld), Action = action,
-                Held = held ? GameplayHudModel.SafeItemName(held) : "Hand empty",
-                Hands = held && held.HandCount == 2 ? "BOTH HANDS" : bound.UsesLeftHand ? "LEFT HAND" : "RIGHT HAND",
-                HeldAction = !canAct || !held ? "" : held.IsBulkyThrowable
-                    ? (bound.IsChargingThrow ? "Release " + throwKey + " — throw" : throwKey + " — release · hold " + throwKey + " — throw")
-                    : held.UsesHeavyPlacement
-                    ? key + " — put down\nWheel — rotate · R — tilt"
-                    : bound.IsChargingThrow ? "Release " + throwKey + " — throw"
-                    : bound.ThrowKey != UnityEngine.InputSystem.Key.None ? key + " — put down · " + throwKey + " — throw"
-                    : key + " — put down\nHold " + key + " — throw",
+                Held = held ? GameplayHudModel.SafeItemName(held) : "",
+                HeldAction = !canAct || !held ? "" : bound.IsChargingThrow
+                    ? "Release " + throwKey + " — throw"
+                    : held.IsBulkyThrowable ? key + " — release"
+                    : key + " — put down",
                 Message = canAct ? bound.HudMessage : ""
             };
             if (crawl != null && crawl.StandBlocked) model.Message = "Not enough room to stand up";
