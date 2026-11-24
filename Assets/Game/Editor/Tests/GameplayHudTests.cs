@@ -78,6 +78,8 @@ namespace DarkFantasy.EditorTests
             var hud=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EditorTools.GameplayHudBuilder.PrefabPath));
             try
             {
+                typeof(GameplayHudView).GetMethod("Build",BindingFlags.Instance|BindingFlags.NonPublic)
+                    .Invoke(hud.GetComponent<GameplayHudView>(),null);
                 foreach(var path in new[]{
                     "Gameplay HUD/HUD pixel grid/Body status/Caption",
                     "Gameplay HUD/HUD pixel grid/Body status/State",
