@@ -99,9 +99,11 @@ namespace DarkFantasy.UI
         }
         private RectTransform ActionPrompt(string name,Transform parent,out Image cap,out Text key,out Text verb)
         {
-            var group=Rect(name,parent,new Vector2(144,22),new Vector2(.5f,0),new Vector2(0,2));
+            // Prompts form one centred row. Their widths come from the rendered verb, rather
+            // than two equal boxes that would leave the row visibly shifted to the right.
+            var group=Rect(name,parent,new Vector2(1,22),Vector2.zero,new Vector2(0,2));
             cap=Keycap("Key",group,new Vector2(0,1),new Vector2(28,20),out key);
-            verb=Label(group,"Verb",new Vector2(34,0),new Vector2(106,22),14,Bone);
+            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),14,Bone);
             return group;
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
@@ -135,21 +137,45 @@ namespace DarkFantasy.UI
             if(primary)
             {
                 primaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.PrimaryKey));
-                primaryAction.anchoredPosition=new Vector2(secondary?-74:0,2);
                 Set(primaryKey,data.PrimaryKey);
                 Set(primaryVerb,data.PrimaryVerb);
             }
             if(secondary)
             {
                 secondaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.SecondaryKey));
-                secondaryAction.anchoredPosition=new Vector2(74,2);
                 Set(secondaryKey,data.SecondaryKey);
                 Set(secondaryVerb,data.SecondaryVerb);
             }
+            LayoutActions(primary,secondary);
             pickupPalm.enabled=primary && data.CanPickup;
             bool interact=primary||secondary;
             if(targetBox.gameObject.activeSelf!=interact)targetBox.gameObject.SetActive(interact);
             Layout(Screen.safeArea);
+        }
+        private void LayoutActions(bool showPrimary,bool showSecondary)
+        {
+            const float keyWidth=28f;
+            const float keyGap=6f;
+            const float actionGap=18f;
+            const float verbInset=4f;
+            const float verbPadding=verbInset*2f;
+            float primaryWidth=showPrimary ? keyWidth+keyGap+Mathf.Ceil(primaryVerb.preferredWidth)+verbPadding : 0;
+            float secondaryWidth=showSecondary ? keyWidth+keyGap+Mathf.Ceil(secondaryVerb.preferredWidth)+verbPadding : 0;
+            float rowWidth=primaryWidth+(showPrimary&&showSecondary?actionGap:0)+secondaryWidth;
+            float x=(targetBox.rect.width-rowWidth)*.5f;
+            if(showPrimary)
+            {
+                primaryAction.sizeDelta=new Vector2(primaryWidth,22);
+                primaryVerb.rectTransform.sizeDelta=new Vector2(primaryWidth-keyWidth-keyGap-verbInset,22);
+                primaryAction.anchoredPosition=new Vector2(x,2);
+                x+=primaryWidth+actionGap;
+            }
+            if(showSecondary)
+            {
+                secondaryAction.sizeDelta=new Vector2(secondaryWidth,22);
+                secondaryVerb.rectTransform.sizeDelta=new Vector2(secondaryWidth-keyWidth-keyGap-verbInset,22);
+                secondaryAction.anchoredPosition=new Vector2(x,2);
+            }
         }
         private static void Set(Text t,string value){value=value??"";if(t.text!=value)t.text=value;}
         public static float ResolveScale(Rect safe)

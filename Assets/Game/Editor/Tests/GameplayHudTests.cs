@@ -123,6 +123,12 @@ namespace DarkFantasy.EditorTests
                 view.Present(model);
                 Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Primary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("E"));
                 Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Secondary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("R"));
+                var interaction=hud.transform.Find("Gameplay HUD/Interaction") as RectTransform;
+                var primaryAction=hud.transform.Find("Gameplay HUD/Interaction/Primary action") as RectTransform;
+                var secondaryAction=hud.transform.Find("Gameplay HUD/Interaction/Secondary action") as RectTransform;
+                float rowStart=primaryAction.anchoredPosition.x;
+                float rowEnd=secondaryAction.anchoredPosition.x+secondaryAction.rect.width;
+                Assert.That(rowStart+rowEnd,Is.EqualTo(interaction.rect.width).Within(.01f),"The visible E/R action row must be centred as one unit.");
                 model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
                 view.Present(model);
                 var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
