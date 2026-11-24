@@ -2,7 +2,7 @@
 
 ## Pickup artwork — 2026-11-24
 
-The pickup prompt uses native 32×32 pixel artwork of a bone-colored grasping hand with a black outline in `Assets/Game/Art/UI/AshenEquipment/hud-palm.png`. GameplayHud and Player share the existing sprite GUID. The HUD reserves 32×32 logical pixels for the icon below the crosshair. The HUD builder loads the authored sprite when rebuilding the prefab.
+The pickup prompt uses native 32×32 pixel artwork of a bone-colored grasping hand with a black outline in `Assets/Game/Art/UI/AshenEquipment/hud-palm.png`. GameplayHud and Player share the existing sprite GUID. The HUD centers the icon in a 48×48 logical-pixel slot. In Frank’s Conveyor it replaces the crosshair while pickup is available. The item name and action sit below the icon. The HUD builder loads the authored sprite when rebuilding the prefab.
 
 ## English interface — 2026-11-21
 

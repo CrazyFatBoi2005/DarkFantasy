@@ -19,6 +19,7 @@ namespace DarkFantasy.UI
         private static readonly Color Bone = new Color32(241,230,204,255);
         private static readonly Color Ash = new Color32(189,186,169,255);
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
+        public bool ShowsPickupReticle => IsVisible && pickupPalm != null && pickupPalm.isActiveAndEnabled;
         private void Awake() { Build(); }
         private RectTransform Rect(string name, Transform parent, Vector2 size, Vector2 anchor, Vector2 offset)
         {
@@ -64,11 +65,21 @@ namespace DarkFantasy.UI
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
             microphoneIcon.Configure(true);
-            targetBox=Rect("Interaction",root,new Vector2(320,86),new Vector2(.5f,.5f),new Vector2(0,-46));
-            var palm=Rect("Palm",targetBox,new Vector2(32,32),new Vector2(.5f,1),Vector2.zero).gameObject.AddComponent<Image>();
-            palm.sprite=hand;palm.raycastTarget=false;pickupPalm=palm;
-            target=Label(targetBox,"Target",new Vector2(0,-35),new Vector2(320,22),14,Bone);target.alignment=TextAnchor.UpperCenter;
-            action=Label(targetBox,"Verb",new Vector2(0,-59),new Vector2(320,22),14,Bone);action.alignment=TextAnchor.UpperCenter;
+            // The pickup reticle follows the screen center, independent of the HUD safe area.
+            var screenCenter = new Vector2(.5f, .5f);
+            const float pickupReticleSize = 48f;
+            pickupPalm = Rect("Palm", canvas.transform, Vector2.one * pickupReticleSize, screenCenter, Vector2.zero)
+                .gameObject.AddComponent<Image>();
+            pickupPalm.sprite = hand;
+            pickupPalm.raycastTarget = false;
+            pickupPalm.enabled = false;
+
+            var promptOffset = new Vector2(0, -(pickupReticleSize * .5f + 3f + 25f));
+            targetBox = Rect("Interaction", canvas.transform, new Vector2(320, 50), screenCenter, promptOffset);
+            target = Label(targetBox, "Target", Vector2.zero, new Vector2(320, 22), 14, Bone);
+            target.alignment = TextAnchor.UpperCenter;
+            action = Label(targetBox, "Verb", new Vector2(0, -24), new Vector2(320, 22), 14, Bone);
+            action.alignment = TextAnchor.UpperCenter;
             message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
@@ -99,8 +110,8 @@ namespace DarkFantasy.UI
             microphoneHint.anchoredPosition=new Vector2(-12,mapHint.gameObject.activeSelf?138:106);
             microphoneIcon.Configure(true,data.MicrophoneMuted);
             heldIcon.sprite=data.HeldIcon;heldIcon.enabled=data.HeldIcon!=null;
-            pickupPalm.enabled=data.CanPickup;
             bool interact=!string.IsNullOrEmpty(data.Action);
+            pickupPalm.enabled=interact && data.CanPickup;
             if(targetBox.gameObject.activeSelf!=interact)targetBox.gameObject.SetActive(interact);
             Layout(Screen.safeArea);
         }
