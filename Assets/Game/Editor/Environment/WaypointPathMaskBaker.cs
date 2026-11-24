@@ -16,7 +16,8 @@ namespace DarkFantasy.EditorTools
 
         sealed class Route
         {
-            public List<Vector3> Curve;
+            public List<(List<Vector3> curve, float halfWidth, float fade)> Arms;
+            public HashSet<Vector3> Junctions;
             public float HalfWidth, Fade;
         }
 
@@ -38,20 +39,32 @@ namespace DarkFantasy.EditorTools
                 if (binder.TryGetComponent<Renderer>(out var renderer) && Supports(renderer))
                     receivers[renderer] = new List<Route>();
 
-            foreach (var path in allPaths.Where(p => p.isActiveAndEnabled))
+            var activePaths = allPaths.Where(path => path.isActiveAndEnabled).ToArray();
+            foreach (var path in activePaths)
             {
-                if (path.Points.Any(p => !p || p.parent != path.transform) ||
-                    !float.IsFinite(path.Width) || path.Width <= 0 || !float.IsFinite(path.EdgeSoftness) ||
+                if (!float.IsFinite(path.Width) || path.Width <= 0 || !float.IsFinite(path.EdgeSoftness) ||
                     !float.IsFinite(path.Smoothness))
-                { message = path.name + ": invalid path points, width or smoothing."; return false; }
-                if (!WaypointPathEditor.TrySampleCenterline(path.Points.Select(p => p.position).ToArray(),
-                    float.MaxValue, .5f, out var curve, out var error, path.Smoothness))
+                { message = path.name + ": invalid path width, edge softness or smoothing."; return false; }
+                if (!WaypointPathEditor.TrySampleRoutes(path, out var curves, out var junctions, out var error))
                 { message = path.name + ": " + error; return false; }
                 var targets = path.GroundColliders.Where(c => WaypointPathEditor.IsAllowedGround(path,c))
                     .Select(c => c.GetComponent<Renderer>()).Where(Supports).Distinct().ToArray();
                 if (targets.Length == 0)
                 { message = path.name + ": assign the ground collider on the object using Ground Road R1."; return false; }
-                var route = new Route { Curve = curve, HalfWidth = path.Width * .5f, Fade = Mathf.Max(.01f,path.EdgeSoftness) };
+                var route = new Route
+                {
+                    Arms = new List<(List<Vector3>, float, float)> { (curves[0], path.Width * .5f, Mathf.Max(.01f, path.EdgeSoftness)) },
+                    Junctions = junctions, HalfWidth = path.Width * .5f, Fade = Mathf.Max(.01f, path.EdgeSoftness)
+                };
+                for (int i = 0; i < path.Branches.Count; i++)
+                {
+                    var branch = path.Branches[i];
+                    float width = branch.Width(path);
+                    float fade = branch.EdgeSoftness(path);
+                    if (!float.IsFinite(width) || width <= 0 || !float.IsFinite(fade) || !float.IsFinite(branch.Smoothness(path)))
+                    { message = path.name + ": invalid branch width, edge softness or smoothing."; return false; }
+                    route.Arms.Add((curves[i + 1], width * .5f, Mathf.Max(.01f, fade)));
+                }
                 foreach(var target in targets)
                 {
                     if (!receivers.TryGetValue(target, out var list)) receivers[target] = list = new List<Route>();
@@ -69,10 +82,10 @@ namespace DarkFantasy.EditorTools
                 { foreach(var job in jobs) UnityEngine.Object.DestroyImmediate(job.texture); message="Invalid ground bounds: "+pair.Key.name;return false; }
                 var min = new Vector2(b.max.x,b.max.z);
                 var max = new Vector2(b.min.x,b.min.z);
-                foreach(var route in pair.Value)
+                foreach (var arm in pair.Value.SelectMany(route => route.Arms))
                 {
-                    var padding=Vector2.one*(route.HalfWidth+route.Fade+.32f);
-                    foreach(var point in route.Curve)
+                    var padding = Vector2.one * (arm.halfWidth + arm.fade + .32f);
+                    foreach (var point in arm.curve)
                     {
                         var xz=new Vector2(point.x,point.z);
                         min=Vector2.Min(min,xz-padding);
@@ -88,7 +101,15 @@ namespace DarkFantasy.EditorTools
                 int width=empty?16:Mathf.Clamp(Mathf.CeilToInt(size.x/.16f),16,2048);
                 int height=empty?16:Mathf.Clamp(Mathf.CeilToInt(size.y/.16f),16,2048);
                 var data=new Color[width*height];
-                if(!empty) foreach(var route in pair.Value) Rasterize(data,width,height,rect,route.Curve,route.HalfWidth,route.Fade);
+                if (!empty)
+                {
+                    foreach (var arm in pair.Value.SelectMany(route => route.Arms))
+                        Rasterize(data, width, height, rect, arm.curve, arm.halfWidth, arm.fade);
+
+                    foreach (var route in pair.Value)
+                        foreach (var junction in route.Junctions)
+                            RasterizeJunction(data, width, height, rect, junction, route.HalfWidth, route.Fade);
+                }
                 var tex=new Texture2D(width,height,TextureFormat.RGBAHalf,false,true)
                 { name="Baked road coverage", wrapMode=TextureWrapMode.Clamp, filterMode=FilterMode.Bilinear };
                 tex.SetPixels(data); tex.Apply(false,false);
@@ -118,7 +139,8 @@ namespace DarkFantasy.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(binder);
                 EditorUtility.SetDirty(binder);
             }
-            message=$"Painted {allPaths.Count(p=>p.isActiveAndEnabled)} routes on {jobs.Count} ground surfaces. Added road triangles: 0.";
+            int branchCount = activePaths.Sum(path => path.Branches.Count);
+            message = $"Painted {activePaths.Length} routes with {branchCount} branches on {jobs.Count} ground surfaces. Added road triangles: 0.";
             foreach(var path in allPaths)
             {
                 if(path.TryGetComponent<MeshFilter>(out var filter) && path.GeneratedMesh && filter.sharedMesh==path.GeneratedMesh)
@@ -139,6 +161,8 @@ namespace DarkFantasy.EditorTools
             Undo.CollapseUndoOperations(undo);
             EditorSceneManager.MarkSceneDirty(scene);
             AssetDatabase.SaveAssets();
+            // Saving the updated texture can clear its native binding from the property block.
+            foreach (var job in jobs) job.receiver.GetComponent<GroundPathMask>().Apply();
             SceneView.RepaintAll();
             Debug.Log("[DarkFantasy] "+message);
             return true;
@@ -170,9 +194,35 @@ namespace DarkFantasy.EditorTools
                     float coverage=1-Mathf.SmoothStep(0,1,(distance-halfWidth)/fade);
                     int index=z*width+x;
                     if(coverage>0 && (coverage>pixels[index].a || (coverage==pixels[index].a && distance<pixels[index].r)))
-                        pixels[index]=new Color(distance,along+length*t,halfWidth,coverage);
+                        pixels[index]=new Color(distance,along+length*t,0,coverage);
                 }
                 along+=length;
+            }
+        }
+
+        // The nearest arm can change abruptly at a fork. Fade directional ruts there without changing soil coverage.
+        // Use negative blue so existing textures with positive half-widths still render as before.
+        public static void RasterizeJunction(Color[] pixels, int width, int height, Vector4 rect,
+            Vector3 junction, float halfWidth, float fade)
+        {
+            float innerRadius = halfWidth + fade;
+            float feather = Mathf.Max(halfWidth, .5f);
+            float reach = innerRadius + feather;
+            float stepX = rect.z / width;
+            float stepZ = rect.w / height;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((junction.x - reach - rect.x) / stepX));
+            int x1 = Mathf.Min(width - 1, Mathf.CeilToInt((junction.x + reach - rect.x) / stepX));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt((junction.z - reach - rect.y) / stepZ));
+            int z1 = Mathf.Min(height - 1, Mathf.CeilToInt((junction.z + reach - rect.y) / stepZ));
+
+            for (int z = z0; z <= z1; z++)
+            for (int x = x0; x <= x1; x++)
+            {
+                var delta = new Vector2(rect.x + (x + .5f) * stepX - junction.x,
+                    rect.y + (z + .5f) * stepZ - junction.z);
+                float weight = 1 - Mathf.SmoothStep(0, 1, (delta.magnitude - innerRadius) / feather);
+                int index = z * width + x;
+                pixels[index].b = Mathf.Min(pixels[index].b, -weight);
             }
         }
     }

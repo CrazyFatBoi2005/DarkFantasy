@@ -12,7 +12,7 @@ namespace DarkFantasy.FranksConveyor
         private readonly HashSet<Rigidbody> settled=new HashSet<Rigidbody>();
         private int score,throws;
         public float Power => .5f+.5f*Mathf.Sin(Time.time*Mathf.PI*2/cycleSeconds);
-        public string Status => "Костяные шайбы: "+score+" / "+throws+"\nСила: "+Mathf.RoundToInt(Power*100)+"%. Цель — около 50%.";
+        public string Status => "Bone quoits: "+score+" / "+throws+"\nPower: "+Mathf.RoundToInt(Power*100)+"%. Aim for about 50%.";
         public void Configure(Transform from,Transform to,Material material){launch=from;target=to;tokenMaterial=material;}
         public void Toss()
         {

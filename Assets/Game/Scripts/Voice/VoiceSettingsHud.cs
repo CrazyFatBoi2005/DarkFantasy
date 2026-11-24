@@ -120,7 +120,7 @@ namespace DarkFantasy.Voice
             var service = VoiceRuntime.Instance != null ? VoiceRuntime.Instance.Service : null;
             if (service == null)
             {
-                GUILayout.Label("не в сессии — голос поднимется вместе с игрой");
+                GUILayout.Label("Not in a session — voice starts with the game");
                 GUILayout.EndArea();
                 GUI.matrix = previous;
                 return;
@@ -129,17 +129,17 @@ namespace DarkFantasy.Voice
             if (!service.IsConnected)
             {
                 GUILayout.Label(string.IsNullOrEmpty(service.LastError)
-                    ? "подключаемся…"
-                    : "ошибка: " + service.LastError);
+                    ? "Connecting…"
+                    : "Error: " + service.LastError);
                 GUILayout.EndArea();
                 GUI.matrix = previous;
                 return;
             }
 
             DrawMute();
-            DrawVolume("Микрофон", ref inputVolume, PrefInputVolume,
+            DrawVolume("Microphone", ref inputVolume, PrefInputVolume,
                 value => VivoxService.Instance.SetInputDeviceVolume(value));
-            DrawVolume("Наушники", ref outputVolume, PrefOutputVolume,
+            DrawVolume("Headphones", ref outputVolume, PrefOutputVolume,
                 value => VivoxService.Instance.SetOutputDeviceVolume(value));
 
             DrawInputDevices();
@@ -151,7 +151,7 @@ namespace DarkFantasy.Voice
 
         void DrawMute()
         {
-            bool next = GUILayout.Toggle(muted, muted ? "Микрофон ВЫКЛ" : "Микрофон ВКЛ");
+            bool next = GUILayout.Toggle(muted, muted ? "Microphone OFF" : "Microphone ON");
             if (next == muted) return;
 
             muted = next;
@@ -176,7 +176,7 @@ namespace DarkFantasy.Voice
 
         void DrawInputDevices()
         {
-            GUILayout.Label("Ввод");
+            GUILayout.Label("Input");
             inputScroll = GUILayout.BeginScrollView(inputScroll, GUILayout.Height(90f));
             foreach (var device in VivoxService.Instance.AvailableInputDevices)
             {
@@ -194,7 +194,7 @@ namespace DarkFantasy.Voice
 
         void DrawOutputDevices()
         {
-            GUILayout.Label("Вывод");
+            GUILayout.Label("Output");
             outputScroll = GUILayout.BeginScrollView(outputScroll, GUILayout.Height(90f));
             foreach (var device in VivoxService.Instance.AvailableOutputDevices)
             {

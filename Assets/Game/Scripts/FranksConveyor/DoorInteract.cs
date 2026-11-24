@@ -15,7 +15,7 @@ namespace DarkFantasy.FranksConveyor
         public bool Open => IsOpen;
         internal bool ClearForFrank => IsOpen && Quaternion.Angle(transform.localRotation, closed * Quaternion.Euler(openEuler)) < 12f;
         public bool IsClosed => Quaternion.Angle(transform.localRotation, closed) < .5f;
-        public string Label => IsOpen ? "закрыть дверь" : "открыть дверь";
+        public string Label => IsOpen ? "close door" : "open door";
 
         public void Configure(float angle, bool controlledByStory = false)
         { openEuler = new Vector3(0, angle, 0); storyDriven = controlledByStory; }

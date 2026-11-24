@@ -410,6 +410,10 @@ Use the approved 64×64 well and crank in an isolated review scene. The shaft mo
 
 По уточнению пользователя площадки возврата не имеют фиксированного числа слотов: три маркера в текущей сцене — разметка, а не предел. Вылазка продолжается, пока жив хотя бы один участник. При гибели последнего живого участника вся команда откатывается к последней контрольной точке. Правило действует для любого размера группы, включая соло, и не влияет на вместимость площадок. [Контракт разметки](thread-return-authoring.md).
 
+## 2026-11-21 — English interface baseline
+
+The user requested one consistent interface language and selected English. Current shared gameplay HUD, atlas, farm interactions/tasks/signage, dialogue controls/content and voice settings use English; affected serialized display labels and setup passes follow the same choice. This addresses the mixed Russian/English controls seen in the compact HUD. Player-entered names and the existing menu language selector are preserved; English is the default for new profiles. Validation and scope are recorded in docs/ui/gameplay-hud.md.
+
 ## 2026-11-23 — пробуждение и удары Фрэнка
 
 Фрэнк может проснуться от шума после освобождения овцы. Если команда прошла дом тихо, погоня начинается на тропе. Удары Фрэнка не отрывают руки Watcher. Урон, паузы и восстановление после попадания калибруются в прототипе. [Правила охоты](farm/frank-hunt-proposal.md).

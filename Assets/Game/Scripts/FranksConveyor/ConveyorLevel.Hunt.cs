@@ -142,7 +142,7 @@ namespace DarkFantasy.FranksConveyor
             if (!EnsureHuntNavigation() || !hunt.Wake(clue, trail)) return;
             phase = ConveyorPhase.Chase;
             PresentWake();
-            Say("Фрэнк проснулся. Слышите его шаги?");
+            Say("Frank is awake. Can you hear his footsteps?");
         }
 
         private void PresentWake()
@@ -190,7 +190,7 @@ namespace DarkFantasy.FranksConveyor
         {
             if (rescueInteraction && rescueInteraction.gameObject == sheep) return;
             rescueInteraction = sheep.AddComponent<ConveyorInteraction>();
-            rescueInteraction.Configure(FarmAction.RecoverSheep, "Поднять овцу", this);
+            rescueInteraction.Configure(FarmAction.RecoverSheep, "Pick up the sheep", this);
             rescueCollider = sheep.AddComponent<BoxCollider>();
             rescueCollider.isTrigger = true;
             rescueCollider.size = new Vector3(.75f, 1.1f, 1.1f);
@@ -276,7 +276,7 @@ namespace DarkFantasy.FranksConveyor
                     actor.TryGetComponent<SkeletonBody>(out var body) && body.CanInteract && body.ArmCount >= 2)
                 {
                     AttachRescuedSheep(actor.transform);
-                    Say("Овца снова у вас.");
+                    Say("You have the sheep again.");
                 }
                 return;
             }
@@ -400,7 +400,7 @@ namespace DarkFantasy.FranksConveyor
             {
                 if (!Escaping || !sheep || sheepCarrier != member)
                 {
-                    Say("Сначала подберите овцу и принесите её к порталу.");
+                    Say("Pick up the sheep and bring it to the portal first.");
                     return;
                 }
                 phase = ConveyorPhase.Hub;
@@ -419,7 +419,7 @@ namespace DarkFantasy.FranksConveyor
                 look.BeginRecoveryLook(hubSpawn.rotation);
                 look.EndRecoveryLook();
             }
-            Say("Дома. Положите овцу в круг и завершите ритуал.");
+            Say("Home. Put the sheep in the circle and finish the ritual.");
         }
     }
 }
