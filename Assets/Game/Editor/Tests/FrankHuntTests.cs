@@ -23,14 +23,16 @@ namespace DarkFantasy.EditorTests
         [Test]
         public void GrabHasTwoAnticipationFramesAndOneContactFrame()
         {
-            Assert.That(FrankCharacter.StrikeFrame(0), Is.Zero);
-            Assert.That(FrankCharacter.StrikeFrame(.125), Is.EqualTo(1));
-            Assert.That(FrankCharacter.StrikeFrame(.24999), Is.EqualTo(1));
-            Assert.That(FrankCharacter.StrikeFrame(.250), Is.EqualTo(FrankCharacter.GrabFrame));
-            Assert.That(FrankCharacter.StrikeFrame(.37499), Is.EqualTo(FrankCharacter.GrabFrame));
-            Assert.That(FrankCharacter.StrikeFrame(.375), Is.EqualTo(3));
-            Assert.That(FrankCharacter.StrikeFrame(.87499), Is.EqualTo(FrankCharacter.FaceHitFrame - 1));
-            Assert.That(FrankCharacter.StrikeFrame(.875), Is.EqualTo(FrankCharacter.FaceHitFrame));
+            Assert.That(FrankCharacter.StrikeTick(0), Is.Zero);
+            Assert.That(FrankCharacter.StrikeTick(.24999), Is.EqualTo(1));
+            Assert.That(FrankCharacter.StrikeTick(.250), Is.EqualTo(FrankCharacter.GrabFrame));
+            Assert.That(FrankCharacter.StrikePoseFrame(3), Is.EqualTo(3));
+            Assert.That(FrankCharacter.StrikePoseFrame(4), Is.EqualTo(4));
+            Assert.That(FrankCharacter.StrikePoseFrame(6), Is.EqualTo(4));
+            Assert.That(FrankCharacter.StrikePoseFrame(9), Is.EqualTo(5));
+            Assert.That(FrankCharacter.StrikeTick(1.37499), Is.EqualTo(FrankCharacter.ImpactTick - 1));
+            Assert.That(FrankCharacter.StrikePoseFrame(FrankCharacter.StrikeTick(1.375)), Is.EqualTo(FrankCharacter.FaceHitFrame));
+            Assert.That(FrankCharacter.StrikePoseFrame(FrankCharacter.StrikeTick(3)), Is.EqualTo(FrankCharacter.FinalStrikeFrame));
         }
 
         [Test]

@@ -15,8 +15,20 @@ namespace DarkFantasy.Frank
         public const string IdleState = "Idle", WalkState = "Walk", RunState = "Run";
         public const string StrikeState = "Strike";
         public const int GrabFrame = 2, FaceHitFrame = 7, FinalStrikeFrame = 16;
-        public static int StrikeFrame(double seconds) =>
-            Mathf.Clamp((int)Math.Floor(Math.Max(0d, seconds) * CharacterPoseCadence.Fps), 0, FinalStrikeFrame);
+        public const int RaisedGripTick = 7, ImpactTick = 11, FinalStrikeTick = 24;
+
+        public static int StrikeTick(double seconds) =>
+            Mathf.Clamp((int)Math.Floor(Math.Max(0d, seconds) * CharacterPoseCadence.Fps), 0, FinalStrikeTick);
+
+        public static int StrikePoseFrame(int tick)
+        {
+            // Hold the raised poses before the fist starts forward. Keep the contact and follow-through sharp.
+            if (tick <= 3) return tick;
+            if (tick <= 6) return 4;
+            if (tick <= 9) return 5;
+            if (tick <= 14) return tick - 4;
+            return Mathf.Min(FinalStrikeFrame, 10 + (tick - 14) * 3 / 5);
+        }
 
         [Header("Clips")]
         [SerializeField] private FrankStrikePoses plantedStrike;

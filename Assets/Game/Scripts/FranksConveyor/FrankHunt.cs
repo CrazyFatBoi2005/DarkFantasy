@@ -203,7 +203,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (Stage == FrankHuntStage.Strike)
             {
-                if (FrankCharacter.StrikeFrame(PresentationClock - AttackStarted) < FrankCharacter.GrabFrame) return;
+                if (FrankCharacter.StrikeTick(PresentationClock - AttackStarted) < FrankCharacter.GrabFrame) return;
                 if (target && eligible(target) && Reaches(target, true) && grabPose && grabPose.CanHold(target))
                 {
                     Stage = FrankHuntStage.Holding;
@@ -220,14 +220,14 @@ namespace DarkFantasy.FranksConveyor
                 bool valid = target && victimAvailable(target);
                 if (valid)
                 {
-                    if (FrankCharacter.StrikeFrame(PresentationClock - AttackStarted) < FrankCharacter.FaceHitFrame) return;
+                    if (FrankCharacter.StrikeTick(PresentationClock - AttackStarted) < FrankCharacter.ImpactTick) return;
                     // Let LateUpdate solve the paired contact pose before the server freezes and launches the skull.
                     if (!impactPoseQueued) { impactPoseQueued = true; return; }
                     finish(target);
                 }
                 else missedGrab = true;
                 Stage = FrankHuntStage.Recovery;
-                until = now + recoverySeconds;
+                until = now + recoverySeconds * 1.5f;
                 return;
             }
             if (Stage == FrankHuntStage.Recovery && now < until) return;
@@ -413,12 +413,13 @@ namespace DarkFantasy.FranksConveyor
             character.Attack = attack;
             if (attack == FrankAttack.Strike)
             {
-                int frame = FrankCharacter.StrikeFrame(PresentationClock - began);
+                int tick = FrankCharacter.StrikeTick(PresentationClock - began);
+                int frame = FrankCharacter.StrikePoseFrame(tick);
                 int shownFrame = missed ? Mathf.Max(0, FrankCharacter.GrabFrame * 2 - frame)
                     : stage == FrankHuntStage.Holding ? Mathf.Min(frame, FrankCharacter.FaceHitFrame) : frame;
                 character.AttackFrame = shownFrame;
                 float heldProgress = Mathf.InverseLerp(FrankCharacter.GrabFrame, FrankCharacter.FaceHitFrame, frame);
-                if (grabPose) grabPose.Present(victim, actor, heldProgress, stage == FrankHuntStage.Recovery && !missed);
+                if (grabPose) grabPose.Present(victim, actor, heldProgress, tick, stage == FrankHuntStage.Recovery && !missed);
             }
             else ReleaseGrab();
         }

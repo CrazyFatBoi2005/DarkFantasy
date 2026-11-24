@@ -11,14 +11,15 @@ namespace DarkFantasy.Frank
         private const float Side = .475f;
         private const float Corner = .405f;
         private const float Front = .355f;
+        private const float CollarHeight = .26f;
 
         private static Plane ArmPlane(Transform chest, Vector3 shoulder, Vector3 point, float padding = 0f)
         {
             var planes = CoatPlanes(chest, shoulder, padding);
-            return MostClear(MostClear(planes.Side, planes.Corner, point), planes.Front, point);
+            return MostClear(MostClear(planes.Side, planes.Corner, point), MostClear(planes.Front, planes.Top, point), point);
         }
 
-        private static (Plane Side, Plane Corner, Plane Front) CoatPlanes(Transform chest, Vector3 shoulder, float padding = 0f)
+        private static (Plane Side, Plane Corner, Plane Front, Plane Top) CoatPlanes(Transform chest, Vector3 shoulder, float padding = 0f)
         {
             Vector3 offset = shoulder - chest.position;
             float lateral = Vector3.Dot(offset, chest.right);
@@ -29,7 +30,8 @@ namespace DarkFantasy.Frank
             Vector3 diagonal = (outward + forward).normalized;
             Plane corner = new(diagonal, chest.position + diagonal * (Corner * scale + padding));
             Plane front = new(forward, chest.position + forward * (Front * scale + padding));
-            return (side, corner, front);
+            Plane top = new(chest.up, chest.position + chest.up * (CollarHeight * scale + padding));
+            return (side, corner, front, top);
         }
 
         private static Plane MostClear(Plane first, Plane second, Vector3 wrist) =>
@@ -77,9 +79,9 @@ namespace DarkFantasy.Frank
 
         public static Vector3 ClearStrikePoint(Transform chest, Vector3 shoulder, Vector3 start, Vector3 end, float amount)
         {
-            var (side, corner, front) = CoatPlanes(chest, shoulder);
+            var (side, corner, front, top) = CoatPlanes(chest, shoulder);
             Vector3 target = Vector3.Lerp(start, end, amount);
-            if (MostClear(MostClear(side, corner, target), front, target).GetDistanceToPoint(target) >= 0f)
+            if (MostClear(MostClear(side, corner, target), MostClear(front, top, target), target).GetDistanceToPoint(target) >= 0f)
                 return target;
 
             // The straight extension may reach the moving coat sooner. Advance along the same line to clear it.
@@ -88,6 +90,7 @@ namespace DarkFantasy.Frank
             FindExit(side);
             FindExit(corner);
             FindExit(front);
+            FindExit(top);
             return Vector3.Lerp(start, end, nearest);
 
             void FindExit(Plane plane)
