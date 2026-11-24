@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 
 namespace DarkFantasy.Hints
 {
@@ -9,7 +10,7 @@ namespace DarkFantasy.Hints
     /// Chooses the font of a world text and checks that it can draw every character of the phrase.
     ///
     /// Order of candidates: the authored necromancer handwriting (slot on the text, or <see cref="AuthoredFont"/> for the whole project),
-    /// the project default TextMeshPro font, a dynamic copy of that font's source file, and a dynamic font made from the dialogue font.
+    /// the bundled world lettering for the phrase's alphabet, then the project and dialogue fallback fonts.
     /// The dynamic ones add Cyrillic or any missing glyph on demand. The first candidate that covers the whole text wins; if none does,
     /// the one with the fewest missing characters is used and the missing characters are reported.
     /// </summary>
@@ -18,7 +19,9 @@ namespace DarkFantasy.Hints
         /// <summary>Project-wide slot for the authored handwriting (art assigns it once). A text can still override it.</summary>
         public static TMP_FontAsset AuthoredFont;
 
-        private static TMP_FontAsset dynamicFromDefault, dynamicFromDialogue;
+        private const string LatinResource = "Hints/GrenzeGotisch-SemiBold";
+        private const string CyrillicResource = "Hints/BonaNovaSC-Bold";
+        private static TMP_FontAsset latin, cyrillic, dynamicFromDefault, dynamicFromDialogue;
         private static bool triedDefault, triedDialogue;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -44,7 +47,7 @@ namespace DarkFantasy.Hints
         public static TMP_FontAsset Resolve(TMP_FontAsset slot, string text, out string missing)
         {
             TMP_FontAsset best = null; string bestMissing = null;
-            foreach (var candidate in Candidates(slot))
+            foreach (var candidate in Candidates(slot, text))
             {
                 if (candidate == null) continue;
                 if (Covers(candidate, text, out var gaps)) { missing = string.Empty; return candidate; }
@@ -54,10 +57,24 @@ namespace DarkFantasy.Hints
             return best;
         }
 
-        private static IEnumerable<TMP_FontAsset> Candidates(TMP_FontAsset slot)
+        private static IEnumerable<TMP_FontAsset> Candidates(TMP_FontAsset slot, string text)
         {
             yield return slot;
             yield return AuthoredFont;
+            bool prefersCyrillic = ContainsCyrillic(text);
+            if (prefersCyrillic)
+            {
+                if (cyrillic == null) cyrillic = LoadLettering(CyrillicResource);
+                yield return cyrillic;
+            }
+            if (latin == null) latin = LoadLettering(LatinResource);
+            yield return latin;
+            // The second world face covers control symbols such as the up and down arrows.
+            if (!prefersCyrillic)
+            {
+                if (cyrillic == null) cyrillic = LoadLettering(CyrillicResource);
+                yield return cyrillic;
+            }
             var projectDefault = TMP_Settings.instance != null ? TMP_Settings.defaultFontAsset : null;
             yield return projectDefault;
             if (!triedDefault && projectDefault != null && projectDefault.sourceFontFile != null)
@@ -78,6 +95,19 @@ namespace DarkFantasy.Hints
                 }
             }
             yield return dynamicFromDialogue;
+        }
+
+        private static bool ContainsCyrillic(string text)
+        {
+            foreach (char character in text ?? string.Empty)
+                if (character >= '\u0400' && character <= '\u052f') return true;
+            return false;
+        }
+
+        private static TMP_FontAsset LoadLettering(string resource)
+        {
+            var font = Resources.Load<Font>(resource);
+            return font == null ? null : TMP_FontAsset.CreateFontAsset(font, 85, 13, GlyphRenderMode.SDFAA, 1024, 1024);
         }
     }
 }

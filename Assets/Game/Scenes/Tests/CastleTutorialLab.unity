@@ -2646,7 +2646,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.equip.text
-  text: "Equip: Tab, then class and item\nInspect: R"
+  text: 'Equip: [key:Tab], then class and item
+
+    Inspect: [key:R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -5370,7 +5372,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.jump.text
-  text: "Jump: Space"
+  text: 'Jump: [key:Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -6454,7 +6456,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.jump.text
-  text: "Jump: Space"
+  text: 'Jump: [key:Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -7748,7 +7750,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.crouch.text
-  text: "Crouch: hold Ctrl"
+  text: 'Crouch: hold [key:Ctrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -12061,7 +12063,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text2
-  text: "Put down on the circle: E"
+  text: 'Put down on the circle: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -14703,7 +14705,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.stealth.text
-  text: "Sneak: hold Ctrl\nGo when he turns away"
+  text: 'Sneak: hold [key:Ctrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -16685,7 +16689,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.jump.text
-  text: "Jump: Space"
+  text: 'Jump: [key:Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -18212,7 +18216,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text3
-  text: "Throw: hold Q\nRelease when the arc reaches the target"
+  text: 'Throw: hold [key:Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -18983,7 +18989,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.stealth.text
-  text: "Sneak: hold Ctrl\nGo when he turns away"
+  text: 'Sneak: hold [key:Ctrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -20279,7 +20287,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.equip.text
-  text: "Equip: Tab, then class and item\nInspect: R"
+  text: 'Equip: [key:Tab], then class and item
+
+    Inspect: [key:R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -21546,7 +21556,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.stealth.text
-  text: "Sneak: hold Ctrl\nGo when he turns away"
+  text: 'Sneak: hold [key:Ctrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -25666,7 +25678,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text3
-  text: "Throw: hold Q\nRelease when the arc reaches the target"
+  text: 'Throw: hold [key:Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -27488,7 +27502,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.orb.text
-  text: "Enter the orb: F\nChoose: arrows and Enter. Leave: Esc"
+  text: "[key:Enter] the orb: [key:F]\nChoose: [key:\u2191] [key:\u2193] and [key:Enter].
+    Leave: [key:Esc]"
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -28681,7 +28696,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text
-  text: "Take: E"
+  text: 'Take: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -30097,7 +30112,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text
-  text: "Take: E"
+  text: 'Take: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -31729,7 +31744,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text3
-  text: "Throw: hold Q\nRelease when the arc reaches the target"
+  text: 'Throw: hold [key:Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -35693,7 +35710,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.crouch.text
-  text: "Crouch: hold Ctrl"
+  text: 'Crouch: hold [key:Ctrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -37932,7 +37949,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.equip.text
-  text: "Equip: Tab, then class and item\nInspect: R"
+  text: 'Equip: [key:Tab], then class and item
+
+    Inspect: [key:R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -38932,7 +38951,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.throw.text2
-  text: "Put down on the circle: E"
+  text: 'Put down on the circle: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -44444,7 +44463,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text2
-  text: "Put down on the circle: E"
+  text: 'Put down on the circle: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -45461,7 +45480,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.throw.text
-  text: "Take: E"
+  text: 'Take: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -46189,7 +46208,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.crouch.text
-  text: "Crouch: hold Ctrl"
+  text: 'Crouch: hold [key:Ctrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -47151,7 +47170,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text3
-  text: "Throw: hold Q\nRelease when the arc reaches the target"
+  text: 'Throw: hold [key:Q]
+
+    Release when the arc reaches the target'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -49060,7 +49081,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.throw.text2
-  text: "Put down on the circle: E"
+  text: 'Put down on the circle: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -49819,7 +49840,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c2.jump.text
-  text: "Jump: Space"
+  text: 'Jump: [key:Space]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -50588,7 +50609,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c1.crouch.text
-  text: "Crouch: hold Ctrl"
+  text: 'Crouch: hold [key:Ctrl]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -51664,7 +51685,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.equip.text
-  text: "Equip: Tab, then class and item\nInspect: R"
+  text: 'Equip: [key:Tab], then class and item
+
+    Inspect: [key:R]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -52917,7 +52940,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c3.throw.text
-  text: "Take: E"
+  text: 'Take: [key:E]'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1
@@ -53142,7 +53165,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: castle.c4.stealth.text
-  text: "Sneak: hold Ctrl\nGo when he turns away"
+  text: 'Sneak: hold [key:Ctrl]
+
+    Go when he turns away'
   anchor: 1
   widthMeters: 3.6
   maxHeightMeters: 1.1

@@ -36,6 +36,58 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void WorldLetteringFollowsThePhraseScriptAndUsesAWorldRenderer()
+        {
+            var text = Track(HintWorldText.Create("t.lettering", "", Vector3.zero, Quaternion.identity));
+            text.ShowForCapture("Step onto the plate.");
+            Assert.That(text.Label.font.faceInfo.familyName, Does.Contain("Grenze Gotisch"));
+            Assert.AreEqual("DarkFantasy/Hints/World Lettering", text.Label.fontSharedMaterial.shader.name);
+            Assert.IsNotNull(text.Label.GetComponent<MeshRenderer>());
+            Assert.IsNull(text.Label.GetComponentInParent<Canvas>());
+            Assert.AreSame(text.Label.font.atlasTexture, text.Label.fontSharedMaterial.mainTexture);
+
+            var backlight = text.Label.transform.Find("World hint backlight");
+            Assert.IsNotNull(backlight);
+            Assert.Greater(backlight.localPosition.z, 0f, "glow sits behind the front of the world lettering");
+            Assert.AreEqual("DarkFantasy/Hints/World Backlight", backlight.GetComponent<MeshRenderer>().sharedMaterial.shader.name);
+            var info = text.Label.textInfo;
+            int visibleLines = info.lineInfo.Take(info.lineCount).Count(line => line.visibleCharacterCount > 0);
+            Assert.Greater(visibleLines, 0);
+            Assert.AreEqual(4 * visibleLines, backlight.GetComponent<MeshFilter>().sharedMesh.vertexCount, "one soft strip per visible line");
+
+            text.ApplyText("Встань на плиту — ёмкость № 2");
+            Assert.That(text.Label.font.faceInfo.familyName, Does.Contain("Bona Nova"));
+            Assert.IsEmpty(text.MissingGlyphs);
+            Assert.AreSame(text.Label.font.atlasTexture, text.Label.fontSharedMaterial.mainTexture);
+        }
+
+        [Test]
+        public void OnlyExplicitControlReferencesGetKeycapsAndAReplacementClearsThem()
+        {
+            var text = Track(HintWorldText.Create("t.keycaps", "", Vector3.zero, Quaternion.identity));
+            text.ShowForCapture("Hold [key:Ctrl] + [key:Left Mouse].\nGate: closed");
+            var info = text.Label.textInfo;
+            Assert.AreEqual(2, info.linkCount);
+            Assert.AreEqual("Ctrl", info.linkInfo[0].GetLinkText());
+            Assert.AreEqual("Left Mouse", info.linkInfo[1].GetLinkText());
+            var caps = text.Label.transform.Find("World hint keycaps");
+            Assert.IsNotNull(caps);
+            var mesh = caps.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(8, mesh.vertexCount, "each physical button gets a world quad");
+            Assert.Greater(caps.localPosition.z, 0, "plates sit behind the lettering");
+            Assert.Less(caps.GetComponent<MeshRenderer>().sharedMaterial.renderQueue,
+                text.Label.fontSharedMaterial.renderQueue, "letters draw over the plates");
+
+            text.ApplyText("Gate: closed");
+            Assert.Zero(mesh.vertexCount);
+
+            var arrows = text.ApplyText("Choose: [key:↑] [key:↓]");
+            Assert.IsEmpty(arrows.Missing);
+            Assert.AreEqual(2, text.Label.textInfo.linkCount);
+            Assert.AreEqual(8, mesh.vertexCount);
+        }
+
+        [Test]
         public void MissingGlyphsAreReportedNotHidden()
         {
             Assert.IsFalse(HintFontProvider.Covers(null, "abc", out var missing));
