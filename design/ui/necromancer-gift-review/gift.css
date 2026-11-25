@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --bone: #f3e5cf;
-  --muted: #bfb4c3;
-  --gold: #f0c68a;
-  --rule: #bcb1d038;
+  --bone: #f1e6cc;
+  --muted: #bdbaa9;
+  --ash: #bdbaa9;
+  --rule: #85867e54;
   font-family: Departure, monospace;
   color: var(--bone);
-  background: #0b090f;
+  background: #050609;
 }
 * { box-sizing: border-box; }
 body {
@@ -16,9 +16,9 @@ body {
   place-items: center;
   isolation: isolate;
   background:
-    radial-gradient(ellipse at 12% 5%, #35264b 0%, transparent 47%),
-    radial-gradient(ellipse at 84% 14%, #272841 0%, transparent 38%),
-    radial-gradient(ellipse at 50% 45%, #201a31 0%, #0a0910 75%);
+    radial-gradient(ellipse at 12% 5%, #2c2d35 0%, transparent 47%),
+    radial-gradient(ellipse at 84% 14%, #12151d 0%, transparent 38%),
+    radial-gradient(ellipse at 50% 45%, #2c2d35 0%, #050609 75%);
 }
 body::before, body::after {
   content: "";
@@ -40,10 +40,10 @@ body::after {
   translate: -50% -50%;
   border-radius: 50%;
   background:
-    radial-gradient(ellipse at 71% 79%, #0d0b17 30%, transparent 72%),
-    radial-gradient(ellipse at 24% 29%, #7b5e9d59 0, transparent 49%),
-    radial-gradient(ellipse at 49% 90%, #292043 0, #191528 61%, #6d568362 70%, #b797d665 70.26%, transparent 71%);
-  box-shadow: 0 -8px 45px #b77fe22c;
+    radial-gradient(ellipse at 71% 79%, #050609 30%, transparent 72%),
+    radial-gradient(ellipse at 24% 29%, #85867e38 0, transparent 49%),
+    radial-gradient(ellipse at 49% 90%, #12151d 0, #12151d 61%, #42434880 70%, #85867e55 70.26%, transparent 71%);
+  box-shadow: 0 -8px 45px #595b592a;
   opacity: .85;
 }
 main {
@@ -51,10 +51,10 @@ main {
   padding: 34px clamp(13px, 4vw, 36px) 42px;
 }
 header { display: grid; grid-template-columns: auto 1fr; align-items: end; margin-bottom: clamp(16px, 4vh, 38px); }
-h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; color: #f4e7d5; text-shadow: 0 3px 30px #090611; }
-.wallet { justify-self: end; margin: 0 3px 3px 0; color: var(--gold); font-size: clamp(12px, 1.5vw, 17px); white-space: nowrap; }
+h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; color: #f1e6cc; text-shadow: 0 3px 30px #050609; }
+.wallet { justify-self: end; margin: 0 3px 3px 0; color: var(--ash); font-size: clamp(12px, 1.5vw, 17px); white-space: nowrap; }
 .offers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(2px, .9vw, 11px); }
-.common { --rarity: #e7dcd0; }
+.common { --rarity: #bdbaa9; }
 .uncommon { --rarity: #c5daa3; }
 .rare { --rarity: #dbc2fd; }
 .exceptional { --rarity: #f6c984; }
@@ -67,24 +67,37 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   padding: 0 3px 10px;
   border: 1px solid transparent;
   border-bottom-color: var(--rule);
-  background: linear-gradient(180deg, #20182d12, #100b18bd);
+  background: linear-gradient(180deg, #12151d00, #12151d80);
   cursor: pointer;
   font: inherit;
   font-size: clamp(8px, 1.1vw, 14px);
 }
-.offer[aria-pressed="true"] { border-color: var(--rarity); box-shadow: 0 0 24px color-mix(in srgb, var(--rarity) 16%, transparent); }
-.offer:hover:not([aria-pressed="true"]) { border-color: #c3afd180; }
+.offer[aria-pressed="true"] { border-bottom-color: var(--rarity); z-index: 1; }
+
 .offer:focus-visible, button:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
 .portrait {
   width: 100%;
+  perspective: 580px;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse, color-mix(in srgb, var(--rarity) 33%, transparent), transparent 69%);
 }
-.portrait img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 4px #080610c0); }
+.portrait img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 4px #050609bf); }
+.portrait img {
+  pointer-events: none;
+  transform: translateZ(-34px) scale(.84);
+  transition: transform 240ms cubic-bezier(.18,.76,.22,1), filter 240ms ease;
+}
+.offer[aria-pressed="true"] .portrait img {
+  transform: translateY(-6%) translateZ(75px) scale(1.24);
+  filter: brightness(1.22) drop-shadow(0 12px 7px #050609cc);
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait img { transition: none; }
+}
 .name { color: var(--rarity); line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
-.price { color: var(--gold); }
+.price { color: var(--ash); }
 .unaffordable .price { color: #d9a695; }
 .detail {
   min-height: 162px;
@@ -100,7 +113,7 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
 #item-slot { margin: 0 0 5px; color: var(--muted); font-size: 12px; text-transform: uppercase; }
 #item-name { margin: 0 0 10px; font-size: clamp(17px, 2.1vw, 25px); color: var(--rarity); font-weight: normal; }
 #effects { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; font-size: clamp(11px, 1.2vw, 15px); }
-#effects li::before { content: "· "; color: var(--gold); }
+#effects li::before { content: "· "; color: var(--ash); }
 .tradeoff { color: #f0ad9e; }
 .purchase { display: grid; justify-items: end; gap: 7px; }
 #message { margin: 0; font-size: 13px; color: var(--muted); text-align: end; }
@@ -111,33 +124,33 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   justify-content: center;
   gap: 8px;
   padding: 8px 12px;
-  color: #1d1320;
-  background: var(--gold);
-  border: 1px solid var(--gold);
+  color: #12151d;
+  background: var(--ash);
+  border: 1px solid var(--ash);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 .action:hover:not(:disabled) { filter: brightness(1.14); }
-.action:disabled { color: var(--muted); background: #18131f; border-color: var(--rule); cursor: default; }
+.action:disabled { color: var(--muted); background: #12151d; border-color: var(--rule); cursor: default; }
 kbd { padding: 3px 5px; border: 1px solid currentColor; font: inherit; font-size: 11px; line-height: 1; }
 .action:disabled kbd { display: none; }
 dialog {
   width: min(448px, calc(100% - 32px));
   padding: 33px;
   color: var(--bone);
-  border: 1px solid #ad8acc8b;
-  background: radial-gradient(ellipse at 18% 0%, #352642 0, #17121e 75%);
-  box-shadow: 0 18px 120px #06040ae8;
+  border: 1px solid #85867e80;
+  background: radial-gradient(ellipse at 18% 0%, #2c2d35 0, #12151d 75%);
+  box-shadow: 0 18px 120px #050609e8;
 }
-dialog::backdrop { background: #07050bd9; }
+dialog::backdrop { background: #050609d9; }
 dialog h2 { margin: 0 0 12px; font: 600 43px/1 "Gift Lettering", serif; }
 .confirm-selection { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.confirm-selection img { width: 49px; height: 49px; object-fit: contain; background: #e6c9ff0d; }
+.confirm-selection img { width: 49px; height: 49px; object-fit: contain; background: #bdbaa911; }
 #confirm-item { margin: 0; color: var(--rarity); }
 dialog dl { margin: 0 0 25px; font-size: 14px; }
 dialog dl div { display: flex; justify-content: space-between; border-top: 1px solid var(--rule); padding: 11px 0; }
-dialog dd { margin: 0; color: var(--gold); }
+dialog dd { margin: 0; color: var(--ash); }
 dialog footer { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .back { color: var(--bone); background: transparent; border-color: var(--rule); }
 @media (max-width: 650px) {

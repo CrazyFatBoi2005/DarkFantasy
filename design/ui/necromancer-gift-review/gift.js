@@ -72,7 +72,14 @@ function openConfirmation() {
   dialog.showModal();
 }
 
-buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+buttons.forEach((button, index) => {
+  const choose = () => { if (!dialog.open && index !== selected) select(index); };
+  button.addEventListener("pointerenter", event => {
+    if (event.pointerType === "mouse" || event.pointerType === "pen") choose();
+  });
+  button.addEventListener("focus", choose);
+  button.addEventListener("click", choose);
+});
 buy.addEventListener("click", openConfirmation);
 
 dialog.addEventListener("close", () => {
