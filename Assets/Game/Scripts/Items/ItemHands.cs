@@ -45,8 +45,14 @@ namespace DarkFantasy.Items
         [Tooltip("Fallback reach in metres, used only until the rig has measured itself.")]
         [SerializeField] private float reachFallback = 1.8f;
 
-        [Tooltip("Fat cast, so a bone on the floor is grabbable without pixel-hunting it.")]
+        [Tooltip("Base pickup aim radius in metres.")]
         [SerializeField] private float castRadius = 0.15f;
+
+        [SerializeField, Min(1f), Tooltip("Extends both measured and fallback pickup reach.")]
+        private float pickupReachMultiplier = 1.25f;
+
+        [SerializeField, Min(0f), Tooltip("Extra metres of aim tolerance around item colliders.")]
+        private float pickupAimPadding = .10f;
 
         [Header("Empty-hand stance")]
         [Tooltip("Where the right arm parks with NOTHING in it, degrees on the shoulder spring's "
@@ -95,6 +101,7 @@ namespace DarkFantasy.Items
 
         private readonly ThrowTrajectory throwTrajectory = new ThrowTrajectory();
         private RaycastHit[] hitBuffer = new RaycastHit[32];
+        private RaycastHit[] sightHits = new RaycastHit[16];
         private HeldItem focusedItem;
         private ItemHandCursor handCursor;
 
@@ -141,6 +148,8 @@ namespace DarkFantasy.Items
 
         /// <summary>What the arm is currently reaching for, and when the hand closes on it.</summary>
         private HeldItem reachingFor;
+        private Collider reachSurface;
+        private Vector3 reachContact;
 
         private float reachEndsAt;
 
@@ -429,7 +438,7 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            HeldItem target = GetPickupTarget(false);
+            HeldItem target = GetPickupTarget(false, out var contact);
             if (target == null)
             {
                 return false;
@@ -463,6 +472,8 @@ namespace DarkFantasy.Items
             // The arm goes out FIRST and the item lands in it after. Snapping the prop into a hand
             // that never moved was the whole complaint: nothing on the body acknowledged the pick-up.
             reachingFor = target;
+            reachSurface = contact.collider;
+            reachContact = reachSurface.transform.InverseTransformPoint(contact.point);
             reachEndsAt = Time.time + reachSeconds;
             Stance(reachShoulderShiftDegrees, reachForearmShiftDegrees);
             return true;
@@ -510,12 +521,8 @@ namespace DarkFantasy.Items
         private bool StillWithinReach(HeldItem item)
         {
             Camera view = ViewCamera;
-            if (item == null || view == null)
-            {
-                return false;
-            }
-
-            return Vector3.Distance(view.transform.position, item.transform.position) <= Reach();
+            if (item == null || view == null || !reachSurface || !reachSurface.enabled) return false;
+            return CanReachPickupContact(view.transform.position, reachSurface.transform.TransformPoint(reachContact), item.transform, Reach());
         }
 
         /// <summary>
@@ -701,41 +708,89 @@ namespace DarkFantasy.Items
         }
 
         /// <summary>The same eligible target used by the pickup action and hand cursor.</summary>
-        public HeldItem GetPickupTarget(bool requireEligibility = true)
+        public HeldItem GetPickupTarget(bool requireEligibility = true) => GetPickupTarget(requireEligibility, out _);
+
+        private HeldItem GetPickupTarget(bool requireEligibility, out RaycastHit contact)
         {
-            if (held != null || reachingFor != null || rightSocket == null || ViewCamera == null)
-            {
-                return null;
-            }
+            contact = default;
+            Camera view = ViewCamera;
+            if (held != null || reachingFor != null || rightSocket == null || !view) return null;
 
-            Transform eye = ViewCamera.transform;
-            int count;
-            // NonAlloc results are unordered. Never choose from a truncated set of hits.
-            while (true)
-            {
-                count = Physics.SphereCastNonAlloc(eye.position, castRadius, eye.forward,
-                    hitBuffer, Reach(), ~0, QueryTriggerInteraction.Ignore);
-                if (count < hitBuffer.Length) break;
-                System.Array.Resize(ref hitBuffer, hitBuffer.Length * 2);
-            }
-
-            RaycastHit nearest = default;
-            float bestDistance = float.MaxValue;
+            var ray = new Ray(view.transform.position, view.transform.forward);
+            float reach = Reach();
+            // Prefer the item directly under the cursor. The wider selection pass only helps on a near-miss.
+            int count = ReadSightHits(ray, reach);
+            float nearest = float.PositiveInfinity;
             for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = hitBuffer[i];
-                if (hit.collider == null || hit.distance >= bestDistance
-                    || hit.collider.transform.IsChildOf(transform)) continue;
-                nearest = hit;
-                bestDistance = hit.distance;
+                var hit = sightHits[i];
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                nearest = hit.distance;
+                contact = hit;
             }
 
-            // A wall or an unavailable prop blocks selection of anything behind it.
-            HeldItem item = nearest.collider != null
-                ? nearest.collider.GetComponentInParent<HeldItem>() : null;
+            HeldItem item = contact.collider ? contact.collider.GetComponentInParent<HeldItem>() : null;
+            if (!item)
+            {
+                item = FindPaddedPickup(ray, reach, out contact);
+            }
+
             if (item == null || item.IsHeld || (requireEligibility && !CanCarryItem(item))) return null;
             var tooth = item.GetComponent<ToothPickup>();
             return tooth == null || tooth.CanCollect(GetComponent<ToothMouth>()) ? item : null;
+        }
+
+        private HeldItem FindPaddedPickup(Ray ray, float reach, out RaycastHit contact)
+        {
+            int count;
+            do
+            {
+                count = Physics.SphereCastNonAlloc(ray, castRadius + pickupAimPadding, hitBuffer, reach, ~0, QueryTriggerInteraction.Ignore);
+                if (count < hitBuffer.Length) break;
+                System.Array.Resize(ref hitBuffer, hitBuffer.Length * 2);
+            }
+            while (true);
+
+            contact = default;
+            HeldItem nearestItem = null;
+            float nearest = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hitBuffer[i];
+                if (hit.distance >= nearest || hit.transform.IsChildOf(transform)) continue;
+                var item = hit.collider.GetComponentInParent<HeldItem>();
+                // Test the actual contact line. A nearby table or wall should only block an item it conceals.
+                if (!item || !CanReachPickupContact(ray.origin, hit.point, item.transform, reach)) continue;
+                nearest = hit.distance;
+                nearestItem = item;
+                contact = hit;
+            }
+            return nearestItem;
+        }
+
+        private bool CanReachPickupContact(Vector3 origin, Vector3 point, Transform item, float reach)
+        {
+            Vector3 offset = point - origin;
+            float distance = offset.magnitude;
+            if (distance > reach) return false;
+            if (distance <= .001f) return true;
+            int count = ReadSightHits(new Ray(origin, offset / distance), distance);
+            for (int i = 0; i < count; i++)
+            {
+                Transform obstacle = sightHits[i].transform;
+                if (!obstacle.IsChildOf(transform) && !obstacle.IsChildOf(item)) return false;
+            }
+            return true;
+        }
+
+        private int ReadSightHits(Ray ray, float distance)
+        {
+            while (true)
+            {
+                int count = Physics.RaycastNonAlloc(ray, sightHits, distance, ~0, QueryTriggerInteraction.Ignore);
+                if (count < sightHits.Length) return count;
+                System.Array.Resize(ref sightHits, sightHits.Length * 2);
+            }
         }
 
         private void LateUpdate()
@@ -838,7 +893,7 @@ namespace DarkFantasy.Items
         private float Reach()
         {
             float height = rig != null ? rig.Metrics.Height : 0f;
-            return height > 1e-3f ? height * reachHeightFactor : reachFallback;
+            return (height > 1e-3f ? height * reachHeightFactor : reachFallback) * pickupReachMultiplier;
         }
 
         private Transform SocketFor(HeldItem item)

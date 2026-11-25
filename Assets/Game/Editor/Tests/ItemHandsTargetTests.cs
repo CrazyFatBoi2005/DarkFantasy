@@ -84,6 +84,63 @@ namespace DarkFantasy.EditorTests
         }
 
         [Test]
+        public void PickupReachesSmallOffCenterItemBeyondPreviousRange()
+        {
+            HeldItem item = Item(2.12f);
+            item.transform.position += Vector3.right * .24f;
+            Physics.SyncTransforms();
+            Assert.That(hands.GetPickupTarget(), Is.SameAs(item));
+            Assert.That(hands.TryTake(), Is.True);
+            Assert.That(hands.Held, Is.SameAs(item));
+        }
+
+        [Test]
+        public void DirectAimWinsOverNearerPaddedTarget()
+        {
+            Item(.85f).transform.position += Vector3.right * .23f;
+            HeldItem centered = Item(1.6f);
+            Physics.SyncTransforms();
+            Assert.That(hands.GetPickupTarget(), Is.SameAs(centered));
+        }
+
+        [Test]
+        public void OffsetObstacleBlocksThePaddedTarget()
+        {
+            Item(1.7f).transform.position += Vector3.right * .26f;
+            var wall = Make("Off-axis wall", .85f);
+            wall.transform.position += Vector3.right * .13f;
+            wall.AddComponent<BoxCollider>().size = new Vector3(.15f, 2f, .1f);
+            Physics.SyncTransforms();
+            Assert.That(hands.GetPickupTarget(), Is.Null);
+        }
+
+        [Test]
+        public void AdjacentSurfaceLeavesVisibleItemSelectable()
+        {
+            HeldItem item = Item(1.5f);
+            item.transform.position += Vector3.right * .23f;
+            var table = Make("Adjacent table", .8f);
+            table.transform.position -= Vector3.right * .21f;
+            table.AddComponent<BoxCollider>().size = new Vector3(.20f, 2f, .1f);
+            Physics.SyncTransforms();
+            Assert.That(hands.GetPickupTarget(), Is.SameAs(item));
+        }
+
+        [Test]
+        public void ObstructionDuringReachCancelsPickup()
+        {
+            Item(1f);
+            Set(hands, "reachSeconds", .25f);
+            Physics.SyncTransforms();
+            Assert.That(hands.TryTake(), Is.True);
+            Make("Moving obstacle", .5f).AddComponent<BoxCollider>().size = new Vector3(1f, 1f, .12f);
+            Physics.SyncTransforms();
+            Set(hands, "reachEndsAt", -1f);
+            typeof(ItemHands).GetMethod("TickReach", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(hands, null);
+            Assert.That(hands.Held, Is.Null);
+        }
+
+        [Test]
         public void TwoHandedItemIsNotSelectable()
         {
             Set(Item(1f), "handCount", 2);

@@ -35,6 +35,8 @@ namespace DarkFantasy.Locomotion
         [Header("Gait — strides per second, never m/s")]
         [SerializeField] private float strideFactor = 0.7f;
         [SerializeField] private float walkStridesPerSecond = 2.6f;
+        [SerializeField, Range(.5f, 1f), Tooltip("Pace applied to ordinary walking and movement derived from it, such as crouching.")]
+        private float walkPaceMultiplier = .9f;
         [SerializeField] private float sprintStridesPerSecond = 4.5f;
 
         [Tooltip("Speed multiplier while travelling against the facing. The planner's backward profile plants short; full speed against short plants is the torso sailing off its own feet.")]
@@ -291,7 +293,7 @@ namespace DarkFantasy.Locomotion
 
         public float StrideLength => metrics.IsValid ? metrics.Scaled(strideFactor) : 0.36f;
         private Vector2 scenePace = Vector2.one;
-        public float WalkSpeed => StrideLength * walkStridesPerSecond * scenePace.x;
+        public float WalkSpeed => StrideLength * walkStridesPerSecond * scenePace.x * walkPaceMultiplier;
         public float SprintSpeed => StrideLength * sprintStridesPerSecond * scenePace.y;
 
         public void SetScenePace(Vector2 walkAndSprint) => scenePace = walkAndSprint;

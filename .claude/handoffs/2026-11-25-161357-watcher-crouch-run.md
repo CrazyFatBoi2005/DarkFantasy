@@ -56,6 +56,12 @@ The working tree can contain untracked output from editor startup. Tracked edito
 
 User review found that the crate sat too close to the skull and the arms were too bent. The crouched box pose now targets up to 86% shoulder-to-wrist extension, with the elbows directed down and the crate below the skull and jaw. Both measured arm lengths constrain its forward placement. In the matched 87-frame Conveyor recording the smallest vertical head gap was 4.48 cm and both wrists stayed on their grip targets. The focused Unity run passed 10/10, including crouched pickup and grip, the low roof, posture replication, and the standing carry checks. PR #110 shows the matched images. The comparison video is in the local visualization folder for the chat.
 
+## Walking pace and interaction tuning
+
+The player walk multiplier is 0.90 and applies to walking and crouch-derived speed. The shared item pickup reach is 1.25 times the previous measured or fallback reach. Direct aim has priority, then a padded sphere cast uses a 0.25 m default radius. Visibility and distance checks use the collider's actual hit point at selection and at the end of the pickup animation. Regular Conveyor interactions use a 2.70 m default.
+
+In Conveyor Play Mode, the walk speed setting was 4.093 → 3.683 m/s. The same 1.50 s input covered 5.637 → 5.124 m. Item reach measured 1.700 → 2.125 m. A 12 cm item at 1.85 m forward and 0.24 m off-axis was picked up through the normal action with the new settings. 39 focused pickup, carry and movement checks and 17 Conveyor checks passed, including rejection when an obstruction appears during reach.
+
 ## Immediate Next Steps
 
 1. Open PR #110 for the Unity results and the matched Conveyor images.
