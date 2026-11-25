@@ -26,7 +26,9 @@ namespace DarkFantasy.Map
             [SerializeField] private Texture2D plan;
             [Tooltip("Optional cartographic base. Exploration still controls routes and landmarks.")]
             [SerializeField] private Texture2D terrain;
-            [Tooltip("Optional world rectangle framed on opening this floor.")]
+            [Tooltip("Optional finished map artwork covering the definition's world bounds.")]
+            [SerializeField] private Texture2D illustration;
+            [Tooltip("Optional bounds of the floor content used to set the opening scale and frame inactive floors.")]
             [SerializeField] private Rect overviewBounds;
             [SerializeField] private Landmark[] landmarks = Array.Empty<Landmark>();
             public string Id => id;
@@ -36,6 +38,7 @@ namespace DarkFantasy.Map
             public float MarkerHeight => markerHeight;
             public Texture2D Plan => plan;
             public Texture2D Terrain => terrain;
+            public Texture2D Illustration => illustration;
             public Rect OverviewBounds => overviewBounds;
             public Landmark[] Landmarks => landmarks;
         }

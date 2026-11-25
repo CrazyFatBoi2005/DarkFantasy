@@ -60,7 +60,7 @@ namespace DarkFantasy.Map
         private static readonly int PingTintId = Shader.PropertyToID("_Tint");
         private static readonly int PingEffectId = Shader.PropertyToID("_Effect");
         private static readonly string[] PingStyles = { "Ring", "Focus", "Stamp" };
-        private Vector2 pan;
+        private Vector2 mapCenterUv;
         private int closedFrame = -1;
         private CursorLockMode previousLock;
         private bool previousVisible;
@@ -186,7 +186,7 @@ namespace DarkFantasy.Map
             if (!mapPose) mapPose = GetComponent<WatcherMapPose>();
             if (!hands) hands = GetComponent<ItemHands>();
             floor = Mathf.Max(0, session.Definition.FloorAt(transform.position.y));
-            zoom = 1f; pan = Vector2.zero; centerOnOpen = true;
+            zoom = 1f; centerOnOpen = true;
             previousLock = Cursor.lockState; previousVisible = Cursor.visible;
             IsOpen = true;
             openedAsNetworkPlayer = net && net.IsSpawned;
@@ -296,6 +296,20 @@ namespace DarkFantasy.Map
             => new Vector2(rect.x + uv.x * rect.width, rect.y + (1f - uv.y) * rect.height);
         public static Vector2 ScreenToUv(Vector2 point, Rect rect)
             => new Vector2((point.x - rect.x) / rect.width, 1f - (point.y - rect.y) / rect.height);
+        public static Vector2 OpeningMapSize(Vector2 screenSize, Vector2 worldSize, Vector2 overviewSize)
+        {
+            const float openingOverscan = 1.10f;
+            var fit = Vector2.Min(worldSize, overviewSize);
+            float pixelsPerMetre = Mathf.Max(screenSize.x / fit.x, screenSize.y / fit.y) * openingOverscan;
+            return worldSize * pixelsPerMetre;
+        }
+
+        public static Rect CenteredMapRect(Vector2 screenCenter, Vector2 size, Vector2 centerUv)
+            => new Rect(screenCenter - Vector2.Scale(new Vector2(centerUv.x, 1f - centerUv.y), size), size);
+
+        private static Vector2 ClampMapCenter(Vector2 uv)
+            => new Vector2(Mathf.Clamp01(uv.x), Mathf.Clamp01(uv.y));
+
         private void OnGUI()
         {
             if (!IsLocal || session == null || session.Exploration == null) return;
@@ -313,23 +327,26 @@ namespace DarkFantasy.Map
             screenArt.DrawPage(viewport);
             var planFloor = d.Floors[floor];
             EnsureFog();
-            Texture planTexture = planFloor.Plan ? screenArt.NightPlan(planFloor.Plan, fog, revision, floor, planFloor.Terrain) : null;
+            var illustration = planFloor.Illustration;
+            var source = illustration ? illustration : planFloor.Plan;
+            var planTexture = source
+                ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain, illustration != null)
+                : null;
             GUI.BeginGroup(viewport);
             Rect overview = planFloor.OverviewBounds;
-            bool hasOverview = overview.width > 0 && overview.height > 0;
-            if (!hasOverview) overview = d.WorldBounds;
-            float fit = Mathf.Min(viewport.width / overview.width, viewport.height / overview.height);
-            Vector2 initialSize = d.WorldBounds.size * fit;
-            var size = initialSize * zoom;
+            if (overview.width <= 0f || overview.height <= 0f) overview = d.WorldBounds;
+            var initialSize = OpeningMapSize(new Vector2(Screen.width, Screen.height), d.WorldBounds.size, overview.size);
+            var viewportCenter = viewport.size * .5f;
             if (centerOnOpen)
             {
-                Vector3 playerPosition = transform.position;
-                Vector2 playerUv = d.WorldToUv(new Vector2(playerPosition.x, playerPosition.z));
-                Vector2 anchor = hasOverview ? d.WorldToUv(overview.center) : new Vector2(Mathf.Clamp01(playerUv.x), .5f);
-                pan = Vector2.Scale(new Vector2(.5f - anchor.x, anchor.y - .5f), size);
+                var position = transform.position;
+                var playerFloor = Mathf.Max(0, d.FloorAt(position.y));
+                var anchor = floor == playerFloor ? new Vector2(position.x, position.z) : overview.center;
+                mapCenterUv = d.WorldToUv(anchor);
                 centerOnOpen = false;
             }
-            var rect = new Rect((viewport.size - size) * .5f + pan, size);
+            var size = initialSize * zoom;
+            var rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
             Event e = Event.current;
             if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition))
             {
@@ -337,16 +354,22 @@ namespace DarkFantasy.Map
                 {
                     Vector2 anchor = ScreenToUv(e.mousePosition, rect);
                     zoom = Mathf.Clamp(zoom * Mathf.Exp(-e.delta.y * .08f), 1f, 8f);
-                    size = d.WorldBounds.size * fit * zoom;
-                    pan = e.mousePosition - new Vector2(anchor.x * size.x, (1f - anchor.y) * size.y) - (viewport.size - size) * .5f;
+                    size = initialSize * zoom;
+                    var zoomRect = CenteredMapRect(e.mousePosition, size, anchor);
+                    mapCenterUv = ClampMapCenter(ScreenToUv(viewportCenter, zoomRect));
+                    rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
                     e.Use();
                 }
-                if (e.type == EventType.MouseDrag && e.button == PanButton) { pan += e.delta; e.Use(); }
+                if (e.type == EventType.MouseDrag && e.button == PanButton)
+                {
+                    mapCenterUv = ClampMapCenter(ScreenToUv(viewportCenter - e.delta, rect));
+                    rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
+                    e.Use();
+                }
                 if (e.type == EventType.MouseDown && e.button == PingButton && rect.Contains(e.mousePosition))
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
-            pan = Vector2.Min(Vector2.Max(pan, -size * .5f), size * .5f);
-            if (planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
+            if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
             if (Event.current.type == EventType.Repaint)
             {

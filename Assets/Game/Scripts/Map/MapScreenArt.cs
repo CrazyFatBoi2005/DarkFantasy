@@ -12,6 +12,7 @@ namespace DarkFantasy.Map
         private Texture revealMask;
         private int revealRevision = -1;
         private int revealFloor = -1;
+        private bool sourceIllustrated;
         private readonly Texture2D keycapArt;
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
@@ -161,14 +162,14 @@ namespace DarkFantasy.Map
         {
             var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous;
         }
-        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain)
+        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain, bool illustrated = false)
         {
-            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return texture;
-            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && plan) return plan;
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return illustrated ? null : texture;
+            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && sourceIllustrated == illustrated && plan) return plan;
             if (!planMaterial)
             {
                 var shader = Resources.Load<Shader>("Map/NightPlan");
-                if (!shader) return texture;
+                if (!shader) return illustrated ? null : texture;
                 planMaterial = new Material(shader) { name = "Night atlas ink" };
             }
             if (plan && (plan.width != texture.width || plan.height != texture.height))
@@ -177,10 +178,12 @@ namespace DarkFantasy.Map
             revealMask = fog;
             revealRevision = revision;
             revealFloor = floor;
+            sourceIllustrated = illustrated;
             plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);
             planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
+            planMaterial.SetFloat("_Illustrated", illustrated ? 1f : 0f);
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
             try { Graphics.Blit(texture, plan, planMaterial); }

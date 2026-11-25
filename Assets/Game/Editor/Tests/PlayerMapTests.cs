@@ -100,6 +100,39 @@ namespace DarkFantasy.EditorTests
             Assert.That(Vector2.Distance(uv,PlayerMapView.ScreenToUv(PlayerMapView.UvToScreen(uv,rect),rect)),Is.LessThan(.0001f));
             Assert.Less(PlayerMapView.UvToScreen(Vector2.up,rect).y,PlayerMapView.UvToScreen(Vector2.zero,rect).y);
         }
+        [TestCase(1280, 720)]
+        [TestCase(3440, 1440)]
+        [TestCase(720, 1280)]
+        public void OpeningScaleMakesTheFloorLargerThanTheDisplay(int width, int height)
+        {
+            var screen = new Vector2(width, height);
+            var overview = new Vector2(260, 282);
+            var size = PlayerMapView.OpeningMapSize(screen, new Vector2(264, 344), overview);
+            var scaledOverview = overview * (size.x / 264f);
+            Assert.Greater(scaledOverview.x, screen.x);
+            Assert.Greater(scaledOverview.y, screen.y);
+            Assert.That(size.x / size.y, Is.EqualTo(264f / 344f).Within(.0001f));
+        }
+        [TestCase(.02f, .96f)]
+        [TestCase(.91f, .09f)]
+        public void OpeningRectCentersThePlayerAtBothAxes(float x, float y)
+        {
+            var player = new Vector2(x,y);
+            var center = new Vector2(556,273);
+            var rect = PlayerMapView.CenteredMapRect(center, new Vector2(1450,1900), player);
+            Assert.That(Vector2.Distance(PlayerMapView.UvToScreen(player, rect), center), Is.LessThan(.001f));
+        }
+        [Test] public void CursorAnchorUsesTheSameWorldPointAcrossZoom()
+        {
+            var center = new Vector2(520f,260f);
+            var cursor = new Vector2(417f,361f);
+            var size = new Vector2(1460f,1920f);
+            var rect = PlayerMapView.CenteredMapRect(center,size,new Vector2(.35f,.42f));
+            var anchor = PlayerMapView.ScreenToUv(cursor,rect);
+            var zoomed = PlayerMapView.CenteredMapRect(cursor,size*2f,anchor);
+            Assert.That(Vector2.Distance(zoomed.center, rect.center), Is.GreaterThan(0f));
+            Assert.That(Vector2.Distance(PlayerMapView.UvToScreen(anchor,zoomed), cursor), Is.LessThan(.001f));
+        }
         [Test] public void CircleRasterHasEqualBoundaryAtCardinalAndDiagonalAngles()
         {
             var centre = new Vector2(.23f, -.17f);
