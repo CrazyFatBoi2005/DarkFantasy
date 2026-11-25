@@ -15,6 +15,7 @@ namespace DarkFantasy.Hints
         [TextArea(1, 4)] public string text;
         [Tooltip("Optional voice clip. Missing audio is the normal case: reading time is used.")] public AudioClip clip;
         [Tooltip("0 = clip length, or reading time of the text.")] [Min(0f)] public float seconds;
+        [Tooltip("Tempo multiplier for synthesized speech. 0 uses the speaker profile.")] [Range(0f, 3f)] public float voiceTempo;
     }
 
     [Serializable]
@@ -110,7 +111,7 @@ namespace DarkFantasy.Hints
             RegisterAudio();
             var defLines = new HintLineDef[lines.Length];
             for (int i = 0; i < lines.Length; i++)
-                defLines[i] = new HintLineDef { Text = lines[i].text ?? string.Empty, AudioKey = lines[i].clip != null ? AudioKeyOf(i) : null, Seconds = lines[i].seconds };
+                defLines[i] = new HintLineDef { Text = lines[i].text ?? string.Empty, AudioKey = lines[i].clip != null ? AudioKeyOf(i) : null, Seconds = lines[i].seconds, VoiceTempo = lines[i].voiceTempo };
             return new HintEncounterDef
             {
                 Id = id, Audience = audience, Focus = focus, Arrival = arrival, Recipients = recipients, ExplicitClients = explicitClientIds ?? Array.Empty<ulong>(),

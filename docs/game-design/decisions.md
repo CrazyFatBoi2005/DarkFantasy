@@ -448,3 +448,8 @@ The user requested one consistent interface language and selected English. Curre
 ## 2026-11-24 — камера во время высокого хвата Фрэнка
 
 По уточнению пользователя удерживающая кисть Фрэнка остаётся под камерой Watcher. Камера поднимается по вертикали вместе с черепом, сохраняя горизонтальную точку хвата. Фрэнк приподнимает голову и смотрит на Watcher. [Правила захвата](farm/frank-hunt-proposal.md#атаки-и-травмы-watcher)
+
+
+## 2026-11-25 — synthesized dialogue
+
+The user chose to reveal letters in time with the synthesized voice and to show the full current line on one press. Each speaker has a distinct tone, with tempo adjustable per line. Frank speaks more slowly and in a deep bass with slightly erratic timing. The exact mix and tuning can be judged in-game.

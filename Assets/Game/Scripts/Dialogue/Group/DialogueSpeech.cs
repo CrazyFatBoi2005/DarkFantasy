@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Dialogue
 {
@@ -55,12 +56,21 @@ namespace DarkFantasy.Dialogue
         /// <see cref="ReadingSeconds"/>. Outside Play Mode nothing can be shown and a no-op handle is returned.
         /// </summary>
         public static IDisposable ShowSubtitle(string speaker, string text, float seconds)
+            => EnqueueSubtitle(speaker, text, seconds, false, 0f);
+
+        public static IDisposable ShowVoicedSubtitle(string speaker, string text, float seconds, float tempo = 0f)
+            => EnqueueSubtitle(speaker, text, seconds, true, tempo);
+
+        internal static bool RevealSubtitle(IDisposable handle)
+            => handle is Handle subtitle && overlay != null && overlay.Reveal(subtitle.Id);
+
+        private static IDisposable EnqueueSubtitle(string speaker, string text, float seconds, bool voiced, float tempo)
         {
             if (!Application.isPlaying) return NullHandle.Instance;
             if (string.IsNullOrEmpty(text)) return NullHandle.Instance;
             if (float.IsNaN(seconds) || float.IsInfinity(seconds) || seconds <= 0f) seconds = ReadingSeconds(text);
             EnsureOverlay();
-            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble);
+            int id = queue.Add(speaker ?? "", text, seconds, Time.unscaledTimeAsDouble, voiced, tempo);
             overlay.Refresh();
             return new Handle(id);
         }
@@ -101,6 +111,7 @@ namespace DarkFantasy.Dialogue
         private sealed class Handle : IDisposable
         {
             private int id;
+            internal int Id => id;
             public Handle(int id) { this.id = id; }
             public void Dispose()
             {
@@ -123,7 +134,8 @@ namespace DarkFantasy.Dialogue
         {
             public int Id;
             public string Speaker, Text;
-            public float Seconds;
+            public float Seconds, VoiceTempo;
+            public bool Voiced;
             public double StartedAt;
         }
 
@@ -132,9 +144,13 @@ namespace DarkFantasy.Dialogue
         public Entry Active { get; private set; }
         public int PendingCount => pending.Count;
 
-        public int Add(string speaker, string text, float seconds, double now)
+        public int Add(string speaker, string text, float seconds, double now, bool voiced = false, float tempo = 0f)
         {
-            var entry = new Entry { Id = nextId++, Speaker = speaker ?? "", Text = text ?? "", Seconds = Math.Max(.1f, seconds) };
+            var entry = new Entry
+            {
+                Id = nextId++, Speaker = speaker ?? "", Text = text ?? "", Seconds = Math.Max(.1f, seconds),
+                Voiced = voiced, VoiceTempo = tempo
+            };
             if (Active == null) { Active = entry; entry.StartedAt = now; return entry.Id; }
             if (pending.Count >= MaxPending) pending.RemoveAt(0);
             pending.Add(entry);
@@ -171,19 +187,56 @@ namespace DarkFantasy.Dialogue
     {
         private Canvas canvas;
         private SubtitleStripView view;
-        private int shownId;
+        private int shownId, visibleLength = int.MaxValue;
+        private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
 
         private void Update()
         {
             if (DialogueSpeech.Queue.Update(Time.unscaledTimeAsDouble)) Refresh();
+            var active = DialogueSpeech.Queue.Active;
+            if (active == null || !active.Voiced) return;
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            if (!DarkFantasy.UI.AdaptiveMainMenu.IsOpen &&
+                ((keyboard != null && DarkFantasy.UI.ControlBindings.ConfirmPressed(keyboard))
+                || (mouse != null && mouse.leftButton.wasPressedThisFrame
+                    && RectTransformUtility.RectangleContainsScreenPoint(view.Root, mouse.position.ReadValue()))))
+                voice.Reveal();
+            UpdateVisibleText(active);
         }
 
-        private void OnDestroy() { if (canvas != null) Destroy(canvas.gameObject); }
+        internal bool Reveal(int id)
+        {
+            var active = DialogueSpeech.Queue.Active;
+            if (active == null || active.Id != id || !voice.Reveal()) return false;
+            UpdateVisibleText(active);
+            return true;
+        }
+
+        private void UpdateVisibleText(SubtitleQueue.Entry active)
+        {
+            int length = voice.VisibleLength;
+            if (length == visibleLength) return;
+            visibleLength = length;
+            DialogueVoicePlayer.SetVisibleText(view.Body, active.Text, length);
+        }
+
+        private void OnDestroy()
+        {
+            voice.Stop();
+            if (canvas != null) Destroy(canvas.gameObject);
+        }
 
         public void Refresh()
         {
             var active = DialogueSpeech.Queue.Active;
-            if (active == null) { if (view != null) view.Root.gameObject.SetActive(false); shownId = 0; return; }
+            if (active == null)
+            {
+                voice.Stop();
+                if (view != null) view.Root.gameObject.SetActive(false);
+                shownId = 0;
+                return;
+            }
             if (canvas == null)
             {
                 canvas = DialogueUi.MakeCanvas(transform, "Dialogue subtitles", 230);
@@ -193,6 +246,11 @@ namespace DarkFantasy.Dialogue
             {
                 shownId = active.Id;
                 view.Set(active.Speaker, active.Text);
+                voice.Stop();
+                if (active.Voiced)
+                    voice.Play(gameObject, active.Speaker, active.Text, active.VoiceTempo, active.Seconds);
+                visibleLength = int.MaxValue;
+                UpdateVisibleText(active);
             }
             view.Root.gameObject.SetActive(true);
         }
@@ -244,7 +302,7 @@ namespace DarkFantasy.Dialogue
             // Letter-spaced capitals read as a label, not as part of the sentence.
             Speaker.text = hasSpeaker ? string.Join(" ", speaker.ToUpperInvariant().ToCharArray()).Replace("   ", "  ") : string.Empty;
             Speaker.gameObject.SetActive(hasSpeaker);
-            Body.text = text ?? string.Empty;
+            DialogueVoicePlayer.SetVisibleText(Body, text, int.MaxValue);
 
             float textWidth = Mathf.Min(MaxTextWidth, Body.preferredWidth + 2f);
             if (hasSpeaker) textWidth = Mathf.Max(textWidth, Mathf.Min(MaxTextWidth, Speaker.preferredWidth + 2f));

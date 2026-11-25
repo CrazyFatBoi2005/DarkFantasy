@@ -19,6 +19,8 @@ namespace DarkFantasy.Dialogue
         private bool hintWasActive;
         private DialogueNode shown;
         private int shownSelection=-1, shownRevision=-1, page;
+        private readonly DialogueVoicePlayer voice = new DialogueVoicePlayer();
+        private int visibleLength = int.MaxValue;
         private readonly List<string> pages=new List<string>();
         private readonly RectTransform[] rows=new RectTransform[4];
         private readonly Text[] answers=new Text[4];
@@ -28,7 +30,12 @@ namespace DarkFantasy.Dialogue
         private Text footer,speaker;
         private bool built;
         private Camera activeCamera;
-        private void LateUpdate(){if(panel&&panel.activeInHierarchy&&activeCamera)Face(activeCamera);}
+        private void LateUpdate()
+        {
+            if (!panel || !panel.activeInHierarchy) return;
+            if (activeCamera) Face(activeCamera);
+            if (shown != null && visibleLength != voice.VisibleLength) UpdateVisibleText();
+        }
         public bool IsValid => isActiveAndEnabled && content && content.enabled && panel;
         public bool HasMoreText => page+1<pages.Count;
         public int TextPage => page;
@@ -45,7 +52,32 @@ namespace DarkFantasy.Dialogue
             }
             if(text.Length>0||result.Count==0)result.Add(text);return result;
         }
-        public bool ContinueText(){if(!HasMoreText)return false;page++;Render();return true;}
+        public bool RevealText()
+        {
+            if (!voice.Reveal()) return false;
+            UpdateVisibleText();
+            return true;
+        }
+
+        public bool ContinueText()
+        {
+            if (!HasMoreText) return false;
+            page++;
+            PlayPage();
+            Render();
+            return true;
+        }
+
+        private void PlayPage()
+        {
+            if (Application.isPlaying) voice.Play(gameObject, shown.Speaker, pages[page], shown.VoiceTempo);
+        }
+
+        private void UpdateVisibleText()
+        {
+            visibleLength = voice.VisibleLength;
+            DialogueVoicePlayer.SetVisibleText(content, pages[page], visibleLength);
+        }
         public void Show(DialogueNode node,int selected=0,int revision=-1)
         {
             if(node==null){Hide();return;}EnsureLayout();
@@ -55,6 +87,7 @@ namespace DarkFantasy.Dialogue
             {
                 shown=node;shownRevision=revision;page=0;pages.Clear();
                 pages.AddRange(SplitCaption(node.Text,105));
+                PlayPage();
             }
             shownSelection=selected;
             if(hint)hint.gameObject.SetActive(false);panel.SetActive(true);if(changed)Render();
@@ -62,7 +95,7 @@ namespace DarkFantasy.Dialogue
         private void Render()
         {
             if(shown==null)return;
-            speaker.text=shown.Speaker.ToUpperInvariant();content.text=pages[page];
+            speaker.text=(shown.Speaker ?? "").ToUpperInvariant();UpdateVisibleText();
             int start=shownSelection/4*4;
             for(int slot=0;slot<4;slot++)
             {
@@ -185,7 +218,8 @@ namespace DarkFantasy.Dialogue
         private static RectTransform Rect(string name,Transform parent,Vector2 anchor,Vector2 size,Vector2 offset,Vector2 pivot){var go=new GameObject(name,typeof(RectTransform));go.transform.SetParent(parent,false);var rect=go.GetComponent<RectTransform>();Layout(rect,anchor,size,offset,pivot);return rect;}
         private static void Layout(RectTransform rect,Vector2 anchor,Vector2 size,Vector2 offset,Vector2 pivot){rect.anchorMin=rect.anchorMax=anchor;rect.pivot=pivot;rect.sizeDelta=size;rect.anchoredPosition=offset;rect.localRotation=Quaternion.identity;rect.localScale=Vector3.one;}
         private void Awake(){hint=GetComponentInChildren<TextMesh>(true);hintWasActive=hint&&hint.gameObject.activeSelf;Hide();}
-        public void Hide(){if(panel)panel.SetActive(false);if(hint)hint.gameObject.SetActive(hintWasActive);shown=null;shownSelection=shownRevision=-1;}
-        private void OnDestroy(){if(presentationMaterial)Destroy(presentationMaterial);if(paperSprite)Destroy(paperSprite);if(paperTexture)Destroy(paperTexture);}
+        public void Hide(){voice.Stop();if(panel)panel.SetActive(false);if(hint)hint.gameObject.SetActive(hintWasActive);shown=null;shownSelection=shownRevision=-1;}
+        private void OnDisable() => voice.Stop();
+        private void OnDestroy(){voice.Stop();if(presentationMaterial)Destroy(presentationMaterial);if(paperSprite)Destroy(paperSprite);if(paperTexture)Destroy(paperTexture);}
     }
 }

@@ -61,10 +61,14 @@ namespace DarkFantasy.Dialogue
                 if(kb!=null&&kb[Bindings.Back].wasPressedThisFrame){escapeConsumedFrame=Time.frameCount;ProtectClosingInput();Close();return;}
                 int count=session.Current.Choices.Count;if(count==0){Close();return;}
                 var display=npc.Display;
-                if(display.HasMoreText)
+                bool confirm = kb != null && (Bindings.ConfirmPressed(kb) || kb.spaceKey.wasPressedThisFrame);
+                bool number = kb != null && (kb.digit1Key.wasPressedThisFrame || kb.digit2Key.wasPressedThisFrame
+                    || kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame);
+                bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
+                if ((confirm || number || click) && display.RevealText()) return;
+                if (display.HasMoreText)
                 {
-                    if((kb!=null&&(kb[Bindings.MenuConfirm].wasPressedThisFrame||kb.spaceKey.wasPressedThisFrame))
-                        ||(mouse!=null&&mouse.leftButton.wasPressedThisFrame&&display.CaptionAt(mouse.position.ReadValue(),view)))display.ContinueText();
+                    if (confirm || (click && display.CaptionAt(mouse.position.ReadValue(), view))) display.ContinueText();
                     return;
                 }
                 if(kb!=null&&kb[Bindings.MenuNext].wasPressedThisFrame)selection=(selection+1)%count;

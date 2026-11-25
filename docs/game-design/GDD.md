@@ -139,6 +139,10 @@ User explicitly requests a general inspectable item type/capability linked to ac
 
 Necromancer door is a large METAL door with a compartment for issuing and receiving letters/items. Interaction issues or accepts an item according to gameplay conditions; external events may change these conditions. This supersedes earlier wooden-door presentation. Generic door interaction must not hardcode the farm's quest state. Farm references are currently being gathered by the user.
 
+## Речь персонажей
+
+Текст реплики появляется в такт коротким синтезированным звукам. У персонажей свои тембры, автор может задать темп отдельной фразы. Первое подтверждение во время вывода сразу раскрывает текст и останавливает звук. Фрэнк говорит медленно, очень низким басом с неровным ритмом. [Описание и подключение](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
+
 ## Звуки бросков и столкновений — TODO, 2026-11-04
 Принято: едва заметный отскок камня; громкость ударов всех физических предметов зависит от скорости столкновения. Нужны разные звуки камня по металлу, земле, плоти и жидкости, а также тихое подтверждение попадания в голову по характеру Call of Duty. Полный список производства и подключения: [TODO звуков](throw-audio-todo.md). Готов только слабый отскок; текущая зависимость громкости уже работает у камня, остальные звуковые задачи не считать реализованными.
 

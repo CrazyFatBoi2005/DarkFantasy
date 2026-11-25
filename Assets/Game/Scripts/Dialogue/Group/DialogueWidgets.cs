@@ -196,11 +196,11 @@ namespace DarkFantasy.Dialogue
             speaker.verticalOverflow = VerticalWrapMode.Overflow; body.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
-        public void Set(string speakerName, string text)
+        public void Set(string speakerName, string text, int visibleLength = int.MaxValue)
         {
             string upper = string.IsNullOrEmpty(speakerName) ? "" : speakerName.ToUpperInvariant();
             speaker.text = upper; speaker.gameObject.SetActive(upper.Length > 0);
-            body.text = text ?? "";
+            DialogueVoicePlayer.SetVisibleText(body, text, visibleLength);
         }
     }
 }
