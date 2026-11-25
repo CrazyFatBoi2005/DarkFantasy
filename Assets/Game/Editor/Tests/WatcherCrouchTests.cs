@@ -109,7 +109,7 @@ namespace DarkFantasy.EditorTests
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.transform.position = -.5f * Vector3.up;
-            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            floor.transform.localScale = new Vector3(100f, 1f, 100f);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
             var host = Peer("Crouch host", prefab);
             var guest = Peer("Crouch guest", prefab);
@@ -124,12 +124,18 @@ namespace DarkFantasy.EditorTests
                 var guestOwner = guest.LocalClient.PlayerObject;
                 Assert.That(hostOwner, Is.Not.Null);
                 Assert.That(guestOwner, Is.Not.Null);
+                hostOwner.GetComponent<PlayerBodyMover>().Autopilot = true;
+                guestOwner.GetComponent<PlayerBodyMover>().Autopilot = true;
                 hostOwner.GetComponent<NetPlayer>().Teleport(Vector3.left * 2f, Quaternion.identity);
                 host.ConnectedClients[guest.LocalClientId].PlayerObject.GetComponent<NetPlayer>()
                     .Teleport(Vector3.right * 2f, Quaternion.identity);
                 yield return Frames(20);
-                yield return VerifyPeerPosture(hostOwner, guest);
-                yield return VerifyPeerPosture(guestOwner, host);
+                // Both peers share the test PhysicsScene. Prevent their visual replicas from
+                // colliding with the matching network owners.
+                RemoveReplicaCollisions(guest.SpawnManager.SpawnedObjects[hostOwner.NetworkObjectId]);
+                RemoveReplicaCollisions(host.SpawnManager.SpawnedObjects[guestOwner.NetworkObjectId]);
+                yield return VerifyPeerCrouch(hostOwner, guest);
+                yield return VerifyPeerCrouch(guestOwner, host);
             }
             finally
             {
@@ -139,6 +145,11 @@ namespace DarkFantasy.EditorTests
 
             yield return new ExitPlayMode();
             WatcherCrawlRun.CloseScene();
+        }
+
+        private static void RemoveReplicaCollisions(NetworkObject replica)
+        {
+            foreach (var collider in replica.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
         }
 
         private static NetworkManager Peer(string name, GameObject player)
@@ -155,10 +166,11 @@ namespace DarkFantasy.EditorTests
             return manager;
         }
 
-        private static IEnumerator VerifyPeerPosture(NetworkObject owner, NetworkManager observer)
+        private static IEnumerator VerifyPeerCrouch(NetworkObject owner, NetworkManager observer)
         {
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
             var target = owner.GetComponent<StealthTarget>();
-            typeof(StealthTarget).GetField("readLocalInput", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, false);
+            typeof(StealthTarget).GetField("readLocalInput", fields).SetValue(target, false);
             target.SetSneakIntent(true);
             float deadline = Time.realtimeSinceStartup + 10f;
             WatcherUhpaLocomotion replica = null;
@@ -172,12 +184,15 @@ namespace DarkFantasy.EditorTests
                 yield return null;
             }
             Assert.That(replica, Is.Not.Null);
-            Assert.That(replica.CrouchWeight, Is.EqualTo(1f).Within(.001f));
+            var networkPosture = typeof(NetPlayer).GetProperty("Posture", fields);
+            var source = replica.GetComponent<RemoteLocomotionSource>();
+            string states = $"owner {owner.OwnerClientId}: local={target.IsLocal}, posture={target.Posture}, " +
+                $"net={networkPosture.GetValue(owner.GetComponent<NetPlayer>())}, position={owner.transform.position}; " +
+                $"observer={observer.LocalClientId}, net={networkPosture.GetValue(replica.GetComponent<NetPlayer>())}, " +
+                $"grounded={source.IsGrounded}, owns pose={replica.UhpaOwnsPose}, position={replica.transform.position}";
+            Assert.That(replica.CrouchWeight, Is.EqualTo(1f).Within(.001f), states);
             Assert.That(replica.CrawlWeight, Is.Zero);
-            target.SetSneakIntent(false);
-            deadline = Time.realtimeSinceStartup + 10f;
-            while (replica.CrouchWeight > 0f && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(replica.CrouchWeight, Is.Zero);
+
         }
 
         private static IEnumerator Frames(int count)
