@@ -76,7 +76,9 @@ namespace DarkFantasy.Castle
             return Math.Min(height, .8f * apex);
         }
 
-        public static float PitDepth(PlayerCapabilities c) => Math.Max(3f, 3f * JumpApex(c));
+        public const float ShaftDepth = 96f;
+        public const float FallRetryDepth = 22f;
+        public static float FoundationDepth(PlayerCapabilities c) => Math.Max(3f, 3f * JumpApex(c));
         public static float RunUp(PlayerCapabilities c) => Math.Max(3f, c.SprintSpeed * 1.2f);
         /// <summary>Height of the far landing edge relative to the take-off edge: equal, so no climb is needed after the jump.</summary>
         public const float LandingStep = 0f;

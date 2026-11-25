@@ -88,6 +88,8 @@ namespace DarkFantasy.EditorTests
             var jump = root.GetComponentsInChildren<JumpObstacle>(true)[0];
             var pit = jump.transform.Find("Pit Volume").GetComponent<TutorialVolume>();
             Assert.AreEqual(CastleDimensions.GapWidth(caps), pit.Size.z, .01f, "Pit width is the computed gap");
+            Assert.IsNull(jump.transform.Find("Pit Floor"), "the fall route has an open bottom");
+            Assert.That(pit.WorldCenter.y + pit.Size.y * .5f, Is.EqualTo(-CastleDimensions.FallRetryDepth).Within(.01f));
             var beam = root.transform.Find("Corridor 1/Obstacle Crouch/Low Beam");
             float bottom = beam.localPosition.y - beam.localScale.y * .5f;
             Assert.AreEqual(CastleDimensions.CrouchClearance(caps), bottom, .01f, "Beam underside is the computed clearance");

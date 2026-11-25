@@ -415,17 +415,17 @@ namespace DarkFantasy.EditorTools
             var corr = new GameObject(CastleLayout.CorridorName(i)).transform;
             corr.SetParent(c.Root, false);
             c.Spawns[i] = Anchor(corr, "Spawn", new Vector3(x, .15f, 1.5f));
-            float depth = CastleDimensions.PitDepth(caps);
+            float depth = CastleDimensions.FoundationDepth(caps);
 
             // ---- 1. Jump: a gap that cannot be walked across
             float startZ = 2.5f, runUp = CastleDimensions.RunUp(caps), gapW = CastleDimensions.GapWidth(caps);
             float gap0 = startZ + runUp, gap1 = gap0 + gapW, jumpEnd = gap1 + 4f;
             var jump = ObstacleRoot(corr, TutorialStep.Jump, x, startZ, jumpEnd, ceil, out var jumpBarrier, out var jumpAnchors, c);
             Floor(c, jump, x, -1f, gap0); Floor(c, jump, x, gap1, jumpEnd);
-            Cube(c, jump, "Pit Floor", new Vector3(x, -depth - .25f, (gap0 + gap1) * .5f), new Vector3(W + .8f, .5f, gapW + .2f), c.Moat);
             Cube(c, jump, "Gap Edge Near", new Vector3(x, .012f, gap0 - .08f), new Vector3(W, .024f, .14f), c.Mark);
             Cube(c, jump, "Gap Edge Far", new Vector3(x, .012f, gap1 + .08f), new Vector3(W, .024f, .14f), c.Mark);
-            var pit = Vol(jump, "Pit Volume", new Vector3(x, -(depth + .35f) * .5f, (gap0 + gap1) * .5f), new Vector3(W + .6f, depth - .35f, gapW));
+            var pit = Vol(jump, "Pit Volume", new Vector3(x, 0f, (gap0 + gap1) * .5f), new Vector3(W + .6f, 1f, gapW));
+            BuildJumpShaft(c, pit);
             var landing = Vol(jump, "Landing Volume", new Vector3(x, 1.5f, gap1 + 1.9f), new Vector3(W - .4f, 3f, 3.2f));
             AddLight(jump, "Light Start", new Vector3(x, ceil - .6f, startZ + 1.5f), Warm, 9f);
             AddLight(jump, "Light Gap", new Vector3(x, 1.6f, (gap0 + gap1) * .5f), Warm, 8f, 3f);
@@ -558,6 +558,40 @@ namespace DarkFantasy.EditorTools
 
         private static void Floor(Ctx c, Transform parent, float x, float z0, float z1) =>
             Cube(c, parent, "Floor", new Vector3(x, -.25f, (z0 + z1) * .5f), new Vector3(CorridorWidth + .8f, .5f, z1 - z0), c.Floor);
+
+        // The lake fills the hub at y = -9. Reserve a dry strip underneath all four shafts.
+        internal static Rect HubLakeClearance => Rect.MinMaxRect(
+            HubOrigin.x + CorridorX[0] - CorridorPitch * .5f, HubOrigin.z,
+            HubOrigin.x + CorridorX[CorridorX.Length - 1] + CorridorPitch * .5f, HubOrigin.z + 25f);
+
+        internal static void BuildJumpShaft(Ctx c, TutorialVolume pit)
+        {
+            const float topDepth = .5f;
+            const float thickness = .4f;
+            Transform root = pit.transform.parent;
+            Vector3 center = pit.transform.localPosition;
+            float width = CorridorWidth;
+            float length = pit.Size.z;
+            float depth = CastleDimensions.ShaftDepth;
+            float wallHeight = depth - topDepth;
+            float wallY = -(depth + topDepth) * .5f;
+
+            // The inner side faces sit a centimetre inside the corridor walls to avoid coplanar overlap.
+            float side = width * .5f + thickness * .5f - .01f;
+            Cube(c, root, "Shaft Wall West", new Vector3(center.x - side, wallY, center.z),
+                new Vector3(thickness, wallHeight, length + 2f * thickness), c.Moat);
+            Cube(c, root, "Shaft Wall East", new Vector3(center.x + side, wallY, center.z),
+                new Vector3(thickness, wallHeight, length + 2f * thickness), c.Moat);
+            float end = (length + thickness) * .5f;
+            Cube(c, root, "Shaft Wall Near", new Vector3(center.x, wallY, center.z - end),
+                new Vector3(width, wallHeight, thickness), c.Moat);
+            Cube(c, root, "Shaft Wall Far", new Vector3(center.x, wallY, center.z + end),
+                new Vector3(width, wallHeight, thickness), c.Moat);
+
+            center.y = -(depth + CastleDimensions.FallRetryDepth) * .5f;
+            pit.transform.localPosition = center;
+            pit.Configure(Vector3.zero, new Vector3(pit.Size.x, depth - CastleDimensions.FallRetryDepth, length));
+        }
 
         private static void AddJumpStations(Ctx c, JumpObstacle jump, float gapEdge)
         {

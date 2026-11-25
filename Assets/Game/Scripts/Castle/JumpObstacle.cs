@@ -16,6 +16,8 @@ namespace DarkFantasy.Castle
         public override int ProgressStage => stage;
         public override Transform RetryPoint => stage > 0 && sprintStart != null ? sprintStart : Start;
 
+        internal bool HasFallen(Vector3 position) => pit != null && pit.Contains(position);
+
         public override void ServerReset(NetworkObject player) => stage = 0;
         public override void ServerRetry(NetworkObject player) { }
 
@@ -23,7 +25,7 @@ namespace DarkFantasy.Castle
         {
             Vector3 p = player.transform.position;
             if (stage == 0 && practiceLanding != null && practiceLanding.Contains(p)) stage = 1;
-            if (pit != null && pit.Contains(p)) return ObstacleResult.Mistake;
+            if (HasFallen(p)) return ObstacleResult.Mistake;
             if (landing == null || !landing.Contains(p)) return ObstacleResult.None;
             return practiceLanding == null || stage > 0 ? ObstacleResult.Completed : ObstacleResult.Mistake;
         }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -220,9 +221,35 @@ namespace DarkFantasy.EditorTools
             lake.name = "Lake";
             lake.transform.SetParent(parent, false);
             lake.transform.position = new Vector3(0f, -9f, 0f);
+            ShapeLake(lake);
             lake.GetComponent<MeshRenderer>().sharedMaterial = water;
+        }
+
+        internal static void ShapeLake(ProBuilderMesh lake)
+        {
+            const float lakeHalfSize = 200f;
+            Rect opening = CastleTutorialBuilder.HubLakeClearance;
+            var vertices = new List<Vector3>(16);
+            var faces = new List<Face>(4);
+
+            AddWaterQuad(-lakeHalfSize, -lakeHalfSize, opening.xMin, lakeHalfSize);
+            AddWaterQuad(opening.xMax, -lakeHalfSize, lakeHalfSize, lakeHalfSize);
+            AddWaterQuad(opening.xMin, -lakeHalfSize, opening.xMax, opening.yMin);
+            AddWaterQuad(opening.xMin, opening.yMax, opening.xMax, lakeHalfSize);
+
+            lake.RebuildWithPositionsAndFaces(vertices, faces);
             lake.ToMesh();
             lake.Refresh();
+
+            void AddWaterQuad(float xMin, float zMin, float xMax, float zMax)
+            {
+                int i = vertices.Count;
+                vertices.Add(new Vector3(xMin, 0f, zMin));
+                vertices.Add(new Vector3(xMin, 0f, zMax));
+                vertices.Add(new Vector3(xMax, 0f, zMax));
+                vertices.Add(new Vector3(xMax, 0f, zMin));
+                faces.Add(new Face(new[] { i, i + 1, i + 2, i, i + 2, i + 3 }));
+            }
         }
 
         // ------------------------------------------------------------------ fill

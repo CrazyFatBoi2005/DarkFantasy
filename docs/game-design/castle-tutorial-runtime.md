@@ -16,7 +16,7 @@ Evaluation is on the server only (`TutorialObstacle.ServerTick`). A client has n
 
 | Obstacle | Teaches | Completion is read from | Mistake is read from |
 |---|---|---|---|
-| Jump (`JumpObstacle`) | Space onto the practice ledge, then hold Shift and jump across the moat | body reaches the practice ledge, then the landing volume across the moat | body inside the pit volume. Once the ledge is cleared, retry from the moat run-up |
+| Jump (`JumpObstacle`) | Space onto the practice ledge, then hold Shift and jump across the moat | body reaches the practice ledge, then the landing volume across the moat | body drops 22 m into the open shaft. Once the ledge is cleared, retry from the moat run-up |
 | Crouch (`CrouchObstacle`) | crouch | body in the volume behind a beam whose underside is above the crouched capsule and below the standing one; the owner's CharacterController can enter only with the real `CrawlCapsule` crouch (Ctrl) | none (cannot be failed) |
 | Pick up, put down, throw (`PickupThrowObstacle`) | E take / E put / hold E throw | the stone is a networked item (`NetworkArtifactCarry`, accepted by the server). 1) carrier snapshot names the player; 2) last release was a put-down by this player and the stone rests inside the pedestal volume; 3) last release was a throw by this player and the armed stone (`ThrownStone.Armed`) enters the server-owned target trigger (a real physics event on the server) | the stone left the arena (lost); it is put back |
 | Skeleton (`SkeletonObstacle`) | skull and body | `SkeletonWorld.Installed(body, Skull)` is true again after the device detached it (`SkeletonWorld.Detach`, the trusted server API) | the loose skull is outside the bounds or loose for more than 120 s |
