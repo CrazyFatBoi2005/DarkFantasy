@@ -12,6 +12,8 @@ The follow-up slightly darkens the camera still and gives each piece of reading 
 
 The follow-up captures use the same 1512 × 741 Conveyor Solo Playtest setup, models and sample copy.
 
+The latest pass reuses the shared Ashen UI framed panel and typography helpers for reading. Conveyor Solo Playtest verified zero, one and two visible shared frames, a long note that scrolls, and removal of the visible panels when inspection closes. [Shared panel for an item](shared-reading-item.png) · [Shared panels for a note](shared-reading-note.png) · [Reading closed](shared-reading-closed.png).
+
 ## Inspection and atlas baseline
 
 | View | Before | After in Conveyor Solo Playtest |

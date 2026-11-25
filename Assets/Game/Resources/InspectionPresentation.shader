@@ -34,6 +34,10 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
             float2 edge = uv * 2 - 1;
             float vignette = smoothstep(.20, 2.0, dot(edge, edge));
             color *= lerp(1.0, (.25 - .17 * vignette) * .92, _DarkenBackdrop);
+            #ifndef UNITY_COLORSPACE_GAMMA
+            // The final texture is sampled by a screen-space overlay canvas.
+            if (_DarkenBackdrop > 0) color = LinearToSRGB(color);
+            #endif
             return half4(color, 1);
         }
         half4 Grade(Varyings input) : SV_Target
@@ -50,11 +54,7 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
             uint2 high = (pixel >> 1u) & 1u;
             uint bayer = 4u * (2u * (low.x ^ low.y) + low.y) + 2u * (high.x ^ high.y) + high.y;
             srgb = floor(saturate(srgb) * 40 + (bayer + .5) / 16) / 40;
-            #ifdef UNITY_COLORSPACE_GAMMA
             return half4(srgb, source.a);
-            #else
-            return half4(SRGBToLinear(srgb), source.a);
-            #endif
         }
         ENDHLSL
         Pass

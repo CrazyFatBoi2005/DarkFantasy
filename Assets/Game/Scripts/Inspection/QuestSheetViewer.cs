@@ -23,16 +23,12 @@ namespace DarkFantasy.Inspection
         private Transform sheet;
         private Camera previewCamera;
         private RenderTexture target;
-        private Texture renderedItem;
+        private InspectionWindowView view;
         private InspectionPresentation presentation;
         private Coroutine backdropCapture;
         private bool pendingClose, dragging, focused, showDetails;
-        private Vector2 readingScroll;
-        private string thoughts;
         private int openedFrame;
-        private GUIStyle title, body, interpretation, hint, action;
-        private GUIStyle readingSection, noteHeading, impressionHeading;
-        private Texture2D sectionBacking;
+        private GUIStyle title, hint, action;
         public bool IsOpen { get; private set; }
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
@@ -42,14 +38,15 @@ namespace DarkFantasy.Inspection
             inspected = item;
             itemTitle = item.TryGetComponent<DarkFantasy.Items.HeldItem>(out var held)
                 ? DarkFantasy.Items.HeldItemPresentation.CaptionFor(held) : item.Title;
-            thoughts = text;
             showDetails = item.IsDocument;
-            readingScroll = Vector2.zero;
             pendingClose = false;
             IsOpen = true; openedFrame = Time.frameCount;
             ResetView();
             if (Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
+                view ??= new InspectionWindowView(transform);
+                view.SetReading(item.DocumentText, text);
+                view.ResetScroll();
                 presentation = new InspectionPresentation();
                 var hands = itemInput as ItemHands ?? GetComponentInParent<ItemHands>();
                 var camera = hands && hands.OwnerViewCamera ? hands.OwnerViewCamera : Camera.main;
@@ -66,7 +63,7 @@ namespace DarkFantasy.Inspection
             if (backdropCapture != null) { StopCoroutine(backdropCapture); backdropCapture = null; }
             presentation?.Dispose();
             presentation = null;
-            renderedItem = null;
+            view?.Show(false);
             if (previewRoot != null) previewRoot.SetActive(false);
             ReleaseSnapshotResources();
             WindowRouter.Close(this);
@@ -98,7 +95,12 @@ namespace DarkFantasy.Inspection
             if (pendingClose) CloseNow();
             if (!IsOpen || !focused || !previewCamera || !target) return;
             previewCamera.Render();
-            renderedItem = presentation?.RenderItem(target) ?? target;
+            var renderedItem = presentation?.RenderItem(target) ?? target;
+            if (view != null && backdropCapture == null)
+            {
+                view.Present(presentation?.Backdrop, renderedItem, PreviewRect(), ReadingWidth(), showDetails);
+                view.Show(true);
+            }
         }
         private IEnumerator CaptureBackdrop()
         {
@@ -200,7 +202,7 @@ namespace DarkFantasy.Inspection
         {
             showDetails = !showDetails;
             dragging = false;
-            readingScroll = Vector2.zero;
+            view?.ResetScroll();
         }
 
         private void OnGUI()
@@ -210,48 +212,18 @@ namespace DarkFantasy.Inspection
             {
                 title = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
                 title.normal.textColor = AshenUi.Bone;
-                body = new GUIStyle(title) { fontSize = 18, richText = false };
-                interpretation = new GUIStyle(body);
-                interpretation.normal.textColor = new Color32(196, 178, 222, 255);
                 hint = new GUIStyle(GUI.skin.label) { font = MenuUi.Font, fontSize = 13 };
                 hint.normal.textColor = AshenUi.Bone;
                 action = new GUIStyle(hint) { alignment = TextAnchor.MiddleCenter };
                 action.hover.textColor = AshenUi.Ember;
-                sectionBacking = new Texture2D(1, 2, TextureFormat.RGBA32, false)
-                    { name = "Inspection reading section", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-                sectionBacking.SetPixels32(new Color32[] { new Color32(9, 11, 17, 202), new Color32(110, 103, 114, 190) });
-                sectionBacking.Apply(false, true);
-                readingSection = new GUIStyle
-                {
-                    border = new RectOffset(0, 0, 1, 0),
-                    padding = new RectOffset(14, 14, 12, 13),
-                };
-                readingSection.normal.background = sectionBacking;
-                noteHeading = new GUIStyle(hint) { fontSize = 15 };
-                impressionHeading = new GUIStyle(noteHeading);
-                impressionHeading.normal.textColor = interpretation.normal.textColor;
             }
             var old = GUI.color; int depth = GUI.depth;
             try
             {
                 GUI.depth = -1500;
-                var fullScreen = new Rect(0, 0, Screen.width, Screen.height);
-                var backdrop = presentation?.Backdrop;
-                if (backdrop)
-                {
-                    GUI.color = Color.white;
-                    GUI.DrawTexture(fullScreen, backdrop, ScaleMode.ScaleAndCrop, false);
-                }
-                else
-                {
-                    GUI.color = new Color32(10, 11, 15, 255);
-                    GUI.DrawTexture(fullScreen, Texture2D.whiteTexture);
-                }
                 GUI.color = Color.white;
                 title.font = ReadableFont(itemTitle);
                 GUI.Label(new Rect(20, 13, Screen.width - 40, 36), itemTitle, title);
-                if (renderedItem) GUI.DrawTexture(PreviewRect(), renderedItem, ScaleMode.ScaleToFit, true);
-                if (showDetails) DrawReading();
                 float footer = Screen.height - 39;
                 GUI.Label(new Rect(18, footer + 4, Mathf.Max(1f, Mathf.Min(320f, Screen.width - 290f)), 28), "LMB drag · Rotate   Wheel · Zoom", hint);
                 if (Screen.width >= 720 && GUI.Button(new Rect(305, footer, 94, 28), "Reset view", action)) ResetView();
@@ -262,32 +234,7 @@ namespace DarkFantasy.Inspection
             }
             finally { GUI.color = old; GUI.depth = depth; }
         }
-        private void DrawReading()
-        {
-            string document = inspected ? inspected.DocumentText : string.Empty;
-            float width = ReadingWidth();
-            GUILayout.BeginArea(new Rect(Screen.width - width + 10, 61, Mathf.Max(1, width - 26), Mathf.Max(1, Screen.height - 117)));
-            readingScroll = GUILayout.BeginScrollView(readingScroll);
-            if (!string.IsNullOrWhiteSpace(document))
-            {
-                DrawReadingSection("Note", document, noteHeading, body);
-                GUILayout.Space(12);
-            }
-            if (!string.IsNullOrWhiteSpace(thoughts))
-                DrawReadingSection("My impression", thoughts, impressionHeading, interpretation);
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-        private void DrawReadingSection(string label, string content, GUIStyle heading, GUIStyle style)
-        {
-            style.font = ReadableFont(content);
-            GUILayout.BeginVertical(readingSection);
-            GUILayout.Label(label, heading);
-            GUILayout.Space(5);
-            GUILayout.Label(content, style);
-            GUILayout.EndVertical();
-        }
-        private static Font ReadableFont(string text)
+        internal static Font ReadableFont(string text)
         {
             var pixel = MenuUi.Font;
             if (text != null)
@@ -298,6 +245,7 @@ namespace DarkFantasy.Inspection
         public void SetWindowFocus(bool value)
         {
             focused = value;
+            if (!value) view?.Show(false);
             if (previewRoot != null) previewRoot.SetActive(IsOpen && value);
         }
         public void HandleBack() => RequestClose();
@@ -314,7 +262,7 @@ namespace DarkFantasy.Inspection
         {
             CloseNow();
             if (previewRoot != null) ReleaseObject(previewRoot);
-            ReleaseObject(sectionBacking);
+            if (view != null) ReleaseObject(view.Root);
             ReleaseSnapshotResources();
             if (target != null) { target.Release(); ReleaseObject(target); }
         }

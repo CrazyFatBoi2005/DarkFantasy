@@ -96,7 +96,7 @@ namespace DarkFantasy.Inspection
         }
 
         private static RenderTexture MakeTarget(int width, int height, FilterMode filter)
-            => new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32)
+            => new RenderTexture(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
             {
                 filterMode = filter, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
             };
