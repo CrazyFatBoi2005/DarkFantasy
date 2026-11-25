@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
+import "./embed-font.mjs";
 
 const root = new URL("../../../", import.meta.url);
 const source = new URL("index.html", import.meta.url);
@@ -62,6 +63,10 @@ async function navigate(page,query) {
   for (let i=0;i<100;i++) {
     const ready=await evaluate(page,`location.href === ${JSON.stringify(address)} && document.documentElement.dataset.ready === "true"`);
     if (ready) {
+      const departure = await evaluate(page,`document.fonts.load('22px Departure', 'Dark Fantasy').then(
+        fonts => fonts.some(face => face.family === 'Departure' && face.status === 'loaded')
+      )`);
+      if (!departure) throw new Error("Departure Mono failed to load for " + query);
       await evaluate(page,"document.fonts.ready.then(() => true)");
       await evaluate(page,"Promise.all([...document.images].map(image => image.decode().catch(() => false))).then(() => true)");
       await delay(100);
@@ -77,10 +82,17 @@ try {
   const tabs=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
   const page=await connect(tabs.find(tab=>tab.type==="page").webSocketDebuggerUrl);
   await page.call("Page.enable");
+  await page.call("DOM.enable");
+  await page.call("CSS.enable");
   await page.call("Emulation.setDeviceMetricsOverride",{width:1460,height:1370,deviceScaleFactor:1,mobile:false});
   const result=[];
   for (const screen of inventory) {
     await navigate(page,"sheet="+screen.id);
+    const {root:documentNode}=await page.call("DOM.getDocument");
+    const {nodeId}=await page.call("DOM.querySelector",{nodeId:documentNode.nodeId,selector:".stage .primary h3, .stage .primary .line"});
+    const {fonts}=await page.call("CSS.getPlatformFontsForNode",{nodeId});
+    if (!fonts.some(font => font.isCustomFont && /Departure/i.test(font.familyName+" "+font.postScriptName)))
+      throw new Error("Preview title did not render in Departure Mono: " + screen.id);
     const report=await evaluate(page,`(() => {
       const stages=[...document.querySelectorAll(".stage")];
       const broken=[...document.images].filter(image=>!image.naturalWidth).map(image=>image.getAttribute("src"));
@@ -97,7 +109,7 @@ try {
       return {number:stages.length,broken,cropped};
     })()`);
     if (report.number!==5 || report.broken.length) throw new Error(screen.id+": "+JSON.stringify(report));
-    result.push([screen.id,report]);
+    result.push([screen.id,{...report,font:fonts.filter(font=>font.isCustomFont).map(font=>font.familyName)}]);
     const {data}=await page.call("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:true});
     await writeFile(new URL(screen.id+".png",output),Buffer.from(data,"base64"));
     console.log(screen.id,report.cropped.length ? report.cropped.join(", ") : "5 captures");
