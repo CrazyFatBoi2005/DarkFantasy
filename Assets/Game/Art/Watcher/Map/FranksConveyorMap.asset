@@ -120,6 +120,7 @@ MonoBehaviour:
     maxHeight: 30
     markerHeight: 1
     plan: {fileID: -4685459088260422447}
+    overviewBounds: {x: -40, y: -120, width: 250, height: 238}
     landmarks:
     - label: Portal
       position: {x: 0, y: -98}
@@ -137,6 +138,7 @@ MonoBehaviour:
     maxHeight: -13
     markerHeight: -25
     plan: {fileID: -3329265660800617728}
+    overviewBounds: {x: -32, y: 76, width: 91, height: 74}
     landmarks:
     - label: Lift
       position: {x: 0, y: 89.5}

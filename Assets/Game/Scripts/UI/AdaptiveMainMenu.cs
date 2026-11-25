@@ -17,7 +17,7 @@ namespace DarkFantasy.UI
     [DefaultExecutionOrder(-9000), DisallowMultipleComponent]
     public sealed class AdaptiveMainMenu : MonoBehaviour, IUiWindow
     {
-        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass }
+        public enum Page { Main, Play, Room, Settings, Controls, Quit, EntryClass, GameplayControls }
         public static bool IsOpen { get; private set; }
         Canvas canvas;
         RectTransform frame;
@@ -51,8 +51,11 @@ namespace DarkFantasy.UI
                 T("сеть ", "network ") + (online ? "online" : "offline") + "    " +
                 T("голос ", "voice ") + (voice ? T("подключён", "connected") : T("выкл", "off"));
             var hint = frame.Find("Prompt").GetComponent<Text>();
-            string backKey = Bindings.Name(Bindings.KeyFor(Bindings.Action.Back, Key.Escape));
-            hint.text = T($"> _     СТРЕЛКИ: ВЫБОР   ENTER: ВОЙТИ   {backKey}: НАЗАД", $"> _     ARROWS: SELECT   ENTER: OPEN   {backKey}: BACK");
+            string backKey = Bindings.Name(Bindings.Back);
+            string navigate = Bindings.MenuNavigation;
+            string confirm = Bindings.Name(Bindings.MenuConfirm);
+            hint.text = T($"> _     {navigate}: ВЫБОР   {confirm}: ВОЙТИ   {backKey}: НАЗАД",
+                $"> _     {navigate}: SELECT   {confirm}: OPEN   {backKey}: BACK");
             var privacy = frame.Find("Streamer privacy").GetComponentInChildren<Text>();
             privacy.text = RoomPrivacy.Enabled ? T("КОД СКРЫТ", "CODE HIDDEN") : T("КОД ВИДЕН", "CODE VISIBLE");
             privacy.color = RoomPrivacy.Enabled ? MenuUi.Gold : MenuUi.Muted;
@@ -170,6 +173,7 @@ namespace DarkFantasy.UI
 
         public void HandleBack()
         {
+            if (page == Page.GameplayControls) { Show(Page.Controls); return; }
             if (sessionMenu)
             {
                 if (page == Page.Settings) Show(Page.Room);
@@ -257,7 +261,8 @@ namespace DarkFantasy.UI
                 case Page.Play: PlayPage(); break;
                 case Page.Room: RoomPage(); break;
                 case Page.Settings: SettingsPage(); break;
-                case Page.Controls: ControlsPage(); break;
+                case Page.Controls: ControlsPage(false); break;
+                case Page.GameplayControls: ControlsPage(true); break;
                 case Page.Quit: QuitPage(); break;
                 case Page.EntryClass: EntryClassPage(); break;
             }
@@ -525,19 +530,29 @@ namespace DarkFantasy.UI
             MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => { PlayerPrefs.Save(); Show(sessionMenu ? Page.Room : Page.Main); });
         }
 
-        void ControlsPage()
+        void ControlsPage(bool gameplay)
         {
-            Heading("> controls", T("УПРАВЛЕНИЕ", "CONTROLS"), T("Клавиатура и мышь.", "Keyboard and mouse."));
+            Heading("> controls", T("УПРАВЛЕНИЕ", "CONTROLS"), gameplay
+                ? T("Карта, предметы и голос.", "Map, items and voice.")
+                : T("Клавиатура и мышь.", "Keyboard and mouse."));
             var binds = DarkFantasy.Castle.CastleControls.Current();
-            string[] keys = { binds.Move, "MOUSE", binds.Sprint, binds.Jump, binds.Take, Bindings.Name(Bindings.KeyFor(Bindings.Action.Back, Key.Escape)) };
-            string[] values = { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
-                T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
+            string[] keys = gameplay
+                ? new[] { Bindings.Name(Bindings.KeyFor(Bindings.Action.Map, Key.M)), binds.Equipment, binds.Inspect, binds.Throw, binds.Skip,
+                    Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, Key.P)) }
+                : new[] { binds.Move, "MOUSE", binds.Sprint, binds.Jump, binds.Take, Bindings.Name(Bindings.Back) };
+            string[] values = gameplay
+                ? new[] { T("Карта", "Map"), T("Экипировка", "Equipment"), T("Осмотреть предмет", "Inspect item"),
+                    T("Бросить предмет", "Throw item"), T("Пропустить подсказку", "Skip hint"), T("Переключить микрофон", "Toggle microphone") }
+                : new[] { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
+                    T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
             for (int i = 0; i < keys.Length; i++)
             {
                 MenuUi.Label(body, "Key " + i, keys[i], 22, new Vector2(240f, 40f), new Vector2(0f, -155f - i * 52f), MenuUi.Gold);
                 MenuUi.Label(body, "Binding " + i, values[i], 22, new Vector2(1040f, 40f), new Vector2(260f, -155f - i * 52f));
             }
-            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -560f, () => Show(Page.Main));
+            if (!gameplay)
+                MenuUi.Button(body, "Gameplay controls", T("КАРТА, ПРЕДМЕТЫ И ГОЛОС  >", "MAP, ITEMS AND VOICE  >"), -512f, () => Show(Page.GameplayControls));
+            MenuUi.Button(body, "Back", T("<  НАЗАД", "<  BACK"), -564f, () => Show(gameplay ? Page.Controls : Page.Main));
         }
 
         void QuitPage()

@@ -1,0 +1,54 @@
+:root { color-scheme: dark; background: #0b0b0d; color: #e5dac2; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1480px; font-family: Departure, monospace; }
+a { color: inherit; text-decoration: none; }
+a:focus-visible, button:focus-visible { outline: 2px solid #e5dac2; outline-offset: 3px; }
+nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 24px; padding: 16px; color: #9b9285; font-size: 12px; }
+nav [aria-current], nav a:hover, .caption:hover { color: #f1dfbb; }
+article { margin: 0 16px 26px; }
+.caption { display: block; max-width: max-content; font-size: 12px; padding: 8px 2px; color: #bab19f; }
+.shop { position: relative; isolation: isolate; container-type: inline-size; display: grid; align-content: center; min-height: min(620px, 56vw); padding: 7% 5%; overflow: hidden; }
+.shop h1 { margin: 0 0 5cqw; color: #eee0c2; font: 600 7.6cqw/.9 "Gift Lettering", serif; letter-spacing: .015em; text-align: center; text-shadow: 0 3px 22px #000; }
+.offers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1.15cqw; }
+.offer { display: grid; justify-items: center; align-content: start; min-width: 0; padding: .7cqw .25cqw 1cqw; border: 0; background: none; color: var(--rarity); font: inherit; cursor: pointer; position: relative; }
+.common { --rarity: #e5dcc7; }
+.uncommon { --rarity: #aed5ac; }
+.rare { --rarity: #d5b4e8; }
+.exceptional { --rarity: #f6c77c; }
+.portrait { width: 100%; aspect-ratio: 1.05; display: grid; place-items: center; position: relative; isolation: isolate; }
+.portrait::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse, color-mix(in srgb, var(--rarity) 28%, transparent), transparent 69%); }
+.portrait img { width: 90%; height: 90%; object-fit: contain; filter: drop-shadow(0 6px 4px #000b) drop-shadow(0 0 8px color-mix(in srgb, var(--rarity) 45%, transparent)); }
+.name { display: grid; align-items: center; min-height: 2.6em; font-size: clamp(8px, 1.12cqw, 16px); line-height: 1.18; text-align: center; overflow-wrap: anywhere; }
+.price { color: #ddd0b8; font-size: clamp(8px, 1cqw, 14px); line-height: 1.4; }
+.price span { color: #b49a60; }
+.offer[aria-pressed="true"] .price, .offer:hover .price { text-decoration: underline; text-underline-offset: .35em; }
+.offer[aria-pressed="true"] .portrait::before, .offer:hover .portrait::before { filter: brightness(1.65); }
+.a { background: radial-gradient(ellipse at 50% 42%, #231d2b, #111019 52%, #08090c 84%); }
+.a .offer[aria-pressed="true"]::after { content: ""; inset: auto 38% 0; border-bottom: 1px solid var(--rarity); position: absolute; }
+.b { background: radial-gradient(ellipse at 52% 40%, #2a241d, #110e0c 68%, #080707); }
+.b h1 { font-size: 6.6cqw; margin-bottom: 3.6cqw; }
+.b .offer { padding-inline: .7cqw; border: 1px solid color-mix(in srgb, var(--rarity) 27%, transparent); background: #090807bd; }
+.b .offer[aria-pressed="true"] { border-color: var(--rarity); }
+.c { background: radial-gradient(ellipse at 50% 52%, #1d2825, #101514 58%, #080a0a); }
+.c h1 { text-align: left; margin-left: .2cqw; margin-bottom: 2.3cqw; font-size: 7.1cqw; }
+.c .offers { border-block: 1px solid #aeb4a452; gap: 0; }
+.c .offer + .offer { border-inline-start: 1px solid #aeb4a440; }
+.c .offer[aria-pressed="true"] { background: #dce6d215; }
+.d { background: radial-gradient(ellipse at 50% 54%, #211822, #100d13 63%, #09080a); }
+.d h1 { margin-bottom: 3cqw; }
+.d .offer { padding-top: 1.5cqw; }
+.d .name { grid-row: 1; }
+.d .offer::before { content: ""; top: 0; inset-inline: 18%; height: 2px; position: absolute; background: var(--rarity); opacity: .6; }
+.d .offer[aria-pressed="true"]::before { opacity: 1; inset-inline: 5%; box-shadow: 0 0 13px var(--rarity); }
+.d .portrait { aspect-ratio: .93; }
+.e { background: radial-gradient(ellipse at 50% 38%, #2d1e1a, #120d0f 60%, #080809); }
+.e h1 { margin-bottom: 2.6cqw; }
+.e .portrait { aspect-ratio: .74; }
+.e .portrait::after { content: ""; position: absolute; bottom: 5%; inset-inline: 8%; height: 17%; border: 1px solid color-mix(in srgb, var(--rarity) 42%, transparent); border-radius: 50%; background: #151013; z-index: -1; }
+.e .offer[aria-pressed="true"] .portrait::after { border-color: var(--rarity); box-shadow: 0 0 12px color-mix(in srgb, var(--rarity) 55%, transparent); }
+@media (max-width: 640px) {
+  nav span { display: none; }
+  article { margin-inline: 5px; }
+  .shop { padding-inline: 2%; }
+  .offers { gap: .7cqw; }
+}

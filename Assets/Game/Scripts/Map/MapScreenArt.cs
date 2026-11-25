@@ -9,7 +9,12 @@ namespace DarkFantasy.Map
         private Material planMaterial;
         private RenderTexture plan;
         private Texture source;
+        private Texture revealMask;
+        private int revealRevision = -1;
+        private int revealFloor = -1;
         private readonly Texture2D keycapArt;
+        private readonly Texture2D paper;
+        private readonly Texture2D pageEdges;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
@@ -23,6 +28,8 @@ namespace DarkFantasy.Map
             caption.normal.textColor = ash;
             Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
+            paper = BuildPaper();
+            pageEdges = BuildPageEdges();
             button = new GUIStyle { font = font, fontSize = 14, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
@@ -44,36 +51,65 @@ namespace DarkFantasy.Map
             texture.SetPixels32(pixels); texture.Apply(false);
             return texture;
         }
-        internal static Rect Viewport => new Rect(0, 0, Screen.width, Screen.height);
+        internal static Rect Viewport => new Rect(Screen.width * .065f, Screen.height * .12f,
+            Screen.width * .87f, Screen.height * .76f);
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
-        internal static void DrawBackdrop() => Fill(Viewport, AtlasShadow);
+        internal static void DrawBackdrop() => Fill(new Rect(0, 0, Screen.width, Screen.height), AtlasShadow);
 
-        internal static void DrawFog(Rect rect, Texture fog)
+        internal void DrawPage(Rect viewport)
+            => GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+
+        internal void DrawPageEdges(Rect viewport)
+            => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
+
+        private static Texture2D BuildPageEdges()
         {
-            var previous = GUI.color;
-            GUI.color = AtlasShadow;
-            GUI.DrawTexture(rect, fog, ScaleMode.StretchToFill);
-            GUI.color = previous;
+            const int side = 128;
+            var texture = new Texture2D(side, side, TextureFormat.RGBA32, false)
+                { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[side * side];
+            Color32 shade = AtlasShadow;
+            for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                float edge = Mathf.Min(Mathf.Min(x, side - 1 - x), Mathf.Min(y, side - 1 - y)) / 6f;
+                shade.a = (byte)Mathf.RoundToInt(255f * (1f - Mathf.SmoothStep(0f, 1f, edge)));
+                pixels[y * side + x] = shade;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
-        internal static Rect OverlayBounds(Rect viewport, Vector2 initialPlanSize)
+        private static Texture2D BuildPaper()
         {
-            float width = Mathf.Min(viewport.width - 32f, Mathf.Max(initialPlanSize.x, 520f));
-            return new Rect((viewport.width - width) * .5f, (viewport.height - initialPlanSize.y) * .5f,
-                width, initialPlanSize.y);
+            const int width = 512, height = 256;
+            var texture = new Texture2D(width, height, TextureFormat.RGB24, false)
+                { name = "Atlas paper", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[width * height];
+            var baseColor = new Color32(106, 93, 71, 255);
+            var lightColor = new Color32(156, 140, 109, 255);
+            var random = new System.Random(1351);
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float clouds = Mathf.PerlinNoise(x * .016f, y * .025f);
+                float grain = (float)random.NextDouble() * .15f;
+                float stain = Mathf.PerlinNoise(x * .007f + 1, y * .009f + 1);
+                pixels[y * width + x] = Color32.Lerp(baseColor, lightColor, clouds * .47f + stain * .36f + grain);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
-
-        internal static bool OnOverlay(Vector2 point, Rect bounds)
-            => new Rect(bounds.x, bounds.y - 58f, bounds.width, 51f).Contains(point)
-                || new Rect(bounds.x, bounds.yMax + 10f, bounds.width, 52f).Contains(point);
 
         internal void DrawOverlay(Rect bounds, MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
             string toggleKey, string backKey, string panKey, string pingKey, out bool close)
         {
             float left = bounds.x, right = bounds.xMax;
-            float header = bounds.y - 58f;
+            float header = Mathf.Max(0f, bounds.y - 52f);
             GUI.Label(new Rect(left, header, 200f, 28f), "Night Atlas", title);
             GUI.Label(new Rect(right - 35f, header, 35f, 28f), "N ↑", caption);
             var floorRow = new Rect(left, header + 28f, Mathf.Max(1f, bounds.width - 150f), 22f);
@@ -87,7 +123,7 @@ namespace DarkFantasy.Map
             if (GUI.Button(style, "Ping: " + pingStyles[pingStyle] + " ›", selectedButton))
                 pingStyle = (pingStyle + 1) % pingStyles.Length;
 
-            float y = bounds.yMax + 14f;
+            float y = bounds.yMax + 7f;
             float x = Hint(left, y, "Wheel", "Zoom") + 14f;
             x = Hint(x, y, panKey, "Pan") + 14;
             x = Hint(x, y, pingKey, "Ping") + 24f;
@@ -116,20 +152,25 @@ namespace DarkFantasy.Map
         {
             var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous;
         }
-        internal Texture NightPlan(Texture texture)
+        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor)
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return texture;
-            if (source == texture && plan) return plan;
+            if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && plan) return plan;
             if (!planMaterial)
             {
                 var shader = Resources.Load<Shader>("Map/NightPlan");
                 if (!shader) return texture;
-                planMaterial = new Material(shader) { name = "Night atlas B" };
+                planMaterial = new Material(shader) { name = "Night atlas ink" };
             }
-            if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
+            if (plan && (plan.width != texture.width || plan.height != texture.height))
+            { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
             source = texture;
-            plan = new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+            revealMask = fog;
+            revealRevision = revision;
+            revealFloor = floor;
+            plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            planMaterial.SetTexture("_Fog", fog);
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
             try { Graphics.Blit(texture, plan, planMaterial); }
@@ -141,6 +182,8 @@ namespace DarkFantasy.Map
             if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
             if (keycapArt) UnityEngine.Object.Destroy(keycapArt);
+            if (paper) UnityEngine.Object.Destroy(paper);
+            if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
             plan = null; planMaterial = null; source = null;
         }
     }

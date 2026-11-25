@@ -33,13 +33,15 @@ namespace DarkFantasy.EditorTools
                 data.FindProperty("cellSize").floatValue = 2;
                 var floors = data.FindProperty("floors");
                 floors.arraySize = 2;
-                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Farm", -13, 30, 1, Surface, new[]
+                SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Farm", -13, 30, 1,
+                    new Rect(-40, -120, 250, 238), Surface, new[]
                 {
                     ("Portal", new Vector2(0, -98)), ("Frank's house", Vector2.zero),
                     ("Yard", new Vector2(0, 29)), ("Lift", new Vector2(0, 89.5f)),
                     ("Castle", new Vector2(180, -7))
                 });
-                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Intake", -34, -13, -25, Lower, new[]
+                SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Intake", -34, -13, -25,
+                    new Rect(-32, 76, 91, 74), Lower, new[]
                 {
                     ("Lift", new Vector2(0, 89.5f)), ("Storage", new Vector2(35, 124)),
                     ("Intake", new Vector2(17.5f, 134.25f)), ("Controls", new Vector2(-10.65f, 127.3f))
@@ -62,13 +64,14 @@ namespace DarkFantasy.EditorTools
         }
 
         static void SetFloor(SerializedProperty floor, MapDefinition asset, string id, string label, float min, float max,
-            float markerHeight, Func<Vector2, Color32> paint, (string, Vector2)[] labels)
+            float markerHeight, Rect overview, Func<Vector2, Color32> paint, (string, Vector2)[] labels)
         {
             floor.FindPropertyRelative("id").stringValue = id;
             floor.FindPropertyRelative("label").stringValue = label;
             floor.FindPropertyRelative("minHeight").floatValue = min;
             floor.FindPropertyRelative("maxHeight").floatValue = max;
             floor.FindPropertyRelative("markerHeight").floatValue = markerHeight;
+            floor.FindPropertyRelative("overviewBounds").rectValue = overview;
             var texture = new Texture2D(SampleSize, SampleSize, TextureFormat.RGB24, false) { name = label, wrapMode = TextureWrapMode.Clamp };
             var pixels = new Color32[SampleSize * SampleSize];
             for (int y = 0; y < SampleSize; y++)
