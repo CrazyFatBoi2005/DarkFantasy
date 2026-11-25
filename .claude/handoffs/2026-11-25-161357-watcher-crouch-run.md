@@ -52,6 +52,10 @@ The shipped Frank’s Conveyor scene measured 3.07 m/s both empty-handed and car
 
 The working tree can contain untracked output from editor startup. Tracked editor reserialization of unrelated assets was excluded from the PR.
 
+## Carry pose revision
+
+User review found that the crate sat too close to the skull and the arms were too bent. The crouched box pose now targets up to 86% shoulder-to-wrist extension, with the elbows directed down and the crate below the skull and jaw. Both measured arm lengths constrain its forward placement. In the matched 87-frame Conveyor recording the smallest vertical head gap was 4.48 cm and both wrists stayed on their grip targets. The focused Unity run passed 10/10, including crouched pickup and grip, the low roof, posture replication, and the standing carry checks. PR #110 shows the matched images. The comparison video is in the local visualization folder for the chat.
+
 ## Immediate Next Steps
 
 1. Open PR #110 for the Unity results and the matched Conveyor images.
