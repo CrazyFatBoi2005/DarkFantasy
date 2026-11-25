@@ -25,6 +25,27 @@ namespace DarkFantasy.EditorTests
         [OneTimeTearDown]
         public void Cleanup() { if (root != null) Object.DestroyImmediate(root); }
 
+        [Test]
+        public void AbyssMasksHideTheShaftWithoutBlockingTheFall()
+        {
+            foreach (var jump in root.GetComponentsInChildren<JumpObstacle>())
+            {
+                var walls = jump.transform.Find("Shaft Wall Near").GetComponent<MeshRenderer>();
+                Assert.That(walls.sharedMaterial.color, Is.EqualTo(Color.black));
+                Assert.That(walls.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
+
+                var rim = jump.transform.Find("Abyss Rim Mask");
+                var depth = jump.transform.Find("Abyss Depth Mask");
+                Assert.IsNotNull(rim);
+                Assert.IsNotNull(depth);
+                Assert.IsNull(rim.GetComponent<Collider>());
+                Assert.IsNull(depth.GetComponent<Collider>());
+                Assert.AreSame(walls.sharedMaterial, rim.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.AreSame(walls.sharedMaterial, depth.GetComponent<MeshRenderer>().sharedMaterial);
+                Assert.Less(depth.position.y, -CastleDimensions.FallRetryDepth);
+            }
+        }
+
         private static readonly TutorialStep[] CorridorSteps = { TutorialStep.Jump, TutorialStep.Crouch, TutorialStep.PickupThrow, TutorialStep.Skeleton, TutorialStep.Stealth };
 
         [Test]

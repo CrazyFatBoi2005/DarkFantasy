@@ -588,9 +588,31 @@ namespace DarkFantasy.EditorTools
             Cube(c, root, "Shaft Wall Far", new Vector3(center.x, wallY, center.z + end),
                 new Vector3(width, wallHeight, thickness), c.Moat);
 
+            // The rim mask faces upward so the lip stays visible to a player looking up during a fall.
+            // The deeper mask fills the view below the retry volume without introducing a collision surface.
+            Vector2 opening = new Vector2(width + .04f, length + .04f);
+            AddAbyssMask(root, c.Moat, "Abyss Rim Mask", new Vector3(center.x, -.025f, center.z), opening);
+            AddAbyssMask(root, c.Moat, "Abyss Depth Mask",
+                new Vector3(center.x, -CastleDimensions.FallRetryDepth - 4f, center.z), opening);
+
             center.y = -(depth + CastleDimensions.FallRetryDepth) * .5f;
             pit.transform.localPosition = center;
             pit.Configure(Vector3.zero, new Vector3(pit.Size.x, depth - CastleDimensions.FallRetryDepth, length));
+        }
+
+        private static void AddAbyssMask(Transform shaft, Material material, string name, Vector3 position, Vector2 size)
+        {
+            var mask = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            mask.name = name;
+            mask.transform.SetParent(shaft, false);
+            mask.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(90f, 0f, 0f));
+            mask.transform.localScale = new Vector3(size.x, size.y, 1f);
+            Object.DestroyImmediate(mask.GetComponent<Collider>());
+
+            var renderer = mask.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private static void AddJumpStations(Ctx c, JumpObstacle jump, float gapEdge)

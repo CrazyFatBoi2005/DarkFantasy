@@ -210,7 +210,8 @@ Ambient — как в `HubSceneBuilder`: `AmbientMode.Flat`, `ambientLight = (0.
 | Полы коридоров и уступ | `Flagstone` | Retro Textures Fantasy, `floor_stone_pattern` |
 | Залы, комната шара и портал | `HallPaving` | Retro Textures Fantasy, `floor_stone_pattern_small` |
 | Балки, мебель и настил причала | `Timber` | Retro Fantasy Kit, `planks` |
-| Скальное основание и стены шахты | `Bedrock`, `Moat` | Retro Textures Fantasy, `wall_rock` |
+| Скальное основание | `Bedrock` | Retro Textures Fantasy, `wall_rock` |
+| Бездна под кромкой | `Moat` | Чёрный материал без освещения. Два визуальных экрана открыты для падения |
 | Озеро | `Lake` | `LakeTone`, мягкая тональная вариация из `floor_ground_water` |
 
 World Scale Lit проецирует текстуру в мировых координатах. Размер камней и ширина
