@@ -24,6 +24,18 @@ namespace DarkFantasy.EditorTests
             so.ApplyModifiedPropertiesWithoutUndo();
         }
         [TearDown] public void TearDown() => Object.DestroyImmediate(definition);
+        [Test] public void ConveyorAtlasLoadsItsTerrainAndFramesEveryLandmark()
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            Assert.That(atlas.Floors[0].Terrain, Is.Not.Null);
+            foreach (var floor in atlas.Floors)
+            {
+                Assert.That(floor.OverviewBounds.width, Is.GreaterThan(0), floor.Label);
+                Assert.That(floor.OverviewBounds.height, Is.GreaterThan(0), floor.Label);
+                foreach (var landmark in floor.Landmarks)
+                    Assert.That(floor.OverviewBounds.Contains(landmark.Position), Is.True, landmark.Label);
+            }
+        }
         [Test] public void TwoPlayersRevealUnionOnSameFloor()
         {
             var map = new MapExploration(definition);

@@ -313,7 +313,7 @@ namespace DarkFantasy.Map
             screenArt.DrawPage(viewport);
             var planFloor = d.Floors[floor];
             EnsureFog();
-            Texture planTexture = planFloor.Plan ? screenArt.NightPlan(planFloor.Plan, fog, revision, floor) : null;
+            Texture planTexture = planFloor.Plan ? screenArt.NightPlan(planFloor.Plan, fog, revision, floor, planFloor.Terrain) : null;
             GUI.BeginGroup(viewport);
             Rect overview = planFloor.OverviewBounds;
             bool hasOverview = overview.width > 0 && overview.height > 0;
@@ -346,6 +346,7 @@ namespace DarkFantasy.Map
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
             pan = Vector2.Min(Vector2.Max(pan, -size * .5f), size * .5f);
+            if (planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
             if (Event.current.type == EventType.Repaint)
             {
@@ -399,7 +400,7 @@ namespace DarkFantasy.Map
                     if (placed.Overlaps(rect)) { overlap = true; break; }
                 if (!overlap && rect.yMin >= 0 && rect.yMax <= viewport.height)
                 {
-                    GUI.Label(rect, content, screenArt.Marker);
+                    screenArt.DrawMarkerLabel(rect, content);
                     mapLabels.Add(rect);
                     return;
                 }

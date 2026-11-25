@@ -8,7 +8,7 @@
 
 ## Current State Summary
 
-The user chose the running main-menu and inventory styles and approved the crosshair, pickup and held-object HUD. The feature branch contains targeted runtime changes and five separately reviewable gift-shop layouts. The draft remains for team and user review. Keep the worktree until the final revision is merged and the Herdr closeout checks pass.
+The user chose the running main-menu and inventory styles and approved the crosshair, pickup and held-object HUD. The feature branch contains targeted runtime changes and five separately reviewable gift-shop layouts. [Draft PR #108](https://github.com/CrazyFatBoi2005/DarkFantasy/pull/108) remains for team and user review. Keep the worktree until the final revision is merged and the Herdr closeout checks pass.
 
 ## Codebase Understanding
 
@@ -41,7 +41,7 @@ The user chose the running main-menu and inventory styles and approved the cross
 
 ## Important Context
 
-The Witcher and Resident Evil references establish the relationship among map, controls, model and reading. Use the project’s own typography and plan data. The Farm and Intake source files are simplified route plans. The Note proof uses the existing drawing and authored sample text. The current runtime drawing already presents the image and the intelligence impression.
+The Witcher and Resident Evil references establish the relationship among map, controls, model and reading. Use the project’s own typography and plan data. Farm cartography is derived from the authored terrain and composited with the project's routes. Intake uses the existing plan framed around its actual rooms and corridors. The note proof uses the existing drawing and authored sample text. The current runtime drawing already presents the image and the intelligence impression.
 
 ### Potential Gotchas
 

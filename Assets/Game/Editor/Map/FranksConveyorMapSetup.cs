@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Map;
@@ -14,6 +15,7 @@ namespace DarkFantasy.EditorTools
     {
         const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         const string DefinitionPath = "Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset";
+        const string TerrainPath = "Assets/Game/Art/Watcher/Map/FranksConveyorTerrain.png";
         static readonly Rect Bounds = new Rect(-64, -192, 264, 344);
         const int SampleSize = 384;
 
@@ -34,7 +36,7 @@ namespace DarkFantasy.EditorTools
                 var floors = data.FindProperty("floors");
                 floors.arraySize = 2;
                 SetFloor(floors.GetArrayElementAtIndex(0), definition, "surface", "Farm", -13, 30, 1,
-                    new Rect(-40, -120, 250, 238), Surface, new[]
+                    new Rect(-50, -170, 260, 282), Surface, new[]
                 {
                     ("Portal", new Vector2(0, -98)), ("Frank's house", Vector2.zero),
                     ("Yard", new Vector2(0, 29)), ("Lift", new Vector2(0, 89.5f)),
@@ -61,6 +63,65 @@ namespace DarkFantasy.EditorTools
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("FRANKS_MAP_SETUP_OK");
+        }
+
+        [MenuItem("Dark Fantasy/Map/Bake Conveyor Cartography")]
+        public static void BakeCartography()
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<MapDefinition>(DefinitionPath);
+            const int sampleSize = 768;
+            var texture = new Texture2D(sampleSize, sampleSize, TextureFormat.RGBA32, false);
+            try
+            {
+                var pixels = new Color32[sampleSize * sampleSize];
+                for (int y = 0; y < sampleSize; y++)
+                for (int x = 0; x < sampleSize; x++)
+                    pixels[x + y * sampleSize] = PaintTerrain(definition.UvToWorld(
+                        new Vector2((x + .5f) / sampleSize, (y + .5f) / sampleSize)));
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                File.WriteAllBytes(TerrainPath, texture.EncodeToPNG());
+            }
+            finally { Object.DestroyImmediate(texture); }
+            AssetDatabase.ImportAsset(TerrainPath, ImportAssetOptions.ForceSynchronousImport);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(TerrainPath);
+            importer.mipmapEnabled = false;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.SaveAndReimport();
+            var serialized = new SerializedObject(definition);
+            var surface = serialized.FindProperty("floors").GetArrayElementAtIndex(0);
+            surface.FindPropertyRelative("terrain").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(TerrainPath);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssetIfDirty(definition);
+        }
+
+        private static Color32 PaintTerrain(Vector2 point)
+        {
+            float x = point.x, z = point.y;
+            float coast = TerrainRemodelPass.HillCoastTopX(z);
+            float west = TerrainRemodelPass.HillWestX(z);
+            float cloud = Mathf.PerlinNoise(x * .16f + 8, z * .17f + 9);
+            float grain = Mathf.PerlinNoise(x * 2.7f + 20, z * 3.1f + 24);
+            if (TerrainRemodelPass.InHillSurface(x, z))
+            {
+                float elevation = TerrainRemodelPass.HillHeight(x, z);
+                float shading = TerrainRemodelPass.HillHeight(x - 1, z - 1) - elevation;
+                float contour = Mathf.Abs(Mathf.Repeat(elevation + .35f, 1.5f) - .75f);
+                float relief = Mathf.Clamp01(.37f + .17f * shading + .23f * cloud + .12f * grain);
+                var land = Color32.Lerp(new Color32(88, 91, 66, 255), new Color32(161, 144, 100, 255), relief);
+                if (contour < .10f) land = Color32.Lerp(land, new Color32(76, 67, 54, 255), .34f);
+                if (Mathf.Min(coast - x, x - west) < .7f)
+                    land = Color32.Lerp(land, new Color32(52, 62, 52, 255), .65f);
+                land.a = 230;
+                return land;
+            }
+            var water = Color32.Lerp(new Color32(72, 101, 104, 255), new Color32(131, 153, 145, 255), cloud * .65f + grain * .15f);
+            float distance = Mathf.Max(x - coast, west - x, TerrainRemodelPass.HeadlandStartZ - z, z - TerrainRemodelPass.EndZ);
+            water.a = (byte)Mathf.RoundToInt(198 * (1 - Mathf.SmoothStep(0, 1, distance / 62f)));
+            return water;
         }
 
         static void SetFloor(SerializedProperty floor, MapDefinition asset, string id, string label, float min, float max,

@@ -16,6 +16,7 @@ namespace DarkFantasy.Map
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
+        private readonly GUIStyle markerShadow;
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
         {
@@ -27,6 +28,8 @@ namespace DarkFantasy.Map
             caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, alignment = TextAnchor.MiddleLeft };
             caption.normal.textColor = ash;
             Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
+            markerShadow = new GUIStyle(Marker);
+            markerShadow.normal.textColor = new Color32(30, 25, 23, 255);
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
             paper = BuildPaper();
             pageEdges = BuildPageEdges();
@@ -63,6 +66,12 @@ namespace DarkFantasy.Map
 
         internal void DrawPageEdges(Rect viewport)
             => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
+
+        internal void DrawMarkerLabel(Rect rect, GUIContent label)
+        {
+            GUI.Label(new Rect(rect.x + 1, rect.y + 1, rect.width, rect.height), label, markerShadow);
+            GUI.Label(rect, label, Marker);
+        }
 
         private static Texture2D BuildPageEdges()
         {
@@ -152,7 +161,7 @@ namespace DarkFantasy.Map
         {
             var previous = GUI.color; GUI.color = color; GUI.DrawTexture(rect, Texture2D.whiteTexture); GUI.color = previous;
         }
-        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor)
+        internal Texture NightPlan(Texture texture, Texture fog, int revision, int floor, bool terrain)
         {
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return texture;
             if (source == texture && revealMask == fog && revealRevision == revision && revealFloor == floor && plan) return plan;
@@ -171,6 +180,7 @@ namespace DarkFantasy.Map
             plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);
+            planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
             try { Graphics.Blit(texture, plan, planMaterial); }

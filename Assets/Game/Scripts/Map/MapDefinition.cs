@@ -24,6 +24,8 @@ namespace DarkFantasy.Map
             [Tooltip("World height of pings on this floor, including unvisited points.")]
             [SerializeField] private float markerHeight = 1f;
             [SerializeField] private Texture2D plan;
+            [Tooltip("Optional cartographic base. Exploration still controls routes and landmarks.")]
+            [SerializeField] private Texture2D terrain;
             [Tooltip("Optional world rectangle framed on opening this floor.")]
             [SerializeField] private Rect overviewBounds;
             [SerializeField] private Landmark[] landmarks = Array.Empty<Landmark>();
@@ -33,6 +35,7 @@ namespace DarkFantasy.Map
             public float MaxHeight => maxHeight;
             public float MarkerHeight => markerHeight;
             public Texture2D Plan => plan;
+            public Texture2D Terrain => terrain;
             public Rect OverviewBounds => overviewBounds;
             public Landmark[] Landmarks => landmarks;
         }
