@@ -31,6 +31,8 @@ namespace DarkFantasy.Inspection
         private string thoughts;
         private int openedFrame;
         private GUIStyle title, body, interpretation, hint, action;
+        private GUIStyle readingSection, noteHeading, impressionHeading;
+        private Texture2D sectionBacking;
         public bool IsOpen { get; private set; }
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
@@ -215,6 +217,19 @@ namespace DarkFantasy.Inspection
                 hint.normal.textColor = AshenUi.Bone;
                 action = new GUIStyle(hint) { alignment = TextAnchor.MiddleCenter };
                 action.hover.textColor = AshenUi.Ember;
+                sectionBacking = new Texture2D(1, 2, TextureFormat.RGBA32, false)
+                    { name = "Inspection reading section", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                sectionBacking.SetPixels32(new Color32[] { new Color32(9, 11, 17, 202), new Color32(110, 103, 114, 190) });
+                sectionBacking.Apply(false, true);
+                readingSection = new GUIStyle
+                {
+                    border = new RectOffset(0, 0, 1, 0),
+                    padding = new RectOffset(14, 14, 12, 13),
+                };
+                readingSection.normal.background = sectionBacking;
+                noteHeading = new GUIStyle(hint) { fontSize = 15 };
+                impressionHeading = new GUIStyle(noteHeading);
+                impressionHeading.normal.textColor = interpretation.normal.textColor;
             }
             var old = GUI.color; int depth = GUI.depth;
             try
@@ -236,24 +251,7 @@ namespace DarkFantasy.Inspection
                 title.font = ReadableFont(itemTitle);
                 GUI.Label(new Rect(20, 13, Screen.width - 40, 36), itemTitle, title);
                 if (renderedItem) GUI.DrawTexture(PreviewRect(), renderedItem, ScaleMode.ScaleToFit, true);
-                if (showDetails)
-                {
-                    string document = inspected ? inspected.DocumentText : string.Empty;
-                    body.font = ReadableFont(document);
-                    interpretation.font = ReadableFont(thoughts);
-                    float width = ReadingWidth();
-                    GUILayout.BeginArea(new Rect(Screen.width - width + 10, 61, width - 26, Mathf.Max(1, Screen.height - 117)));
-                    readingScroll = GUILayout.BeginScrollView(readingScroll);
-                    if (!string.IsNullOrWhiteSpace(document))
-                    {
-                        GUILayout.Label(document, body);
-                        GUILayout.Space(18);
-                    }
-                    GUILayout.Label("My impression", interpretation);
-                    GUILayout.Label(thoughts, interpretation);
-                    GUILayout.EndScrollView();
-                    GUILayout.EndArea();
-                }
+                if (showDetails) DrawReading();
                 float footer = Screen.height - 39;
                 GUI.Label(new Rect(18, footer + 4, Mathf.Max(1f, Mathf.Min(320f, Screen.width - 290f)), 28), "LMB drag · Rotate   Wheel · Zoom", hint);
                 if (Screen.width >= 720 && GUI.Button(new Rect(305, footer, 94, 28), "Reset view", action)) ResetView();
@@ -263,6 +261,31 @@ namespace DarkFantasy.Inspection
                     $"{Bindings.Name(Bindings.Back)} · Close", action)) RequestClose();
             }
             finally { GUI.color = old; GUI.depth = depth; }
+        }
+        private void DrawReading()
+        {
+            string document = inspected ? inspected.DocumentText : string.Empty;
+            float width = ReadingWidth();
+            GUILayout.BeginArea(new Rect(Screen.width - width + 10, 61, Mathf.Max(1, width - 26), Mathf.Max(1, Screen.height - 117)));
+            readingScroll = GUILayout.BeginScrollView(readingScroll);
+            if (!string.IsNullOrWhiteSpace(document))
+            {
+                DrawReadingSection("Note", document, noteHeading, body);
+                GUILayout.Space(12);
+            }
+            if (!string.IsNullOrWhiteSpace(thoughts))
+                DrawReadingSection("My impression", thoughts, impressionHeading, interpretation);
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+        private void DrawReadingSection(string label, string content, GUIStyle heading, GUIStyle style)
+        {
+            style.font = ReadableFont(content);
+            GUILayout.BeginVertical(readingSection);
+            GUILayout.Label(label, heading);
+            GUILayout.Space(5);
+            GUILayout.Label(content, style);
+            GUILayout.EndVertical();
         }
         private static Font ReadableFont(string text)
         {
@@ -291,6 +314,7 @@ namespace DarkFantasy.Inspection
         {
             CloseNow();
             if (previewRoot != null) ReleaseObject(previewRoot);
+            ReleaseObject(sectionBacking);
             ReleaseSnapshotResources();
             if (target != null) { target.Release(); ReleaseObject(target); }
         }

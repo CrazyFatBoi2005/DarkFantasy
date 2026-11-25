@@ -33,7 +33,7 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
             color += (Sample(uv + stepUV * 3.230769).rgb + Sample(uv - stepUV * 3.230769).rgb) * .070270;
             float2 edge = uv * 2 - 1;
             float vignette = smoothstep(.20, 2.0, dot(edge, edge));
-            color *= lerp(1.0, .25 - .17 * vignette, _DarkenBackdrop);
+            color *= lerp(1.0, (.25 - .17 * vignette) * .92, _DarkenBackdrop);
             return half4(color, 1);
         }
         half4 Grade(Varyings input) : SV_Target

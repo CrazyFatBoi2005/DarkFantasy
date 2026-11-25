@@ -1,5 +1,19 @@
 # Inspection and atlas in Unity
 
+## Reading sections
+
+The follow-up slightly darkens the camera still and gives each piece of reading a compact, translucent section. A note and a personal impression have separate headings and backings. Reading a regular item shows the impression section alone.
+
+| View | Before | With sections |
+| --- | --- | --- |
+| Item, reading closed | [Previous background](inspection.png) | [Slightly darker background](reading-sections-closed.png) |
+| Item, reading open | [Previous layout](inspection-read.png) | [Impression section](reading-sections-item.png) |
+| Note | [Previous layout](note.png) | [Note and impression sections](reading-sections-note.png) |
+
+The follow-up captures use the same 1512 × 741 Conveyor Solo Playtest setup, models and sample copy.
+
+## Inspection and atlas baseline
+
 | View | Before | After in Conveyor Solo Playtest |
 | --- | --- | --- |
 | Item inspection | [Scholar’s Cap](../ui-directed/inspection.png) | [Scholar’s Cap](inspection.png) |
