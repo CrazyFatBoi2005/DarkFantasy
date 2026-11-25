@@ -435,13 +435,16 @@ namespace DarkFantasy.UI
             rect.anchoredPosition = new Vector2(Mathf.Round(x), -Mathf.Round(y));
             rect.sizeDelta = new Vector2(Mathf.Round(width), Mathf.Round(height));
         }
+        internal static Sprite ClothBacking => Resources.Load<Sprite>("UI/Cloth/Backing");
+        internal static float ClothBorderScale(Sprite sprite) => Mathf.Max(sprite.border.x, sprite.border.y) / 12f;
+
         private RectTransform Cloth(Transform parent, string name, float x, float y, float width, float height)
         {
             var image = At(parent, name, x, y, width, height).gameObject.AddComponent<Image>();
-            image.sprite = Resources.Load<Sprite>("UI/Cloth/Backing");
+            image.sprite = ClothBacking;
             image.color = Color.white; image.raycastTarget = false;
             image.type = Image.Type.Sliced;
-            if (image.sprite) image.pixelsPerUnitMultiplier = Mathf.Max(image.sprite.border.x, image.sprite.border.y) / 12f;
+            if (image.sprite) image.pixelsPerUnitMultiplier = ClothBorderScale(image.sprite);
             return image.rectTransform;
         }
         private RectTransform Rule(Transform parent, string name, float x, float y, float width)

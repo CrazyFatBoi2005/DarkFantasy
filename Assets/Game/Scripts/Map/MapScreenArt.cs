@@ -13,7 +13,7 @@ namespace DarkFantasy.Map
         private int revealRevision = -1;
         private int revealFloor = -1;
         private bool sourceIllustrated;
-        private readonly Texture2D keycapArt;
+        private readonly Sprite cloth = EquipmentWindowView.ClothBacking;
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
         private readonly GUIStyle caption, button, selectedButton, keycap;
@@ -23,18 +23,18 @@ namespace DarkFantasy.Map
         {
             var body = MenuUi.Font;
             var ink = new Color32(241, 230, 204, 255);
-            caption = new GUIStyle(GUI.skin.label) { font = body, fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            caption = new GUIStyle(GUI.skin.label) { font = body, fontSize = 11, alignment = TextAnchor.MiddleLeft };
             caption.normal.textColor = ink;
             Marker = new GUIStyle(GUI.skin.label)
             {
-                font = body, fontSize = 14, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
-                padding = new RectOffset(3, 3, 0, 0)
+                font = body, fontSize = 11, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
+                padding = new RectOffset(8, 8, 0, 0)
             };
             Marker.normal.textColor = ink;
-            keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
+
             paper = BuildPaper();
             pageEdges = BuildPageEdges();
-            button = new GUIStyle { font = body, fontSize = 14, alignment = TextAnchor.MiddleCenter,
+            button = new GUIStyle { font = body, fontSize = 11, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
             button.normal.background = null; button.normal.textColor = ink;
@@ -43,17 +43,29 @@ namespace DarkFantasy.Map
             selectedButton = new GUIStyle(button);
             selectedButton.normal.background = null; selectedButton.normal.textColor = Color.white;
             keycap = new GUIStyle(caption) { alignment = TextAnchor.MiddleCenter };
-            keycap.normal.background = keycapArt;
-            keycap.border = new RectOffset(1, 1, 1, 1);
+            var cap = Resources.Load<Sprite>("UI/HudKeycap");
+            keycap.normal.background = cap.texture;
+            var border = cap.border;
+            keycap.border = new RectOffset((int)border.x, (int)border.z, (int)border.w, (int)border.y);
         }
-        private static Texture2D FlatButton(Color32 fill, Color32 rule)
+        // IMGUI equivalent of the equipment window's sliced cloth Image.
+        private void Section(Rect rect)
         {
-            var texture = new Texture2D(3, 3, TextureFormat.RGBA32, false)
-                { name = "Atlas button", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[9];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = i == 4 ? fill : rule;
-            texture.SetPixels32(pixels); texture.Apply(false);
-            return texture;
+            if (Event.current.type != EventType.Repaint || !cloth) return;
+            var tex = cloth.texture;
+            var border = cloth.border;
+            var scale = EquipmentWindowView.ClothBorderScale(cloth);
+            var src = cloth.rect;
+            Vector4 u = new Vector4(src.xMin, src.xMin + border.x, src.xMax - border.z, src.xMax) / tex.width;
+            Vector4 v = new Vector4(src.yMax, src.yMax - border.w, src.yMin + border.y, src.yMin) / tex.height;
+            float sx = Mathf.Min(1f / scale, rect.width / (border.x + border.z));
+            float sy = Mathf.Min(1f / scale, rect.height / (border.w + border.y));
+            Vector4 x = new Vector4(rect.xMin, rect.xMin + border.x * sx, rect.xMax - border.z * sx, rect.xMax);
+            Vector4 y = new Vector4(rect.yMin, rect.yMin + border.w * sy, rect.yMax - border.y * sy, rect.yMax);
+            for (int row = 0; row < 3; row++)
+                for (int col = 0; col < 3; col++)
+                    GUI.DrawTextureWithTexCoords(Rect.MinMaxRect(x[col], y[row], x[col + 1], y[row + 1]), tex,
+                        Rect.MinMaxRect(u[col], v[row + 1], u[col + 1], v[row]));
         }
         internal static Rect Viewport => new Rect(0f, 0f, Screen.width, Screen.height);
 
@@ -76,13 +88,7 @@ namespace DarkFantasy.Map
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            Color ink = Marker.normal.textColor;
-            Marker.normal.textColor = new Color32(6, 9, 13, 255);
-            for (int y = -1; y <= 1; y++)
-                for (int x = -1; x <= 1; x++)
-                    if (x != 0 || y != 0)
-                        GUI.Label(new Rect(rect.x + x, rect.y + y, rect.width, rect.height), label, Marker);
-            Marker.normal.textColor = ink;
+            Section(rect);
             GUI.Label(rect, label, Marker);
         }
 
@@ -134,36 +140,33 @@ namespace DarkFantasy.Map
             const float header = 9f;
             float floorWidth = Mathf.Min(70f, (controlWidth - 118f) / map.Floors.Length);
             var floorRow = new Rect(left, header, floorWidth * map.Floors.Length, 24f);
-            Fill(floorRow, ControlFill);
+            Section(floorRow);
             for (int i = 0; i < map.Floors.Length; i++)
             {
                 var rect = new Rect(left + i * floorWidth, header, floorWidth, floorRow.height);
                 if (Tab(rect, map.Floors[i].Label, floor == i)) floor = i;
             }
             var style = new Rect(right - 108f, header, 108f, 24f);
-            Fill(style, ControlFill);
+            Section(style);
             if (GUI.Button(style, pingStyles[pingStyle] + " ›", button))
                 pingStyle = (pingStyle + 1) % pingStyles.Length;
 
-            float y = bounds.yMax - (controlWidth < 480f ? 56f : 31f);
+            float y = bounds.yMax - (controlWidth < 550f ? 56f : 31f);
             float x = Hint(left, y, "Wheel", "Zoom") + 14f;
             x = Hint(x, y, panKey, "Pan") + 14;
             x = Hint(x, y, pingKey, "Ping") + 24f;
-            if (controlWidth < 480f) { y += 25f; x = left; }
-            x = Hint(x, y, toggleKey);
-            x = Hint(x + 4f, y, backKey);
-            var closeRect = new Rect(x + 2f, y, 57f, 22f);
-            Fill(closeRect, ControlFill);
-            close = GUI.Button(closeRect, "Close", button);
+            if (controlWidth < 550f) { y += 25f; x = left; }
+            var closeRect = HintRect(x, y, toggleKey, "Close", backKey);
+            close = GUI.Button(closeRect, GUIContent.none, GUIStyle.none);
         }
 
-        private static readonly Color ControlFill = new Color32(12, 15, 21, 220);
+
         internal static bool OverControls(Rect rect)
         {
-            bool narrow = Screen.width - 20f < 480f;
+            bool narrow = Screen.width - 20f < 550f;
             return rect.Overlaps(new Rect(8, 7, 144, 28))
                 || rect.Overlaps(new Rect(Screen.width - 120, 7, 112, 28))
-                || rect.Overlaps(new Rect(8, Screen.height - (narrow ? 58 : 33), narrow ? 300 : 520, narrow ? 52 : 26));
+                || rect.Overlaps(new Rect(8, Screen.height - (narrow ? 58 : 33), narrow ? 350 : 550, narrow ? 52 : 26));
         }
 
         private bool Tab(Rect rect, string label, bool selected)
@@ -172,15 +175,21 @@ namespace DarkFantasy.Map
             if (selected && rect.width > 20f) Fill(new Rect(rect.x + 10, rect.yMax - 1, rect.width - 20, 1), Color.white);
             return pressed;
         }
-        private float Hint(float x, float y, string key, string action = "")
+        private float Hint(float x, float y, string key, string action) => HintRect(x, y, key, action).xMax;
+
+        private Rect HintRect(float x, float y, string key, string action, string alternate = null)
         {
             float width = Mathf.Ceil(keycap.CalcSize(new GUIContent(key)).x) + 12f;
-            GUI.Label(new Rect(x, y, width, 22), key, keycap);
-            if (action.Length == 0) return x + width;
-            float labelWidth = Mathf.Ceil(caption.CalcSize(new GUIContent(action)).x) + 6f;
-            Fill(new Rect(x + width, y, labelWidth + 5, 22), ControlFill);
-            GUI.Label(new Rect(x + width + 5, y, labelWidth, 22), action, caption);
-            return x + width + 5 + labelWidth;
+            var label = new GUIContent(action);
+            float labelWidth = Mathf.Ceil(caption.CalcSize(label).x) + 6f;
+            float alternateWidth = alternate == null ? 0 : Mathf.Ceil(keycap.CalcSize(new GUIContent(alternate)).x) + 12f;
+            var section = new Rect(x, y, width + alternateWidth + labelWidth + 14, 24);
+            Section(section);
+            GUI.Label(new Rect(x + 5, y + 2, width, 20), key, keycap);
+            if (alternate != null)
+                GUI.Label(new Rect(x + width + 6, y + 2, alternateWidth, 20), alternate, keycap);
+            GUI.Label(new Rect(x + width + alternateWidth + 8, y, labelWidth, 24), label, caption);
+            return section;
         }
         private static void Fill(Rect rect, Color color)
         {
@@ -226,7 +235,7 @@ namespace DarkFantasy.Map
         {
             if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
-            if (keycapArt) UnityEngine.Object.Destroy(keycapArt);
+
             if (paper) UnityEngine.Object.Destroy(paper);
             if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
             plan = null; planMaterial = null; source = null;
