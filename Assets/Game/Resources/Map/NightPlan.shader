@@ -3,7 +3,7 @@ Shader "DarkFantasy/Map/NightPlan"
     Properties
     {
         _MainTex ("Plan", 2D) = "black" {}
-        _PaperGrain ("Drawing paper", 2D) = "gray" {}
+        _DryBrush ("Dry brush pigment", 2D) = "gray" {}
         _Fog ("Exploration", 2D) = "black" {}
         _LandBackdrop ("Land backdrop", Float) = 0
         _Illustrated ("Finished artwork", Float) = 0
@@ -22,61 +22,58 @@ Shader "DarkFantasy/Map/NightPlan"
             sampler2D _Fog;
             float _LandBackdrop;
             float _Illustrated;
-            sampler2D _PaperGrain;
+            sampler2D _DryBrush;
             float4 _MainTex_TexelSize;
 
-            float DisplayValue(float3 rgb)
+            float3 DisplayColor(float3 rgb)
             {
                 #ifndef UNITY_COLORSPACE_GAMMA
-                rgb = LinearToGammaSpace(rgb);
+                return LinearToGammaSpace(rgb);
+                #else
+                return rgb;
                 #endif
-                return dot(rgb, float3(.299, .587, .114));
             }
 
-            // Two broken sets of strokes run through the existing forms. Both the
-            // paper tooth and the line spacing are measured in illustration texels.
-            float GrainHash(float2 cell)
+            float Luma(float3 rgb) { return dot(rgb, float3(.299, .587, .114)); }
+
+            float NeighbourValue(float2 uv)
             {
-                float3 p = frac(cell.xyx * .1031);
-                p += dot(p, p.yzx + 33.33);
-                return frac((p.x + p.y) * p.z);
+                return Luma(DisplayColor(tex2D(_MainTex, uv).rgb));
             }
 
-            // Offset each row independently and lift the pencil at either end.
-            float PencilStroke(float2 pixel, float2 axis, float drift)
+            float3 DryBrush(float2 uv, float3 original)
             {
-                float2 across = float2(-axis.y, axis.x);
-                float row = dot(pixel, across) / 4.6 + drift;
-                float along = dot(pixel, axis) / 18.0 + GrainHash(floor(row).xx);
-                float2 cell = floor(float2(along, row));
-                float pressure = GrainHash(cell);
-                float t = frac(along) - .5;
-                float centre = .5 + .34 * (pressure - .5) + t * (GrainHash(cell + 3.7) - .5);
-                float taper = 1.0 - smoothstep(.12, .26 + .2 * pressure, abs(t));
-                return taper * pressure * (1.0 - smoothstep(.035, .24, abs(frac(row) - centre)));
-            }
-
-            float3 Charcoal(float2 uv, float value)
-            {
+                float value = Luma(original);
+                float2 stepUV = abs(_MainTex_TexelSize.xy) * 2.5;
+                float left = NeighbourValue(uv - float2(stepUV.x, 0));
+                float right = NeighbourValue(uv + float2(stepUV.x, 0));
+                float up = NeighbourValue(uv + float2(0, stepUV.y));
+                float down = NeighbourValue(uv - float2(0, stepUV.y));
+                float across = right - left;
+                float along = up - down;
+                float vertical = smoothstep(-.025, .07, abs(across) - abs(along));
+                float water = smoothstep(.012, .07, original.b - original.r);
                 float2 pixel = uv * _MainTex_TexelSize.zw;
-                float tooth = DisplayValue(tex2D(_PaperGrain, pixel / 79.0).rgb);
-                float pressure = DisplayValue(tex2D(_PaperGrain, pixel / 271.0 + .37).rgb);
-                float drift = (pressure - .64) * 14.0 + .22 * sin(pixel.x * .029 + pixel.y * .013);
-                float mainStroke = PencilStroke(pixel, float2(.80, -.60), drift);
-                float crossStroke = PencilStroke(pixel + 11.0, float2(.48, .877), drift * .7);
 
-                float2 stepUV = _MainTex_TexelSize.xy * 1.6;
-                float neighbour = .5 * (DisplayValue(tex2D(_MainTex, uv + float2(stepUV.x, 0)).rgb)
-                                     + DisplayValue(tex2D(_MainTex, uv + float2(0, stepUV.y)).rgb));
-                float relief = clamp(value - neighbour, -.14, .14);
-                float grain = (tooth - .63) * .52 + (pressure - .63) * .25
-                            + (GrainHash(floor(pixel)) - .5) * .025;
-                float dark = 1.0 - smoothstep(.15, .63, value);
-                float hatch = (mainStroke + .25 * crossStroke * dark) * smoothstep(.56, .70, tooth);
-                float pigment = saturate(.05 + value * .97 + relief * .72 + grain - hatch * (.070 + .11 * dark));
-
-                // One graphite-to-chalk ramp keeps stone, soil and water on the same sheet.
-                return lerp(float3(.11, .118, .121), float3(.89, .865, .80), pigment);
+                // The water receives long loaded strokes. Across stone, shorter strokes
+                // turn along the dominant architectural edge, leaving thresholds in place.
+                float2 flow = pixel / float2(274, 172);
+                flow.y += .13 * sin(flow.x * 2.9 + flow.y) + .21 * flow.x;
+                float3 wash = DisplayColor(tex2D(_DryBrush, flow).rgb);
+                float2 stone = pixel / 128;
+                float3 horizontal = DisplayColor(tex2D(_DryBrush, stone + float2(.22, .41)).rgb);
+                float3 upright = DisplayColor(tex2D(_DryBrush, float2(stone.y, -stone.x) + .63).rgb);
+                float3 paint = lerp(lerp(horizontal, upright, vertical), wash, water);
+                float load = Luma(paint);
+                float3 shadow = lerp(float3(.182, .165, .142), float3(.072, .135, .155), water);
+                float3 light = lerp(float3(.88, .82, .70), float3(.55, .66, .67), water);
+                // Let the loaded brush carry pigment along the contour without closing thin gaps.
+                float pickup = lerp((left + right) * .5, (up + down) * .5, vertical);
+                value += clamp(pickup - value, -.065, .065) * .65;
+                float tone = saturate(value * 1.18 + (load - .30) * .73);
+                float3 result = lerp(shadow, light, tone);
+                // Retain mineral pigment differences within each stroke, including its dry tips.
+                return saturate(result + (paint - load) * .65 + (original - value) * .24);
             }
 
             half4 Frag(v2f_img input) : SV_Target
@@ -87,7 +84,7 @@ Shader "DarkFantasy/Map/NightPlan"
                 {
                     float coverage = source.a * visibility;
                     if (coverage <= 0) return half4(0, 0, 0, 0);
-                    source.rgb = Charcoal(input.uv, DisplayValue(source.rgb));
+                    source.rgb = DryBrush(input.uv, DisplayColor(source.rgb));
                     #ifndef UNITY_COLORSPACE_GAMMA
                     source.rgb = GammaToLinearSpace(source.rgb);
                     // Preserve the source tones through the GUI display conversion.

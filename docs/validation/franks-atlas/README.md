@@ -61,3 +61,9 @@ At 960 × 540 the harness sent a right-button drag through the Game view and che
 The two registered illustrations share a graphite-to-chalk palette, paper grain from Frank’s house and broken directional hatching. The shader uses illustration coordinates so the marks follow the drawing during navigation. It renders exploration and the shared HUD separately.
 
 Matched Unity Solo Playtest frames at 1280 × 720 show [Frank’s house](charcoal-farm.jpg), [the inspection post](charcoal-inspection.jpg) and [the lower lift with fresh fog](charcoal-lift.jpg). The overview frames use identical player positions and exploration coverage.
+
+## Dry-brush paint
+
+Both illustrations use a painted pigment texture with long, broken bristle marks. Water carries longer strokes. On land the map samples shorter marks along architectural edges. This keeps openings and crossings in their registered positions. Fog, labels and controls are composited separately.
+
+Matched Play Mode captures compare the preceding charcoal version and the paint at [the farmhouse](brush-farm.jpg), [the inspection post](brush-inspection.jpg) and [the lift with fresh fog](brush-lift.jpg).

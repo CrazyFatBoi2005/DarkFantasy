@@ -9,8 +9,8 @@ namespace DarkFantasy.Map
     {
         [SerializeField] private Image ashenPanelFrame;
         [SerializeField] private GameplayHudView hud;
-        [SerializeField] private Texture2D paperGrain;
-        internal Texture2D PaperGrain => paperGrain;
+        [SerializeField] private Texture2D dryBrush;
+        internal Texture2D DryBrush => dryBrush;
         internal Sprite Frame => ashenPanelFrame.sprite;
         internal GameplayHudView Hud => hud;
     }
