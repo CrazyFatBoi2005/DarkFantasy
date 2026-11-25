@@ -212,7 +212,7 @@ namespace DarkFantasy.FranksConveyor
         }
         void OnGUI()
         {
-            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
+            if (PartyFailurePlaying || DarkFantasy.UI.WindowRouter.HasOpenWindows || DarkFantasy.Map.PlayerMapView.Blocks(player)) return;
             var safe=Screen.safeArea;
             float scale=DarkFantasy.UI.GameplayHudView.ResolveScale(safe), width=safe.width/scale;
             var matrix=GUI.matrix;

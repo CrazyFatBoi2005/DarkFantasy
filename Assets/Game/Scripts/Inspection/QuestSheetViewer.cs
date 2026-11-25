@@ -1,5 +1,7 @@
 using Bindings = DarkFantasy.UI.ControlBindings;
+using System.Collections;
 using System.Collections.Generic;
+using DarkFantasy.Items;
 using DarkFantasy.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -21,6 +23,9 @@ namespace DarkFantasy.Inspection
         private Transform sheet;
         private Camera previewCamera;
         private RenderTexture target;
+        private Texture renderedItem;
+        private InspectionPresentation presentation;
+        private Coroutine backdropCapture;
         private bool pendingClose, dragging, focused, showDetails;
         private Vector2 readingScroll;
         private string thoughts;
@@ -41,6 +46,14 @@ namespace DarkFantasy.Inspection
             pendingClose = false;
             IsOpen = true; openedFrame = Time.frameCount;
             ResetView();
+            if (Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                presentation = new InspectionPresentation();
+                var hands = itemInput as ItemHands ?? GetComponentInParent<ItemHands>();
+                var camera = hands && hands.OwnerViewCamera ? hands.OwnerViewCamera : Camera.main;
+                if (presentation.IsAvailable && !presentation.CaptureCamera(camera))
+                    backdropCapture = StartCoroutine(CaptureBackdrop());
+            }
             WindowRouter.Open(this, this);
             return true;
         }
@@ -48,6 +61,10 @@ namespace DarkFantasy.Inspection
         public void CloseNow()
         {
             IsOpen = false; pendingClose = dragging = false;
+            if (backdropCapture != null) { StopCoroutine(backdropCapture); backdropCapture = null; }
+            presentation?.Dispose();
+            presentation = null;
+            renderedItem = null;
             if (previewRoot != null) previewRoot.SetActive(false);
             ReleaseSnapshotResources();
             WindowRouter.Close(this);
@@ -77,7 +94,15 @@ namespace DarkFantasy.Inspection
         private void LateUpdate()
         {
             if (pendingClose) CloseNow();
-            if (IsOpen && focused && previewCamera != null) previewCamera.Render();
+            if (!IsOpen || !focused || !previewCamera || !target) return;
+            previewCamera.Render();
+            renderedItem = presentation?.RenderItem(target) ?? target;
+        }
+        private IEnumerator CaptureBackdrop()
+        {
+            yield return new WaitForEndOfFrame();
+            try { presentation?.CaptureScreen(); }
+            finally { backdropCapture = null; }
         }
         public void ResetView()
         {
@@ -115,8 +140,21 @@ namespace DarkFantasy.Inspection
             cameraData.renderPostProcessing = false;
             cameraData.volumeLayerMask = 0;
             cameraData.renderShadows = false;
-            target = new RenderTexture(768, 768, 24) { name = "Local quest preview", hideFlags = HideFlags.DontSave };
+            AddPreviewLight(new Vector3(-1.4f, 1.35f, -1.7f), new Color(1f, .82f, .64f), 2.2f);
+            AddPreviewLight(new Vector3(1.35f, .45f, .9f), new Color(.57f, .72f, 1f), 1.25f);
+            target = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { name = "Local quest preview", hideFlags = HideFlags.DontSave };
             target.Create(); previewCamera.targetTexture = target;
+        }
+        private void AddPreviewLight(Vector3 position, Color color, float intensity)
+        {
+            var light = new GameObject("Inspection light", typeof(Light)).GetComponent<Light>();
+            light.transform.SetParent(previewRoot.transform, false);
+            light.transform.localPosition = position;
+            light.type = LightType.Point;
+            light.color = color;
+            light.intensity = intensity;
+            light.range = 4.5f;
+            light.cullingMask = 1 << 31;
         }
         private void CopyVisual(Transform source, Transform parent, bool root)
         {
@@ -165,7 +203,7 @@ namespace DarkFantasy.Inspection
 
         private void OnGUI()
         {
-            if (!IsOpen || !focused) return;
+            if (!IsOpen || !focused || backdropCapture != null) return;
             if (title == null)
             {
                 title = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
@@ -181,11 +219,23 @@ namespace DarkFantasy.Inspection
             var old = GUI.color; int depth = GUI.depth;
             try
             {
-                GUI.depth = -1500; GUI.color = new Color32(10, 11, 15, 255); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.depth = -1500;
+                var fullScreen = new Rect(0, 0, Screen.width, Screen.height);
+                var backdrop = presentation?.Backdrop;
+                if (backdrop)
+                {
+                    GUI.color = Color.white;
+                    GUI.DrawTexture(fullScreen, backdrop, ScaleMode.ScaleAndCrop, false);
+                }
+                else
+                {
+                    GUI.color = new Color32(10, 11, 15, 255);
+                    GUI.DrawTexture(fullScreen, Texture2D.whiteTexture);
+                }
                 GUI.color = Color.white;
                 title.font = ReadableFont(itemTitle);
                 GUI.Label(new Rect(20, 13, Screen.width - 40, 36), itemTitle, title);
-                GUI.DrawTexture(PreviewRect(), target, ScaleMode.ScaleToFit, true);
+                if (renderedItem) GUI.DrawTexture(PreviewRect(), renderedItem, ScaleMode.ScaleToFit, true);
                 if (showDetails)
                 {
                     string document = inspected ? inspected.DocumentText : string.Empty;
