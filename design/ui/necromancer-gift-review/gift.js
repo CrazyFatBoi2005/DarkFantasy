@@ -76,8 +76,8 @@ function openConfirmation() {
 
 buttons.forEach((button, index) => {
   const choose = () => { if (!dialog.open && index !== selected) select(index); };
-  button.addEventListener("pointerenter", event => {
-    if (event.pointerType === "mouse" || event.pointerType === "pen") choose();
+  button.addEventListener("pointermove", event => {
+    if (!event.buttons && (event.pointerType === "mouse" || event.pointerType === "pen")) choose();
   });
   button.addEventListener("focus", choose);
   button.addEventListener("click", choose);

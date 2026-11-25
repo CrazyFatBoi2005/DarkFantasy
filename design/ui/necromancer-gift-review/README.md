@@ -9,3 +9,9 @@ Effects and prices are transcribed from the [equipment assets](../../../Assets/G
 The heading uses [Grenze Gotisch SemiBold](../../../Assets/Game/Resources/Hints/GrenzeGotisch-OFL.txt), the in-world hint font. Labels use embedded Departure Mono from the HUD.
 
 [Browse and compare the captured states](../../../docs/validation/ui-directed/README.md).
+
+## Rotating offers
+
+Hover or focus an offer for automatic rotation. Drag to turn and tilt it, or use W/A/S/D on the focused offer. Reduced motion allows manual rotation. The low-resolution canvas draws a complete mesh and applies ordered dithering.
+
+The six equipment meshes come from MageHat, PotHat, StrongmanBootLeft, StrongmanBoot, StrongmanBelt and RogueBelt. The amulet uses a prototype faceted pendant and interlocking chain based on its existing portrait. The browser preview still uses simulated Favor.
