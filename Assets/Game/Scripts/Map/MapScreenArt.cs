@@ -186,7 +186,9 @@ namespace DarkFantasy.Map
             revealRevision = revision;
             revealFloor = floor;
             sourceIllustrated = illustrated;
-            plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32,
+            var format = illustrated && SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.ARGBHalf)
+                ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32;
+            plan ??= new RenderTexture(texture.width, texture.height, 0, format,
                 illustrated ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.Default)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);

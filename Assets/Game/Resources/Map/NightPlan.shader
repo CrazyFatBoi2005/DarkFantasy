@@ -26,7 +26,14 @@ Shader "DarkFantasy/Map/NightPlan"
                 half4 source=tex2D(_MainTex,input.uv);
                 float visibility=1-tex2D(_Fog,input.uv).a;
                 if (_Illustrated > .5)
+                {
+                    #ifndef UNITY_COLORSPACE_GAMMA
+                    // Preserve the source tones through the GUI display conversion.
+                    source.rgb=float3(GammaToLinearSpaceExact(source.r),GammaToLinearSpaceExact(source.g),
+                        GammaToLinearSpaceExact(source.b));
+                    #endif
                     return half4(source.rgb,source.a*visibility);
+                }
                 float value=source.r;
                 #ifndef UNITY_COLORSPACE_GAMMA
                 value=LinearToGammaSpace(float3(value,value,value)).r;
