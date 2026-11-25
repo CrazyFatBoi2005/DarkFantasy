@@ -6,11 +6,17 @@ namespace DarkFantasy.Map
     [CreateAssetMenu(menuName = "Dark Fantasy/Map Definition")]
     public sealed class MapDefinition : ScriptableObject
     {
+        public enum LandmarkKind { Legacy, Door, Lock, Stairs, Lift, Lever, Station, Object, Exit }
+
         [Serializable]
         public sealed class Landmark
         {
+            [SerializeField] private string id;
             [SerializeField] private string label;
             [SerializeField] private Vector2 position;
+            [SerializeField] private LandmarkKind kind;
+            public string Id => id;
+            public LandmarkKind Kind => kind;
             public string Label => label;
             public Vector2 Position => position;
         }

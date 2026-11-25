@@ -376,6 +376,9 @@ namespace DarkFantasy.Map
             if (Event.current.type == EventType.Repaint)
             {
                 mapLabels.Clear();
+                foreach (var landmark in planFloor.Landmarks)
+                    if (TryGetLandmarkPosition(landmark, d, rect, out var iconPosition))
+                        MapMarkerArt.DrawLandmark(landmark.Kind, iconPosition);
                 if (session.IsSpawned)
                 {
                     foreach (var player in NetPlayer.All)
@@ -383,10 +386,9 @@ namespace DarkFantasy.Map
                             DrawPlayer(player.transform.position, player.OwnerClientId, player.IsOwner, rect);
                 }
                 else DrawPlayer(transform.position, 0, true, rect);
-                foreach (var landmark in d.Floors[floor].Landmarks)
-                    if (session.Exploration.IsRevealed(floor, landmark.Position))
-                        DrawMarker(UvToScreen(d.WorldToUv(landmark.Position), rect), MapMarkerArt.Symbol.Interaction,
-                            new Color(.92f, .76f, .50f), landmark.Label);
+                foreach (var landmark in planFloor.Landmarks)
+                    if (TryGetLandmarkPosition(landmark, d, rect, out var labelPosition))
+                        LabelAt(labelPosition + new Vector2(16, 0), landmark.Label);
                 foreach (var marker in MapMarker.Active)
                 {
                     if (!marker || marker.gameObject.scene != session.gameObject.scene) continue;
@@ -410,6 +412,16 @@ namespace DarkFantasy.Map
             if (floor != previousFloor) { centerOnOpen = true; zoom = 1f; }
             if (close) Close();
         }
+        private bool TryGetLandmarkPosition(MapDefinition.Landmark landmark, MapDefinition definition,
+            Rect rect, out Vector2 position)
+        {
+            position = UvToScreen(definition.WorldToUv(landmark.Position), rect);
+            return new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position)
+                && (landmark.Kind == MapDefinition.LandmarkKind.Legacy
+                    ? session.Exploration.IsRevealed(floor, landmark.Position)
+                    : fogRaster.IsRevealed(landmark.Position));
+        }
+
         private void LabelAt(Vector2 position, string label)
         {
             var viewport = new Rect(Vector2.zero, MapScreenArt.Viewport.size);

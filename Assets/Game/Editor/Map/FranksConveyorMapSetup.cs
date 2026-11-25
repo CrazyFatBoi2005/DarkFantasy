@@ -54,6 +54,7 @@ namespace DarkFantasy.EditorTools
                 data.ApplyModifiedPropertiesWithoutUndo();
                 if (!definition.IsValid) throw new InvalidOperationException("Invalid farm map bounds.");
             }
+            MapLandmarkAuthoring.BakeConveyor();
             var map = Object.FindAnyObjectByType<MapSession>();
             if (!map) map = new GameObject("FranksConveyor · Field map").AddComponent<MapSession>();
             var settings = new SerializedObject(map);

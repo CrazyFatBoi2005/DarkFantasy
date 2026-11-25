@@ -36,15 +36,50 @@ namespace DarkFantasy.EditorTests
                     Assert.That(floor.OverviewBounds.Contains(landmark.Position), Is.True, landmark.Label);
             }
         }
-        [Test] public void ConveyorKeepsTheImageGenArtOnTheSurfaceOnly()
+        [Test] public void ConveyorUsesRegisteredIllustrationsOnBothFloors()
         {
             var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
-            var illustration = atlas.Floors[0].Illustration;
-            Assert.That(illustration, Is.Not.Null);
-            Assert.That((float)illustration.width / illustration.height,
-                Is.EqualTo(atlas.WorldBounds.width / atlas.WorldBounds.height).Within(.0001f));
-            Assert.That(atlas.Floors[1].Illustration, Is.Null);
+            foreach (var floor in atlas.Floors)
+            {
+                var illustration = floor.Illustration;
+                Assert.That(illustration, Is.Not.Null, floor.Id);
+                Assert.That((float)illustration.width / illustration.height,
+                    Is.EqualTo(atlas.WorldBounds.width / atlas.WorldBounds.height).Within(.0001f), floor.Id);
+            }
         }
+        [Test] public void ConveyorLandmarksUseActualLiftApproachesForEachFloor()
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            var ids = new System.Collections.Generic.HashSet<string>();
+            foreach (var floor in atlas.Floors)
+                foreach (var marker in floor.Landmarks)
+                {
+                    Assert.That(marker.Id, Is.Not.Empty);
+                    Assert.That(ids.Add(marker.Id), Is.True, marker.Id);
+                    Assert.That(marker.Kind, Is.Not.EqualTo(MapDefinition.LandmarkKind.Legacy), marker.Id);
+                    Assert.That(Resources.Load<Texture2D>("Map/Icons/" + marker.Kind.ToString().ToLowerInvariant()),
+                        Is.Not.Null, marker.Kind.ToString());
+                }
+
+            var surfaceLift = System.Array.Find(atlas.Floors[0].Landmarks, marker => marker.Kind == MapDefinition.LandmarkKind.Lift);
+            var lowerLift = System.Array.Find(atlas.Floors[1].Landmarks, marker => marker.Kind == MapDefinition.LandmarkKind.Lift);
+            Assert.That(Vector2.Distance(surfaceLift.Position, new Vector2(2.24f, 85.95f)), Is.LessThan(.01f));
+            Assert.That(Vector2.Distance(lowerLift.Position, new Vector2(1.02f, 94f)), Is.LessThan(.01f));
+        }
+
+        [Test] public void MapLandmarkVisibilityFollowsCircularFogAtTheCellEdge()
+        {
+            var exploration = new MapExploration(definition);
+            exploration.Reveal(0, Vector2.zero, 2.2f);
+            var raster = new MapFogRaster(definition.WorldBounds, 256);
+            raster.Apply(exploration, 0);
+            Assert.That(raster.IsRevealed(new Vector2(2.1f, .1f)), Is.True);
+            Assert.That(raster.IsRevealed(new Vector2(2.4f, .1f)), Is.False);
+            raster.Reset();
+            raster.Apply(exploration, 1);
+            Assert.That(raster.IsRevealed(new Vector2(2.1f, .1f)), Is.False);
+        }
+
         [Test] public void TwoPlayersRevealUnionOnSameFloor()
         {
             var map = new MapExploration(definition);
