@@ -15,6 +15,7 @@ namespace DarkFantasy.Locomotion
         private readonly RaycastHit[] hits=new RaycastHit[32];
         private struct FootFilter { public bool Ready; public float Height,Velocity; public float3 Previous; }
         private FootFilter leftFilter,rightFilter;
+        public float MaximumOriginHeight { get; set; } = float.PositiveInfinity;
         public WatcherGroundProbe(Transform ignoreRoot,int groundMask,float castHeight=.65f,float castDistance=1.8f)
         {owner=ignoreRoot;mask=groundMask;height=castHeight;distance=castDistance;}
 
@@ -28,7 +29,12 @@ namespace DarkFantasy.Locomotion
 
         public UHPAGroundHit Sample(Vector3 point)
         {
-            int count=Physics.RaycastNonAlloc(point+Vector3.up*height,Vector3.down,hits,distance,mask,QueryTriggerInteraction.Ignore);
+            Vector3 origin = point + Vector3.up * height;
+            float retraction = Mathf.Max(0f, origin.y - MaximumOriginHeight);
+            float range = distance - retraction;
+            if (range <= 0f) return default;
+            origin.y -= retraction;
+            int count=Physics.RaycastNonAlloc(origin,Vector3.down,hits,range,mask,QueryTriggerInteraction.Ignore);
             float nearest=float.PositiveInfinity;var result=new UHPAGroundHit();
             for(int i=0;i<count;i++)
             {

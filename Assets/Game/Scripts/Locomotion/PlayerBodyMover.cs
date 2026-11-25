@@ -508,7 +508,9 @@ namespace DarkFantasy.Locomotion
                 : FeetFirst ? Quaternion.Euler(0f, transform.eulerAngles.y + lookYaw, 0f) * new Vector3(move.x, 0f, move.y)
                 : transform.right * move.x + transform.forward * move.y;
             Vector3 wanted = wishDirection * (speedScale * (sprinting ? SprintSpeed : WalkSpeed));
-            if (sneaking && ExternalSpeedCap < wanted.magnitude) wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
+            if (stealthTarget != null && stealthTarget.Posture == DarkFantasy.Stealth.LowPosture.Crawl
+                && ExternalSpeedCap < wanted.magnitude)
+                wanted = wanted.normalized * WatcherUhpaLocomotion.ClampSpeed(wanted.magnitude, ExternalSpeedCap);
             // Three regimes, not two: no input brakes, input along the motion accelerates, and
             // input AWAY from the motion — the strafe flip — gets its own, much harder steering.
             // With only the plain acceleration the flip spent 0.45-0.7 s sliding the old way

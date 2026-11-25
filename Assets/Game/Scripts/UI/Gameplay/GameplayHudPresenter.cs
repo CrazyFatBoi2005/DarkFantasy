@@ -59,9 +59,10 @@ namespace DarkFantasy.UI
             var skeleton = bound.GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             var body = GameplayHudModel.ResolveBody((ragdoll != null && ragdoll.Dead) || (skeleton != null && skeleton.AshDead),
                 net != null && net.Caught, net != null && net.Escaped, ragdoll != null && ragdoll.Rising,
-                ragdoll != null && ragdoll.KnockedDown, crawl != null && crawl.IsLowered);
+                ragdoll != null && ragdoll.KnockedDown, crawl != null && crawl.Posture == LowPosture.Crawl,
+                crawl != null && crawl.Posture == LowPosture.Crouch);
             bool canAct = bound.isActiveAndEnabled && Time.timeScale > 0f && DarkFantasy.Skeleton.SkeletonBody.AllowsBodyInput(bound)
-                && (body == HudBodyState.Standing || body == HudBodyState.Crawling);
+                && (body == HudBodyState.Standing || body == HudBodyState.Crawling || body == HudBodyState.Crouching);
             HeldItem held = bound.Held;
             HeldItem target = canAct ? bound.HudPickupTarget : null;
             // The shared skeleton uses R for its skull; the legacy inspection shortcut only listens without that router.

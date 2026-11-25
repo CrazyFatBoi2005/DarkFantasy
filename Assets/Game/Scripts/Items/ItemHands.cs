@@ -441,10 +441,14 @@ namespace DarkFantasy.Items
                 return false;
             }
 
-            if (!CanCarryItem(target)) { Feedback(GetComponent<DarkFantasy.Stealth.CrawlCapsule>() != null
-                    && GetComponent<DarkFantasy.Stealth.CrawlCapsule>().IsLowered
+            if (!CanCarryItem(target))
+            {
+                var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
+                Feedback(posture != null && posture.Posture == DarkFantasy.Stealth.LowPosture.Crawl
                     ? "First stand up to take an item with two hands."
-                    : "Heavy item: you need room to lift it with two hands."); return false; }
+                    : "Heavy item: you need room to lift it with two hands.");
+                return false;
+            }
 
             // Teeth share the ordinary E target and cursor, but install directly into the mouth.
             var tooth = target.GetComponent<ToothPickup>();
@@ -560,7 +564,7 @@ namespace DarkFantasy.Items
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
             if (skeleton != null && (!skeleton.CanInteract || (skeleton.World && skeleton.World.Carried(skeleton.BodyId)))) return false;
             var posture = GetComponent<DarkFantasy.Stealth.CrawlCapsule>();
-            if(item.HandCount == 2 && posture != null && posture.IsLowered) return false;
+            if (item.HandCount == 2 && posture != null && posture.Posture == DarkFantasy.Stealth.LowPosture.Crawl) return false;
             return CanCarry(item.HandCount, item.IsBulkyThrowable || (heroStats != null && heroStats.CanLiftHeavyObjects), item.HasTwoHandGrips);
         }
         public void AdjustHeavyPlacement(Vector3 deltaDegrees, bool snap)

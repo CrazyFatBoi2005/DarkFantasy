@@ -1,0 +1,201 @@
+using System.Collections;
+using System.Reflection;
+using DarkFantasy.Items;
+using DarkFantasy.Locomotion;
+using DarkFantasy.Stealth;
+using NUnit.Framework;
+using UHPA.Anatomy;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace DarkFantasy.EditorTests
+{
+    public sealed class WatcherCrouchTests
+    {
+        [UnityTest]
+        public IEnumerator CrouchUsesFeetAndCanPickUpAndCarryAHeavyItem()
+        {
+            WatcherCrawlRun.OpenScene();
+            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
+
+            var run = new WatcherCrawlRun();
+            yield return run.Bind(true);
+            Time.captureFramerate = 60;
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = new Vector3(550f, 0f, 550f);
+            floor.transform.localScale = new Vector3(20f, 1f, 25f);
+            run.Teleport(new Vector3(550f, .52f, 543f), 0f);
+            yield return Frames(40);
+
+            float standingHead = run.Uhpa.RigBone(BoneRole.Head).position.y;
+            float standingEye = run.View.transform.position.y;
+            run.Crouch(true);
+            yield return Frames(40);
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Crouch));
+            Assert.That(run.Uhpa.CrouchWeight, Is.EqualTo(1f));
+            Assert.That(run.Uhpa.CrawlWeight, Is.Zero);
+            Assert.That(run.Uhpa.RigBone(BoneRole.Head).position.y, Is.LessThan(standingHead - .25f));
+            Assert.That(run.View.transform.position.y, Is.LessThan(standingEye - .25f));
+
+            var crate = HeavyItem(run.View.transform.position + run.View.transform.forward * .9f);
+            run.Player.GetComponent<DarkFantasy.Characters.HeroStats>().CanLiftHeavyObjects = true;
+            Physics.SyncTransforms();
+            Assert.That(run.Hands.TryTake(), Is.True, "use the normal pickup action while crouched");
+            yield return Frames(55);
+            Assert.That(run.Hands.Held, Is.SameAs(crate));
+
+            run.Walk(true);
+            yield return Frames(45);
+            var start = run.Player.transform.position;
+            var initialSteps = run.Uhpa.GaitOutput.LeftStepCount + run.Uhpa.GaitOutput.RightStepCount;
+            float maximumGripError = 0f;
+            for (int i = 0; i < 60; i++)
+            {
+                yield return null;
+                maximumGripError = Mathf.Max(maximumGripError,
+                    Vector3.Distance(run.Uhpa.RigBone(BoneRole.RightHand).position, crate.Grip.position),
+                    Vector3.Distance(run.Uhpa.RigBone(BoneRole.LeftHand).position, crate.SecondaryGrip.position));
+                Assert.That(run.Uhpa.CrawlWeight, Is.Zero);
+            }
+            float distance = Vector3.ProjectOnPlane(run.Player.transform.position - start, Vector3.up).magnitude;
+            Assert.That(distance, Is.EqualTo(.75f * run.Mover.WalkSpeed).Within(.12f), "a second of forward crouch movement");
+            Assert.That(run.Uhpa.GaitOutput.LeftStepCount + run.Uhpa.GaitOutput.RightStepCount, Is.GreaterThan(initialSteps + 1));
+            Assert.That(maximumGripError, Is.LessThan(.035f));
+            Assert.That(run.Hands.Held, Is.SameAs(crate));
+
+            run.Walk(false);
+            var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var player = run.Player.transform.position;
+            float underside = player.y + run.Capsule.TopFor(LowPosture.Crouch) + .08f;
+            roof.transform.position = new Vector3(player.x, underside + .1f, player.z);
+            roof.transform.localScale = new Vector3(3f, .2f, 3f);
+            Physics.SyncTransforms();
+            run.Crouch(false);
+            yield return Frames(40);
+            Assert.That(run.Capsule.StandBlocked, Is.True);
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Crouch));
+            Assert.That(run.Uhpa.CrouchWeight, Is.EqualTo(1f));
+            Assert.That(run.View.transform.position.y, Is.LessThan(underside));
+            Assert.That(run.Uhpa.RigBone(BoneRole.Head).position.y, Is.LessThan(underside));
+            Assert.That(crate.Grip.position.y, Is.LessThan(underside));
+            Object.Destroy(roof);
+            yield return Frames(40);
+            Assert.That(run.Capsule.Posture, Is.EqualTo(LowPosture.Standing));
+            Assert.That(run.Uhpa.CrouchWeight, Is.Zero);
+            Assert.That(run.Hands.Held, Is.SameAs(crate));
+
+            Time.captureFramerate = 0;
+            yield return new ExitPlayMode();
+            WatcherCrawlRun.CloseScene();
+        }
+
+        [UnityTest]
+        public IEnumerator BothPeersSeeTheOtherPlayersCrouch()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
+            yield return new EnterPlayMode();
+            if (!Application.isPlaying) yield return new EnterPlayMode();
+
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.transform.position = -.5f * Vector3.up;
+            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/Player.prefab");
+            var host = Peer("Crouch host", prefab);
+            var guest = Peer("Crouch guest", prefab);
+            try
+            {
+                Assert.That(host.StartHost(), Is.True);
+                Assert.That(guest.StartClient(), Is.True);
+                float deadline = Time.realtimeSinceStartup + 12f;
+                while (!guest.IsConnectedClient && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(guest.IsConnectedClient, Is.True);
+                var hostOwner = host.LocalClient.PlayerObject;
+                var guestOwner = guest.LocalClient.PlayerObject;
+                Assert.That(hostOwner, Is.Not.Null);
+                Assert.That(guestOwner, Is.Not.Null);
+                yield return VerifyPeerPosture(hostOwner, guest);
+                yield return VerifyPeerPosture(guestOwner, host);
+            }
+            finally
+            {
+                guest.Shutdown();
+                host.Shutdown();
+            }
+
+            yield return new ExitPlayMode();
+            WatcherCrawlRun.CloseScene();
+        }
+
+        private static NetworkManager Peer(string name, GameObject player)
+        {
+            var obj = new GameObject(name);
+            var manager = obj.AddComponent<NetworkManager>();
+            var transport = obj.AddComponent<UnityTransport>();
+            transport.SetConnectionData("127.0.0.1", 19351, "127.0.0.1");
+            manager.NetworkConfig = new NetworkConfig
+            {
+                NetworkTransport = transport, PlayerPrefab = player, EnableSceneManagement = false
+            };
+            manager.AddNetworkPrefab(player);
+            return manager;
+        }
+
+        private static IEnumerator VerifyPeerPosture(NetworkObject owner, NetworkManager observer)
+        {
+            var target = owner.GetComponent<StealthTarget>();
+            typeof(StealthTarget).GetField("readLocalInput", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, false);
+            target.SetSneakIntent(true);
+            float deadline = Time.realtimeSinceStartup + 10f;
+            WatcherUhpaLocomotion replica = null;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                if (observer.SpawnManager.SpawnedObjects.TryGetValue(owner.NetworkObjectId, out var observed))
+                {
+                    replica = observed.GetComponent<WatcherUhpaLocomotion>();
+                    if (replica && replica.CrouchWeight >= .999f) break;
+                }
+                yield return null;
+            }
+            Assert.That(replica, Is.Not.Null);
+            Assert.That(replica.CrouchWeight, Is.EqualTo(1f).Within(.001f));
+            Assert.That(replica.CrawlWeight, Is.Zero);
+            target.SetSneakIntent(false);
+            deadline = Time.realtimeSinceStartup + 10f;
+            while (replica.CrouchWeight > 0f && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(replica.CrouchWeight, Is.Zero);
+        }
+
+        private static IEnumerator Frames(int count)
+        {
+            for (int i = 0; i < count; i++) yield return null;
+        }
+
+        private static HeldItem HeavyItem(Vector3 position)
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = "Crouch test crate";
+            box.transform.SetPositionAndRotation(position, Quaternion.identity);
+            box.transform.localScale = new Vector3(.38f, .28f, .31f);
+            var item = box.AddComponent<HeldItem>();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(HeldItem).GetField("handCount", fields).SetValue(item, 2);
+            typeof(HeldItem).GetField("grip", fields).SetValue(item, Grip(box.transform, "Right grip", .5f));
+            typeof(HeldItem).GetField("secondaryGrip", fields).SetValue(item, Grip(box.transform, "Left grip", -.5f));
+            return item;
+        }
+
+        private static Transform Grip(Transform box, string name, float side)
+        {
+            var grip = new GameObject(name).transform;
+            grip.SetParent(box, false);
+            grip.localPosition = new Vector3(side, 0f, 0f);
+            return grip;
+        }
+    }
+}

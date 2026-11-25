@@ -1,3 +1,4 @@
+using DarkFantasy.Locomotion;
 using UnityEngine;
 
 namespace DarkFantasy.Items
@@ -13,6 +14,8 @@ namespace DarkFantasy.Items
         [SerializeField, Range(.35f, .95f)] private float carryHeight = .88f;
         [SerializeField, Min(.05f)] private float bodyClearance = .1f;
         private ItemHands hands;
+        private WatcherUhpaLocomotion watcher;
+        private ProceduralRig legacy;
         private Transform anchor;
         private readonly Transform[] bones = new Transform[6];
         private readonly Quaternion[] clean = new Quaternion[6], output = new Quaternion[6], goal = new Quaternion[6];
@@ -26,6 +29,8 @@ namespace DarkFantasy.Items
         private void Awake()
         {
             hands = GetComponent<ItemHands>();
+            watcher = GetComponent<WatcherUhpaLocomotion>();
+            legacy = GetComponent<ProceduralRig>();
             var animator = GetComponentInChildren<Animator>();
             if (animator == null || !animator.isHuman) return;
             for (int side = 0; side < 2; side++)
@@ -123,10 +128,13 @@ namespace DarkFantasy.Items
                 var forward = Quaternion.Inverse(rotation) * Vector3.forward;
                 var extents = Vector3.Scale(bounds.extents, scale);
                 float depth = Mathf.Abs(forward.x*extents.x)+Mathf.Abs(forward.y*extents.y)+Mathf.Abs(forward.z*extents.z);
-                float height = Vector3.Dot((bones[0].position + bones[3].position) * .5f - transform.position, transform.up);
+                Vector3 shoulders = transform.InverseTransformDirection((bones[0].position + bones[3].position) * .5f - transform.position);
+                float crouch = watcher && watcher.UhpaOwnsPose ? watcher.CrouchWeight : legacy ? legacy.CrouchWeight : 0f;
+                // Keep the back of the item clear of the shoulders as the chest leans over the knees.
+                float forwardShift = Mathf.Max(0f, shoulders.z) * crouch;
                 Vector3 gripOffset = rotation * Vector3.Scale(item.transform.InverseTransformPoint(item.Grip.position) - bounds.center, scale);
-                Vector3 destination = Vector3.up * (height * carryHeight)
-                    + Vector3.forward * (depth + bodyClearance) + gripOffset;
+                Vector3 destination = Vector3.up * (shoulders.y * carryHeight)
+                    + Vector3.forward * (depth + bodyClearance + forwardShift) + gripOffset;
                 float t = Mathf.Clamp01(liftTime / liftSeconds); t = t * t * (3f - 2f * t);
                 anchor.localPosition = Vector3.Lerp(liftFrom, destination, t);
                 anchor.localRotation = Quaternion.identity;
