@@ -53,3 +53,5 @@ The test opened the map with the configured key at each location. It placed the 
 The illustration fills the viewport. Floor tabs and controls use the HUD font and sit on top of the map. Opening centers the player at 1.7× the former scale. The mouse wheel can still return to the previous overview. The standalone conveyor phase banner has been removed.
 
 Matched 1280 × 720 Solo Playtest captures show the [farmhouse](fullscreen-farm.jpg), [inspection station](fullscreen-inspection.jpg), and [lower lift](fullscreen-lift.jpg). The capture harness placed the player at each location and opened the runtime map. The first two views use matching seeded exploration. The lift starts with fresh fog.
+
+At 960 × 540 the harness sent a right-button drag through the Game view and checked the resulting map center on both floors. [Farm edge](fullscreen-surface-edge.jpg) · [Intake edge](fullscreen-intake-edge.jpg).
