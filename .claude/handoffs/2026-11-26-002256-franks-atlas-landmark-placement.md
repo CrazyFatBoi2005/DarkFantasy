@@ -44,3 +44,9 @@ Use the saved scene when baking and review anchors after replacing their source 
 ## Immediate Next Steps
 
 Leave the draft PR and its Herdr worktree available for user review. When regenerating any floor, follow the local cartography skill, verify the Unity report against the orthographic capture, then check the result in Play Mode. Once the team merges, apply the documented Herdr cleanup checks.
+
+## Readability follow-up
+
+The user found the original Atlas text and markers hard to see. The shared Atlas now uses the existing Inter body font at 16 pixels on dark label plates. Larger outlined glyphs stay distinguishable on light stone and dark water. A badge may shift to avoid covering the player or an adjacent badge. A leader keeps its world anchor visible. Farm quest and equipment hint strips are hidden while reading the Atlas.
+
+Matched captures cover both authored Conveyor floors, the fresh lower lift reveal, and the legacy and dynamic icons in the offline Player Map Lab at 960 × 540. The Lab check counted four icons and four labels without overlapping rectangles. The local cartography skill records these Play Mode readability checks.

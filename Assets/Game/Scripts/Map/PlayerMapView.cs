@@ -44,7 +44,14 @@ namespace DarkFantasy.Map
         private bool centerOnOpen;
         private int pingStyle = 1;
         private MapScreenArt screenArt;
-        private readonly List<Rect> mapLabels = new List<Rect>();
+        private readonly List<Rect> markerSpace = new();
+        private readonly List<(Vector2 Center, float Radius, string Text)> markerLabels = new();
+        private static readonly Vector2[] BadgeOffsets =
+        {
+            Vector2.up, Vector2.right, Vector2.left, Vector2.down,
+            new Vector2(1, 1).normalized, new Vector2(-1, 1).normalized,
+            new Vector2(1, -1).normalized, new Vector2(-1, -1).normalized
+        };
         [Header("World ping")]
         [SerializeField, Min(.1f)] private float pingPillarHeight = 2.8f;
         [SerializeField, Min(.1f)] private float pingWaveRadius = 2.6f;
@@ -373,12 +380,12 @@ namespace DarkFantasy.Map
             rect = CenteredMapRect(viewportCenter, initialSize * zoom, mapCenterUv);
             if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
+            var markerViewport = new Rect(Vector2.zero, viewport.size);
+            screenArt.DrawPageEdges(markerViewport);
             if (Event.current.type == EventType.Repaint)
             {
-                mapLabels.Clear();
-                foreach (var landmark in planFloor.Landmarks)
-                    if (TryGetLandmarkPosition(landmark, d, rect, out var iconPosition))
-                        MapMarkerArt.DrawLandmark(landmark.Kind, iconPosition);
+                markerSpace.Clear();
+                markerLabels.Clear();
                 if (session.IsSpawned)
                 {
                     foreach (var player in NetPlayer.All)
@@ -386,9 +393,6 @@ namespace DarkFantasy.Map
                             DrawPlayer(player.transform.position, player.OwnerClientId, player.IsOwner, rect);
                 }
                 else DrawPlayer(transform.position, 0, true, rect);
-                foreach (var landmark in planFloor.Landmarks)
-                    if (TryGetLandmarkPosition(landmark, d, rect, out var labelPosition))
-                        LabelAt(labelPosition + new Vector2(16, 0), landmark.Label);
                 foreach (var marker in MapMarker.Active)
                 {
                     if (!marker || marker.gameObject.scene != session.gameObject.scene) continue;
@@ -397,64 +401,112 @@ namespace DarkFantasy.Map
                     if (d.FloorAt(world.y) != floor || !d.WorldBounds.Contains(point) ||
                         !session.Exploration.IsRevealed(floor, point)) continue;
                     bool npc = marker.Category == MapMarker.Kind.Npc;
-                    DrawMarker(UvToScreen(d.WorldToUv(point),rect),
+                    DrawActorMarker(UvToScreen(d.WorldToUv(point), rect),
                         npc ? MapMarkerArt.Symbol.Npc : MapMarkerArt.Symbol.Interaction,
                         npc ? new Color(.74f,.73f,.66f) : new Color(.94f,.90f,.80f), marker.Label);
                 }
+                foreach (var landmark in planFloor.Landmarks)
+                    DrawLandmark(landmark, d, rect, markerViewport);
                 foreach (var ping in session.Pings)
-                    DrawPing(UvToScreen(d.WorldToUv(ping.Point),rect), ping, floor);
+                    DrawPing(UvToScreen(d.WorldToUv(ping.Point), rect), ping, floor);
+                DrawLabels(markerViewport);
             }
             GUI.EndGroup();
-            screenArt.DrawPageEdges(viewport);
             int previousFloor = floor;
             screenArt.DrawOverlay(viewport, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
             if (floor != previousFloor) { centerOnOpen = true; zoom = 1f; }
             if (close) Close();
         }
-        private bool TryGetLandmarkPosition(MapDefinition.Landmark landmark, MapDefinition definition,
-            Rect rect, out Vector2 position)
+        private void DrawLandmark(MapDefinition.Landmark landmark, MapDefinition definition, Rect mapRect, Rect viewport)
         {
-            position = UvToScreen(definition.WorldToUv(landmark.Position), rect);
-            return new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position)
-                && (landmark.Kind == MapDefinition.LandmarkKind.Legacy
-                    ? session.Exploration.IsRevealed(floor, landmark.Position)
-                    : fogRaster.IsRevealed(landmark.Position));
+            Vector2 anchor = UvToScreen(definition.WorldToUv(landmark.Position), mapRect);
+            if (!viewport.Contains(anchor)) return;
+
+            bool revealed = landmark.Kind == MapDefinition.LandmarkKind.Legacy
+                ? session.Exploration.IsRevealed(floor, landmark.Position)
+                : fogRaster.IsRevealed(landmark.Position);
+            if (!revealed) return;
+
+            const float radius = MapMarkerArt.LandmarkDiameter * .5f;
+            Vector2 center = FindBadgeCenter(anchor, viewport, radius);
+            MapMarkerArt.DrawLandmarkLeader(anchor, center);
+            MapMarkerArt.DrawLandmark(landmark.Kind, center);
+            ReserveMarker(center, radius, landmark.Label);
         }
 
-        private void LabelAt(Vector2 position, string label)
+        private Vector2 FindBadgeCenter(Vector2 anchor, Rect viewport, float radius)
         {
-            var viewport = new Rect(Vector2.zero, MapScreenArt.Viewport.size);
-            if (!viewport.Contains(position) || string.IsNullOrEmpty(label)) return;
-            var content = new GUIContent(label);
-            float width = Mathf.Min(viewport.width, screenArt.Marker.CalcSize(content).x + 6f);
-            var rect = new Rect(Mathf.Clamp(position.x - 3f, 0f, viewport.width - width), position.y - 8f, width, 18f);
-            float initialY = rect.y;
-            for (int attempt = 0; attempt < 7; attempt++)
-            {
-                bool overlap = false;
-                foreach (var placed in mapLabels)
-                    if (placed.Overlaps(rect)) { overlap = true; break; }
-                if (!overlap && rect.yMin >= 0 && rect.yMax <= viewport.height)
+            float margin = radius + 2f;
+            var center = new Vector2(Mathf.Clamp(anchor.x, margin, viewport.width - margin),
+                Mathf.Clamp(anchor.y, margin, viewport.height - margin));
+            var badgeSize = Vector2.one * (2f * margin);
+            if (MarkerFits(CenteredMarkerRect(center, badgeSize), viewport)) return center;
+
+            for (int ring = 1; ring <= 2; ring++)
+                foreach (var offset in BadgeOffsets)
                 {
-                    screenArt.DrawMarkerLabel(rect, content);
-                    mapLabels.Add(rect);
-                    return;
+                    Vector2 candidate = center + offset * (ring * badgeSize.x);
+                    if (MarkerFits(CenteredMarkerRect(candidate, badgeSize), viewport)) return candidate;
                 }
-                int distance = attempt / 2 + 1;
-                rect.y = initialY + (attempt % 2 == 0 ? 1 : -1) * distance * rect.height;
+
+            return center;
+        }
+
+        private void ReserveMarker(Vector2 center, float radius, string label)
+        {
+            markerSpace.Add(CenteredMarkerRect(center, Vector2.one * (2f * radius)));
+            if (!string.IsNullOrEmpty(label)) markerLabels.Add((center, radius, label));
+        }
+
+        private void DrawLabels(Rect viewport)
+        {
+            const float margin = 2f;
+            const float height = MapScreenArt.MarkerLabelHeight;
+            foreach (var (center, radius, text) in markerLabels)
+            {
+                var content = new GUIContent(text);
+                float width = Mathf.Min(viewport.width - 2f * margin, Mathf.Ceil(screenArt.Marker.CalcSize(content).x) + 2f);
+                float x = Mathf.Clamp(center.x - width * .5f, margin, viewport.width - width - margin);
+                float y = Mathf.Clamp(center.y - height * .5f, margin, viewport.height - height - margin);
+                float gap = radius + 5f;
+                if (!TryDrawLabel(new Rect(center.x + gap, y, width, height), viewport, content)
+                    && !TryDrawLabel(new Rect(center.x - gap - width, y, width, height), viewport, content)
+                    && !TryDrawLabel(new Rect(x, center.y + gap, width, height), viewport, content))
+                    TryDrawLabel(new Rect(x, center.y - gap - height, width, height), viewport, content);
             }
         }
-        private void DrawMarker(Vector2 position, MapMarkerArt.Symbol symbol, Color tint, string label)
+
+        private bool TryDrawLabel(Rect label, Rect viewport, GUIContent content)
         {
-            MapMarkerArt.Draw(symbol, position, 24, new Color(.025f,.027f,.037f,.95f));
-            MapMarkerArt.Draw(symbol, position, 19, tint);
-            LabelAt(position + new Vector2(16,0), label);
+            if (!MarkerFits(label, viewport)) return false;
+            screenArt.DrawMarkerLabel(label, content);
+            markerSpace.Add(label);
+            return true;
         }
+
+        private bool MarkerFits(Rect rect, Rect viewport)
+        {
+            if (rect.xMin < viewport.xMin || rect.yMin < viewport.yMin ||
+                rect.xMax > viewport.xMax || rect.yMax > viewport.yMax) return false;
+            foreach (var occupied in markerSpace)
+                if (rect.Overlaps(occupied)) return false;
+            return true;
+        }
+
+        private static Rect CenteredMarkerRect(Vector2 point, Vector2 size) => new Rect(point - size * .5f, size);
+
+        private void DrawActorMarker(Vector2 position, MapMarkerArt.Symbol symbol, Color tint, string label)
+        {
+            if (!new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position)) return;
+            MapMarkerArt.DrawActor(symbol, position, tint);
+            ReserveMarker(position, MapMarkerArt.ActorDiameter * .5f, label);
+        }
+
         private void DrawPlayer(Vector3 position, ulong author, bool local, Rect rect)
         {
             int otherFloor = session.Definition.FloorAt(position.y);
-            DrawMarker(UvToScreen(session.Definition.WorldToUv(new Vector2(position.x, position.z)), rect),
+            DrawActorMarker(UvToScreen(session.Definition.WorldToUv(new Vector2(position.x, position.z)), rect),
                 MapMarkerArt.Symbol.Player, MapMarkerArt.PlayerColor(author),
                 (local ? "You" : "P" + author) + FloorRelation(otherFloor, floor));
         }
@@ -476,7 +528,8 @@ namespace DarkFantasy.Map
             MapMarkerArt.Draw(symbol, position, pingStyle == 2 ? Mathf.Lerp(32,24,motion) : 23, color);
             MapMarkerArt.Draw(MapMarkerArt.Symbol.Dot, position, 17, color);
             string relation = FloorRelation(ping.Floor,currentFloor);
-            if (relation.Length != 0) LabelAt(position + new Vector2(10,0), relation);
+            if (new Rect(Vector2.zero, MapScreenArt.Viewport.size).Contains(position))
+                ReserveMarker(position, 13f, relation);
         }
         private string FloorRelation(int other, int current)
         {

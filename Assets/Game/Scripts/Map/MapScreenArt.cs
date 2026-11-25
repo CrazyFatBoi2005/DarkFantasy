@@ -17,27 +17,32 @@ namespace DarkFantasy.Map
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
-        private readonly GUIStyle markerShadow;
+        internal const float MarkerLabelHeight = 26f;
+        private static readonly Color32 MarkerLabelFill = new Color32(10, 12, 17, 255);
+        private static readonly Color32 MarkerLabelBorder = new Color32(105, 92, 73, 255);
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
         {
             var font = MenuUi.Font;
+            var body = AshenUi.BodyFont;
             var ink = new Color32(241, 230, 204, 255);
-            var ash = new Color32(189, 186, 169, 255);
-            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 22, alignment = TextAnchor.MiddleLeft };
-            title.normal.textColor = AshenUi.Bone;
-            caption = new GUIStyle(GUI.skin.label) { font = font, fontSize = 14, alignment = TextAnchor.MiddleLeft };
-            caption.normal.textColor = ash;
-            Marker = new GUIStyle(GUI.skin.label) { font = font, fontSize = 13 }; Marker.normal.textColor = ink;
-            markerShadow = new GUIStyle(Marker);
-            markerShadow.normal.textColor = new Color32(30, 25, 23, 255);
+            title = new GUIStyle(GUI.skin.label) { font = font, fontSize = 24, alignment = TextAnchor.MiddleLeft };
+            title.normal.textColor = ink;
+            caption = new GUIStyle(GUI.skin.label) { font = body, fontSize = 15, alignment = TextAnchor.MiddleLeft };
+            caption.normal.textColor = ink;
+            Marker = new GUIStyle(GUI.skin.label)
+            {
+                font = body, fontSize = 16, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
+                padding = new RectOffset(8, 8, 0, 0)
+            };
+            Marker.normal.textColor = ink;
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
             paper = BuildPaper();
             pageEdges = BuildPageEdges();
-            button = new GUIStyle { font = font, fontSize = 14, alignment = TextAnchor.MiddleCenter,
+            button = new GUIStyle { font = body, fontSize = 16, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
-            button.normal.background = null; button.normal.textColor = AshenUi.Bone;
+            button.normal.background = null; button.normal.textColor = ink;
             button.hover.background = null; button.hover.textColor = ink;
             button.active.textColor = ink;
             selectedButton = new GUIStyle(button);
@@ -76,7 +81,8 @@ namespace DarkFantasy.Map
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            GUI.Label(new Rect(rect.x + 1, rect.y + 1, rect.width, rect.height), label, markerShadow);
+            Fill(rect, MarkerLabelBorder);
+            Fill(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f), MarkerLabelFill);
             GUI.Label(rect, label, Marker);
         }
 

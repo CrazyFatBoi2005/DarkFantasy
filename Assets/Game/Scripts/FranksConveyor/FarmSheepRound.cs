@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DarkFantasy.Dialogue;
 using DarkFantasy.EventFocus;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Map;
 using DarkFantasy.Skeleton;
 using Unity.Netcode;
 using UnityEngine;
@@ -517,6 +518,8 @@ namespace DarkFantasy.FranksConveyor
         {
             if ((CheckpointLevel && CheckpointLevel.PartyFailurePlaying) || DarkFantasy.UI.WindowRouter.HasOpenWindows) return;
             if (!IsSpawned || !IsClient || flock.Count != 2 || Ready) return;
+            var localPlayer = NetworkManager.LocalClient?.PlayerObject;
+            if (localPlayer && PlayerMapView.Blocks(localPlayer)) return;
             if (!Briefed && DialogueDirector.Instance != null && DialogueDirector.Instance.GetComponent<DialoguePresenter>().IsBusy) return;
             if (style == null) style = new GUIStyle(GUI.skin.box) { font = DialogueSpeech.Font, fontSize = 17, wordWrap = true };
             int count = (flock[0].Status == Step.Delivered ? 1 : 0) + (flock[1].Status == Step.Delivered ? 1 : 0);

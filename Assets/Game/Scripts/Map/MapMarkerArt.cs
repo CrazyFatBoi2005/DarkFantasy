@@ -6,7 +6,11 @@ namespace DarkFantasy.Map
     internal static class MapMarkerArt
     {
         internal enum Symbol { Player, Npc, Interaction, Ring, Brackets, Stamp, Dot, Badge }
+        internal const float LandmarkDiameter = 38f;
+        internal const float ActorDiameter = 29f;
         private const int Resolution = 64;
+        private static readonly Color BadgeFill = new Color32(11, 13, 19, 255);
+        private static readonly Color BadgeRim = new Color32(238, 203, 150, 255);
         private static readonly Texture2D[] textures = new Texture2D[8];
         private static readonly Dictionary<MapDefinition.LandmarkKind, Texture2D> landmarkIcons = new();
 
@@ -31,10 +35,10 @@ namespace DarkFantasy.Map
 
         internal static void DrawLandmark(MapDefinition.LandmarkKind kind, Vector2 at)
         {
+            DrawBadge(at, LandmarkDiameter, BadgeRim);
             if (kind == MapDefinition.LandmarkKind.Legacy)
             {
-                Draw(Symbol.Interaction, at, 24, new Color(.025f, .027f, .037f, .95f));
-                Draw(Symbol.Interaction, at, 19, new Color(.92f, .76f, .50f));
+                Draw(Symbol.Interaction, at, 25f, BadgeRim);
                 return;
             }
 
@@ -43,18 +47,50 @@ namespace DarkFantasy.Map
                 icon = Resources.Load<Texture2D>("Map/Icons/" + kind.ToString().ToLowerInvariant());
                 landmarkIcons.Add(kind, icon);
             }
-
-            Draw(Symbol.Badge, at, 25, new Color(.006f, .008f, .012f, .95f));
             if (!icon)
             {
-                Draw(Symbol.Interaction, at, 19, new Color(.92f, .76f, .50f));
+                Draw(Symbol.Interaction, at, 25f, BadgeRim);
                 return;
             }
 
+            const float glyphSize = 28f;
             Color previous = GUI.color;
             GUI.color = Color.white;
-            GUI.DrawTexture(new Rect(at.x - 10, at.y - 10, 20, 20), icon);
+            GUI.DrawTexture(new Rect(at.x - glyphSize * .5f, at.y - glyphSize * .5f, glyphSize, glyphSize), icon);
             GUI.color = previous;
+        }
+
+        internal static void DrawActor(Symbol symbol, Vector2 at, Color tint)
+        {
+            DrawBadge(at, ActorDiameter, tint);
+            Draw(symbol, at, 23f, tint);
+        }
+
+        private static void DrawBadge(Vector2 at, float size, Color rim)
+        {
+            Draw(Symbol.Badge, at, size, BadgeFill);
+            Draw(Symbol.Badge, at, size - 3f, rim);
+            Draw(Symbol.Badge, at, size - 7f, BadgeFill);
+        }
+
+        internal static void DrawLandmarkLeader(Vector2 anchor, Vector2 badge)
+        {
+            Vector2 direction = badge - anchor;
+            float distance = direction.magnitude;
+            if (distance <= LandmarkDiameter * .5f) return;
+
+            var matrix = GUI.matrix;
+            var color = GUI.color;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, anchor);
+            // The first part of the leader is inside the badge that forced this one aside.
+            float start = Mathf.Min(15f, distance - LandmarkDiameter * .5f);
+            float length = distance - LandmarkDiameter * .4f - start;
+            GUI.color = BadgeFill;
+            GUI.DrawTexture(new Rect(anchor.x + start, anchor.y - 2f, length, 4f), Texture2D.whiteTexture);
+            GUI.color = BadgeRim;
+            GUI.DrawTexture(new Rect(anchor.x + start, anchor.y - 1f, length, 2f), Texture2D.whiteTexture);
+            GUI.color = color;
+            GUI.matrix = matrix;
         }
 
         private static Texture2D Get(Symbol symbol)

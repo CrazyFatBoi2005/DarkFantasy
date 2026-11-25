@@ -23,3 +23,15 @@ The two screenshot pairs use the same actor position and exploration per floor. 
 - `resolved-landmarks.json` records the three-dimensional anchors returned by Unity.
 
 The padlock art is part of the approved set. The current markers describe static features, with no inferred lock state. Separate-client co-op and standalone builds were outside this check.
+
+## Label and icon legibility
+
+The matched crops compare the shared Atlas renderer before and after the readability update. Both levels use the same actor positions, opening scale and exploration coverage as the landmark placement check.
+
+- `legibility-intake.jpg` shows larger labels on solid plates and outlined landmark badges over stone and water.
+- `legibility-surface.jpg` shows the same treatment on the textured farmhouse exterior.
+- `legibility-lift.jpg` shows a fresh opening at the call point, where the player and lift originally overlapped. The player remains at the center. The lift uses a short leader to its anchor, and storage stays hidden in fog.
+
+Gameplay quest and equipment hint text is hidden while the map is open so it cannot cover Atlas controls. The labels use the game's existing Inter body font. The shared renderer places labels around the occupied marker rectangles and checks them against the visible viewport.
+
+The shared renderer also passed the offline Player Map Lab at 960 × 540. The four icons and their four labels fit without overlaps. The paired crop is in `legibility-lab.jpg`.
