@@ -22,12 +22,14 @@ The user chose the ImageGen candidate. They specified a viewport extending the f
 
 - Unity 6000.5.10f1 Solo Playtest on FranksConveyor at 1280×720. Verified x=0 to x=1280, first opening shows local ground, travelling reveals the route but keeps the distant yard hidden, actual right-button drag, and recentering at a different world position.
 - Map and HUD targeted run passed 34/34. An earlier retry had a single intermittent legacy HUD test failure that did not recur in the next run. Separate-client co-op and standalone player builds were not exercised.
+- The radius follow-up passed 23/23 PlayerMapTests. Solo Playtest recorded the 12 m reveal circle and kept the distant yard hidden.
 - Screenshots and conditions are under `docs/validation/franks-atlas`. The ordinary first-opening and travel shots are distinct from the diagnostic matched-reveal before/after pair.
 
 ## Decisions Made
 
 - Use ImageGen for the surface art, with original world positions and existing saved reveal mask.
 - The map viewport is full width. The starting scale shows less than the full map. Reopening resets pan and zoom.
+- Reveal radius increased from 10 m to 12 m after feedback. The Farm and Map Lab scenes and the default use the new radius.
 - Shared rendering changes also apply to the existing Intake floor. Intake has no new illustration.
 
 ## Important Context
@@ -54,4 +56,4 @@ No feature implementation blocker remains. Separate-client validation and final 
 
 ## Environment State
 
-Authored scene and prefabs were left untouched. A disposable Unity snapshot ran the captures and tests, leaving the shared working checkout unchanged. The Herdr worktree remains attached to its open PR.
+The radius follow-up updates one setting in each of the Conveyor and Map Lab scenes. A disposable Unity snapshot ran the captures and tests, leaving the shared working checkout unchanged. The Herdr worktree remains attached to its open PR.

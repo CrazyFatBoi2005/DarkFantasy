@@ -6,4 +6,6 @@ The first-opening comparison starts with fresh exploration, then samples the nor
 
 The Farm art is the chosen ImageGen treatment registered over the original orthographic shot's world rectangle, with the source-render treatment filling the rest of the world bounds. The Intake still uses its existing plan. The new floor-art texture uses the existing exploration mask and map coordinates. No exploration layout version change is needed.
 
+A matched first-opening crop compares the 10 m and 12 m reveal radii. The final Solo Playtest recorded a 12 m circle and kept a distant point concealed. PlayerMapTests passed 23/23 after the change.
+
 Separate-client co-op and player builds were outside this validation.
