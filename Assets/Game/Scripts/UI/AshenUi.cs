@@ -28,26 +28,6 @@ namespace DarkFantasy.UI
         /// <summary>Refusals: a dried-blood red, never a signal red.</summary>
         public static readonly Color Rust = new Color(.80f, .45f, .36f);
 
-        // Neutral sections used by the inspection screen and the Atlas.
-        public static readonly Color SectionInk = new Color32(218, 219, 222, 255);
-        public static readonly Color SectionSurface = new Color32(18, 21, 29, 224);
-        public static readonly Color SectionRule = new Color32(127, 131, 141, 190);
-
-        // Immediate-mode counterpart of FramedPanel with a single, one-pixel rule.
-        public static void DrawTextSection(Rect rect)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            var surface = SectionSurface;
-            var rule = SectionRule;
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear)
-            {
-                surface = surface.linear;
-                rule = rule.linear;
-            }
-            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, surface, 0, 0);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, rule, 1, 0);
-        }
-
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 
         /// <summary>

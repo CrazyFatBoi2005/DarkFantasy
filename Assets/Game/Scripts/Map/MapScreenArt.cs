@@ -13,27 +13,31 @@ namespace DarkFantasy.Map
         private int revealRevision = -1;
         private int revealFloor = -1;
         private bool sourceIllustrated;
+        private readonly Texture2D panelCopy, keycapCopy;
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
-        private readonly GUIStyle caption, button, selectedButton, keycap;
+        private readonly GUIStyle caption, button, selectedButton, keycap, section;
         internal const float MarkerLabelHeight = 24f;
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
         {
-            var body = MenuUi.Font;
-            var ink = AshenUi.SectionInk;
-            caption = new GUIStyle(GUI.skin.label) { font = body, fontSize = 13, alignment = TextAnchor.MiddleLeft };
+            var assets = Resources.Load<AtlasUiAssets>("Map/AtlasUiAssets");
+            var body = assets.Hud.LabelFont;
+            var ink = QualitySettings.activeColorSpace == ColorSpace.Linear ? GameplayHudView.Bone.linear : GameplayHudView.Bone;
+            section = new GUIStyle();
+            panelCopy = ApplySprite(section, assets.Frame);
+            caption = new GUIStyle(GUI.skin.label) { font = body, fontSize = GameplayHudView.ActionFontSize, alignment = TextAnchor.MiddleLeft };
             caption.normal.textColor = ink;
             Marker = new GUIStyle(GUI.skin.label)
             {
-                font = body, fontSize = 15, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
+                font = body, fontSize = GameplayHudView.ActionFontSize, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
                 padding = new RectOffset(8, 8, 0, 0)
             };
             Marker.normal.textColor = ink;
 
             paper = BuildPaper();
             pageEdges = BuildPageEdges();
-            button = new GUIStyle { font = body, fontSize = 15, alignment = TextAnchor.MiddleCenter,
+            button = new GUIStyle { font = body, fontSize = GameplayHudView.ActionFontSize, alignment = TextAnchor.MiddleCenter,
                 clipping = TextClipping.Clip,
                 padding = new RectOffset(7, 7, 4, 4), border = new RectOffset(1, 1, 1, 1) };
             button.normal.background = null; button.normal.textColor = ink;
@@ -41,17 +45,55 @@ namespace DarkFantasy.Map
             button.active.textColor = ink;
             selectedButton = new GUIStyle(button);
             selectedButton.normal.background = null; selectedButton.normal.textColor = Color.white;
-            keycap = new GUIStyle(caption) { fontSize = 11, alignment = TextAnchor.MiddleCenter };
-            var cap = Resources.Load<Sprite>("UI/HudKeycap");
-            keycap.normal.background = cap.texture;
-            var border = cap.border;
-            keycap.border = new RectOffset((int)border.x, (int)border.z, (int)border.w, (int)border.y);
+            keycap = new GUIStyle(caption) { fontSize = GameplayHudView.KeyFontSize, alignment = TextAnchor.MiddleCenter };
+            keycapCopy = ApplySprite(keycap, assets.Hud.KeycapSprite);
         }
-        internal static Rect Viewport => new Rect(0f, 0f, Screen.width, Screen.height);
+
+        private static Texture2D ApplySprite(GUIStyle style, Sprite sprite)
+        {
+            var source = sprite.texture;
+            style.normal.background = source;
+            var b = sprite.border;
+            style.border = new RectOffset((int)b.x, (int)b.z, (int)b.w, (int)b.y);
+            if (QualitySettings.activeColorSpace != ColorSpace.Linear ||
+                SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return null;
+
+            // IMGUI styles display sRGB sprite bytes as linear colors. Convert the two small
+            // nine-slices once so their frame and fill match the overlay Canvas in the HUD.
+            var previous = RenderTexture.active;
+            bool srgb = GL.sRGBWrite;
+            var rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            try
+            {
+                GL.sRGBWrite = false;
+                Graphics.Blit(source, rt);
+                RenderTexture.active = rt;
+                var copy = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false, false)
+                    { name = source.name + " (Atlas GUI)", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                copy.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false);
+                copy.Apply(false, true);
+                style.normal.background = copy;
+                return copy;
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                GL.sRGBWrite = srgb;
+                RenderTexture.ReleaseTemporary(rt);
+            }
+        }
+
+        private void DrawSection(Rect rect)
+        {
+            GUI.Label(rect, GUIContent.none, section);
+        }
+
+        internal static float HudScale => GameplayHudView.ResolveScale(Screen.safeArea);
+        internal static Rect Viewport => new Rect(0f, 0f, Screen.width / HudScale, Screen.height / HudScale);
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
-        internal static void DrawBackdrop() => Fill(new Rect(0, 0, Screen.width, Screen.height), AtlasShadow);
+        internal static void DrawBackdrop() => Fill(Viewport, AtlasShadow);
 
         internal void DrawPage(Rect viewport, bool illustrated)
         {
@@ -68,7 +110,7 @@ namespace DarkFantasy.Map
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            AshenUi.DrawTextSection(rect);
+            DrawSection(rect);
             GUI.Label(rect, label, Marker);
         }
 
@@ -85,7 +127,7 @@ namespace DarkFantasy.Map
                 float dy = Mathf.Abs(2f * y / (size - 1) - 1f);
                 float edge = Mathf.Max(dx, dy) + .16f * Mathf.Min(dx, dy) * Mathf.Min(dx, dy);
                 float shade = Mathf.SmoothStep(0f, .78f, Mathf.InverseLerp(.62f, 1.12f, edge));
-                pixels[y * size + x] = new Color32(4, 6, 9, (byte)Mathf.RoundToInt(255f * shade));
+                pixels[y * size + x] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(255f * shade));
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
@@ -122,14 +164,14 @@ namespace DarkFantasy.Map
             const float header = 9f;
             float floorWidth = Mathf.Min(70f, (controlWidth - 118f) / map.Floors.Length);
             var floorRow = new Rect(left, header, floorWidth * map.Floors.Length, 24f);
-            AshenUi.DrawTextSection(floorRow);
+            DrawSection(floorRow);
             for (int i = 0; i < map.Floors.Length; i++)
             {
                 var rect = new Rect(left + i * floorWidth, header, floorWidth, floorRow.height);
                 if (Tab(rect, map.Floors[i].Label, floor == i)) floor = i;
             }
             var style = new Rect(right - 108f, header, 108f, 24f);
-            AshenUi.DrawTextSection(style);
+            DrawSection(style);
             if (GUI.Button(style, pingStyles[pingStyle] + " ›", button))
                 pingStyle = (pingStyle + 1) % pingStyles.Length;
 
@@ -137,14 +179,14 @@ namespace DarkFantasy.Map
             var zoom = HintRect(left, y, "Wheel", "Zoom");
             var pan = HintRect(zoom.xMax, y, panKey, "Pan");
             var ping = HintRect(pan.xMax, y, pingKey, "Ping");
-            AshenUi.DrawTextSection(Rect.MinMaxRect(left, y, ping.xMax, ping.yMax));
+            DrawSection(Rect.MinMaxRect(left, y, ping.xMax, ping.yMax));
             DrawHint(zoom, "Wheel", "Zoom");
             DrawHint(pan, panKey, "Pan");
             DrawHint(ping, pingKey, "Ping");
             float closeX = ping.xMax + 12;
             if (controlWidth < 550f) { y += 28f; closeX = left; }
             var closeRect = HintRect(closeX, y, toggleKey, "Close", backKey);
-            AshenUi.DrawTextSection(closeRect);
+            DrawSection(closeRect);
             DrawHint(closeRect, toggleKey, "Close", backKey);
             close = GUI.Button(closeRect, GUIContent.none, GUIStyle.none);
         }
@@ -152,10 +194,11 @@ namespace DarkFantasy.Map
 
         internal static bool OverControls(Rect rect)
         {
-            bool narrow = Screen.width - 20f < 550f;
+            var viewport = Viewport;
+            bool narrow = viewport.width - 20f < 550f;
             return rect.Overlaps(new Rect(8, 7, 144, 28))
-                || rect.Overlaps(new Rect(Screen.width - 120, 7, 112, 28))
-                || rect.Overlaps(new Rect(8, Screen.height - (narrow ? 63 : 35), narrow ? 350 : 550, narrow ? 60 : 30));
+                || rect.Overlaps(new Rect(viewport.width - 120, 7, 112, 28))
+                || rect.Overlaps(new Rect(8, viewport.height - (narrow ? 63 : 35), narrow ? 350 : 550, narrow ? 60 : 30));
         }
 
         private bool Tab(Rect rect, string label, bool selected)
@@ -232,6 +275,8 @@ namespace DarkFantasy.Map
             if (plan) { plan.Release(); UnityEngine.Object.Destroy(plan); }
             if (planMaterial) UnityEngine.Object.Destroy(planMaterial);
 
+            if (panelCopy) UnityEngine.Object.Destroy(panelCopy);
+            if (keycapCopy) UnityEngine.Object.Destroy(keycapCopy);
             if (paper) UnityEngine.Object.Destroy(paper);
             if (pageEdges) UnityEngine.Object.Destroy(pageEdges);
             plan = null; planMaterial = null; source = null;

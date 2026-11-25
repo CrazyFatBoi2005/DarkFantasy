@@ -322,9 +322,19 @@ namespace DarkFantasy.Map
         {
             if (!IsLocal || session == null || session.Exploration == null) return;
             int oldDepth = GUI.depth;
-            GUI.depth = -100;
-            if (IsMapVisible) DrawMap();
-            GUI.depth = oldDepth;
+            if (!IsMapVisible) return;
+            var oldMatrix = GUI.matrix;
+            try
+            {
+                GUI.depth = -100;
+                GUI.matrix = oldMatrix * Matrix4x4.Scale(Vector3.one * MapScreenArt.HudScale);
+                DrawMap();
+            }
+            finally
+            {
+                GUI.matrix = oldMatrix;
+                GUI.depth = oldDepth;
+            }
         }
         private void DrawMap()
         {
@@ -343,7 +353,7 @@ namespace DarkFantasy.Map
             GUI.BeginGroup(viewport);
             Rect overview = planFloor.OverviewBounds;
             if (overview.width <= 0f || overview.height <= 0f) overview = d.WorldBounds;
-            var initialSize = OpeningMapSize(new Vector2(Screen.width, Screen.height), d.WorldBounds.size, overview.size);
+            var initialSize = OpeningMapSize(viewport.size, d.WorldBounds.size, overview.size);
             var viewportCenter = viewport.size * .5f;
             if (centerOnOpen)
             {

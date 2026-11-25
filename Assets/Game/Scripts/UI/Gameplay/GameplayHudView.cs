@@ -18,7 +18,11 @@ namespace DarkFantasy.UI
         private RectTransform mapHint, microphoneHint;
         private Text mapAction, microphoneAction;
         private ControlHintArt microphoneIcon;
-        private static readonly Color Bone = new Color32(241,230,204,255);
+        internal Font LabelFont => font;
+        internal Sprite KeycapSprite => keycap;
+        internal const int ActionFontSize = 14;
+        internal const int KeyFontSize = 10;
+        internal static readonly Color Bone = new Color32(241,230,204,255);
         private static readonly Color Ash = new Color32(189,186,169,255);
         public bool IsVisible => canvas != null && canvas.gameObject.activeSelf;
         public bool ShowsPickupReticle => IsVisible && pickupPalm != null && pickupPalm.isActiveAndEnabled;
@@ -62,7 +66,7 @@ namespace DarkFantasy.UI
             frame.Configure(Ash,.7f,0,false);
             heldIcon=Rect("Real item model",slot,new Vector2(34,34),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<Image>();
             heldIcon.preserveAspect=true;heldIcon.raycastTarget=false;heldIcon.enabled=false;
-            held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),14,Bone);
+            held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),ActionFontSize,Bone);
             heldActionKeycap=Keycap("Action key",heldBox,new Vector2(57,-29),new Vector2(24,18),out heldActionKey);
             heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),10,Ash);
             heldBox.gameObject.SetActive(false);
@@ -84,7 +88,7 @@ namespace DarkFantasy.UI
             target.alignment = TextAnchor.MiddleCenter;
             primaryAction=ActionPrompt("Primary action",targetBox,out primaryKeycap,out primaryKey,out primaryVerb);
             secondaryAction=ActionPrompt("Secondary action",targetBox,out secondaryKeycap,out secondaryKey,out secondaryVerb);
-            message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
+            message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),ActionFontSize,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
             Font.textureRebuilt+=Rebuilt;Rebuilt(font);
@@ -94,7 +98,7 @@ namespace DarkFantasy.UI
         {
             var image=Rect(name,parent,size,new Vector2(0,1),position).gameObject.AddComponent<Image>();
             image.sprite=keycap;image.type=Image.Type.Sliced;image.raycastTarget=false;
-            label=Label(image.transform,"Label",Vector2.zero,size,10,Bone);label.alignment=TextAnchor.MiddleCenter;
+            label=Label(image.transform,"Label",Vector2.zero,size,KeyFontSize,Bone);label.alignment=TextAnchor.MiddleCenter;
             return image;
         }
         private RectTransform ActionPrompt(string name,Transform parent,out Image cap,out Text key,out Text verb)
@@ -103,7 +107,7 @@ namespace DarkFantasy.UI
             // than two equal boxes that would leave the row visibly shifted to the right.
             var group=Rect(name,parent,new Vector2(1,22),Vector2.zero,new Vector2(0,2));
             cap=Keycap("Key",group,new Vector2(0,1),new Vector2(28,20),out key);
-            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),14,Bone);
+            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),ActionFontSize,Bone);
             return group;
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
@@ -112,7 +116,7 @@ namespace DarkFantasy.UI
             var box=Box(name,new Vector2(250,26),new Vector2(1,0),new Vector2(-12,106));
             icon=Rect("Icon",box,new Vector2(18,18),new Vector2(0,1),new Vector2(10,-4)).gameObject.AddComponent<ControlHintArt>();
             icon.color=Bone;icon.raycastTarget=false;
-            text=Label(box,"Action",new Vector2(36,-3),new Vector2(204,20),14,Bone);
+            text=Label(box,"Action",new Vector2(36,-3),new Vector2(204,20),ActionFontSize,Bone);
             box.gameObject.SetActive(false);
             return box;
         }

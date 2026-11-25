@@ -24,6 +24,17 @@ namespace DarkFantasy.EditorTests
             so.ApplyModifiedPropertiesWithoutUndo();
         }
         [TearDown] public void TearDown() => Object.DestroyImmediate(definition);
+        [Test] public void AtlasReferencesTheBasePanelFrameAndGameplayHud()
+        {
+            const string art = "Assets/Game/Art/UI/AshenEquipment/";
+            var style = new SerializedObject(Resources.Load<ScriptableObject>("Map/AtlasUiAssets"));
+            var frame = AssetDatabase.LoadAssetAtPath<GameObject>(art + "AshenPanel.prefab")
+                .GetComponentInChildren<UnityEngine.UI.Image>(true);
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(art + "GameplayHud.prefab")
+                .GetComponent<DarkFantasy.UI.GameplayHudView>();
+            Assert.That(style.FindProperty("ashenPanelFrame").objectReferenceValue, Is.EqualTo(frame));
+            Assert.That(style.FindProperty("hud").objectReferenceValue, Is.EqualTo(hud));
+        }
         [Test] public void ConveyorAtlasLoadsItsTerrainAndFramesEveryLandmark()
         {
             var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
