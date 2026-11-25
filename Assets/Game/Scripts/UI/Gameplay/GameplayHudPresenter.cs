@@ -18,7 +18,6 @@ namespace DarkFantasy.UI
         private CrawlCapsule crawl;
         private NetPlayer net;
         private ItemInspectionInput inspection;
-        private DarkFantasy.FranksConveyor.ConveyorLevel conveyor;
         private GameplayHudView view;
         private EquipmentItemPreviewCache preview;
         private HeldItem previewItem;
@@ -39,7 +38,6 @@ namespace DarkFantasy.UI
             crawl = bound ? bound.GetComponent<CrawlCapsule>() : null;
             net = bound ? bound.GetComponent<NetPlayer>() : null;
             inspection = bound ? bound.GetComponent<ItemInspectionInput>() : null;
-            conveyor = bound ? FindAnyObjectByType<DarkFantasy.FranksConveyor.ConveyorLevel>() : null;
         }
         private void LateUpdate() => Refresh(DarkFantasy.UI.GameplayCursor.Locked);
         private void Refresh(bool gameplayInputActive)
@@ -77,9 +75,6 @@ namespace DarkFantasy.UI
             {
                 Visible = true, Body = body, CanPickup = target != null, HeldIcon = PreviewFor(held),
                 MapAction = map && map.CanShowHint ? Bindings.Name(map.ToggleKey) + " — Map" : "",
-                MicrophoneAction = canAct && conveyor && conveyor.ShowsMicrophoneHint(bound.transform)
-                    ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Microphone, UnityEngine.InputSystem.Key.P)) + " — Microphone " + (conveyor.MicrophoneActive ? "ON" : "OFF") : "",
-                MicrophoneMuted = conveyor && !conveyor.MicrophoneActive,
                 Target = GameplayHudModel.SafeItemName(target ? target : inspectHeld),
                 PrimaryKey = target ? key : inspect != null ? Bindings.Name(Bindings.KeyFor(Bindings.Action.Inspect, UnityEngine.InputSystem.Key.R)) : "",
                 PrimaryVerb = target ? "take" : inspect != null ? "inspect" : "",

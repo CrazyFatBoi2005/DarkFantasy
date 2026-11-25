@@ -21,16 +21,24 @@ namespace DarkFantasy.Inspection
         private Transform sheet;
         private Camera previewCamera;
         private RenderTexture target;
-        private bool pendingClose, dragging, focused;
+        private bool pendingClose, dragging, focused, showDetails;
+        private Vector2 readingScroll;
         private string thoughts;
         private int openedFrame;
-        private GUIStyle title, body, hint;
+        private GUIStyle title, body, interpretation, hint, action;
         public bool IsOpen { get; private set; }
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
         {
             if (IsOpen || !isActiveAndEnabled || text == null || item == null || WindowRouter.HasOpenWindows) return false;
-            EnsurePreview(item.VisualRoot); inspected = item; itemTitle = item.Title; thoughts = text; pendingClose = false;
+            EnsurePreview(item.VisualRoot);
+            inspected = item;
+            itemTitle = item.TryGetComponent<DarkFantasy.Items.HeldItem>(out var held)
+                ? DarkFantasy.Items.HeldItemPresentation.CaptionFor(held) : item.Title;
+            thoughts = text;
+            showDetails = item.IsDocument;
+            readingScroll = Vector2.zero;
+            pendingClose = false;
             IsOpen = true; openedFrame = Time.frameCount;
             ResetView();
             WindowRouter.Open(this, this);
@@ -51,6 +59,7 @@ namespace DarkFantasy.Inspection
             var keyboard = Keyboard.current; var mouse = Mouse.current;
             if (!focused) return;
             if (Time.frameCount != openedFrame && keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Equipment, Key.Tab)].wasPressedThisFrame) RequestClose();
+            if (Time.frameCount != openedFrame && keyboard != null && Bindings.ConfirmPressed(keyboard)) ToggleDetails();
             if (mouse != null)
             {
                 var p = mouse.position.ReadValue(); p.y = Screen.height - p.y;
@@ -70,7 +79,11 @@ namespace DarkFantasy.Inspection
             if (pendingClose) CloseNow();
             if (IsOpen && focused && previewCamera != null) previewCamera.Render();
         }
-        public void ResetView() { if (sheet != null) sheet.localRotation = Quaternion.identity; if (previewCamera != null) previewCamera.orthographicSize = .64f; }
+        public void ResetView()
+        {
+            if (sheet != null) sheet.localRotation = Quaternion.identity;
+            if (previewCamera != null) previewCamera.orthographicSize = .55f;
+        }
         private void EnsurePreview(Transform visual)
         {
             if (previewRoot != null) ReleaseObject(previewRoot);
@@ -134,32 +147,80 @@ namespace DarkFantasy.Inspection
             }
             foreach (Transform child in source) CopyVisual(child, clone.transform, false);
         }
-        private Rect PreviewRect() => new Rect(20, 95, Screen.width * .60f - 30, Mathf.Max(140, Screen.height - 190));
+        private Rect PreviewRect()
+        {
+            float width = Screen.width;
+            if (showDetails) width -= ReadingWidth();
+            return new Rect(12f, 49f, Mathf.Max(1f, width - 24f), Mathf.Max(1f, Screen.height - 100f));
+        }
+
+        private static float ReadingWidth() => Mathf.Min(560f, Screen.width * .42f);
+
+        private void ToggleDetails()
+        {
+            showDetails = !showDetails;
+            dragging = false;
+            readingScroll = Vector2.zero;
+        }
+
         private void OnGUI()
         {
             if (!IsOpen || !focused) return;
             if (title == null)
             {
-                title = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, wordWrap = true };
-                body = new GUIStyle(GUI.skin.label) { fontSize = 19, wordWrap = true };
-                hint = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
+                title = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
+                title.normal.textColor = AshenUi.Bone;
+                body = new GUIStyle(title) { fontSize = 18, richText = false };
+                interpretation = new GUIStyle(body);
+                interpretation.normal.textColor = new Color32(196, 178, 222, 255);
+                hint = new GUIStyle(GUI.skin.label) { font = MenuUi.Font, fontSize = 13 };
+                hint.normal.textColor = AshenUi.Bone;
+                action = new GUIStyle(hint) { alignment = TextAnchor.MiddleCenter };
+                action.hover.textColor = AshenUi.Ember;
             }
             var old = GUI.color; int depth = GUI.depth;
             try
             {
-                GUI.depth = -1500; GUI.color = new Color(0, 0, 0, .65f); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.depth = -1500; GUI.color = new Color32(10, 11, 15, 255); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(30, 22, Screen.width - 60, 60), itemTitle, title);
+                title.font = ReadableFont(itemTitle);
+                GUI.Label(new Rect(20, 13, Screen.width - 40, 36), itemTitle, title);
                 GUI.DrawTexture(PreviewRect(), target, ScaleMode.ScaleToFit, true);
-                var panel = new Rect(Screen.width * .62f, 100, Screen.width * .36f - 15, Mathf.Max(160, Screen.height - 200));
-                GUI.color = new Color(.08f, .09f, .10f, .82f); GUI.DrawTexture(panel, Texture2D.whiteTexture); GUI.color = Color.white;
-                GUILayout.BeginArea(new Rect(panel.x + 18, panel.y + 18, panel.width - 36, panel.height - 36));
-                GUILayout.Label("THOUGHTS", title); GUILayout.Space(18); GUILayout.Label(thoughts, body); GUILayout.EndArea();
-                GUI.Label(new Rect(30, Screen.height - 83, Screen.width * .62f - 30, 65), "Left mouse + move — rotate • wheel — zoom\nThe object is shared. The understanding is yours. The world goes on.", hint);
-                if (GUI.Button(new Rect(Screen.width * .65f, Screen.height - 70, 120, 34), "Reset view")) ResetView();
-                if (GUI.Button(new Rect(Screen.width * .65f + 130, Screen.height - 70, 130, 34), "Close [Esc]")) RequestClose();
+                if (showDetails)
+                {
+                    string document = inspected ? inspected.DocumentText : string.Empty;
+                    body.font = ReadableFont(document);
+                    interpretation.font = ReadableFont(thoughts);
+                    float width = ReadingWidth();
+                    GUILayout.BeginArea(new Rect(Screen.width - width + 10, 61, width - 26, Mathf.Max(1, Screen.height - 117)));
+                    readingScroll = GUILayout.BeginScrollView(readingScroll);
+                    if (!string.IsNullOrWhiteSpace(document))
+                    {
+                        GUILayout.Label(document, body);
+                        GUILayout.Space(18);
+                    }
+                    GUILayout.Label("My impression", interpretation);
+                    GUILayout.Label(thoughts, interpretation);
+                    GUILayout.EndScrollView();
+                    GUILayout.EndArea();
+                }
+                float footer = Screen.height - 39;
+                GUI.Label(new Rect(18, footer + 4, Mathf.Max(1f, Mathf.Min(320f, Screen.width - 290f)), 28), "LMB drag · Rotate   Wheel · Zoom", hint);
+                if (Screen.width >= 720 && GUI.Button(new Rect(305, footer, 94, 28), "Reset view", action)) ResetView();
+                if (GUI.Button(new Rect(Screen.width - 272, footer, 146, 28),
+                    $"{Bindings.Name(Bindings.MenuConfirm)} · {(showDetails ? "Hide text" : "Read")}", action)) ToggleDetails();
+                if (GUI.Button(new Rect(Screen.width - 119, footer, 104, 28),
+                    $"{Bindings.Name(Bindings.Back)} · Close", action)) RequestClose();
             }
             finally { GUI.color = old; GUI.depth = depth; }
+        }
+        private static Font ReadableFont(string text)
+        {
+            var pixel = MenuUi.Font;
+            if (text != null)
+                foreach (char glyph in text)
+                    if (!char.IsWhiteSpace(glyph) && !pixel.HasCharacter(glyph)) return AshenUi.BodyFont;
+            return pixel;
         }
         public void SetWindowFocus(bool value)
         {
