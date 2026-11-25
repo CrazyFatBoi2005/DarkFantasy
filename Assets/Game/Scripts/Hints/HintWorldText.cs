@@ -420,7 +420,7 @@ namespace DarkFantasy.Hints
         private void LateUpdate()
         {
             if (Phase == HintTextPhase.Hidden || tmp == null) return;
-            if (ApplyGlyphDrift(tmp.textInfo, Time.unscaledTime))
+            if (ApplyGlyphOffsets(tmp.textInfo, Time.unscaledTime, true))
                 tmp.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
 
             if (anchor != HintTextAnchor.Floating) return;
@@ -436,11 +436,10 @@ namespace DarkFantasy.Hints
         private void OnPreRenderText(TMP_TextInfo info)
         {
             // TMP can rebuild the label after LateUpdate when the words, font or fade change.
-            if (Phase != HintTextPhase.Hidden)
-                ApplyGlyphDrift(info, Time.unscaledTime);
+            ApplyGlyphOffsets(info, Time.unscaledTime, Phase != HintTextPhase.Hidden);
         }
 
-        private bool ApplyGlyphDrift(TMP_TextInfo info, float seconds)
+        private bool ApplyGlyphOffsets(TMP_TextInfo info, float seconds, bool animate)
         {
             float amplitude = worldStyle != null ? worldStyle.GlyphDriftPerPoint : HintWorldStyle.DefaultGlyphDrift;
             bool moved = false;
@@ -453,8 +452,10 @@ namespace DarkFantasy.Hints
                 while (keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex + info.linkInfo[keyIndex].linkTextLength)
                     keyIndex++;
                 bool isKey = keyIndex < info.linkCount && i >= info.linkInfo[keyIndex].linkTextfirstCharacterIndex;
+                if (!isKey && !animate) continue;
                 float speed = 1.2f + (i % 3) * .13f;
-                var offset = isKey ? Vector3.zero
+                var offset = isKey
+                    ? (i < keycapOffsets.Length ? keycapOffsets[i] : Vector3.zero)
                     : Vector3.up * (amplitude * glyph.pointSize * Mathf.Sin(seconds * speed + i * 1.15f));
                 var vertices = info.meshInfo[glyph.materialReferenceIndex].vertices;
                 int first = glyph.vertexIndex;
