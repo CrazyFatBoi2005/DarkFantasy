@@ -36,6 +36,15 @@ namespace DarkFantasy.EditorTests
                     Assert.That(floor.OverviewBounds.Contains(landmark.Position), Is.True, landmark.Label);
             }
         }
+        [Test] public void ConveyorKeepsTheImageGenArtOnTheSurfaceOnly()
+        {
+            var atlas = AssetDatabase.LoadAssetAtPath<MapDefinition>("Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset");
+            var illustration = atlas.Floors[0].Illustration;
+            Assert.That(illustration, Is.Not.Null);
+            Assert.That((float)illustration.width / illustration.height,
+                Is.EqualTo(atlas.WorldBounds.width / atlas.WorldBounds.height).Within(.0001f));
+            Assert.That(atlas.Floors[1].Illustration, Is.Null);
+        }
         [Test] public void TwoPlayersRevealUnionOnSameFloor()
         {
             var map = new MapExploration(definition);

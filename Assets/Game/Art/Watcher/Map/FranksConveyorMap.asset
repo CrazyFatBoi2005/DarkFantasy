@@ -121,6 +121,7 @@ MonoBehaviour:
     markerHeight: 1
     plan: {fileID: -4685459088260422447}
     terrain: {fileID: 2800000, guid: 9f3d457e3cadf42ce92d4587323eb0e9, type: 3}
+    illustration: {fileID: 2800000, guid: 342c96a6ee175449ebea0249f7b7bc98, type: 3}
     overviewBounds:
       serializedVersion: 2
       x: -50
@@ -145,6 +146,7 @@ MonoBehaviour:
     markerHeight: -25
     plan: {fileID: -3329265660800617728}
     terrain: {fileID: 0}
+    illustration: {fileID: 0}
     overviewBounds:
       serializedVersion: 2
       x: -32

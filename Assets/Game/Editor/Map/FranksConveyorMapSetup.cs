@@ -16,6 +16,7 @@ namespace DarkFantasy.EditorTools
         const string ScenePath = "Assets/Game/Scenes/FranksConveyor.unity";
         const string DefinitionPath = "Assets/Game/Art/Watcher/Map/FranksConveyorMap.asset";
         const string TerrainPath = "Assets/Game/Art/Watcher/Map/FranksConveyorTerrain.png";
+        const string IllustrationPath = "Assets/Game/Art/Watcher/Map/FranksConveyorIllustrated.png";
         static readonly Rect Bounds = new Rect(-64, -192, 264, 344);
         const int SampleSize = 384;
 
@@ -42,6 +43,8 @@ namespace DarkFantasy.EditorTools
                     ("Yard", new Vector2(0, 29)), ("Lift", new Vector2(0, 89.5f)),
                     ("Castle", new Vector2(180, -7))
                 });
+                floors.GetArrayElementAtIndex(0).FindPropertyRelative("illustration").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(IllustrationPath);
                 SetFloor(floors.GetArrayElementAtIndex(1), definition, "lower", "Intake", -34, -13, -25,
                     new Rect(-32, 76, 91, 74), Lower, new[]
                 {

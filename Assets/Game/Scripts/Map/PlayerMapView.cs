@@ -324,10 +324,10 @@ namespace DarkFantasy.Map
             var d = session.Definition;
             MapScreenArt.DrawBackdrop();
             var viewport = MapScreenArt.Viewport;
-            screenArt.DrawPage(viewport);
             var planFloor = d.Floors[floor];
-            EnsureFog();
             var illustration = planFloor.Illustration;
+            screenArt.DrawPage(viewport, illustration != null);
+            EnsureFog();
             var source = illustration ? illustration : planFloor.Plan;
             var planTexture = source
                 ? screenArt.NightPlan(source, fog, revision, floor, !illustration && planFloor.Terrain, illustration != null)
@@ -352,23 +352,25 @@ namespace DarkFantasy.Map
             {
                 if (e.type == EventType.ScrollWheel)
                 {
-                    Vector2 anchor = ScreenToUv(e.mousePosition, rect);
-                    zoom = Mathf.Clamp(zoom * Mathf.Exp(-e.delta.y * .08f), 1f, 8f);
-                    size = initialSize * zoom;
-                    var zoomRect = CenteredMapRect(e.mousePosition, size, anchor);
-                    mapCenterUv = ClampMapCenter(ScreenToUv(viewportCenter, zoomRect));
-                    rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
+                    float nextZoom = Mathf.Clamp(zoom * Mathf.Exp(-e.delta.y * .08f), 1f, 8f);
+                    if (!Mathf.Approximately(nextZoom, zoom))
+                    {
+                        Vector2 anchor = ScreenToUv(e.mousePosition, rect);
+                        zoom = nextZoom;
+                        var zoomRect = CenteredMapRect(e.mousePosition, initialSize * zoom, anchor);
+                        mapCenterUv = ClampMapCenter(ScreenToUv(viewportCenter, zoomRect));
+                    }
                     e.Use();
                 }
                 if (e.type == EventType.MouseDrag && e.button == PanButton)
                 {
                     mapCenterUv = ClampMapCenter(ScreenToUv(viewportCenter - e.delta, rect));
-                    rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
                     e.Use();
                 }
                 if (e.type == EventType.MouseDown && e.button == PingButton && rect.Contains(e.mousePosition))
                 { session.RequestPing(floor, d.UvToWorld(ScreenToUv(e.mousePosition, rect))); e.Use(); }
             }
+            rect = CenteredMapRect(viewportCenter, initialSize * zoom, mapCenterUv);
             if (!illustration && planFloor.Terrain) GUI.DrawTexture(rect, planFloor.Terrain, ScaleMode.StretchToFill);
             if (planTexture) GUI.DrawTexture(rect, planTexture, ScaleMode.StretchToFill);
             if (Event.current.type == EventType.Repaint)

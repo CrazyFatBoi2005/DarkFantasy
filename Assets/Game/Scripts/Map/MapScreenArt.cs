@@ -55,15 +55,21 @@ namespace DarkFantasy.Map
             texture.SetPixels32(pixels); texture.Apply(false);
             return texture;
         }
-        internal static Rect Viewport => new Rect(Screen.width * .065f, Screen.height * .12f,
-            Screen.width * .87f, Screen.height * .76f);
+        internal static Rect Viewport => new Rect(0f, Screen.height * .12f, Screen.width, Screen.height * .76f);
 
         private static readonly Color AtlasShadow = new Color(.015f, .02f, .025f, 1f);
 
         internal static void DrawBackdrop() => Fill(new Rect(0, 0, Screen.width, Screen.height), AtlasShadow);
 
-        internal void DrawPage(Rect viewport)
-            => GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+        internal void DrawPage(Rect viewport, bool illustrated)
+        {
+            if (illustrated)
+            {
+                Color paperColor = new Color32(23, 28, 34, 255);
+                Fill(viewport, QualitySettings.activeColorSpace == ColorSpace.Linear ? paperColor.linear : paperColor);
+            }
+            else GUI.DrawTexture(viewport, paper, ScaleMode.StretchToFill, false);
+        }
 
         internal void DrawPageEdges(Rect viewport)
             => GUI.DrawTexture(viewport, pageEdges, ScaleMode.StretchToFill, true);
@@ -76,17 +82,16 @@ namespace DarkFantasy.Map
 
         private static Texture2D BuildPageEdges()
         {
-            const int side = 128;
-            var texture = new Texture2D(side, side, TextureFormat.RGBA32, false)
+            const int height = 128;
+            var texture = new Texture2D(1, height, TextureFormat.RGBA32, false)
                 { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[side * side];
+            var pixels = new Color32[height];
             Color32 shade = AtlasShadow;
-            for (int y = 0; y < side; y++)
-            for (int x = 0; x < side; x++)
+            for (int y = 0; y < height; y++)
             {
-                float edge = Mathf.Min(Mathf.Min(x, side - 1 - x), Mathf.Min(y, side - 1 - y)) / 6f;
+                float edge = Mathf.Min(y, height - 1 - y) / 6f;
                 shade.a = (byte)Mathf.RoundToInt(255f * (1f - Mathf.SmoothStep(0f, 1f, edge)));
-                pixels[y * side + x] = shade;
+                pixels[y] = shade;
             }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
@@ -118,11 +123,13 @@ namespace DarkFantasy.Map
         internal void DrawOverlay(Rect bounds, MapDefinition map, ref int floor, string[] pingStyles, ref int pingStyle,
             string toggleKey, string backKey, string panKey, string pingKey, out bool close)
         {
-            float left = bounds.x, right = bounds.xMax;
+            float gutter = Mathf.Clamp(bounds.width * .025f, 12f, 32f);
+            float left = bounds.x + gutter, right = bounds.xMax - gutter;
+            float controlWidth = right - left;
             float header = Mathf.Max(0f, bounds.y - 52f);
             GUI.Label(new Rect(left, header, 200f, 28f), "Night Atlas", title);
             GUI.Label(new Rect(right - 35f, header, 35f, 28f), "N ↑", caption);
-            var floorRow = new Rect(left, header + 28f, Mathf.Max(1f, bounds.width - 150f), 22f);
+            var floorRow = new Rect(left, header + 28f, Mathf.Max(1f, controlWidth - 150f), 22f);
             float floorWidth = Mathf.Min(80f, floorRow.width / map.Floors.Length);
             for (int i = 0; i < map.Floors.Length; i++)
             {
@@ -137,7 +144,7 @@ namespace DarkFantasy.Map
             float x = Hint(left, y, "Wheel", "Zoom") + 14f;
             x = Hint(x, y, panKey, "Pan") + 14;
             x = Hint(x, y, pingKey, "Ping") + 24f;
-            if (bounds.width < 480f) { y += 25f; x = left; }
+            if (controlWidth < 480f) { y += 25f; x = left; }
             x = Hint(x, y, toggleKey);
             x = Hint(x + 4f, y, backKey);
             close = GUI.Button(new Rect(x + 2f, y, 57f, 22f), "Close", button);
@@ -169,24 +176,30 @@ namespace DarkFantasy.Map
             if (!planMaterial)
             {
                 var shader = Resources.Load<Shader>("Map/NightPlan");
-                if (!shader) return illustrated ? null : texture;
+                if (!shader || !shader.isSupported) return illustrated ? null : texture;
                 planMaterial = new Material(shader) { name = "Night atlas ink" };
             }
-            if (plan && (plan.width != texture.width || plan.height != texture.height))
+            if (plan && (plan.width != texture.width || plan.height != texture.height || sourceIllustrated != illustrated))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
             source = texture;
             revealMask = fog;
             revealRevision = revision;
             revealFloor = floor;
             sourceIllustrated = illustrated;
-            plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32)
+            plan ??= new RenderTexture(texture.width, texture.height, 0, RenderTextureFormat.ARGB32,
+                illustrated ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.Default)
             { name = "Night atlas plan", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             planMaterial.SetTexture("_Fog", fog);
             planMaterial.SetFloat("_LandBackdrop", terrain ? 1f : 0f);
             planMaterial.SetFloat("_Illustrated", illustrated ? 1f : 0f);
             var previousTarget = RenderTexture.active;
             bool previousSrgb = GL.sRGBWrite;
-            try { Graphics.Blit(texture, plan, planMaterial); }
+            try
+            {
+                // The GUI converts this finished artwork to display color when drawing it.
+                if (illustrated) GL.sRGBWrite = false;
+                Graphics.Blit(texture, plan, planMaterial);
+            }
             finally { RenderTexture.active = previousTarget; GL.sRGBWrite = previousSrgb; }
             return plan;
         }
