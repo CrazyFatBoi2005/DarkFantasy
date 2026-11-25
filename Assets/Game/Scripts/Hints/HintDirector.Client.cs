@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -137,7 +138,7 @@ namespace DarkFantasy.Hints
         {
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
-            var control = keyboard[skipKey];
+            var control = keyboard[SkipKey];
             if (control == null || !control.wasPressedThisFrame) return;
             var run = VotableRun();
             if (run == null || run.LocalVoted) return;
@@ -176,7 +177,7 @@ namespace DarkFantasy.Hints
             skipStyle.fontSize = size;
             string label = run.LocalVoted ? "your vote: skip" : "skip";
             if (run.IsTeam) label += "  " + run.Votes + "/" + run.Listeners;
-            string key = skipKey.ToString().ToUpperInvariant();
+            string key = Bindings.Name(SkipKey);
             float cap = size * 1.7f, gap = size * .5f;
             float labelWidth = skipStyle.CalcSize(new GUIContent(label)).x;
             float total = cap + gap + labelWidth;

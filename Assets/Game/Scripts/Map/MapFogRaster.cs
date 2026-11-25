@@ -24,7 +24,7 @@ namespace DarkFantasy.Map
         }
         public void Reset()
         {
-            Array.Fill(Pixels, new Color32(12, 12, 12, 255)); applied = 0;
+            Array.Fill(Pixels, new Color32(255, 255, 255, 255)); applied = 0;
         }
         public void Apply(MapExploration exploration, int floor)
         {

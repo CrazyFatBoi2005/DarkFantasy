@@ -3,6 +3,7 @@ using DarkFantasy.Items;
 using DarkFantasy.Net;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Bindings = DarkFantasy.UI.ControlBindings;
 
 namespace DarkFantasy.Castle
 {
@@ -20,51 +21,35 @@ namespace DarkFantasy.Castle
     }
 
     /// <summary>
-    /// The one place that knows which key does what. This project has no input asset: every binding is a hard-coded key in the input
-    /// code, so each constant below cites its source and the code that reads it uses the same constant where it is ours
-    /// (orb, return vote). Bindings that ARE fields (the take key of <see cref="ItemHands"/>, the skip key of <see cref="HintDirector"/>)
-    /// are read at runtime, so the text never lies after someone changes them.
+    /// Resolves the project bindings used by castle prompts, with scene and player defaults where applicable.
     /// </summary>
     public static class CastleControls
     {
         /// <summary>PlayerBodyMover: <c>keyboard.spaceKey</c>.</summary>
-        public const Key JumpKey = Key.Space;
+        public static Key JumpKey => Bindings.KeyFor(Bindings.Action.Jump, Key.Space);
         /// <summary>PlayerBodyMover: <c>keyboard.leftShiftKey</c>.</summary>
-        public const Key SprintKey = Key.LeftShift;
+        public static Key SprintKey => Bindings.KeyFor(Bindings.Action.Sprint, Key.LeftShift);
         /// <summary>StealthTarget (the crouch/crawl and sneak): <c>keyboard.leftCtrlKey</c>.</summary>
-        public const Key CrouchKey = Key.LeftCtrl;
+        public static Key CrouchKey => Bindings.KeyFor(Bindings.Action.Crouch, Key.LeftCtrl);
         /// <summary>SkeletonBody.Update: <c>keys.eKey</c> (attach the loose skull to the body).</summary>
-        public const Key SkeletonKey = Key.E;
+        public static Key SkeletonKey => Bindings.KeyFor(Bindings.Action.AttachSkull, Key.E);
         /// <summary>ItemInspectionInput.Update: <c>rKey</c>.</summary>
-        public const Key InspectKey = Key.R;
+        public static Key InspectKey => Bindings.KeyFor(Bindings.Action.Inspect, Key.R);
         /// <summary>PlayerEquipmentPanel.Update: <c>tabKey</c>.</summary>
-        public const Key EquipmentKey = Key.Tab;
+        public static Key EquipmentKey => Bindings.KeyFor(Bindings.Action.Equipment, Key.Tab);
         /// <summary>The orb (NecromancerOrb) reads this constant.</summary>
-        public const Key OrbKey = Key.F;
+        public static Key OrbKey => Bindings.KeyFor(Bindings.Action.Orb, Key.F);
         /// <summary>DialogueInteractor.interactKey default (no public accessor exists, the field is private).</summary>
-        public const Key DialogueKey = Key.F;
+        public static Key DialogueKey => Bindings.KeyFor(Bindings.Action.Dialogue, Key.F);
         /// <summary>Hides the lab's instruction panel (lab only).</summary>
         public const Key LabHelpKey = Key.H;
         /// <summary>The return vote (CastleSessionRuntime) reads these constants.</summary>
-        public const Key VoteYesKey = Key.Enter;
-        public const Key VoteNoKey = Key.Backspace;
+        public static Key VoteYesKey => Bindings.KeyFor(Bindings.Action.VoteYes, Key.Enter);
+        public static Key VoteNoKey => Bindings.KeyFor(Bindings.Action.VoteNo, Key.Backspace);
         /// <summary>ItemHands.takeKey default, used only when no local body exists.</summary>
         public const Key TakeFallback = Key.E;
 
-        public static string Name(Key key)
-        {
-            switch (key)
-            {
-                case Key.Space: return "Space";
-                case Key.LeftCtrl: case Key.RightCtrl: return "Ctrl";
-                case Key.LeftShift: case Key.RightShift: return "Shift";
-                case Key.Enter: case Key.NumpadEnter: return "Enter";
-                case Key.Escape: return "Esc";
-                case Key.Backspace: return "Backspace";
-                case Key.Tab: return "Tab";
-                default: return key.ToString();
-            }
-        }
+        public static string Name(Key key) => Bindings.Name(key);
 
         /// <summary>The take / put down / throw key of the local body, read from its <see cref="ItemHands"/>.</summary>
         public static Key Take
@@ -73,7 +58,7 @@ namespace DarkFantasy.Castle
             {
                 var local = NetPlayer.Local;
                 var hands = local != null ? local.GetComponent<ItemHands>() : null;
-                return hands != null ? hands.InteractionKey : TakeFallback;
+                return hands != null ? hands.InteractionKey : Bindings.KeyFor(Bindings.Action.Take, TakeFallback);
             }
         }
 
@@ -84,7 +69,7 @@ namespace DarkFantasy.Castle
             {
                 var local = NetPlayer.Local;
                 var hands = local != null ? local.GetComponent<ItemHands>() : null;
-                if (hands == null) return ThrowFallback;
+                if (hands == null) return Bindings.KeyFor(Bindings.Action.Throw, ThrowFallback);
                 return hands.ThrowKey != Key.None ? hands.ThrowKey : hands.InteractionKey;
             }
         }
@@ -92,11 +77,13 @@ namespace DarkFantasy.Castle
         /// <summary>The shared player's throw key (ItemHands.throwKey on Player.prefab), used only when no local body exists.</summary>
         public const Key ThrowFallback = Key.Q;
 
-        public static Key Skip { get { var d = HintDirector.Instance; return d != null ? d.SkipKey : Key.X; } }
+        public static Key Skip { get { var d = HintDirector.Instance; return d != null ? d.SkipKey : Bindings.KeyFor(Bindings.Action.SkipHint, Key.X); } }
 
         public static CastleKeyNames Current() => new CastleKeyNames
         {
-            Move = "W A S D", Jump = Name(JumpKey), Sprint = Name(SprintKey), Crouch = Name(CrouchKey), Take = Name(Take), Throw = Name(Throw),
+            Move = string.Join(" ", Name(Bindings.KeyFor(Bindings.Action.Forward, Key.W)), Name(Bindings.KeyFor(Bindings.Action.Left, Key.A)),
+                Name(Bindings.KeyFor(Bindings.Action.Backward, Key.S)), Name(Bindings.KeyFor(Bindings.Action.Right, Key.D))),
+            Jump = Name(JumpKey), Sprint = Name(SprintKey), Crouch = Name(CrouchKey), Take = Name(Take), Throw = Name(Throw),
             Skeleton = Name(SkeletonKey), Inspect = Name(InspectKey), Equipment = Name(EquipmentKey), Orb = Name(OrbKey),
             Dialogue = Name(DialogueKey), VoteYes = Name(VoteYesKey), VoteNo = Name(VoteNoKey), Skip = Name(Skip),
         };

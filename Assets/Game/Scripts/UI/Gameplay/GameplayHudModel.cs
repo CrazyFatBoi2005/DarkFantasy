@@ -10,7 +10,8 @@ namespace DarkFantasy.UI
         public bool CanPickup;
         public Sprite HeldIcon;
         public HudBodyState Body;
-        public string Target, Action, Held, Hands, HeldAction, Message;
+        public string Target, PrimaryKey, PrimaryVerb, SecondaryKey, SecondaryVerb;
+        public string Held, HeldKey, HeldVerb, Message;
         public string MapAction, MicrophoneAction;
         public bool MicrophoneMuted;
         public static HudBodyState ResolveBody(bool dead, bool caught, bool escaped, bool rising, bool knocked, bool crawling)
@@ -19,7 +20,6 @@ namespace DarkFantasy.UI
         public static string SafeItemName(HeldItem item) => HeldItemPresentation.CaptionFor(item);
         public static bool CanPreview(HeldItem item)
             => item != null && (!item.TryGetComponent<ItemIdentity>(out var identity) || identity.IsKnown);
-        public static string PickupAction(string key) => string.IsNullOrEmpty(key) ? "" : key + " — Take";
         public static string BodyLabel(HudBodyState state)
         {
             switch (state)

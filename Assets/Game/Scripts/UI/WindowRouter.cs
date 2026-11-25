@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Locomotion;
@@ -135,7 +136,7 @@ namespace DarkFantasy.UI
                 Remove(window);
                 if (window is UnityEngine.Object owner && owner != null) window.CloseWindow();
             }
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) RouteBack();
+            if (Keyboard.current != null && Keyboard.current[Bindings.KeyFor(Bindings.Action.Back, Key.Escape)].wasPressedThisFrame) RouteBack();
         }
 
         private void LateUpdate()

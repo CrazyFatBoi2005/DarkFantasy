@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Characters;
 using DarkFantasy.Teeth;
 using DarkFantasy.Locomotion;
@@ -145,8 +146,8 @@ namespace DarkFantasy.Items
 
         // A presenter lease only affects legacy drawing, never gameplay input or physics.
         public Object HudPresentationOwner { get; set; }
-        public Key InteractionKey => takeKey;
-        public Key ThrowKey => throwKey;
+        public Key InteractionKey => Bindings.KeyFor(Bindings.Action.Take, takeKey);
+        public Key ThrowKey => Bindings.KeyFor(Bindings.Action.Throw, throwKey);
         public bool IsRemotePresentation => TryGetComponent<Unity.Netcode.NetworkObject>(out var network) && network.IsSpawned && !network.IsOwner;
         public HeldItem HudPickupTarget => isActiveAndEnabled && CanShowCursor() && Time.timeScale > 0f
             && held == null && reachingFor == null && focusedItem != null && !focusedItem.IsHeld ? focusedItem : null;
@@ -167,8 +168,8 @@ namespace DarkFantasy.Items
 
         public bool ArtifactCarryInputPending => IsChargingThrow || releasePending || reachingFor != null
             || (throwMotion != null && throwMotion.IsThrowing)
-            || (Keyboard.current != null && (Keyboard.current[takeKey].isPressed || Keyboard.current[takeKey].wasReleasedThisFrame
-                || throwKey != Key.None && (Keyboard.current[throwKey].isPressed || Keyboard.current[throwKey].wasReleasedThisFrame)));
+            || (Keyboard.current != null && (Keyboard.current[InteractionKey].isPressed || Keyboard.current[InteractionKey].wasReleasedThisFrame
+                || ThrowKey != Key.None && (Keyboard.current[ThrowKey].isPressed || Keyboard.current[ThrowKey].wasReleasedThisFrame)));
         public void SuppressCarryForArtifact() { CancelCharge(); throwMotion?.Cancel(); }
 
         public Transform RightSocket => UsesLeftHand && skeletonGrip != null ? skeletonGrip : (held != null && held.UsePalmContact && palmSocket != null ? palmSocket : rightSocket);
@@ -331,12 +332,12 @@ namespace DarkFantasy.Items
                 visiblePlacementAngles = snap ? HeavyPlacement.ResolveAngles(placementAngles, true)
                     : HeavyPlacement.ApproachAngles(visiblePlacementAngles, placementAngles, Time.deltaTime, placementRotationResponse);
             }
-            if (!keyboard[takeKey].isPressed && interactionPressConsumed)
+            if (!keyboard[InteractionKey].isPressed && interactionPressConsumed)
             {
                 interactionPressConsumed = false;
-                if (throwKey == Key.None) { CancelCharge(); return; }
+                if (ThrowKey == Key.None) { CancelCharge(); return; }
             }
-            else if (throwKey != Key.None && keyboard[takeKey].wasReleasedThisFrame)
+            else if (ThrowKey != Key.None && keyboard[InteractionKey].wasReleasedThisFrame)
             {
                 var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
                 if (!skeleton || !skeleton.ConsumeInteraction())
@@ -345,10 +346,10 @@ namespace DarkFantasy.Items
                     else if (!held.IsBulkyThrowable) Place();
                 }
             }
-            var key = keyboard[throwKey == Key.None ? takeKey : throwKey];
+            var key = keyboard[ThrowKey == Key.None ? InteractionKey : ThrowKey];
             if (key == null) { CancelCharge(); return; }
             if (pressedAt >= 0f && pressStartedWithItem && pressedItem != held) CancelCharge();
-            if (key.wasPressedThisFrame && (throwKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
+            if (key.wasPressedThisFrame && (ThrowKey == Key.None ? !interactionPressConsumed : held && held.CanThrow)) BeginPress();
             if (key.wasReleasedThisFrame && pressedAt >= 0f)
             {
                 // Resolve after the rig and head camera have updated, using this frame's pose.
@@ -375,7 +376,7 @@ namespace DarkFantasy.Items
             bool sameItem = itemAtPress != null && itemAtPress == held;
             CancelCharge();
             var skeleton = GetComponent<DarkFantasy.Skeleton.SkeletonBody>();
-            if (throwKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
+            if (ThrowKey == Key.None && skeleton != null && skeleton.ConsumeInteraction()) return;
             if (itemAtPress == null)
             {
                 if (held == null) TryTake();
@@ -383,10 +384,10 @@ namespace DarkFantasy.Items
             }
             if (!sameItem) return;
             if (held.UsesHeavyPlacement) { Place(); return; }
-            if ((throwKey != Key.None && !held.IsBulkyThrowable) ||
+            if ((ThrowKey != Key.None && !held.IsBulkyThrowable) ||
                 HeldItemMath.VerbForHold(seconds, throwHoldSeconds) == HeldItemMath.Verb.Throw)
             {
-                float power = Mathf.Max(throwKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
+                float power = Mathf.Max(ThrowKey == Key.None ? 0f : .32f, ThrowMath.PowerFraction(seconds, throwPeriod));
                 if (throwMotion == null || !throwMotion.BeginThrow(power)) ThrowWithPower(power);
             }
             else Place();
@@ -794,10 +795,10 @@ namespace DarkFantasy.Items
             if (held != null && held.UsesHeavyPlacement && CanShowCursor())
                 GUI.Box(new Rect(12f, Screen.height - 88f, 650f, 64f),
                     "Aim at a surface · E — put down\nWheel — rotate · R + mouse — tilt · Shift — 15° step");
-            if (held && held.CanThrow && throwKey != Key.None && CanShowCursor())
+            if (held && held.CanThrow && ThrowKey != Key.None && CanShowCursor())
                 GUI.Label(new Rect(16f, Screen.height - 42f, 390f, 30f), held.IsBulkyThrowable
-                    ? throwKey + " — release · hold " + throwKey + " — throw"
-                    : takeKey + " — put down · " + throwKey + " — throw");
+                    ? ThrowKey + " — release · hold " + ThrowKey + " — throw"
+                    : InteractionKey + " — put down · " + ThrowKey + " — throw");
             if (Time.time < messageUntil && CanShowCursor())
                 GUI.Box(new Rect((Screen.width - 520f) * .5f, Screen.height - 120f, 520f, 40f), interactionMessage);
             if (Event.current.type != EventType.Repaint || focusedItem == null

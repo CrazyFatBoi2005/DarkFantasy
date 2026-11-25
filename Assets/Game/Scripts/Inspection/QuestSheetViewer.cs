@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using DarkFantasy.UI;
 using UnityEngine;
@@ -49,7 +50,7 @@ namespace DarkFantasy.Inspection
             if (inspected == null || !inspected.gameObject.activeInHierarchy) { RequestClose(); return; }
             var keyboard = Keyboard.current; var mouse = Mouse.current;
             if (!focused) return;
-            if (Time.frameCount != openedFrame && keyboard != null && keyboard.tabKey.wasPressedThisFrame) RequestClose();
+            if (Time.frameCount != openedFrame && keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Equipment, Key.Tab)].wasPressedThisFrame) RequestClose();
             if (mouse != null)
             {
                 var p = mouse.position.ReadValue(); p.y = Screen.height - p.y;

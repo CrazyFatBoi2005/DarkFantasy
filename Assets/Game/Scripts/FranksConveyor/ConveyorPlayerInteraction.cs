@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Items;
 using DarkFantasy.UI;
 using UnityEngine;
@@ -81,7 +82,7 @@ namespace DarkFantasy.FranksConveyor
             }
             if (Bench && Keyboard.current != null)
             {
-                if (Keyboard.current.eKey.wasPressedThisFrame)
+                if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
                 {
                     GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                     Bench.Toggle(this);
@@ -98,7 +99,7 @@ namespace DarkFantasy.FranksConveyor
             }
             var target = Ladder ? null : RayTarget(new Ray(actionView.transform.position, actionView.transform.forward));
             focus = target && target.CanUse(this) ? target : null;
-            if (Keyboard.current.eKey.wasPressedThisFrame &&
+            if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame &&
                 TryGetComponent<DarkFantasy.Items.ItemHands>(out var hands) &&
                 (Ladder || focus || hands.Held && target && target.Action == FarmAction.WindowLadder))
                 hands.ConsumeInteractionPress();
@@ -106,16 +107,16 @@ namespace DarkFantasy.FranksConveyor
             if(focus!=previous){progress=0;previous=focus;}
             if (focus && focus.Action == FarmAction.Crank)
             {
-                if (Keyboard.current.eKey.isPressed) focus.UseHeld(this, Time.deltaTime);
+                if (Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].isPressed) focus.UseHeld(this, Time.deltaTime);
                 return;
             }
             bool hold=focus!=null&&(focus.Action==FarmAction.Feed||focus.Action==FarmAction.Pump||focus.Action==FarmAction.Brush);
             if(hold)
             {
-                progress=Keyboard.current.eKey.isPressed?progress+Time.deltaTime:0;
+                progress=Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].isPressed?progress+Time.deltaTime:0;
                 if(progress>=2.5f){focus.Use(this);progress=-1000;}
             }
-            else if(focus!=null&&Keyboard.current.eKey.wasPressedThisFrame)focus.Use(this);
+            else if(focus!=null&&Keyboard.current[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)focus.Use(this);
         }
         void OnGUI()
         {
@@ -126,9 +127,9 @@ namespace DarkFantasy.FranksConveyor
                 || hands.HudPresentationOwner is not GameplayHudPresenter hud
                 || !hud || !hud.ShowsPickupReticle)
                 GUI.Label(new Rect(Screen.width/2-5,Screen.height/2-8,15,20),"+");
-            if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),"E — stand up",style);
+            if (Bench) GUI.Box(new Rect(Screen.width/2-150,Screen.height-78,300,36),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — stand up",style);
             else if (Ladder) GUI.Box(new Rect(Screen.width/2-180,Screen.height-78,360,36),"W — climb up · S — climb down",style);
-            else if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),"E — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
+            else if(focus!=null) GUI.Box(new Rect(Screen.width/2-260,Screen.height-106,520,65),$"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — "+focus.Label+(progress>0?" · "+Mathf.CeilToInt(100*progress/2.5f)+"%":""),style);
         }
     }
 }

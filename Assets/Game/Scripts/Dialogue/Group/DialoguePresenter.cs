@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.EventFocus;
@@ -265,22 +266,22 @@ namespace DarkFantasy.Dialogue
                 if (kb.mKey.wasPressedThisFrame) ReducedMotion = !ReducedMotion;
                 if (voting && count > 0 && !local.Sent)
                 {
-                    if (kb.downArrowKey.wasPressedThisFrame) local.Selection = (local.Selection + 1 + count) % count;
-                    if (kb.upArrowKey.wasPressedThisFrame) local.Selection = local.Selection < 0 ? count - 1 : (local.Selection - 1 + count) % count;
+                    if (kb[Bindings.MenuNext].wasPressedThisFrame) local.Selection = (local.Selection + 1 + count) % count;
+                    if (kb[Bindings.MenuPrevious].wasPressedThisFrame) local.Selection = local.Selection < 0 ? count - 1 : (local.Selection - 1 + count) % count;
                     int digit = DigitPressed(kb);
                     if (digit >= 0 && digit < count) local.Selection = digit;
                     // Confirm is explicit; the selection stays changeable until then.
-                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) ConfirmVote(s, count);
+                    if (Bindings.ConfirmPressed(kb)) ConfirmVote(s, count);
                 }
                 // Esc or Backspace, held: cancel for everybody. A short Esc tap opens the system menu instead (nothing is voted).
-                if (kb.escapeKey.isPressed || kb.backspaceKey.isPressed)
+                if (kb[Bindings.Back].isPressed || kb.backspaceKey.isPressed)
                 {
                     cancelHeld += Time.unscaledDeltaTime;
-                    if (kb.escapeKey.isPressed) escHeld += Time.unscaledDeltaTime;
+                    if (kb[Bindings.Back].isPressed) escHeld += Time.unscaledDeltaTime;
                     if (cancelHeld >= cancelHoldSeconds) { cancelHeld = 0f; escHeld = -1000f; director.RequestCancel(s.SessionId); }
                 }
                 else cancelHeld = 0f;
-                if (kb.escapeKey.wasReleasedThisFrame)
+                if (kb[Bindings.Back].wasReleasedThisFrame)
                 {
                     if (escHeld > 0f && escHeld < tapSeconds) OpenSystemMenu();
                     escHeld = 0f;
@@ -359,13 +360,13 @@ namespace DarkFantasy.Dialogue
             int choice = -1;
             if (kb != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { director.RequestCancel(solo.RunId); return; }
+                if (kb[Bindings.Back].wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) { director.RequestCancel(solo.RunId); return; }
                 if (canAnswer)
                 {
-                    if (kb.downArrowKey.wasPressedThisFrame) soloSelection = (soloSelection + 1) % count;
-                    if (kb.upArrowKey.wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
+                    if (kb[Bindings.MenuNext].wasPressedThisFrame) soloSelection = (soloSelection + 1) % count;
+                    if (kb[Bindings.MenuPrevious].wasPressedThisFrame) soloSelection = (soloSelection + count - 1) % count;
                     choice = DigitPressed(kb); if (choice >= count) choice = -1;
-                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) choice = soloSelection;
+                    if (Bindings.ConfirmPressed(kb)) choice = soloSelection;
                 }
             }
             if (mouse != null && Cursor.lockState != CursorLockMode.Locked)

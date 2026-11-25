@@ -9,10 +9,12 @@ namespace DarkFantasy.UI
         [SerializeField] private Font font;
         [SerializeField] private Sprite panel;
         [SerializeField] private Sprite hand;
+        [SerializeField] private Sprite keycap;
         private Canvas canvas;
-        private RectTransform root, statusBox, heldBox, targetBox;
-        private Text state, target, action, held, hands, heldAction, message;
-        private Image heldIcon, pickupPalm;
+        private RectTransform root, heldBox, targetBox;
+        private RectTransform primaryAction, secondaryAction;
+        private Text target, held, heldAction, message, heldActionKey, primaryKey, primaryVerb, secondaryKey, secondaryVerb;
+        private Image heldIcon, heldActionKeycap, pickupPalm, primaryKeycap, secondaryKeycap;
         private RectTransform mapHint, microphoneHint;
         private Text mapAction, microphoneAction;
         private ControlHintArt microphoneIcon;
@@ -39,29 +41,31 @@ namespace DarkFantasy.UI
             var t=Rect(name,parent,size,new Vector2(0,1),pos).gameObject.AddComponent<Text>();
             t.font=font; t.fontSize=fontSize; t.color=color; t.raycastTarget=false; t.supportRichText=false;
             t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate;
+            // uGUI defaults to UpperLeft, which makes labels look visibly too high inside the
+            // compact pixel panels. All HUD labels start centred and specialised labels below
+            // can still choose their own horizontal alignment.
+            t.alignment=TextAnchor.MiddleLeft;
             return t;
         }
         private void Build()
         {
             if(canvas!=null)return;
-            if(font==null||panel==null||hand==null){Debug.LogError("[DarkFantasy] HUD art references missing.",this);return;}
+            if(font==null||panel==null||hand==null||keycap==null){Debug.LogError("[DarkFantasy] HUD art references missing.",this);return;}
             canvas=new GameObject("Gameplay HUD",typeof(RectTransform),typeof(Canvas)).GetComponent<Canvas>();
             canvas.transform.SetParent(transform,false);canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=30;canvas.pixelPerfect=true;
             root=Rect("HUD pixel grid",canvas.transform,new Vector2(960,540),new Vector2(.5f,.5f),Vector2.zero);
-            statusBox=Box("Body status",new Vector2(150,48),Vector2.zero,new Vector2(12,12));
-            Label(statusBox,"Caption",new Vector2(12,-8),new Vector2(126,14),10,Ash).text="STATUS";
-            state=Label(statusBox,"State",new Vector2(12,-24),new Vector2(126,20),14,Bone);
-            heldBox=Box("Held object",new Vector2(250,86),new Vector2(1,0),new Vector2(-12,12));
-            var slot=Rect("Active item slot",heldBox,new Vector2(60,60),new Vector2(0,1),new Vector2(10,-12));
+            heldBox=Box("Held object",new Vector2(196,56),new Vector2(1,0),new Vector2(-12,12));
+            var slot=Rect("Active item slot",heldBox,new Vector2(38,38),new Vector2(0,1),new Vector2(9,-9));
             var surface=slot.gameObject.AddComponent<Image>();surface.color=new Color32(5,6,9,180);surface.raycastTarget=false;
-            var frame=Rect("Slot frame",slot,new Vector2(60,60),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<EquipmentFrameGraphic>();
+            var frame=Rect("Slot frame",slot,new Vector2(38,38),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<EquipmentFrameGraphic>();
             frame.Configure(Ash,.7f,0,false);
-            heldIcon=Rect("Real item model",slot,new Vector2(54,54),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<Image>();
+            heldIcon=Rect("Real item model",slot,new Vector2(34,34),new Vector2(.5f,.5f),Vector2.zero).gameObject.AddComponent<Image>();
             heldIcon.preserveAspect=true;heldIcon.raycastTarget=false;heldIcon.enabled=false;
-            hands=Label(heldBox,"Hands",new Vector2(82,-8),new Vector2(156,14),10,Ash);
-            held=Label(heldBox,"Item",new Vector2(82,-24),new Vector2(156,28),14,Bone);
-            heldAction=Label(heldBox,"Actions",new Vector2(82,-54),new Vector2(156,26),10,Ash);
+            held=Label(heldBox,"Item",new Vector2(57,-5),new Vector2(128,22),14,Bone);
+            heldActionKeycap=Keycap("Action key",heldBox,new Vector2(57,-29),new Vector2(24,18),out heldActionKey);
+            heldAction=Label(heldBox,"Actions",new Vector2(85,-29),new Vector2(100,18),10,Ash);
+            heldBox.gameObject.SetActive(false);
             mapHint=Shortcut("Map shortcut",out mapAction,out var mapIcon);
             microphoneHint=Shortcut("Microphone shortcut",out microphoneAction,out microphoneIcon);
             microphoneIcon.Configure(true);
@@ -75,16 +79,32 @@ namespace DarkFantasy.UI
             pickupPalm.enabled = false;
 
             var promptOffset = new Vector2(0, -(pickupReticleSize * .5f + 3f + 25f));
-            targetBox = Rect("Interaction", canvas.transform, new Vector2(320, 50), screenCenter, promptOffset);
-            target = Label(targetBox, "Target", Vector2.zero, new Vector2(320, 22), 14, Bone);
-            target.alignment = TextAnchor.UpperCenter;
-            action = Label(targetBox, "Verb", new Vector2(0, -24), new Vector2(320, 22), 14, Bone);
-            action.alignment = TextAnchor.UpperCenter;
+            targetBox = Rect("Interaction", canvas.transform, new Vector2(360, 50), screenCenter, promptOffset);
+            target = Label(targetBox, "Target", Vector2.zero, new Vector2(360, 22), 14, Bone);
+            target.alignment = TextAnchor.MiddleCenter;
+            primaryAction=ActionPrompt("Primary action",targetBox,out primaryKeycap,out primaryKey,out primaryVerb);
+            secondaryAction=ActionPrompt("Secondary action",targetBox,out secondaryKeycap,out secondaryKey,out secondaryVerb);
             message=Label(root,"Feedback",Vector2.zero,new Vector2(450,46),14,Bone);
             var mr=message.rectTransform;mr.anchorMin=mr.anchorMax=mr.pivot=new Vector2(.5f,0);mr.anchoredPosition=new Vector2(0,112);
             message.alignment=TextAnchor.MiddleCenter;
             Font.textureRebuilt+=Rebuilt;Rebuilt(font);
             canvas.gameObject.SetActive(false);
+        }
+        private Image Keycap(string name,Transform parent,Vector2 position,Vector2 size,out Text label)
+        {
+            var image=Rect(name,parent,size,new Vector2(0,1),position).gameObject.AddComponent<Image>();
+            image.sprite=keycap;image.type=Image.Type.Sliced;image.raycastTarget=false;
+            label=Label(image.transform,"Label",Vector2.zero,size,10,Bone);label.alignment=TextAnchor.MiddleCenter;
+            return image;
+        }
+        private RectTransform ActionPrompt(string name,Transform parent,out Image cap,out Text key,out Text verb)
+        {
+            // Prompts form one centred row. Their widths come from the rendered verb, rather
+            // than two equal boxes that would leave the row visibly shifted to the right.
+            var group=Rect(name,parent,new Vector2(1,22),Vector2.zero,new Vector2(0,2));
+            cap=Keycap("Key",group,new Vector2(0,1),new Vector2(28,20),out key);
+            verb=Label(group,"Verb",new Vector2(38,0),new Vector2(1,22),14,Bone);
+            return group;
         }
         private void Rebuilt(Font f){if(f==font&&font.material!=null&&font.material.mainTexture!=null)font.material.mainTexture.filterMode=FilterMode.Point;}
         private RectTransform Shortcut(string name, out Text text, out ControlHintArt icon)
@@ -102,18 +122,77 @@ namespace DarkFantasy.UI
             bool visible=data.Visible&&isActiveAndEnabled;
             if(canvas.gameObject.activeSelf!=visible)canvas.gameObject.SetActive(visible);
             if(!visible){heldIcon.sprite=null;heldIcon.enabled=false;return;}
-            Set(state,GameplayHudModel.BodyLabel(data.Body));Set(held,data.Held);Set(hands,data.Hands);
-            Set(heldAction,data.HeldAction);Set(target,data.Target);Set(action,data.Action);Set(message,data.Message);
+            Set(held,data.Held);Set(heldAction,data.HeldVerb);Set(target,data.Target);Set(message,data.Message);
             Set(mapAction,data.MapAction);Set(microphoneAction,data.MicrophoneAction);
             mapHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MapAction));
             microphoneHint.gameObject.SetActive(!string.IsNullOrEmpty(data.MicrophoneAction));
             microphoneHint.anchoredPosition=new Vector2(-12,mapHint.gameObject.activeSelf?138:106);
             microphoneIcon.Configure(true,data.MicrophoneMuted);
-            heldIcon.sprite=data.HeldIcon;heldIcon.enabled=data.HeldIcon!=null;
-            bool interact=!string.IsNullOrEmpty(data.Action);
-            pickupPalm.enabled=interact && data.CanPickup;
+            bool holding=!string.IsNullOrEmpty(data.Held);
+            heldBox.gameObject.SetActive(holding);
+            heldIcon.sprite=holding ? data.HeldIcon : null;heldIcon.enabled=holding&&data.HeldIcon!=null;
+            heldActionKeycap.gameObject.SetActive(holding&&!string.IsNullOrEmpty(data.HeldKey));Set(heldActionKey,data.HeldKey);
+            if (heldActionKeycap.gameObject.activeSelf)
+            {
+                float width = FitKeycap(heldActionKeycap, heldActionKey, 24f);
+                var label = heldAction.rectTransform;
+                label.anchoredPosition = new Vector2(61f + width, -29f);
+                label.sizeDelta = new Vector2(Mathf.Max(1f, 124f - width), 18f);
+            }
+            bool primary=!string.IsNullOrEmpty(data.PrimaryVerb),secondary=!string.IsNullOrEmpty(data.SecondaryVerb);
+            primaryAction.gameObject.SetActive(primary);secondaryAction.gameObject.SetActive(secondary);
+            if(primary)
+            {
+                primaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.PrimaryKey));
+                Set(primaryKey,data.PrimaryKey);
+                Set(primaryVerb,data.PrimaryVerb);
+            }
+            if(secondary)
+            {
+                secondaryKeycap.gameObject.SetActive(!string.IsNullOrEmpty(data.SecondaryKey));
+                Set(secondaryKey,data.SecondaryKey);
+                Set(secondaryVerb,data.SecondaryVerb);
+            }
+            LayoutActions(primary,secondary);
+            pickupPalm.enabled=primary && data.CanPickup;
+            bool interact=primary||secondary;
             if(targetBox.gameObject.activeSelf!=interact)targetBox.gameObject.SetActive(interact);
             Layout(Screen.safeArea);
+        }
+        private void LayoutActions(bool showPrimary,bool showSecondary)
+        {
+            const float actionGap=18f;
+            float primaryWidth = showPrimary ? SizeAction(primaryAction, primaryKeycap, primaryKey, primaryVerb) : 0;
+            float secondaryWidth = showSecondary ? SizeAction(secondaryAction, secondaryKeycap, secondaryKey, secondaryVerb) : 0;
+            float rowWidth=primaryWidth+(showPrimary&&showSecondary?actionGap:0)+secondaryWidth;
+            float x=(targetBox.rect.width-rowWidth)*.5f;
+            if(showPrimary)
+            {
+                primaryAction.anchoredPosition=new Vector2(x,2);
+                x+=primaryWidth+actionGap;
+            }
+            if(showSecondary)
+            {
+                secondaryAction.anchoredPosition=new Vector2(x,2);
+            }
+        }
+
+        private static float FitKeycap(Image cap, Text key, float minimum)
+        {
+            float width = Mathf.Max(minimum, Mathf.Ceil(key.preferredWidth) + 12f);
+            cap.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            key.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            return width;
+        }
+
+        private static float SizeAction(RectTransform action, Image cap, Text key, Text verb)
+        {
+            float offset = cap.gameObject.activeSelf ? FitKeycap(cap, key, 28f) + 10f : 0f;
+            float width = offset + Mathf.Ceil(verb.preferredWidth) + 4f;
+            action.sizeDelta = new Vector2(width, 22);
+            verb.rectTransform.anchoredPosition = new Vector2(offset, 0);
+            verb.rectTransform.sizeDelta = new Vector2(width - offset, 22);
+            return width;
         }
         private static void Set(Text t,string value){value=value??"";if(t.text!=value)t.text=value;}
         public static float ResolveScale(Rect safe)

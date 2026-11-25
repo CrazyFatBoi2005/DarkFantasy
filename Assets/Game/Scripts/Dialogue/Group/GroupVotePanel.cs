@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
@@ -120,10 +121,10 @@ namespace DarkFantasy.Dialogue
         private void RenderBar(GroupSnapshot s, LocalVoteView local, bool voting, bool voted)
         {
             bool canConfirm = voting && !voted && !local.Sent && local.Selection >= 0 && local.Selection < s.Choices.Length;
-            bar.Buttons[0].Set(voted ? "Vote accepted" : local.Sent ? "Sending…" : "Confirm  (Enter)", voting, canConfirm, canConfirm);
+            bar.Buttons[0].Set(voted ? "Vote accepted" : local.Sent ? "Sending…" : $"Confirm  ({Bindings.Name(Bindings.MenuConfirm)})", voting, canConfirm, canConfirm);
             bar.Buttons[1].Set("Reduced motion: " + (local.ReducedMotion ? "on" : "off") + "  (M)", true, true, false);
             bar.SetCancel(local.CancelProgress > 0f ? "Cancelling for everyone…" : "Hold to cancel for everyone", local.CancelProgress);
-            bar.SetHint((voting && !voted ? "↑↓ / click — select · Confirm / Enter — vote" : "Waiting for everyone") + " · hold Esc — cancel · tap Esc — menu");
+            bar.SetHint((voting && !voted ? $"{Bindings.MenuNavigation} / click — select · {Bindings.Name(Bindings.MenuConfirm)} — vote" : "Waiting for everyone") + $" · hold {Bindings.Name(Bindings.Back)} — cancel · tap — menu");
         }
 
         private string ChosenHeader(GroupSnapshot s, ulong localId)
@@ -163,7 +164,7 @@ namespace DarkFantasy.Dialogue
             }
             if (local.Sent) return "Vote sent. Waiting for server confirmation" + Dots(local);
             if (!string.IsNullOrEmpty(local.Rejection)) return local.Rejection;
-            return local.Selection < 0 ? "Choose an answer" : "Press Confirm or Enter";
+            return local.Selection < 0 ? "Choose an answer" : $"Press Confirm or {Bindings.Name(Bindings.MenuConfirm)}";
         }
 
         // A waiting indicator that does not move when reduced motion is on.

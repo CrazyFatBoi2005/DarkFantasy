@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using DarkFantasy.Equipment;
 using UnityEngine;
@@ -143,7 +144,7 @@ namespace DarkFantasy.UI
             emptyInventory.alignment = TextAnchor.MiddleCenter;
             inventory.gameObject.SetActive(false);
             status = Label(frame, "Window status", "", 14, 42, 600, 760, 25, boneColor);
-            close = Button(frame, "Close", "ESC — close", 880, 598, 200, 26, () => { if (!Back()) onClose?.Invoke(); });
+            close = Button(frame, "Close", $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Back, UnityEngine.InputSystem.Key.Escape))} — close", 880, 598, 200, 26, () => { if (!Back()) onClose?.Invoke(); });
             close.targetGraphic.color = Color.clear;
             close.transform.Find("Frame").gameObject.SetActive(false);
             close.GetComponentInChildren<Text>().fontSize = 14;
@@ -237,9 +238,12 @@ namespace DarkFantasy.UI
                 }
             }
             RenderCard(); RenderCandidates();
+            string back = Bindings.Name(Bindings.Back);
+            string submit = Bindings.Name(Bindings.MenuConfirm);
+            string equipment = DarkFantasy.Castle.CastleControls.Name(DarkFantasy.Castle.CastleControls.EquipmentKey);
             status.text = data.Error ?? (data.Pending ? "Applying changes…" : !data.Ready ? "Loading equipment…" : data.Result ??
-                (inventoryOpen ? "Enter — inspect · Esc — back" : "Enter — open slot · Tab / Esc — close"));
-            close.GetComponentInChildren<Text>().text = inventoryOpen ? "ESC — back" : "ESC — close";
+                (inventoryOpen ? $"{submit} — inspect · {back} — back" : $"{submit} — open slot · {equipment} / {back} — close"));
+            close.GetComponentInChildren<Text>().text = back + (inventoryOpen ? " — back" : " — close");
         }
         private void RenderCard()
         {

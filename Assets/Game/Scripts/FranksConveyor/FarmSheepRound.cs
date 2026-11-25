@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Dialogue;
@@ -436,7 +437,7 @@ namespace DarkFantasy.FranksConveyor
                 }
                 if (kb.digit1Key.wasPressedThisFrame) Act(Command.Normal, inspecting);
                 else if (kb.digit2Key.wasPressedThisFrame) Act(Command.Anomaly, inspecting);
-                else if (kb.eKey.wasPressedThisFrame)
+                else if (kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
                 {
                     body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                     Act(Command.Release, inspecting);
@@ -449,7 +450,7 @@ namespace DarkFantasy.FranksConveyor
             if (bodyNearCage && hit.transform.IsChildOf(cage))
             {
                 focusedCage = true;
-                if (kb.eKey.wasPressedThisFrame)
+                if (kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
                 {
                     body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                     Act(Command.Cage, leading);
@@ -462,7 +463,7 @@ namespace DarkFantasy.FranksConveyor
             if (focusIndex < 0 || focusIndex >= flock.Count) return;
             focusedLead = focusIndex == leading;
             focusedSheep = leading < 0 && flock[focusIndex].Status == Step.Waiting;
-            if ((focusedLead || focusedSheep) && kb.eKey.wasPressedThisFrame)
+            if ((focusedLead || focusedSheep) && kb[Bindings.KeyFor(Bindings.Action.Take, Key.E)].wasPressedThisFrame)
             {
                 body.GetComponent<DarkFantasy.Items.ItemHands>()?.ConsumeInteractionPress();
                 Act(focusedLead ? Command.Release : Command.Inspect, focusIndex);
@@ -521,9 +522,9 @@ namespace DarkFantasy.FranksConveyor
             int count = (flock[0].Status == Step.Delivered ? 1 : 0) + (flock[1].Status == Step.Delivered ? 1 : 0);
             string task = !Briefed ? "Gather your whole party by Frank on the porch." : HouseClosed ? $"Flock inspection · {count}/2 delivered" : "Enter the house with your whole party. The yard exit is straight ahead.";
             GUI.Box(new Rect(18, 18, 435, 44), task, style);
-            string action = localSheep >= 0 ? "Mouse — turn head    1 — Healthy    2 — Quarantine    E — release"
-                : focusedCage ? "E — place in cage" : focusedLead ? "E — release sheep"
-                : focusedSheep ? "E — inspect sheep" : null;
+            string action = localSheep >= 0 ? $"Mouse — turn head    1 — Healthy    2 — Quarantine    {Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release"
+                : focusedCage ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — place in cage" : focusedLead ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — release sheep"
+                : focusedSheep ? $"{Bindings.Name(Bindings.KeyFor(Bindings.Action.Take, Key.E))} — inspect sheep" : null;
             if (action == null)
                 for (int i = 0; i < flock.Count; i++)
                     if (flock[i].Owner == NetworkManager.LocalClientId && flock[i].Status == Step.Leading)

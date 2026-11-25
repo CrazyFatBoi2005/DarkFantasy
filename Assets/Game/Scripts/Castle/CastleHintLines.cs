@@ -201,7 +201,7 @@ namespace DarkFantasy.Castle
 
         public const float StageAckSeconds = 1.2f;
 
-        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: [key:{k.Orb}]\nChoose: [key:↑] [key:↓] and [key:Enter]. Leave: [key:Esc]";
+        public static string OrbControl(CastleKeyNames k) => $"Enter the orb: [key:{k.Orb}]\nChoose: [key:@MenuPrevious|UpArrow] [key:@MenuNext|DownArrow] and [key:@MenuConfirm|Enter]. Leave: [key:@Back|Escape]";
 
         /// <summary>Shown while the hand holds something other than the stone near the stone. Only displayed when the hand really is occupied.</summary>
         public static string HandBusy(CastleKeyNames k) => $"Your hands are full. Put down the torch: {k.Take}";
