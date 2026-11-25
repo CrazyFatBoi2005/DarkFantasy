@@ -276,7 +276,7 @@ namespace DarkFantasy.Castle
         }
 
         /// <summary>
-        /// Server. A mistake: the player returns to the start of the obstacle. Currency, completed steps and rewards stay untouched
+        /// Server. A mistake: the player returns to the obstacle's retry point. Currency, completed steps and rewards stay untouched
         /// (the state only counts the mistake). A repeat inside the cooldown is ignored while the owner applies the teleport.
         /// </summary>
         public bool ReportMistake(ulong clientId, TutorialStep step)
@@ -457,6 +457,10 @@ namespace DarkFantasy.Castle
             if (stage != seen)
             {
                 stageSeen[key] = stage;
+                // Reaching the ledge proves the player is already on their own route.
+                // The spawn correction must no longer pull them back from the moat run-up.
+                if (step == TutorialStep.Jump && stage > 0)
+                    placedAt[id] = Math.Min(placedAt[id], now - spawnGraceSeconds);
                 if (!state.Progress.HasStep(id, step)) ServerStageChanged?.Invoke(id, step, stage);
             }
         }

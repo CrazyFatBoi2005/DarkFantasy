@@ -238,17 +238,33 @@ namespace DarkFantasy.EditorTests
 
                 yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > 0, 5f, "the server records the fall");
                 Assert.AreEqual(1, controller.ServerStage(me, TutorialStep.Jump), "falling preserves the basic jump practice");
-                Assert.That(Vector3.Distance(player.transform.position, start.position), Is.LessThan(1f), "retry starts after the practice ledge");
+                yield return Until(() => Vector3.Distance(player.transform.position, start.position) < 1f,
+                    5f, $"retry starts after the practice ledge at {start.position:F2}");
 
+                yield return new WaitForSecondsRealtime(1.3f); // the server's mistake cooldown
+                Teleport(start.position, dir);
+                yield return null;
+                yield return null;
                 Vector3 nearEdge = Centre(pit) - dir * (pit.Size.z * .5f);
                 int mistakes = controller.ServerMistakes(me, TutorialStep.Jump);
+                int jumpPresses = mover.JumpPressCount;
+                bool jumped = false;
                 Down(Key.W);
-                yield return Until(() => Vector3.Dot(nearEdge - player.transform.position, dir) < .38f && mover.IsGrounded,
-                    6f, "reach the moat edge at walking speed");
-                yield return Tap(Key.Space);
-                yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > mistakes || controller.StepDone(me, TutorialStep.Jump),
-                    6f, "a normal jump ends in the moat");
+                yield return Until(() =>
+                {
+                    Look(dir);
+                    float remaining = Vector3.Dot(nearEdge - player.transform.position, dir);
+                    if (!jumped && remaining is > 0f and < .5f && mover.IsGrounded)
+                    {
+                        Down(Key.Space);
+                        jumped = true;
+                    }
+                    else if (jumped && held.Contains(Key.Space)) Up(Key.Space);
+                    return pit.Contains(player.transform.position) || controller.ServerMistakes(me, TutorialStep.Jump) > mistakes
+                        || controller.StepDone(me, TutorialStep.Jump);
+                }, 8f, "a normal jump ends in the moat");
                 ReleaseAll();
+                Assert.Greater(mover.JumpPressCount, jumpPresses, "Space was registered");
                 Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "a jump without sprint cannot clear the moat");
                 Debug.Log("[Walkthrough] design: a walking jump falls short");
 

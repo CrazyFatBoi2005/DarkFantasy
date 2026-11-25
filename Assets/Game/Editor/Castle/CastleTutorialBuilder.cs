@@ -576,7 +576,7 @@ namespace DarkFantasy.EditorTools
             SetRef(jump, "sprintStart", sprintStart);
 
             jump.HintText.localPosition = new Vector3(start.x - TextSide, 2.1f, z - .15f);
-            Anchor(jump.transform, "HintText2", new Vector3(start.x - TextSide, 2.1f, gapEdge - 1.15f));
+            Anchor(jump.transform, "HintText2", new Vector3(start.x - .45f, 2.1f, gapEdge - 1.15f));
         }
 
         /// <summary>One obstacle group: <c>Corridor N/Obstacle Step/Start|End|HintPerch|HintText|Barrier</c>.</summary>
