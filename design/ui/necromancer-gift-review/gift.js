@@ -34,6 +34,8 @@ function canBuy(index) {
 
 function render(receipt = "") {
   const offer = offers[selected];
+  const focused = buttons[selected].getBoundingClientRect();
+  document.body.style.setProperty("--focus", ((focused.left + focused.width / 2) / innerWidth * 100) + "%");
   $("balance").textContent = favor;
   buttons.forEach((button, index) => {
     button.setAttribute("aria-pressed", String(index === selected));

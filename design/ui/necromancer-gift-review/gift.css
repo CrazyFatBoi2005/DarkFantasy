@@ -1,10 +1,12 @@
+@font-face { font-family: Inscription; src: url("../../../Assets/Game/Art/Wayfinding/CinzelDecorative-Regular.ttf"); }
+@font-face { font-family: Manuscript; src: url("../../../Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Regular.ttf"); }
 :root {
   color-scheme: dark;
-  --bone: #f1e6cc;
-  --muted: #bdbaa9;
-  --ash: #bdbaa9;
+  --bone: #c4d9ea;
+  --muted: #9daec6;
+  --ash: #a6c7df;
   --rule: #85867e54;
-  font-family: Departure, monospace;
+  font-family: Manuscript, serif;
   color: var(--bone);
   background: #050609;
 }
@@ -15,43 +17,38 @@ body {
   display: grid;
   place-items: center;
   isolation: isolate;
-  background:
-    radial-gradient(ellipse at 12% 5%, #2c2d35 0%, transparent 47%),
-    radial-gradient(ellipse at 84% 14%, #12151d 0%, transparent 38%),
-    radial-gradient(ellipse at 50% 45%, #2c2d35 0%, #050609 75%);
+  background: radial-gradient(ellipse at 50% 43%, #20132e, #0d0b19 57%, #050609 93%);
 }
-body::before, body::after {
-  content: "";
+.orb-glass {
   pointer-events: none;
   position: fixed;
-  z-index: -1;
-}
-body::before {
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23848996' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
-  opacity: .18;
-  mix-blend-mode: screen;
+  overflow: hidden;
+  z-index: -1;
+  background: radial-gradient(ellipse at var(--focus,50%) 54%, #48197365, transparent 37%);
 }
-body::after {
-  width: min(1120px, 103vw);
-  aspect-ratio: 1;
-  left: 50%;
-  top: 37%;
-  translate: -50% -50%;
+.orb-glass i {
+  position: absolute;
+  width: 130%;
+  height: 96%;
+  left: -15%;
+  top: -20%;
   border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 71% 79%, #050609 30%, transparent 72%),
-    radial-gradient(ellipse at 24% 29%, #85867e38 0, transparent 49%),
-    radial-gradient(ellipse at 49% 90%, #12151d 0, #12151d 61%, #42434880 70%, #85867e55 70.26%, transparent 71%);
-  box-shadow: 0 -8px 45px #595b592a;
-  opacity: .85;
+  transform: rotate(-13deg);
+  box-shadow: inset 0 -2px 3px #6badd96b, inset 0 -11px 25px #8c38fc30, 0 6px 18px #481973aa;
+  mask-image: linear-gradient(105deg, black, transparent 45%, #0004 66%, black);
+  animation: refraction 13s ease-in-out infinite alternate;
 }
+.orb-glass i:nth-child(2) { top: 18%; rotate: 30deg; scale: .94 1.12; animation-delay: -6s; opacity: .68; }
+.orb-glass i:nth-child(3) { top: 7%; rotate: -25deg; scale: 1.02 1.25; animation-delay: -10s; opacity: .55; }
+@keyframes refraction { to { transform: translate(1.5%,2%) rotate(-8deg) scale(1.035); } }
+@media (prefers-reduced-motion: reduce) { .orb-glass i { animation: none; } }
 main {
   width: min(1120px, 100%);
   padding: 34px clamp(13px, 4vw, 36px) 42px;
 }
-header { display: grid; grid-template-columns: auto 1fr; align-items: end; margin-bottom: clamp(16px, 4vh, 38px); }
-h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; color: #f1e6cc; text-shadow: 0 3px 30px #050609; }
+header { position: relative; text-align: center; padding-bottom: 38px; }
+h1 { margin: 0; font: 400 clamp(24px, 4.3vw, 64px)/1.2 Inscription, serif; color: #c5dff1; text-shadow: 0 0 25px #6badd96b; }
 .wallet { justify-self: end; margin: 0 3px 3px 0; color: var(--ash); font-size: clamp(12px, 1.5vw, 17px); white-space: nowrap; }
 .offers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(2px, .9vw, 11px); }
 .common { --rarity: #bdbaa9; }
@@ -66,13 +63,13 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   align-items: center;
   padding: 0 3px 10px;
   border: 1px solid transparent;
-  border-bottom-color: var(--rule);
-  background: linear-gradient(180deg, #12151d00, #12151d80);
+  border-bottom-color: transparent;
+  background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: clamp(8px, 1.1vw, 14px);
+  font-size: clamp(10px, 1.35vw, 18px);
 }
-.offer[aria-pressed="true"] { border-bottom-color: var(--rarity); z-index: 1; }
+.offer[aria-pressed="true"] { z-index: 1; }
 
 .offer:focus-visible, button:focus-visible { outline: 2px solid var(--bone); outline-offset: 4px; }
 .portrait {
@@ -81,7 +78,7 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse, color-mix(in srgb, var(--rarity) 33%, transparent), transparent 69%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--rarity) 14%, transparent), transparent 69%);
 }
 .portrait img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 4px #050609bf); }
 .portrait img {
@@ -91,7 +88,7 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
 }
 .offer[aria-pressed="true"] .portrait img {
   transform: translateY(-6%) translateZ(75px) scale(1.24);
-  filter: brightness(1.22) drop-shadow(0 12px 7px #050609cc);
+  filter: brightness(1.3) drop-shadow(0 1px 2px #6badd9aa) drop-shadow(0 7px 14px #8c38fc75);
 }
 @media (prefers-reduced-motion: reduce) {
   .portrait img { transition: none; }
@@ -106,7 +103,7 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   gap: 8px 20px;
   align-items: end;
   padding: 20px 0 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 0;
   padding-bottom: 18px;
 }
 .item-info { align-self: start; }
@@ -124,9 +121,10 @@ h1 { margin: 0; font: 600 clamp(52px, 8vw, 116px)/.88 "Gift Lettering", serif; c
   justify-content: center;
   gap: 8px;
   padding: 8px 12px;
-  color: #12151d;
-  background: var(--ash);
-  border: 1px solid var(--ash);
+  color: var(--bone);
+  background: linear-gradient(90deg, transparent, #48197370, transparent);
+  border: 0;
+  border-block: 1px solid #6badd95e;
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -144,7 +142,7 @@ dialog {
   box-shadow: 0 18px 120px #050609e8;
 }
 dialog::backdrop { background: #050609d9; }
-dialog h2 { margin: 0 0 12px; font: 600 43px/1 "Gift Lettering", serif; }
+dialog h2 { margin: 0 0 12px; font: 400 32px/1.15 Inscription, serif; }
 .confirm-selection { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .confirm-selection img { width: 49px; height: 49px; object-fit: contain; background: #bdbaa911; }
 #confirm-item { margin: 0; color: var(--rarity); }
@@ -157,3 +155,7 @@ dialog footer { display: flex; justify-content: space-between; gap: 10px; flex-w
   .offer { padding-inline: 1px; }
   .detail { grid-template-columns: 1fr; }
 }
+
+kbd { font-family: Departure, monospace; }
+.price, .wallet { color: #a6c7df; }
+.wallet { margin-top: 9px; }
