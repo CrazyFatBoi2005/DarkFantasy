@@ -828684,7 +828684,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: conveyor.rest
-  text: 'Lie down [key:E]'
+  text: 'Lie down [key:@Take|E]'
   anchor: 1
   widthMeters: 2.6
   maxHeightMeters: 0.9
@@ -828743,7 +828743,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Hints.HintWorldText
   id: conveyor.bell
-  text: 'Ring the bell [key:E]'
+  text: 'Ring the bell [key:@Take|E]'
   anchor: 1
   widthMeters: 2.8
   maxHeightMeters: 0.9
