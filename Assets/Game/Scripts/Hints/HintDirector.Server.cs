@@ -50,9 +50,13 @@ namespace DarkFantasy.Hints
         {
             var def = run.Def;
             var texts = new string[def.Lines.Length]; var keys = new string[def.Lines.Length]; var seconds = new float[def.Lines.Length];
+            var tempos = new float[def.Lines.Length];
             for (int i = 0; i < texts.Length; i++)
             {
-                texts[i] = def.Lines[i].Text ?? string.Empty; keys[i] = def.Lines[i].AudioKey ?? string.Empty; seconds[i] = HintAudio.LineSeconds(def.Lines[i]);
+                var line = def.Lines[i];
+                texts[i] = line.Text ?? string.Empty; keys[i] = line.AudioKey ?? string.Empty;
+                seconds[i] = HintAudio.LineSeconds(line, def.Speaker);
+                tempos[i] = line.VoiceTempo;
             }
             var message = new HintRunStartMsg
             {
@@ -60,7 +64,7 @@ namespace DarkFantasy.Hints
                 Audience = (byte)run.Audience, Focus = (byte)def.Focus, Arrival = (byte)def.Arrival,
                 Arrive = run.Timings.Arrive, Perch = run.Timings.Perch, Speak = run.Timings.Speak, Leave = run.Timings.Leave,
                 Listeners = run.ListenerCount,
-                Texts = string.Join(HintRunStartMsg.Separator.ToString(), texts), AudioKeys = string.Join(HintRunStartMsg.Separator.ToString(), keys), LineSeconds = seconds,
+                Texts = string.Join(HintRunStartMsg.Separator.ToString(), texts), AudioKeys = string.Join(HintRunStartMsg.Separator.ToString(), keys), LineSeconds = seconds, LineVoiceTempos = tempos,
             };
             if (HintRavenRoute.Find(def.RouteId) == null)
                 Debug.LogWarning("[Hints] Encounter '" + def.Id + "' has no raven route on the server (route id '" + def.RouteId + "'): timings are guessed and no raven path exists.", this);

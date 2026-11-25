@@ -41,7 +41,7 @@ namespace DarkFantasy.Hints
         /// <summary>Optional key resolved to an AudioClip by <c>HintAudio.Resolver</c>. Missing audio is the normal case.</summary>
         public string AudioKey;
         /// <summary>Explicit duration in seconds. 0 means: clip length if there is a clip, else reading time of the text.</summary>
-        public float Seconds;
+        public float Seconds, VoiceTempo;
     }
 
     /// <summary>Plain, engine-free description of one encounter. The Inspector component builds one of these.</summary>

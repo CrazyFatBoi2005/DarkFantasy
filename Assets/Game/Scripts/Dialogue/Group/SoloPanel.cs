@@ -30,10 +30,10 @@ namespace DarkFantasy.Dialogue
         public int RowAt(Vector2 point) => Visible ? list.RowAt(point) : -1;
         public bool LeaveHit(Vector2 point) => Visible && bar.ButtonAt(point) == 0;
 
-        public void Render(SoloNodeMsg node, int selection)
+        public void Render(SoloNodeMsg node, int selection, int visibleLength = int.MaxValue)
         {
             root.gameObject.SetActive(true);
-            caption.Set(node.Speaker, node.Text);
+            caption.Set(node.Speaker, node.Text, visibleLength);
             int count = node.Waiting ? 0 : Mathf.Min(node.Choices.Length, MaxRows);
             list.SetVisibleCount(count);
             for (int i = 0; i < count; i++)
@@ -42,6 +42,11 @@ namespace DarkFantasy.Dialogue
                 list.Set(i, (picked ? "› " : "") + (i + 1) + ". " + node.Choices[i].Text, "", picked ? RowState.Selected : RowState.Normal, Color.clear);
             }
             bar.Buttons[0].Set($"Leave conversation  ({Bindings.Name(Bindings.Back)})", true, true, false);
+            if (visibleLength < (node.Text?.Length ?? 0))
+            {
+                bar.SetHint($"{Bindings.Name(Bindings.MenuConfirm)} / click — show full line · {Bindings.Name(Bindings.Back)} — leave");
+                return;
+            }
             bar.SetHint(node.Waiting ? "You are speaking…" : $"{Bindings.MenuNavigation} / mouse — select · {Bindings.Name(Bindings.MenuConfirm)}, number, click — answer");
         }
     }

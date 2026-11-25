@@ -8,6 +8,7 @@
   "nodes": [
     {
       "id": "brief",
+      "voice_speed": 1.2,
       "speaker": "Frank",
       "text": "Everyone, come in. Go straight through the house to the yard. Hold a sheep by the wool behind its ear and look into its eyes.",
       "choices": [

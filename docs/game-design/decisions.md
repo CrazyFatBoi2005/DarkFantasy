@@ -456,3 +456,7 @@ The user requested one consistent interface language and selected English. Curre
 При общей гибели команда видит красную луну с контуром глаза. Голос и ворон убраны из этой сцены. Откат сохраняет существующие правила.
 
 В лавке все предложения видны сразу. Заголовок использует шрифт мировых подсказок, а редкость передаётся цветом названия и подсветкой предмета. Выбор компоновки и назначение редкости остаются на согласование. [Пять прототипов](../../design/ui/necromancer-gift-review/README.md).
+
+## 2026-11-25 — synthesized dialogue
+
+The user chose to reveal letters in time with the synthesized voice and to show the full current line on one press. Each speaker has a distinct tone, with tempo adjustable per line. Frank speaks more slowly and in a deep bass with slightly erratic timing. The exact mix and tuning can be judged in-game.

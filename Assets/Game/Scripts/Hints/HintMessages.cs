@@ -16,7 +16,7 @@ namespace DarkFantasy.Hints
         /// <summary>Phrases joined by the record separator (U+001E).</summary>
         public string Texts;
         public string AudioKeys;
-        public float[] LineSeconds;
+        public float[] LineSeconds, LineVoiceTempos;
 
         public const char Separator = '\u001E';
 
@@ -34,10 +34,11 @@ namespace DarkFantasy.Hints
             serializer.SerializeValue(ref Speak);
             serializer.SerializeValue(ref Leave);
             serializer.SerializeValue(ref Listeners);
-            if (serializer.IsWriter) { Texts = Texts ?? string.Empty; AudioKeys = AudioKeys ?? string.Empty; LineSeconds = LineSeconds ?? new float[0]; }
+            if (serializer.IsWriter) { Texts = Texts ?? string.Empty; AudioKeys = AudioKeys ?? string.Empty; LineSeconds = LineSeconds ?? System.Array.Empty<float>(); LineVoiceTempos = LineVoiceTempos ?? System.Array.Empty<float>(); }
             serializer.SerializeValue(ref Texts);
             serializer.SerializeValue(ref AudioKeys);
             serializer.SerializeValue(ref LineSeconds);
+            serializer.SerializeValue(ref LineVoiceTempos);
         }
     }
 }

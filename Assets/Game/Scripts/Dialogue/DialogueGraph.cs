@@ -26,6 +26,8 @@ namespace DarkFantasy.Dialogue
     [Serializable] public sealed class DialogueChoice
     {
         [SerializeField] private string id, text, next, effect;
+        [SerializeField] private float voice_speed;
+        public float VoiceTempo => voice_speed;
         public string Id => id; public string Text => text; public string Next => next;
         /// <summary>Optional scenario effect id. Group runs apply it exactly once when the choice is committed; Solo ignores it.</summary>
         public string Effect => effect;
@@ -33,6 +35,8 @@ namespace DarkFantasy.Dialogue
     [Serializable] public sealed class DialogueNode
     {
         [SerializeField] private string id, speaker, text;
+        [SerializeField] private float voice_speed;
+        public float VoiceTempo => voice_speed;
         [SerializeField] private string[] on_enter_set_flags, intellect_lines, alternate_texts;
         [SerializeField] private DialogueChoice[] choices;
         public string Id => id; public string Speaker => speaker; public string Text => text;

@@ -314,11 +314,14 @@ namespace DarkFantasy.Dialogue
             var m = run.Machine; run.WheelStart = 0;
             switch (m.Phase)
             {
-                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current)); break;
+                case GroupPhase.Line: run.Deadline = now + Math.Max(minLineSeconds, ReadingGroupLine(m.Current, run.SourceSpeaker)); break;
                 case GroupPhase.Voting: run.Deadline = double.MaxValue; break;
                 case GroupPhase.Unanimous: run.Deadline = now + unanimousHold; break;
                 case GroupPhase.Wheel: run.WheelStart = now + wheelLeadIn; run.Deadline = run.WheelStart + spinSeconds + resultHoldSeconds; break;
-                case GroupPhase.ChosenLine: run.Deadline = now + Reading(m.Current.Choices[m.Result.ChoiceIndex].Text); break;
+                case GroupPhase.ChosenLine:
+                    var chosen = m.Current.Choices[m.Result.ChoiceIndex];
+                    run.Deadline = now + SpokenReading(chosen.Text, "Watcher", chosen.VoiceTempo);
+                    break;
             }
         }
 
@@ -396,12 +399,17 @@ namespace DarkFantasy.Dialogue
         private static bool IsAlive(ulong clientId, NetworkObject body)
             => DialogueDeath.IsAlive(body) && (AliveCheck == null || AliveCheck(clientId));
 
-        private double ReadingGroupLine(DialogueNode node)
+        private double ReadingGroupLine(DialogueNode node, string sourceSpeaker)
         {
-            if (!node.HasIntellectLines) return Reading(node.Text);
-            return Math.Max(Reading(node.LineForIntellect(0)),
-                Math.Max(Reading(node.LineForIntellect(1)), Reading(node.LineForIntellect(2))));
+            string speaker = string.IsNullOrEmpty(node.Speaker) ? sourceSpeaker : node.Speaker;
+            if (!node.HasIntellectLines) return SpokenReading(node.Text, speaker, node.VoiceTempo);
+            return Math.Max(SpokenReading(node.LineForIntellect(0), speaker, node.VoiceTempo),
+                Math.Max(SpokenReading(node.LineForIntellect(1), speaker, node.VoiceTempo),
+                    SpokenReading(node.LineForIntellect(2), speaker, node.VoiceTempo)));
         }
+
+        private float SpokenReading(string text, string speaker, float tempo)
+            => DialogueVoiceTimeline.ReadingSeconds(text, speaker, tempo, Reading(text), maxReadingSeconds);
 
         private static GroupSnapshot LineForParticipant(GroupRun run, GroupSnapshot snapshot, ulong clientId)
         {
@@ -418,6 +426,7 @@ namespace DarkFantasy.Dialogue
                 SessionId = m.SessionId, Version = ++run.Version, Revision = m.Revision, Phase = (byte)m.Phase, SourceId = run.SourceId,
                 NodeId = m.Current != null ? m.Current.Id : "", Line = m.Current != null ? m.Current.Text : "", Notice = run.Notice ?? "",
                 NodeSpeaker = m.Current != null && !string.IsNullOrEmpty(m.Current.Speaker) ? m.Current.Speaker : run.SourceSpeaker,
+                VoiceTempo = m.Current?.VoiceTempo ?? 0f,
                 InitiatorId = m.Initiator, ChosenIndex = -1, WheelStart = run.WheelStart, SpinSeconds = spinSeconds, HoldSeconds = resultHoldSeconds,
                 // Never null, even for a local (host) delivery that skips serialization.
                 Choices = Array.Empty<ChoiceMsg>(), Voters = Array.Empty<VoterMsg>(), Sectors = Array.Empty<SectorMsg>(), ResultSpeakerName = "",
@@ -426,7 +435,7 @@ namespace DarkFantasy.Dialogue
             if (m.Current != null)
             {
                 s.Choices = new ChoiceMsg[m.Current.Choices.Count];
-                for (int i = 0; i < s.Choices.Length; i++) s.Choices[i] = new ChoiceMsg { Id = m.Current.Choices[i].Id, Text = m.Current.Choices[i].Text };
+                for (int i = 0; i < s.Choices.Length; i++) s.Choices[i] = new ChoiceMsg { Id = m.Current.Choices[i].Id, Text = m.Current.Choices[i].Text, VoiceTempo = m.Current.Choices[i].VoiceTempo };
             }
             if (m.Round != null)
             {
