@@ -11,7 +11,7 @@ namespace DarkFantasy.Inspection
         private readonly Canvas canvas;
         private readonly RawImage backdrop, item;
         private readonly ScrollRect reading;
-        private readonly Text note, impression;
+        private readonly Text title, note, impression;
 
         internal InspectionWindowView(Transform parent)
         {
@@ -21,6 +21,11 @@ namespace DarkFantasy.Inspection
             backdrop = Image("Camera still");
             MenuUi.Stretch(backdrop.rectTransform);
             item = Image("Item preview");
+            var heading = AshenUi.FramedPanel(canvas.transform, "Item title", Vector2.zero, new Vector2(16, -10), ornament: 4);
+            title = DialogueUi.Label(MenuUi.Rect("Title", heading.transform, Vector2.zero, Vector2.zero), 22, AshenUi.Bone, TextAnchor.MiddleLeft);
+            MenuUi.Stretch(title.rectTransform);
+            title.rectTransform.offsetMin = new Vector2(14, 0);
+            title.rectTransform.offsetMax = new Vector2(-14, 0);
 
             var bounds = MenuUi.Rect("Reading", canvas.transform, Vector2.zero, Vector2.zero);
             var viewport = MenuUi.Panel(bounds, "Reading viewport", Vector2.zero, Vector2.zero, Color.clear);
@@ -41,8 +46,10 @@ namespace DarkFantasy.Inspection
             Show(false);
         }
 
-        internal void SetReading(string document, string thoughts)
+        internal void SetReading(string itemName, string document, string thoughts)
         {
+            title.text = itemName;
+            title.font = QuestSheetViewer.ReadableFont(itemName);
             SetText(note, document);
             SetText(impression, thoughts);
         }
@@ -63,6 +70,8 @@ namespace DarkFantasy.Inspection
             backdrop.uvRect = world ? Crop(world, Screen.width / Mathf.Max(1f, Screen.height)) : new Rect(0, 0, 1, 1);
             item.texture = model;
             item.enabled = model;
+            var heading = (RectTransform)title.transform.parent;
+            heading.sizeDelta = new Vector2(Mathf.Min(Mathf.Max(1, Screen.width - 32), title.preferredWidth + 28), 40);
             if (model)
             {
                 float scale = Mathf.Min(preview.width / model.width, preview.height / model.height);
@@ -105,7 +114,7 @@ namespace DarkFantasy.Inspection
             label.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(value));
         }
 
-        private static Rect Crop(Texture texture, float screenAspect)
+        internal static Rect Crop(Texture texture, float screenAspect)
         {
             float textureAspect = (float)texture.width / texture.height;
             float width = Mathf.Min(1, screenAspect / textureAspect);

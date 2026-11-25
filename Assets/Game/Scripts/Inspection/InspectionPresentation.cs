@@ -7,8 +7,8 @@ namespace DarkFantasy.Inspection
     internal sealed class InspectionPresentation : IDisposable
     {
         private readonly Material material;
-        private RenderTexture backdrop, item;
-        internal Texture Backdrop => backdrop;
+        private RenderTexture blurredBackdrop, backdrop, item;
+        private Vector2 backdropFocus = new Vector2(-1f, -1f);
         internal bool IsAvailable => material;
 
         internal InspectionPresentation()
@@ -49,9 +49,9 @@ namespace DarkFantasy.Inspection
             var second = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
             try
             {
+                blurredBackdrop = MakeTarget(width, height, FilterMode.Bilinear);
                 backdrop = MakeTarget(width, height, FilterMode.Bilinear);
                 Blit(source, first);
-                material.SetFloat("_DarkenBackdrop", 0f);
                 var horizontal = new Vector4(2.3f, 0, 0, 0);
                 var vertical = new Vector4(0, 2.3f, 0, 0);
                 material.SetVector("_BlurDirection", horizontal);
@@ -60,15 +60,30 @@ namespace DarkFantasy.Inspection
                 Blit(second, first, 0);
                 material.SetVector("_BlurDirection", horizontal);
                 Blit(first, second, 0);
-                material.SetFloat("_DarkenBackdrop", 1f);
                 material.SetVector("_BlurDirection", vertical);
-                Blit(second, backdrop, 0);
+                Blit(second, blurredBackdrop, 0);
             }
             finally
             {
                 RenderTexture.ReleaseTemporary(first);
                 RenderTexture.ReleaseTemporary(second);
             }
+        }
+
+        internal Texture RenderBackdrop(Rect preview)
+        {
+            if (!blurredBackdrop || Screen.width <= 0 || Screen.height <= 0) return null;
+            var crop = InspectionWindowView.Crop(blurredBackdrop, (float)Screen.width / Screen.height);
+            var focus = new Vector2(
+                crop.x + preview.center.x / Screen.width * crop.width,
+                crop.y + (1f - preview.center.y / Screen.height) * crop.height);
+            if (focus != backdropFocus)
+            {
+                backdropFocus = focus;
+                material.SetVector("_SubjectCenter", new Vector4(focus.x, focus.y, 0f, 0f));
+                Blit(blurredBackdrop, backdrop, 2);
+            }
+            return backdrop;
         }
 
         internal Texture RenderItem(RenderTexture source)
@@ -103,6 +118,7 @@ namespace DarkFantasy.Inspection
 
         public void Dispose()
         {
+            Release(blurredBackdrop);
             Release(backdrop);
             Release(item);
             Release(material);

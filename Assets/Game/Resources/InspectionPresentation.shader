@@ -12,7 +12,7 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
         TEXTURE2D(_MainTex);
         float4 _MainTex_TexelSize;
         float4 _BlurDirection;
-        float _DarkenBackdrop;
+        float4 _SubjectCenter;
 
         struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
         struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -31,12 +31,22 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
             half3 color = Sample(uv).rgb * .227027;
             color += (Sample(uv + stepUV * 1.384615).rgb + Sample(uv - stepUV * 1.384615).rgb) * .316216;
             color += (Sample(uv + stepUV * 3.230769).rgb + Sample(uv - stepUV * 3.230769).rgb) * .070270;
+            return half4(color, 1);
+        }
+        half4 FinishBackdrop(Varyings input) : SV_Target
+        {
+            float2 uv = input.uv;
+            half3 color = Sample(uv).rgb;
             float2 edge = uv * 2 - 1;
             float vignette = smoothstep(.20, 2.0, dot(edge, edge));
-            color *= lerp(1.0, (.25 - .17 * vignette) * .92, _DarkenBackdrop);
+            float aspect = _MainTex_TexelSize.z / _MainTex_TexelSize.w;
+            float distanceFromItem = length((uv - _SubjectCenter.xy) * float2(aspect, 1));
+            float surround = 1 - smoothstep(.25, .84, distanceFromItem);
+            float peak = max(color.r, max(color.g, color.b));
+            color *= (.25 - .17 * vignette) * lerp(.84, .54, surround) / (1 + .65 * peak);
             #ifndef UNITY_COLORSPACE_GAMMA
             // The final texture is sampled by a screen-space overlay canvas.
-            if (_DarkenBackdrop > 0) color = LinearToSRGB(color);
+            color = LinearToSRGB(color);
             #endif
             return half4(color, 1);
         }
@@ -71,6 +81,14 @@ Shader "Hidden/DarkFantasy/InspectionPresentation"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Grade
+            ENDHLSL
+        }
+        Pass
+        {
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FinishBackdrop
             ENDHLSL
         }
     }

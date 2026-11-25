@@ -15,7 +15,6 @@ namespace DarkFantasy.Inspection
         [SerializeField] private Behaviour movement;
         [SerializeField] private Behaviour itemInput;
         private InspectableItem inspected;
-        private string itemTitle;
         private readonly List<Mesh> bakedMeshes = new List<Mesh>();
         private readonly List<Material> snapshotMaterials = new List<Material>();
         [SerializeField] private float rotationSensitivity = .35f;
@@ -28,7 +27,7 @@ namespace DarkFantasy.Inspection
         private Coroutine backdropCapture;
         private bool pendingClose, dragging, focused, showDetails;
         private int openedFrame;
-        private GUIStyle title, hint, action;
+        private GUIStyle hint, action;
         public bool IsOpen { get; private set; }
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
@@ -36,7 +35,7 @@ namespace DarkFantasy.Inspection
             if (IsOpen || !isActiveAndEnabled || text == null || item == null || WindowRouter.HasOpenWindows) return false;
             EnsurePreview(item.VisualRoot);
             inspected = item;
-            itemTitle = item.TryGetComponent<DarkFantasy.Items.HeldItem>(out var held)
+            string itemTitle = item.TryGetComponent<DarkFantasy.Items.HeldItem>(out var held)
                 ? DarkFantasy.Items.HeldItemPresentation.CaptionFor(held) : item.Title;
             showDetails = item.IsDocument;
             pendingClose = false;
@@ -45,7 +44,7 @@ namespace DarkFantasy.Inspection
             if (Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 view ??= new InspectionWindowView(transform);
-                view.SetReading(item.DocumentText, text);
+                view.SetReading(itemTitle, item.DocumentText, text);
                 view.ResetScroll();
                 presentation = new InspectionPresentation();
                 var hands = itemInput as ItemHands ?? GetComponentInParent<ItemHands>();
@@ -98,7 +97,8 @@ namespace DarkFantasy.Inspection
             var renderedItem = presentation?.RenderItem(target) ?? target;
             if (view != null && backdropCapture == null)
             {
-                view.Present(presentation?.Backdrop, renderedItem, PreviewRect(), ReadingWidth(), showDetails);
+                var preview = PreviewRect();
+                view.Present(presentation?.RenderBackdrop(preview), renderedItem, preview, ReadingWidth(), showDetails);
                 view.Show(true);
             }
         }
@@ -144,17 +144,23 @@ namespace DarkFantasy.Inspection
             cameraData.renderPostProcessing = false;
             cameraData.volumeLayerMask = 0;
             cameraData.renderShadows = false;
-            AddPreviewLight(new Vector3(-1.4f, 1.35f, -1.7f), new Color(1f, .82f, .64f), 2.2f);
-            AddPreviewLight(new Vector3(1.35f, .45f, .9f), new Color(.57f, .72f, 1f), 1.25f);
+            AddPreviewLight(new Vector3(-1.25f, .95f, -1.6f), new Color(1f, .87f, .72f), 5.8f, LightType.Spot);
+            AddPreviewLight(new Vector3(1.35f, .45f, .9f), new Color(.57f, .72f, 1f), .85f, LightType.Point);
             target = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { name = "Local quest preview", hideFlags = HideFlags.DontSave };
             target.Create(); previewCamera.targetTexture = target;
         }
-        private void AddPreviewLight(Vector3 position, Color color, float intensity)
+        private void AddPreviewLight(Vector3 position, Color color, float intensity, LightType lightType)
         {
             var light = new GameObject("Inspection light", typeof(Light)).GetComponent<Light>();
             light.transform.SetParent(previewRoot.transform, false);
             light.transform.localPosition = position;
-            light.type = LightType.Point;
+            light.transform.localRotation = Quaternion.LookRotation(-position);
+            light.type = lightType;
+            if (lightType == LightType.Spot)
+            {
+                light.spotAngle = 56;
+                light.innerSpotAngle = 31;
+            }
             light.color = color;
             light.intensity = intensity;
             light.range = 4.5f;
@@ -193,7 +199,7 @@ namespace DarkFantasy.Inspection
         {
             float width = Screen.width;
             if (showDetails) width -= ReadingWidth();
-            return new Rect(12f, 49f, Mathf.Max(1f, width - 24f), Mathf.Max(1f, Screen.height - 100f));
+            return new Rect(12f, 55f, Mathf.Max(1f, width - 24f), Mathf.Max(1f, Screen.height - 106f));
         }
 
         private static float ReadingWidth() => Mathf.Min(560f, Screen.width * .42f);
@@ -208,10 +214,8 @@ namespace DarkFantasy.Inspection
         private void OnGUI()
         {
             if (!IsOpen || !focused || backdropCapture != null) return;
-            if (title == null)
+            if (hint == null)
             {
-                title = new GUIStyle(GUI.skin.label) { fontSize = 22, wordWrap = true };
-                title.normal.textColor = AshenUi.Bone;
                 hint = new GUIStyle(GUI.skin.label) { font = MenuUi.Font, fontSize = 13 };
                 hint.normal.textColor = AshenUi.Bone;
                 action = new GUIStyle(hint) { alignment = TextAnchor.MiddleCenter };
@@ -222,8 +226,6 @@ namespace DarkFantasy.Inspection
             {
                 GUI.depth = -1500;
                 GUI.color = Color.white;
-                title.font = ReadableFont(itemTitle);
-                GUI.Label(new Rect(20, 13, Screen.width - 40, 36), itemTitle, title);
                 float footer = Screen.height - 39;
                 GUI.Label(new Rect(18, footer + 4, Mathf.Max(1f, Mathf.Min(320f, Screen.width - 290f)), 28), "LMB drag · Rotate   Wheel · Zoom", hint);
                 if (Screen.width >= 720 && GUI.Button(new Rect(305, footer, 94, 28), "Reset view", action)) ResetView();

@@ -1,5 +1,17 @@
 # Inspection and atlas in Unity
 
+## Inspection lighting and English copy
+
+The blurred gameplay backdrop darkens softly behind the subject and follows its screen position when reading opens. A warm spotlight from the upper left and a weaker cool rim light pick out the model’s shape. The item title uses the same shared panel as the reading sections. The Necromancer’s Note title and all three impressions are authored in English.
+
+| View | Before | After in Conveyor Solo Playtest |
+| --- | --- | --- |
+| Item, reading closed | [Before](shared-reading-closed.png) | [Spotlit Scholar’s Cap](spotlight-item.png) |
+| Item, reading open | [Before](shared-reading-item.png) | [Scholar’s Cap and impression](spotlight-reading.png) |
+| Note | [Before with sample document text](shared-reading-note.png) | [Production note and impression](spotlight-note.png) |
+
+The 1512 × 741 Play Mode capture opened the inspector directly with the Scholar’s Cap model and the production Quest Guide prefab. The cap uses sample impression text. The note shows its authored drawing and impression. The capture checked the note’s English title and all three intelligence variants.
+
 ## Reading sections
 
 The follow-up slightly darkens the camera still and gives each piece of reading a compact, translucent section. A note and a personal impression have separate headings and backings. Reading a regular item shows the impression section alone.
