@@ -1,12 +1,10 @@
-@font-face { font-family: Inscription; src: url("../../../Assets/Game/Art/Wayfinding/CinzelDecorative-Regular.ttf"); }
-@font-face { font-family: Manuscript; src: url("../../../Assets/Game/Art/Fonts/Resources/Fonts/PTSerif-Regular.ttf"); }
 :root {
   color-scheme: dark;
   --bone: #c4d9ea;
   --muted: #9daec6;
   --ash: #a6c7df;
   --rule: #85867e54;
-  font-family: Manuscript, serif;
+  font-family: Departure, monospace;
   color: var(--bone);
   background: #050609;
 }
@@ -19,36 +17,14 @@ body {
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 43%, #20132e, #0d0b19 57%, #050609 93%);
 }
-.orb-glass {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  z-index: -1;
-  background: radial-gradient(ellipse at var(--focus,50%) 54%, #48197365, transparent 37%);
-}
-.orb-glass i {
-  position: absolute;
-  width: 130%;
-  height: 96%;
-  left: -15%;
-  top: -20%;
-  border-radius: 50%;
-  transform: rotate(-13deg);
-  box-shadow: inset 0 -2px 3px #6badd96b, inset 0 -11px 25px #8c38fc30, 0 6px 18px #481973aa;
-  mask-image: linear-gradient(105deg, black, transparent 45%, #0004 66%, black);
-  animation: refraction 13s ease-in-out infinite alternate;
-}
-.orb-glass i:nth-child(2) { top: 18%; rotate: 30deg; scale: .94 1.12; animation-delay: -6s; opacity: .68; }
-.orb-glass i:nth-child(3) { top: 7%; rotate: -25deg; scale: 1.02 1.25; animation-delay: -10s; opacity: .55; }
-@keyframes refraction { to { transform: translate(1.5%,2%) rotate(-8deg) scale(1.035); } }
-@media (prefers-reduced-motion: reduce) { .orb-glass i { animation: none; } }
+.orb-glass { pointer-events: none; position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
+.portrait img, .confirm-selection img { image-rendering: pixelated; }
 main {
   width: min(1120px, 100%);
   padding: 34px clamp(13px, 4vw, 36px) 42px;
 }
 header { position: relative; text-align: center; padding-bottom: 38px; }
-h1 { margin: 0; font: 400 clamp(24px, 4.3vw, 64px)/1.2 Inscription, serif; color: #c5dff1; text-shadow: 0 0 25px #6badd96b; }
+h1 { margin: 0; font: 400 clamp(20px, 3.4vw, 48px)/1.2 Departure, monospace; color: #c5dff1; text-shadow: 0 0 25px #6badd96b; }
 .wallet { justify-self: end; margin: 0 3px 3px 0; color: var(--ash); font-size: clamp(12px, 1.5vw, 17px); white-space: nowrap; }
 .offers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(2px, .9vw, 11px); }
 .common { --rarity: #bdbaa9; }
@@ -67,7 +43,7 @@ h1 { margin: 0; font: 400 clamp(24px, 4.3vw, 64px)/1.2 Inscription, serif; color
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: clamp(10px, 1.35vw, 18px);
+  font-size: clamp(9px, 1vw, 14px);
 }
 .offer[aria-pressed="true"] { z-index: 1; }
 
@@ -142,7 +118,7 @@ dialog {
   box-shadow: 0 18px 120px #050609e8;
 }
 dialog::backdrop { background: #050609d9; }
-dialog h2 { margin: 0 0 12px; font: 400 32px/1.15 Inscription, serif; }
+dialog h2 { margin: 0 0 12px; font: 400 32px/1.15 Departure, monospace; }
 .confirm-selection { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .confirm-selection img { width: 49px; height: 49px; object-fit: contain; background: #bdbaa911; }
 #confirm-item { margin: 0; color: var(--rarity); }
