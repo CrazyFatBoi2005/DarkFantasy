@@ -173,6 +173,7 @@ This index records decisions supported by the current project and the item/throw
 
 - [Замок: учебный маршрут](castle-tutorial-spec.md) и [решения](dialogue-castle-decisions.md).
 - [Диалоги игроков](dialogue-system-spec.md) и [подключение](group-dialogue-runtime.md).
+- [Синтезированная речь персонажей](../superpowers/specs/2026-11-25-dialogue-voice-design.md).
 - [Подсказки некроманта: подключение](necromancer-hints-runtime.md).
 - [Фрэнк в игре: тело, походки, разговор, шаги](frank-character.md)
 - [Обучение в замке — список объектов с референсом](castle-tutorial/object-list.md) · [список звуков](../audio/castle-tutorial-sound-list.md)

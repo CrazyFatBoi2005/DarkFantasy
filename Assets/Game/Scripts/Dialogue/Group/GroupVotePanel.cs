@@ -76,7 +76,7 @@ namespace DarkFantasy.Dialogue
             return button == 0 ? FooterAction.Confirm : FooterAction.ToggleMotion;
         }
 
-        public void Render(GroupSnapshot s, ulong localId, LocalVoteView local)
+        public void Render(GroupSnapshot s, ulong localId, LocalVoteView local, int visibleLength = int.MaxValue)
         {
             root.gameObject.SetActive(true);
             var kind = s.Kind;
@@ -87,7 +87,7 @@ namespace DarkFantasy.Dialogue
             // The chosen line itself is shown over the player who speaks it (see SoloObserverLabels), not here.
             caption.Root.gameObject.SetActive(!chosen);
             if (unanimous) caption.Set("Unanimous", DialogueTexts.Chosen(chosenText));
-            else if (!chosen) caption.Set(s.NodeSpeaker, s.Line);
+            else if (!chosen) caption.Set(s.NodeSpeaker, s.Line, visibleLength);
 
             bool rows = voting || line;
             int count = rows ? Mathf.Min(s.Choices.Length, MaxRows) : 0;
@@ -116,6 +116,8 @@ namespace DarkFantasy.Dialogue
             info.gameObject.SetActive(counter.gameObject.activeSelf || status.gameObject.activeSelf || charisma.gameObject.activeSelf);
 
             RenderBar(s, local, voting, voted);
+            if ((line || voting) && visibleLength < (s.Line?.Length ?? 0))
+                bar.SetHint($"{Bindings.Name(Bindings.MenuConfirm)} / click — show full line · hold {Bindings.Name(Bindings.Back)} — cancel");
         }
 
         private void RenderBar(GroupSnapshot s, LocalVoteView local, bool voting, bool voted)

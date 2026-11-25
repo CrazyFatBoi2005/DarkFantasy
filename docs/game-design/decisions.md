@@ -457,6 +457,10 @@ The user requested one consistent interface language and selected English. Curre
 
 В лавке все предложения видны сразу. Заголовок использует шрифт мировых подсказок, а редкость передаётся цветом названия и подсветкой предмета. Выбор компоновки и назначение редкости остаются на согласование. [Пять прототипов](../../design/ui/necromancer-gift-review/README.md).
 
+## 2026-11-25 — synthesized dialogue
+
+The user chose to reveal letters in time with the synthesized voice and to show the full current line on one press. Each speaker has a distinct tone, with tempo adjustable per line. Frank speaks more slowly and in a deep bass with slightly erratic timing. The exact mix and tuning can be judged in-game.
+
 ## 2026-11-25 · Быстрый присед Watcher
 
 Обычное движение по Ctrl переходит на быстрые шаги на согнутых ногах. В приседе Watcher может поднимать и переносить двуручные предметы по действующим правилам тяжёлого хвата. Ползание после потери ноги остаётся отдельным состоянием.

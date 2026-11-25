@@ -7,10 +7,11 @@ namespace DarkFantasy.Dialogue
     public struct ChoiceMsg : INetworkSerializable
     {
         public string Id, Text;
+        public float VoiceTempo;
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             if (serializer.IsWriter) { Id = Id ?? ""; Text = Text ?? ""; }
-            serializer.SerializeValue(ref Id); serializer.SerializeValue(ref Text);
+            serializer.SerializeValue(ref Id); serializer.SerializeValue(ref Text); serializer.SerializeValue(ref VoiceTempo);
         }
     }
 
@@ -60,7 +61,7 @@ namespace DarkFantasy.Dialogue
         public SectorMsg[] Sectors;
         /// <summary>Server time at which the wheel starts to move; 0 when there is no wheel.</summary>
         public double WheelStart;
-        public float SpinSeconds, HoldSeconds;
+        public float SpinSeconds, HoldSeconds, VoiceTempo;
         /// <summary>Server time at which the current phase ends by itself; 0 while it waits for people (voting).</summary>
         public double PhaseEnd;
 
@@ -86,7 +87,7 @@ namespace DarkFantasy.Dialogue
             serializer.SerializeValue(ref TotalWeight); serializer.SerializeValue(ref WinningUnit); serializer.SerializeValue(ref WinnerSector);
             serializer.SerializeValue(ref Sectors);
             serializer.SerializeValue(ref WheelStart); serializer.SerializeValue(ref SpinSeconds); serializer.SerializeValue(ref HoldSeconds);
-            serializer.SerializeValue(ref PhaseEnd);
+            serializer.SerializeValue(ref PhaseEnd); serializer.SerializeValue(ref VoiceTempo);
         }
     }
 
@@ -114,6 +115,7 @@ namespace DarkFantasy.Dialogue
     {
         public int RunId, Revision;
         public string SourceId, Speaker, Text;
+        public float VoiceTempo, LineSeconds;
         public ChoiceMsg[] Choices;
         /// <summary>True while the chosen answer is being spoken; choices are not offered.</summary>
         public bool Waiting;
@@ -125,6 +127,7 @@ namespace DarkFantasy.Dialogue
             if (serializer.IsWriter) { SourceId = SourceId ?? ""; Speaker = Speaker ?? ""; Text = Text ?? ""; Choices = Choices ?? Array.Empty<ChoiceMsg>(); }
             serializer.SerializeValue(ref RunId); serializer.SerializeValue(ref Revision);
             serializer.SerializeValue(ref SourceId); serializer.SerializeValue(ref Speaker); serializer.SerializeValue(ref Text);
+            serializer.SerializeValue(ref VoiceTempo); serializer.SerializeValue(ref LineSeconds);
             serializer.SerializeValue(ref Choices); serializer.SerializeValue(ref Waiting); serializer.SerializeValue(ref Ended); serializer.SerializeValue(ref Closing);
         }
     }

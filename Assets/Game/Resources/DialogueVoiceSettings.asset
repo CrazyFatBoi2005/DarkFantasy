@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27d4fd39bd4942a8b1d7f2b154fed1df, type: 3}
+  m_Name: DialogueVoiceSettings
+  m_EditorClassIdentifier: Assembly-CSharp::DarkFantasy.Dialogue.DialogueVoiceSettings
+  volume: 0.6
+  defaultVoice:
+    speakers: []
+    pitchHz: 166
+    lettersPerSecond: 19
+    pulseSeconds: 0.055
+    grain: 0.24
+    irregularity: 0.14
+  voices:
+  - speakers:
+    - Frank
+    - "\u0424\u0440\u044D\u043D\u043A"
+    pitchHz: 53
+    lettersPerSecond: 8
+    pulseSeconds: 0.135
+    grain: 0.36
+    irregularity: 0.84
+  - speakers:
+    - Necromancer
+    - "\u041D\u0435\u043A\u0440\u043E\u043C\u0430\u043D\u0442"
+    pitchHz: 122
+    lettersPerSecond: 14
+    pulseSeconds: 0.072
+    grain: 0.18
+    irregularity: 0.16
+  - speakers:
+    - Raven
+    - "\u0412\u043E\u0440\u043E\u043D"
+    pitchHz: 364
+    lettersPerSecond: 20
+    pulseSeconds: 0.038
+    grain: 0.61
+    irregularity: 0.32
+  - speakers:
+    - Old Worker
+    - "\u0421\u0442\u0430\u0440\u044B\u0439 \u0420\u0430\u0431\u043E\u0447\u0438\u0439"
+    pitchHz: 148
+    lettersPerSecond: 17
+    pulseSeconds: 0.06
+    grain: 0.45
+    irregularity: 0.32
+  - speakers:
+    - "\u0421\u0442\u0440\u0430\u0436 \u0432\u043E\u0440\u043E\u0442"
+    - "\u0421\u0442\u0440\u0430\u0436"
+    pitchHz: 179
+    lettersPerSecond: 20
+    pulseSeconds: 0.048
+    grain: 0.42
+    irregularity: 0.18
+  - speakers:
+    - "\u0421\u0442\u0430\u0440\u044B\u0439 \u043F\u0440\u0438\u0432\u0440\u0430\u0442\u043D\u0438\u043A"
+    - "\u041F\u0440\u0438\u0432\u0440\u0430\u0442\u043D\u0438\u043A"
+    pitchHz: 139
+    lettersPerSecond: 15
+    pulseSeconds: 0.068
+    grain: 0.38
+    irregularity: 0.38
+  - speakers:
+    - Watcher
+    pitchHz: 224
+    lettersPerSecond: 19
+    pulseSeconds: 0.05
+    grain: 0.38
+    irregularity: 0.2
