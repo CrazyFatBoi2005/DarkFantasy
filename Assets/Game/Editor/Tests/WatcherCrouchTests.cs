@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
+using DarkFantasy.Net;
 using DarkFantasy.Stealth;
 using NUnit.Framework;
 using UHPA.Anatomy;
@@ -102,6 +103,10 @@ namespace DarkFantasy.EditorTests
             yield return new EnterPlayMode();
             if (!Application.isPlaying) yield return new EnterPlayMode();
 
+            foreach (var flow in Object.FindObjectsByType<PortalSessionFlow>()) flow.enabled = false;
+            foreach (var lobby in Object.FindObjectsByType<LobbyState>()) lobby.enabled = false;
+            foreach (var voice in Object.FindObjectsByType<DarkFantasy.Voice.VoiceRuntime>()) voice.enabled = false;
+
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.transform.position = -.5f * Vector3.up;
             floor.transform.localScale = new Vector3(20f, 1f, 20f);
@@ -119,6 +124,10 @@ namespace DarkFantasy.EditorTests
                 var guestOwner = guest.LocalClient.PlayerObject;
                 Assert.That(hostOwner, Is.Not.Null);
                 Assert.That(guestOwner, Is.Not.Null);
+                hostOwner.GetComponent<NetPlayer>().Teleport(Vector3.left * 2f, Quaternion.identity);
+                host.ConnectedClients[guest.LocalClientId].PlayerObject.GetComponent<NetPlayer>()
+                    .Teleport(Vector3.right * 2f, Quaternion.identity);
+                yield return Frames(20);
                 yield return VerifyPeerPosture(hostOwner, guest);
                 yield return VerifyPeerPosture(guestOwner, host);
             }
