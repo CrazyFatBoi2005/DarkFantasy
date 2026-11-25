@@ -31,7 +31,7 @@ namespace DarkFantasy.EditorTests
             foreach (var jump in root.GetComponentsInChildren<JumpObstacle>())
             {
                 var walls = jump.transform.Find("Shaft Wall Near").GetComponent<MeshRenderer>();
-                Assert.That(walls.sharedMaterial.color, Is.EqualTo(Color.black));
+                Assert.That(walls.sharedMaterial.color.g, Is.InRange(.055f, .075f));
                 Assert.That(walls.sharedMaterial.shader.name, Is.EqualTo("Universal Render Pipeline/Unlit"));
 
                 var rim = jump.transform.Find("Abyss Rim Mask");
@@ -43,6 +43,24 @@ namespace DarkFantasy.EditorTests
                 Assert.AreSame(walls.sharedMaterial, rim.GetComponent<MeshRenderer>().sharedMaterial);
                 Assert.AreSame(walls.sharedMaterial, depth.GetComponent<MeshRenderer>().sharedMaterial);
                 Assert.Less(depth.position.y, -CastleDimensions.FallRetryDepth);
+            }
+        }
+
+        [Test]
+        public void RouteTorchesStartDarkWithOneSpatialIgnitionSource()
+        {
+            var fixtures = root.GetComponentsInChildren<CastleRouteFlame>(true);
+            Assert.That(fixtures.Length, Is.EqualTo(60));
+            foreach (var fixture in fixtures)
+            {
+                Assert.That(PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(fixture),
+                    Is.EqualTo(CastleTutorialBuilder.RouteTorchPath));
+                Assert.That(fixture.GetComponentInChildren<Light>(true).enabled, Is.False);
+                Assert.That(fixture.transform.Find("PhotographicFire").gameObject.activeSelf, Is.False);
+                var source = fixture.GetComponentInChildren<AudioSource>(true);
+                Assert.That(source.clip, Is.Not.Null);
+                Assert.That(source.spatialBlend, Is.EqualTo(1f));
+                Assert.That(source.playOnAwake || source.loop, Is.False);
             }
         }
 
