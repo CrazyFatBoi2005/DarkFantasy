@@ -14,7 +14,7 @@ namespace DarkFantasy.Map
         private int revealFloor = -1;
         private bool sourceIllustrated;
         private readonly Texture2D panelCopy, keycapCopy;
-        private readonly Texture2D paper;
+        private readonly Texture2D paper, paperGrain;
         private readonly Texture2D pageEdges;
         private readonly GUIStyle caption, button, selectedButton, keycap, section;
         internal const float MarkerLabelHeight = 24f;
@@ -22,6 +22,7 @@ namespace DarkFantasy.Map
         internal MapScreenArt()
         {
             var assets = Resources.Load<AtlasUiAssets>("Map/AtlasUiAssets");
+            paperGrain = assets.PaperGrain;
             var body = assets.Hud.LabelFont;
             var ink = QualitySettings.activeColorSpace == ColorSpace.Linear ? GameplayHudView.Bone.linear : GameplayHudView.Bone;
             section = new GUIStyle();
@@ -243,6 +244,7 @@ namespace DarkFantasy.Map
                 var shader = Resources.Load<Shader>("Map/NightPlan");
                 if (!shader || !shader.isSupported) return illustrated ? null : texture;
                 planMaterial = new Material(shader) { name = "Night atlas ink" };
+                planMaterial.SetTexture("_PaperGrain", paperGrain);
             }
             if (plan && (plan.width != texture.width || plan.height != texture.height || sourceIllustrated != illustrated))
             { plan.Release(); UnityEngine.Object.Destroy(plan); plan = null; }
