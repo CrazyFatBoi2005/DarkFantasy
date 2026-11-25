@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -71,8 +72,19 @@ namespace DarkFantasy.UI
 
         public static void EnsureEventSystem()
         {
-            if (EventSystem.current != null) return;
-            new GameObject("Menu EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            var events = EventSystem.current;
+            var module = events != null
+                ? events.GetComponent<InputSystemUIInputModule>()
+                : new GameObject("Menu EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule)).GetComponent<InputSystemUIInputModule>();
+            var submit = module != null ? module.submit?.action : null;
+            if (submit == null || ControlBindings.MenuConfirm == Key.Enter) return;
+            string path = "<Keyboard>/" + ControlBindings.MenuConfirm;
+            foreach (var binding in submit.bindings)
+                if (string.Equals(binding.effectivePath, path, System.StringComparison.OrdinalIgnoreCase)) return;
+            bool enabled = submit.enabled;
+            if (enabled) submit.Disable();
+            submit.AddBinding(path);
+            if (enabled) submit.Enable();
         }
 
         public static Image Panel(Transform parent, string name, Vector2 size, Vector2 position, Color color)

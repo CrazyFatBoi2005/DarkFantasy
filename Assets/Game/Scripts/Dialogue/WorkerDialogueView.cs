@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -73,8 +74,8 @@ namespace DarkFantasy.Dialogue
                 answers[slot].color=selected?new Color(.10f,.105f,.115f):new Color(.78f,.76f,.69f);
                 strips[slot].color=selected?new Color(.77f,.74f,.65f,.98f):new Color(.055f,.065f,.08f,.95f);
             }
-            footer.text=HasMoreText?"Enter / Space / click — next   ·   "+(page+1)+" / "+pages.Count:
-                "↑↓ / mouse — select   Enter / 1–4 — answer   Esc — leave";
+            footer.text=HasMoreText?$"{Bindings.Name(Bindings.MenuConfirm)} / Space / click — next   ·   "+(page+1)+" / "+pages.Count:
+                $"{Bindings.MenuNavigation} / mouse — select   {Bindings.Name(Bindings.MenuConfirm)} / 1–4 — answer   {Bindings.Name(Bindings.Back)} — leave";
             if(!HasMoreText&&shown.Choices.Count>4)footer.text+="    "+(start+1)+"–"+Mathf.Min(start+4,shown.Choices.Count)+" / "+shown.Choices.Count;
         }
         public int ChoiceAt(Vector2 point, Camera camera)

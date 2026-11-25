@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using UnityEngine;
 
 namespace DarkFantasy.Dialogue
@@ -40,8 +41,8 @@ namespace DarkFantasy.Dialogue
                 bool picked = i == selection;
                 list.Set(i, (picked ? "› " : "") + (i + 1) + ". " + node.Choices[i].Text, "", picked ? RowState.Selected : RowState.Normal, Color.clear);
             }
-            bar.Buttons[0].Set("Leave conversation  (Esc)", true, true, false);
-            bar.SetHint(node.Waiting ? "You are speaking…" : "↑↓ / mouse — select · Enter, number, click — answer");
+            bar.Buttons[0].Set($"Leave conversation  ({Bindings.Name(Bindings.Back)})", true, true, false);
+            bar.SetHint(node.Waiting ? "You are speaking…" : $"{Bindings.MenuNavigation} / mouse — select · {Bindings.Name(Bindings.MenuConfirm)}, number, click — answer");
         }
     }
 }

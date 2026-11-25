@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using Unity.Netcode;
@@ -42,7 +43,7 @@ namespace DarkFantasy.Hints
         public ulong LocalClientId => NetworkManager != null ? NetworkManager.LocalClientId : 0UL;
         public bool IsServerActive => IsSpawned && IsServer;
         public int MaxLiveShields => maxLiveShields;
-        public Key SkipKey { get => skipKey; set => skipKey = value; }
+        public Key SkipKey { get => Bindings.KeyFor(Bindings.Action.SkipHint, skipKey); set => skipKey = value; }
         public bool EnforceBarriers { get => enforceBarriers; set => enforceBarriers = value; }
 
         /// <summary>The scheduler. Server only; null on a pure client.</summary>

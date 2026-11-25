@@ -67,11 +67,33 @@ namespace DarkFantasy.EditorTests
             }
             finally{Object.DestroyImmediate(go);}
         }
-        [TestCase("E","E — Take")]
-        [TestCase("F","F — Take")]
-        [TestCase("","")]
-        public void PickupPromptUsesTheActualInteractionBinding(string key,string expected)
-            => Assert.That(GameplayHudModel.PickupAction(key),Is.EqualTo(expected));
+        [Test]
+        public void CompactHudLabelsAreVerticallyCentredInsideTheirPanels()
+        {
+            var hud=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(EditorTools.GameplayHudBuilder.PrefabPath));
+            try
+            {
+                typeof(GameplayHudView).GetMethod("Build",BindingFlags.Instance|BindingFlags.NonPublic)
+                    .Invoke(hud.GetComponent<GameplayHudView>(),null);
+                foreach(var path in new[]{
+                    "Gameplay HUD/HUD pixel grid/Held object/Item",
+                    "Gameplay HUD/HUD pixel grid/Held object/Actions",
+                    "Gameplay HUD/Interaction/Target",
+                    "Gameplay HUD/Interaction/Primary action/Verb",
+                    "Gameplay HUD/Interaction/Secondary action/Verb"})
+                {
+                    var label=hud.transform.Find(path)?.GetComponent<Text>();
+                    Assert.That(label,Is.Not.Null,path);
+                    Assert.That(label.alignment,Is.EqualTo(TextAnchor.MiddleLeft).Or.EqualTo(TextAnchor.MiddleCenter),path);
+                }
+                Assert.That(hud.transform.Find("Gameplay HUD/HUD pixel grid/Body status"),Is.Null,
+                    "Body status is not gameplay information and must not occupy the HUD.");
+                hud.GetComponent<GameplayHudView>().Present(new GameplayHudModel { Visible=true });
+                Assert.That(hud.transform.Find("Gameplay HUD/HUD pixel grid/Held object").gameObject.activeSelf,Is.False,
+                    "The held-object panel should not show an empty hand or an empty slot.");
+            }
+            finally { Object.DestroyImmediate(hud); }
+        }
         [UnityTest]
         public IEnumerator LocalBindingReleasesLegacyHudAndRendersPixelView()
         {
@@ -97,8 +119,17 @@ namespace DarkFantasy.EditorTests
                     Assert.That(view.IsVisible,Is.False);Assert.That(hands.HudPresentationOwner,Is.Null);
                 }
                 presenter.enabled=false;Assert.That(hands.HudPresentationOwner,Is.Null);Assert.That(view.IsVisible,Is.False);
-                var model=new GameplayHudModel {Visible=true,Body=HudBodyState.Crawling,Target="Unknown item",Action="E — take · R — inspect",Held="Empty",Hands="RIGHT HAND"};
+                var model=new GameplayHudModel {Visible=true,CanPickup=true,Body=HudBodyState.Crawling,Target="Unknown item",PrimaryKey="E",PrimaryVerb="take",SecondaryKey="R",SecondaryVerb="inspect"};
                 view.Present(model);
+                Assert.That(view.ShowsPickupReticle,Is.True,"The skeleton palm must replace the crosshair while a pickup is targeted.");
+                Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Primary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("E"));
+                Assert.That(hud.transform.Find("Gameplay HUD/Interaction/Secondary action/Key/Label").GetComponent<Text>().text,Is.EqualTo("R"));
+                var interaction=hud.transform.Find("Gameplay HUD/Interaction") as RectTransform;
+                var primaryAction=hud.transform.Find("Gameplay HUD/Interaction/Primary action") as RectTransform;
+                var secondaryAction=hud.transform.Find("Gameplay HUD/Interaction/Secondary action") as RectTransform;
+                float rowStart=primaryAction.anchoredPosition.x;
+                float rowEnd=secondaryAction.anchoredPosition.x+secondaryAction.rect.width;
+                Assert.That(rowStart+rowEnd,Is.EqualTo(interaction.rect.width).Within(.01f),"The visible E/R action row must be centred as one unit.");
                 model.MapAction="M — Map";model.MicrophoneAction="P — Microphone OFF";model.MicrophoneMuted=true;
                 view.Present(model);
                 var mapHint=hud.transform.Find("Gameplay HUD/HUD pixel grid/Map shortcut");
@@ -112,7 +143,7 @@ namespace DarkFantasy.EditorTests
                 {
                     var safe=new Rect(20,30,size.x-40,size.y-60);
                     typeof(GameplayHudView).GetMethod("Layout",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(view,new object[]{safe});
-                    foreach(var name in new[]{"Body status","Held object","Map shortcut","Microphone shortcut"})
+                    foreach(var name in new[]{"Map shortcut","Microphone shortcut"})
                     {
                         var rect=hud.transform.Find("Gameplay HUD/HUD pixel grid/"+name) as RectTransform;
                         var corners=new Vector3[4];rect.GetWorldCorners(corners);
@@ -139,9 +170,9 @@ namespace DarkFantasy.EditorTests
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;
                     pixels.ReadPixels(new Rect(0,0,1600,896),0,0);pixels.Apply();
                     Directory.CreateDirectory("output/gameplay-hud");File.WriteAllBytes("output/gameplay-hud/unity-hud.png",pixels.EncodeToPNG());
-                    model.Target="";model.Action="";model.Body=HudBodyState.Standing;
-                    model.Hands="BOTH HANDS";model.Held="Heavy crate";
-                    model.HeldAction="E — put down\nWheel — rotate · R — tilt";
+                    model.Target="";model.PrimaryKey="";model.PrimaryVerb="";model.SecondaryKey="";model.SecondaryVerb="";model.Body=HudBodyState.Standing;
+                    model.Held="Heavy crate";
+                    model.HeldKey="E";model.HeldVerb="put down";
                     view.Present(model);
                     grid.anchoredPosition=Vector2.zero;grid.localPosition=Vector3.zero;grid.sizeDelta=new Vector2(800,448);grid.localScale=Vector3.one;c.scaleFactor=2;
                     Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=rt;

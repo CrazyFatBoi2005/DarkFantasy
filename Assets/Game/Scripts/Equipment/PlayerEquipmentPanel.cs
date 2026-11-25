@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.UI;
@@ -78,7 +79,7 @@ namespace DarkFantasy.Equipment
         {
             if (!CanUseWindow()) { CloseWindow(); return; }
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.tabKey.wasPressedThisFrame)
+            if (keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Equipment, Key.Tab)].wasPressedThisFrame)
             {
                 if (open && WindowRouter.IsTop(this)) CloseWindow();
                 else if (!open) OpenWindow();

@@ -1,0 +1,21 @@
+{
+  "bindings": [
+    { "action": "Back", "control": "Escape" },
+    { "action": "MapPan", "control": "RightMouse" },
+    { "action": "MapPing", "control": "LeftMouse" },
+    { "action": "Inspect", "control": "R" },
+    { "action": "Equipment", "control": "Tab" },
+    { "action": "Forward", "control": "W" },
+    { "action": "Left", "control": "A" },
+    { "action": "Backward", "control": "S" },
+    { "action": "Right", "control": "D" },
+    { "action": "Jump", "control": "Space" },
+    { "action": "Sprint", "control": "LeftShift" },
+    { "action": "Crouch", "control": "LeftCtrl" },
+    { "action": "AttachSkull", "control": "E" },
+    { "action": "Microphone", "control": "P" },
+    { "action": "MenuPrevious", "control": "UpArrow" },
+    { "action": "MenuNext", "control": "DownArrow" },
+    { "action": "MenuConfirm", "control": "Enter" }
+  ]
+}

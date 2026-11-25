@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System.Text;
 using DarkFantasy.Net;
 using DarkFantasy.Locomotion;
@@ -50,7 +51,8 @@ namespace DarkFantasy.UI
                 T("сеть ", "network ") + (online ? "online" : "offline") + "    " +
                 T("голос ", "voice ") + (voice ? T("подключён", "connected") : T("выкл", "off"));
             var hint = frame.Find("Prompt").GetComponent<Text>();
-            hint.text = T("> _     СТРЕЛКИ: ВЫБОР   ENTER: ВОЙТИ   ESC: НАЗАД", "> _     ARROWS: SELECT   ENTER: OPEN   ESC: BACK");
+            string backKey = Bindings.Name(Bindings.KeyFor(Bindings.Action.Back, Key.Escape));
+            hint.text = T($"> _     СТРЕЛКИ: ВЫБОР   ENTER: ВОЙТИ   {backKey}: НАЗАД", $"> _     ARROWS: SELECT   ENTER: OPEN   {backKey}: BACK");
             var privacy = frame.Find("Streamer privacy").GetComponentInChildren<Text>();
             privacy.text = RoomPrivacy.Enabled ? T("КОД СКРЫТ", "CODE HIDDEN") : T("КОД ВИДЕН", "CODE VISIBLE");
             privacy.color = RoomPrivacy.Enabled ? MenuUi.Gold : MenuUi.Muted;
@@ -89,7 +91,7 @@ namespace DarkFantasy.UI
             bool inLobby = activeScene == "Lobby";
             var keyboard = Keyboard.current;
             if (!inLobby && NetworkManager.Singleton != null && NetworkManager.Singleton.IsConnectedClient &&
-                keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
+                keyboard != null && keyboard[Bindings.KeyFor(Bindings.Action.Back, Key.Escape)].wasPressedThisFrame && !WindowRouter.BackConsumedThisFrame
                 && !WindowRouter.HasOpenWindows && !DarkFantasy.Dialogue.WorkerDialogueInteractor.ReservesEscape
                 && !DarkFantasy.Dialogue.DialoguePresenter.ReservesEscape && !DarkFantasy.Map.PlayerMapView.ConsumesLocalEscape
                 && !DarkFantasy.Castle.NecromancerOrb.ReservesEscape)
@@ -526,7 +528,8 @@ namespace DarkFantasy.UI
         void ControlsPage()
         {
             Heading("> controls", T("УПРАВЛЕНИЕ", "CONTROLS"), T("Клавиатура и мышь.", "Keyboard and mouse."));
-            string[] keys = { "W A S D", "MOUSE", "SHIFT", "SPACE", "E", "ESC" };
+            var binds = DarkFantasy.Castle.CastleControls.Current();
+            string[] keys = { binds.Move, "MOUSE", binds.Sprint, binds.Jump, binds.Take, Bindings.Name(Bindings.KeyFor(Bindings.Action.Back, Key.Escape)) };
             string[] values = { T("Движение", "Move"), T("Осмотреться", "Look around"), T("Бег", "Sprint"), T("Прыжок", "Jump"),
                 T("Поднять / использовать предмет", "Pick up / use held item"), T("Освободить / захватить курсор", "Release / lock cursor") };
             for (int i = 0; i < keys.Length; i++)

@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -227,7 +228,7 @@ namespace DarkFantasy.Locomotion
             var net = GetComponent<DarkFantasy.Net.NetPlayer>();
             if (net != null && net.IsSpawned && !net.IsOwner) { EndRecoveryLook(); return; }
             if (!DarkFantasy.UI.GameplayInputGate.Blocks(this) && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame
-                && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                && Keyboard.current != null && Keyboard.current[Bindings.Back].wasPressedThisFrame)
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
                     ? CursorLockMode.None : CursorLockMode.Locked;
@@ -404,7 +405,7 @@ namespace DarkFantasy.Locomotion
             bool jumpPressed = false;
 
             bool inputBlocked = DarkFantasy.UI.GameplayInputGate.Blocks(this);
-            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && !Autopilot && keyboard != null && keyboard.escapeKey.wasPressedThisFrame
+            if (!inputBlocked && !DarkFantasy.UI.WindowRouter.BackConsumedThisFrame && !Autopilot && keyboard != null && keyboard[Bindings.Back].wasPressedThisFrame
                 && DarkFantasy.Net.NetPlayer.Local == null && !DarkFantasy.Map.PlayerMapView.ConsumesEscape(this))
             {
                 Cursor.lockState = Cursor.lockState == CursorLockMode.Locked
@@ -438,10 +439,10 @@ namespace DarkFantasy.Locomotion
             {
                 if (crossControl.InputEnabled(skeleton) && keyboard != null)
                 {
-                    move = Vector2.ClampMagnitude(new Vector2((keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
-                        (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)), 1f);
-                    sprinting = keyboard.leftShiftKey.isPressed;
-                    jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
+                    move = Vector2.ClampMagnitude(new Vector2((keyboard[Bindings.KeyFor(Bindings.Action.Right, Key.D)].isPressed ? 1f : 0f) - (keyboard[Bindings.KeyFor(Bindings.Action.Left, Key.A)].isPressed ? 1f : 0f),
+                        (keyboard[Bindings.KeyFor(Bindings.Action.Forward, Key.W)].isPressed ? 1f : 0f) - (keyboard[Bindings.KeyFor(Bindings.Action.Backward, Key.S)].isPressed ? 1f : 0f)), 1f);
+                    sprinting = keyboard[Bindings.KeyFor(Bindings.Action.Sprint, Key.LeftShift)].isPressed;
+                    jumpPressed = keyboard[Bindings.KeyFor(Bindings.Action.Jump, Key.Space)].wasPressedThisFrame;
                 }
                 SetEventFocusLook(crossControl.ReferenceRotation(skeleton));
                 if (crossControl.CanAct(skeleton)) CatchUpBody(move, dt);
@@ -470,11 +471,11 @@ namespace DarkFantasy.Locomotion
 
                 move = Vector2.ClampMagnitude(
                     new Vector2(
-                        (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
-                        (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f)),
+                        (keyboard[Bindings.KeyFor(Bindings.Action.Right, Key.D)].isPressed ? 1f : 0f) - (keyboard[Bindings.KeyFor(Bindings.Action.Left, Key.A)].isPressed ? 1f : 0f),
+                        (keyboard[Bindings.KeyFor(Bindings.Action.Forward, Key.W)].isPressed ? 1f : 0f) - (keyboard[Bindings.KeyFor(Bindings.Action.Backward, Key.S)].isPressed ? 1f : 0f)),
                     1f);
-                sprinting = keyboard.leftShiftKey.isPressed;
-                jumpPressed = keyboard.spaceKey.wasPressedThisFrame;
+                sprinting = keyboard[Bindings.KeyFor(Bindings.Action.Sprint, Key.LeftShift)].isPressed;
+                jumpPressed = keyboard[Bindings.KeyFor(Bindings.Action.Jump, Key.Space)].wasPressedThisFrame;
 
                 Look(Mouse.current, dt);
                 CatchUpBody(move, dt);

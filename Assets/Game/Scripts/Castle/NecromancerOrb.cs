@@ -1,3 +1,4 @@
+using Bindings = DarkFantasy.UI.ControlBindings;
 using System;
 using System.Collections.Generic;
 using DarkFantasy.Equipment;
@@ -79,7 +80,7 @@ namespace DarkFantasy.Castle
                 menu.Tick();
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
                 localMenuOwner = this;
-                if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) { escapeFrame = Time.frameCount; controller.RequestExitOrb(); }
+                if (keyboard != null && keyboard[Bindings.Back].wasPressedThisFrame) { escapeFrame = Time.frameCount; controller.RequestExitOrb(); }
                 near = false;
                 return;
             }

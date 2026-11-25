@@ -65,6 +65,15 @@ namespace DarkFantasy.Dialogue
         public string EntryPhase => entryPhase ?? "";
         public string SpeakerName => speakerName;
         public string Prompt => prompt;
+        public string PromptFor(UnityEngine.InputSystem.Key binding)
+        {
+            if (string.IsNullOrEmpty(prompt)) return prompt;
+            const string separator = " — ";
+            int prefix = prompt.IndexOf(separator, System.StringComparison.Ordinal);
+            string description = prefix > 0 && System.Enum.TryParse<UnityEngine.InputSystem.Key>(prompt.Substring(0, prefix), true, out _)
+                ? prompt.Substring(prefix + separator.Length) : prompt;
+            return DarkFantasy.UI.ControlBindings.Name(binding) + separator + description;
+        }
         public float StartRadius => startRadius;
         public float InteractRadius => interactRadius;
         /// <summary>Explicit flag: allow a Group dialogue to run as Solo when the session has one player.</summary>
