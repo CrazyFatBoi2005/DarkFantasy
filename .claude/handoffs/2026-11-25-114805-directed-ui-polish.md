@@ -35,7 +35,7 @@ The user chose the running main-menu and inventory styles and approved the cross
 
 ## Immediate Next Steps
 
-1. Get the user's choice A–E from the gift-shop review before editing the runtime shop. Confirm the proposed rarity assignments and replace comparable test models with linked offer assets where available.
+1. Review the interactive `THE ORB` proposal with the user before editing the runtime shop. It supersedes the earlier A–E comparison. The proposal keeps all offers visible and adds an effect summary, a price and remaining-balance confirmation, cancellation, and an owned state. Confirm the rarity assignments and replace model stand-ins with linked offer assets where available.
 2. Verify the shared microphone meter with a real signal, and the party failure and checkpoint restoration with two clients.
 3. Keep the old equipment and item list, sheep interactions, and world hints. The sorting manifest belongs at the active clerk station.
 

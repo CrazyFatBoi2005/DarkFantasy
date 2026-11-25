@@ -1,15 +1,11 @@
-# Necromancer gift shop review
+# The Orb · purchase flow review
 
-Open [the review](index.html) locally. Choose A–E to inspect one layout at full width. Click an offer or use Left and Right while an offer has focus.
+Open [the interactive preview](index.html) as a local file. Click an offer or use arrow keys to select it. Use **Buy** or **Enter** to open confirmation, then confirm or return to the same selection. Use **Esc** to cancel the confirmation.
 
-| Layout | Presentation |
-| --- | --- |
-| A | Suspended objects with soft colored halos |
-| B | Individual cabinet compartments |
-| C | A continuous strip with dividers |
-| D | Name and rarity line above each object |
-| E | Objects on low altar pedestals |
+The demo opens with 80 Favor. The 90-Favor amulet shows the insufficient-balance state. Add `?item=7&favor=90` to review purchasing it with the exact required balance. Reloading the page resets the demo.
 
-Each shows the current seven offers and prices. The model previews were rendered from existing Unity assets. The amulet uses the equipment atlas. Catalog entries without linked models use comparable assets, including the pot hat for the Jester’s Cap. Rarity assignments are for comparison only.
+Effects and prices are transcribed from the [equipment assets](../../../Assets/Game/Data/Equipment) and [CastleRules](../../../Assets/Game/Scripts/Castle/CastleRules.cs). The confirmation and inventory receipt run locally in the preview. The models and proposed rarity colors come from the earlier review.
 
-The heading uses the in-world hint font, [Grenze Gotisch SemiBold](../../../Assets/Game/Resources/Hints/GrenzeGotisch-OFL.txt). Labels use the existing gallery’s embedded Departure Mono, sourced from the HUD. Chrome verified both font faces, all 35 images, one-row geometry and keyboard selection at 1280, 1920 and 390 pixels wide.
+The heading uses [Grenze Gotisch SemiBold](../../../Assets/Game/Resources/Hints/GrenzeGotisch-OFL.txt), the in-world hint font. Labels use embedded Departure Mono from the HUD.
+
+[Browse and compare the captured states](../../../docs/validation/ui-directed/README.md).

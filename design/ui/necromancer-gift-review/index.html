@@ -2,11 +2,41 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Necromancer gift shop · layout review</title>
+<title>Necromancer’s Orb</title>
 <link rel="stylesheet" href="../overnight-review/review-font.css">
 <link rel="stylesheet" href="gift-font.css">
 <link rel="stylesheet" href="gift.css">
-<nav aria-label="Review layouts"></nav>
-<main></main>
+<main>
+  <header>
+    <h1>THE ORB</h1>
+    <div class="wallet"><span aria-hidden="true">◈</span> <output id="balance"></output> <span>Favor</span></div>
+  </header>
+  <div class="offers" role="group" aria-label="Offers"></div>
+  <section class="detail" aria-label="Selected item">
+    <div class="item-info" aria-live="polite">
+      <p id="item-slot"></p>
+      <h2 id="item-name"></h2>
+      <ul id="effects"></ul>
+    </div>
+    <div class="purchase">
+      <p id="message" role="status"></p>
+      <button id="buy" class="action"><kbd>Enter</kbd><span></span></button>
+    </div>
+  </section>
+</main>
+<dialog aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">Confirm purchase</h2>
+    <div class="confirm-selection"><img id="confirm-image" alt=""><p id="confirm-item"></p></div>
+    <dl>
+      <div><dt>Cost</dt><dd id="confirm-cost"></dd></div>
+      <div><dt>Favor left</dt><dd id="confirm-left"></dd></div>
+    </dl>
+    <footer>
+      <button value="cancel" class="action back"><kbd>Esc</kbd> Back</button>
+      <button value="buy" class="action" id="confirm-buy" autofocus><kbd>Enter</kbd> Confirm</button>
+    </footer>
+  </form>
+</dialog>
 <script src="gift.js"></script>
 </html>

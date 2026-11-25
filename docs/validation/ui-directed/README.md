@@ -2,9 +2,11 @@
 
 ## Necromancer gift shop
 
-[Open the gallery](../../../design/ui/necromancer-gift-review/index.html) locally. [Comparison sheet](shop-comparison.png) · [A](shop-a.png) · [B](shop-b.png) · [C](shop-c.png) · [D](shop-d.png) · [E](shop-e.png).
+[Open the interactive purchase flow](../../../design/ui/necromancer-gift-review/index.html) locally. [Selection and effects](orb-selection.png) · [Confirmation](orb-confirm.png) · [Insufficient Favor](orb-affordability.png) · [Equipment receipt](orb-owned.png).
 
-All five 1280 × 720 gallery frames show the same seven offers and prices. Chromium opened the gallery as a local file and checked both embedded fonts, all 35 images, the single row and keyboard selection at 1280, 1920 and 390 pixels wide. Model stand-ins and proposed rarity assignments are documented in the gallery.
+Chromium verified both fonts, all seven thumbnails, one-row geometry at widths 390, 1280 and 1920, mouse and keyboard input, cancellation, insufficient and exact balances, and protection from a duplicate purchase. The currency and inventory are simulated in this preview.
+
+Earlier design reference: [original five-layout sheet](shop-comparison.png). Its models and rarity palette were reused for the new UI study.
 
 ## Unity
 
