@@ -171,7 +171,7 @@ namespace DarkFantasy.EditorTools
             public readonly Vector3 Origin;
             public readonly bool Lab;
             public Transform Root, ReturnPoint;
-            public Material Stone, Floor, Wood, Hazard, Mark, Glow, WatcherMat;
+            public Material Stone, Floor, HallPaving, Vault, Moat, Wood, Hazard, Mark, Glow, WatcherMat;
             public readonly Transform[] Spawns = new Transform[CastleLayout.MaxCorridors];
             public readonly List<TutorialObstacle> Obstacles = new List<TutorialObstacle>();
             public readonly List<TutorialItemDisplay> Displays = new List<TutorialItemDisplay>();
@@ -354,9 +354,12 @@ namespace DarkFantasy.EditorTools
             var zombie = AssetDatabase.LoadAssetAtPath<GameObject>(NetPlayerPath);
             if (zombie != null) c.Appearances = ReadVisuals(zombie);
             c.StonePrefab = LoadOrCreateStonePrefab();
-            c.Stone = HubSceneBuilder.LoadOrCreateMaterial("M_HubStone", new Color(0.27f, 0.25f, 0.23f));
-            c.Floor = HubSceneBuilder.LoadOrCreateMaterial("M_HubFloor", new Color(0.20f, 0.185f, 0.17f));
-            c.Wood = HubSceneBuilder.LoadOrCreateMaterial("M_HubWood", new Color(0.29f, 0.23f, 0.16f));
+            c.Stone = CastleSurfaceMaterials.Load(CastleSurface.Ashlar);
+            c.Floor = CastleSurfaceMaterials.Load(CastleSurface.Flagstone);
+            c.HallPaving = CastleSurfaceMaterials.Load(CastleSurface.HallPaving);
+            c.Vault = CastleSurfaceMaterials.Load(CastleSurface.Vault);
+            c.Moat = CastleSurfaceMaterials.Load(CastleSurface.Moat);
+            c.Wood = CastleSurfaceMaterials.Load(CastleSurface.Timber);
             c.Glow = HubSceneBuilder.LoadOrCreatePortalMaterial();
             c.Hazard = Mat("M_CastleHazard", new Color(.05f, .045f, .045f));
             c.Mark = Mat("M_CastleMark", new Color(.62f, .58f, .48f), new Color(.35f, .3f, .2f));
@@ -419,7 +422,7 @@ namespace DarkFantasy.EditorTools
             float gap0 = startZ + runUp, gap1 = gap0 + gapW, jumpEnd = gap1 + 4f;
             var jump = ObstacleRoot(corr, TutorialStep.Jump, x, startZ, jumpEnd, ceil, out var jumpBarrier, out var jumpAnchors, c);
             Floor(c, jump, x, -1f, gap0); Floor(c, jump, x, gap1, jumpEnd);
-            Cube(c, jump, "Pit Floor", new Vector3(x, -depth - .25f, (gap0 + gap1) * .5f), new Vector3(W + .8f, .5f, gapW + .2f), c.Hazard);
+            Cube(c, jump, "Pit Floor", new Vector3(x, -depth - .25f, (gap0 + gap1) * .5f), new Vector3(W + .8f, .5f, gapW + .2f), c.Moat);
             Cube(c, jump, "Gap Edge Near", new Vector3(x, .012f, gap0 - .08f), new Vector3(W, .024f, .14f), c.Mark);
             Cube(c, jump, "Gap Edge Far", new Vector3(x, .012f, gap1 + .08f), new Vector3(W, .024f, .14f), c.Mark);
             var pit = Vol(jump, "Pit Volume", new Vector3(x, -(depth + .35f) * .5f, (gap0 + gap1) * .5f), new Vector3(W + .6f, depth - .35f, gapW));
@@ -535,7 +538,7 @@ namespace DarkFantasy.EditorTools
             float beforeEnd = nicheZ - .4f, afterStart = nicheZ + NicheLength + .4f, endZ = wallEnd;
             Cube(c, corr, "Wall East Before Niche", new Vector3(x + W * .5f + .2f, wallY, (-1.2f + beforeEnd) * .5f), new Vector3(.4f, wallH, beforeEnd + 1.2f), c.Stone);
             Cube(c, corr, "Wall East After Niche", new Vector3(x + W * .5f + .2f, wallY, (afterStart + endZ) * .5f), new Vector3(.4f, wallH, endZ - afterStart), c.Stone);
-            Cube(c, corr, "Ceiling", new Vector3(x, ceil + .2f, wallMid), new Vector3(W + .8f, .4f, wallLength), c.Stone);
+            Cube(c, corr, "Ceiling", new Vector3(x, ceil + .2f, wallMid), new Vector3(W + .8f, .4f, wallLength), c.Vault);
             Cube(c, corr, "Back Wall", new Vector3(x, (ceil - depth) * .5f, -1.2f), new Vector3(W + .8f, wallH, .4f), c.Stone);
             return stealthEnd;
         }
@@ -675,7 +678,7 @@ namespace DarkFantasy.EditorTools
             Cube(c, root, "Niche Wall South", new Vector3(cx, 1.75f, zA - .2f), new Vector3(x1 - x0 + .4f, 3.5f, .4f), c.Stone);
             Cube(c, root, "Niche Wall North", new Vector3(cx, 1.75f, zA + NicheLength + .2f), new Vector3(x1 - x0 + .4f, 3.5f, .4f), c.Stone);
             Cube(c, root, "Niche Wall Back", new Vector3(x1 + .2f, 1.75f, cz), new Vector3(.4f, 3.5f, NicheLength + .8f), c.Stone);
-            Cube(c, root, "Niche Ceiling", new Vector3(cx, 3.7f, cz), new Vector3(x1 - x0 + .4f, .4f, NicheLength + .8f), c.Stone);
+            Cube(c, root, "Niche Ceiling", new Vector3(cx, 3.7f, cz), new Vector3(x1 - x0 + .4f, .4f, NicheLength + .8f), c.Vault);
             Cube(c, root, "Niche Ledge Mark", new Vector3(x0 + .1f, ledge + .012f, cz), new Vector3(.12f, .024f, NicheLength), c.Mark);
             var rewardVolume = Vol(root, "Reward Volume", new Vector3(cx + .4f, ledge + .9f, cz), new Vector3(1.8f, 2f, 1.8f));
             var marker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -704,10 +707,10 @@ namespace DarkFantasy.EditorTools
             var root = new GameObject("Meeting Hall").transform;
             root.SetParent(c.Root, false);
             float cx = HallCenterX, z1 = z0 + HallLength, ceil = c.Ceiling + 1f;
-            Cube(c, root, "Hall Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, HallLength + 1f), c.Floor);
+            Cube(c, root, "Hall Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, HallLength + 1f), c.HallPaving);
             Cube(c, root, "Hall Wall West", new Vector3(HallXMin - .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, HallLength), c.Stone);
             Cube(c, root, "Hall Wall East", new Vector3(HallXMax + .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, HallLength), c.Stone);
-            Cube(c, root, "Hall Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, HallLength + .4f), c.Stone);
+            Cube(c, root, "Hall Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, HallLength + .4f), c.Vault);
             WallWithDoor(c, root, "Hall Back", z1, ceil);
             var gate = HallGate(c, root, z1, ceil, TutorialGateKind.Hall);
             var anchor = Anchor(root, "GroupDialogueAnchor", new Vector3(cx, 0f, z0 + HallLength * .5f));
@@ -810,10 +813,10 @@ namespace DarkFantasy.EditorTools
             var root = new GameObject("Orb Room").transform;
             root.SetParent(c.Root, false);
             float cx = HallCenterX, z1 = z0 + RoomLength, ceil = c.Ceiling + 1f;
-            Cube(c, root, "Room Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, RoomLength + 1f), c.Floor);
+            Cube(c, root, "Room Floor", new Vector3(cx, -.25f, (z0 + z1) * .5f), new Vector3(HallWidth, .5f, RoomLength + 1f), c.HallPaving);
             Cube(c, root, "Room Wall West", new Vector3(HallXMin - .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, RoomLength), c.Stone);
             Cube(c, root, "Room Wall East", new Vector3(HallXMax + .2f, ceil * .5f, (z0 + z1) * .5f), new Vector3(.4f, ceil, RoomLength), c.Stone);
-            Cube(c, root, "Room Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, RoomLength + .4f), c.Stone);
+            Cube(c, root, "Room Ceiling", new Vector3(cx, ceil + .2f, (z0 + z1) * .5f), new Vector3(HallWidth + .8f, .4f, RoomLength + .4f), c.Vault);
             WallWithDoor(c, root, "Room Back", z1, ceil);
             exitGate = HallGate(c, root, z1, ceil, TutorialGateKind.Exit);
             c.OrbRoomVolume = Vol(root, "Orb Room Volume", new Vector3(cx, 1.5f, (z0 + z1) * .5f), new Vector3(HallWidth - 1f, 3f, RoomLength - 1f));
@@ -884,7 +887,7 @@ namespace DarkFantasy.EditorTools
             Cube(c, root, "Lane Wall West", new Vector3(cx - 3.4f, ceil * .5f, z0 + length * .5f), new Vector3(.4f, ceil, length), c.Stone);
             Cube(c, root, "Lane Wall East", new Vector3(cx + 3.4f, ceil * .5f, z0 + length * .5f), new Vector3(.4f, ceil, length), c.Stone);
             Cube(c, root, "Lane End", new Vector3(cx, ceil * .5f, z0 + length + .2f), new Vector3(7.2f, ceil, .4f), c.Stone);
-            Cube(c, root, "Lane Ceiling", new Vector3(cx, ceil + .2f, z0 + length * .5f), new Vector3(7.2f, .4f, length), c.Stone);
+            Cube(c, root, "Lane Ceiling", new Vector3(cx, ceil + .2f, z0 + length * .5f), new Vector3(7.2f, .4f, length), c.Vault);
             AddLight(root, "Lane Light A", new Vector3(cx, ceil - .8f, z0 + 3f), Violet, 10f, 3f);
             AddLight(root, "Lane Light B", new Vector3(cx, ceil - .8f, z0 + 9f), Violet, 10f, 3f);
             var zone = new GameObject("Exit Portal Zone");
