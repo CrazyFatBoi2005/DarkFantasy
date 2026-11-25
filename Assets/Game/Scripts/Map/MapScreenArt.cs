@@ -17,9 +17,7 @@ namespace DarkFantasy.Map
         private readonly Texture2D paper;
         private readonly Texture2D pageEdges;
         private readonly GUIStyle title, caption, button, selectedButton, keycap;
-        internal const float MarkerLabelHeight = 26f;
-        private static readonly Color32 MarkerLabelFill = new Color32(10, 12, 17, 255);
-        private static readonly Color32 MarkerLabelBorder = new Color32(105, 92, 73, 255);
+        internal const float MarkerLabelHeight = 22f;
         internal GUIStyle Marker { get; }
         internal MapScreenArt()
         {
@@ -33,7 +31,7 @@ namespace DarkFantasy.Map
             Marker = new GUIStyle(GUI.skin.label)
             {
                 font = body, fontSize = 16, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip,
-                padding = new RectOffset(8, 8, 0, 0)
+                padding = new RectOffset(3, 3, 0, 0)
             };
             Marker.normal.textColor = ink;
             keycapArt = FlatButton(AshenUi.Panel, AshenUi.Rule);
@@ -81,8 +79,13 @@ namespace DarkFantasy.Map
 
         internal void DrawMarkerLabel(Rect rect, GUIContent label)
         {
-            Fill(rect, MarkerLabelBorder);
-            Fill(new Rect(rect.x + 1f, rect.y + 1f, rect.width - 2f, rect.height - 2f), MarkerLabelFill);
+            Color ink = Marker.normal.textColor;
+            Marker.normal.textColor = new Color32(6, 9, 13, 255);
+            for (int y = -1; y <= 1; y++)
+                for (int x = -1; x <= 1; x++)
+                    if (x != 0 || y != 0)
+                        GUI.Label(new Rect(rect.x + x, rect.y + y, rect.width, rect.height), label, Marker);
+            Marker.normal.textColor = ink;
             GUI.Label(rect, label, Marker);
         }
 

@@ -35,3 +35,15 @@ The matched crops compare the shared Atlas renderer before and after the readabi
 Gameplay quest and equipment hint text is hidden while the map is open so it cannot cover Atlas controls. The labels use the game's existing Inter body font. The shared renderer places labels around the occupied marker rectangles and checks them against the visible viewport.
 
 The shared renderer also passed the offline Player Map Lab at 960 × 540. The four icons and their four labels fit without overlaps. The paired crop is in `legibility-lab.jpg`.
+
+## Charcoal map labels
+
+The lettering has a one-pixel dark halo. A thinner, neutral ring surrounds each landmark glyph. The more compact label bounds give the existing placement routine more room between neighboring icons.
+
+| Location | Matched Unity views, previous treatment on the left |
+| --- | --- |
+| Frank’s house | [Farmhouse, 1280 × 720](ink-farmhouse.jpg) |
+| Inspection station | [Intake, 1280 × 720](ink-inspection.jpg) |
+| Lower lift with fresh fog | [Player and lift call, 1280 × 720](ink-lift.jpg) |
+
+The test opened the map with the configured key at each location. It placed the solo player at the comparison coordinates and seeded matching exploration for the two overview frames. The lower lift used fresh exploration. Both small-viewport captures exercised the map’s drag and scroll handlers with synthetic input and checked the occupied rectangles for overlaps. [Farm edge, 960 × 540](ink-surface-edge.jpg) · [Intake edge, 960 × 540](ink-intake-edge.jpg).

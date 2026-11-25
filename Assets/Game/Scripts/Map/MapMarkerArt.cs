@@ -6,11 +6,11 @@ namespace DarkFantasy.Map
     internal static class MapMarkerArt
     {
         internal enum Symbol { Player, Npc, Interaction, Ring, Brackets, Stamp, Dot, Badge }
-        internal const float LandmarkDiameter = 38f;
+        internal const float LandmarkDiameter = 34f;
         internal const float ActorDiameter = 29f;
         private const int Resolution = 64;
         private static readonly Color BadgeFill = new Color32(11, 13, 19, 255);
-        private static readonly Color BadgeRim = new Color32(238, 203, 150, 255);
+        private static readonly Color BadgeRim = new Color32(215, 216, 204, 255);
         private static readonly Texture2D[] textures = new Texture2D[8];
         private static readonly Dictionary<MapDefinition.LandmarkKind, Texture2D> landmarkIcons = new();
 
@@ -69,8 +69,8 @@ namespace DarkFantasy.Map
         private static void DrawBadge(Vector2 at, float size, Color rim)
         {
             Draw(Symbol.Badge, at, size, BadgeFill);
-            Draw(Symbol.Badge, at, size - 3f, rim);
-            Draw(Symbol.Badge, at, size - 7f, BadgeFill);
+            Draw(Symbol.Badge, at, size - 2f, rim);
+            Draw(Symbol.Badge, at, size - 4f, BadgeFill);
         }
 
         internal static void DrawLandmarkLeader(Vector2 anchor, Vector2 badge)
