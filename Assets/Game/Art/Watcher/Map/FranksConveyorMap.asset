@@ -120,6 +120,13 @@ MonoBehaviour:
     maxHeight: 30
     markerHeight: 1
     plan: {fileID: -4685459088260422447}
+    terrain: {fileID: 2800000, guid: 9f3d457e3cadf42ce92d4587323eb0e9, type: 3}
+    overviewBounds:
+      serializedVersion: 2
+      x: -50
+      y: -170
+      width: 260
+      height: 282
     landmarks:
     - label: Portal
       position: {x: 0, y: -98}
@@ -137,6 +144,13 @@ MonoBehaviour:
     maxHeight: -13
     markerHeight: -25
     plan: {fileID: -3329265660800617728}
+    terrain: {fileID: 0}
+    overviewBounds:
+      serializedVersion: 2
+      x: -32
+      y: 76
+      width: 91
+      height: 74
     landmarks:
     - label: Lift
       position: {x: 0, y: 89.5}

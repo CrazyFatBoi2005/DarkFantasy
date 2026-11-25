@@ -76,7 +76,26 @@ namespace DarkFantasy.UI
             var module = events != null
                 ? events.GetComponent<InputSystemUIInputModule>()
                 : new GameObject("Menu EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule)).GetComponent<InputSystemUIInputModule>();
-            var submit = module != null ? module.submit?.action : null;
+            if (module == null) return;
+            var move = module.move?.action;
+            if (move != null && (ControlBindings.MenuPrevious != Key.UpArrow || ControlBindings.MenuNext != Key.DownArrow))
+            {
+                const string name = "Configured menu navigation";
+                bool installed = false;
+                foreach (var binding in move.bindings) installed |= binding.isComposite && binding.name == name;
+                if (!installed)
+                {
+                    bool moveWasEnabled = move.enabled;
+                    if (moveWasEnabled) move.Disable();
+                    int index = move.bindings.Count;
+                    move.AddCompositeBinding("2DVector")
+                        .With("Up", "<Keyboard>/" + ControlBindings.MenuPrevious)
+                        .With("Down", "<Keyboard>/" + ControlBindings.MenuNext);
+                    move.ChangeBinding(index).WithName(name);
+                    if (moveWasEnabled) move.Enable();
+                }
+            }
+            var submit = module.submit?.action;
             if (submit == null || ControlBindings.MenuConfirm == Key.Enter) return;
             string path = "<Keyboard>/" + ControlBindings.MenuConfirm;
             foreach (var binding in submit.bindings)
