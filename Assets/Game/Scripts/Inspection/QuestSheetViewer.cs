@@ -27,7 +27,6 @@ namespace DarkFantasy.Inspection
         private Coroutine backdropCapture;
         private bool pendingClose, dragging, focused, showDetails;
         private int openedFrame;
-        private GUIStyle hint, action;
         public bool IsOpen { get; private set; }
         public void Configure(Behaviour input, Behaviour hands) { movement = input; itemInput = hands; }
         public bool Open(InspectableItem item, string text)
@@ -43,7 +42,7 @@ namespace DarkFantasy.Inspection
             ResetView();
             if (Application.isPlaying && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                view ??= new InspectionWindowView(transform);
+                view ??= new InspectionWindowView(transform, ResetView, ToggleDetails, RequestClose);
                 view.SetReading(itemTitle, item.DocumentText, text);
                 view.ResetScroll();
                 presentation = new InspectionPresentation();
@@ -78,8 +77,14 @@ namespace DarkFantasy.Inspection
             if (mouse != null)
             {
                 var p = mouse.position.ReadValue(); p.y = Screen.height - p.y;
-                if (mouse.leftButton.wasPressedThisFrame) dragging = PreviewRect().Contains(p);
-                if (!mouse.leftButton.isPressed) dragging = false;
+                var rotate = Bindings.MouseFor(Bindings.Action.InspectRotate, 0) switch
+                {
+                    1 => mouse.rightButton,
+                    2 => mouse.middleButton,
+                    _ => mouse.leftButton
+                };
+                if (rotate.wasPressedThisFrame) dragging = PreviewRect().Contains(p);
+                if (!rotate.isPressed) dragging = false;
                 if (dragging)
                 {
                     var delta = mouse.delta.ReadValue();
@@ -199,7 +204,7 @@ namespace DarkFantasy.Inspection
         {
             float width = Screen.width;
             if (showDetails) width -= ReadingWidth();
-            return new Rect(12f, 55f, Mathf.Max(1f, width - 24f), Mathf.Max(1f, Screen.height - 106f));
+            return new Rect(12f, 55f, Mathf.Max(1f, width - 24f), Mathf.Max(1f, Screen.height - 106f - (view?.ExtraFooterSpace ?? 0f)));
         }
 
         private static float ReadingWidth() => Mathf.Min(560f, Screen.width * .42f);
@@ -211,31 +216,6 @@ namespace DarkFantasy.Inspection
             view?.ResetScroll();
         }
 
-        private void OnGUI()
-        {
-            if (!IsOpen || !focused || backdropCapture != null) return;
-            if (hint == null)
-            {
-                hint = new GUIStyle(GUI.skin.label) { font = MenuUi.Font, fontSize = 13 };
-                hint.normal.textColor = AshenUi.Bone;
-                action = new GUIStyle(hint) { alignment = TextAnchor.MiddleCenter };
-                action.hover.textColor = AshenUi.Ember;
-            }
-            var old = GUI.color; int depth = GUI.depth;
-            try
-            {
-                GUI.depth = -1500;
-                GUI.color = Color.white;
-                float footer = Screen.height - 39;
-                GUI.Label(new Rect(18, footer + 4, Mathf.Max(1f, Mathf.Min(320f, Screen.width - 290f)), 28), "LMB drag · Rotate   Wheel · Zoom", hint);
-                if (Screen.width >= 720 && GUI.Button(new Rect(305, footer, 94, 28), "Reset view", action)) ResetView();
-                if (GUI.Button(new Rect(Screen.width - 272, footer, 146, 28),
-                    $"{Bindings.Name(Bindings.MenuConfirm)} · {(showDetails ? "Hide text" : "Read")}", action)) ToggleDetails();
-                if (GUI.Button(new Rect(Screen.width - 119, footer, 104, 28),
-                    $"{Bindings.Name(Bindings.Back)} · Close", action)) RequestClose();
-            }
-            finally { GUI.color = old; GUI.depth = depth; }
-        }
         internal static Font ReadableFont(string text)
         {
             var pixel = MenuUi.Font;

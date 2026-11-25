@@ -1,5 +1,17 @@
 # Inspection and atlas in Unity
 
+## Neutral panels and gameplay keycaps
+
+The shared inspection window uses cool gray single rules and the same keycap sprite and pixel font as the gameplay HUD. The footer reads the configured rotate, confirm and back inputs. Wheel zoom and the clickable reset remain visible alongside them.
+
+| View | Before | After |
+| --- | --- | --- |
+| Item, reading closed | [Before](spotlight-item.png) | [Updated controls](controls-item.png) |
+| Item, reading open | [Before](spotlight-reading.png) | [Updated controls](controls-reading.png) |
+| Necromancer’s Note | [Before](spotlight-note.png) | [Neutral heading and controls](controls-note.png) |
+
+Conveyor Solo Playtest at 1512 × 741 verified all four keycaps and exercised pointer click events for Reset view, Read and Close. The same footer and production note were verified in [Quest Inspection Lab](controls-lab.png).
+
 ## Inspection lighting and English copy
 
 The blurred gameplay backdrop darkens softly behind the subject and follows its screen position when reading opens. A warm spotlight from the upper left and a weaker cool rim light pick out the model’s shape. The item title uses the same shared panel as the reading sections. The Necromancer’s Note title and all three impressions are authored in English.

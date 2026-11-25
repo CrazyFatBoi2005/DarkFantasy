@@ -22,7 +22,7 @@ namespace DarkFantasy.EditorTools
                 data.FindProperty("font").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Font>("Assets/Game/Art/Fonts/Resources/Fonts/DepartureMono-Regular.otf");
                 data.FindProperty("panel").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"panel.png");
                 data.FindProperty("hand").objectReferenceValue=hand;
-                data.FindProperty("keycap").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"keycap.png");
+                data.FindProperty("keycap").objectReferenceValue=AssetDatabase.LoadAssetAtPath<Sprite>(Art+"Resources/UI/HudKeycap.png");
                 data.ApplyModifiedPropertiesWithoutUndo();go.AddComponent<GameplayHudPresenter>();go.SetActive(true);
                 PrefabUtility.SaveAsPrefabAsset(go,PrefabPath);
             }
