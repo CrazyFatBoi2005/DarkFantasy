@@ -56,18 +56,28 @@ namespace DarkFantasy.EditorTests
             var start = run.Player.transform.position;
             var initialSteps = run.Uhpa.GaitOutput.LeftStepCount + run.Uhpa.GaitOutput.RightStepCount;
             float maximumGripError = 0f;
+            float minimumHeadClearance = float.PositiveInfinity;
+            float minimumExtension = 1f;
+            var head = run.Player.GetComponentInChildren<WatcherFloatingSkull>().SkullRenderer.GetComponentsInChildren<Renderer>();
+            var crateRender = crate.GetComponent<Renderer>();
             for (int i = 0; i < 60; i++)
             {
                 yield return null;
                 maximumGripError = Mathf.Max(maximumGripError,
                     Vector3.Distance(run.Uhpa.RigBone(BoneRole.RightHand).position, crate.Grip.position),
                     Vector3.Distance(run.Uhpa.RigBone(BoneRole.LeftHand).position, crate.SecondaryGrip.position));
+                foreach (var surface in head)
+                    minimumHeadClearance = Mathf.Min(minimumHeadClearance, surface.bounds.min.y - crateRender.bounds.max.y);
+                minimumExtension = Mathf.Min(minimumExtension, ArmExtension(run, BoneRole.LeftUpperArm, BoneRole.LeftLowerArm, BoneRole.LeftHand),
+                    ArmExtension(run, BoneRole.RightUpperArm, BoneRole.RightLowerArm, BoneRole.RightHand));
                 Assert.That(run.Uhpa.CrawlWeight, Is.Zero);
             }
             float distance = Vector3.ProjectOnPlane(run.Player.transform.position - start, Vector3.up).magnitude;
             Assert.That(distance, Is.EqualTo(.75f * run.Mover.WalkSpeed).Within(.12f), "a second of forward crouch movement");
             Assert.That(run.Uhpa.GaitOutput.LeftStepCount + run.Uhpa.GaitOutput.RightStepCount, Is.GreaterThan(initialSteps + 1));
             Assert.That(maximumGripError, Is.LessThan(.035f));
+            Assert.That(minimumHeadClearance, Is.GreaterThan(.02f), "the crate clears the skull and moving jaw");
+            Assert.That(minimumExtension, Is.GreaterThan(.68f), "both arms reach forward through the stride");
             Assert.That(run.Hands.Held, Is.SameAs(crate));
 
             run.Walk(false);
@@ -193,6 +203,14 @@ namespace DarkFantasy.EditorTests
             Assert.That(replica.CrouchWeight, Is.EqualTo(1f).Within(.001f), states);
             Assert.That(replica.CrawlWeight, Is.Zero);
 
+        }
+
+        private static float ArmExtension(WatcherCrawlRun run, BoneRole upper, BoneRole lower, BoneRole hand)
+        {
+            Vector3 shoulder = run.Uhpa.RigBone(upper).position;
+            Vector3 elbow = run.Uhpa.RigBone(lower).position;
+            Vector3 wrist = run.Uhpa.RigBone(hand).position;
+            return Vector3.Distance(shoulder, wrist) / (Vector3.Distance(shoulder, elbow) + Vector3.Distance(elbow, wrist));
         }
 
         private static IEnumerator Frames(int count)
