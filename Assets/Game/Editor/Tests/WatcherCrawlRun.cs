@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 namespace DarkFantasy.EditorTests
 {
     // Opens ReadablePixelLab in Play mode and drives the real Watcher by the same inputs the keyboard produces:
-    // the mover's autopilot for WASD and StealthTarget's crawl intent for Ctrl. Shared by the slice test and film tools.
+    // the mover's autopilot for WASD and StealthTarget for the selected posture. Shared by the slice test and film tools.
     public sealed class WatcherCrawlRun
     {
         public const string ScenePath = "Assets/Game/Scenes/Tests/ReadablePixelLab.unity";
@@ -177,7 +177,9 @@ namespace DarkFantasy.EditorTests
         }
 
         public void Walk(bool forward) => Mover.AutoMove = forward ? Vector2.up : Vector2.zero;
-        public void Crawl(bool pressed) => Stealth.SetSneakIntent(pressed);
+        public void Crawl(bool pressed) => typeof(StealthTarget)
+            .GetProperty("TraversalCrawl", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(Stealth, pressed);
+        public void Crouch(bool pressed) => Stealth.SetSneakIntent(pressed);
 
         public static void CloseScene() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
     }
