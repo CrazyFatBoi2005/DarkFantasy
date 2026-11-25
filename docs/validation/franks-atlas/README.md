@@ -47,3 +47,9 @@ The lettering has a one-pixel dark halo. A thinner, neutral ring surrounds each 
 | Lower lift with fresh fog | [Player and lift call, 1280 × 720](ink-lift.jpg) |
 
 The test opened the map with the configured key at each location. It placed the solo player at the comparison coordinates and seeded matching exploration for the two overview frames. The lower lift used fresh exploration. Both small-viewport captures exercised the map’s drag and scroll handlers with synthetic input and checked the occupied rectangles for overlaps. [Farm edge, 960 × 540](ink-surface-edge.jpg) · [Intake edge, 960 × 540](ink-intake-edge.jpg).
+
+## Fullscreen layout
+
+The illustration fills the viewport. Floor tabs and controls use the HUD font and sit on top of the map. Opening centers the player at 1.7× the former scale. The mouse wheel can still return to the previous overview. The standalone conveyor phase banner has been removed.
+
+Matched 1280 × 720 Solo Playtest captures show the [farmhouse](fullscreen-farm.jpg), [inspection station](fullscreen-inspection.jpg), and [lower lift](fullscreen-lift.jpg). The capture harness placed the player at each location and opened the runtime map. The first two views use matching seeded exploration. The lift starts with fresh fog.

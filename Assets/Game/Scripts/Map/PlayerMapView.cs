@@ -40,7 +40,8 @@ namespace DarkFantasy.Map
         private MapFogRaster fogRaster;
         private MapExploration fogExploration;
         private int revision = -1, fogFloor = -1, floor;
-        private float zoom = 1f;
+        private const float OpeningZoom = 1.7f;
+        private float zoom = OpeningZoom;
         private bool centerOnOpen;
         private int pingStyle = 1;
         private MapScreenArt screenArt;
@@ -193,7 +194,7 @@ namespace DarkFantasy.Map
             if (!mapPose) mapPose = GetComponent<WatcherMapPose>();
             if (!hands) hands = GetComponent<ItemHands>();
             floor = Mathf.Max(0, session.Definition.FloorAt(transform.position.y));
-            zoom = 1f; centerOnOpen = true;
+            zoom = OpeningZoom; centerOnOpen = true;
             previousLock = Cursor.lockState; previousVisible = Cursor.visible;
             IsOpen = true;
             openedAsNetworkPlayer = net && net.IsSpawned;
@@ -355,7 +356,8 @@ namespace DarkFantasy.Map
             var size = initialSize * zoom;
             var rect = CenteredMapRect(viewportCenter, size, mapCenterUv);
             Event e = Event.current;
-            if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition))
+            if (new Rect(Vector2.zero, viewport.size).Contains(e.mousePosition) &&
+                !MapScreenArt.OverControls(new Rect(e.mousePosition, Vector2.one)))
             {
                 if (e.type == EventType.ScrollWheel)
                 {
@@ -415,7 +417,7 @@ namespace DarkFantasy.Map
             int previousFloor = floor;
             screenArt.DrawOverlay(viewport, d, ref floor, PingStyles, ref pingStyle, Bindings.Name(ToggleKey),
                 Bindings.Name(BackKey), Bindings.MouseName(PanButton), Bindings.MouseName(PingButton), out bool close);
-            if (floor != previousFloor) { centerOnOpen = true; zoom = 1f; }
+            if (floor != previousFloor) { centerOnOpen = true; zoom = OpeningZoom; }
             if (close) Close();
         }
         private void DrawLandmark(MapDefinition.Landmark landmark, MapDefinition definition, Rect mapRect, Rect viewport)
@@ -489,6 +491,7 @@ namespace DarkFantasy.Map
         {
             if (rect.xMin < viewport.xMin || rect.yMin < viewport.yMin ||
                 rect.xMax > viewport.xMax || rect.yMax > viewport.yMax) return false;
+            if (MapScreenArt.OverControls(rect)) return false;
             foreach (var occupied in markerSpace)
                 if (rect.Overlaps(occupied)) return false;
             return true;
