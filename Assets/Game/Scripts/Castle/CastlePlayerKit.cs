@@ -5,7 +5,9 @@ using DarkFantasy.Items;
 using DarkFantasy.Locomotion;
 using DarkFantasy.Net;
 using DarkFantasy.Stealth;
+using DarkFantasy.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DarkFantasy.Castle
 {
@@ -27,7 +29,8 @@ namespace DarkFantasy.Castle
         private ItemInspectionInput inspection;
         private QuestSheetViewer viewer;
         private PlayerEquipmentPanel panel;
-        private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked;
+        private bool inspectionReady, lastSent, lastViewerOpen, listenerChecked, capturedCursorOnEntry;
+        private PlayerRagdoll ragdoll;
         private float nextSend, remoteUntil;
 
         /// <summary>Owner side: the inspection screen was opened while looking at this item (or holding it).</summary>
@@ -43,6 +46,7 @@ namespace DarkFantasy.Castle
         private void Awake()
         {
             net = GetComponent<NetPlayer>();
+            ragdoll = GetComponent<PlayerRagdoll>();
             target = GetComponent<StealthTarget>();
             if (target == null) target = gameObject.AddComponent<StealthTarget>();
         }
@@ -68,6 +72,7 @@ namespace DarkFantasy.Castle
 
         private void OwnerTick()
         {
+            CaptureGameplayCursor();
             if (!inspectionReady) PrepareInspection();
             EnsureListener();
             NameHeldItem();
@@ -89,6 +94,22 @@ namespace DarkFantasy.Castle
             if (sneaking == lastSent && Time.unscaledTime < nextSend) return;
             lastSent = sneaking; nextSend = Time.unscaledTime + SneakResendSeconds;
             CastleSessionRuntime.Find(manager)?.SendSneak(sneaking);
+        }
+
+        private void CaptureGameplayCursor()
+        {
+            var controller = CastleTutorialController.Instance;
+            if (!Application.isFocused || controller == null || !controller.IsSpawned || net.Caught || net.Escaped
+                || GameplayInputGate.Blocks(this) || (ragdoll != null && (ragdoll.Dead || ragdoll.KnockedDown || ragdoll.Rising)))
+                return;
+
+            bool clicked = Mouse.current?.leftButton.wasPressedThisFrame == true;
+            if (Cursor.lockState != CursorLockMode.Locked && (!capturedCursorOnEntry || clicked))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            capturedCursorOnEntry |= Cursor.lockState == CursorLockMode.Locked;
         }
 
         /// <summary>A body whose camera has no AudioListener (the composed lab player) would leave the scene deaf and spam a warning every frame.</summary>

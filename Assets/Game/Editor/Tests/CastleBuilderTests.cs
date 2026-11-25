@@ -157,6 +157,7 @@ namespace DarkFantasy.EditorTests
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Skip(k)), "skipped skeleton lesson line");
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.Done(k)), "closing line");
                 Assert.AreSame(encounters[CastleHintIds.Encounter(k, TutorialStep.Skeleton)].Route, encounters[CastleHintIds.Stage2(k, TutorialStep.Skeleton)].Route, "same raven route");
+                Assert.Contains(CastleHintIds.Text2(k, TutorialStep.Jump), texts);
                 Assert.Contains(CastleHintIds.Text2(k, TutorialStep.PickupThrow), texts); Assert.Contains(CastleHintIds.Text3(k, TutorialStep.PickupThrow), texts);
                 Assert.IsTrue(encounters.ContainsKey(CastleHintIds.OrbEncounter(k)));
                 Assert.Contains(CastleHintIds.Text(k, TutorialStep.InspectEquip), texts);

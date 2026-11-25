@@ -105,14 +105,14 @@ namespace DarkFantasy.Castle
         // ---------------------------------------------------------------- raven lines (personal unless noted)
 
         /// <summary>The first words of the whole tutorial: spoken at the spawn point, before the jump lesson, once.</summary>
-        public const string RavenOpening = "Awake? Good. From here I speak through the raven. Go forward.";
+        public const string RavenOpening = "Awake? I speak through the raven now. Go forward.";
 
         /// <summary>The main raven line of an obstacle (for the skeleton lesson: the part before the pad).</summary>
         public static string RavenIntro(TutorialStep step, CastleKeyNames k)
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"There is a moat ahead. Jump from the very edge: {k.Jump}.";
+                case TutorialStep.Jump: return $"Try a jump onto the low ledge: {k.Jump}.";
                 case TutorialStep.Crouch: return $"The beam is low. Crouch: hold {k.Crouch}.";
                 case TutorialStep.PickupThrow: return "See the stone? Take it and put it down on the circle. You will work out the rest.";
                 case TutorialStep.Skeleton: return "Stand on the circle. I will take the head off myself.";
@@ -163,7 +163,7 @@ namespace DarkFantasy.Castle
         {
             switch (step)
             {
-                case TutorialStep.Jump: return $"Jump: [key:{k.Jump}]";
+                case TutorialStep.Jump: return $"Jump onto the ledge: [key:{k.Jump}]";
                 case TutorialStep.Crouch: return $"Crouch: hold [key:{k.Crouch}]";
                 case TutorialStep.PickupThrow: return $"Take: [key:{k.Take}]";
                 case TutorialStep.Skeleton: return "Stand on the circle";
@@ -184,9 +184,10 @@ namespace DarkFantasy.Castle
             return string.Join(" ", keys);
         }
 
-        /// <summary>A second station, placed at the second object it refers to (the pick-up lesson: the pedestal, after the take). Empty for the others.</summary>
+        /// <summary>The station at the moat, or at the pedestal after taking the stone.</summary>
         public static string Control2(TutorialStep step, CastleKeyNames k) =>
-            step == TutorialStep.PickupThrow ? $"Put down on the circle: [key:{k.Take}]" : string.Empty;
+            step == TutorialStep.Jump ? $"Run: hold [key:{k.Sprint}]\nJump at the edge: [key:{k.Jump}]"
+            : step == TutorialStep.PickupThrow ? $"Put down on the circle: [key:{k.Take}]" : string.Empty;
 
         /// <summary>
         /// A third station (the throw line, after the stone was put down). Worded after the real feedback of <c>ItemHands</c>: while the throw key is held a
@@ -211,7 +212,7 @@ namespace DarkFantasy.Castle
         {
             switch (step)
             {
-                case TutorialStep.Jump: return "You fell short. Push off at the light strip on the edge.";
+                case TutorialStep.Jump: return $"Hold [key:{k.Sprint}] on the run-up.\nPress [key:{k.Jump}] at the light strip.";
                 case TutorialStep.Crouch: return $"You will not fit like that. Hold [key:{k.Crouch}].";
                 case TutorialStep.PickupThrow: return "The stone is back in its place. Try again.";
                 case TutorialStep.Skeleton: return timedOut ? "Too slow. I put the skull back. Try again." : "The skull rolled away. I put it back. Try again.";
@@ -253,7 +254,8 @@ namespace DarkFantasy.Castle
                 if (step == TutorialStep.Skeleton) yield return new Row("raven Skeleton (skull off)", "the corridor's player", "the skull came off", RavenSkullOff(k));
                 yield return new Row("world text " + name, "the corridor's player", "first arrival at the start of the obstacle (hidden when done)", Control(step, k));
                 if (step == TutorialStep.Skeleton) yield return new Row("world text Skeleton (skull off)", "the corridor's player", "the skull came off", ControlStage(step, k, 1));
-                if (Control2(step, k).Length > 0) yield return new Row("world text " + name + " (second, at the pedestal)", "the corridor's player", "the stone was taken (the first text is acknowledged and goes)", Control2(step, k));
+                if (step == TutorialStep.Jump) yield return new Row("world text Jump (at the moat)", "the corridor's player", "the practice ledge was reached", Control2(step, k));
+                if (step == TutorialStep.PickupThrow) yield return new Row("world text " + name + " (second, at the pedestal)", "the corridor's player", "the stone was taken (the first text is acknowledged and goes)", Control2(step, k));
                 if (Control3(step, k).Length > 0) yield return new Row("world text " + name + " (third, at the throw line)", "the corridor's player", "the stone was put down", Control3(step, k));
                 yield return new Row("world text " + name + " (after a mistake)", "the corridor's player", "a mistake; replaced by the control text after " + MistakeTextSeconds + " s", Mistake(step, k));
             }

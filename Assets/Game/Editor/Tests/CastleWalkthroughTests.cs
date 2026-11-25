@@ -147,7 +147,9 @@ namespace DarkFantasy.EditorTests
                 if (hints != null) hints.BarrierCorrected += (id, client) => Debug.Log($"[Walkthrough]   barrier '{id}' pushed client {client} back");
                 Debug.Log($"[Walkthrough] corridor {corridor}, balance {controller.Balance(me)}");
 
-                yield return Jump(Obstacle<JumpObstacle>(corridor));
+                var jump = Obstacle<JumpObstacle>(corridor);
+                yield return PracticeJump(jump);
+                yield return Jump(jump);
                 yield return Crouch(Obstacle<CrouchObstacle>(corridor));
                 Debug.Log($"[Walkthrough] after crouch balance {controller.Balance(me)}");
                 yield return StoneLesson(Obstacle<PickupThrowObstacle>(corridor));
@@ -208,7 +210,8 @@ namespace DarkFantasy.EditorTests
 
                 // 1. Sprinting straight at the gap without jumping must end in the pit, not on the far side.
                 var jump = Obstacle<JumpObstacle>(corridor);
-                var landing = Field<TutorialVolume>(jump, "landing"); var pit = Field<TutorialVolume>(jump, "pit"); var start = Field<Transform>(jump, "start");
+                yield return PracticeJump(jump);
+                var landing = Field<TutorialVolume>(jump, "landing"); var pit = Field<TutorialVolume>(jump, "pit"); var start = jump.RetryPoint;
                 Vector3 dir = Vector3.ProjectOnPlane(Centre(landing) - start.position, Vector3.up).normalized;
                 Teleport(start.position + Vector3.up * .1f, dir);
                 yield return null;
@@ -232,6 +235,22 @@ namespace DarkFantasy.EditorTests
                 Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "the gap cannot be crossed by sprinting without a jump");
                 Assert.IsTrue(fell, "a run without a jump falls into the pit");
                 Debug.Log("[Walkthrough] design: the gap needs a jump");
+
+                yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > 0, 5f, "the server records the fall");
+                Assert.AreEqual(1, controller.ServerStage(me, TutorialStep.Jump), "falling preserves the basic jump practice");
+                Assert.That(Vector3.Distance(player.transform.position, start.position), Is.LessThan(1f), "retry starts after the practice ledge");
+
+                Vector3 nearEdge = Centre(pit) - dir * (pit.Size.z * .5f);
+                int mistakes = controller.ServerMistakes(me, TutorialStep.Jump);
+                Down(Key.W);
+                yield return Until(() => Vector3.Dot(nearEdge - player.transform.position, dir) < .38f && mover.IsGrounded,
+                    6f, "reach the moat edge at walking speed");
+                yield return Tap(Key.Space);
+                yield return Until(() => controller.ServerMistakes(me, TutorialStep.Jump) > mistakes || controller.StepDone(me, TutorialStep.Jump),
+                    6f, "a normal jump ends in the moat");
+                ReleaseAll();
+                Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "a jump without sprint cannot clear the moat");
+                Debug.Log("[Walkthrough] design: a walking jump falls short");
 
                 // 2. Walking upright through the watcher's corridor must be noticed (it is a stealth lesson, not a corridor).
                 // The lessons before it are reported done on the server (as the network tests do), so their barriers let the body through.
@@ -347,11 +366,30 @@ namespace DarkFantasy.EditorTests
             yield return new ExitPlayMode();
         }
 
+        private IEnumerator PracticeJump(JumpObstacle jump)
+        {
+            var ledge = jump.transform.Find("Practice Ledge");
+            Assert.IsNotNull(ledge, "the basic jump has its own ledge before the moat");
+            Vector3 forward = jump.Start.forward;
+            Vector3 edge = ledge.position - forward * (ledge.lossyScale.z * .5f);
+            Teleport(jump.Start.position + Vector3.up * .1f, forward);
+            yield return null;
+
+            Down(Key.W);
+            yield return Until(() => Vector3.Dot(edge - player.transform.position, forward) < .5f, 6f, "reach the ledge");
+            for (int i = 0; i < 30; i++) yield return null;
+            Assert.AreEqual(0, controller.ServerStage(me, TutorialStep.Jump), "walking into the ledge does not finish the basic jump");
+            yield return Tap(Key.Space);
+            yield return Until(() => controller.ServerStage(me, TutorialStep.Jump) == 1, 8f, "a basic Space jump reaches the ledge");
+            ReleaseAll();
+            Assert.IsFalse(controller.StepDone(me, TutorialStep.Jump), "the moat is the next part of the lesson");
+        }
+
         private IEnumerator Jump(JumpObstacle jump)
         {
             Assert.IsNotNull(jump, "jump obstacle in the corridor");
             var pit = Field<TutorialVolume>(jump, "pit"); var landing = Field<TutorialVolume>(jump, "landing");
-            var start = Field<Transform>(jump, "start");
+            var start = jump.RetryPoint;
             Vector3 toLanding = Vector3.ProjectOnPlane(Centre(landing) - start.position, Vector3.up).normalized;
             float half = new SerializedObject(pit).FindProperty("size").vector3Value.z * .5f;
             Vector3 edge = Centre(pit) - toLanding * half;

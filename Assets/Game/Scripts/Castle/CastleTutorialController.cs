@@ -292,8 +292,9 @@ namespace DarkFantasy.Castle
             lastMistakeAt[clientId] = now;
             state.RecordMistake(clientId, step);
             var net = player.GetComponent<NetPlayer>();
-            if (net != null && net.IsSpawned) net.Teleport(obstacle.Start.position, obstacle.Start.rotation);
-            obstacle.ServerReset(player);
+            Transform retry = obstacle.RetryPoint;
+            if (net != null && net.IsSpawned) net.Teleport(retry.position, retry.rotation);
+            obstacle.ServerRetry(player);
             dirty = true;
             ServerMistake?.Invoke(clientId, step);
             return true;

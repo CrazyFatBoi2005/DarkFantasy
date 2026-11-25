@@ -427,10 +427,10 @@ namespace DarkFantasy.EditorTools
             AddLight(jump, "Light Start", new Vector3(x, ceil - .6f, startZ + 1.5f), Warm, 9f);
             AddLight(jump, "Light Gap", new Vector3(x, 1.6f, (gap0 + gap1) * .5f), Warm, 8f, 3f);
             AddLight(jump, "Light Landing", new Vector3(x, ceil - .8f, gap1 + 2f), Warm, 8f);
-            jumpAnchors[3].localPosition = new Vector3(x - TextSide, 2.1f, gap0 - .6f);   // world text at the edge it teaches, beside the signal beam on the axis
             var jumpObstacle = jump.gameObject.AddComponent<JumpObstacle>();
             ConfigureObstacle(jumpObstacle, TutorialStep.Jump, i, jumpAnchors, jumpBarrier);
             SetRef(jumpObstacle, "pit", pit); SetRef(jumpObstacle, "landing", landing);
+            AddJumpStations(c, jumpObstacle, gap0);
             c.Obstacles.Add(jumpObstacle);
 
             // ---- 2. Crouch: a low passage, plus the secret niche beside the entrance
@@ -555,6 +555,29 @@ namespace DarkFantasy.EditorTools
 
         private static void Floor(Ctx c, Transform parent, float x, float z0, float z1) =>
             Cube(c, parent, "Floor", new Vector3(x, -.25f, (z0 + z1) * .5f), new Vector3(CorridorWidth + .8f, .5f, z1 - z0), c.Floor);
+
+        private static void AddJumpStations(Ctx c, JumpObstacle jump, float gapEdge)
+        {
+            const float length = 1.1f;
+            Vector3 start = jump.Start.localPosition;
+            float z = start.z + 1.9f;
+            float height = Mathf.Min(c.Caps.StepHeight + .14f, CastleDimensions.JumpApex(c.Caps) * .9f);
+            Cube(c, jump.transform, "Practice Ledge", new Vector3(start.x, height * .5f, z),
+                new Vector3(CorridorWidth + .4f, height, length), c.Floor);
+            var marker = Cube(c, jump.transform, "Practice Ledge Mark", new Vector3(start.x, height + .012f, z - length * .5f + .08f),
+                new Vector3(CorridorWidth, .024f, .14f), c.Mark);
+            Object.DestroyImmediate(marker.GetComponent<Collider>());
+
+            float practiceTop = height + CastleDimensions.JumpApex(c.Caps);
+            var practice = Vol(jump.transform, "Practice Landing", new Vector3(start.x, (height + practiceTop) * .5f, z),
+                new Vector3(CorridorWidth, practiceTop - height + .05f, length));
+            var sprintStart = Anchor(jump.transform, "Sprint Start", new Vector3(start.x, start.y, z + 1.1f));
+            SetRef(jump, "practiceLanding", practice);
+            SetRef(jump, "sprintStart", sprintStart);
+
+            jump.HintText.localPosition = new Vector3(start.x - TextSide, 2.1f, z - .15f);
+            Anchor(jump.transform, "HintText2", new Vector3(start.x - TextSide, 2.1f, gapEdge - 1.15f));
+        }
 
         /// <summary>One obstacle group: <c>Corridor N/Obstacle Step/Start|End|HintPerch|HintText|Barrier</c>.</summary>
         private static Transform ObstacleRoot(Transform corridor, TutorialStep step, float x, float startZ, float endZ, float ceiling,
